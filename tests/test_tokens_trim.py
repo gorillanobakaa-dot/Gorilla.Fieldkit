@@ -1,4 +1,5 @@
 """fieldkit trim: short output passes, long output is cut with its errors kept, the exit code is the command's."""
+import os
 import sys
 
 import pytest
@@ -49,7 +50,13 @@ def test_progress_and_repeats_fold():
 def test_log_slots_are_reused_not_grown(logs):
     for i in range(5):
         trim.save_full(f"run {i}", keep=3)
-    assert len(list(logs.iterdir())) == 3
+    assert len(list(logs.glob("*.log"))) == 3
+
+
+def test_oldest_slot_found_by_counter_not_by_file_times(logs):
+    first = [trim.save_full(f"run {i}", keep=3) for i in range(3)]
+    os.utime(first[0], (9e9, 9e9))  # slot 0 looks newest by time: the counter must still pick it
+    assert trim.save_full("again", keep=3) == first[0]
 
 
 def test_exit_code_and_both_streams_come_through(capsys):

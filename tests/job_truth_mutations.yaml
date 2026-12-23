@@ -20,3 +20,9 @@
   - '    n = repaired(t)'
   - '    n = None'
   why: a repair job whose pull request is merged is started again
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub', '    with ThreadPoolExecutor(max_workers=1) as pool:      # they wait on GitHub']
+  why: forty jobs are asked about one after another (153 s of a pass)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["            and f\"truth:{t['id']}:nopr\" not in st[\"done\"]]", '            ]']
+  why: a job already started again is asked about for ever

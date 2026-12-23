@@ -23,6 +23,9 @@ A job that only WAITS (for GitHub CI, for a person) does no heavy work, so it gi
 around the wait. The next job in the queue runs meanwhile; after the wait the job queues for a slot again. The slot
 belongs to the process that took it (often a parent, `fieldkit guard`), so the waiter asks it through one small file
 whose name says how far they are: rest-PID.ask -> .free (given back) -> .back (wanted again) -> gone (held again).
+
+One turn is one test or proof run. A script with many of them under one `fieldkit guard` gives the slot back the same way
+before its second, third, ... run when another job waits, and queues again behind it (G18.121).
 """
 import json
 import os
@@ -40,6 +43,9 @@ MAX_SLOTS = 16
 POLL_S = 2.0
 SILENT_S = 30 * POLL_S                        # a waiter that has not looked for this long is passed (it keeps its place)
 NESTED = "FIELDKIT_ADMITTED"                  # set while a slot is held; children inherit it
+UNIT = "FIELDKIT_ADMITTED_UNIT"               # set while one test or proof run goes in a slot: nothing inside it takes turns
+TURN_KINDS = ("test", "mutate")               # runs that do not need each other; the stages of one build belong together
+GIVE_LOOKS = 5                                # looks for the holder to give the slot back; then the run goes on in it
 
 
 def home():
@@ -294,6 +300,80 @@ def resting(why="", root=None, say=lambda s: print(s, flush=True), sleep=time.sl
                 say("ADMISSION  working again: the slot is held")
 
 
+def _turn_files(holder, root=None):
+    d = Path(root or home())
+    return list(d.glob(f"turn-{holder}.*")) if d.is_dir() else []
+
+
+def _clear_turns(root=None):
+    """This process's own turn files: left by a dead process of the same number, or done with at the end of the slot."""
+    for p in _turn_files(os.getpid(), root):
+        try:
+            p.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _begin_turns(kind, root):
+    _clear_turns(root)
+    if kind in TURN_KINDS:
+        os.environ[UNIT] = "1"            # the holder is itself one run: what it starts inside is part of it
+
+
+def _end_turns(kind, root):
+    if kind in TURN_KINDS:
+        os.environ.pop(UNIT, None)
+    _clear_turns(root)
+
+
+def _let_waiters_go(holder, root, say, sleep):
+    """Give the slot of `holder` back and queue for it again at once: the jobs that wait now go first."""
+    free = Path(root or home()) / f"rest-{holder}.free"
+    with resting("its next turn, one test or proof run per turn", root, say, sleep) as asked:
+        for _ in range(GIVE_LOOKS if asked else 0):
+            if free.exists():
+                break
+            sleep(POLL_S)
+
+
+def _unit(kind, root, say, sleep):
+    """One test or proof run inside a slot another process (or this one) holds.
+
+    G18.121 (2026-12-23): a job put 77 proof plans in one script under one guard. It held the only slot for hours, at
+    plan 4 after 38 minutes, while four jobs with one short proof each waited behind it. First come, first served is fair
+    only when a turn is one run. The first run of a slot never gives way (the slot was just taken for it), and neither
+    does one beside another run of the same slot (that one would go on without a slot)."""
+    holder = os.environ.get(NESTED, "").split(":")[0]
+    if kind not in TURN_KINDS or os.environ.get(UNIT) or not holder.isdigit():
+        yield
+        return
+    base = Path(root or home())
+    base.mkdir(parents=True, exist_ok=True)
+    mine, done = base / f"turn-{holder}.{os.getpid()}.run", base / f"turn-{holder}.done"
+    mine.write_text(_me(), encoding="utf-8")
+    try:
+        if done.exists() and waiting(root) and not _beside(mine, holder, root):
+            _let_waiters_go(holder, root, say, sleep)
+        os.environ[UNIT] = "1"
+        yield
+    finally:
+        os.environ.pop(UNIT, None)
+        done.touch()
+        mine.unlink(missing_ok=True)
+
+
+def _beside(mine, holder, root=None):
+    """-> True when another run of the same slot is going now (its process lives)."""
+    for p in _turn_files(holder, root):
+        if p.suffix == ".run" and p.name != mine.name:
+            try:
+                if _lives(p.read_text(encoding="utf-8")):
+                    return True
+            except OSError:
+                continue
+    return False
+
+
 def _waiting_path(root=None):
     return Path(root or home()) / "waiting"
 
@@ -380,7 +460,7 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
     its environment: `fieldkit guard` around `admit suite`, a build stage inside a guarded build) nothing more is
     taken, so a job never waits on itself."""
     if os.environ.get(NESTED):
-        yield None
+        yield from _unit(kind, root, say, sleep)
         return
     local = _local() if local is None else local
     base, hot = base_slots(local), hot_line(local)
@@ -404,6 +484,7 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
             marker = None
             say(f"ADMISSION  admitted after {now() - t0:.0f} s in the queue")
         os.environ[NESTED] = f"{os.getpid()}:{slot.i}"
+        _begin_turns(kind, root)
         keeper = _Keeper(slot, lambda m: take_in_turn(m, offered(base, temp_fn(), hot), kind, label, root),
                          lambda: _mark_waiting(kind, label, root), root)
         keeper.start()
@@ -413,6 +494,7 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
             marker.unlink(missing_ok=True)
         if slot:
             os.environ.pop(NESTED, None)
+            _end_turns(kind, root)
             keeper.end() if keeper else slot.release()
 
 

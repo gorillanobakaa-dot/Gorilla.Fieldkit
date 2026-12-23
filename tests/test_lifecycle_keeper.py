@@ -12,7 +12,7 @@ NOW = time.mktime(time.strptime("2026-11-12 12:00:00", "%Y-%m-%d %H:%M:%S"))
 CFG = {"every_min": 5, "hours": 24, "rules": {
     "behind_update": {"enabled": True}, "red_fix": {"enabled": True}, "died_restart": {"enabled": True, "max_restarts": 1},
     "queue_start": {"enabled": True, "file": "queue.yaml"},
-    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 3, "plan": "P9", "model": "sonnet"}}}
+    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 3, "plan": "G15.4", "model": "sonnet"}}}
 
 
 class Fake:
@@ -63,7 +63,7 @@ def pr(n, head="abc12345", branch="feat/x", state="CLEAN", auto=True, draft=Fals
 
 def ledger_row(tid, status, brief, wt, **kw):
     return dict({"id": tid, "title": "T " + tid, "status": status, "on": "here", "hash": "h-" + tid[:3], "brief": str(brief),
-                 "worktree": str(wt), "at": "2026-11-12 10:00:00", "reported": "2026-11-12 11:00:00", "plan": "P9"}, **kw)
+                 "worktree": str(wt), "at": "2026-11-12 10:00:00", "reported": "2026-11-12 11:00:00", "plan": "G15.4"}, **kw)
 
 
 def test_behind_green_automerge_gets_update_branch_once(env):
@@ -91,7 +91,7 @@ def test_red_own_fault_starts_one_fix_job_from_a_generated_brief(env):
     keeper.tick(env, CFG, NOW)
     assert len(env.started) == 1
     text = env.started[0][0].read_text(encoding="utf-8")
-    assert "tests/test_a.py::test_one" in text and "PLAN ITEM: P9" in text
+    assert "tests/test_a.py::test_one" in text and "PLAN ITEM: G15.4" in text
     keeper.tick(env, CFG, NOW + 300)
     assert len(env.started) == 1, "one fix job per (branch, head)"
 
@@ -108,7 +108,7 @@ def test_red_parked_or_not_own_starts_nothing(env):
 
 def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_path):
     brief, wt = tmp_path / "brief.md", tmp_path / "wt"
-    brief.write_text("# job\nPLAN ITEM: P9\n", encoding="utf-8")
+    brief.write_text("# job\nPLAN ITEM: G15.4\n", encoding="utf-8")
     wt.mkdir()
     env.led = {"T-a": ledger_row("T-a", "died", brief, wt)}
     env.work = {"T-a": "HANDOFF /h/HANDOFF.md"}
@@ -337,7 +337,7 @@ def test_all_jobs_nobody_asked_for_share_one_daily_limit_and_the_refusal_is_said
     cfg = dict(CFG, model_jobs_per_day=2)
     for i in range(5):
         b = tmp_path / f"b{i}.md"
-        b.write_text("# job\nPLAN ITEM: P9", encoding="utf-8")
+        b.write_text("# job\nPLAN ITEM: G15.4", encoding="utf-8")
         env.led[f"T-{i}"] = ledger_row(f"T-{i}", "died", b, tmp_path, hash=f"h{i}", title=f"job {i}")
         env.work[f"T-{i}"] = "1 commit"
     acts = _hours(env, cfg, 2)

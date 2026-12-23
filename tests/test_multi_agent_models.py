@@ -139,7 +139,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
         tasks.start(
             brief,
             title="Test with no choice made",
-            plan="O3",
+            plan="G15.4",
             require_choice=True,
             worktree=lambda r, i: (None, "test"),
             launch=lambda cmd: {"pid": 1234, "log": "test.log"},
@@ -152,7 +152,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
         tasks.start(
             brief,
             title="Test with a spent quota",
-            plan="O3",
+            plan="G15.4",
             agent="claude",
             model="sonnet",
             thinking="medium",
@@ -166,7 +166,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
     r3 = tasks.start(
         brief,
         title="Test with a valid agent",
-        plan="O3",
+        plan="G15.4",
         agent="agy",
         model="claude-sonnet-5-5-medium",
         thinking="high",
@@ -201,14 +201,14 @@ def test_headless_task_start_runs_the_owners_recorded_choice_for_its_job_type(tm
     choice.remember("report", "agy", "google", "claude-sonnet-5-5-medium", "high")
     brief = tmp_path / "brief.md"
     brief.write_text("# Delta echo foxtrot\nTest task.\n", encoding="utf-8")
-    r = tasks.start(brief, title="Headless with a recorded choice", plan="O3", require_choice=True,
+    r = tasks.start(brief, title="Headless with a recorded choice", plan="G15.4", require_choice=True,
                     worktree=lambda r, i: (None, "test"), launch=lambda cmd: {"pid": 1234, "log": "test.log"})
     assert (r["agent"], r["model"], r["thinking"]) == ("agy", "claude-sonnet-5-5-medium", "high") and not asked
     monkeypatch.setattr(counsel, "work_kind", lambda text, data=None: {"kind": "design", "why": "test"})
     brief2 = tmp_path / "brief2.md"
     brief2.write_text("# Golf hotel india\nAnother task.\n", encoding="utf-8")
     with pytest.raises(ValueError):
-        tasks.start(brief2, title="Headless with no record", plan="O3", require_choice=True,
+        tasks.start(brief2, title="Headless with no record", plan="G15.4", require_choice=True,
                     worktree=lambda r, i: (None, "test"), launch=lambda cmd: {"pid": 1234, "log": "test.log"})
     assert asked and "design" in asked[-1][0]
 
