@@ -126,11 +126,6 @@ def _db_row(conv: str, home: Path) -> tuple[int, str | None, float]:
         return 0, None, 0.0
 
 
-def context_tokens(conversation_id: str, transcript_path: str | None = None, home=None) -> int:
-    """Return the latest single-call context token count for an Antigravity conversation."""
-    return _current_context(conversation_id, transcript_path, home)[0]
-
-
 def _thresholds(cfg: dict | None = None, model: str | None = None) -> tuple[int, int]:
     from ..tokens import rotate
 
