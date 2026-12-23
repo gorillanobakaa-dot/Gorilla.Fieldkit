@@ -155,6 +155,22 @@ def _snapshot_write(args, out):
             pass                                      # a snapshot that cannot be written only costs the next call
 
 
+REASON = re.compile(r"\bE {3}(\S.*)")          # pytest's own line for what a failed test said
+REASONS = 40
+
+
+def reasons(log_lines, most=REASONS):
+    """-> the distinct `E   ...` lines of a failed log, each once, at most `most`, each cut at 300 characters: what the
+    failed tests SAID. The tail of a log holds the names of the failed tests; the file a test blames is in these lines
+    (2026-12-23, batch PR 2731: the reason named the one bad file of 35 members; `batch.named_members` reads it)."""
+    seen = {}
+    for x in log_lines or ():
+        m = REASON.search(str(x))
+        if m:
+            seen.setdefault(m.group(1).strip()[:300], None)
+    return [f"E   {t}" for t in list(seen)[:most]]
+
+
 class GH:
     FIELDS = "number,title,headRefName,baseRefName,headRefOid,labels,isDraft,updatedAt,state,mergeable"
 
@@ -323,6 +339,7 @@ class GH:
             out_lines.extend(f"FAILED {test_id}" for test_id in sorted(omitted))
             packed = strikes.failed_e2e(log_lines) - strikes.failed_e2e(tail)      # a red script of an e2e pack, by name
             out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))
+            out_lines.extend(reasons(log_lines[:-lines]))                          # what the failed tests said, cut away with the rest
             out_lines.extend(tail)
         return out_lines
 

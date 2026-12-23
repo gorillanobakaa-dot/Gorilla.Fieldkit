@@ -33,3 +33,8 @@
 - file: fieldkit/method/train.py
   swap: ["{{name,status,conclusion,completed_at}}", "{{name,status,conclusion}}"]
   why: the real reader asks GitHub for the end time; without it the waiter never gives up
+- file: fieldkit/method/train.py
+  swap:
+  - '            out_lines.extend(reasons(log_lines[:-lines]))                          # what the failed tests said, cut away with the rest'
+  - '            pass'
+  why: the failed log keeps the reason lines, or the train cannot read which file a failed test named

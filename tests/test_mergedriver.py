@@ -363,13 +363,38 @@ def test_every_real_test_map_and_mutation_file_is_a_row_set_that_loads():
     assert md.kind_of(PLAN) == "mutations" and md.kind_of("tests/test_x.py") is None
     files = [ROOT / MAP, *sorted((ROOT / "tests").glob("*mutations*.yaml"))]
     assert len(files) > 300
-    bad = []
-    for f in files:
-        kind, text = md.kind_of(f.relative_to(ROOT).as_posix()), f.read_text("utf-8")
-        pre, cut, epi = md._cut(text, md.SETS[kind])
-        if pre + "".join(t for _, t in cut) + epi != text or not md._parses(text, kind):
-            bad.append(f.name)
-    assert bad == [], f"not a list of rows that loads: {bad}"
+    said = md.rowset_gate(ROOT, [f.relative_to(ROOT).as_posix() for f in files])      # the push gate asks the same
+    assert not said, said
+
+
+def test_a_row_file_written_with_quoted_keys_is_cut_into_its_rows_and_merges():
+    """2026-12-23, PR 2711: rows written `- "file":` load as YAML and were cut into 0 rows. Its own CI ran no test that
+    reads the file; joined with 34 others the batch was red twice."""
+    rx = md.SETS["mutations"]
+    one, two = '- "file": a.py\n  "swap": ["1", "2"]\n', "- 'file': 'b.py'\n  swap: ['3', '4']\n"
+    base = "# head\n" + one + two
+    assert len(md._cut(base, rx)[1]) == 2 and md._parses(base, "mutations")
+    new_a, new_b = '- "file": c.py\n  "swap": ["5", "6"]\n', '- {"file": "d.py", "swap": ["7", "8"]}\n'
+    assert md.merge_set(base, base + new_a, base + new_b, rx) == base + new_a + new_b
+    with pytest.raises(md.Conflict):                # the quoted row about a.py changed on both sides: still nobody guesses
+        md.merge_set(base, "# head\n" + one.replace('"2"', '"8"') + two, "# head\n" + one.replace('"2"', '"9"') + two, rx)
+    tmap = '- {"glob": "zz/*.py", "tests": [tests/test_a.py]}\n- \'glob\': "yy/*.py"\n  tests: []\n'
+    assert len(md._cut(tmap, md.SETS["testmap"])[1]) == 2 and md._parses(tmap, "testmap")
+
+
+def test_the_push_gate_names_the_changed_row_file_that_is_not_cut_into_its_rows(tmp_path):
+    (tmp_path / "tests").mkdir()
+    good = "- file: a.py\n  swap: ['1', '2']\n"
+    (tmp_path / "tests" / "good_mutations.yaml").write_text(good, encoding="utf-8")
+    (tmp_path / "tests" / "bad_mutations.yaml").write_text("- swap: ['1', '2']\n  file: a.py\n" + good, encoding="utf-8")
+    (tmp_path / "tests" / "torn_mutations.yaml").write_text(good + "- file: 'b.py\n", encoding="utf-8")
+    assert not md.rowset_gate(tmp_path, ["tests/good_mutations.yaml", "tests/gone_mutations.yaml", "README.md"])
+    said = md.rowset_gate(tmp_path, ["tests/good_mutations.yaml", "tests/bad_mutations.yaml", "tests/torn_mutations.yaml"])
+    assert "tests/bad_mutations.yaml" in said and "tests/torn_mutations.yaml" in said and "good_mutations" not in said
+    from fieldkit.method import shippreflight
+    gate = next(g for g in shippreflight.load() if g["id"] == "row-sets")
+    assert shippreflight.wakes(gate, ["tests/x_mutations.yaml"]) and shippreflight.wakes(gate, ["tests/testmap.yaml"])
+    assert not shippreflight.wakes(gate, ["fieldkit/cli.py"])
 
 
 def test_gitattributes_sends_every_driver_file():

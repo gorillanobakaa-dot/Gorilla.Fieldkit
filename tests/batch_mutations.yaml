@@ -261,3 +261,18 @@
   - '                                          self.BFIELDS + ",files"))'
   - '                                          self.BFIELDS))'
   why: G18.96 - the train's own list brings the files of every member
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if len(named) == 1:'
+  - '    if len(named) == 99:'
+  why: a failed test that names one member's file is that member's red, with no bisect run (2026-12-23, batch PR 2731)
+- file: fieldkit/method/batch.py
+  swap:
+  - '            r["ci"] = "red"                            # the failed test names a member''s file: somebody''s, never re-run'
+  - '            pass'
+  why: a red that names a member's file is not re-run as nobody's (12 minutes of the whole suite, PR 2731)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if len(prs) == 1 and f not in skip:'
+  - '        if f not in skip:'
+  why: a file two members change names nobody
