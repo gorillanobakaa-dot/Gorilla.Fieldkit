@@ -32,6 +32,7 @@ from fieldkit import proc as fkproc
 import sys
 import threading
 import time
+from .governor import _powercfg
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -61,11 +62,6 @@ def fan_flag(on, label=""):
         return True
     except OSError:
         return False
-
-
-def _powercfg(*args):
-    r = fkproc.run(["powercfg", *args], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), text=True, errors="replace")
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
 def _linux_boost(root="/sys/devices/system/cpu"):

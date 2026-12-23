@@ -106,9 +106,9 @@ def test_a_stuck_sensor_under_load_kills_but_idle_flatness_does_not():
     assert killed == [] and gov.verdict is None
 
 
-def test_no_reading_for_too_long_kills():
+def test_no_reading_for_too_long_holds_the_floor_and_never_kills():
     gov, caps, events, killed = _run([70] + [None] * 12, interval=3.0)
-    assert killed and "no temperature reading" in gov.verdict
+    assert killed == [] and "no temperature reading" in gov.verdict
 
 
 def test_status_file_source_reads_cpu_and_rejects_stale(tmp_path):

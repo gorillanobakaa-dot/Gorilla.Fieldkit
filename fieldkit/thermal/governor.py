@@ -51,7 +51,7 @@ def build_target(local=None):
 
 def _powercfg(*args):
     r = fkproc.run(["powercfg", *args], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), text=True, errors="replace")
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
+    return r.returncode, (r.stdout or "") + (r.stderr or "")        # brake.py uses this one too
 
 
 PSTATE = Path("/sys/devices/system/cpu/intel_pstate/max_perf_pct")
@@ -249,8 +249,8 @@ class Governor(threading.Thread):
         except Exception:
             return self.start_cap
 
-    def _die(self, why):
-        if self.persistent:                                   # the machine governor never leaves the cap unwatched
+    def _die(self, why, hold=False):
+        if self.persistent or hold:                                # the machine governor never leaves the cap unwatched
             if self.verdict != why:
                 self._event("HOLD", why)
             self.verdict = why
@@ -287,9 +287,7 @@ class Governor(threading.Thread):
                     fh.flush()
                 if t is None:
                     if now - self._last_reading >= STALE_S:
-                        self._die(f"no temperature reading for {STALE_S:.0f} s")
-                        if not self.persistent:
-                            return
+                        self._die(f"no temperature reading for {STALE_S:.0f} s", hold=True)   # silence is not proof: hold the floor, never kill the job
                     self._sleep(self.interval)
                     continue
                 self._last_reading = now
@@ -331,6 +329,3 @@ class Governor(threading.Thread):
                 self._set_cap(self._orig_cap)
                 self._event("cap", f"restored to {self._orig_cap}%")
 
-
-def kill_tree(pid):
-    fkproc.kill_tree(pid)
