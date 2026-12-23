@@ -26,7 +26,7 @@
   swap: ["        if st in (\"MERGED\", \"CLOSED\"):", "        if st == \"MERGED\":"]
   why: "a closed PR needs no wait"
 - file: fieldkit/method/ci_wake.py
-  swap: ["        if running(num, session, alive):\n            continue", "        if False:\n            continue"]
+  swap: ["        if running(num, session, alive) or (waits_dir() / \"handed\" / f\"pr-{num}.json\").is_file():", "        if (waits_dir() / \"handed\" / f\"pr-{num}.json\").is_file():"]
   why: "a PR with a live ci-wait does not fail the end of turn"
 - file: fieldkit/method/ci_wake.py
   swap: ["    (waits_dir() / f\"pr-{int(pr)}.json\").unlink(missing_ok=True)", "    pass"]

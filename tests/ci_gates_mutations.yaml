@@ -10,7 +10,7 @@
   swap: ['    return any(fnmatch.fnmatch(f, p) for f in files for p in pats)', '    return True']
   why: only the gates whose files changed run
 - file: fieldkit/method/shippreflight.py
-  swap: ['        ok, said = False, f"{type(e).__name__}: {e}"\n    return ok, str(said)', '        ok, said = True, ""\n    return ok, str(said)']
+  swap: ["    except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate\n        ok, said = False, f\"{type(e).__name__}: {e}\"", "    except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate\n        ok, said = True, \"\""]
   why: a gate that cannot start is a failure, never skipped
 - file: fieldkit/method/lessons.py
   swap: ['        if len(shas) < 2 or sid not in sigs:', '        if len(shas) < 3 or sid not in sigs:']
