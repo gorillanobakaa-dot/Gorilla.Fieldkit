@@ -318,7 +318,7 @@ def _save_meter(path, m):
 
 
 def _fresh_meter():
-    return {"read": {}, "facts_off": 0, "usd": 0.0, "calls": 0, "unpriced": 0, "context_last": 0,
+    return {"read": {}, "facts_off": 0, "usd": 0.0, "usd_at_most": 0.0, "calls": 0, "unpriced": 0, "context_last": 0,
             "context_peak": 0, "first_ts": None, "last_ts": None, "cwd": None, "branch": None,
             "entrypoint": None, "stop_reason": None, "prs": [], "pushed_prs": [], "task": None, "size": 0,
             "compactions": 0, "compact_at": 0, "model": None}
@@ -403,9 +403,11 @@ def measure(adapter, path, use_cache=True):
         sc.price_call(c, sc.prices())
         if c.get("aggregate"):                        # the product's own session totals: they replace, not add
             m["calls"], m["usd"], m["unpriced"] = c["n"], c["usd"], c["n_unpriced"]
+            m["usd_at_most"] = c["usd_at_most"]
         else:
             m["calls"] += 1
             m["usd"] += c["usd"]
+            m["usd_at_most"] = m.get("usd_at_most", 0.0) + c["usd_at_most"]
             m["unpriced"] += 0 if c["priced"] else 1
         if c.get("ts"):
             m["first_ts"] = min(m["first_ts"] or c["ts"], c["ts"])
@@ -426,7 +428,7 @@ def measure(adapter, path, use_cache=True):
     if not title and adapter.name == "claude-code":
         title = _title_from_transcript(path)
     return {"session": _stem(path), "source": adapter.name, "path": str(path), "title": title,
-            "calls": m["calls"], "usd": round(m["usd"], 4), "unpriced_calls": m["unpriced"],
+            "calls": m["calls"], "usd": round(m["usd"], 4), "usd_at_most": round(max(m.get("usd_at_most", 0.0), m["usd"]), 4), "unpriced_calls": m["unpriced"],
             "context_last": m["context_last"], "context_peak": m["context_peak"],
             "first": m["first_ts"], "last": m["last_ts"], "cwd": m["cwd"], "branch": m["branch"],
             "entrypoint": m["entrypoint"], "stop_reason": m["stop_reason"], "prs": m["prs"], "pushed_prs": m["pushed_prs"], "task": m["task"],
@@ -460,7 +462,8 @@ def judged(facts, cfg=None, compact=None):
     line = brain.ceiling(str(facts.get("session") or ""))    # extreme-fable: the owner's ceiling is the brain's money line
     if line is not None:
         cfg = {**cfg, "usd_rotate": line, "usd_warn": line * BRAIN_WARN}
-    level, why = verdict(facts["context_last"], facts["usd"], cfg, window=win, compact=compact,
+    spend = facts.get("usd_at_most", facts["usd"])       # a model with no price never counts as 0 dollars
+    level, why = verdict(facts["context_last"], spend, cfg, window=win, compact=compact,
                          compactions=facts.get("compactions") or 0, hard=hard)
     over_hard = bool(hard) and facts["context_last"] >= hard
     if surface(facts)["how"] == "in-place" and level != "OK" and not over_hard:
@@ -471,9 +474,9 @@ def judged(facts, cfg=None, compact=None):
         why = [w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line")
                .replace(": WARN, not a rotation", "") for w in why]
         why.append("this session holds the Zero seat: compact, never rotate")
-    if line is not None and facts["usd"] >= line:
+    if line is not None and spend >= line:
         level = "ROTATE"                              # the money guard holds for the brain too; it pauses, it is not replaced
-        why = [f"session dollars ${facts['usd']:.2f} >= the owner's ceiling ${line:g} (extreme fable): the brain pauses "
+        why = [f"session dollars ${spend:.2f} >= the owner's ceiling ${line:g} (extreme fable): the brain pauses "
                "and the owner is asked; no hand-over, no other model"]
     elif line is not None and level != "OK":
         level = "COMPACT"                             # below the ceiling the brain only compacts, like the Zero seat
@@ -482,7 +485,7 @@ def judged(facts, cfg=None, compact=None):
         why.append(f"this session is the brain of extreme fable (ceiling ${line:g}): compact, never rotate")
     facts = {**facts, "window": win, "compactable": compact, "ceiling": line}
     if facts.get("unpriced_calls"):
-        why.append(f"{facts['unpriced_calls']} call(s) on models with no published price add no dollars")
+        why.append(f"{facts['unpriced_calls']} call(s) on models with no published price: counted at most ${spend:.2f}, not ${facts['usd']:.2f}")
     return {**facts, "level": level, "why": why}
 
 

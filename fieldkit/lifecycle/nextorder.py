@@ -598,9 +598,10 @@ def decide(session_id, transcript="", cwd=None, now=None, ports=None, pol=None, 
     if len(given) >= int(pol.get("max_per_hour", 6)):
         log("brake", session=session_id, why="max_per_hour", n=len(given))
         return {"action": "brake", "why": f"{len(given)} orders in the last hour (max_per_hour): this stop happens"}
-    if facts.get("usd", 0) > float(pol.get("usd_line", 40)):
-        log("brake", session=session_id, why="usd_line", usd=facts["usd"])
-        return {"action": "brake", "why": f"${facts['usd']:.0f} spent (usd_line {pol.get('usd_line')}): no new order; "
+    spent = facts.get("usd_at_most", facts.get("usd", 0))      # an unpriced model counts at its upper bound
+    if spent > float(pol.get("usd_line", 40)):
+        log("brake", session=session_id, why="usd_line", usd=spent)
+        return {"action": "brake", "why": f"${spent:.0f} spent (usd_line {pol.get('usd_line')}): no new order; "
                                           "a fresh small session takes the next row"}
     try:
         gone = ports.gone()
