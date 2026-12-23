@@ -36,9 +36,7 @@
   - '    if False:'
   why: an older listener gets a note with the command to run
 - file: fieldkit/peers/link.py
-  swap:
-  - 'JOB_VERBS = ("job", "result", "resend", "ask", "mandate-receive")'
-  - 'JOB_VERBS = ("job", "result", "resend", "ask")'
+  swap: ["JOB_VERBS = (\"job\", \"result\", \"resend\", \"ask\", \"mandate-receive\", \"start-app\"", "JOB_VERBS = (\"job\", \"result\", \"resend\", \"ask\", \"start-app\""]
   why: mandate-receive is answered on the cable only
 - file: fieldkit/peers/link.py
   swap:

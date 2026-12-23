@@ -1,7 +1,7 @@
 # Rules the primary-checkout guard must hold (owner order 2026-10-29: one writer per primary checkout):
 #   fieldkit mutate --plan tests/checkout_guard_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_checkout_guard.py tests/test_emerge.py
 - file: fieldkit/zero/checkout_guard.py
-  swap: ['            return claims.norm(d)', '            return None']
+  swap: ["        if os.path.isdir(g):\n            return claims.norm(d)", "        if os.path.isdir(g):\n            return None"]
   why: a folder named .git marks a primary checkout
 - file: fieldkit/zero/checkout_guard.py
   swap: ['        if os.path.isdir(g):', '        if os.path.exists(g):']

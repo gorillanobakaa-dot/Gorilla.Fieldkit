@@ -73,7 +73,7 @@
   swap: ["        command.carry(old, to, now)", "        pass"]
   why: "Zero's order goes with handover --take"
 - file: fieldkit/zero/net.py
-  swap: ["               data={k: v for k, v in {\"sitrep\": clean, \"off\": off, \"order\": order}.items() if v}, now=now)", "               data={k: v for k, v in {\"sitrep\": clean, \"off\": off}.items() if v}, now=now)"]
+  swap: ["{\"sitrep\": clean, \"off\": off, \"order\": order, \"tag\": tag_of(me)}.items() if v},", "{\"sitrep\": clean, \"off\": off, \"tag\": tag_of(me)}.items() if v},"]
   why: "every check-in carries the order id"
 - file: fieldkit/zero/net.py
   swap: ["        cmd = command.sweep(net, now, inbox_add=inbox_add, board=board, **(command_kw or {}))", "        cmd = {\"findings\": [], \"new\": []}"]
