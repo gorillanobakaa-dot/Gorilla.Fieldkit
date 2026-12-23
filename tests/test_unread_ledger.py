@@ -289,6 +289,9 @@ def test_the_ledger_lock_is_never_broken_by_age_only_by_a_gone_holder(tmp_path, 
     lock.path.write_text(str(os.getpid()), encoding="ascii")
     old = _t.time() - 3600
     os.utime(lock.path, (old, old))
+    from fieldkit.lifecycle import jobpid
+    real = jobpid.lock_left
+    monkeypatch.setattr(jobpid, "lock_left", lambda p: real(p, create_time=lambda *a: old - 60))   # born before its lock
     with pytest.raises(TimeoutError):
         lock.__enter__()                                      # a live holder keeps it however old the file is
     lock.path.write_text("2147483000", encoding="ascii")      # no such process
