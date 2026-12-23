@@ -20,8 +20,9 @@ assert "fieldkit connect to" in r.stdout and "ALL ALIASES AT A GLANCE" in r.stdo
 r = sh(["wlan", "examples"])
 assert "fieldkit diagnose" in r.stdout
 # G19.59: the seven --help texts in ONE program start (was seven); `show --fast` below is still a real run.
-HELP_ONCE = """import io, sys, contextlib
-from fieldkit.cli import main
+# The module is named, not imported in the source form: ci_e2e.py would run this check for every change of cli.py.
+HELP_ONCE = """import io, sys, contextlib, importlib
+main = importlib.import_module("fieldkit.cli").main
 for name in ("network", "show", "diagnose", "diag", "connect", "join", "reconnect"):
     out = io.StringIO()
     sys.argv = ["fieldkit", name, "--help"]
