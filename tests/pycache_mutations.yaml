@@ -77,11 +77,6 @@
   why: the hook leaves the compile to a caller that says it compiles later
 - file: fieldkit/pycache/core.py
   swap:
-  - '            compileonce.prepare_pfind(finder)        # the file finder'
-  - '            pass                                     # the file finder'
-  why: the file finder's checked bytecode is there before the job starts
-- file: fieldkit/pycache/core.py
-  swap:
   - '        proc.Popen([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(p)], env=env,'
   - '        proc.Popen([sys.executable, "-m", "compileall", "-q", str(p / "fieldkit")], env=env,'
   why: the one detached compile is the checkout hook's own build (kits and the file finder too)

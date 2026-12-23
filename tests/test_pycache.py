@@ -225,17 +225,12 @@ def test_the_checkout_hook_leaves_the_compile_to_a_caller_that_says_it_compiles_
     assert compiled()
 
 
-def test_the_warm_prepares_the_file_finder_before_it_returns(tmp_path, monkeypatch):
-    """The file finder runs only its checked bytecode: a job that searches in its first seconds must find it there."""
-    from fieldkit import compileonce
+def test_the_warm_starts_the_hooks_own_build_once_from_the_running_code(tmp_path, monkeypatch):
+    """One detached compile, the one the checkout hook ran: kits and the file finder too, not only fieldkit/."""
     r = fake_repo(tmp_path)
-    finder = r / compileonce.PFIND_FILE
-    finder.parent.mkdir(parents=True)
-    finder.write_text("def main():\n    return 0\n", encoding="utf-8")
     started = []
     monkeypatch.setattr(core.proc, "Popen", lambda cmd, **kw: started.append((cmd, kw["cwd"])))
     assert real_warm_background(r) is True
-    assert compileonce.checked_pfind(finder)
     assert started == [([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(r)], str(core.REPO))]
 
 
