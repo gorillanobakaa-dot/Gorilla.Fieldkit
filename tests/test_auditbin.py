@@ -85,3 +85,10 @@ def test_the_release_zip_carries_the_folder():
     attrs = (ROOT / ".gitattributes").read_text(encoding="utf-8")
     assert "audit_bin" not in "".join(l for l in attrs.splitlines() if "export-ignore" in l)
     assert auditbin.FOLDER.name == "audit_bin" and auditbin.FOLDER.parent == Path(findbin.FOLDER).parent
+
+
+def test_the_audit_workflow_starts_by_itself_on_main_for_its_paths_only():
+    text = (ROOT / ".github" / "workflows" / "audit-binaries.yml").read_text(encoding="utf-8")
+    assert "branches-ignore" not in text
+    assert "rust/gorilla-audit/**" in text and "paths:" in text
+    assert "cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}" in text
