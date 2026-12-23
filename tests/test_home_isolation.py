@@ -11,8 +11,7 @@ def test_each_test_has_its_own_empty_home_folder(_own_home_folder):
 def test_a_write_into_the_home_folder_stays_in_this_test(_own_home_folder):
     (Path.home() / ".claude" / "skills" / "leak").mkdir(parents=True)
     (Path.home() / ".claude" / "skills" / "leak" / "SKILL.md").write_text("x", encoding="utf-8")
-    from fieldkit.skills import ondemand
-    assert ondemand.drift_line() is not None or True   # the reader runs against this test's folder only
+    assert (Path.home() / ".claude" / "skills" / "leak" / "SKILL.md").is_file()
 
 
 def test_the_next_test_does_not_see_that_write(_own_home_folder):
