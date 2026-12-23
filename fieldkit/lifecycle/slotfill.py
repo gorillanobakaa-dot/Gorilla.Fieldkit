@@ -185,6 +185,14 @@ def plan_line(plan_text, row):
     return None, ""
 
 
+#: G17.23: 197 pushes in one day were refused because `&& `, `| grep` or `timeout` stood on the same line, 20 because the
+#: job's folder has no branch at the start. Every text that starts a job says it with these words.
+PUSH_ALONE = ("commit; then, as a call of its own with nothing before or after it (no `&&`, `;`, `timeout`, `| tail`): "
+              "`fieldkit ship push --auto`")
+FIRST_BRANCH = "Before the first commit: `git switch -c fix/<row>-<two words>` (this folder starts with no branch)."
+REFUSED_CALLS = ("Refused every time, so never typed: `sleep` (use `fieldkit task watch`), `pytest` (CI runs it), a loop that "
+                 "starts one program per file (use `fieldkit many`), `git push`.")
+
 BRIEF = """# {row} ({repo}): {short}
 
 THE REAL QUESTION: what the owner asked for in plan row {row}: {short}
@@ -211,7 +219,9 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 2. Do the row on a `fix/` or `feat/` branch (the mandate refuses `g/`) with a test that fails on the old code (`fieldkit mutate`). Tests run in CI.
    A large row is never skipped: do its first stage that fits in one PR, push it, and name the remaining stages in your
    report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent). "Too big" alone is not a result.
-3. Commit, then `fieldkit ship push --auto` (PR, auto-merge on green CI).
+   """ + FIRST_BRANCH + """
+3. Next: """ + PUSH_ALONE + """ (PR, auto-merge on green CI).
+   """ + REFUSED_CALLS + """
 4. `fieldkit task report <your job id> --status done --branch <branch> --pr <url> --note "<line>"` (the keeper then writes DONE, the PR
    and the merge commit into the row of the plan by itself: do not edit the plan row).
 5. `fieldkit size recycle` your leftovers; stop your own background jobs by PID; exit.
