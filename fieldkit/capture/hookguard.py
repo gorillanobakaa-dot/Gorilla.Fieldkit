@@ -3,7 +3,7 @@
 A hook runs on every tool call of every agent: it must cost milliseconds and never hold the agent. The work runs in a
 thread with a budget (FIELDKIT_HOOK_BUDGET_S, default 2 s). When the budget is gone the raw event is parked in a small
 spool file (O(one event), no journal read), one line goes to hook.log, and the process exits 0 at once: no retry loop.
-The next hook that finishes in time, and `capture scan`, drain the spool, so nothing is lost and nothing piles up.
+The next hook that finishes in time, and `capture scan`, drain the spool (admit.drain_all), so nothing is lost and nothing piles up.
 """
 import json
 import os
@@ -45,44 +45,6 @@ def park(agent, text, observed, why):
                     f"event parked in hook-spool.jsonl, the next hook or `fieldkit capture scan` takes it\n")
     except Exception:                                       # noqa: BLE001
         pass
-
-
-def drain(handle, limit=None):
-    """Hand parked events to handle(agent, text, observed). Whatever is not done goes back. -> number handled."""
-    sp = spool_path()
-    claim = sp.with_name(sp.name + f".{os.getpid()}")
-    try:
-        os.replace(sp, claim)
-    except OSError:
-        return 0
-    done, rows = 0, []
-    try:
-        rows = claim.read_text(encoding="utf-8").splitlines()
-        while rows and (limit is None or done < limit):
-            row = json.loads(rows[0])
-            handle(row["agent"], row["text"], datetime.fromisoformat(row["observed"]))
-            rows.pop(0)
-            done += 1
-    except Exception:                                       # noqa: BLE001 - a bad row must not stop the rest
-        if rows:
-            rows.pop(0) if not _valid(rows[0]) else None
-    finally:
-        if rows:
-            with open(sp, "ab") as f:
-                f.write(("\n".join(rows) + "\n").encode("utf-8"))
-        try:
-            os.remove(claim)
-        except OSError:
-            pass
-    return done
-
-
-def _valid(line):
-    try:
-        json.loads(line)
-        return True
-    except ValueError:
-        return False
 
 
 def run_limited(work, agent, text, observed, seconds=None):

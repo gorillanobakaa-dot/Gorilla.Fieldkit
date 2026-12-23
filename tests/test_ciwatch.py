@@ -56,15 +56,30 @@ def test_someone_else_polling_means_read_the_old_board_never_a_second_poll(tmp_p
     assert not b["fresh"] and b["main"]["state"] == "green"
 
 
-def test_a_dead_pollers_lock_is_taken_over():
+@pytest.mark.parametrize("text, age, alive, taken", [
+    ("4242", 0, False, True),                              # the owner is gone: taken at once, whatever the age
+    ("4242", cw.LOCK_STALE_S * 100, True, False),          # a slow live owner keeps an old lock
+    ("", 0, False, False),                                 # no PID yet: the owner may be about to write it
+    ("", cw.LOCK_STALE_S + 5, True, True)])                # no PID for long: a crash; it never blocks polling forever
+def test_a_dead_pollers_lock_is_taken_over(monkeypatch, text, age, alive, taken):
+    from fieldkit.lifecycle import jobpid
+    real = jobpid.lock_left
+    monkeypatch.setattr(jobpid, "lock_left", lambda path, empty_s: real(
+        path, empty_s, pid_alive=lambda pid: alive, create_time=lambda pid, how: None))
     f = cw._file("o/r")
     f.parent.mkdir(parents=True)
     lock = f.with_suffix(".lock")
-    lock.write_text("dead", encoding="utf-8")
-    old = os.path.getmtime(lock) - cw.LOCK_STALE_S - 5
+    lock.write_text(text, encoding="utf-8")
+    old = os.path.getmtime(lock) - age
     os.utime(lock, (old, old))
     b = cw.board("o/r", fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
-    assert b["fresh"] and not lock.exists()
+    assert b["fresh"] is taken and lock.exists() is not taken
+
+
+def test_the_poll_lock_names_its_owner(tmp_path):
+    lock = tmp_path / "x.lock"
+    assert cw._take_lock(lock) and lock.read_text(encoding="utf-8") == str(os.getpid())
+    assert not cw._take_lock(lock)                         # this process is alive
 
 
 def test_github_trouble_keeps_the_old_board_and_never_raises():
