@@ -160,3 +160,28 @@ def test_a_failed_train_batch_never_blocks_the_next_one(monkeypatch, tmp_path):
     assert batchwatch.decide([_row(1), old], red=lambda sha: sha == "h9", **kw)["action"] == "run"
     job = dict(old, title="my own job PR")                       # another session's PR is never taken over
     assert batchwatch.decide([_row(1), job], red=lambda sha: True, **kw)["action"] == "none"
+
+
+def test_a_push_creates_the_label_only_when_adding_it_failed(monkeypatch):
+    monkeypatch.setattr(batch, "train_on", lambda slug, pol=None: True)
+    monkeypatch.setattr(batch, "keeper_runs_train", lambda slug, root=None: True)
+    monkeypatch.setattr(train, "record_pushed", lambda repo, branch, sha: None)
+    monkeypatch.setattr(train, "declare", lambda repo, n, gh, sha, rep: {"ok": True})
+    seen = {"label": []}
+    sp = __import__("subprocess")
+
+    class G(Gh):
+        def __call__(self, cmd, **kw):
+            if cmd[1:3] == ["label", "create"]:
+                seen["label"].append("create")
+                return sp.CompletedProcess(cmd, 0, "", "")
+            if cmd[1:3] == ["pr", "edit"]:
+                seen["label"].append("edit")
+                return sp.CompletedProcess(cmd, 0 if seen["exists"] or "create" in seen["label"] else 1, "", "no label")
+            return super().__call__(cmd, **kw)
+
+    for exists, want in ((True, ["edit"]), (False, ["edit", "create", "edit"])):
+        seen.update(label=[], exists=exists)
+        gh = G(prs=[{"number": 7, "url": "https://github.com/o/r/pull/7"}])
+        assert ship.auto(".", "main", run=gh, pusher=pusher, inbox=lambda *a: None)["ok"]
+        assert seen["label"] == want
