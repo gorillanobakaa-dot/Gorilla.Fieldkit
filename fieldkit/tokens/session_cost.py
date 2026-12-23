@@ -1173,17 +1173,22 @@ def touched_since(adapters, since):
 LIVE_LOOK_S = 60        # live(): how often the newest session is looked for among every session folder
 
 
+def _live_target(adapters, pinned, current, looked):
+    """-> (the session to follow, when the folders were last walked). A pinned session is never looked for; otherwise
+    newest() walks every session folder at most once per LIVE_LOOK_S, and between walks only the followed file is read."""
+    if pinned:
+        return pinned, looked
+    if current is None or time.monotonic() - looked >= LIVE_LOOK_S:
+        return newest(adapters), time.monotonic()
+    return current, looked
+
+
 def live(adapters, pinned, interval, warn_usd, assume, polls, out=sys.stdout):
     """Follow a session and print the running total whenever a call lands."""
     adapter = path = None
     state, calls, warned, n, looked = {}, [], 0, 0, 0.0
     while True:
-        if pinned:
-            target = pinned
-        elif adapter is None or time.monotonic() - looked >= LIVE_LOOK_S:
-            target, looked = newest(adapters), time.monotonic()      # the folder walk: at most once a minute
-        else:
-            target = (adapter, path)                                 # between looks only the followed file is read
+        target, looked = _live_target(adapters, pinned, (adapter, path) if adapter else None, looked)
         if target and target[1] != path:
             adapter, path = target
             state, calls, warned = {}, [], 0
