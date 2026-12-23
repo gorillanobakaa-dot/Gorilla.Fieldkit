@@ -221,5 +221,15 @@ def test_the_echoed_pytest_command_names_no_failure():
     assert triage.without_passing_tests(line) == ""
 
 
+def test_the_echoed_list_of_selected_jobs_names_no_failure():
+    echo = 'summary\tUNKNOWN STEP\t2026-12-23T05:28:01.1Z   L15_SELECTED: ["e2e-fieldkit-find-darwin","e2e-who-linux"]'
+    crash = "FAILED tests/test_career.py::test_render_in_each_new_language[es] - worker 'gw3' crashed"
+    assert triage.without_passing_tests(triage.plain_log(echo)) == ""
+    assert "ci-e2e-find" not in [m["id"] for m in triage.triage_text(echo + "\n" + crash, "auto")["matches"]]
+    # the job's own failing line is still read
+    own = "e2e-fieldkit-find-linux: FAIL the search returned nothing"
+    assert triage.without_passing_tests(own) == own
+
+
 def test_plain_log_takes_off_the_gh_prefix_and_the_time():
     assert triage.plain_log("job\tstep\t2026-12-14T16:06:07.1355709Z E  boom\n2026-12-12T10:45:27Z x\n") == "E  boom\nx\n"
