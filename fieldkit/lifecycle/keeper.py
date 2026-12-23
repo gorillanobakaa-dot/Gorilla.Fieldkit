@@ -1249,7 +1249,7 @@ def rule_throughput(p, cfg, st, ctx):
         out.append(_act("throughput", key, line))
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
-        bp.write_text(p.stall_brief(found, cfg.get("plan", "R17"), OWN_TITLE), encoding="utf-8")
+        bp.write_text(p.stall_brief(found, cfg.get("plan", "G12.1"), OWN_TITLE), encoding="utf-8")
         a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
                    model=cfg.get("model", "sonnet"))
         if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
@@ -1500,7 +1500,7 @@ def rule_red_fix(p, cfg, st, ctx):
                 continue
         if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue                                     # its own job is at work and sees the red; looked at again next pass
-        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")   # a red PR is plan work: no job row is no reason to wait
+        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
         kw, left, up = {}, strikes.LIMIT - 1, None
@@ -1564,7 +1564,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
-        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
+        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
         a = _start(p, "red_fix", key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)
