@@ -54,7 +54,8 @@ def force_added_files(staged):
     pattern added AFTER a file was legitimately tracked does not flag it
     on every later commit.
     """
-    new_files = run("git", "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=A").stdout.split()
+    tracked_before = set(run("git", "ls-tree", "-r", "--name-only", "HEAD").stdout.split())
+    new_files = [f for f in staged if f not in tracked_before]
     if not new_files:
         return []
     hit = run("git", "check-ignore", "--no-index", "--", *new_files)
