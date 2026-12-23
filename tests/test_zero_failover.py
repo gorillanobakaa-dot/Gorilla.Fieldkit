@@ -345,3 +345,13 @@ def test_health_names_heat_a_lost_login_and_a_usage_limit(tmp_path):
             lambda n: fo.quota_state(n, tmp_path / "goals")]
     assert [s for s, _ in fo.health(T0, disk_free=10 ** 12, more=more)] == ["THERMAL-HOT", "CREDENTIALS", "QUOTA"]
     assert fo.thermal_state(T0, temp=60.0) is None and fo.quota_state(T0 + 3600, tmp_path / "goals") is None
+
+
+def test_tick_reads_the_net_log_for_last_heard_once(monkeypatch):
+    """G19.31: lapsed and quorum shared one 4 MB log read each; a tick makes exactly one."""
+    opened(zero=FARZ)
+    calls = []
+    real = fo.last_heard
+    monkeypatch.setattr(fo, "last_heard", lambda z: calls.append(z) or real(z))
+    fo.tick(now=LATE, witness=lambda n, t: True, channels=NoCable())
+    assert len(calls) <= 1

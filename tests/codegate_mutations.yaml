@@ -1,0 +1,14 @@
+# The code gate: it judges what a change touches and nothing else; each fault must be CAUGHT.
+#   fieldkit mutate --plan tests/codegate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_codegate.py
+- file: fieldkit/method/codegate.py
+  swap: ['        if n > LIMIT and grew:', '        if False:']
+  why: a function that grows past the limit is refused
+- file: fieldkit/method/codegate.py
+  swap: ['ast.dump(was[0]) != ast.dump(node) and n > was[1]', 'True']
+  why: an old large function that did not grow passes
+- file: fieldkit/method/codegate.py
+  swap: ['.startswith("night/batch-")', '.startswith("no-such-branch")']
+  why: a merge batch is not judged a second time
+- file: fieldkit/method/codegate.py
+  swap: ['    return f"{said.strip()}\n\n{count}"', '    return said.strip()']
+  why: a new pull request says its lines

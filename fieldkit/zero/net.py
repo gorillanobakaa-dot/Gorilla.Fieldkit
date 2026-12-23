@@ -78,6 +78,7 @@ from pathlib import Path
 from . import alive
 from . import channels as ch
 from ..core.settings import state_root as _state_root
+from ..core import heldfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STATES = ("WORKING", "BLOCKED", "WAITING", "DONE", "IDLE")
@@ -210,7 +211,7 @@ def _atomic(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)
 
 
 def load_net():

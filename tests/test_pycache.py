@@ -7,6 +7,7 @@ tests/pycache_mutations.yaml.
 import json
 import os
 import py_compile
+import shutil
 import subprocess
 import sys
 import time
@@ -190,11 +191,47 @@ def test_a_new_job_worktree_is_warmed(tmp_path, monkeypatch):
     git("init", "-q")
     git("add", ".")
     git("commit", "-q", "-m", "x")
-    seen = []
+    seen, later = [], []
+
+    def run(cmd, **kw):
+        later.extend((kw.get("env") or {}).get("FIELDKIT_COMPILE_LATER") for _ in cmd if _ == "worktree")
+        return subprocess.run(cmd, **kw)
     monkeypatch.setattr(core, "warm_background", lambda p: seen.append(str(p)))
-    path, why = real_make(repo, "pyc-test", root=tmp_path / "wt", fetch=False)
+    path, why = real_make(repo, "pyc-test", root=tmp_path / "wt", fetch=False, run=run)
     assert path is not None, why
     assert seen == [str(path)]
+    assert later == ["1"]              # G18.107: the checkout hook is told the one compile comes from that warm
+
+
+@pytest.mark.skipif(shutil.which("sh") is None, reason="no POSIX sh")
+def test_the_checkout_hook_leaves_the_compile_to_a_caller_that_says_it_compiles_later(tmp_path):
+    """G18.107: every job start waited in the keeper for the hook's compile of the whole tree, then compiled it again."""
+    repo = tmp_path / "r"
+    (repo / "fieldkit").mkdir(parents=True)
+    (repo / "hooks").mkdir()
+    shutil.copy(core.REPO / "hooks" / "post-merge", repo / "hooks" / "post-merge")
+    (repo / "fieldkit" / "probe_mod.py").write_text("X = 1\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    env = dict(os.environ, PYTHONPATH=str(core.REPO), PATH=os.pathsep.join([str(Path(sys.executable).parent),
+                                                                           os.environ.get("PATH", "")]))
+    for name in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX", "FIELDKIT_COMPILE_LATER"):
+        env.pop(name, None)
+
+    def compiled(**more):
+        r = subprocess.run(["sh", "hooks/post-merge"], cwd=repo, env=dict(env, **more), capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return bool(list((repo / "fieldkit" / "__pycache__").glob("probe_mod.*.pyc")))
+    assert not compiled(FIELDKIT_COMPILE_LATER="1")
+    assert compiled()
+
+
+def test_the_warm_starts_the_hooks_own_build_once_from_the_running_code(tmp_path, monkeypatch):
+    """One detached compile, the one the checkout hook ran: kits and the file finder too, not only fieldkit/."""
+    r = fake_repo(tmp_path)
+    started = []
+    monkeypatch.setattr(core.proc, "Popen", lambda cmd, **kw: started.append((cmd, kw["cwd"])))
+    assert real_warm_background(r) is True
+    assert started == [([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(r)], str(core.REPO))]
 
 
 def test_profile_of_an_import_and_of_a_function(capsys):

@@ -197,15 +197,18 @@ def ship_job_summary(folder=None):
     A job is stuck when its last logged stage is not `merged`; it is only reported, never touched."""
     last, t_merge = {}, []
     for f in sorted(Path(folder or measure_dir()).glob("*.jsonl")):
-        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-            try:
-                r = json.loads(line)
-            except ValueError:
-                continue
-            if r.get("kind") == "ship-job":
-                last[(r["repo"], r["job"])] = r["to"]
-                if r["to"] == "merged":
-                    t_merge.append(r["age_s"])
+        with open(f, encoding="utf-8", errors="replace") as fh:     # line by line: a day's log only grows
+            for line in fh:
+                if '"ship-job"' not in line:                        # most lines are speed samples: no parse
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("kind") == "ship-job":
+                    last[(r["repo"], r["job"])] = r["to"]
+                    if r["to"] == "merged":
+                        t_merge.append(r["age_s"])
     t_merge.sort()
     return {"jobs": len(last), "merged": len(t_merge), "median_merge_s": t_merge[len(t_merge) // 2] if t_merge else None,
             "stuck": sorted(j for (_, j), st in last.items() if st != "merged")}

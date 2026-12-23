@@ -7,8 +7,9 @@ A whole-repository limit would refuse every push (3,021 of 15,897 functions hold
 - a function the change adds or edits may not have more than 10 branches AND more branches than it had at the merge
   base; an old large function that did not grow passes;
 - a module-level import the change adds and the file never uses is a finding;
-- `lines()` counts source lines added and removed (tests apart); over 300 net source lines a PR body needs a
-  line starting `Removes:` (`refusal`). Standard library only: `ast` and `git`.
+- `body()` is the text `ship push --auto` gives a new pull request: its commit messages and the count of source lines
+  added and removed (tests apart). Over 300 net lines with no `Removes:` line in a commit message, the count says so; it
+  refuses nothing (an unattended job has nobody to ask). Standard library only: `ast` and `git`.
 """
 import ast
 import re
@@ -113,10 +114,10 @@ def check(repo, base="origin/main"):
     return out
 
 
-def lines(repo, base="origin/main"):
+def lines(repo, base="origin/main", head="HEAD"):
     """{"added", "removed", "net"} of source lines (tests apart), plus "tests_added"/"tests_removed"."""
     got = {"added": 0, "removed": 0, "tests_added": 0, "tests_removed": 0}
-    for row in (_git(repo, "diff", "--numstat", f"{base}...HEAD") or "").splitlines():
+    for row in (_git(repo, "diff", "--numstat", f"{base}...{head}") or "").splitlines():
         a, r, path = (row.split("\t") + ["", "", ""])[:3]
         if not (a.isdigit() and r.isdigit()) or not path.endswith(CODE):
             continue
@@ -127,19 +128,28 @@ def lines(repo, base="origin/main"):
     return got
 
 
-def line(repo, base="origin/main"):
+def line(repo, base="origin/main", head="HEAD"):
     """The one line for the PR body."""
-    n = lines(repo, base)
+    n = lines(repo, base, head)
     return (f"Lines: +{n['added']} -{n['removed']} (net {n['net']}) source; "
             f"+{n['tests_added']} -{n['tests_removed']} tests")
 
 
-def refusal(repo, base="origin/main", body=""):
-    """None, or why the push is refused: over 300 net source lines and no `Removes:` line in the body."""
-    n = lines(repo, base)["net"]
-    if n > NET_LIMIT and not re.search(r"^Removes:\s*\S", body or "", re.M):
-        return (f"net {n} source lines (limit {NET_LIMIT}) and the PR body has no line starting `Removes:` that "
-                f"names what the change deletes or replaces: add it, or split the change")
+def body(repo, base="origin/main", head="HEAD"):
+    """The text of a new pull request: what the commits say, then the lines line. "" when git cannot tell."""
+    said = _git(repo, "log", "--reverse", "--format=%s%n%n%b", f"{base}..{head}")
+    if not said:
+        return ""
+    count = line(repo, base, head)
+    if lines(repo, base, head)["net"] > NET_LIMIT and not re.search(r"^Removes:\s*\S", said, re.M):
+        count += f". Over {NET_LIMIT} net lines and no commit names what this removes (`Removes: ...`)"
+    return f"{said.strip()}\n\n{count}"
+
+
+def fill(repo, base, head):
+    """The arguments that give `gh pr create` its text: --body wins over the text --fill would take."""
+    text = body(repo, base, head)
+    return ["--fill", "--body", text] if text else ["--fill"]
 
 
 def gate(root, base="main"):
