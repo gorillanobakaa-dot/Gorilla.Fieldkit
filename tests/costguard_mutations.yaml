@@ -50,10 +50,8 @@
   - 'if True:'
   why: the ear supervisor wakes only the allowed
 - file: fieldkit/lifecycle/keeper.py
-  swap:
-  - done = sweep() if sweep else []
-  - done = []
-  why: the keeper retires idle sessions
+  swap: ["    done = start() if start else []", "    done = []"]
+  why: "the keeper starts a waiting costguard note (and never retires a session on idle time)"
 - file: fieldkit/lifecycle/sitrepgate.py
   swap:
   - 'if sid and costguard.safe_to_archive(sid):'

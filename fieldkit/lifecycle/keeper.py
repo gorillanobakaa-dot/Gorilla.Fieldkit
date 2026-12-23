@@ -624,9 +624,9 @@ class Ports(HookPorts):
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
-    def retire_idle(self):
+    def start_pending(self):
         from . import costguard
-        return costguard.sweep()
+        return costguard.start_pending()
 
     # strikes
     def parked(self, branch):
@@ -1305,14 +1305,14 @@ def rule_job_truth(p, cfg, st, ctx):
                                   again=f"repair of the PR of {t['id']}"))
     return out
 
-def rule_retire_idle(p, cfg, st, ctx):
-    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
-    sweep = getattr(p, "retire_idle", None)
-    done = sweep() if sweep else []
+def rule_start_pending(p, cfg, st, ctx):
+    """G14.47: a note whose fresh job found no place is started when one is free. No session is ever retired here: idle
+    time alone is no proof that a session is finished (audit B021-03; `fieldkit costguard sweep` is the person's own)."""
+    start = getattr(p, "start_pending", None)
+    done = start() if start else []
     if not done:
         return []
-    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
-                 + ", ".join(done[:6]))]
+    return [_act("start_pending", f"pending:{int(ctx['now']) // 60}", f"started {len(done)} waiting note(s) as fresh jobs")]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -2177,7 +2177,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "start_pending": rule_start_pending, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
