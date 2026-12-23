@@ -568,6 +568,13 @@ signatures:
   source: "run 49511965872 (main red a21e808b): docs/TINY-LOCAL-MODEL.md from PR 97aa84c5 (G15.25 stage 1)"
   cause: "a plan document wrote planned commands (fieldkit tinymodel dataset/eval/train) as if they existed; the docs command check refuses a verb the tree does not have"
   fix: "a planned command in a doc says on the same line that it does not exist yet (the check skips such lines); build the verb before writing it plain"
+- id: ci-plan-row-names-unknown-verb
+  pattern: "docs/plan/rows/[A-Za-z0-9.-]+\\.md:\\d+: line \\d+: `fieldkit [^`]*`: unknown verb"
+  whole_log: true
+  gate: tests/test_cmdtree.py
+  source: "main red 2026-12-23 03:50 (b05da9339): docs/plan/rows/G17.88.md line 5 named a command with a hyphen where the tree has two words. Seen as a red on pull request 2588, which does not touch the row."
+  cause: "A plan row file is a document that no test names, so the pull request that added it selected no test; tests/test_cmdtree.py reads every row and failed in each later pull request that selected it."
+  fix: "write the command as the tree has it (`fieldkit cmd check --file docs/plan/rows/ID.md` before the push). tests/testmap.yaml now runs tests/test_cmdtree.py for every changed row file."
 - id: ci-vision-goal-tests-heading-renamed
   pattern: "test_the_real_goal_has_five_tests"
   whole_log: true
@@ -1015,3 +1022,27 @@ signatures:
   source: "main red 2026-12-23 00:00, seen on run 51210856890: ['tests/test_python_floor.py']. PR 2534 added a test that reads every shipped Python file and did not list it in the test map; its own pull request ran the new file only, never tests/test_testcost.py, so the missing line reached main."
   cause: A new test file reads every module of the package (rglob of *.py) and is not in the fieldkit/*.py row of tests/testmap.yaml, so a code change elsewhere would not run it. A pull request that only adds a test file does not run the check that reads every test file.
   fix: "add the test file to the `fieldkit/*.py` row of tests/testmap.yaml (a slow file: move its scan to tests/test_package_wide_scans.py). Open, next change (plan row G17.81): a changed test file also runs the checks that read every test file."
+
+- id: ci-churn-scan-stale-allow-entry
+  pattern: "process-starting calls reachable from the room hook, \\d+ allowed, 0 NEW, [1-9]\\d* stale allow entries"
+  whole_log: true
+  gate: tests/test_hog_churn.py
+  source: "main red 2026-12-23 01:11, run 51215873853, both systems: 15 allowed, 0 NEW, 1 stale. PR 2522 took the program start out of core/heldfile.py (_close_windows goes through fkproc.run); its line in fieldkit/hog/churn_allow.yaml stayed. The pull request did not run the scan."
+  cause: A line of fieldkit/hog/churn_allow.yaml names a program start that is no longer in the code the room hook reaches. The scan test was not in the test map row of every code change, so the change that removed the call never ran it.
+  fix: "take the stale line out of fieldkit/hog/churn_allow.yaml (python -c \"from fieldkit.hog import churn; print(churn.scan()['stale'])\" names it). tests/test_hog_churn.py now runs for every code change (tests/testmap.yaml)."
+
+- id: ci-owner-stop-file-left-by-another-test
+  pattern: "STOPPED by the owner \\(.*autopilot.STOP\\): only reads until the owner removes it"
+  whole_log: true
+  gate: tests/test_refusals.py
+  source: "main red 2026-12-23 01:11, run 51215873853, Windows shard 4: tests/test_refusals.py::test_a_guard_refusal_reaches_the_ledger met the STOP file in the worker's home folder. The test that wrote it is NOT found yet."
+  cause: A test of the guard read the owner's real STOP file (the autopilot state folder is the home folder unless a test replaces it); another test of the same worker had written it and left it.
+  fix: "a test that calls the guard gives it its own STOP file (monkeypatch hardlines.STOP_FILE to a file under tmp_path). Open: the test setup gives the autopilot state a folder of its own and names the test that leaves a STOP file."
+
+- id: ci-timers-table-misses-a-cancel-that-reads-a-clock
+  pattern: "stops, cancels or ends something AND reads a clock, but is not in"
+  whole_log: true
+  gate: tests/test_timers.py
+  source: "red run 51236858303 (ubuntu shard 1) of PR 2533: tests/test_timers.py::test_the_real_tree_passes named fieldkit/method/mainred.py:cancel_rest."
+  cause: A function that cancels a CI run and also read the time (time.time() in the record it wrote) counts as a timer; it was not in the timers table.
+  fix: "the function reads no clock: the caller passes the time in (record_failed(entries, now)). Cancelling goes through the one canceller ghact.supersede, on GitHub's own proof of a failed job, never on time."

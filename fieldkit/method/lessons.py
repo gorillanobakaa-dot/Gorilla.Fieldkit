@@ -83,11 +83,19 @@ def sightings(path=None):
     return out
 
 
+FAILED_TEST = re.compile(r"^(?:FAILED|ERROR)\s+\S+::\S+", re.M)
+
+
 def record(text, pr=None, branch="", sha="", now=time.time, path=None, sigs=None, gates=None):
     """Triage a red log against the CI set; append one sighting per (signature, commit) not seen yet.
     -> {"matched": [ids], "new": [ids], "repeats": [ids whose gate already existed]}"""
     from ..build import triage
-    hits = [m["id"] for m in triage.triage_text(text or "", SET)["matches"]]
+    found = triage.triage_text(text or "", SET)["matches"]
+    if FAILED_TEST.search(text or ""):
+        # G18.44: a log that names its failing test is counted by the failure's own lines; a lesson found only
+        # elsewhere in the log (a line every run prints) is no sighting of this red.
+        found = [m for m in found if m.get("matched_in") != "log"]
+    hits = [m["id"] for m in found]
     sigs = signatures() if sigs is None else sigs
     gates = gate_ids() if gates is None else gates
     p = Path(path or ledger())

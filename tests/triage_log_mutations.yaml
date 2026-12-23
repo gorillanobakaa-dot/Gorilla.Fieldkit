@@ -1,0 +1,11 @@
+# The failure reader's log filter (G18.44): lines that name what ran, not what failed. Every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/triage_log_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_triage.py
+- file: fieldkit/build/triage.py
+  swap: [" or SELECTED_ECHO.match(line):", ":"]
+  why: the echoed list of selected jobs is read as a failure again
+- file: fieldkit/build/triage.py
+  swap: ["PASSING_LINE.search(line) or PYTEST_COMMAND.search(line)", "PASSING_LINE.search(line)"]
+  why: the echoed pytest command is read as a failure again
+- file: fieldkit/build/triage.py
+  swap: ["    return bool(m) and not FAIL_WORD.search(m.group(1))", "    return False"]
+  why: a started test whose parameter says FAILED is read as a failure again

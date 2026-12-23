@@ -95,6 +95,16 @@ def test_the_plan_maps_a_module_to_the_tests_that_import_it(repo):
     assert [Path(t).name for t in pl["tests"]] == ["test_other.py"] and pl["unmapped"] == []
 
 
+def test_a_deleted_file_that_no_test_names_is_not_called_untested(repo):
+    # G18.57 (2026-12-23): `fieldkit/testsplit.py` was deleted together with its test and the push gate "unmapped"
+    # refused the push: a file that no longer exists was "covered by no test". A dead file could never be removed.
+    (repo / "fieldkit" / "lonely.py").unlink()
+    pl = testcost.plan(repo, paths=["fieldkit/lonely.py"])
+    assert pl["tests"] == [] and pl["unmapped"] == []
+    (repo / "fieldkit" / "lonely.py").write_text("Y = 2\n")               # the same file, present: still untested
+    assert testcost.plan(repo, paths=["fieldkit/lonely.py"])["unmapped"] == ["fieldkit/lonely.py"]
+
+
 def test_hook_computes_tree_key_only_for_local_suite_modes():
     hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
     guard = 'if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then'
@@ -434,6 +444,15 @@ def test_a_code_change_runs_the_printed_command_check():
     assert "tests/test_command_strings.py" in picked
 
 
+def test_a_code_change_runs_the_scan_of_what_the_hook_starts():
+    """main red 2026-12-23 01:11 (run 51215873853): PR 2522 took a program start out of core/heldfile.py; its line in
+    fieldkit/hog/churn_allow.yaml became stale. The scan walks every module the hook reaches (hog/churn.py, no rglob in
+    the test), so the list of scan tests never named it and the pull request did not run it."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/core/heldfile.py", g) for t in ts}
+    assert "tests/test_hog_churn.py" in picked
+
+
 def test_a_search_source_change_checks_the_ready_programs():
     """main red 2026-12-22 (run 51101815917): the Rust source changed, the shipped programs did not."""
     root = Path(__file__).resolve().parents[1]
@@ -624,3 +643,10 @@ def test_staged_says_what_ci_will_run_and_runs_nothing_without_local(repo, capsy
     assert "GitHub CI (Linux and Windows) will run" in capsys.readouterr().err and not ran
     assert testcost.main(["staged", "--local", "--repo", str(repo)]) == 0
     assert ran and "pytest" in ran[0][0]
+
+
+def test_a_plan_row_runs_the_test_of_command_names():
+    # main red 2026-12-23: docs/plan/rows/G17.88.md merged with a `fieldkit ...` line naming no command. A row file is a
+    # document that no test names, so its pull request ran nothing; tests/test_cmdtree.py then failed for everybody else.
+    pl = testcost.plan(ROOT, paths=["docs/plan/rows/G18.1.md"], diff_lines=lambda q: [])
+    assert "test_cmdtree.py" in {Path(t).name for t in pl["tests"]}

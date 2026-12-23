@@ -47,8 +47,9 @@ def load(path):
     import copy
     try:
         p = Path(path)
-        st = p.stat()
-        key = (st.st_size, st.st_mtime_ns)
+        p.stat()
+        from .. import filesig
+        key = filesig.sig(p)                          # G18.27
         hit = _LOADED.get(str(p))
         if hit and hit[0] == key:
             d = copy.deepcopy(hit[1])
