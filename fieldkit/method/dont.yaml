@@ -775,3 +775,8 @@ rules:
     cost: "2026-12-23: a pull request changed the shape the GitHub runs call must answer and repaired four fakes in its own branch. A fifth fake had reached main with a batch after the branch was cut. Green alone, red joined: a batch of 22 was red twice and split in halves, 26 minutes before the first half was built."
     do: "Before the push, merge main (`fieldkit ship update`) and search the tests again for every caller and fake of the changed call; also the test files of your own open pull requests."
     proof: "open: no check"
+  - id: tool.a-proof-row-must-end
+    dont: "Write a mutation row that takes the end out of a loop (`if False:` for the time limit, `while True:`)."
+    cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
+    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
+    proof: "tests/test_proof_rows_end.py"
