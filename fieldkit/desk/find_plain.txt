@@ -1649,6 +1649,14 @@ command:plan board add|Writes the Board line for a finished session.|Scrie rând
 command:plan board check|Counts the finished sessions that have no Board line.|Numără sesiunile terminate care nu au rând de bord.
 command:plan board cost|Shows what the finished sessions of the day cost.|Arată cât au costat sesiunile terminate ale zilei.
 command:plan idle report|Shows the gaps where work was open and nothing moved.|Arată golurile în care lucrul era deschis și nimic nu s-a mișcat.
+command:plan master resolve|Gives a free number to a plan line that shared its number with another.|Dă un număr liber unui rând de plan care avea același număr cu altul.
+command:plan next-order show|Shows the next job order for a worker session.|Arată următoarea comandă de lucru pentru o sesiune.
+command:plan next-order leases|Lists which worker holds which job order.|Arată ce sesiune ține ce comandă de lucru.
+command:plan next-order release|Gives a held job order back so another worker can take it.|Dă înapoi o comandă de lucru ca alt lucrător s-o poată lua.
+command:plan next-order free|Shows the job orders nobody holds.|Arată comenzile de lucru pe care nu le ține nimeni.
+command:plan next-order worker|Shows the order a named worker should do next.|Arată ce urmează să facă un anumit lucrător.
+command:plan next-order pool|Shows the job orders waiting in the pool.|Arată comenzile de lucru care așteaptă în rezervă.
+command:plan pool plan|Says which sessions to keep, recycle or archive.|Spune ce sesiuni se păstrează, se reciclează sau se arhivează.
 command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
 command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
 command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
