@@ -29,6 +29,7 @@ from pathlib import Path
 
 from .. import proc as fkproc
 from . import link
+from ..core import heldfile
 
 ROUND_S = 30
 STALE_S = 3 * ROUND_S + 30      # a heartbeat older than this is a dead ear
@@ -71,7 +72,7 @@ def beat(now=None):
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps({"pid": os.getpid(), "at": now,
                                "when": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def state(now=None, alive=None):

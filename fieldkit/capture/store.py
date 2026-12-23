@@ -24,6 +24,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from ..core import heldfile
 
 STATES = ("raw", "processing", "tool", "procedure", "promoted")
 DONE_STATES = ("tool", "procedure", "promoted")
@@ -320,7 +321,7 @@ class Store:
         tmp = self.cache.with_suffix(".tmp")
         try:
             tmp.write_bytes(gzip.compress(json.dumps(st).encode("utf-8"), 1))
-            os.replace(tmp, self.cache)
+            heldfile.replace_quiet(tmp, self.cache)
         except OSError:
             pass
 

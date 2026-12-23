@@ -75,11 +75,12 @@ def last_heard(station, tail_b=TAIL_B):
     return best
 
 
-def lapsed(net, zrec, now, station=None):
+def lapsed(net, zrec, now, station=None, heard=None):
     """True when Zero's lease ended here AND no line from it reached the log within one lease. Pure but for the log."""
     if N.misses(zrec, now) == 0:
         return False
-    heard = last_heard(station or N.zero_of(net))
+    if heard is None:
+        heard = last_heard(station or N.zero_of(net))
     return not (heard and now - heard <= N.ttl_s(net))
 
 
@@ -277,14 +278,16 @@ def health(now=None, skew_s=None, disk_free=None, more=()):
 
 # ---------------------------------------------------------------- the quorum
 
-def quorum(net, stations, now, witness=None):
+def quorum(net, stations, now, witness=None, heard=None):
     """-> (met, votes). Each voter says whether Zero is gone. Zero on this computer: this computer's leases are
     Zero's own, so it counts for two voters (here and Zero's computer). Zero elsewhere: this computer's stale view is
     one vote, the witness is the second; without a witness it is a partition and the quorum is not met."""
     z = N.zero_of(net)
     zrec = stations.get(z) or {}
-    gone_here = (lapsed(net, zrec, now, z) and now > float(zrec.get("lease_until") or 0) + GRACE_S
-                 and now > last_heard(z) + N.ttl_s(net) + GRACE_S)
+    if heard is None:
+        heard = last_heard(z)                         # one 4 MB log read; tick passes the one it already made
+    gone_here = (lapsed(net, zrec, now, z, heard) and now > float(zrec.get("lease_until") or 0) + GRACE_S
+                 and now > heard + N.ttl_s(net) + GRACE_S)
     votes = {"here": gone_here}
     if N.machine_of(z) == N.machine():
         votes["zero-computer"] = gone_here
@@ -395,7 +398,8 @@ def tick(now=None, witness=None, skew_s=None, channels=None, apply=True):
     st = N.load_stations()["stations"]
     z = N.zero_of(net)
     zrec = st.get(z) or {}
-    if not lapsed(net, zrec, now, z) and not is_revoked(z, net):
+    heard = last_heard(z) if N.misses(zrec, now) else 0.0     # read the log once for the whole tick
+    if not lapsed(net, zrec, now, z, heard) and not is_revoked(z, net):
         return {"action": "none", "why": f"Zero {z} in lease (or heard within one lease)"}
     # I-60: a Zero on this computer is gone only with proof of death. A far one needs the witness quorum below.
     if N.machine_of(z) == N.machine() and not is_revoked(z, net):
@@ -415,7 +419,7 @@ def tick(now=None, witness=None, skew_s=None, channels=None, apply=True):
     if is_revoked(z, net):
         met, votes = True, {"revoked": True}
     else:
-        met, votes = quorum(net, st, now, witness)
+        met, votes = quorum(net, st, now, witness, heard)
     if not met:
         return {"action": "page", "why": f"Zero {z} lapsed but the quorum is not met {votes}: partition, fail closed; "
                 "the owner deposes (fieldkit zero depose --why ...)", "votes": votes}

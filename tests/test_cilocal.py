@@ -78,14 +78,16 @@ def test_an_unknown_red_is_a_test_failure():
 
 def test_green_and_pending_are_not_eligible():
     assert C.classify(done("success"), DNS)[0] == "green"
-    assert C.classify({"status": "in_progress"}, [], age_s=10 ** 6)[0] == "pending"
+    assert C.classify({"status": "in_progress"}, [])[0] == "pending"
 
 
-def test_never_started_only_past_the_limit():
-    assert C.classify({"status": "queued"}, [], age_s=29 * 60)[0] == "pending"
-    assert C.classify({"status": "queued"}, [], age_s=31 * 60)[0] == "never-started"
-    assert C.classify(None, [], age_s=60)[0] == "none"
-    assert C.classify(None, [], age_s=31 * 60)[0] == "never-started"
+def test_a_queued_job_is_waiting_never_dead_whatever_its_age():
+    """G19.68: a healthy job in GitHub's queue was taken over by a local run on the clock alone."""
+    import inspect
+    assert "age_s" not in inspect.signature(C.classify).parameters
+    assert C.classify({"status": "queued"}, [])[0] == "pending"
+    assert C.classify({"status": "waiting"}, [])[0] == "pending"
+    assert C.classify(None, [])[0] == "none"
 
 
 # -- the sha match -----------------------------------------------------------------------------------------------------

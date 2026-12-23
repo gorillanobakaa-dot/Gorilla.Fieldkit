@@ -23,3 +23,14 @@ def test_summary_counts_merged_and_names_stuck(tmp_path):
 def test_measure_never_raises(tmp_path):
     (tmp_path / "measure").write_text("a file where the folder should be")
     shipjob.measure({"job": "j", "repo": "o/r"}, "planned", "pushed", root=tmp_path)
+
+
+def test_summary_streams_the_log_and_skips_other_lines(tmp_path, monkeypatch):
+    # G18.60: the summary read every day's log whole into memory; it now reads line by line
+    d = tmp_path / "measure"
+    d.mkdir()
+    (d / "2026-12-23.jsonl").write_text('{"at":"x","merged_today":3}\nnot json "ship-job"\n'
+                                        '{"kind":"ship-job","repo":"o/r","job":"a","to":"merged","age_s":5}\n', encoding="utf-8")
+    from pathlib import Path
+    monkeypatch.setattr(Path, "read_text", lambda *a, **k: (_ for _ in ()).throw(AssertionError("whole-file read")))
+    assert findings.ship_job_summary(d) == {"jobs": 1, "merged": 1, "median_merge_s": 5, "stuck": []}

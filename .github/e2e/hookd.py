@@ -38,7 +38,15 @@ def call():
 
 server = subprocess.Popen([sys.executable, "-m", "fieldkit.hookd.server"], env=env, cwd=ROOT)
 try:
-    time.sleep(5)
+    for _ in range(150):   # G19.57: continue as soon as the port answers (up to 30 s), not after a fixed 5 s
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            break
+        except OSError:
+            assert server.poll() is None, "the server ended before it listened"
+            time.sleep(0.2)
+    else:
+        raise AssertionError("the server did not listen within 30 s")
     verdict, trace = call()
     assert verdict == "deny" and "hookd: warm" in trace, (verdict, trace)
 finally:

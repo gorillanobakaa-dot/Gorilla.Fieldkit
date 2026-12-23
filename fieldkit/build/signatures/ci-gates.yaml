@@ -1063,6 +1063,14 @@ signatures:
   cause: A function that cancels a CI run and also read the time (time.time() in the record it wrote) counts as a timer; it was not in the timers table.
   fix: "the function reads no clock: the caller passes the time in (record_failed(entries, now)). Cancelling goes through the one canceller ghact.supersede, on GitHub's own proof of a failed job, never on time."
 
+- id: ci-worker-down-inside-its-own-dump
+  pattern: "Timeout \\(0:05:00\\)!"
+  whole_log: true
+  gate: tests/test_ci_tests.py
+  source: "main red 2026-12-23 20:29, run 51427221884, Windows shard 4: tests/test_command_sweep_4.py, 4 workers past 300 s, gw0 down in the same second and in the middle of its own dump; the test passed on gw4"
+  cause: "pytest's faulthandler_timeout dumped every thread of a test that was slow, not stuck. The dump reads the stacks of running threads without the interpreter's lock and can end the process."
+  fix: "one watch only: fieldkit/method/cistall.py dumps when a test shows no progress. No fixed-time dump on the pytest command line."
+
 - id: ci-worker-down-without-stacks
   pattern: "node down: Not properly terminated"
   whole_log: true

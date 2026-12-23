@@ -10,7 +10,6 @@ already ran the same commit. The answer is one of:
 `tests: local` (with `tests_why`) marks a stage whose repository has no CI. `--local-tests` runs a `ci` stage here
 anyway (owner order). A dirty tree has no CI result: the stage is skipped and the report says NOT tested.
 """
-import json
 import os
 import time
 from contextlib import ExitStack
@@ -22,25 +21,10 @@ from ..core import sync
 MODES = ("ci", "local")
 
 
-def _runs(slug, sha, run=fkproc.run, public=sync._public_check_runs):
-    """-> (check runs, why-not): each {name, status, conclusion, url}; gh first, the public API as the fallback."""
-    try:
-        r = run(sync.check_runs_cmd(slug, sha, "name, status, conclusion, url: .html_url"), capture_output=True, text=True)
-        if r.returncode == 0:
-            return sync.check_runs(r.stdout), ""
-        err = (r.stderr or "").strip()[:120]
-    except OSError as e:
-        err = str(e)[:120]
-    try:
-        return public(slug, sha), ""
-    except Exception as e:  # noqa: BLE001 - fail closed, say both
-        return None, f"gh: {err}; public API: {str(e)[:100]}"
-
-
 def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs, ignore=(), only=()):
     """-> (state, text, url) for the commit; state is green | red | waiting | nocheck. `only`: judge just the check runs
     whose name holds one of these words (recipe `ci_only`)."""
-    runs, why = _runs(slug, sha, run, public)
+    runs, why = sync.read_check_runs(slug, sha, run, public)
     if runs is not None and ignore:   # recipe `ci_ignore`: a job that waits for this very build (release-inputs local-build)
         runs = [x for x in runs if x.get("name") not in ignore]
     if runs is not None and only:     # recipe `ci_only`: a program's own tests; an unrelated red test never blocks it
