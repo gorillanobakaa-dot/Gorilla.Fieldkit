@@ -47,7 +47,7 @@ def load(path):
     import copy
     try:
         p = Path(path)
-        p.stat()
+        st = p.stat()
         from .. import filesig
         key = filesig.sig(p)                          # G18.27
         hit = _LOADED.get(str(p))
@@ -55,7 +55,9 @@ def load(path):
             d = copy.deepcopy(hit[1])
         else:
             d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-            _LOADED[str(p)] = (key, copy.deepcopy(d))
+            from ..core import filecache
+            if filecache.settled(st):
+                _LOADED[str(p)] = (key, copy.deepcopy(d))
     except (OSError, yaml.YAMLError) as e:
         return {"_error": f"not readable YAML: {e}"}
     return d if isinstance(d, dict) else {"_error": "the top level must be a mapping"}
