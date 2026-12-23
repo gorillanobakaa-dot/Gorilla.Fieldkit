@@ -44,10 +44,10 @@
   swap: ["    _log_successor({**rec, \"step\": \"refused\", \"line\": owner})", "    pass"]
   why: "the refusal is written where the owner sees it"
 - file: fieldkit/tokens/budget.py
-  swap: ["\"--model\", \"sonnet\", \"--pin\"]", "]"]
+  swap: ["\"--model\", model, \"--pin\"]", "\"--model\", model]"]
   why: "the last-resort headless start is pinned to Sonnet, never routed down to Haiku"
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if call.get(\"stop_hook_active\") or not tp:", "        if not tp:"]
+  swap: ["        if tp and not call.get(\"stop_hook_active\") and not rotate_stop.permanent_zero(Path(tp).stem):", "        if tp and not rotate_stop.permanent_zero(Path(tp).stem):"]
   why: "a Stop hook that already blocked once never blocks again (no loop)"
 - file: fieldkit/tokens/budget.py
   swap: ["    if zero != me and net.state_of(st.get(zero) or {}, now) == \"UP\":", "    if zero != me:"]

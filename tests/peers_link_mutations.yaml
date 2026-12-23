@@ -122,10 +122,10 @@
   swap: ['        if a in OPTIONAL_START_FLAGS and a not in known:', '        if False:']
   why: options this computer's autopilot does not offer are dropped, never passed blind
 - file: fieldkit/peers/link.py
-  swap: ['DEFAULT_START = {"claude": [sys.executable, "-P", "-m",', 'DEFAULT_START = {"claude": [sys.executable, "-m",']
+  swap: ["[sys.executable, \"-P\", \"-m\", \"fieldkit\", \"autopilot\", \"claude\"", "[sys.executable, \"-m\", \"fieldkit\", \"autopilot\", \"claude\""]
   why: a started session never puts its working folder (another checkout) ahead of the link's own code
 - file: fieldkit/peers/link.py
-  swap: ['creationflags=flags, env=link_env())', 'creationflags=flags)']
+  swap: ["creationflags=flags, env=env)", "creationflags=flags)"]
   why: a started session gets PYTHONPATH = this link's own root
 # the note convention (owner, 2026-10-22: "deterministic checks and deterministic tools to enforce this")
 - file: fieldkit/peers/link.py

@@ -16,7 +16,7 @@
   swap: ["    if \"relay listen\" in str(", "    if \"relay listen-never\" in str("]
   why: "no nag on the call that starts the ear"
 - file: fieldkit/zero/net.py
-  swap: ["             or deaf(rows) else OK)", "             else OK)"]
+  swap: ["or late or deaf(rows) or len(waiting_deaf) >= _ew.DEAF_WARN else OK)", "or late or len(waiting_deaf) >= _ew.DEAF_WARN else OK)"]
   why: "a deaf station is a finding of the comms check"
 - file: fieldkit/zero/net.py
   swap: ["        elif to.startswith(\"opencode:\") and machine_of(to) == machine():", "        elif to.startswith(\"opencode:\") or True:"]

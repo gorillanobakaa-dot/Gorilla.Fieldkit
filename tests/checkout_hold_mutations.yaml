@@ -1,9 +1,7 @@
 # checkout hold (P29, 2026-11-16): every mutation must be CAUGHT:
 #   fieldkit mutate --plan tests/checkout_hold_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_checkout_hold.py
 - file: fieldkit/peers/link.py
-  swap:
-  - '    if why:'
-  - '    if False and why:'
+  swap: ["    why = checkout_hold.busy(root)\n    if why:", "    why = checkout_hold.busy(root)\n    if False and why:"]
   why: the listener never moves a checkout an emerge run holds
 - file: fieldkit/core/sync.py
   swap:

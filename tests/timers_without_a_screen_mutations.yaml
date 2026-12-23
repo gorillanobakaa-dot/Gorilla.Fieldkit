@@ -25,9 +25,7 @@
   - 'if told}'
   why: a failing timer is never told
 - file: fieldkit/zero/schedule.py
-  swap:
-  - 'if here.lower() not in xml.lower():'
-  - 'if True:'
+  swap: ["            if not here.search(xml):", "            if False:"]
   why: the thermal, link, capture and scorecard timers keep running the older code
 - file: fieldkit/zero/schedule.py
   swap:
