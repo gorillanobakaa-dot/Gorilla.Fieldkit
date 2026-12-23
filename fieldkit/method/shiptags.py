@@ -83,14 +83,15 @@ def tags(repo=".", gh=sr._gh, fix_local=False, base="main"):
         if classes[t] != "archive":
             by_commit.setdefault(c, []).append(t)
     has_base = git(repo, "rev-parse", "--verify", "-q", f"origin/{base}").returncode == 0
+    on_remotes = set(_lines(git(repo, "rev-list", "--remotes")))                 # one walk, not one per tag
+    on_base = set(_lines(git(repo, "rev-list", f"origin/{base}"))) if has_base else set()  # (memory: 40 bytes per commit)
     for t, c in sorted(remote.items()):
         if classes[t] == "archive":
             continue
         have = git(repo, "cat-file", "-e", f"{c}^{{commit}}").returncode == 0
-        if have and not _lines(git(repo, "for-each-ref", "refs/remotes", "--contains", c, "--count=1",
-                                   "--format=%(refname)")):
+        if have and c not in on_remotes:
             cand.append((t, "unreachable", f"{t}: its commit {c[:10]} is on no remote branch"))
-        elif have and has_base and git(repo, "merge-base", "--is-ancestor", c, f"origin/{base}").returncode:
+        elif have and has_base and c not in on_base:
             cand.append((t, "off-base", f"{t}: its commit {c[:10]} is not in origin/{base}"))
         twins = [x for x in by_commit[c] if x != t]
         if twins:
@@ -146,20 +147,27 @@ def roots():
     return [p for p in (home / "Documents" / "Scripts", home / "Documents", home / "source", home / "repos") if p.is_dir()]
 
 
-def find_local(slug, scan=roots):
-    """A clone of slug under the usual roots (depth 2), else None."""
-    want = slug.lower()
+def local_clones(scan=roots):
+    """-> {lower-case slug: folder} of every clone under the usual roots (depth 2); one scan, one git start per clone."""
+    found = {}
     for root in scan():
         for d in [root, *[c for c in root.iterdir() if c.is_dir()]]:
-            if (d / ".git").is_dir() and (sr.repo_slug(d) or "").lower() == want:
-                return d
-    return None
+            slug = (sr.repo_slug(d) or "").lower() if (d / ".git").is_dir() else ""
+            if slug:
+                found.setdefault(slug, d)
+    return found
+
+
+def find_local(slug, scan=roots):
+    """A clone of slug under the usual roots (depth 2), else None."""
+    return local_clones(scan).get(slug.lower())
 
 
 def scratch_clone(slug):
     base = "C:\\fk-scratch" if os.name == "nt" and Path("C:\\fk-scratch").is_dir() else None
     d = tempfile.mkdtemp(prefix="fk-all-", dir=base)
-    r = fkproc.run(["gh", "repo", "clone", slug, str(Path(d) / "r")], capture_output=True, text=True, timeout=600)
+    r = fkproc.run(["gh", "repo", "clone", slug, str(Path(d) / "r"), "--", "--filter=blob:none"],   # no timer: slow is not dead
+                   capture_output=True, text=True)
     return (Path(d) / "r", d) if r.returncode == 0 else (None, d)
 
 
@@ -173,9 +181,12 @@ def snapshot(repo, base, gh):
             "worktrees": len(sr._worktrees(repo)) - 1}
 
 
-def run_all(action, gh=sr._gh, repos=owner_repos, find=find_local, clone=scratch_clone):
+def run_all(action, gh=sr._gh, repos=owner_repos, find=None, clone=scratch_clone):
     """action: prune | audit | tags -> {"ok", "table": [{repo, before, after, ...}], "rows"}; one repo failing never stops the rest."""
     table, scratch = [], []
+    if find is None:
+        clones = local_clones()                                      # the roots are read once for every repository
+        find = lambda slug: clones.get(slug.lower())
     try:
         listed = repos(gh)
     except RuntimeError as e:                                        # gh signed out or hidden: say so, no traceback
