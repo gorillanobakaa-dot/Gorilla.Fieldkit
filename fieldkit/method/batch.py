@@ -122,7 +122,8 @@ class BatchGH(train.GH):
                "labels,mergeable")
 
     def batch_prs(self):
-        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json", self.BFIELDS)
+        return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json",
+                                          self.BFIELDS + ",files"))
 
     def create_pr(self, branch, base, title, body):
         rc, out, err = self._gh("pr", "create", "-R", self.slug, "--head", branch, "--base", base, "--title", title,

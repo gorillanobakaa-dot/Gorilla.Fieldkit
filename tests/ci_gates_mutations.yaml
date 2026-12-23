@@ -42,3 +42,9 @@
 - file: fieldkit/method/ciwatch.py
   swap: ['            m["state"] = "pending"', '            m["state"] = "green"']
   why: G18.52 - a cancelled main run with no verdict is called green
+- file: fieldkit/method/shippreflight.py
+  swap: ['        return max(1, min(WORKERS, int(cores) // 2, int(ram_gb) // 4))', '        return 1']
+  why: G18.96 - the push gates run side by side where the machine has the cores (38 s one by one on 10 cores)
+- file: fieldkit/method/shippreflight.py
+  swap: ['        if temp_c is not None and temp_c >= admission.hot_line():', '        if False:']
+  why: G18.96 - a machine at its hot line runs one gate at a time
