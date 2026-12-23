@@ -53,7 +53,8 @@ def native_refusal(tool):
 
 def config(agent, python="python"):
     """The hook configuration for `agent` ('kiro' or 'opencode'), as text to put in its config."""
-    cmd = f"{python} -m fieldkit.autopilot.shell_hook"
+    from fieldkit.autopilot.run import module_hook_command    # G17.86: this copy's file, not the work folder's code
+    cmd = module_hook_command("fieldkit.autopilot.shell_hook", python=python)
     if agent == "kiro":     # .kiro/agents/<name>.json "hooks"
         matchers = ["execute_bash", *sorted(NATIVE_SEARCH)]
         return json.dumps({"hooks": {"preToolUse": [{"matcher": m, "command": cmd} for m in matchers]}}, indent=2)

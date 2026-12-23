@@ -456,7 +456,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:discover.discover` | `harvest.discover.discover` | - | 2 | stays | keep-python needs it: `discover.run` |
 | `fn:discover.extra_roots` | `harvest.discover.extra_roots` | - | 1 | stays | keep-python needs it: `discover.run` |
 | `fn:discover.index` | `harvest.discover.index` | - | 0 | stays | keep-python needs it: `discover.run` |
-| `fn:discover.is_secret` | `harvest.discover.is_secret` | `fieldkit/autopilot/say.py` | 1 | stays | keep-python needs it: `discover.run`; used outside the command |
+| `fn:discover.is_secret` | `harvest.discover.is_secret` | - | 1 | stays | keep-python needs it: `discover.run` |
 | `fn:discover.load_saved` | `harvest.discover.load_saved` | - | 0 | stays | keep-python needs it: `discover.run` |
 | `fn:discover.marker` | `harvest.discover.marker` | - | 1 | stays | keep-python needs it: `discover.run` |
 | `fn:discover.scan_dir` | `harvest.discover.scan_dir` | - | 1 | stays | keep-python needs it: `discover.run` |

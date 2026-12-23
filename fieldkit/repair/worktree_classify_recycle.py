@@ -78,8 +78,8 @@ def live(repo, run=fkproc.run, now=None):
         path, head = w.get("worktree", ""), w.get("HEAD", "")
         if "bare" in w or not path:
             continue
-        anc = _git(repo, "merge-base", "--is-ancestor", head, base, run=run)[0] == 0
         extra = _git(repo, "rev-list", "--count", f"{base}..{head}", run=run)[1]
+        anc = extra == "0"  # no commit past base is the same as "head is an ancestor of base": one git start, not two
         dirty = _git(path, "status", "--porcelain", run=run)[1].splitlines() if Path(path).is_dir() else []
         try:
             age = (now - Path(path).stat().st_mtime) / 3600

@@ -35,6 +35,9 @@ def _transcript(root, sid, first, last_ago_min=60, title=None, branch="feat/x"):
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rotate"))
+    # the Board also lists open refusal defects; the ledger of the whole test worker holds what earlier tests refused
+    # (main red 2026-12-23 07:25, Linux shard 14: ['board', 'refusal'] == ['board'])
+    monkeypatch.setenv("FIELDKIT_REFUSALS_DIR", str(tmp_path / "refusals"))
     root = tmp_path / "projects"
     plan = tmp_path / "PLAN.md"
     plan.write_text("# Plan\n\n| Session | Verdict | Done | Next | NOT verified | Note |\n|---|---|---|---|---|---|\n"
