@@ -524,7 +524,7 @@ def ledger_look(led, row, since=0, job=""):
             ended = (i, t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr"))
-                      and batchrows.reached(*batchrows.outcomes(last.get("note") or "").get(row, ("", ""))))
+                      and batchrows.reached(*batchrows.whole(last.get("note") or "").get(row, ("", ""))))
     return live, len(jobs), done_no_pr, ended
 
 
@@ -533,7 +533,7 @@ def said_blocked(ended, row):
     from . import batchrows
     if not ended:
         return ""
-    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))
+    word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))   # G17.109: the sentence, not its first word
     return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""
 
 
