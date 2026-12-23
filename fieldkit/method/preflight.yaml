@@ -120,6 +120,15 @@ gates:
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
 
+- id: depgate
+  what: every package or crate a changed dependency file names has a row in fieldkit/desk/dependencies.yaml, and no Rust crate leaves default features on
+  cmd: [python, -m, fieldkit.method.depgate]
+  changed_arg: "--changed"   # a finding belongs to one file: the push reads the changed ones, CI reads them all
+  when: ["pyproject.toml", "requirements*.txt", "rust/*/Cargo.toml", "fieldkit/desk/dependencies.yaml", "fieldkit/method/depgate.py"]
+  reads: ["pyproject.toml", "requirements*.txt", "rust/*/Cargo.toml", "fieldkit/desk/dependencies.yaml"]
+  fix: "add the row (what for, publisher, why_not_stdlib, features) to fieldkit/desk/dependencies.yaml in the same change; a Rust crate gets default-features = false"
+  source: "G18.89 (owner directive 2026-12-23): no dependency file changes without a card; approval once per dependency, not once per change"
+
 - id: loop-gate
   what: no new loop starts a program per item
   cmd: [python, -m, fieldkit.loop_gate]
@@ -301,6 +310,7 @@ ci_steps:
 - {run: fieldkit plan master check, gate: plan-master}
 - {run: fieldkit testcost unmapped, gate: unmapped}
 - {run: fieldkit.loop_gate, gate: loop-gate}
+- {run: fieldkit.method.depgate, gate: depgate}
 - {run: fieldkit.limit_gate, gate: limit-gate}
 - {run: fieldkit hog consoles, gate: no-console}
 - {run: fieldkit hog churn, gate: churn}
