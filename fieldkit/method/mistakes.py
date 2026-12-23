@@ -103,7 +103,7 @@ def new(mid, path=None, today=None):
 # ---------------------------------------------------------------- DON'T / DO (owner 2026-12-22): fk dont
 DONT = Path(__file__).resolve().parent / "dont.yaml"
 DONT_REF = "fieldkit/method/dont.yaml"
-AREAS = ("guard", "hook", "loop", "ci", "gate", "data", "message", "rules", "tool", "port", "session", "owner")
+AREAS = ("guard", "hook", "loop", "ci", "gate", "data", "message", "rules", "tool", "port", "session", "owner", "code")
 #: the front page of each harness; every one names `fk dont` (owner 2026-12-22: "each harness links the common place")
 DONT_LINKED = ("AGENTS.md", "docs/METHODS.md", "docs/FIREFOX-COOKBOOK.md", "docs/OPENCODE-COOKBOOK.md",
                "docs/ANTIGRAVITY-BRIDGE.md", "skills/fieldkit-ship/SKILL.md")
