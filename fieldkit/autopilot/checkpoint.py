@@ -19,6 +19,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import time
 from pathlib import Path
+from ..core import heldfile
 
 FRESH_SECONDS = 55 * 60              # the prompt cache of a Claude Code session lives about an hour
 CONTEXT_LIMIT = 400_000              # past this a resumed session costs more than a short handoff
@@ -37,7 +38,7 @@ def save(job_dir, cp):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / "CHECKPOINT.json.tmp"
     tmp.write_text(json.dumps(cp, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, d / "CHECKPOINT.json")
+    heldfile.replace_quiet(tmp, d / "CHECKPOINT.json")
 
 
 def _git(cwd, *a, env=None):

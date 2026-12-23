@@ -26,6 +26,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 DATA = Path(__file__).with_name("gates.yaml")
 AGENTS = Path(__file__).resolve().parents[1] / "hub" / "agents.yaml"
@@ -156,7 +157,7 @@ def _save(root, name, obj):
     root.mkdir(parents=True, exist_ok=True)
     tmp = root / f".{name}.{os.getpid()}.tmp"
     tmp.write_text(json.dumps(obj, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, root / name)
+    heldfile.replace_quiet(tmp, root / name)
 
 
 # ---- the command side --------------------------------------------------------------------------------------------
@@ -217,7 +218,7 @@ def _take(gate, session, root, now):
         try:
             if p["uses"] > 0:
                 claim.write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
-                os.replace(claim, f)
+                heldfile.replace_quiet(claim, f)
             else:
                 claim.unlink()
         except OSError:
@@ -381,7 +382,7 @@ def close(gate, commit, root=None):
     root.mkdir(parents=True, exist_ok=True)
     tmp = root / f".{LEDGER}.{os.getpid()}.tmp"
     tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-    os.replace(tmp, root / LEDGER)
+    heldfile.replace_quiet(tmp, root / LEDGER)
     reps = _load(root, REPAIRS, {})
     if gate in reps:
         reps[gate].update(status="done", commit=commit)

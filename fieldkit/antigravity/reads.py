@@ -18,6 +18,7 @@ from pathlib import Path
 
 TOOLS = {"read_file", "view_file"}
 from ..tokens.read_guard import LIMITS as _LIMITS   # the one rule file: fieldkit/tokens/read_guard.yaml
+from ..core import heldfile
 
 LIMIT = _LIMITS["limit"]      # characters one read may bring into the context (about 2,000 tokens)
 PAGED = _LIMITS["paged"]      # characters of one file in one session before the session is told, once
@@ -89,7 +90,7 @@ def _paged(conversation, path, size):
         file.parent.mkdir(parents=True, exist_ok=True)
         tmp = file.with_name(f"{file.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(seen), encoding="utf-8")
-        os.replace(tmp, file)
+        heldfile.replace_quiet(tmp, file)
     except OSError:
         return 0                                       # not recorded as told, so it would be refused again: let it pass
     return total if tell else 0

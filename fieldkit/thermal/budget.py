@@ -18,6 +18,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 CFG = Path(__file__).with_name("budget.yaml")
 GO, WAIT = "GO", "WAIT"
@@ -86,7 +87,7 @@ def load_pct(window_s=60, now=None, folder=None, sample=None):
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(rows), encoding="utf-8")
-        os.replace(tmp, f)
+        heldfile.replace_quiet(tmp, f)
     except OSError:
         pass
     return sum(r[1] for r in rows) / len(rows)

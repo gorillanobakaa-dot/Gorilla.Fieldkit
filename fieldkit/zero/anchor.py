@@ -28,6 +28,7 @@ from pathlib import Path
 
 from ..core.settings import ROOT, state_root
 from ..tokens import rotate_stop
+from ..core import heldfile
 
 KINDS = ("plan", "order", "decision", "succession")
 CLOSED = ("done", "merged", "closed", "cancelled", "released", "dropped")
@@ -45,7 +46,7 @@ def _write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)
 
 
 LOCK_WAIT_S = 10          # how long a verb waits for the ledger lock (FIELDKIT_ANCHOR_LOCK_S)
