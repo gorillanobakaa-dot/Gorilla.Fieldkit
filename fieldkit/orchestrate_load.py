@@ -197,14 +197,8 @@ def place(repo=".", paths=(), any_os=False, wait=3600.0, project="Gorilla.Fieldk
     me = link.os_tag()
     t0, said_seek = now(), False
     while True:
-<<<<<<< HEAD
-        # first come, first served (G17.88): a free slot is not free for a newcomer while earlier jobs wait for it
-        slot = None if admission.ahead() else admission.try_take(admission.state()["offered"], "test",
-                                                                  f"place {name_here}")
-=======
         earlier = (ahead_fn or admission.ahead)()      # G17.88: a free slot here belongs to whoever queued first
         slot = None if earlier else admission.try_take(admission.state()["offered"], "test", f"place {name_here}")
->>>>>>> origin/main
         if slot:                                      # rule 1: room here now
             slot.release()
             say("PLACE  a slot is free here: the suite runs on this computer")

@@ -121,7 +121,6 @@ def test_free_slot_runs_here_and_sends_nothing(monkeypatch):
     assert (r["where"], r["how"]) == ("here", "free slot") and log["sent"] == [] and log["here"] == 1
 
 
-<<<<<<< HEAD
 def test_free_slot_is_not_free_while_earlier_jobs_wait(monkeypatch):
     """G17.88: place never says 'a slot is free here' past a job that queued earlier; it seeks a device instead."""
     monkeypatch.setattr(A, "temperature", lambda: None)
@@ -130,7 +129,8 @@ def test_free_slot_is_not_free_while_earlier_jobs_wait(monkeypatch):
     log, kw = fakes()
     r = L.place(".", rows=[row("vaio", me=True), row("win", "WINDOWS", free=2)], any_os=True, **kw)
     assert r["where"] == "win" and log["here"] == 0
-=======
+
+
 def test_a_free_slot_is_not_taken_past_jobs_queued_earlier(monkeypatch):
     """G17.88: 'a slot is free here' only when nobody who queued earlier still waits; else it queues in turn."""
     monkeypatch.setattr(A, "temperature", lambda: None)
@@ -140,7 +140,6 @@ def test_a_free_slot_is_not_taken_past_jobs_queued_earlier(monkeypatch):
     r = L.place(".", rows=[row("vaio", me=True)], seek_max=0, ahead_fn=lambda: [{"pid": 1, "t": 1.0}], **kw)
     assert (r["where"], r["how"]) == ("here", "queued here") and "queued here earlier go first" in r["note"]
     assert not any("a slot is free here" in s for s in said)
->>>>>>> origin/main
 
 
 def test_full_here_places_on_the_idle_device_and_records_its_os(full_here):
