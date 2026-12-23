@@ -58,7 +58,7 @@
   swap: ["        if newest:\n            break", "        if False:\n            break"]
   why: "--newest is one session"
 - file: fieldkit/tokens/rotate.py
-  swap: ["    targets.sort(key=lambda t: t[1].stat().st_mtime, reverse=True)", "    targets.sort(key=lambda t: t[1].stat().st_mtime)"]
+  swap: ["    targets.sort(key=lambda t: _activity_mtime(t[0], t[1]), reverse=True)", "    targets.sort(key=lambda t: _activity_mtime(t[0], t[1]))"]
   why: "--newest is the most recently active one"
 - file: fieldkit/tokens/rotate.py
   swap: ['    if top["level"] == "OK":', '    if True:']
@@ -85,5 +85,5 @@
   swap: ["    return root\n", "    return old\n"]
   why: "the folder in use, not the one before the move"
 - file: fieldkit/tokens/rotate.py
-  swap: ["    if surface(facts)[\"how\"] == \"in-place\" and level != \"OK\":", "    if False:"]
+  swap: ["    if surface(facts)[\"how\"] == \"in-place\" and level != \"OK\" and not over_hard:", "    if False:"]
   why: "Gorilla OpenCode is never told to rotate"

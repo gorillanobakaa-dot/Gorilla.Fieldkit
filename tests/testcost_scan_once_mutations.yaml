@@ -1,0 +1,61 @@
+# G18.99: each row breaks one line; tests/test_testcost_scan_once.py must fail for it.
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "        if isinstance(kept.get(h), list):\n            mods = set(kept[h])"
+  - "        if False:\n            mods = set(kept[h])"
+  "why": "the kept answer is never used: every test file is parsed on every commit again"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "            h = hashlib.sha1(SCAN_V + Path(t).read_bytes()).hexdigest()"
+  - "            h = hashlib.sha1(SCAN_V + str(t).encode()).hexdigest()"
+  "why": "the key is the file's name, not its content: a changed test keeps its old imports"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "            h = hashlib.sha1(SCAN_V + Path(t).read_bytes()).hexdigest()"
+  - "            h = hashlib.sha1(SCAN_V + str(t).encode() + Path(t).read_bytes()).hexdigest()"
+  "why": "the key carries the path: another worktree parses every file again"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "        used[h] = sorted(mods)"
+  - "        used[h] = []"
+  "why": "the kept answer is empty: the second run finds no covering test"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "    if fresh and path:"
+  - "    if path:"
+  "why": "the cache file is rewritten on every run, also when nothing was parsed"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "    if fresh and path:"
+  - "    if False:"
+  "why": "nothing is ever kept"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "keep = used if len(kept) > SCAN_KEEP * max(len(used), 1) else {**kept, **used}"
+  - "keep = used"
+  "why": "another worktree's answers are thrown away on every run: two worktrees parse for ever"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "keep = used if len(kept) > SCAN_KEEP * max(len(used), 1) else {**kept, **used}"
+  - "keep = {**kept, **used}"
+  "why": "the cache file only grows"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "        except OSError:\n            out[t] = scan(t)\n            continue"
+  - "        except OSError:\n            continue"
+  "why": "a test file that cannot be read drops out of the plan"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "    imports = imports_of(test_files)\n"
+  - "    imports = {t: _imports(t) for t in test_files}\n"
+  "why": "the plan parses every test file itself again"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "        kept = kept if isinstance(kept, dict) else {}"
+  - "        kept = kept"
+  "why": "a cache file that holds a list breaks the plan"
+- "file": "fieldkit/testcost.py"
+  "swap":
+  - "            h = hashlib.sha1(SCAN_V + Path(t).read_bytes()).hexdigest()"
+  - "            h = hashlib.sha1(Path(t).read_bytes()).hexdigest()"
+  "why": "the key forgets the scanner's version: a changed scanner keeps answering with the old scanner's answers"

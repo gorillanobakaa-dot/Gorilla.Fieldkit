@@ -116,14 +116,10 @@
   - '        v, why, path = door.decide("push", repo_path=repo_path) if tag else \'
   why: a tag push asks the tag door, not the branch door
 - file: fieldkit/method/ship.py
-  swap:
-  - '                                  "hook declined", "failed to push some refs"))'
-  - '                                  "hook declined"))'
+  swap: ["\"hook declined\", \"failed to push some refs\",", "\"hook declined\","]
   why: a hook refusal is not retried as a network error
 - file: fieldkit/method/ship.py
-  swap:
-  - '    verdict, why, mpath = mandate("release_tag", repo_path=repo, tag=tag)'
-  - '    verdict, why, mpath = "allow", "", None'
+  swap: ["\"next\": \"the tag workflow publishes; do not run gh-release\"}\n    verdict, why, mpath = mandate(\"release_tag\", repo_path=repo, tag=tag)", "\"next\": \"the tag workflow publishes; do not run gh-release\"}\n    verdict, why, mpath = \"allow\", \"\", None"]
   why: ship gh-release publishes only what the mandate's release_tag door allows
 - file: fieldkit/method/ship.py
   swap:

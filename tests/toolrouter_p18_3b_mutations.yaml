@@ -11,41 +11,25 @@
   - 'if (sep == "&" or'
   why: a heavy statement after a pipe is not a statement of its own
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - 'or sep == "&" or _COMPOUND'
-  - 'or _COMPOUND'
+  swap: ["if (prev == \"|\" or sep == \"&\" or _COMPOUND", "if (prev == \"|\" or _COMPOUND"]
   why: background work must not be guarded and left running
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - 'or _COMPOUND.match(body) or'
-  - 'or'
+  swap: ["if (prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or", "if (prev == \"|\" or sep == \"&\" or"]
   why: the body of an if/for is not a statement of its own
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - 're.match(r"\S*=", body.split(None, 1)[0])'
-  - 'False'
+  swap: ["if (prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or re.match(r\"\\S*=\", body.split(None, 1)[0])):", "if (prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or False):"]
   why: a VAR=value prefix must not become the program
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - 'OVERRIDE.search(command) or "<<" in command'
-  - 'OVERRIDE.search(command)'
+  swap: ["if (not command or OVERRIDE.search(command) or \"<<\" in command", "if (not command or OVERRIDE.search(command)"]
   why: a heredoc's stdin must not be moved behind the guard
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - '        elif c == "\\":'
-  - '        elif False:'
+  swap: ["        elif c == \"\\\\\":\n            if command[i + 1:i + 2] in (\"\", \"\\n\"):", "        elif False:\n            if command[i + 1:i + 2] in (\"\", \"\\n\"):"]
   why: a backslash outside quotes makes the split a guess
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - 'if command[i + 1:i + 2] in ("", "\\n"):'
-  - 'if command[i + 1:i + 2] in ("",):'
+  swap: ["if command[i + 1:i + 2] in (\"\", \"\\n\"):", "if command[i + 1:i + 2] in (\"\",):"]
   why: a line that ends in a backslash continues on the next one, so the split would be a guess
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - '            cur.append(command[i:i + 2])
-            i += 2'
-  - '            cur.append(command[i:i + 1])
-            i += 1'
+  swap: ["            cur.append(command[i:i + 2])\n            i += 2\n            continue", "            cur.append(command[i:i + 1])\n            i += 1\n            continue"]
   why: an escaped character is never a separator, so a\;b stays one statement
 - file: fieldkit/autopilot/toolrouter.py
   swap:
@@ -88,7 +72,5 @@
   - 'if tool else None'
   why: the rewrite is for the Bash tool only
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - '"permissionDecision": "allow",'
-  - '"permissionDecision": "deny",'
+  swap: ["\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"allow\",\n        \"permissionDecisionReason\": f\"TOOL ROUTER fixed", "\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\",\n        \"permissionDecisionReason\": f\"TOOL ROUTER fixed"]
   why: the corrected call must be allowed

@@ -184,6 +184,7 @@ def stop_refusal(call):
     is not part of handing over, else None. A missing mark is measured at once (owner, 2026-12-06). Fails CLOSED (owner
     O4, 2026-11-22): an unreadable mark, or a session that cannot be measured, blocks every tool except the handover;
     every tool counts, Read, Grep and Agent included."""
+    tool, ti = ((call or {}).get("tool_name") or "").lower(), (call or {}).get("tool_input") or {}
     try:
         if os.environ.get("FIELDKIT_JOB_DIR"):
             return None                                   # inside an autopilot job the budget hook enforces it
@@ -195,8 +196,6 @@ def stop_refusal(call):
             return None                                   # no transcript: nothing identifies a session to hold
         if permanent_zero(Path(tp).stem) and brain.ceiling(Path(tp).stem) is None:
             return None                                   # owner 2026-11-09: Session 0 never rotates
-        tool = (call.get("tool_name") or "").lower()
-        ti = call.get("tool_input") or {}
         mark = _said_dir() / (Path(tp).stem + ".json")
         try:
             m = read_mark(mark) if mark.exists() else _measure_new(tp, mark)
@@ -218,5 +217,8 @@ def stop_refusal(call):
             return rec and (f"SESSION ROTATION STOP: the work goes on in {rec.get('where') or 'another terminal window'} "
                             f"(session {rec['successor']}). This session is locked; stop here.")
         return _BLOCK
-    except Exception:  # noqa: BLE001 - the check itself broke: fail closed
-        return _BLOCK
+    except Exception:  # noqa: BLE001 - the check itself broke: fail closed, but handing over still runs
+        try:
+            return None if _handover_call(tool, ti) else _BLOCK
+        except Exception:  # noqa: BLE001
+            return _BLOCK

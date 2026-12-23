@@ -9,7 +9,7 @@ second between content-creating calls). Each call is also appended to calls.json
 When GitHub does refuse one caller for its burst limit, `refused` writes ONE hold that every caller waits through: before,
 each process found out by itself, and every new refused call made GitHub's own block longer.
 
-Never kills anything: a lock older than STALE_S (a holder holds it for the gap only) is taken over, nothing else.
+Never kills anything, never takes a lock over: the system frees it when its holder ends (fieldkit/core/oslock.py).
 FIELDKIT_GH_PACE=off turns it off; FIELDKIT_GH_PACE_DIR moves the folder.
 """
 from __future__ import annotations
@@ -22,7 +22,6 @@ from pathlib import Path
 
 READ_GAP_S = 0.25
 WRITE_GAP_S = 1.5
-STALE_S = 30.0
 HOLD_S = 60.0                  # GitHub asks for at least a minute; doubled when the next refusal comes soon after
 HOLD_MOST_S = 900.0
 LOG_MOST = 2_000_000           # bytes of calls.jsonl; the log grew 2 MB a day without an end
@@ -95,23 +94,13 @@ def refused(text, retry_after=None, clock=time.time) -> bool:
     return True
 
 
-def _lock(d: Path, clock, sleep):
-    path = d / "pace.lock"
-    while True:
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.close(fd)
-            return path
-        except FileExistsError:
-            try:
-                if clock() - path.stat().st_mtime > STALE_S:
-                    path.unlink()
-                    continue
-            except OSError:
-                continue
-            sleep(0.02)
-        except OSError:
-            sleep(0.05)
+def _lock(d: Path, sleep):
+    """The one lock of the pace, held by the system for this process: it is free again however the holder ends."""
+    from fieldkit.core.oslock import FileLock
+    lock = FileLock(d / "pace.oslock")
+    while not lock.take():
+        sleep(0.02)
+    return lock
 
 
 def _trim(log: Path) -> None:
@@ -144,7 +133,7 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> fl
             if room <= 0:
                 break
             sleep(min(room, 5.0))
-        lock = _lock(d, clock, sleep)
+        lock = _lock(d, sleep)
         try:
             stamp = d / "last.json"
             try:
@@ -167,13 +156,21 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> fl
             with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"t": round(now, 3), "kind": what, "pid": os.getpid()}) + "\n")
         finally:
-            try:
-                lock.unlink()
-            except OSError:
-                pass
+            lock.release()
         return max(0.0, clock() - t0)
-    except Exception:
+    except Exception as e:  # noqa: BLE001 - never raises, but says so in the log
+        _unpaced(e)
         return 0.0
+
+
+def _unpaced(err) -> None:
+    """One line in calls.jsonl (kind unpaced): per_minute and the sitrep then show a broken pace."""
+    try:
+        with open(folder() / "calls.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": round(time.time(), 3), "kind": "unpaced", "pid": os.getpid(),
+                                "error": str(err)[:200]}) + "\n")
+    except OSError:
+        pass
 
 
 def per_minute(since_s: float = 3600, clock=time.time) -> dict:
@@ -181,7 +178,7 @@ def per_minute(since_s: float = 3600, clock=time.time) -> dict:
     try:
         lines = (folder() / "calls.jsonl").read_text(encoding="utf-8").splitlines()
     except OSError:
-        return {"peak": 0, "mean": 0.0, "calls": 0, "writes": 0}
+        return {"peak": 0, "mean": 0.0, "calls": 0, "writes": 0, "unpaced": 0}
     now, rows, buckets = clock(), [], {}
     for ln in lines:
         try:
@@ -194,4 +191,5 @@ def per_minute(since_s: float = 3600, clock=time.time) -> dict:
             buckets[m] = buckets.get(m, 0) + 1
     mins = max(1.0, since_s / 60)
     return {"peak": max(buckets.values(), default=0), "mean": round(len(rows) / mins, 2), "calls": len(rows),
-            "writes": sum(1 for r in rows if r["kind"] == "write")}
+            "writes": sum(1 for r in rows if r["kind"] == "write"),
+            "unpaced": sum(1 for r in rows if r["kind"] == "unpaced")}
