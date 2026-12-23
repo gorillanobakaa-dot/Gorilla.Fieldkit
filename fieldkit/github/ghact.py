@@ -207,8 +207,16 @@ def supersede(run_id, repo, gh=None, act=None, dry=False):
 
     def refuse(w, nxt="fk gh runs"):
         return record({**base, "result": "refused", "why": w, "next": nxt})
-    if d.get("status") != "queued":
-        return refuse(f"the run is {d.get('status')}, not queued: running or finished work is never cancelled")
+    failed_job = ""
+    if d.get("status") == "in_progress":
+        # G18.11 (finding L62): a main run that already FAILED keeps its queued jobs (about 60) in front of the good run.
+        # Proof it failed = GitHub itself says one of its jobs ended in failure; nothing else (never time, never silence).
+        js, _ = gh.json("api", f"repos/{repo}/actions/runs/{rid}/jobs?filter=latest&per_page=100")
+        bad = [j for j in (js or {}).get("jobs") or [] if j.get("conclusion") == "failure"]
+        if bad:
+            failed_job = str(bad[0].get("name") or bad[0].get("id"))
+    if d.get("status") != "queued" and not failed_job:
+        return refuse(f"the run is {d.get('status')}, not queued and with no failed job: running or finished work is never cancelled")
     if d.get("event") != "push" or d.get("head_branch") not in ("main", "master"):
         return refuse("only a push run on main can be superseded; this one is not")
     lst, _ = gh.json("api", f"repos/{repo}/actions/runs?branch={d.get('head_branch')}&event=push&per_page=100")
@@ -220,7 +228,8 @@ def supersede(run_id, repo, gh=None, act=None, dry=False):
     for r in newer:
         cmp_, _ = gh.json("api", f"repos/{repo}/compare/{head}...{r.get('head_sha')}")
         if (cmp_ or {}).get("status") in ("ahead", "identical"):
-            w = f"queued main run of workflow {wid}; newer run {r['id']} ({str(r.get('head_sha'))[:8]}) contains commit {str(head)[:8]}"
+            w = (f"main run of workflow {wid} (job {failed_job!r} already failed)" if failed_job
+                 else f"queued main run of workflow {wid}") + f"; newer run {r['id']} ({str(r.get('head_sha'))[:8]}) contains commit {str(head)[:8]}"
             if dry:
                 return {**base, "result": "dry-run", "why": w, "superseded_by": r["id"], "would": f"cancel queued run {rid}"}
             rc, _, err = (act or actor(repo))._gh("run", "cancel", str(rid), "-R", repo)
@@ -234,7 +243,7 @@ def usage():
     return ("fk gh rerun RUN|PR [--repo O/N]    re-run the failed jobs, once per head (only when GitHub says it failed)\n"
             "fk gh update PR [--repo O/N]       bring main in with GitHub's update-branch (only when it is BEHIND)\n"
             "fk gh close PR --why WORDS --carried-by N   close work another pull request carries (branch kept)\n"
-            "fk gh supersede RUN [--repo O/N]   cancel a QUEUED main run a newer main run contains (proof, logged)\n"
+            "fk gh supersede RUN [--repo O/N]   cancel a QUEUED (or already FAILED) main run a newer main run contains (proof, logged)\n"
             "  --dry-run   say what would happen, change nothing     --json   the result as data\n"
             "Never offered: cancel, a branch delete (fieldkit ship prune), a push (fieldkit ship push), a tag move.\n"
             "Examples: fk gh rerun 1164     fk gh update 1164 --dry-run     fk gh close 1163 --why \"same change\" --carried-by 1164")

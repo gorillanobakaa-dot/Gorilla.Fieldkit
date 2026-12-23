@@ -1,0 +1,22 @@
+# G17.71 round 2: each repair of keep_work/reap must be CAUGHT.
+#   fieldkit guard -- python -m fieldkit mutate --plan tests/keep_work_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keep_work.py
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            (d / f"{task}.patch").write_bytes(diff)'
+  - '            (d / f"{task}.patch").write_text(diff.decode("utf-8") + "\n", encoding="utf-8")'
+  why: a patch written as text is changed on Windows (CRLF, trailing newline) and no longer applies byte for byte
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            shutil.copyfile(src, dst)'
+  - '            pass'
+  why: new files that git does not track are not kept
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if all(old.get(k) == v for k, v in mark.items()) and old.get("names") \'
+  - '            if False and old.get("names") \'
+  why: the same work is written again on every pass
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            out.setdefault("kept_work", {})[str(path)] = ({"dir": str(kept_dir), "files": list(kept)} if kept_dir'
+  - '            out["kept"][-1] = (str(path), out["kept"][-1][1] + f" (kept in {kept_dir})"); out.setdefault("kept_work", {})[str(path)] = ({"dir": str(kept_dir), "files": list(kept)} if kept_dir'
+  why: the kept files go into the reason line, so folders no longer group by reason
