@@ -102,7 +102,10 @@ def _finish(main, d, run, *how):
 
 
 def stock_later(repo):
-    """The next start's folder, made while nobody waits. Never raises: without a spare a start only takes longer."""
+    """The next start's folder, made while nobody waits; nothing for a job that runs in place (repo None). Never raises:
+    without a spare a start only takes longer."""
+    if repo is None:
+        return None
     try:
         kw = {"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True}
         return fkproc.Popen([sys.executable, "-m", "fieldkit.lifecycle.spares", str(repo)], stdin=subprocess.DEVNULL,

@@ -709,9 +709,8 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
                 except joblease.Held as e:              # a runner won the race between check and launch: said
                     rec["lease"] = str(e)[:300]
             if not launch_given and rec.get("pid"):     # P9: a real job runs, so the keeper timer is there to move work on
-                if wt:
-                    from . import spares
-                    spares.stock_later(wt)
+                from . import spares
+                spares.stock_later(wt)
                 try:
                     from . import keeper
                     rec["keeper"] = keeper.ensure_timer()
