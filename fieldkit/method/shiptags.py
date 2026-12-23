@@ -65,6 +65,13 @@ def classify(tag, releases):
     return "other"
 
 
+def commit_sets(repo, base, has_base):
+    """-> (commits on any remote branch, commits on origin/base): one history walk each, not one per tag (memory: about
+    40 bytes per commit)."""
+    on_base = set(_lines(git(repo, "rev-list", f"origin/{base}"))) if has_base else set()
+    return set(_lines(git(repo, "rev-list", "--remotes"))), on_base
+
+
 def tags(repo=".", gh=sr._gh, fix_local=False, base="main"):
     """-> {"ok", "rows", "counts", "candidates", "removed", "owner_command"}. Read-only unless fix_local, which only
     removes local tags that were never pushed. Never touches a remote."""
@@ -83,8 +90,7 @@ def tags(repo=".", gh=sr._gh, fix_local=False, base="main"):
         if classes[t] != "archive":
             by_commit.setdefault(c, []).append(t)
     has_base = git(repo, "rev-parse", "--verify", "-q", f"origin/{base}").returncode == 0
-    on_remotes = set(_lines(git(repo, "rev-list", "--remotes")))                 # one walk, not one per tag
-    on_base = set(_lines(git(repo, "rev-list", f"origin/{base}"))) if has_base else set()  # (memory: 40 bytes per commit)
+    on_remotes, on_base = commit_sets(repo, base, has_base)
     for t, c in sorted(remote.items()):
         if classes[t] == "archive":
             continue
@@ -158,6 +164,12 @@ def local_clones(scan=roots):
     return found
 
 
+def finder():
+    """-> a slug -> folder lookup over ONE scan of the roots."""
+    clones = local_clones()
+    return lambda slug: clones.get(slug.lower())
+
+
 def find_local(slug, scan=roots):
     """A clone of slug under the usual roots (depth 2), else None."""
     return local_clones(scan).get(slug.lower())
@@ -184,9 +196,7 @@ def snapshot(repo, base, gh):
 def run_all(action, gh=sr._gh, repos=owner_repos, find=None, clone=scratch_clone):
     """action: prune | audit | tags -> {"ok", "table": [{repo, before, after, ...}], "rows"}; one repo failing never stops the rest."""
     table, scratch = [], []
-    if find is None:
-        clones = local_clones()                                      # the roots are read once for every repository
-        find = lambda slug: clones.get(slug.lower())
+    find = find or finder()
     try:
         listed = repos(gh)
     except RuntimeError as e:                                        # gh signed out or hidden: say so, no traceback
