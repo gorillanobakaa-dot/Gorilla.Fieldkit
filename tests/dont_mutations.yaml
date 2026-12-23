@@ -55,3 +55,13 @@
   - "    known = mistakes.dont_brief(task)"
   - "    known = \"\""
   why: the reviewer passes a change that does what the list forbids
+- file: fieldkit/method/mistakes.py
+  swap:
+  - '    return "; ".join(f"{x[''id'']}: {x[''why'']}" for x in dont_check(dont_load(f), root=root))'
+  - '    return ""'
+  why: the push gate says the bad rule before CI does (PR 2723, a whole red run for one line)
+- file: fieldkit/method/preflight.yaml
+  swap:
+  - '  fn: fieldkit.method.mistakes:dont_gate'
+  - '  fn: fieldkit.method.ciwatch:main_red_gate'
+  why: the don't-list gate of the push asks the don't-list check

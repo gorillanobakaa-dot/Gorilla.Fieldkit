@@ -242,6 +242,49 @@ def _imports(test_file):
     return mods
 
 
+SCAN_FILE = "imports.json"       # {sha1 of a test file's bytes: the modules it imports}, in state_dir()
+SCAN_KEEP = 4                    # the file is thinned to the hashes in use once it holds this many times the tests
+SCAN_V = b"1"                    # raise it when _imports answers differently: older kept answers are parsed again
+
+
+def imports_of(test_files, scan=_imports, path=None):
+    """{test file: the modules it imports}. A file is parsed only when its content was never seen before: the answer
+    is kept by the hash of the file's bytes (and the scanner's version, SCAN_V), so every worktree shares it and a
+    kept answer is never older than the file or the scanner.
+
+    2026-12-23: the commit hook parsed and walked all 1,098 test files on EVERY commit (2.7 s on an idle laptop, 5.5 s
+    beside four jobs) to print the list of covering tests. Reading and hashing them takes a tenth of that."""
+    try:
+        path = Path(path) if path else state_dir() / SCAN_FILE
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        kept = kept if isinstance(kept, dict) else {}
+    except (OSError, ValueError):
+        kept = {}
+    out, used, fresh = {}, {}, False
+    for t in test_files:
+        try:
+            h = hashlib.sha1(SCAN_V + Path(t).read_bytes()).hexdigest()
+        except OSError:
+            out[t] = scan(t)
+            continue
+        if isinstance(kept.get(h), list):
+            mods = set(kept[h])
+        else:
+            mods, fresh = set(scan(t)), True
+        used[h] = sorted(mods)
+        out[t] = mods
+    if fresh and path:
+        keep = used if len(kept) > SCAN_KEEP * max(len(used), 1) else {**kept, **used}
+        try:
+            tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(keep), encoding="utf-8")
+            from .core import heldfile
+            heldfile.replace_quiet(tmp, path)          # a file someone has open never stops the commit hook
+        except OSError:
+            pass                                       # nothing kept: the next run parses again, the answer is the same
+    return out
+
+
 POLICY_FILE = "fieldkit/testcost_policy.yaml"
 POLICY_DEFAULT = {"max_files": 40, "budget_seconds": 120, "est_seconds_per_file": 3}
 
@@ -508,7 +551,7 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
     paths = changed_files(repo, base) if paths is None else paths
     tests_dir = repo / "tests"
     test_files = sorted(tests_dir.rglob("test_*.py")) if tests_dir.is_dir() else []   # tests/capture/ too
-    imports = {t: _imports(t) for t in test_files}
+    imports = imports_of(test_files)
     if own_base and not diff_lines:                    # a merge in progress: only the branch's own change counts, what
         base = own_base                                # arrives from the other side already passed its CI (TESTS ONCE)
         diff_lines = lambda path: [l for l in _git(repo, "diff", "-U0", own_base, "HEAD", "--", path).splitlines()

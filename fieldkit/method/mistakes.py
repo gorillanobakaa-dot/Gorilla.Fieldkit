@@ -103,7 +103,7 @@ def new(mid, path=None, today=None):
 # ---------------------------------------------------------------- DON'T / DO (owner 2026-12-22): fk dont
 DONT = Path(__file__).resolve().parent / "dont.yaml"
 DONT_REF = "fieldkit/method/dont.yaml"
-AREAS = ("guard", "hook", "loop", "ci", "gate", "data", "message", "rules", "tool", "port", "session", "owner")
+AREAS = ("guard", "hook", "loop", "ci", "gate", "data", "message", "rules", "tool", "port", "session", "owner", "code")
 #: the front page of each harness; every one names `fk dont` (owner 2026-12-22: "each harness links the common place")
 DONT_LINKED = ("AGENTS.md", "docs/METHODS.md", "docs/FIREFOX-COOKBOOK.md", "docs/OPENCODE-COOKBOOK.md",
                "docs/ANTIGRAVITY-BRIDGE.md", "skills/fieldkit-ship/SKILL.md")
@@ -143,6 +143,16 @@ def dont_check(rules=None, root=None, projects=None):
             out.append({"id": Path(f).parent.name, "why": f"projects/{Path(f).parent.name}/project.yaml does not link "
                                                           f"{DONT_REF} in its cookbook: list"})
     return out
+
+
+def dont_gate(root):
+    """Push gate: the don't list of THIS branch is sound. -> "" or the findings. 2026-12-23, PR 2723: a rule in an area
+    that does not exist (`limit.`) went red in CI after 7 minutes; this answers before the push, in 0.2 s."""
+    root = Path(root)
+    f = root / DONT_REF
+    if not f.is_file():
+        return ""
+    return "; ".join(f"{x['id']}: {x['why']}" for x in dont_check(dont_load(f), root=root))
 
 
 def _dont_head(path=None):

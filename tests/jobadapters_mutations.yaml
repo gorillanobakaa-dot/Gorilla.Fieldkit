@@ -16,6 +16,6 @@
 - file: fieldkit/peers/link.py
   swap: ["        if why:  # an agent cannot order a stop of another station's job", "        if False:"]
 - file: fieldkit/peers/link.py
-  swap: ["             \"antigravity-send\", \"task-stop\")", "             \"antigravity-send\")"]
+  swap: ["\"antigravity-send\", \"task-stop\", \"power\", \"sync-repo\", \"session-act\")", "\"antigravity-send\", \"power\", \"sync-repo\", \"session-act\")"]
 - file: fieldkit/peers/link.py
   swap: ["            if Path(rest[0].strip().strip('\"')).expanduser().is_file():", "            if False:"]

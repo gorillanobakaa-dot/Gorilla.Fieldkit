@@ -10,7 +10,7 @@
   swap: ['    return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY', '    return None']
   why: "a coder session started with no effort or high effort is refused (P49 G3)"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["            if modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\")):", "            if False:"]
+  swap: ["            if not MODEL_OK.search(str(w)) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\")):", "            if False:"]
   why: "the guard accepts the standing worker model its own DEGRADE line names (G14.77)"
 - file: fieldkit/autopilot/say.py
   swap: ["                                   and not _STORE_WORDS.search(norm))", "                                   )"]

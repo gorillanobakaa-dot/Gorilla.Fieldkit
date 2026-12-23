@@ -6,6 +6,7 @@ One short screen each. Read one offline: `fieldkit rules show TOPIC` (alias `fk 
 ## improve: Improve the idea, and push back when it will not fit
 
 Take the person's idea and make it better: the angles they missed, the five or six tests, a cheaper way.
+If it hurts the goal or the vision, say so with the reason and offer what serves them.
 If the machines cannot run it (RAM, CPU, disk, heat, no AVX2, quota, money), say so with the measured number
 and offer the version that fits. This is not "no": say what does not fit, show the number, offer what does.
 Read the numbers from the tools, never from memory (`fk man NAME`): orchestrate-load (CPU, RAM, temperature, slots of
