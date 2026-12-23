@@ -2,7 +2,9 @@
 hooks/guards for an approved plan item, with tests that prove the check still fails"). Both ways: what it opens, and
 everything that stays refused. Fixture plan, transcripts, repositories and proofs only."""
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -135,12 +137,15 @@ def test_an_enforcing_file_in_a_commit_is_refused_whatever_the_brief(env, repo):
     assert r[0] == "deny" and "fieldkit/autopilot/hardlines.py" in r[1]
 
 
-# I10 (2026-11-11): HARD LINE 3 reads the plan's own item letters (fieldkit/plan.py ID), one definition. hardlines.py
-# is an enforcing file no model may change; until the owner applies the one-line change (inbox) this test is skipped.
-SAME_LETTERS = hl.ITEM.pattern == plan.ID.pattern
+# I10 (2026-11-11): HARD LINE 3 reads the plan's own item letters (fieldkit/plan.py ID), one definition.
+def test_loading_hardlines_does_not_load_the_plan():
+    root = Path(__file__).resolve().parents[1]
+    out = subprocess.run([sys.executable, "-I", "-c", "import sys, fieldkit.autopilot.hardlines;"
+                          "print('fieldkit.plan' in sys.modules)"], capture_output=True, text=True, cwd=str(root),
+                         env={**os.environ, "PYTHONPATH": str(root)})
+    assert out.stdout.strip() == "False", out.stdout + out.stderr
 
 
-@pytest.mark.skipif(not SAME_LETTERS, reason="hardlines.ITEM awaits the owner's one-line change (I10, inbox)")
 def test_a_p_item_opens_a_guard_commit_only_while_open_and_only_with_a_proof(env, repo, monkeypatch):
     (plan.ROOT / "docs" / "HARNESS-PLAN.md").write_text(PLAN_MD + "| P7 | wiring | OPEN |\n| P8 | old | DONE (PR #1) |\n",
                                                         encoding="utf-8")
