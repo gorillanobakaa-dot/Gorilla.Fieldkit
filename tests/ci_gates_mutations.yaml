@@ -54,3 +54,6 @@
 - file: fieldkit/method/shippreflight.py
   swap: ['        if temp_c is not None and temp_c >= admission.hot_line():', '        if False:']
   why: G18.96 - a machine at its hot line runs one gate at a time
+- file: fieldkit/method/ciwatch.py
+  swap: ['        mine = lock.take()', '        mine = True']
+  why: G18.96 - every waiter asks GitHub at once although one of them already does

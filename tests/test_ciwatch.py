@@ -1,9 +1,7 @@
 """Lessons-loop G11.23 c and d: one shared CI board per computer; a red main stops the line."""
-import json
-import os
-
 import pytest
 
+from fieldkit.core import oslock
 from fieldkit.method import ciwatch as cw
 
 
@@ -78,35 +76,22 @@ def test_someone_else_polling_means_read_the_old_board_never_a_second_poll(tmp_p
     t = 1000.0
     cw.board("o/r", now=lambda: t, fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
     f = cw._file("o/r")
-    f.with_suffix(".lock").write_text("other", encoding="utf-8")
-    b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
+    with oslock.held(f.with_suffix(".lock"), 1):
+        b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
     assert not b["fresh"] and b["main"]["state"] == "green"
 
 
-@pytest.mark.parametrize("text, age, alive, taken", [
-    ("4242", 0, False, True),                              # the owner is gone: taken at once, whatever the age
-    ("4242", cw.LOCK_STALE_S * 100, True, False),          # a slow live owner keeps an old lock
-    ("", 0, False, False),                                 # no PID yet: the owner may be about to write it
-    ("", cw.LOCK_STALE_S + 5, True, True)])                # no PID for long: a crash; it never blocks polling forever
-def test_a_dead_pollers_lock_is_taken_over(monkeypatch, text, age, alive, taken):
-    from fieldkit.lifecycle import jobpid
-    real = jobpid.lock_left
-    monkeypatch.setattr(jobpid, "lock_left", lambda path, empty_s: real(
-        path, empty_s, pid_alive=lambda pid: alive, create_time=lambda pid, how: None))
+@pytest.mark.parametrize("left", ["4242", ""])
+def test_a_lock_file_left_on_disk_never_stops_the_polling(left):
+    """2026-12-23: Windows kept the file while another program read it, and the board stayed old until its owner ended."""
     f = cw._file("o/r")
     f.parent.mkdir(parents=True)
-    lock = f.with_suffix(".lock")
-    lock.write_text(text, encoding="utf-8")
-    old = os.path.getmtime(lock) - age
-    os.utime(lock, (old, old))
-    b = cw.board("o/r", fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
-    assert b["fresh"] is taken and lock.exists() is not taken
-
-
-def test_the_poll_lock_names_its_owner(tmp_path):
-    lock = tmp_path / "x.lock"
-    assert cw._take_lock(lock) and lock.read_text(encoding="utf-8") == str(os.getpid())
-    assert not cw._take_lock(lock)                         # this process is alive
+    f.with_suffix(".lock").write_text(left, encoding="utf-8")
+    polls = []
+    for t in (1000.0, 1000.0 + cw.TTL_S + 1):              # the second poll proves the first one gave the lock back
+        b = cw.board("o/r", now=lambda t=t: t, fetcher=lambda s: polls.append(1) or {"prs": {}, "main": {"state": "green"}})
+        assert b["fresh"]
+    assert len(polls) == 2
 
 
 def test_github_trouble_keeps_the_old_board_and_never_raises():

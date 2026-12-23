@@ -25,7 +25,6 @@ from pathlib import Path
 from fieldkit import proc as fkproc
 
 TTL_S = 45                     # one poll per 45 s per computer answers every waiter
-LOCK_STALE_S = 120             # only for a lock with no PID in it (a crash before the write): left behind after this
 FIX_PREFIXES = ("fix/main-", "hotfix/main-", "fix-main-")
 RED = {"FAILURE", "CANCELLED", "TIMED_OUT", "ERROR", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 GREEN = {"SUCCESS", "NEUTRAL", "SKIPPED"}
@@ -196,26 +195,6 @@ def _read(f):
         return None
 
 
-def _take_lock(lock):
-    """A lock is taken over only when its owner's process is gone; a slow live poller keeps it."""
-    try:
-        fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        os.write(fd, str(os.getpid()).encode())
-        os.close(fd)
-        return True
-    except FileExistsError:
-        try:
-            from ..lifecycle.jobpid import lock_left
-            if lock_left(lock, LOCK_STALE_S):
-                lock.unlink()
-                return _take_lock(lock)
-        except OSError:
-            pass
-        return False
-    except OSError:
-        return False
-
-
 def board(slug, run=fkproc.run, now=time.time, ttl=TTL_S, fetcher=None):
     """-> the board for `slug` with "age" (s) and "fresh"; polls GitHub only when the file is older than ttl and this
     caller wins the lock. Never raises."""
@@ -224,12 +203,14 @@ def board(slug, run=fkproc.run, now=time.time, ttl=TTL_S, fetcher=None):
     cur = _read(f)
     if cur and t - cur.get("at", 0) < ttl:
         return dict(cur, age=round(t - cur["at"], 1), fresh=True)
+    from ..core import oslock
+    lock = oslock.FileLock(f.with_suffix(".lock"))       # the system holds it: a poller that died never blocks the next one
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
+        mine = lock.take()
     except OSError:
-        return dict(cur or {}, fresh=False, age=None)
-    lock = f.with_suffix(".lock")
-    if not _take_lock(lock):                             # someone else polls: their answer, or the old one
+        mine = False
+    if not mine:                                         # someone else polls: their answer, or the old one
         return dict(cur or {}, fresh=False, age=round(t - cur["at"], 1) if cur else None)
     try:
         new = (fetcher or (lambda s: fetch(s, run)))(slug)
@@ -244,10 +225,7 @@ def board(slug, run=fkproc.run, now=time.time, ttl=TTL_S, fetcher=None):
     except OSError:
         return dict(cur or {}, fresh=False, age=None)
     finally:
-        try:
-            lock.unlink()
-        except OSError:
-            pass
+        lock.release()
 
 
 def pr_hint(b, n, head):
