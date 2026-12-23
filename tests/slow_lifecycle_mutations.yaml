@@ -42,3 +42,39 @@
 - file: fieldkit/lifecycle/brevity.py
   swap: ["        if r.get(\"cwd\") not in facts:", "        if True:"]
   why: four git programs start for every session of the same folder
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if isinstance(seen, dict) and ctx[\"now\"] < float(seen.get(\"recheck\") or 0):", "    if False:"]
+  why: GitHub is asked on every tick about a run that cannot be stuck yet (B021-06)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if isinstance(seen, dict) and ctx[\"now\"] < float(seen.get(\"recheck\") or 0):", "    if isinstance(seen, dict) and (seen.get(\"settled\") or ctx[\"now\"] < float(seen.get(\"recheck\") or 0)):"]
+  why: a head saved as settled stays blind to a stuck re-run (B021-06)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["            look.pop(key, None)\n", "            look[key] = {\"recheck\": float(\"inf\")}\n"]
+  why: a head whose runs all ended is never asked again, so a stuck re-run is never said (B021-06)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                self._ingested = sig ", "                self._ingested = self._inbox_sig() "]
+  why: a cable note that lands during the read is recorded as read (B021-22)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["            if sig != getattr(self, \"_ingested\", None):", "            if True:"]
+  why: refill parses every cable note again on every look (B021-22)
+- file: fieldkit/lifecycle/friction.py
+  swap: ["sweep.scan(ages=False)", "sweep.scan()"]
+  why: the friction audit walks every file inside every script folder (B021-08)
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["    if sig and got.get(\"sig\") == sig and got.get(\"root\") == str(root) and isinstance(got.get(\"text\"), str):", "    if False:"]
+  why: every pool stop parses the whole plan again (B022-10)
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["            if old.get(\"head\") == head and 0 < int(old.get(\"off\") or 0) <= size and isinstance(old.get(\"facts\"), dict):", "            if False:"]
+  why: every roundup parses whole transcripts again (B023-28)
+- file: fieldkit/lifecycle/tune.py
+  swap: ["    if isinstance(e, dict) and e.get(\"sig\") == sig and all(", "    if False and all("]
+  why: every agent start walks the whole model folder (B024-09)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if self._runs_now is None:", "        if True:"]
+  why: GitHub is asked once per waiting PR again, so 1,000 queued PRs make a pass 13 minutes longer (G18.70)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        self._runs_now = None ", "        pass  # "]
+  why: an object that starts another pass answers from the runs of the pass before (G18.70)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                if born is not None and now - born < limit_min * 60:", "                if False:"]
+  why: every run of a waiting PR is asked for its jobs, though a young run cannot hold a job past the limit (G18.70)

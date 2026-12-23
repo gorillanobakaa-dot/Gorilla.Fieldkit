@@ -270,7 +270,8 @@ class Ports:
                 return {"prs": set(), "usd": 0.0, "task": ""}
             m = rotate.measure(a, p)
             prs = {int(x) for u in m.get("pushed_prs") or [] for x in re.findall(r"/pull/(\d+)", u)}
-            return {"prs": prs, "usd": float(m.get("usd") or 0), "task": m.get("task") or ""}
+            return {"prs": prs, "usd": float(m.get("usd") or 0), "task": m.get("task") or "",
+                    "usd_at_most": float(m.get("usd_at_most") or m.get("usd") or 0)}
         except Exception:  # noqa: BLE001 - an unreadable transcript: no PRs, no spend, no task
             return {"prs": set(), "usd": 0.0, "task": ""}
 
@@ -347,6 +348,39 @@ def master_text(root):
     """The master plan as one table: every row once, its own row file's state, an alias id never offered again. The
     action plan first, then the master table, then the rows that live only in their own file."""
     from .. import masterplan, planrows
+    sig = _master_sig(root, masterplan, planrows)
+    keep = home() / "master-text.json"
+    got = _read(keep, {})
+    if sig and got.get("sig") == sig and got.get("root") == str(root) and isinstance(got.get("text"), str):
+        return got["text"]                                 # no plan file or row file changed: nothing is read or parsed again
+    text = _master_build(root, masterplan, planrows)
+    if sig:
+        with contextlib.suppress(OSError):
+            _write(keep, {"sig": sig, "root": str(root), "text": text})
+    return text
+
+
+def _master_sig(root, masterplan, planrows):
+    """A hash of the name, size and time of every file the master text is built from; reads no file body. '' = cannot say."""
+    import hashlib
+    h = hashlib.sha256()
+    try:
+        files = [Path(root) / rel for rel in masterplan.PLAN_FILES]
+        for d in (planrows.private_dir(root), Path(root) / planrows.FOLDER):
+            files += sorted(d.glob("*.md"))
+        for f in files:
+            try:
+                st = f.stat()
+            except OSError:
+                h.update(f"{f}:-\n".encode())
+                continue
+            h.update(f"{f}:{st.st_size}:{st.st_mtime_ns}\n".encode())
+    except OSError:
+        return ""
+    return h.hexdigest()
+
+
+def _master_build(root, masterplan, planrows):
     rank = {planrows.DEFAULT: 0, "docs/HARNESS-PLAN.md": 1}
     rows = sorted(masterplan.entries(root).items(), key=lambda kv: rank.get(kv[1]["plan"], 2))
     out = ["| Step | What | State |", "|---|---|---|"]
@@ -565,9 +599,10 @@ def decide(session_id, transcript="", cwd=None, now=None, ports=None, pol=None, 
     if len(given) >= int(pol.get("max_per_hour", 6)):
         log("brake", session=session_id, why="max_per_hour", n=len(given))
         return {"action": "brake", "why": f"{len(given)} orders in the last hour (max_per_hour): this stop happens"}
-    if facts.get("usd", 0) > float(pol.get("usd_line", 40)):
-        log("brake", session=session_id, why="usd_line", usd=facts["usd"])
-        return {"action": "brake", "why": f"${facts['usd']:.0f} spent (usd_line {pol.get('usd_line')}): no new order; "
+    spent = facts.get("usd_at_most", facts.get("usd", 0))      # an unpriced model counts at its upper bound
+    if spent > float(pol.get("usd_line", 40)):
+        log("brake", session=session_id, why="usd_line", usd=spent)
+        return {"action": "brake", "why": f"${spent:.0f} spent (usd_line {pol.get('usd_line')}): no new order; "
                                           "a fresh small session takes the next row"}
     try:
         gone = ports.gone()

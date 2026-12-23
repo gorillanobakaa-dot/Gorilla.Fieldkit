@@ -680,6 +680,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
                 rec.update(how="autopilot runbook", runbook=str(rb), status=modelauth.WAITING,
                            answer=kept(modelauth.wait_line(auth), 300))
                 modelauth.file_inbox(auth["why"])
+                worktrees.own(wt, -1, tid)       # no process yet; the ledger says it waits, so its folder stays
                 _append(rec)
                 _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec['answer']})")
                 return rec
@@ -1020,13 +1021,19 @@ def honesty_of(task, note):
     return [f"{x['kind']}: {x['detail']}"[:200] for x in found]
 
 
+ATTACH_NEWEST = 30       # G18.25/L30: the status counts owner actions for the newest jobs only (measured below)
+
+
 def attach_owner_actions(tasks, jobs=None):
     """Each task whose job ran on this computer gets `owner_actions` (its count) and `owner_causes` (HARNESS-PLAN I9;
-    owner_actions.py). In place; a task that ran elsewhere is counted there and keeps no number here."""
+    owner_actions.py). In place; a task that ran elsewhere is counted there and keeps no number here.
+    G18.25/L30: the count reads every session record since the OLDEST job's day; with months of jobs in the ledger
+    `fieldkit task status` took 115 s (measured 2026-12-22, 0.1 s of it the ledger). It now reads since the day of
+    the ATTACH_NEWEST-th newest job; older jobs show no number here (`fieldkit friction jobs` counts them all)."""
     if jobs is None:
         try:
             from . import owner_actions
-            starts = [t.get("at") for t in tasks.values() if t.get("at")]
+            starts = sorted((t.get("at") for t in tasks.values() if t.get("at")), reverse=True)[:ATTACH_NEWEST]
             jobs = owner_actions.count(min(starts)[:10]) if starts else []
         except Exception:  # noqa: BLE001 - the count is a courtesy on the status; `friction jobs` says why
             return tasks
@@ -1214,6 +1221,18 @@ def pr_is_merged(url):
     return r.returncode == 0 and r.stdout.strip() == "MERGED"
 
 
+def budgeted_merged(seconds=20, check=None, clock=None):
+    """G18.25 (finding L30): `task status` asked GitHub once per dead job (30 s each) and did not answer in 120 s.
+    -> a merged-check that stops asking after `seconds` in total; later PRs read as not merged (fail closed, the
+    keeper judges them with no time limit). Looking is not acting: the list answers at once."""
+    check, clock = check or pr_is_merged, clock or time.monotonic
+    start = clock()
+
+    def one(url):
+        return clock() - start < seconds and check(url)
+    return one
+
+
 def merged_pr(log, merged=None, read=None):
     """P120: the newest PR URL in a dead job's log whose PR is merged, else ''. A merged PR is proof the work landed."""
     if not log:
@@ -1302,6 +1321,9 @@ def resume_waiting(tasks, check=None, launch=None):
         return []
     from . import jobpid
     t.update(status="started", pid=r.get("pid"), log=r.get("log"), resumed="auth", born=jobpid.birth(r.get("pid")))
+    if r.get("pid") and t.get("worktree") and Path(t["worktree"]).is_dir():
+        from . import worktrees
+        worktrees.own(t["worktree"], r["pid"], t["id"])      # 38 of 91 kept folders had no such record (2026-12-22)
     if r.get("pid"):
         try:
             joblease.take(t["id"], r.get("pid"), t.get("worktree") or "", t.get("hash") or "", r.get("log") or "",

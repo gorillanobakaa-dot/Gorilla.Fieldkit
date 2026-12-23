@@ -33,7 +33,7 @@ gates:
   reads: ["fieldkit/desk/commit_identity.yaml", "fieldkit/method/identity.py"]
 
 - id: main-fix-lesson
-  what: a fix of a red main (branch fix/main-* or a commit saying main was red) also changes the mistakes library
+  what: a fix of a red main (branch fix/main-* or a commit whose subject line says main was red) also changes the mistakes library
   fn: fieldkit.method.mainfix:gate
   fix: "add a signature for the red log line to fieldkit/build/signatures/ci-gates.yaml (gate = the test that fails on it), then push"
   source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
@@ -88,21 +88,24 @@ gates:
   what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
   fn: fieldkit.method.shippreflight:registry_gate
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/aliases*.yaml", "fieldkit/desk/man.yaml", "docs/METHODS.md"]
-  fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record); name a method in docs/METHODS.md"
+  fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record NAME); name a method in docs/METHODS.md"
   source: "PRs 977 982 990 (2026-12-07..10): test_alias_coverage, test_man, test_methods, test_fk_front red"
 
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
-  timeout: 600          # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
-  when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
-  reads: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
+  changed_arg: "--changed"   # a finding belongs to one file: the push reads the files it changed, CI reads them all (12 s of a 54 s push gate, 2026-12-22)
+  timeout: 600         # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
+  # the scan also reads Rust and Go (no_console.py, parts 2 and 3): a change to one of those wakes the gate too
+  when: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]
+  reads: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
 
 - id: loop-gate
   what: no new loop starts a program per item
   cmd: [python, -m, fieldkit.loop_gate]
+  changed_arg: "--changed"   # as no-console: the push reads the files it changed, CI reads them all
   when: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
   reads: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
   timeout: 600          # owner 2026-12-16 20:45: 240 s still timed out under load; timed out at 60 s on a loaded laptop three times (2026-12-16): a slow scan is not a finding
@@ -193,6 +196,24 @@ gates:
   fix: "merge the second list into the master plan (fieldkit plan master merge FILE) or resolve the id (plan master resolve)"
   source: "tests.yml 'One master plan, no second list' (P77, G12.11 gap hunt: it had no local gate)"
 
+- id: signature-commands
+  what: the word after `fieldkit` in a lesson line's fix is a real command (a reader types what the line says)
+  fn: fieldkit.core.cmdtree:signature_gate
+  when: ["fieldkit/build/signatures/*.yaml"]
+  timeout: 20
+  fix: "reword the fix line the finding names: a real command after the word, or other words between them"
+  source: "PR 2461, 2026-12-22: 'a fieldkit module' in a fix line failed tests/test_signature_commands.py in CI, one red run for a one-second check"
+  reads: ["fieldkit/build/signatures/*.yaml"]
+
+- id: plan-row-commands
+  what: every `fieldkit ...` command a master plan row names is a real command (a worker types what the row says)
+  fn: fieldkit.core.cmdtree:plan_rows_gate
+  when: ["docs/plan/rows/*.md"]
+  timeout: 20
+  fix: "reword the row line the finding names: a command that exists, or other words; `fieldkit cmd check --file docs/plan/rows/ID.md` says which"
+  source: "PR 2592 and PR 2588, 2026-12-23: two plan rows named commands that do not exist; the first turned main red, each cost a red run for a check that takes under a second"
+  reads: ["docs/plan/rows/*.md"]
+
 - id: generated-untracked
   what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed
   cmd: [python, -m, fieldkit, ci, generated, check]
@@ -271,6 +292,7 @@ ci_steps:
 - {run: .github/ci_e2e.py, exempt: "picks which end-to-end jobs the change needs; the jobs themselves are the e2e workflows"}
 - {run: .github/ci_e2e_run.py, exempt: "runs the e2e scripts of one pack on a GitHub machine: TESTS ONCE, in CI (rules/CORE.md)"}
 - {run: fieldkit ci durations, exempt: "fetches and merges recorded test timings from GitHub artifacts; a missing one only degrades the shard split"}
+- {run: fieldkit ci covmap fetch, exempt: "fetches the nightly coverage map from a GitHub artifact; a missing one only leaves the import rule to choose the tests alone"}
 - {run: "fieldkit agents doctor --json", gate: e2e-cli-smoke}
 - {run: "fieldkit cards rationale", gate: e2e-cli-smoke}
 - {run: "fieldkit compileonce check", exempt: "judges this computer's compiled files, not the commit (none is committed); CI runs it after its own build"}

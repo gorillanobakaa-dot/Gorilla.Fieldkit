@@ -525,8 +525,11 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
         if q.startswith(NON_CODE_TREES) or is_version_only(q, diff_lines(q) if q in VERSION_FILES else []):
             continue
         if q.startswith("tests/") and Path(q).name.startswith("test_") and q.endswith(".py"):
-            chosen.add(str(repo / q))
-            direct.add(str(repo / q))
+            # the test itself, AND the checks that read every test file (an `also: true` row for tests/test_*.py):
+            # main red 2026-12-22 and 23, a new test file ran alone and the two lists that count it never saw it
+            counted = {str(repo / q)} | {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
+            chosen |= counted
+            direct |= counted
             continue
         if Path(q).suffix.lower() in DOC_SUFFIXES and not q.startswith(CODE_TREES):
             # documentation runs no test, EXCEPT the tests that read it: a map row, or a test that has its name
@@ -585,8 +588,8 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             hits = _package_tests(q, imports)
         if hits:
             chosen |= hits
-        else:
-            unmapped.append(q)
+        elif (repo / q).is_file():                     # G18.57: a file that is gone and that no test names any more has
+            unmapped.append(q)                         # nothing left to cover; calling it untested refused every delete
     # "nothing to test" is true only when nothing was selected: a document a test reads selected that test above
     return {"tests": sorted(chosen), "direct": sorted(direct & chosen), "unmapped": unmapped,
             "docs_only": is_docs_only(paths) and not chosen,

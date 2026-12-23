@@ -21,6 +21,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    job_folders     the folders of finished jobs whose work is on GitHub -> removed a few at a time (worktrees.reap)
     timer_failed    a timer of ours whose last start ended with a fault -> wake Zero once per timer and code
     job_truth       a job said done, its PR not merged after after_min: green -> ci-wait --merge, red -> repair job, no PR -> --again
     combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
@@ -147,6 +148,35 @@ def _free_if_owner_gone(p, now, alive=None):
             mark.unlink()
 
 
+def lock_holder():
+    """-> "process N, since HH:MM" of the pass that holds the lock now, '' when nobody does."""
+    p = state_dir() / "keeper.lock"
+    try:
+        return f"process {int(p.read_text(encoding='utf-8').strip() or 0)}, since {time.strftime('%H:%M', time.localtime(p.stat().st_mtime))}"
+    except (OSError, ValueError):
+        return ""
+
+
+def busy_pass_line(r):
+    """What a pass run by hand says when another pass was at work: it looked at nothing, so it claims nothing
+    (2026-12-23: it said "open work, nothing to move on" and a reader took that for the keeper's answer)."""
+    who = f" ({r['holder']})" if r.get("holder") else ""
+    return f"keeper: another pass is running now{who}: this one looked at nothing and changed nothing. Ask again when it ends."
+
+
+def places_line(led, cap=None, live=None):
+    """What `keeper status` says about running jobs: the places that are busy, counted as the starter counts them, and
+    apart from that the older jobs the ledger still calls started (2026-12-23: "38 task(s) running" with 4 of 4 at work)."""
+    from . import routing
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    live = len(routing.running(led)) if live is None else live
+    marked = sum(1 for t in led.values() if t.get("status") == "started")
+    more = f"; {marked - live} older job(s) are still marked started in the ledger and hold no place" if marked > live else ""
+    return f"{live} of {cap} job place(s) busy{more}"
+
+
 @contextlib.contextmanager
 def lock(now=None):
     """One tick at a time (the timer and a hand-run tick must not both start a fix job). Yields True when held."""
@@ -201,9 +231,24 @@ class Ports(HookPorts):
         self._gh = None
 
     # tasks
+    def _inbox_sig(self):
+        """Name, size and time of each cable note and of the ledger file: the source of ingest(). Reads no note."""
+        from ..peers import link
+        d, out = link.home() / "inbox", []
+        if d.is_dir():
+            with os.scandir(d) as it:
+                out = sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in it)
+        with contextlib.suppress(OSError):
+            st = tasks.ledger_path().stat()
+            out.append(("ledger", st.st_size, st.st_mtime_ns))
+        return repr(out)
+
     def ledger(self):
         with contextlib.suppress(Exception):
-            tasks.ingest()
+            sig = self._inbox_sig()
+            if sig != getattr(self, "_ingested", None):      # no new cable note and no new ledger line: nothing to take in
+                tasks.ingest()
+                self._ingested = sig      # taken BEFORE the read: a note that lands during it is a change at the next look
             tasks.collect_jobs(tasks.ledger())
         led = tasks.ledger()
         tasks.settle(led)
@@ -289,6 +334,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
+        self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
@@ -321,6 +367,18 @@ class Ports(HookPorts):
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
+    def folders_clean(self):                             # rule job_folders
+        """Remove the folders of finished jobs, of every project, in a process of its own: git looks into each, and the
+        round never waits. Its own beat (the rule's every_min) and its own lock: the ten-minute stamp of a status read
+        is not asked, or a person who reads the job list makes this pass leave with nothing done. Below-normal priority,
+        git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable."""
+        argv = [sys.executable, "-c", "import sys; from fieldkit.core import lowprio; from fieldkit.lifecycle import worktrees; "
+                                      "lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
+        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+              "cwd": str(updated_folder(self.repo))}
+        kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
+        return fkproc.Popen(argv, **kw).pid
+
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
         return schedule.failing()
@@ -346,14 +404,49 @@ class Ports(HookPorts):
         return mainred.read(self.gh())
 
     # the batch (rule batch_join)
-    def stuck_runs(self, pr, after_min=None):
-        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
+    RUNS_MAX = 1000                # runs in progress at one moment: the runners bound it far below this
+    _runs_now = None
+
+    def runs_in_progress(self):
+        """-> every run GitHub lists as in progress: ONE question for all the PRs of a pass (G18.70: it was one question
+        per waiting PR, 0.8 s each on a quiet line, so 1,000 queued PRs made every pass 13 minutes longer). Kept while
+        this object lives, which is one pass (`_tick` makes its own Ports); `prs()` forgets it."""
+        if self._runs_now is None:
+            g = self.gh()
+            self._runs_now = g._json("run", "list", "-R", g.slug, "--status", "in_progress", "--limit", str(self.RUNS_MAX),
+                                     "--json", "databaseId,status,createdAt,headSha") or []
+        return self._runs_now
+
+    @staticmethod
+    def _run_start(r):
+        """-> the epoch a run was created at, or None when GitHub's row has no readable time (then nothing is skipped)."""
+        import datetime as _dt
+        try:
+            return _dt.datetime.fromisoformat(str(r.get("createdAt")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+
+    def stuck_runs(self, pr, after_min=None, now=None):
+        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
+        Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
+        (an in-progress run turns stuck only at its start + after_min), or None when the head has no run in progress
+        (queued, not started or ended: no wait can be kept, a run may open before the next pass, and looking again
+        asks GitHub nothing more). Reads the pass's one list (`runs_in_progress`), never GitHub per PR."""
         from ..method import batchwatch
-        g = self.gh()
-        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
-                       "databaseId,status,createdAt,headSha") or []
-        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
-                                after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
+        now = time.time() if now is None else now
+        after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
+        mine = [r for r in self.runs_in_progress()
+                if r.get("headSha") == pr["headRefOid"] and r.get("status") == "in_progress"]
+        ids = batchwatch.stuck(mine, now=now, after_min=after)
+        wait = None
+        for r in mine:
+            if r["databaseId"] not in ids:
+                with contextlib.suppress(ValueError):
+                    t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+                    wait = min(wait, t + after * 60) if wait is not None else t + after * 60
+        self.stuck_recheck = getattr(self, "stuck_recheck", {})
+        self.stuck_recheck[(pr["number"], pr["headRefOid"])] = wait
+        return ids
 
     def ghost_jobs(self, run_id, limit_min=360):
         """-> [(job name, minutes)] of jobs GitHub still lists as in_progress past its own per-job limit (360 min).
@@ -373,13 +466,17 @@ class Ports(HookPorts):
 
     def ghost_runs(self, pr, limit_min=360):
         """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
-        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted.
+        A run younger than the limit is not asked for its jobs: no job runs longer than its run exists (G18.70)."""
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
-                       "databaseId,headSha") or []
-        out = []
+                       "databaseId,headSha,createdAt") or []
+        out, now = [], time.time()
         for r in runs:
             if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                born = self._run_start(r)
+                if born is not None and now - born < limit_min * 60:
+                    continue
                 jobs = self.ghost_jobs(r["databaseId"], limit_min)
                 if jobs:
                     out.append((r["databaseId"], jobs))
@@ -597,10 +694,13 @@ class Ports(HookPorts):
         on_main = slotfill.git_main_text(self.repo, master) if master else None   # W8: GitHub is the truth, not this checkout
         if on_main is not None:
             text = on_main
+        # the row files are read from origin/main WHEREVER the plan table lives: the table of this project is a file
+        # outside the repository, so `on_main` was None and the rows came from the checkout, which is behind main for
+        # up to an hour (2026-12-22: rows merged DONE were given to new jobs). The checkout only when main is unreadable.
         files = Path(self.repo) / slotfill.ROWS_REL
-        file_rows = slotfill.file_rows(files) if files.is_dir() else []
-        if on_main is not None and files.is_dir():
-            file_rows = self._main_row_files(file_rows)
+        file_rows = slotfill.main_file_rows(self.repo)
+        if file_rows is None:
+            file_rows = slotfill.file_rows(files) if files.is_dir() else []
         # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
         from ..core import settings
         found = settings.state_root() / "state" / "gaps" / "rows"
@@ -618,19 +718,11 @@ class Ports(HookPorts):
             fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
                        stdin=subprocess.DEVNULL, timeout=300)
 
-    def _main_row_files(self, local):
-        """Row files as they are on origin/main: a local file origin/main does not have is dropped, the rest read from main."""
+    def on_main(self, commit="", paths=()):
+        """Is a proof a job names on origin/main of this project (slotfill.on_main)? Asked after the round's one fetch."""
         from . import slotfill
-        out = []
-        for r in local:
-            t = slotfill.git_main_text(self.repo, Path(self.repo) / slotfill.ROWS_REL / f"{r['row']}.md")
-            if t is None:
-                continue
-            import tempfile
-            with tempfile.TemporaryDirectory() as d:
-                (Path(d) / f"{r['row']}.md").write_text(t, encoding="utf-8")
-                out += slotfill.file_rows(d)
-        return out
+        self.fetch_main()
+        return slotfill.on_main(self.repo, commit, paths)
 
     def row_hits(self, row):
         """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
@@ -806,6 +898,28 @@ def _act(rule, key, what, ok=True):
     return {"rule": rule, "key": key, "what": what, "ok": ok}
 
 
+def _stuck_look(p, cfg, st, ctx, pr):
+    """-> ids of this head's stuck runs. While a run is in progress GitHub is not asked before that run's start + the
+    limit: it cannot be stuck earlier. A queued run may start any time, and a head whose runs all ended may get a re-run
+    or a later workflow on the same commit: both are asked at every tick, no answer is kept for them.
+    The wait is kept in st['stuck_look'] per head, so a new commit is a new look (B021-06)."""
+    key = f"stuck:{pr['number']}:{pr['headRefOid']}"
+    look = st.setdefault("stuck_look", {})
+    seen = look.get(key)
+    if isinstance(seen, dict) and ctx["now"] < float(seen.get("recheck") or 0):   # an old saved 'settled' is ignored
+        return []
+    from ..method import batchwatch
+    ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+    rc = getattr(p, "stuck_recheck", {})
+    if (pr["number"], pr["headRefOid"]) in rc:
+        wait = rc[(pr["number"], pr["headRefOid"])]
+        if wait is None:
+            look.pop(key, None)
+        else:
+            look[key] = {"recheck": wait}
+    return ids
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -869,11 +983,13 @@ def rule_batch_join(p, cfg, st, ctx):
                                 "line": f"PR {g['pr']}: run {rid} job {g.get('job')} listed as running {g.get('min')} min, past "
                                         f"GitHub's 360 min limit; re-run refused ({err[:80]})",
                                 "next": f"fk gh pr {g['pr']}"})
+    live = {f"stuck:{x['number']}:{x['headRefOid']}" for x in waiting}
+    st["stuck_look"] = {k: v for k, v in (st.get("stuck_look") or {}).items() if k in live}   # a head that is gone is forgotten
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
+        ids = _stuck_look(p, cfg, st, ctx, pr)
         if ids:
             st["done"][key] = ctx["stamp"]
             out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "
@@ -1021,6 +1137,17 @@ def rule_stale_checkout(p, cfg, st, ctx):
                 done[key] = ctx["now"]
             out.append(a)
     return out
+
+def rule_job_folders(p, cfg, st, ctx):
+    """The folder of a finished job goes once its work is on GitHub. Only a person who read the job list started that, so a
+    run nobody looks at kept them all: 585 folders, 27 GB (2026-12-22). worktrees.reap decides, folder by folder."""
+    clean = getattr(p, "folders_clean", None)
+    if not clean or ctx["now"] - float(st.get("folders_cleaned_at") or 0) < float(cfg.get("every_min", 10)) * 60:
+        return []
+    st["folders_cleaned_at"] = ctx["now"]
+    clean()
+    return []
+
 
 def rule_timer_failed(p, cfg, st, ctx):
     """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
@@ -1837,6 +1964,19 @@ def rule_price_check(p, cfg, st, ctx):
     for i, text in enumerate(profiles.check_prices()):
         ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
+    from ..tokens import session_cost
+    said = st.setdefault("done", {}).setdefault("unpriced_said", {})        # said once per name; forgotten only when a price row exists
+    now_unpriced = session_cost.unpriced_models_since(24)
+    # a row in another provider's table, or for another date or speed, does not price this name: still unpriced = still said
+    for name in [n for n in said if n not in now_unpriced and session_cost.has_price_row(n)]:
+        del said[name]
+    for name in now_unpriced:                                # a new model name runs under its upper bound until a row exists
+        if name in said:
+            continue
+        said[name] = ctx["now"]
+        ctx["wake"].append({"key": f"unpriced:{name}", "state": "STALE",
+                            "line": f"model {name} has no price yet: its calls count at the dearest row of the provider's table",
+                            "next": "re-read the provider's price page, add the row to fieldkit/tokens/prices.json"})
     return []
 
 
@@ -1956,7 +2096,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
@@ -2046,6 +2186,40 @@ STARTS_FIRST = ("main_red", "waiting_start")      # these run before anything th
 REFILL_EVERY_S = 60                               # how often a long pass looks again for a place that came free
 
 
+TURN_WITH = UNASKED + ("red_fix",)                  # the rules that start a repair nobody ordered
+
+
+def queue_waits(p, cfg, st):
+    """True when the queue file holds a brief the keeper has never started."""
+    rc = cfg["rules"].get("queue_start") or {}
+    if not rc.get("enabled"):
+        return False
+    from . import slotfill
+    try:
+        briefs = slotfill.norm_queue(p.queue(rc.get("file", "state/coordination/QUEUE.yaml")))
+    except Exception:  # noqa: BLE001 - an unreadable queue file changes no order; rule_queue_start says why
+        return False
+    return any(f"queue:{it['brief']}" not in st["done"] and f"queue:{it['brief']}" not in st["queue"] for it in briefs)
+
+
+def turn_order(names, own, waits):
+    """-> the order of the rules for this pass. The queue of ordered work stands behind the repair rules, so while red
+    pull requests kept coming every free place went to a repair (2026-12-23: 15 queued briefs, none started in 45
+    minutes, each pass said "no free slot"). They take turns: when a queued brief waits and the newest job the keeper
+    started did not come from the queue, the queue is asked before the repairs in this pass. Nothing is dropped: the
+    repair takes the place after that one."""
+    names = list(names)
+    if not waits or "queue_start" not in names:
+        return names
+    newest = max((own or {}).values(), key=lambda r: r.get("at", 0), default={})
+    at = names.index("queue_start")
+    before = [i for i, r in enumerate(names) if r in TURN_WITH and i < at]
+    if newest.get("rule") == "queue_start" or not before:
+        return names
+    names.insert(before[0], names.pop(at))
+    return names
+
+
 def read_ci(cache, prs, ask):
     """Fill `cache` with the CI state of every open PR, a few at a time (one per processor, 4 at most)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -2096,7 +2270,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
     now = time.time() if now is None else now
     with lock(now) as held:
         if not held:
-            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running"}
+            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running",
+                    "holder": lock_holder()}
         st = load_state()
         from . import slotfill as _sf
         if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
@@ -2141,7 +2316,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
                     "findings": found, "gh": gh_err}
         alarmed, looked = False, time.monotonic()
-        for name, fn in RULES.items():
+        for name in turn_order(RULES, st["own"], queue_waits(p, cfg, st)):
+            fn = RULES[name]
             if not alarmed and name not in STARTS_FIRST:
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
@@ -2314,7 +2490,7 @@ def main(argv=None):
         d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
              "last": last_actions(5)}
         print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {len(d['running'])} task(s) running\n" +
+              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     try:
@@ -2333,6 +2509,9 @@ def main(argv=None):
         return 0
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
+    elif r.get("held") is False:
+        print(busy_pass_line(r))
+        print("NEXT: fieldkit keeper status")
     elif r["actions"] or not a.scheduled:
         print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
                         + [f"keeper why: {x}" for x in r.get("why") or []]) or

@@ -99,6 +99,8 @@ def test_native_creation_time_reads_this_process():
     assert proc.create_time(2 ** 22 + 7, how) is None          # no such process
 
 
+SLOW_START = 25   # the one allowance: a loaded CI machine may need this long to start a program (tests/test_start_waits.py)
+
 GRANDPARENT = "\n".join([
     "import subprocess, sys, time, pathlib",
     "g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])",
@@ -110,9 +112,9 @@ GRANDPARENT = "\n".join([
 def test_timeout_stops_the_grandchild_too(tmp_path):
     """Real processes, but only ones this test started: the child and the grandchild it spawns."""
     marker = tmp_path / "grandchild.pid"
-    r = Runner(tmp_path).run([sys.executable, "-c", GRANDPARENT, str(marker)], timeout=4)
+    r = Runner(tmp_path).run([sys.executable, "-c", GRANDPARENT, str(marker)], timeout=SLOW_START)
     assert r.returncode == 124 and "child processes were stopped" in r.stderr
-    assert r.seconds < 40           # without the tree kill the runner waited out the grandchild's full 60 s
+    assert r.seconds < 55           # without the tree kill the runner waited out the grandchild's full 60 s
     gpid = int(marker.read_text())
     deadline = time.monotonic() + 10
     while proc.create_time(gpid) is not None and time.monotonic() < deadline:

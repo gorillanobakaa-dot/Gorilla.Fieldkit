@@ -3,7 +3,7 @@
 //! no machine path. The table of agents and surfaces is src/rotate_surfaces.yaml, a byte copy of
 //! fieldkit/tokens/surfaces.yaml (a test fails when they differ). The old Python stays; tests/test_session_parity_w4.py
 //! compares both, field by field.
-//!   rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N]
+//!   rotate verdict --context N --usd X [--usd-at-most X] [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N]
 //!                  [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--format json]
 //!   rotate window [--model M] [--source S]      rotate lines [--model M] [--source S]
 //!   rotate surface --source S [--entrypoint E] [--path P]
@@ -243,7 +243,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
             "--no-compact" => no_compact = true,
             "--format" => { i += 1; json = args.get(i).map(String::as_str) == Some("json"); }
             "--json" => json = true,
-            "--context" | "--usd" | "--source" | "--model" | "--entrypoint" | "--path" | "--compactions" | "--unpriced" | "--surfaces" => {
+            "--context" | "--usd" | "--usd-at-most" | "--source" | "--model" | "--entrypoint" | "--path" | "--compactions" | "--unpriced" | "--surfaces" => {
                 i += 1;
                 let v = args.get(i).ok_or((2, format!("{a} needs a value")))?;
                 kv.insert(&a[2..], v.clone());
@@ -280,6 +280,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
         "verdict" => {
             let context = num("context")? as i64;
             let usd = num("usd")?;
+            let spend = if kv.contains_key("usd-at-most") { num("usd-at-most")?.max(usd) } else { usd };
             let compactions = g("compactions").parse::<i64>().unwrap_or(0);
             let unpriced = g("unpriced").parse::<i64>().unwrap_or(0);
             let source = g("source");
@@ -289,7 +290,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
             let (_, _, how, compacts) = surface(&table, &source, &g("entrypoint"), &g("path"));
             let src_is_claude = { let s = source.trim().to_lowercase(); s == "claude-code" || s == "claude" || (s.is_empty() && g("entrypoint").starts_with("claude-desktop")) };
             let compactable = if no_compact { false } else if src_is_claude { !env_off } else { compacts };
-            let (mut lv, mut why) = verdict(context, usd, win, compactable, compactions, hard);
+            let (mut lv, mut why) = verdict(context, spend, win, compactable, compactions, hard);
             let over_hard = hard != 0 && context >= hard;
             let mut level = LEVELS[lv].to_string();
             if how == "in-place" && lv != 0 && !over_hard {
@@ -301,7 +302,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
                 why = why.iter().map(|w| w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line").replace(": WARN, not a rotation", "")).collect();
                 why.push("this session holds the Zero seat: compact, never rotate".into());
             }
-            if unpriced > 0 { why.push(format!("{unpriced} call(s) on models with no published price add no dollars")); }
+            if unpriced > 0 { why.push(format!("{unpriced} call(s) on models with no published price: counted at most ${spend:.2}, not ${usd:.2}")); }
             if json {
                 let o = Json::Obj(vec![
                     ("level".into(), jstr(&level)),

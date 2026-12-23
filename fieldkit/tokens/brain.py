@@ -46,15 +46,15 @@ def claim(session, model):
         tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps({**a, "brain": str(session)}, indent=1), encoding="utf-8")
         from ..core import heldfile                # only here, once per claim: the per-call readers stay standard library
-        heldfile.replace(tmp, p, reopen=False)
+        heldfile.replace_quiet(tmp, p)             # G18.10: no window, no program: a hook path
     except (OSError, ImportError):
         return False
     return ceiling(session) is not None            # read back: two sessions asking at once, one of them holds it
 
 
-def paused_text(usd, line):
+def paused_text(usd, line, at_most=False):
     """What the brain is told at the ceiling (the hook line and the refusal of a tool call)."""
-    return (f"EXTREME FABLE PAUSED: this session spent ${usd:.2f}, the ceiling the owner typed is ${line:g}. Nothing is "
+    return (f"EXTREME FABLE PAUSED: this session spent {'at most ' if at_most else ''}${usd:.2f}, the ceiling the owner typed is ${line:g}. Nothing is "
             "handed over and no other model takes this place: the brain waits. What still runs: fieldkit inbox, "
             "fieldkit sitrep, fieldkit ship, git status / add / commit. Write your notes down now. Only the owner "
             "raises the ceiling, at a terminal: fk profile ceiling AMOUNT")

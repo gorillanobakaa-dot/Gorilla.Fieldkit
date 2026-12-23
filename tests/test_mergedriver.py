@@ -156,6 +156,156 @@ def test_index_rows_both_sides_changed_merge_as_sets_and_removal_against_a_chang
     assert md.merge_index(base, {}, base) == {}
 
 
+def lesson(sid, words):
+    return (f"\n- id: {sid}\n  pattern: \"{words}\"\n  whole_log: true\n  gate: tests/test_mergedriver.py\n"
+            f"  source: \"a test\"\n  cause: {words}.\n  fix: \"read the log\"\n")
+
+
+def lessons_repo(repo):
+    """The real lesson file of the CI gates, committed on main of the test clone."""
+    rel = "fieldkit/build/signatures/ci-gates.yaml"
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / rel, repo / rel)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "lessons")
+    return repo / rel
+
+
+def add_lesson(text):
+    def edit(w):
+        p = w / "fieldkit/build/signatures/ci-gates.yaml"
+        p.write_bytes((p.read_text("utf-8") + text).encode("utf-8"))
+    return edit
+
+
+def test_two_fixes_of_a_red_main_each_add_a_lesson_at_the_end_and_merge(repo):
+    """2026-12-22, PR 2461: every fix of a red main appends to the same lesson file; the second one always conflicted."""
+    f = lessons_repo(repo)
+    before = len(yaml.safe_load(f.read_text("utf-8"))["signatures"])
+    branch(repo, "a", add_lesson(lesson("zz-first-red", "the first red")))
+    branch(repo, "b", add_lesson(lesson("zz-second-red", "the second red")))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at the end of the file
+    text = f.read_text("utf-8")
+    ids = [s["id"] for s in yaml.safe_load(text)["signatures"]]
+    assert "<<<<<<<" not in text and len(ids) == before + 2 == len(set(ids))
+    assert ids[-2:] == ["zz-first-red", "zz-second-red"]
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_lesson_changed_two_ways_still_conflicts(repo):
+    f = lessons_repo(repo)
+    first = yaml.safe_load(f.read_text("utf-8"))["signatures"][0]["id"]
+
+    def change(words):
+        def edit(w):
+            p = w / "fieldkit/build/signatures/ci-gates.yaml"
+            t = p.read_text("utf-8")
+            at = t.index("\n", t.index(f"- id: {first}")) + 1
+            p.write_bytes((t[:at] + f"  note: {words}\n" + t[at:]).encode("utf-8"))
+        return edit
+    branch(repo, "a", change("one reading"))
+    branch(repo, "b", change("another reading"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in f.read_text("utf-8")
+
+
+def test_a_pattern_row_names_the_rule_of_every_lesson_file():
+    assert md.kind_of("fieldkit/build/signatures/ci-gates.yaml") == "signatures"
+    assert md.kind_of("fieldkit\\build\\signatures\\captured.yaml") == "signatures"
+    assert md.kind_of("fieldkit/desk/tools.yaml") == "cards" and md.kind_of("fieldkit/build/other.yaml") is None
+    for f in sorted((ROOT / "fieldkit/build/signatures").glob("*.yaml")):      # every real file is cut into all its lessons
+        text = f.read_text("utf-8")
+        assert md._parses(text, "signatures"), f.name
+
+
+MAP, PLAN = "tests/testmap.yaml", "tests/mergedriver_mutations.yaml"
+
+
+def rows_repo(repo):
+    """The real test map and one real mutation file, committed on main of the test clone."""
+    for rel in (MAP, PLAN):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, repo / rel)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "rows")
+    return repo / MAP, repo / PLAN
+
+
+def add_rows(map_row, plan_row):
+    def edit(w):
+        for rel, text in ((MAP, map_row), (PLAN, plan_row)):
+            p = w / rel
+            p.write_bytes((p.read_text("utf-8") + text).encode("utf-8"))
+    return edit
+
+
+def test_two_changes_that_each_add_a_test_row_merge(repo):
+    """Measured 2026-12-22: 152 commits in 7 days touched the test map and the mutation files, 27 of 109 files by two
+    or more; each collision stopped a pull request until its session came back (PR 2392, PR 2368)."""
+    fmap, fplan = rows_repo(repo)
+    n_map, n_plan = len(yaml.safe_load(fmap.read_text("utf-8"))), len(yaml.safe_load(fplan.read_text("utf-8")))
+    branch(repo, "a", add_rows('# why a\n- {glob: "zz/a/*.py", tests: [tests/test_a.py], also: true}\n',
+                               "- file: fieldkit/zz_a.py\n  swap: ['a = 1', 'a = 2']\n  why: the first change\n"))
+    branch(repo, "b", add_rows('- glob: "zz/b/*.py"\n  tests:\n    - tests/test_b.py\n',
+                               "- {file: fieldkit/zz_b.py, swap: ['b = 1', 'b = 2'], why: the second change}\n"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at the end of both
+    rows, plan = yaml.safe_load(fmap.read_text("utf-8")), yaml.safe_load(fplan.read_text("utf-8"))
+    assert "<<<<<<<" not in fmap.read_text("utf-8") + fplan.read_text("utf-8")
+    assert [x["glob"] for x in rows[-2:]] == ["zz/a/*.py", "zz/b/*.py"] and len(rows) == n_map + 2
+    assert [x["file"] for x in plan[-2:]] == ["fieldkit/zz_a.py", "fieldkit/zz_b.py"] and len(plan) == n_plan + 2
+    assert "# why a\n- {glob: \"zz/a/*.py\"" in fmap.read_text("utf-8"), "a row keeps the comment above it"
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_test_row_changed_two_ways_still_conflicts(repo):
+    fmap, _ = rows_repo(repo)
+    row = next(ln for ln in fmap.read_text("utf-8").splitlines() if ln.startswith("- {glob:") and ln.rstrip().endswith("]}"))
+
+    def change(test):
+        def edit(w):
+            p = w / MAP
+            p.write_bytes(p.read_text("utf-8").replace(row, row.rstrip()[:-2] + f", tests/{test}]}}").encode("utf-8"))
+        return edit
+    branch(repo, "a", change("test_one.py"))
+    branch(repo, "b", change("test_other.py"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in fmap.read_text("utf-8")
+
+
+def test_a_row_set_keeps_removes_and_fails_closed():
+    rx = md.SETS["mutations"]
+    one, two, new_a, new_b = ("- file: a.py\n  swap: ['1', '2']\n", "- file: b.py\n  swap: ['3', '4']\n",
+                              "- file: a.py\n  swap: ['5', '6']\n", "- file: c.py\n  swap: ['7', '8']\n")
+    base = "# head\n" + one + two
+    assert md.merge_set(base, base + new_a, base + new_b, rx) == base + new_a + new_b    # same file, two NEW rows: both
+    assert md.merge_set(base, "# head\n" + two, base + new_b, rx) == "# head\n" + two + new_b    # a removed row stays removed
+    with pytest.raises(md.Conflict):                # the row about a.py changed on both sides: nobody guesses
+        md.merge_set(base, "# head\n" + new_a + two, "# head\n" + one.replace("'2'", "'9'") + two, rx)
+    with pytest.raises(md.Conflict):                # the same row twice on one side: nothing to tell them apart
+        md.merge_set(base, base + new_b + new_b, base, rx)
+
+
+def test_every_real_test_map_and_mutation_file_is_a_row_set_that_loads():
+    """2026-12-22: tests/cmdtree_mutations.yaml reached main with a quote YAML cannot read; nothing loaded every file."""
+    assert md.kind_of(MAP) == "testmap" and md.kind_of("tests/mutations-size-recycle.yaml") == "mutations"
+    assert md.kind_of(PLAN) == "mutations" and md.kind_of("tests/test_x.py") is None
+    files = [ROOT / MAP, *sorted((ROOT / "tests").glob("*mutations*.yaml"))]
+    assert len(files) > 300
+    bad = []
+    for f in files:
+        kind, text = md.kind_of(f.relative_to(ROOT).as_posix()), f.read_text("utf-8")
+        pre, cut, epi = md._cut(text, md.SETS[kind])
+        if pre + "".join(t for _, t in cut) + epi != text or not md._parses(text, kind):
+            bad.append(f.name)
+    assert bad == [], f"not a list of rows that loads: {bad}"
+
+
 def test_gitattributes_sends_every_driver_file():
     assert md.attributes_ok(ROOT) == []
 

@@ -11,13 +11,15 @@ reviewer:
   # got the first 4,000 characters of the task: 491 of 1,770 briefs were longer. The longest had 19,190 words.
   max_task_words: 20000        # longer: the middle is left out, and the text says how much and where the file is
   turns: 12                    # a verdict needs a read, not a session
-  wall_minutes: 15
+  # 0 = no clock. Until 2026-12-22 it was 15: a reviewer was stopped in the middle of its reading, gave no verdict, and a
+  # job that was merged was sent back as failed. A run with no output and no work at all is still stopped.
+  wall_minutes: 0
 report:
   max_words: 2000              # owner 2026-12-22: what a job reports and what its reviewer answers is kept up to here
 verdict:
   kinds: [pass, send_back, fix_itself]
   worker_failures_before_fix: 2   # two failed worker rounds, then the reviewer fixes it itself
-  accept_timeout_s: 1800
+  accept_timeout_s: 1800          # seconds in which the acceptance command makes no progress at all, never its length
 image:                         # G17.32: the picture step of the crisp-icon workflow; any provider by this data
   model: gemini-image          # the default: a Gemini image model (a cheap one; the provider's own name goes here)
   provider: google

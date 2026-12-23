@@ -318,7 +318,7 @@ def _save_meter(path, m):
 
 
 def _fresh_meter():
-    return {"read": {}, "facts_off": 0, "usd": 0.0, "calls": 0, "unpriced": 0, "context_last": 0,
+    return {"read": {}, "facts_off": 0, "usd": 0.0, "usd_at_most": 0.0, "calls": 0, "unpriced": 0, "context_last": 0,
             "context_peak": 0, "first_ts": None, "last_ts": None, "cwd": None, "branch": None,
             "entrypoint": None, "stop_reason": None, "prs": [], "pushed_prs": [], "task": None, "size": 0,
             "compactions": 0, "compact_at": 0, "model": None}
@@ -403,9 +403,11 @@ def measure(adapter, path, use_cache=True):
         sc.price_call(c, sc.prices())
         if c.get("aggregate"):                        # the product's own session totals: they replace, not add
             m["calls"], m["usd"], m["unpriced"] = c["n"], c["usd"], c["n_unpriced"]
+            m["usd_at_most"] = c["usd_at_most"]
         else:
             m["calls"] += 1
             m["usd"] += c["usd"]
+            m["usd_at_most"] = m.get("usd_at_most", 0.0) + c["usd_at_most"]
             m["unpriced"] += 0 if c["priced"] else 1
         if c.get("ts"):
             m["first_ts"] = min(m["first_ts"] or c["ts"], c["ts"])
@@ -426,7 +428,7 @@ def measure(adapter, path, use_cache=True):
     if not title and adapter.name == "claude-code":
         title = _title_from_transcript(path)
     return {"session": _stem(path), "source": adapter.name, "path": str(path), "title": title,
-            "calls": m["calls"], "usd": round(m["usd"], 4), "unpriced_calls": m["unpriced"],
+            "calls": m["calls"], "usd": round(m["usd"], 4), "usd_at_most": round(max(m.get("usd_at_most", 0.0), m["usd"]), 4), "unpriced_calls": m["unpriced"],
             "context_last": m["context_last"], "context_peak": m["context_peak"],
             "first": m["first_ts"], "last": m["last_ts"], "cwd": m["cwd"], "branch": m["branch"],
             "entrypoint": m["entrypoint"], "stop_reason": m["stop_reason"], "prs": m["prs"], "pushed_prs": m["pushed_prs"], "task": m["task"],
@@ -460,7 +462,8 @@ def judged(facts, cfg=None, compact=None):
     line = brain.ceiling(str(facts.get("session") or ""))    # extreme-fable: the owner's ceiling is the brain's money line
     if line is not None:
         cfg = {**cfg, "usd_rotate": line, "usd_warn": line * BRAIN_WARN}
-    level, why = verdict(facts["context_last"], facts["usd"], cfg, window=win, compact=compact,
+    spend = facts.get("usd_at_most", facts["usd"])       # a model with no price never counts as 0 dollars
+    level, why = verdict(facts["context_last"], spend, cfg, window=win, compact=compact,
                          compactions=facts.get("compactions") or 0, hard=hard)
     over_hard = bool(hard) and facts["context_last"] >= hard
     if surface(facts)["how"] == "in-place" and level != "OK" and not over_hard:
@@ -471,9 +474,9 @@ def judged(facts, cfg=None, compact=None):
         why = [w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line")
                .replace(": WARN, not a rotation", "") for w in why]
         why.append("this session holds the Zero seat: compact, never rotate")
-    if line is not None and facts["usd"] >= line:
+    if line is not None and spend >= line:
         level = "ROTATE"                              # the money guard holds for the brain too; it pauses, it is not replaced
-        why = [f"session dollars ${facts['usd']:.2f} >= the owner's ceiling ${line:g} (extreme fable): the brain pauses "
+        why = [f"session dollars ${spend:.2f} >= the owner's ceiling ${line:g} (extreme fable): the brain pauses "
                "and the owner is asked; no hand-over, no other model"]
     elif line is not None and level != "OK":
         level = "COMPACT"                             # below the ceiling the brain only compacts, like the Zero seat
@@ -482,12 +485,20 @@ def judged(facts, cfg=None, compact=None):
         why.append(f"this session is the brain of extreme fable (ceiling ${line:g}): compact, never rotate")
     facts = {**facts, "window": win, "compactable": compact, "ceiling": line}
     if facts.get("unpriced_calls"):
-        why.append(f"{facts['unpriced_calls']} call(s) on models with no published price add no dollars")
+        why.append(f"{facts['unpriced_calls']} call(s) on models with no published price: counted at most ${spend:.2f}, not ${facts['usd']:.2f}")
     return {**facts, "level": level, "why": why}
 
 
+def budget_spent(row):
+    """Dollars at the upper bound: a model with no price row never counts as 0 dollars."""
+    return float(row.get("usd_at_most") or row["usd"])
+
+def paused_line(row):
+    """What the paused brain is told: the dollars at their upper bound, worded 'at most' when a model has no price."""
+    return brain.paused_text(budget_spent(row), row["ceiling"], at_most=budget_spent(row) > row["usd"] + 1e-9)
+
 def log(row, by):
-    keep = ("session", "source", "title", "level", "why", "context_last", "usd", "calls")
+    keep = ("session", "source", "title", "level", "why", "context_last", "usd", "usd_at_most", "calls")
     with open(state_dir() / "verdicts.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "by": by,
                             **{k: row.get(k) for k in keep}}) + "\n")
@@ -654,7 +665,7 @@ def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="a
             rotate_stop.repair_mark(p.stem, r["level"], surface(r)["how"])      # asked by name: a missing or damaged mark is written again
         if newest:
             break
-    return sorted(rows, key=lambda r: (-EXIT[r["level"]], -r["usd"]))
+    return sorted(rows, key=lambda r: (-EXIT[r["level"]], -budget_spent(r)))
 
 
 #: the variable with which each agent tells the commands it runs which session they belong to
@@ -824,13 +835,13 @@ def _hook_line_core(call, event, now=None):
             log(row, "hook")
         paused = row.get("ceiling") is not None and row["level"] == "ROTATE"
         rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner, "how": surface(row)["how"],
-                                      **({"ceiling": row["ceiling"], "usd": round(row["usd"], 2)} if paused else {})})
+                                      **({"ceiling": row["ceiling"], "usd": round(budget_spent(row), 2)} if paused else {})})
         from . import budget                              # the half-budget and 90% lines (once each per session)
         bud = budget.lines(row, tp, cfg, now, owner)
         text = ""
         if paused:                                        # the brain at the owner's ceiling: it waits, the owner is asked once
             if prompt or changed:
-                text = brain.paused_text(row["usd"], row["ceiling"]) + ". " + ask_ceiling(row)
+                text = paused_line(row) + ". " + ask_ceiling(row)
         elif row["level"] == "ROTATE" and (prompt or changed):
             text = rotation_done_line(row, owner) if budget.handed_over(sid) else next_step(row, tp, owner)
         elif row["level"] == "WARN" and changed:
@@ -857,7 +868,9 @@ def ask_ceiling(row, add=None):
     question is not filed twice and a raised ceiling asks anew). -> the sentence the brain reads. Never raises."""
     line = row["ceiling"]
     title = f"Extreme fable reached its ceiling of ${line:g}: raise it?"
-    why = (f"The brain session ({row.get('title') or row.get('session')}) spent ${row['usd']:.2f}. It is paused and "
+    spent = budget_spent(row)                             # the same figure and words as paused_line, which the brain reads
+    why = (f"The brain session ({row.get('title') or row.get('session')}) spent "
+           f"{'at most ' if spent > row['usd'] + 1e-9 else ''}${spent:.2f}. It is paused and "
            "waits: nothing is handed over and no other model takes its place. Raising the ceiling lets it go on; "
            "leaving it stops the spending here. To end the mode instead: fk profile use economy.")
     try:
@@ -1132,7 +1145,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         f"# Session rotated: {title}\n\n"
         f"- when: {stamp} (local)\n- session: {row['session']} ({row['source']}, {row.get('entrypoint') or '?'})\n"
         f"- transcript: {row['path']}\n- verdict: {row['level']} - {'; '.join(row['why']) or '-'}\n"
-        f"- measured: {row['calls']} calls, ${row['usd']:.2f}, last call sent {round(row['context_last'] / 1000)}k "
+        f"- measured: {row['calls']} calls, {sc.dollars(row)}, last call sent {round(row['context_last'] / 1000)}k "
         f"tokens (peak {round(row['context_peak'] / 1000)}k)\n- working folder: {where}\n- branch: {branch}\n"
         f"- commit: {head or 'unknown'}\n"
         f"- PRs it mentioned: {', '.join(row['prs']) or 'none'}\n"
@@ -1846,7 +1859,7 @@ def main(argv=None):
             return 0
         print(f"{len(done)} finished session(s), ready to archive (archive them in the app; this tool deletes nothing):")
         for r in done:
-            print(f"  {r['session'][:8]}  idle {r['idle_minutes']} min  ${r['usd']:.2f}  {(r.get('title') or '')[:50]}"
+            print(f"  {r['session'][:8]}  idle {r['idle_minutes']} min  {sc.dollars(r)}  {(r.get('title') or '')[:50]}"
                   f"  {r.get('cwd') or ''}")
         print(f"{len(held)} held (still working, an open PR, or a PR not checked)")
         return 0

@@ -95,6 +95,16 @@ def test_the_plan_maps_a_module_to_the_tests_that_import_it(repo):
     assert [Path(t).name for t in pl["tests"]] == ["test_other.py"] and pl["unmapped"] == []
 
 
+def test_a_deleted_file_that_no_test_names_is_not_called_untested(repo):
+    # G18.57 (2026-12-23): `fieldkit/testsplit.py` was deleted together with its test and the push gate "unmapped"
+    # refused the push: a file that no longer exists was "covered by no test". A dead file could never be removed.
+    (repo / "fieldkit" / "lonely.py").unlink()
+    pl = testcost.plan(repo, paths=["fieldkit/lonely.py"])
+    assert pl["tests"] == [] and pl["unmapped"] == []
+    (repo / "fieldkit" / "lonely.py").write_text("Y = 2\n")               # the same file, present: still untested
+    assert testcost.plan(repo, paths=["fieldkit/lonely.py"])["unmapped"] == ["fieldkit/lonely.py"]
+
+
 def test_hook_computes_tree_key_only_for_local_suite_modes():
     hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
     guard = 'if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then'
@@ -357,6 +367,13 @@ def test_the_real_map_sends_every_card_change_to_the_card_rules():
                for g, ts in also)
 
 
+def test_the_real_map_sends_the_failure_reader_to_the_summary_readers_test():
+    """Main red 2026-12-23: tests/test_ghpr.py reads logs through the failure reader and names no module of it."""
+    also = testcost.testmap_also(Path(__file__).resolve().parents[1])
+    for changed in ("fieldkit/build/triage.py", "fieldkit/build/signatures/ci-gates.yaml"):
+        assert any(testcost._glob_match(changed, g) and "tests/test_ghpr.py" in ts for g, ts in also), changed
+
+
 def test_the_real_map_runs_the_repository_wide_lints_for_any_new_module():
     root = Path(__file__).resolve().parents[1]
     picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/zero/brand_new.py", g) for t in ts}
@@ -370,10 +387,59 @@ def _package_scans(folder):
     """The test files that read every module of the package."""
     import re
     scan = re.compile(r"""rglob\(["']\*\.py["']\)|["']ls-files["'][^\n]*["']\*\.py["']|def test_the_real_tree_passes\(\)"""
-                      r"|def test_repo_has_no_\w+\(\)")
+                      r"""|def test_repo_has_no_\w+\(\)|glob\(["']fieldkit/\*\*/\*\.py["']\)""")
     only_text = {"test_loop_gate.py", "test_testcost.py"}      # the words stand in their sample code, they read no tree
     return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
             if p.name not in only_text and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
+
+
+def _folder_scans(folder):
+    """The test files that read every Python file of one folder (`.glob("*.py")`)."""
+    import re
+    scan = re.compile(r"""\.glob\(["']\*\.py["']\)""")
+    return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
+            if p.name != "test_testcost.py" and scan.search(p.read_text(encoding="utf-8", errors="replace"))]
+
+
+def _test_file_scans(folder):
+    """The test files that read every test file (`glob("test_*.py")`, `rglob("test_*.py")`)."""
+    import re
+    scan = re.compile(r"""glob\(["']test_\*\.py["']\)""")
+    return [f"tests/{p.name}" for p in sorted(folder.glob("test_*.py"))
+            if scan.search(p.read_text(encoding="utf-8", errors="replace"))]
+
+
+def test_a_check_that_reads_every_test_file_runs_for_any_changed_test():
+    """main red 2026-12-22 23:23 (PR 2482 and the list of short waits) and 2026-12-23 00:00 (PR 2534 and the list of scan
+    tests): a pull request that added or changed a test file ran that file only; the checks that count across every test
+    file ran elsewhere, on a tree without it. Each such check is in the `tests/test_*.py` row, and the row is used."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("tests/test_brand_new.py", g) for t in ts}
+    assert {"tests/test_slow_first_sign.py", "tests/test_testcost.py"} <= picked
+    left_out = [n for n in _test_file_scans(root / "tests") if n not in picked]
+    assert left_out == [], ("these read every test file, so any new test can break them: add them to the "
+                            f"`tests/test_*.py` row of tests/testmap.yaml: {left_out}")
+
+
+def test_a_changed_test_file_also_runs_the_checks_named_for_test_files(tmp_path):
+    r = _repo(tmp_path, {"fieldkit/a.py": "x = 1\n", "tests/test_new.py": "y = 1\n", "tests/test_counts.py": "z = 1\n",
+                         "tests/test_far.py": "w = 1\n"},
+              "- {glob: 'tests/test_*.py', tests: [tests/test_counts.py], also: true}\n")
+    pl = testcost.plan(r, paths=["tests/test_new.py"], diff_lines=lambda q: [])
+    assert sorted(Path(t).name for t in pl["tests"]) == ["test_counts.py", "test_new.py"] and pl["unmapped"] == []
+
+
+def test_a_test_that_reads_a_whole_folder_runs_for_a_change_in_that_folder():
+    """main red 2026-12-22 (PR 2457, lifecycle/tune.py): tests/test_procs.py reads five folders for a background start with
+    no record; the pull request changed one of them and ran other tests only. A test that imports one file of a folder is
+    not selected for its neighbours, so each such test needs a row naming the folders it reads."""
+    root = Path(__file__).resolve().parents[1]
+    named = {t for g, ts in [*testcost.testmap(root), *testcost.testmap_also(root)] for t in ts}
+    left_out = [n for n in _folder_scans(root / "tests") if n not in named]
+    assert left_out == [], ("these read every file of a folder: give each a row in tests/testmap.yaml for that folder "
+                            f"(`also: true`), or a change next door reaches main unchecked: {left_out}")
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/lifecycle/brand_new.py", g) for t in ts}
+    assert {"tests/test_procs.py", "tests/test_jobmodel.py"} <= picked
 
 
 def test_a_code_change_runs_the_printed_command_check():
@@ -383,6 +449,15 @@ def test_a_code_change_runs_the_printed_command_check():
     picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/lifecycle/brieflint.py", g)
               for t in ts}
     assert "tests/test_command_strings.py" in picked
+
+
+def test_a_code_change_runs_the_scan_of_what_the_hook_starts():
+    """main red 2026-12-23 01:11 (run 51215873853): PR 2522 took a program start out of core/heldfile.py; its line in
+    fieldkit/hog/churn_allow.yaml became stale. The scan walks every module the hook reaches (hog/churn.py, no rglob in
+    the test), so the list of scan tests never named it and the pull request did not run it."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/core/heldfile.py", g) for t in ts}
+    assert "tests/test_hog_churn.py" in picked
 
 
 def test_a_search_source_change_checks_the_ready_programs():
@@ -406,7 +481,10 @@ def test_a_new_package_wide_check_is_noticed(tmp_path):
     (tmp_path / "test_git.py").write_text('run(["git", "ls-files", "-z", "*.py"])\n', encoding="utf-8")
     (tmp_path / "test_other.py").write_text('for f in ROOT.glob("*.yaml"):\n    pass\n', encoding="utf-8")
     (tmp_path / "test_tree.py").write_text('def test_the_real_tree_passes():\n    assert gate.check() == []\n', encoding="utf-8")
-    assert _package_scans(tmp_path) == ["tests/test_git.py", "tests/test_new.py", "tests/test_tree.py"]
+    (tmp_path / "test_deep.py").write_text('files = [*ROOT.glob("fieldkit/**/*.py")]\n', encoding="utf-8")
+    (tmp_path / "test_one_folder.py").write_text('for f in (ROOT / "fieldkit" / "zero").glob("*.py"):\n    pass\n', encoding="utf-8")
+    assert _package_scans(tmp_path) == ["tests/test_deep.py", "tests/test_git.py", "tests/test_new.py", "tests/test_tree.py"]
+    assert _folder_scans(tmp_path) == ["tests/test_one_folder.py"]
 
 
 def test_a_data_file_in_a_package_selects_the_package_tests_not_the_whole_suite(tmp_path):
@@ -572,3 +650,10 @@ def test_staged_says_what_ci_will_run_and_runs_nothing_without_local(repo, capsy
     assert "GitHub CI (Linux and Windows) will run" in capsys.readouterr().err and not ran
     assert testcost.main(["staged", "--local", "--repo", str(repo)]) == 0
     assert ran and "pytest" in ran[0][0]
+
+
+def test_a_plan_row_runs_the_test_of_command_names():
+    # main red 2026-12-23: docs/plan/rows/G17.88.md merged with a `fieldkit ...` line naming no command. A row file is a
+    # document that no test names, so its pull request ran nothing; tests/test_cmdtree.py then failed for everybody else.
+    pl = testcost.plan(ROOT, paths=["docs/plan/rows/G18.1.md"], diff_lines=lambda q: [])
+    assert "test_cmdtree.py" in {Path(t).name for t in pl["tests"]}

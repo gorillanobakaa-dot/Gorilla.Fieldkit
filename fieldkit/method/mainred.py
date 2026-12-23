@@ -53,10 +53,13 @@ def rank(merges):
     return sorted(merges, key=lambda m: (bool(m.get("plan_only")), -merges.index(m)))
 
 
-def judge(runs):
+def judge(runs, failed_shas=()):
     """Pure. `runs`: gh run list rows of main, newest first. -> {state: green|red|unknown, pending, first_red, last_green,
-    url}. Only success and failure are results."""
+    url}. Only success and failure are results, except that a run we cancelled ON PROOF of a failed job (cancel_rest,
+    G18.11) counts as the failure it recorded: the cancel never hides the red. `failed_shas`: those commits."""
     pending = any(r.get("status") != "completed" for r in runs)
+    runs = [dict(r, conclusion="failure") if r.get("conclusion") == "cancelled" and r.get("headSha") in set(failed_shas)
+            else r for r in runs]
     done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") in ("success", *RED)]
     out = {"state": "unknown", "pending": pending, "first_red": "", "last_green": "", "url": "",
            "newest_red": "", "newest_url": "", "newest_attempt": 1}
@@ -72,6 +75,89 @@ def judge(runs):
             break
         out["first_red"], out["url"] = r["headSha"], r.get("url", "")
     return dict(out, state="red")
+
+
+LIVE = ("queued", "in_progress", "waiting", "pending", "requested")
+
+
+def rest_to_cancel(runs, failed_jobs):
+    """Pure (G18.11, finding L62): -> the runs of main to cancel on PROOF, each {id, sha, failed: [job names]}. A run that
+    is still going has a job that already FAILED (`failed_jobs`: {run id: [names]}, read from GitHub, never guessed)
+    AND a newer run of main is waiting behind it. Its failure is what the bisect needs and is recorded first
+    (record_failed); the rest of its queued jobs only hold the newer, good run back. Never on age or on a quiet run.
+    `runs`: gh run list rows of main, newest first, with databaseId."""
+    out = []
+    for i, r in enumerate(runs):
+        if r.get("event") == "pull_request" or r.get("status") not in LIVE:
+            continue
+        failed = list(failed_jobs.get(r.get("databaseId")) or [])
+        newer_waits = any(x.get("event") != "pull_request" and x.get("status") in LIVE for x in runs[:i])
+        if failed and newer_waits:
+            out.append({"id": r.get("databaseId"), "sha": r.get("headSha", ""), "failed": failed})
+    return out
+
+
+def _failed_path():
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "main-red" / "cancelled-after-failure.json"
+
+
+def failed_shas():
+    """-> the commits whose main run was cancelled after a recorded failure (judge counts them red)."""
+    try:
+        d = json.loads(_failed_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return set(d) if isinstance(d, dict) else set()
+
+
+def record_failed(entries, now=None):
+    """Write the failed job names of each run BEFORE it is cancelled, so the red outlives the cancel. -> True when saved.
+    `now`: the caller's time (stored when given; this function reads no clock)."""
+    path = _failed_path()
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    saved = saved if isinstance(saved, dict) else {}
+    for e in entries:
+        saved[e["sha"]] = {"failed": e["failed"], "run": e["id"], "at": now}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(dict(list(saved.items())[-200:]), indent=1), encoding="utf-8")
+    except OSError:
+        return False
+    return all(e["sha"] in failed_shas() for e in entries)
+
+
+def cancel_rest(gh, runs=None, supersede=None, now=None):
+    """G18.11 round 2: record, then hand each run rest_to_cancel names to the ONE canceller, ghact.supersede (it checks
+    its own proof again). -> [run ids cancelled]. A record that cannot be written cancels nothing; a `refused` result is
+    not an error: the run goes on and ends red by itself (its failed job stays recorded either way).
+    `supersede`: (run id, repo) -> result row, for tests."""
+    runs = runs if runs is not None else gh._json(
+        "run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "30", "--json",
+        "databaseId,status,conclusion,headSha,event") or []
+    failed = {}
+    for r in runs:
+        if r.get("status") in LIVE and r.get("event") != "pull_request":
+            jobs = (gh._json("run", "view", str(r["databaseId"]), "-R", gh.slug, "--json", "jobs") or {}).get("jobs") or []
+            failed[r["databaseId"]] = [j.get("name", "") for j in jobs if j.get("conclusion") in RED]
+    todo = rest_to_cancel(runs, failed)
+    if not todo or not record_failed(todo, now):
+        return []
+    if supersede is None:
+        from ..github import ghact
+        supersede = ghact.supersede
+    done = []
+    for e in todo:
+        try:
+            res = supersede(e["id"], gh.slug)
+        except Exception:  # noqa: BLE001 - ghact.Stop: unreadable run; it ends red by itself
+            continue
+        if (res or {}).get("result") == "done":
+            done.append(e["id"])
+    return done
 
 
 def bisect(merges, verdicts):
@@ -139,7 +225,7 @@ def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
                     "status,conclusion,headSha,url,event,attempt") or []
-    out = judge([r for r in runs if r.get("event") != "pull_request"])
+    out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"] = []
     if out["state"] == "red" and out["last_green"]:
         cmp_ = gh._json("api", f"repos/{gh.slug}/compare/{out['last_green']}...{out['first_red']}") or {}
@@ -158,6 +244,8 @@ def read(gh):
         if out["pending"] and out.get("newest_red"):
             after = gh._json("api", f"repos/{gh.slug}/compare/{out['newest_red']}...main") or {}
             out["fix_landed"] = fix_landed((c.get("commit") or {}).get("message", "") for c in after.get("commits") or [])
+            # G18.47: a newer head is on main while its run is pending: its result decides, not the old red
+            out["newer_head"] = bool(after.get("commits"))
     return out
 
 
@@ -221,8 +309,9 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
     """Pure: is a (new) fix job due for this red? `seen`: {key: when started, or {at, job, n}}; `led`: the task ledger.
     -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed.
     Never while a run is pending on code that already holds a merged fix/main-* PR: that run says whether it is fixed
-    (2026-12-22: a job took one of four slots for a red whose fix had merged 15 minutes before)."""
-    if r["state"] != "red" or (r.get("pending") and r.get("fix_landed")):
+    (2026-12-22: a job took one of four slots for a red whose fix had merged 15 minutes before). G18.47: nor while a
+    newer head of main is pending: a red of a finished run that a newer commit may already cover waits for that run."""
+    if r["state"] != "red" or (r.get("pending") and (r.get("fix_landed") or r.get("newer_head"))):
         return ""
     key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
     rec = seen.get(key)
@@ -371,6 +460,11 @@ def rule_main_red(p, cfg, st, ctx):
     seen = st.setdefault("mainred", {})
     _said_red(r, cfg, seen, ctx)
     _remember_failures(p, r, st)
+    if hasattr(p, "gh") and cfg.get("cancel_rest", True):      # G18.11: a failed run's queued rest never holds the good run back
+        try:
+            cancel_rest(p.gh(), now=ctx["now"])
+        except Exception:  # noqa: BLE001 - gh missing or signed out: the next pass tries again
+            pass
     if cfg.get("revert_one", True) and r["state"] == "red" and not r["pending"]:
         got = rule_main_revert(p, r, ctx, seen)
         if got:
@@ -402,8 +496,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit ci mainred", description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", default=".", help="a checkout of the repository to ask about")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--cancel-rest", action="store_true",
+                    help="cancel the queued rest of a main run that already has a failed job while a newer run waits "
+                         "(the failure is recorded first; on proof only)")
     a = ap.parse_args(argv)
     from . import train
+    if a.cancel_rest:
+        try:
+            gone = cancel_rest(train.GH(a.repo))
+        except Exception as e:  # noqa: BLE001 - gh missing or signed out
+            print(f"main: NOT READ ({str(e)[:200]})")
+            return 1
+        print(f"cancelled {len(gone)} main run(s) that had a failed job and a newer run waiting: {gone}" if gone
+              else "nothing to cancel: no live main run has a failed job with a newer run waiting")
+        return 0
     try:
         r = read(train.GH(a.repo))
     except Exception as e:  # noqa: BLE001 - gh missing or signed out

@@ -1,0 +1,22 @@
+# Proof the one-canceller tests can fail (G18.11):
+#   fieldkit mutate --plan tests/mainred_cancel_rest_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mainred_cancel_rest.py
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if not todo or not record_failed(todo, now):'
+  - 'if not todo:'
+  why: a run is cancelled although its red was not written
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if (res or {}).get("result") == "done":'
+  - 'if True:'
+  why: a refused cancel is counted as done
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if failed and newer_waits:'
+  - 'if newer_waits:'
+  why: a run with no failed job is cancelled
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if r.get("conclusion") == "cancelled" and r.get("headSha") in set(failed_shas)'
+  - 'if False'
+  why: a cancelled run hides its red

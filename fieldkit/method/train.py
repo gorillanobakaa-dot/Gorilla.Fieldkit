@@ -38,6 +38,7 @@ clone's git folder (<git common dir>/fieldkit/train.json). Exit 0 done, 3 someth
 input.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -208,6 +209,14 @@ class GH:
                      "--description", "fieldkit ship ready: the session declared this PR final")
         rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", LABEL)
         return rc == 0, err.strip()[-200:]
+
+    def leave(self, n):
+        """Not final any more: neither the train's batch nor GitHub's own auto-merge may take it. Only the fieldkit-ready
+        label went before, and the next batch merged the PR all the same (2026-12-22: 2474 and 2479, both withdrawn)."""
+        from . import batch
+        for label in (LABEL, batch.train_label()):
+            self._gh("pr", "edit", str(n), "-R", self.slug, "--remove-label", label)
+        self._gh("pr", "merge", str(n), "-R", self.slug, "--disable-auto")
 
     def undraft(self, n):
         """A PR declared final is no draft: GitHub refuses to merge one. Nothing changes when it is none."""
@@ -494,7 +503,7 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     if pending is not None or withdraw:
         why = pending or "withdrawn"
         gh.comment(n, marker("not-ready", sha=pr["headRefOid"], why=why, by=_who()))
-        gh.label(n, add=False)
+        gh.leave(n)
         return dict(rep, ok=True, state="not-final", why=why, next="declare it again when it is final: "
                                                                     f"fieldkit ship ready {n}")
     if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout
@@ -645,18 +654,165 @@ def overlap(repo, gh, base="main", files=None, prs=None, stations=None):
     gens = mp.generators(repo)
     mine = {f for f in files if f not in gens and f not in mp.DRIVER_FILES}
     me = _git(repo, "branch", "--show-current").stdout.strip()
-    out = []
+    out, told = [], {}                      # told: {branch: files its pull request already reported}
     for pr in (gh.prs() if prs is None else prs):
         if pr["headRefName"] == me:
             continue
         hit = sorted(mine & set(gh.files(pr["number"])))
         if hit:
+            told.setdefault(pr["headRefName"], set()).update(hit)
             out.append({"who": f"PR #{pr['number']} ({pr['headRefName']})", "files": hit})
     for s, rep in (live_stations() if stations is None else stations) or []:
         text = str(rep.get("shared") or "")
         hit = sorted(f for f in mine if f in text or Path(f).name in text.split())
         if hit and me not in str(rep.get("branch") or ""):
             out.append({"who": f"station {s}", "files": hit})
+    out.extend(folder_overlap(repo, base, mine, told))
+    return out
+
+
+RECENT_S = 24 * 3600                       # ~380 work folders on old hardware: only recently touched ones are read
+ARGS_MAX = 20000                           # Windows refuses a command line over 32,767 characters
+_NOT_READ = {"n": 0}                       # how many older folders the last call did not read
+
+
+def _work_folders(repo):
+    """Every work folder of this repository: [(path, branch, commit)]."""
+    r = _git(repo, "worktree", "list", "--porcelain")
+    out, cur = [], {}
+    for line in (r.stdout or "").splitlines() + [""]:
+        if not line.strip():
+            if cur.get("worktree"):
+                out.append((cur["worktree"], cur.get("branch", "").replace("refs/heads/", ""), cur.get("HEAD", "")))
+            cur = {}
+        elif " " in line:
+            k, v = line.split(" ", 1)
+            cur[k] = v
+    return out
+
+
+def _index_mtime(folder):
+    """File time of the folder's git index (one stat); 0 when unreadable."""
+    g = Path(folder) / ".git"
+    try:
+        if g.is_file():                    # a linked work folder: .git holds `gitdir: PATH`
+            d = g.read_text(encoding="utf-8").split(":", 1)[1].strip()
+            g = Path(d) if os.path.isabs(d) else Path(folder) / d
+        return (g / "index").stat().st_mtime
+    except (OSError, IndexError, ValueError):
+        return 0
+
+
+def _run(path, *args):
+    try:
+        r = fkproc.run(["git", "-C", path, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def not_read_line():
+    """What the last call left out, in one line; [] when every folder was read."""
+    n = _NOT_READ["n"]
+    return [f"{n} older work folders (git index unchanged for {RECENT_S // 3600} h) were not read"] if n else []
+
+
+def _maybe_edited(repo, folders, mine):
+    """The folders whose copy of a `mine` file is not what their commit holds, with ONE git call for all of them (one
+    `git status` per folder took 14 to 23 s for 100 folders, all of it process starts). A copy that differs only by
+    line ends is the same. It may name too many (git status then decides); None = git refused: ask every folder."""
+    asked = [(path, f, f"{head}:{f}") for _, path, _, head in folders for f in sorted(mine)]
+    r = fkproc.run(["git", "-C", str(repo), "cat-file", "--batch-check=%(objectname)"], capture_output=True,
+                   input="".join(name + "\n" for *_, name in asked).encode("utf-8"))
+    said = r.stdout.decode("utf-8", "replace").splitlines()
+    if r.returncode or len(said) != len(asked):
+        return None
+    out = set()
+    for (path, f, _), line in zip(asked, said):
+        try:
+            data = (Path(path) / f).read_bytes()
+        except OSError:
+            data = None
+        if data is None:
+            same = line.endswith(" missing")
+        else:
+            same = any(hashlib.sha1(b"blob %d\0" % len(d) + d, usedforsecurity=False).hexdigest() == line
+                       for d in (data, data.replace(b"\r\n", b"\n")))
+        if not same:
+            out.add(path)
+    return out
+
+
+def _heads_touching(repo, base, heads, only):
+    """The commits of `heads` that carry a change of these files origin/BASE lacks, in two git calls for all folders
+    (with or without a branch). It may name too many (git diff then decides); None = not known: ask every folder."""
+    heads = sorted({h for h in heads if h.strip("0")})
+    if not heads:
+        return set()
+    if sum(len(h) + 1 for h in heads) > ARGS_MAX // 2:
+        return None
+    ask = ("--literal-pathspecs", "rev-list", "--ignore-missing")
+    touching = _run(repo, *ask, "--full-history", *heads, "--not", f"origin/{base}", *only)
+    tree = _run(repo, *ask, "--parents", *heads, "--not", f"origin/{base}") if touching else touching
+    if touching is None or tree is None:
+        return None
+    touching = set(touching.split())
+    parents = {c: rest for c, *rest in (line.split() for line in tree.splitlines())}
+    out = set()
+    for head in heads:
+        todo, met = [head], set()
+        while todo:
+            c = todo.pop()
+            if c in touching:
+                out.add(head)
+                break
+            if c not in met:
+                met.add(c)
+                todo.extend(parents.get(c, ()))
+    return out
+
+
+def folder_overlap(repo, base, mine, told=None, now=None):
+    """Other work folders of this repository whose uncommitted or unpushed changes touch `mine` -> [{who, files}].
+    `told` = {branch: files its pull request already reported}: only those files are left out, so an edit made after
+    the push is still seen. git is asked about `mine` alone, and only in a folder whose copy differs.
+    A folder git cannot read is skipped. G17.90: work that is not pushed is invisible to the pull-request list."""
+    _NOT_READ["n"] = 0
+    if not mine:
+        return []
+    now = now or time.time()
+    try:
+        here = os.path.normcase(os.path.realpath(_git(repo, "rev-parse", "--show-toplevel").stdout.strip() or str(repo)))
+        folders = _work_folders(repo)
+    except Exception:  # noqa: BLE001
+        return []
+    cands = []
+    for path, branch, head in folders:
+        if os.path.normcase(os.path.realpath(path)) == here:
+            continue
+        cands.append((_index_mtime(path), path, branch, head))
+    fresh = sorted((c for c in cands if c[0] and now - c[0] < RECENT_S), reverse=True)
+    broken = [c for c in cands if not c[0]]          # no readable index: still try once (cheap), it may be a bare state
+    _NOT_READ["n"] = len(cands) - len(fresh) - len(broken)
+    only = ["--", *sorted(mine)] if sum(len(f) + 3 for f in mine) < ARGS_MAX else []
+    ahead = _heads_touching(repo, base, [c[3] for c in fresh + broken], only) if only else None
+    edited = _maybe_edited(repo, fresh + broken, mine) if only else None
+    out = []
+    for _, path, branch, head in fresh + broken:
+        st = ""
+        if edited is None or path in edited:
+            # --no-optional-locks: never take the other session's index lock or change the file time read above
+            st = _run(path, "--no-optional-locks", "--literal-pathspecs", "status", "--porcelain",
+                      "--untracked-files=all", "--no-renames", "-z", *only)
+        if st is None:
+            continue
+        files = {e[3:] for e in st.split("\0") if len(e) > 3}
+        if ahead is None or head in ahead:
+            files.update((_run(path, "--literal-pathspecs", "diff", "--name-only", "--no-renames", "-z",
+                               f"origin/{base}...HEAD", *only) or "").split("\0"))
+        hit = sorted((mine & files) - set((told or {}).get(branch, ())))
+        if hit:
+            out.append({"who": f"work folder {path} (branch {branch or 'detached'})", "files": hit})
     return out
 
 
@@ -1759,10 +1915,10 @@ def main(argv=None, prog="fieldkit ship"):
             return 0 if r["ok"] else 3
         if a.action == "overlap":
             hits = overlap(a.repo, GH(a.repo), a.base, a.files)
-            r = {"ok": not hits, "overlap": hits,
+            r = {"ok": not hits, "overlap": hits, "older_folders_not_read": _NOT_READ["n"],
                  "next": "agree who goes first (the later branch merges main after the first lands)" if hits else ""}
-            emit(r, a.json, lambda d: [f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in d["overlap"]]
-                 or ["no open PR or live station touches these files"])
+            emit(r, a.json, lambda d: ([f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in d["overlap"]]
+                 or ["no open PR, live station or work folder touches these files"]) + not_read_line())
             return 0 if r["ok"] else 3
         if a.action == "freeze":
             if not a.reason:

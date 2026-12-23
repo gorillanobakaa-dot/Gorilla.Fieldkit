@@ -3,6 +3,7 @@ to cd into target/release. Looks on PATH (gorilla-audit, then ga only if it is o
 then this checkout's release build. Not found: says how to build it (fieldkit emerge run gorilla-audit)."""
 from __future__ import annotations
 
+import functools
 import json
 import os
 import shutil
@@ -10,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fieldkit import proc as fkproc
+from fieldkit import proc as fkproc, readable
 
 EXE = "gorilla-audit.exe" if sys.platform == "win32" else "gorilla-audit"
 
@@ -38,7 +39,15 @@ def binaries() -> list[Path]:
     else:
         cands = [Path.home() / ".local" / "bin" / EXE]
     cands.append(Path(__file__).resolve().parents[2] / "rust" / "gorilla-audit" / "target" / "release" / EXE)
-    return first + [c for c in cands if c.is_file()]
+    ready = packaged()[0]                    # last: the ready program that came with Fieldkit (hash and sources checked)
+    return first + [c for c in cands if c.is_file()] + ([ready] if ready else [])
+
+
+@functools.lru_cache(maxsize=1)
+def packaged() -> tuple[Path | None, str]:
+    """The ready program for this computer (auditbin), checked once per run: (path, "") or (None, why not)."""
+    from fieldkit.desk import auditbin
+    return auditbin.packaged()
 
 
 def update_itself(command: str, build=None, source=None) -> Path | None:
@@ -90,6 +99,13 @@ def engine(argv: list[str]) -> int:
         print("Runs gorilla-audit; build it with: python -m fieldkit emerge run gorilla-audit")
         return 0
     if exe is None:
+        why = packaged()[1]
+        if "damaged" in why:                  # a program whose hash differs from the manifest is never run
+            readable.err(f"The ready audit program is not run: {why}.\nNEXT: fk installed sync")
+            return 1
+        if "no ready program is made" in why:
+            print("No ready audit program is made for this kind of computer; the Python reader still answers "
+                  "where one exists.", file=sys.stderr)
         print("gorilla-audit is not built here.\nNEXT: python -m fieldkit emerge run gorilla-audit, "
               "then rust/gorilla-audit/target/release/gorilla-audit install (puts `ga` on PATH)", file=sys.stderr)
         return 1

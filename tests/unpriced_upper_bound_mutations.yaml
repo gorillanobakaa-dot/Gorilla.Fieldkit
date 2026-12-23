@@ -1,0 +1,73 @@
+# Each change must make tests/test_unpriced_upper_bound.py fail (fieldkit mutate).
+- file: fieldkit/tokens/session_cost.py
+  swap: ["    return usd * mult * share / 1e6\n", "    return 0.0\n"]
+  why: "the bound of an unpriced call returns 0: a new model runs free again"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    spend = facts.get(\"usd_at_most\", facts[\"usd\"])", "    spend = facts[\"usd\"]"]
+  why: "the session ceiling reads usd, not usd_at_most"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["                if best is None or e[\"output\"] > best[\"output\"]:", "                if best is None or e[\"output\"] < best[\"output\"]:"]
+  why: "the dearest row is the cheapest row"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["ctx[\"wake\"].append({\"key\": f\"unpriced:{name}\"", "ctx[\"wake\"].append({\"key\": \"unpriced\""]
+  why: "the wake key is not the model name, so a second new name is never said"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["        c[\"usd_at_most\"] = upper_bound(c, prices)\n        return c", "        c[\"usd_at_most\"] = 0.0\n        return c"]
+  why: "an unpriced call is given no upper bound"
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["                    \"usd_at_most\": float(m.get(\"usd_at_most\") or m.get(\"usd\") or 0)}", "                    }"]
+  why: "the next-order facts drop usd_at_most"
+- file: fieldkit/tokens/budget.py
+  swap: ["    return float(row.get(\"usd_at_most\") or row.get(\"usd\") or 0.0)", "    return float(row.get(\"usd\") or 0.0)"]
+  why: "the budget lines read usd, not the upper bound"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if name in said:\n            continue\n", "        if False:\n            continue\n"]
+  why: "the keeper says a new model every day"
+- file: fieldkit/tokens/cost_daily.py
+  swap: ["        if r.get(\"usd_at_most\", r[\"usd\"]) > r[\"usd\"]:", "        if False:"]
+  why: "the daily report hides the at-most figure"
+- file: fieldkit/lifecycle/costguard.py
+  swap: [" or hit.get(\"rule\") != SPEND_RULE:", ":"]
+  why: "an old cache entry keeps its zeros"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    return brain.paused_text(budget_spent(row), row[\"ceiling\"], at_most=budget_spent(row) > row[\"usd\"] + 1e-9)", "    return brain.paused_text(row[\"usd\"], row[\"ceiling\"])"]
+  why: "the pause text tells the brain it spent the priced figure"
+- file: fieldkit/tokens/brain.py
+  swap: ["{'at most ' if at_most else ''}", ""]
+  why: "the pause text gives the upper bound as if it were the known cost"
+- file: fieldkit/tokens/cost_report.py
+  swap: ["                   if r[\"usd_at_most_mine\"] > r[\"usd_mine\"] else \"\"))", "                   if False else \"\"))"]
+  why: "the cost report hides the at-most figure"
+- file: fieldkit/autopilot/budget.py
+  swap: ["        out[\"cost\"] = spent(meter) / budget[\"cost_usd\"]", "        out[\"cost\"] = meter[\"usd\"] / budget[\"cost_usd\"]"]
+  why: "the job budget brake reads the priced figure: an unpriced model runs past its budget"
+- file: fieldkit/autopilot/job.py
+  swap: ["if some_unpriced else float(usd or 0) or measured", "if some_unpriced else measured"]
+  why: "a fully priced run is charged the meter's figure, not the agent's own"
+- file: fieldkit/autopilot/job.py
+  swap: ["max(float(usd or 0), measured) if some_unpriced", "(float(usd or 0) or measured) if some_unpriced"]
+  why: "a run with some unpriced calls is charged the known dollars only"
+- file: fieldkit/autopilot/job.py
+  swap: ["max(float(usd or 0), measured) if some_unpriced", "measured if some_unpriced"]
+  why: "the agent's own larger cost is dropped"
+- file: fieldkit/autopilot/job.py
+  swap: ["float(cp.get(\"metered\") or 0) if mode == \"session\" else 0.0", "0.0"]
+  why: "a resumed session is charged twice"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    spent = budget_spent(row)  ", "    spent = row[\"usd\"]  "]
+  why: "the owner is told the paused brain spent the priced figure"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["if n not in now_unpriced and session_cost.has_price_row(n)]", "if session_cost.has_price_row(n)]"]
+  why: "a name priced only by another provider is said again every day"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["(\"\" if most == usd else \" (at most", "(\"\" if True else \" (at most"]
+  why: "the one-line reports hide the at-most figure"
+- file: fieldkit/lifecycle/aiprocs.py
+  swap: ["s.get(\"usd_at_most\", s.get(\"usd\", 0.0)), 2)", "s.get(\"usd\", 0.0), 2)"]
+  why: "the process list adds up the priced figure only"
+- file: fieldkit/lifecycle/board.py
+  swap: ["f\"{dollars(mine)} in", "f\"${mine['usd']:.2f} in"]
+  why: "the Board cost row hides the at-most figure"
+- file: fieldkit/tokens/cost_daily.py
+  swap: ["key=lambda r: r[2].get(\"usd_at_most\", r[2][\"usd\"])", "key=lambda r: r[2][\"usd\"]"]
+  why: "an unpriced session is never named as the most expensive one"

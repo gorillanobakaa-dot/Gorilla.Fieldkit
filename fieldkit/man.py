@@ -103,12 +103,24 @@ COMMON_FLAGS = {"--json": "print the answer as JSON, for a script or an agent", 
                 "--all": "show everything, not only the first part", "--show": "only print the full command, do not run it",
                 "--repo": "the repository folder to use (default: this folder)", "--yes": "answer yes to the question"}
 
+_PARSER = {}
+
+
+def _parser():
+    """The whole command parser, built once per process. Each page with options built it anew: 283 builds, and all
+    425 pages took 6.5 s; with one build they take 1.3 s (2026-12-23). A replaced builder (a test) is built again."""
+    from . import cli
+    if cli.build_parser not in _PARSER:
+        _PARSER.clear()
+        _PARSER[cli.build_parser] = cli.build_parser()
+    return _PARSER[cli.build_parser]
+
+
 def flag_help(words):
     """-> {option: its help text} from the command's own parser (empty when it has none): the plain meaning of each option."""
     import argparse
     try:
-        from . import cli
-        parser = cli.build_parser()
+        parser = _parser()
         for w in words:
             sub = next((a for a in parser._actions if isinstance(a, argparse._SubParsersAction) and w in a.choices), None)
             if sub is None:
@@ -193,7 +205,9 @@ def run_example(args):
     try:
         for name, text in FIXTURES.items():
             Path(folder, name).write_text(text, encoding="utf-8", newline="\n")
-        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")
+        # FIELDKIT_BUDGET=off: the whole output. Run by an agent, the child cut its text to one page and the recorder
+        # stored "... 8 more lines. Next page:" as the page's example (2026-12-22).
+        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", FIELDKIT_BUDGET="off")
         done = fkproc.run([sys.executable, "-m", "fieldkit.aliases", *args], cwd=folder, env=env, timeout=120,
                           capture_output=True, text=True, encoding="utf-8")
         text = (done.stdout + done.stderr).replace("\r", "")
@@ -204,9 +218,19 @@ def run_example(args):
         shutil.rmtree(folder, ignore_errors=True)         # our own temp folder of fixtures
 
 
-def record(path=DATA):
+def record(path=DATA, names=None):
+    """Run every example and store what it printed; `names`: only those pages (one new command is one page, not 424
+    programs started)."""
     data = load(path)
-    for own in (data.get("pages") or {}).values():
+    pages = data.get("pages") or {}
+    unknown = [n for n in names or [] if n not in pages]
+    if unknown:
+        print(f"fk man: no page '{unknown[0]}' in {Path(path).name}. Nothing was written. Add the page first, or record "
+              "every page:\n  python -m fieldkit.man --record")
+        return 2
+    for name, own in pages.items():
+        if names and name not in names:
+            continue
         for ex in own.get("examples") or []:
             ex["out"] = run_example(ex["args"])
     head = "".join(x for x in Path(path).read_text(encoding="utf-8").splitlines(True) if x.startswith("#"))
@@ -290,8 +314,8 @@ def help_screen(aliases, args=()):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv == ["--record"]:
-        return record()
+    if argv[:1] == ["--record"]:
+        return record(names=argv[1:] or None)
     aliases = A.load_all()[0]
     as_json = "--json" in argv
     argv = [a for a in argv if a not in ("--json", "--plain")]

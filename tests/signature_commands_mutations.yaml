@@ -1,0 +1,17 @@
+# The check of command names in lesson lines (G18.8): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/signature_commands_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_signature_commands.py
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '                    if m.group(1) not in verbs and m.group(1) not in SIG_NAMES]'
+  - '                    if False]'
+  why: a fix line that names a command that does not exist passes
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '    bad = signature_findings(root)'
+  - '    bad = []'
+  why: the push gate lets the line through and CI finds it a run later
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '    bad = plan_row_findings(root)'
+  - '    bad = []'
+  why: a plan row that names a command nobody can type passes the push and turns CI red a run later (G18.73)

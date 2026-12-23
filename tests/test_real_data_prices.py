@@ -36,6 +36,17 @@ def test_every_startable_claude_model_has_a_price():
         assert name in prices, f"{name} is startable but has no price in tokens/prices.json"
 
 
+def test_the_models_the_desktop_app_starts_have_the_price_of_the_page():
+    """2026-12-22: the desktop app ran sessions on claude-opus-5-6 and claude-sonnet-5-6; neither had a row, so 2,522
+    calls of that day (156 + 7 sessions) counted as 0 dollars and the spending line did not see them. Numbers: the
+    provider's page as read that day (input, output, cache read, 5-minute write, 1-hour write; fast input, output)."""
+    prices = _all_prices()
+    o, s = prices["claude-opus-5-6"][-1], prices["claude-sonnet-5-6"][-1]
+    assert (o["input"], o["output"], o["cache_read"], o["cache_write_5m"], o["cache_write_1h"]) == (4, 20, 0.2, 5, 8)
+    assert (o["fast"]["input"], o["fast"]["output"]) == (8, 40)
+    assert (s["input"], s["output"], s["cache_read"], s["cache_write_5m"], s["cache_write_1h"]) == (2, 10, 0.1, 2.5, 4)
+
+
 def test_a_cheap_model_never_costs_more_than_the_dearest_worker():
     """sonnet-5-5 ($2/$10) is the worker yardstick: nothing listed cheap may cost more than twice its output price."""
     prices = _all_prices()

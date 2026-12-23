@@ -13,3 +13,9 @@
 - file: fieldkit/admission.py
   swap: ["            elif self.back.exists():", "            elif False:"]
   why: a slot that is held already is never waited for without end
+- file: fieldkit/admission.py
+  swap: ["            except Exception as e:            # anything else", "            except ZeroDivisionError as e:    # anything else"]
+  why: one error in a look ends the keeper and the job that rested waits for ever
+- file: fieldkit/admission.py
+  swap: ["                p.unlink(missing_ok=True)\n            except OSError:\n                pass\n", "                pass\n            except OSError:\n                pass\n"]
+  why: files a dead process of the same number left stop every later rest of this job

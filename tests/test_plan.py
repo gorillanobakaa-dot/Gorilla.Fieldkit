@@ -105,8 +105,12 @@ def test_the_room_hook_shows_the_saved_line_once_on_a_prompt(monkeypatch, tmp_pa
     import io
     from fieldkit.autopilot import room
     monkeypatch.setattr(room, "ROOM_DIR", tmp_path / "room")
-    for f in ("_net", "_hog", "_rotate", "_ideas", "_refusals", "_primer"):
-        monkeypatch.setattr(room, f, lambda call, event, ctx: ctx)
+    import inspect
+    riders = [n for n, f in vars(room).items() if n.startswith("_") and n != "_plan" and inspect.isfunction(f)
+              and list(inspect.signature(f).parameters) == ["call", "event", "ctx"]]
+    assert {"_net", "_hog", "_rotate", "_ideas", "_refusals", "_primer", "_skills"} <= set(riders)
+    for f in riders:      # every other rider is silent, also one added later (2026-12-22: the skill-list line of another
+        monkeypatch.setattr(room, f, lambda call, event, ctx: ctx)      # test's home folder came first, on one CI machine)
     plan.state_file().write_text(json.dumps({"line": "PLAN: phase 3. X: open R2"}), encoding="utf-8")
 
     def hook(event):

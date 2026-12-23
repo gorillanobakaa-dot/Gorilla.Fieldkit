@@ -14,6 +14,7 @@ runs `lms load` with only the flags the installed `lms load --help` prints (neve
 Nothing leaves the machine: no network, no telemetry. Who can act through it: LM Studio's own local server.
 """
 import json
+from fieldkit.core import heldfile
 import os
 import re
 import shlex
@@ -466,19 +467,69 @@ def models_dirs():
     return [h / ".lmstudio" / "models", h / ".cache" / "lm-studio" / "models"]
 
 
-def resolve_model(arg, dirs=None):
-    """-> (gguf path, key for lms). A file path, or a name part found under LM Studio's models folder (one match only)."""
+MODEL_DEPTH = 3          # LM Studio keeps publisher/model/file.gguf: a folder's own time changes when a file is added or removed in it
+
+
+def _dir_sig(d, depth=MODEL_DEPTH):
+    """-> a text of every FOLDER (not file) down to `depth` with its time: reads folder entries, never a model file."""
+    out, stack = [], [(Path(d), 0)]
+    while stack:
+        cur, n = stack.pop()
+        try:
+            out.append(f"{cur}:{cur.stat().st_mtime_ns}")
+            if n < depth:
+                with os.scandir(cur) as it:
+                    stack += [(Path(e.path), n + 1) for e in it if e.is_dir(follow_symlinks=False)]
+        except OSError:
+            continue
+    return "|".join(sorted(out))
+
+
+def _gguf_walk(d):
+    return sorted(f.relative_to(d).as_posix() for f in Path(d).rglob("*.gguf"))
+
+
+def gguf_list(d, keep=None, walk=None):
+    """-> the .gguf files under `d` (relative, sorted). With `keep` (a json file) the list is kept with the folder times
+    and the folder is walked again only when one of them changed."""
+    walk = walk or _gguf_walk
+    if not keep:
+        return walk(d)
+    try:
+        kept = json.loads(Path(keep).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    sig = _dir_sig(d)
+    e = kept.get(str(d)) if isinstance(kept, dict) else None
+    if isinstance(e, dict) and e.get("sig") == sig and all((Path(d) / r).is_file() for r in e.get("files") or []):
+        return list(e["files"])
+    files = walk(d)
+    kept = kept if isinstance(kept, dict) else {}
+    kept[str(d)] = {"sig": sig, "files": files}
+    try:
+        Path(keep).parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(str(keep) + f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(kept), encoding="utf-8")
+        heldfile.replace(tmp, keep, reopen=False)
+    except OSError:
+        pass
+    return files
+
+
+def resolve_model(arg, dirs=None, keep=None):
+    """-> (gguf path, key for lms). A file path, or a name part found under LM Studio's models folder (one match only).
+    The folder list is kept (`keep`, by default one file in ~/.fieldkit when the real folders are used)."""
     p = Path(arg)
     if p.is_file():
         return p, arg
     want = arg.lower()
+    keep = keep if keep is not None else (Path.home() / ".fieldkit" / "lmstudio-gguf.json" if dirs is None else None)
     hits = []
     for d in dirs or models_dirs():
         if d.is_dir():
-            for f in d.rglob("*.gguf"):
-                rel = f.relative_to(d).as_posix()
-                if want in rel.lower() and "mmproj" not in f.name.lower():
-                    hits.append((f, rel))
+            for rel in gguf_list(d, keep):
+                if want in rel.lower() and "mmproj" not in Path(rel).name.lower():
+                    hits.append((Path(d) / rel, rel))
     if len(hits) != 1:
         raise ValueError(f"{len(hits)} model file(s) match {arg!r}; give the .gguf path" +
                          ("".join(f"\n  {h[1]}" for h in hits[:10])))
@@ -639,8 +690,12 @@ def build_llama_server(gguf, s, port=8080):
     return argv
 
 def _start_detached(argv):
-    """llama-server in the background, no window, no console of its own, output dropped."""
-    return fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """llama-server in the background, no window, no console of its own, output dropped. It outlives this command on
+    purpose (the model stays loaded), so it is recorded: the process check then knows whose it is."""
+    p = fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    from ..core import procs
+    procs.record(p.pid, "model-server", "llama-server started by the model tuner, because this computer has no lms")
+    return p
 
 
 def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None, gguf_path=None, start=None):

@@ -877,6 +877,7 @@ commands:
     - fieldkit/lifecycle/antigravity_harness.py
     - fieldkit/lifecycle/board.py
     - fieldkit/lifecycle/costguard.py
+    - fieldkit/lifecycle/keeper.py
     - fieldkit/lifecycle/nextorder.py
     - fieldkit/lifecycle/roundup.py
     - fieldkit/lifecycle/routing.py
@@ -1162,6 +1163,22 @@ commands:
       rust: session-cost
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost.cost_words
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::cost_words
+      status: rust
+      wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price
+      proven_by: tests/test_session_parity_w1.py::test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price
+    - id: session-cost:fn:session_cost.dearest_rate
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::dearest_rate
+      status: rust
+      wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price
+      proven_by: tests/test_session_parity_w1.py::test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price
     - id: session-cost:fn:session_cost.doctor
       kind: routine
       what: fieldkit/tokens/session_cost.py::doctor
@@ -1171,6 +1188,14 @@ commands:
       flag: --doctor
       proof: tests/test_session_parity_w1_rest.py::test_doctor_lists_the_same_prices_and_sources
       proven_by: tests/test_session_parity_w1_rest.py::test_doctor_lists_the_same_prices_and_sources
+    - id: session-cost:fn:session_cost.dollars
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::dollars
+      status: rust
+      wave: 1
+      rust: cost-daily
+      proof: tests/test_session_parity_w1b.py::test_cost_daily_of_an_unpriced_day_is_the_same
+      proven_by: tests/test_session_parity_w1b.py::test_cost_daily_of_an_unpriced_day_is_the_same
     - id: session-cost:fn:session_cost.facts
       kind: routine
       what: fieldkit/tokens/session_cost.py::facts
@@ -1188,6 +1213,12 @@ commands:
       rust: session-cost
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost.has_price_row
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::has_price_row
+      status: keep-python
+      wave: 1
+      why: it runs once a day inside the keeper (rule_price_check), which is Python; it only reads whether a model name has a price row
     - id: session-cost:fn:session_cost.in_window
       kind: routine
       what: fieldkit/tokens/session_cost.py::in_window
@@ -1350,6 +1381,20 @@ commands:
       flag: --since
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost.unpriced_models_since
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::unpriced_models_since
+      status: keep-python
+      wave: 1
+      why: it runs once a day inside the keeper (rule_price_check), which is Python; it only reads and names models with no price
+    - id: session-cost:fn:session_cost.upper_bound
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::upper_bound
+      status: rust
+      wave: 1
+      rust: session-cost
+      proof: tests/test_session_parity_w1.py::test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price
+      proven_by: tests/test_session_parity_w1.py::test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price
     - id: session-cost:fn:session_cost.warning
       kind: routine
       what: fieldkit/tokens/session_cost.py::warning
@@ -1400,6 +1445,7 @@ commands:
     - docs/P53-ACTION-PLAN.md
     - docs/TOOL-OVERLAPS.md
     - docs/WHERE-THINGS-LIVE.md
+    - docs/plan/rows/G17.29.md
     - docs/plan/rows/G17.58.md
     - fieldkit/antigravity/hooks.py
     - fieldkit/antigravity/session_start.py
@@ -1420,6 +1466,7 @@ commands:
     - fieldkit/lifecycle/board.py
     - fieldkit/lifecycle/keeper.py
     - fieldkit/lifecycle/nextorder.py
+    - fieldkit/lifecycle/permanence.py
     - fieldkit/lifecycle/profiles.py
     - fieldkit/lifecycle/protocol.py
     - fieldkit/lifecycle/prwake.py
@@ -1975,8 +2022,17 @@ commands:
     - id: rotate:fn:rotate.ask_ceiling
       kind: routine
       what: fieldkit/tokens/rotate.py::ask_ceiling
-      status: gap
+      status: keep-python
       wave: 4
+      why: 'it WRITES: it files the owner question about a paused brain through inbox.add (fieldkit/tokens/rotate.py); its only caller is rotate._hook_line_core,
+        reached through rotate.hook_line from the room hook (autopilot/room.py); rotate check never calls it'
+    - id: rotate:fn:rotate.budget_spent
+      kind: routine
+      what: fieldkit/tokens/rotate.py::budget_spent
+      status: keep-python
+      wave: 4
+      why: 'it only READS (the larger dollar figure of one row), but its callers are rotate.check (appends verdicts.jsonl), rotate._hook_line_core and rotate.ask_ceiling, which WRITE;
+        the Rust readers apply the same rule themselves in rotate verdict (--usd-at-most) and rotate table'
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
@@ -2165,6 +2221,12 @@ commands:
       flag: PROMPT
       proof: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
       proven_by: tests/test_session_parity_w4c.py::test_owner_turn_is_the_same
+    - id: rotate:fn:rotate.paused_line
+      kind: routine
+      what: fieldkit/tokens/rotate.py::paused_line
+      status: keep-python
+      wave: 4
+      why: its only caller is rotate._hook_line_core, which WRITES (see rotate:fn:rotate.ask_ceiling); it only words the pause text for the paused brain
     - id: rotate:fn:rotate.permanence_reasons
       kind: routine
       what: fieldkit/tokens/rotate.py::permanence_reasons
@@ -2229,8 +2291,11 @@ commands:
       what: fieldkit/tokens/rotate.py::sessions
       status: keep-python
       wave: 4
-      why: its callers are rotate check (appends verdicts.jsonl) and the Stop hook pass over finished side sessions (retires them); the plain
-        listing of sessions is already Rust (agent-sessions list)
+      why: 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate.check
+        (appends verdicts.jsonl), rotate.finished (returns the finished side sessions as two lists, retires nothing; used by the `rotate finished`
+        verb, budget.archive_candidates and zero/command.py) and roundup.gather_others (fieldkit/lifecycle/roundup.py, the roundup for Codex,
+        Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares the two, so no equivalence
+        is claimed'
     - id: rotate:fn:rotate.start_missing
       kind: routine
       what: fieldkit/tokens/rotate.py::start_missing
@@ -2313,8 +2378,12 @@ commands:
     - id: rotate:fn:rotate_stop._ceiling_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_ceiling_call
-      status: gap
+      status: keep-python
       wave: 4
+      why: 'it only READS (a pattern match on the command text, writes nothing), but its only caller is rotate_stop.stop_refusal, and the Rust
+        stop-refusal gate does NOT port the ceiling rule: it answers exit 4 (ask Python) for every mark with a ceiling at ROTATE and for a permanent
+        Zero whose seat holds an active ceiling, so Python decides all ceiling cases (tests/test_session_parity_w4m.py::test_a_spending_ceiling_is_answered_by_python);
+        stop_refusal and _ceiling_call must stay in Python'
     - id: rotate:fn:rotate_stop._handover_call
       kind: routine
       what: fieldkit/tokens/rotate_stop.py::_handover_call
@@ -2501,6 +2570,7 @@ commands:
     wave: 2
     callers:
     - .github/e2e/agent_sessions.py
+    - .github/workflows/audit-binaries.yml
     - .github/workflows/e2e.yml
     - docs/P53-ACTION-PLAN.md
     - docs/groups.yaml
@@ -4983,29 +5053,18 @@ commands:
     - fieldkit/method/workflows/doc-skill-preflight.yaml
     - fieldkit/method/workflows/documents.yaml
     - fieldkit/method/workflows/release.yaml
-    - fieldkit/method/workflows/research.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-cargo.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-go.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-python.procedure.yaml
-    - fieldkit/method/workflows/subgroup-cleanup-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-debug-go.procedure.yaml
     - fieldkit/method/workflows/subgroup-debug-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-documents-other.procedure.yaml
-    - fieldkit/method/workflows/subgroup-documents-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-other-go.procedure.yaml
-    - fieldkit/method/workflows/subgroup-other-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-other-python.procedure.yaml
-    - fieldkit/method/workflows/subgroup-release-go.procedure.yaml
-    - fieldkit/method/workflows/subgroup-release-other.procedure.yaml
-    - fieldkit/method/workflows/subgroup-release-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-research-other.procedure.yaml
-    - fieldkit/method/workflows/subgroup-research-python.procedure.yaml
-    - fieldkit/method/workflows/subgroup-sync-other.procedure.yaml
-    - fieldkit/method/workflows/subgroup-sync-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-test-cargo.procedure.yaml
     - fieldkit/method/workflows/subgroup-test-go.procedure.yaml
-    - fieldkit/method/workflows/subgroup-test-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-test-python.procedure.yaml
     - fieldkit/method/workflows/sync.yaml
     - fieldkit/method/workflows/test.yaml
@@ -5477,6 +5536,7 @@ commands:
     - fieldkit/lifecycle/roundup.py
     wave: 5
     callers:
+    - .github/ci_e2e.py
     - .github/e2e/roundup.py
     - .github/workflows/e2e-l15.yml
     - docs/COMMS-AND-REPORTS.md
@@ -5488,9 +5548,11 @@ commands:
     - docs/VISION.md
     - docs/plan/rows/G14.50.md
     - docs/plan/rows/G17.29.md
+    - docs/plan/rows/G17.58.md
     - fieldkit/aliases.py
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/capture/corrections.yaml
     - fieldkit/cli.py
     - fieldkit/core/cmdtree.json
@@ -5505,6 +5567,7 @@ commands:
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/brevity.py
     - fieldkit/lifecycle/hidden.py
+    - fieldkit/lifecycle/transcriptlines.py
     - fieldkit/session/cli.py
     - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
@@ -5628,6 +5691,21 @@ commands:
       status: keep-python
       wave: 5
       why: 'records every message a session sends in fanout.json and refuses the sixth: it writes on each call'
+    - id: roundup:fn:roundup._fold_line
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_fold_line
+      status: keep-python
+      wave: 5
+      why: it only READS (one transcript line into the facts, in memory), but its only callers are roundup.read_transcript (inside the loop that
+        reads a transcript from the saved offset, and which WRITES the per-transcript cache transcript-facts.json); the Rust sitreps verb does
+        not call it, and no test compares it with a Rust twin, so no equivalence is claimed
+    - id: roundup:fn:roundup._head
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_head
+      status: keep-python
+      wave: 5
+      why: it only READS (a hash of the first 512 bytes), but its only caller is roundup.read_transcript, which uses it to decide whether the
+        saved offset in transcript-facts.json still holds; that cache is written by Python only, so the check stays beside it
     - id: roundup:fn:roundup._is_up
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_is_up
@@ -5679,6 +5757,13 @@ commands:
       flag: out-dir
       proof: 'roundup out-dir: the same folder as _out_dir, a worktree followed to the main checkout'
       proven_by: tests/test_session_parity_w5d.py::test_out_dir_follows_a_worktree_to_the_main_checkout
+    - id: roundup:fn:roundup._read_json
+      kind: routine
+      what: fieldkit/lifecycle/roundup.py::_read_json
+      status: keep-python
+      wave: 5
+      why: it only READS (a JSON file into a dict, {} when missing or bad), but its only caller is roundup.read_transcript, which loads its own
+        cache transcript-facts.json and writes it back in the same call; the cache stays in Python, so this reader stays with it
     - id: roundup:fn:roundup._text
       kind: routine
       what: fieldkit/lifecycle/roundup.py::_text
@@ -5874,6 +5959,7 @@ commands:
     - docs/P18-DISTILL.md
     - docs/dual-track/teach/teach_developer.md
     - docs/dual-track/teach/teach_layman.md
+    - docs/plan/rows/G17.29.md
     - fieldkit/cli.py
     - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
@@ -6234,8 +6320,10 @@ commands:
     - fieldkit/autopilot/hardlines.py
     - fieldkit/autopilot/inbox_selftest.py
     - fieldkit/autopilot/override.py
+    - fieldkit/autopilot/refusal_words.yaml
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/capture/cli.py
     - fieldkit/capture/distill.py
     - fieldkit/capture/loop.py
@@ -6271,6 +6359,7 @@ commands:
     - fieldkit/lifecycle/readrun.py
     - fieldkit/lifecycle/tasks.py
     - fieldkit/method/__init__.py
+    - fieldkit/method/dont.yaml
     - fieldkit/method/honesty.py
     - fieldkit/method/mistakes.yaml
     - fieldkit/method/releasegate.py
@@ -7030,6 +7119,7 @@ commands:
     modules_present: []
     wave: 2
     callers:
+    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
@@ -7052,6 +7142,7 @@ commands:
     modules_present: []
     wave: 2
     callers:
+    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml

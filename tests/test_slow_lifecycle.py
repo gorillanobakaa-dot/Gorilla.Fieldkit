@@ -251,3 +251,300 @@ def test_a_report_reads_the_room_and_asks_git_once(tmp_path, monkeypatch):
     out = brevity.sitrep(rows=rows, now=1.0, board={}, log=str(log))
     assert git == ["/w"] and len(reads) == 1
     assert [r["room"] for r in out][:2] == ["10:00 commit obj", "10:01 push obj2"]
+
+
+# ---- round 2 (G17.58) --------------------------------------------------------------------------------------------------
+import types as _types
+
+from fieldkit.desk import sweep as _sweep
+from fieldkit.lifecycle import friction, keeper, roundup, tune
+
+_T0 = 1_800_000_000.0
+
+
+def _iso(t):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+class _Gh:
+    slug = "o/r"
+
+    def __init__(self, runs):
+        self.runs, self.calls, self.asked, self.jobs = runs, 0, [], []
+
+    def _json(self, *a):
+        self.calls += 1
+        self.asked.append(a)
+        return {"jobs": self.jobs} if a[0] == "api" else self.runs
+
+
+def _ports(runs):
+    p = keeper.Ports.__new__(keeper.Ports)
+    p._gh = _Gh(runs)
+    p.gh = lambda: p._gh
+    return p
+
+
+def _rule_ctx(now):
+    return {"now": now, "stamp": "s", "wake": [], "ci": lambda h: ("pending", ""), "led": {}, "actions": []}
+
+
+def _waiting_pr():
+    return {"number": 7, "headRefName": "b", "headRefOid": "h1"}
+
+
+def test_b021_06_the_rule_skips_the_call_and_asks_again_when_the_run_is_old_enough():
+    asked = []
+
+    class P:
+        def stuck_runs(self, pr, after_min=None):
+            asked.append(1)
+            self.stuck_recheck = {(7, "h1"): _T0 + 1800}
+            return []
+
+    st = {"done": {}}
+    cfg = {"stuck_after_min": 30, "rules": {}}
+    for now in (_T0, _T0 + 300, _T0 + 1799):
+        keeper._stuck_look(P(), cfg, st, _rule_ctx(now), _waiting_pr())
+    assert len(asked) == 1
+    keeper._stuck_look(P(), cfg, st, _rule_ctx(_T0 + 1801), _waiting_pr())   # the source (time) moved: asked again
+    assert len(asked) == 2
+
+
+def _run(rid, status, age):
+    return {"databaseId": rid, "status": status, "createdAt": _iso(_T0 - age), "headSha": "h1"}
+
+def test_b021_06_a_stuck_run_that_opens_on_a_head_whose_runs_all_ended_is_said(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p, st, cfg = _ports([_run(1, "completed", 95000)]), {"done": {}}, {"stuck_after_min": 30}
+    assert keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), _waiting_pr()) == []
+    p = _ports([_run(1, "completed", 95000), _run(2, "in_progress", 90000)])      # the next pass, same commit: a re-run or a later workflow
+    assert keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), _waiting_pr()) == [2]
+
+def test_b021_06_a_settled_answer_saved_by_the_old_code_is_ignored(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    st = {"done": {}, "stuck_look": {"stuck:7:h1": {"settled": True}}}
+    p = _ports([_run(2, "in_progress", 90000)])
+    assert keeper._stuck_look(p, {"stuck_after_min": 30}, st, _rule_ctx(_T0), _waiting_pr()) == [2]
+
+def test_b021_06_a_wait_is_kept_per_commit(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    st, cfg, passes = {"done": {}}, {"stuck_after_min": 30}, []
+    for k in range(5):                                   # five passes, each with its own ports (as `_tick` makes them)
+        passes.append(_ports([_run(1, "in_progress", 60)]))
+        keeper._stuck_look(passes[-1], cfg, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
+    assert sum(p._gh.calls for p in passes) == 1         # was 5: it cannot be stuck before its start + 30 min
+    p = _ports([_run(1, "in_progress", 60)])
+    keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + 1200), dict(_waiting_pr(), headRefOid="h2"))   # new commit: its own look
+    assert p._gh.calls == 1
+
+
+def test_g18_70_one_question_answers_every_pr_of_a_pass(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    runs = [dict(_run(k, "in_progress", 7200), headSha=f"h{k}") for k in range(1, 41)]
+    p, st, cfg = _ports(runs), {"done": {}}, {"stuck_after_min": 30}
+    said = [keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), {"number": k, "headRefName": f"b{k}", "headRefOid": f"h{k}"})
+            for k in range(1, 41)]
+    assert said == [[k] for k in range(1, 41)]           # each PR still hears of its own stuck run, and only its own
+    assert p._gh.calls == 1                              # was 40: one question to GitHub per waiting PR, every pass
+    assert "--branch" not in p._gh.asked[0] and "in_progress" in p._gh.asked[0]
+
+
+def test_g18_70_a_new_list_of_prs_asks_for_the_runs_again(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p = _ports([_run(2, "in_progress", 7200)])
+    assert p.stuck_runs(_waiting_pr(), after_min=30) == [2] and p.stuck_runs(_waiting_pr(), after_min=30) == [2]
+    assert p._gh.calls == 1
+    p.prs()                                              # a long-lived object that starts another pass
+    p.stuck_runs(_waiting_pr(), after_min=30)
+    assert p._gh.calls == 3                              # the PR list, then the runs once more
+
+
+def test_g18_70_a_young_run_is_not_asked_for_its_jobs(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p = _ports([_run(1, "in_progress", 3600), _run(2, "completed", 400 * 60)])
+    p._gh.jobs = [{"name": "test (windows-latest)", "status": "in_progress", "started_at": _iso(_T0 - 400 * 60)}]
+    found = p.ghost_runs(_waiting_pr(), 360)
+    assert found == [(2, [("test (windows-latest)", 400)])]   # the old run's ghost job is still found, whatever the run says
+    assert [a[1] for a in p._gh.asked if a[0] == "api"] == ["repos/o/r/actions/runs/2/jobs"]   # run 1 (one hour old) was not asked
+
+def test_b021_06_a_queued_run_is_asked_every_tick_and_a_stuck_run_is_still_said(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)      # the clock is the test's own
+    st, passes = {"done": {}}, []
+    for k in range(3):
+        passes.append(_ports([{"databaseId": 1, "status": "queued", "createdAt": _iso(_T0 - 9000), "headSha": "h1"}]))
+        keeper._stuck_look(passes[-1], {"stuck_after_min": 30}, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
+    assert [p._gh.calls for p in passes] == [1, 1, 1]    # it may start any minute: looked at in every pass, never skipped
+    q = _ports([{"databaseId": 2, "status": "in_progress", "createdAt": _iso(_T0 - 7200), "headSha": "h1"}])
+    assert keeper._stuck_look(q, {"stuck_after_min": 30}, {"done": {}}, _rule_ctx(_T0), _waiting_pr()) == [2]
+
+
+def test_b021_22_ledger_reads_the_cable_inbox_only_when_it_changed(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import tasks
+    from fieldkit.peers import link
+    monkeypatch.setattr(link, "home", lambda: tmp_path)
+    (tmp_path / "inbox").mkdir()
+    (tmp_path / "inbox" / "1-a.json").write_text("{}", encoding="utf-8")
+    led = tmp_path / "tasks.jsonl"
+    led.write_text("", encoding="utf-8")
+    monkeypatch.setattr(tasks, "ledger_path", lambda month=None: led)
+    taken = []
+    monkeypatch.setattr(tasks, "ingest", lambda items=None: taken.append(1) or [])
+    monkeypatch.setattr(tasks, "collect_jobs", lambda t: [])
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(tasks, "settle", lambda l: [])
+    p = keeper.Ports.__new__(keeper.Ports)
+    p.checks_start = lambda l: None
+    for _ in range(5):                                   # five refills in a row
+        p.ledger()
+    assert len(taken) == 1                               # was 5: each parsed every cable note
+    (tmp_path / "inbox" / "2-b.json").write_text("{}", encoding="utf-8")   # the source changed
+    p.ledger()
+    assert len(taken) == 2
+
+
+def test_b021_22_a_note_that_lands_during_the_read_is_read_at_the_next_look(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import tasks
+    from fieldkit.peers import link
+    monkeypatch.setattr(link, "home", lambda: tmp_path)
+    box = tmp_path / "inbox"
+    box.mkdir()
+    (box / "1-a.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(tasks, "ledger_path", lambda month=None: tmp_path / "tasks.jsonl")
+    reads = []
+
+    def ingest(items=None):
+        reads.append(sorted(f.name for f in box.iterdir()))
+        if len(reads) == 1:
+            (box / "2-b.json").write_text("{}", encoding="utf-8")      # after the inbox was listed
+        return []
+    monkeypatch.setattr(tasks, "ingest", ingest)
+    monkeypatch.setattr(tasks, "collect_jobs", lambda t: [])
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(tasks, "settle", lambda l: [])
+    p = keeper.Ports.__new__(keeper.Ports)
+    p.checks_start = lambda l: None
+    for _ in range(3):
+        p.ledger()
+    assert reads == [["1-a.json"], ["1-a.json", "2-b.json"]]           # the late note is read, then nothing more
+
+def test_b021_08_friction_sweep_walks_no_file_inside_an_item(tmp_path, monkeypatch):
+    root = tmp_path / "Scripts"
+    for i in range(3):
+        (root / f"tool{i}").mkdir(parents=True)
+        (root / f"tool{i}" / "a.py").write_text("x", encoding="utf-8")
+    walked = []
+    monkeypatch.setattr(_sweep, "_newest_mtime", lambda path, limit=2000: walked.append(path) or 0.0)
+    rows = _sweep.scan([root], tools=[], results={}, ignore=set(), ages=False)
+    assert len(rows) == 3 and walked == []                # the audit needs the status only
+    _sweep.scan([root], tools=[], results={}, ignore=set())
+    assert len(walked) == 3                               # the age is still there for `fieldkit sweep`
+
+
+def test_b021_08_friction_passes_ages_false(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(_sweep, "scan", lambda *a, **k: seen.update(k) or [])
+    friction.sweep_rows()
+    assert seen.get("ages") is False
+
+
+def test_b022_10_master_text_is_built_once_until_a_row_file_changes(tmp_path, monkeypatch):
+    from fieldkit import masterplan
+    monkeypatch.setenv("FIELDKIT_NEXTORDER_HOME", str(tmp_path / "home"))
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "G1.1.md").write_text("---\nstate: OPEN\nplan: x\n---\nfirst\n", encoding="utf-8")
+    built = []
+    real = masterplan.entries
+    monkeypatch.setattr(masterplan, "entries", lambda root=None: built.append(1) or real(root))
+    monkeypatch.setattr(masterplan.planrows, "private_dir", lambda root=None: tmp_path / "none")
+    a = nextorder.master_text(tmp_path)
+    for _ in range(4):
+        assert nextorder.master_text(tmp_path) == a
+    assert len(built) == 1                                # was 5 whole parses
+    f = tmp_path / "docs" / "plan" / "rows" / "G1.1.md"
+    f.write_text("---\nstate: DONE (PR 1)\nplan: x\n---\nfirst edited\n", encoding="utf-8")
+    b = nextorder.master_text(tmp_path)
+    assert len(built) == 2 and b != a and "DONE" in b
+
+
+def _write_lines(path, n, start=0, final_newline=True):
+    with open(path, "a", encoding="utf-8", newline="\n") as fh:
+        for i in range(start, start + n):
+            fh.write(json.dumps({"type": "assistant", "message": {"content": [
+                {"type": "text", "text": f"report number {i} " + "x" * 40}, {"type": "tool_use"}]}}) + "\n")
+
+
+def test_b023_28_roundup_reads_only_the_new_lines(tmp_path):
+    t, keep = tmp_path / "s.jsonl", tmp_path / "keep.json"
+    _write_lines(t, 200)
+    first = roundup.read_transcript(str(t), cache=keep)
+    assert first["lines"] == 200 and first["calls"] == 200
+    parsed = []
+    real = roundup._fold_line
+    roundup._fold_line = lambda f, raw: parsed.append(1) or real(f, raw)
+    try:
+        again = roundup.read_transcript(str(t), cache=keep)
+        assert again == first and parsed == []             # was 200 parses
+        _write_lines(t, 3, start=200)
+        grown = roundup.read_transcript(str(t), cache=keep)
+    finally:
+        roundup._fold_line = real
+    assert len(parsed) == 3 and grown["lines"] == 203 and "report number 202" in grown["last_report"]
+    assert grown == roundup.read_transcript(str(t))        # the same answer as a whole read
+
+
+def test_b023_28_a_rewritten_or_shorter_transcript_is_read_whole_again(tmp_path):
+    t, keep = tmp_path / "s.jsonl", tmp_path / "keep.json"
+    _write_lines(t, 50)
+    roundup.read_transcript(str(t), cache=keep)
+    t.write_text("", encoding="utf-8")
+    _write_lines(t, 5, start=900)                          # shorter, other start
+    got = roundup.read_transcript(str(t), cache=keep)
+    assert got["lines"] == 5 and "report number 904" in got["last_report"]
+
+
+def test_b023_28_an_unfinished_last_line_is_shown_but_read_again_when_whole(tmp_path):
+    t, keep = tmp_path / "s.jsonl", tmp_path / "keep.json"
+    _write_lines(t, 2)
+    line = json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "z" * 50}]}})
+    with open(t, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(line[:30])
+    assert roundup.read_transcript(str(t), cache=keep)["lines"] == 3
+    with open(t, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(line[30:] + "\n")
+    done = roundup.read_transcript(str(t), cache=keep)
+    assert done["lines"] == 3 and done["last_report"] == "z" * 50
+
+
+def test_b023_11_the_scorecard_reader_is_the_cached_client_not_a_gh_program(monkeypatch):
+    from fieldkit.github import ghcore
+    from fieldkit.lifecycle import scorecard
+    monkeypatch.delenv("FIELDKIT_GH", raising=False)
+    assert isinstance(scorecard.github_reader(), ghcore.ApiReader)    # GhCli is only the answer to a missing import
+
+
+def test_b024_09_resolve_model_walks_the_folder_once_until_it_changes(tmp_path):
+    d, keep = tmp_path / "models", tmp_path / "keep.json"
+    (d / "pub" / "qwen").mkdir(parents=True)
+    (d / "pub" / "qwen" / "q.gguf").write_text("x", encoding="utf-8")
+    walks = []
+    real = tune._gguf_walk
+    tune._gguf_walk = lambda x: walks.append(1) or real(x)
+    try:
+        for _ in range(5):
+            f, key = tune.resolve_model("qwen", [d], keep=keep)
+        assert len(walks) == 1 and key == "pub/qwen/q"       # was 5 walks
+        (d / "pub" / "qwen" / "q2.gguf").write_text("x", encoding="utf-8")   # a file added: the folder time moves
+        os.utime(d / "pub" / "qwen", (_T0, _T0))
+        try:
+            tune.resolve_model("qwen", [d], keep=keep)
+            raise AssertionError("two files now match")
+        except ValueError:
+            pass
+        assert len(walks) == 2
+        (d / "pub" / "qwen" / "q2.gguf").unlink()
+        os.utime(d / "pub" / "qwen", (_T0 + 9, _T0 + 9))
+        assert tune.resolve_model("qwen", [d], keep=keep)[1] == "pub/qwen/q"
+        assert len(walks) == 3
+    finally:
+        tune._gguf_walk = real

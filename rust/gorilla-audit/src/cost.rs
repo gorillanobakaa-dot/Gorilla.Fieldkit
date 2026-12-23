@@ -181,6 +181,42 @@ fn price_of(prices: &Json, model: &str, u: &[u64; 5], fast: bool, day: i64) -> O
     Some(table.iter().zip(u).map(|(p, n)| p * *n as f64 / 1e6).sum())
 }
 
+/// The most an unpriced message could cost (the rule of session_cost.upper_bound): its tokens at the dearest row (highest
+/// output price) of the provider's own table, or of the whole file when the agent has no table. A missing cache price is
+/// the row's input price. Nothing is typed here: every number comes from prices.json.
+fn upper_bound(prices: &Json, agent: &str, model: &str, u: &[u64; 5]) -> f64 {
+    let Json::Obj(providers) = prices.get("providers") else { return 0.0 };
+    let want = match agent {
+        "claude-code" | "claude-desktop" => Some("anthropic"),
+        "codex" | "chatgpt" => Some("openai"),
+        "antigravity" | "agy" => Some(if model.starts_with("claude") { "google-cloud-claude" } else { "gemini-api" }),
+        _ => None,
+    };
+    let mut tables: Vec<&Json> = providers.iter().filter(|(k, _)| want.is_none_or(|w| w == k.as_str())).map(|(_, p)| p).collect();
+    if tables.is_empty() { tables = providers.iter().map(|(_, p)| p).collect(); }
+    let mut best: Option<&Json> = None;
+    for t in tables {
+        if let Json::Obj(ms) = t.get("models") {
+            for (_, rows) in ms {
+                for e in rows.arr() {
+                    if best.is_none_or(|b| e.get("output").num().unwrap_or(0.0) > b.get("output").num().unwrap_or(0.0)) { best = Some(e); }
+                }
+            }
+        }
+    }
+    let Some(row) = best else { return 0.0 };
+    let over = row.get("over");
+    let prompt = (u[0] + u[2] + u[3] + u[4]) as f64;
+    let tier = !over.is_null() && over.get("prompt_tokens").num().is_some_and(|x| prompt > x);
+    let mut sum = 0.0;
+    for (i, k) in KEYS.iter().enumerate() {
+        let from = |j: &Json| j.get(k).num().or_else(|| if k.starts_with("cache_write") { j.get("input").num() } else { None });
+        let rate = if tier { from(over).or_else(|| if k.starts_with("cache_write") { over.get("input").num() } else { row.get(k).num() }).or_else(|| from(row)) } else { from(row) };
+        sum += rate.unwrap_or(0.0) * u[i] as f64 / 1e6;
+    }
+    sum
+}
+
 /// A price nobody wrote down for a kind of token: a cache write is billed as plain input (the rule of session_cost.py).
 fn base_default(one: &Json, k: &str) -> Option<f64> {
     if k.starts_with("cache_write") { one.get("input").num() } else { None }
@@ -489,17 +525,17 @@ fn money(x: f64) -> String {
 }
 
 #[derive(Default, Clone)]
-struct Sum { msgs: u64, tok: [u64; 5], usd: f64, unpriced_msgs: u64 }
+struct Sum { msgs: u64, tok: [u64; 5], usd: f64, unpriced_msgs: u64, at_most: f64 }
 
 impl Sum {
-    fn add(&mut self, m: &Msg, price: Option<f64>) {
+    fn add(&mut self, m: &Msg, price: Option<f64>, bound: f64) {
         self.msgs += 1;
         for i in 0..5 { self.tok[i] += m.tok[i]; }
-        match price { Some(p) => self.usd += p, None => self.unpriced_msgs += 1 }
+        match price { Some(p) => { self.usd += p; self.at_most += p; } None => { self.unpriced_msgs += 1; self.at_most += bound; } }
     }
     fn json(&self, name: &str, key: &str) -> Json {
         obj(vec![(key, st(name)), ("messages", num(self.msgs)), ("input", num(self.tok[0])), ("output", num(self.tok[1])), ("cache_read", num(self.tok[2])),
-            ("cache_write", num(self.tok[3] + self.tok[4])), ("usd", usd(self.usd)), ("messages_without_a_price", num(self.unpriced_msgs))])
+            ("cache_write", num(self.tok[3] + self.tok[4])), ("usd", usd(self.usd)), ("usd_at_most", usd(self.at_most)), ("messages_without_a_price", num(self.unpriced_msgs))])
     }
 }
 
@@ -520,13 +556,14 @@ fn totals(sc: &Scan) -> Totals {
     for m in &sc.msgs {
         let p = price_of(&sc.prices, &m.model, &m.tok, m.fast, m.day);
         let agent = sc.agents[m.agent].id.clone();
-        t.all.add(m, p);
-        t.agent.entry(agent.clone()).or_default().add(m, p);
-        t.model.entry((agent.clone(), m.model.clone())).or_default().add(m, p);
-        t.day.entry(m.day).or_default().add(m, p);
-        t.role.entry(m.role).or_default().add(m, p);
-        t.session.entry((m.session, m.role)).or_default().add(m, p);
-        t.rows.entry((agent, m.model.clone(), m.day, m.session, m.role)).or_default().add(m, p);
+        let b = if p.is_none() { upper_bound(&sc.prices, &agent, &m.model, &m.tok) } else { 0.0 };
+        t.all.add(m, p, b);
+        t.agent.entry(agent.clone()).or_default().add(m, p, b);
+        t.model.entry((agent.clone(), m.model.clone())).or_default().add(m, p, b);
+        t.day.entry(m.day).or_default().add(m, p, b);
+        t.role.entry(m.role).or_default().add(m, p, b);
+        t.session.entry((m.session, m.role)).or_default().add(m, p, b);
+        t.rows.entry((agent, m.model.clone(), m.day, m.session, m.role)).or_default().add(m, p, b);
     }
     t
 }
@@ -619,7 +656,7 @@ pub fn cost(a: &Ask) -> Result<String, String> {
     let unpriced: Vec<(&(String, String), &Sum)> = t.model.iter().filter(|(_, s)| s.unpriced_msgs > 0).collect();
     let mut j = vec![
         ("schema", st("gorilla-audit/cost/1")), ("from", st(date(a.from))), ("to", st(date(a.to))),
-        ("usd", usd(t.all.usd)), ("messages", num(t.all.msgs)), ("duplicates_dropped", num(sc.duplicates)), ("lines", num(sc.lines)),
+        ("usd", usd(t.all.usd)), ("usd_at_most", usd(t.all.at_most)), ("messages", num(t.all.msgs)), ("duplicates_dropped", num(sc.duplicates)), ("lines", num(sc.lines)),
         ("reader", obj(vec![("threads", num(sc.readers.0 as u64)), ("why", st(&sc.readers.1))])),
         ("stores", stores_json(&sc)),
         ("by_agent", Json::Arr(t.agent.iter().map(|(k, v)| v.json(k, "agent")).collect())),
@@ -632,7 +669,7 @@ pub fn cost(a: &Ask) -> Result<String, String> {
     j.push(("top_sessions", Json::Arr(top.iter().take(20).map(|((s, r), v)| { let mut o = v.json(&sc.sessions[*s].name, "session"); if let Json::Obj(x) = &mut o { x.push(("role".into(), st(*r))); x.push(("agent".into(), st(&sc.agents[sc.sessions[*s].agent].id))); } o }).collect())));
     j.push(("without_a_price", Json::Arr(unpriced.iter().map(|((ag, m), v)| obj(vec![("agent", st(ag)), ("model", st(m)), ("price", st("NO PRICE")), ("messages", num(v.msgs)), ("input", num(v.tok[0])), ("output", num(v.tok[1])), ("cache_read", num(v.tok[2])), ("cache_write", num(v.tok[3] + v.tok[4]))])).collect())));
     let mut md = format!("# What the sessions cost\n\n{}\n**Total: {}** at list price.\n", header(a, &sc), money(t.all.usd));
-    if !unpriced.is_empty() { md += &format!("{} messages have NO PRICE (their tokens are listed below, never counted as $0).\n", unpriced.iter().map(|x| x.1.msgs).sum::<u64>()); }
+    if !unpriced.is_empty() { md += &format!("{} messages have NO PRICE (their tokens are listed below, never counted as $0). Counted at most, the total is {}.\n", unpriced.iter().map(|x| x.1.msgs).sum::<u64>(), money(t.all.at_most)); }
     md += "\n## Per agent\n\n| Agent | Messages | USD |\n|---|--:|--:|\n";
     for (k, v) in &t.agent { md += &format!("| {k} | {} | {} |\n", v.msgs, money(v.usd)); }
     md += "\n## Per model\n\n| Agent | Model | Messages | Tokens | USD |\n|---|---|--:|---|--:|\n";
@@ -674,6 +711,7 @@ pub fn cost(a: &Ask) -> Result<String, String> {
     write(a, "cost.json", &json_text)?;
     write(a, "cost.md", &md)?;
     let mut short = format!("{}\nTotal {} for {} messages", header(a, &sc).trim_end(), money(t.all.usd), t.all.msgs);
+    if !unpriced.is_empty() { short += &format!(" (at most {} counting models with no price)", money(t.all.at_most)); }
     for (k, v) in &t.agent { short += &format!("\n  {k}: {}", money(v.usd)); }
     for ((_, m), v) in &t.model { short += &format!("\n    {m}: {}", if v.unpriced_msgs > 0 { format!("NO PRICE ({} messages)", v.msgs) } else { money(v.usd) }); }
     for x in sc.stores.iter().filter(|s| s.status.starts_with("not read")) { short += &format!("\n  {}: {}", x.label, x.status); }
@@ -807,6 +845,16 @@ mod tests {
         assert!(csv.starts_with('\u{feff}') && csv.contains("no-such-model,2026-12-12") && csv.contains("NO PRICE"));
         let json = fs::read_to_string(ask.out.join("cost.json")).unwrap();
         assert!(json.contains("\"without_a_price\"") && json.contains("NO PRICE"));
+        let _ = fs::remove_dir_all(home);
+    }
+
+    #[test]
+    fn a_message_with_no_price_counts_at_the_dearest_row_of_the_table() {
+        let (home, ask) = fixture("atmost");
+        let sc = scan(&ask).unwrap();
+        let t = totals(&sc);
+        // no-such-model: 7 in, 3 out at m-big (output 50, input 10) = 220 per million
+        assert!((t.all.at_most - t.all.usd - 220.0 / 1e6).abs() < 1e-12, "{} {}", t.all.at_most, t.all.usd);
         let _ = fs::remove_dir_all(home);
     }
 

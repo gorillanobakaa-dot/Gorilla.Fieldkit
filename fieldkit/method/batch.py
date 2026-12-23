@@ -674,8 +674,31 @@ def _open_batch(repo, gh, pol):
     return ""
 
 
+NOBODYS = ("unproven", "flake")       # ci-wait's words for a red no member is blamed for
+
+
+def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
+    """-> (result, state) after ONE re-run of the failed jobs of a batch whose red is nobody's, or (None, was) when
+    GitHub refused the re-run. Why (2026-12-23): 12 batches in nine hours, 0 merged. Each ran the whole suite on three
+    systems, one test no member touched failed (twice a STOP file another test left behind, once a 100 ms limit missed
+    by 4 ms), ci-wait answered "re-run the failed jobs once" to nobody, and the next pass closed the batch and built
+    the same one again. A re-run costs the failed shards; a rebuild costs the whole suite again."""
+    ok, runs, msg = gh.rerun_failed(b["head"])
+    journal(repo, "rerun", pr=n, branch=b["branch"], was=was, ok=ok, runs=runs, why=msg)
+    if not ok:
+        return None, was
+    polls = 0
+    while polls < train.RERUN_POLLS and gh.ci_state(b["head"])[0] == "red":     # the re-run puts the run back to queued
+        polls += 1
+        sleep(train.RERUN_POLL_S)
+    res = waiter(n)
+    state = res.get("state") or ("green" if res.get("ok") else "red")
+    journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True)
+    return res, state
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
-        finder=None, work=None):
+        finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
     several, the group is split in halves and each half runs on CI. Every red either drops a PR or makes a smaller
     group, so it ends without a round limit, and one bad PR never blocks the others."""
@@ -752,6 +775,9 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"])
+        if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
+            again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)
+            res = again or res
         if res.get("ok"):
             if gh.pr(n).get("state") != "MERGED":
                 gh.merge(n, b["head"])
