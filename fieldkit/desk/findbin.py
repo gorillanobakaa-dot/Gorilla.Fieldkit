@@ -94,9 +94,12 @@ def store(downloaded: Path, folder: Path = FOLDER, root: Path = ROOT, run: str =
 
 def matching_run(root: Path, workflow: str = "find-binaries", crate: str = CRATE) -> str:
     """The newest find-binaries run built from this checkout's sources that succeeded or still goes, or "": nobody has to look
-    up its number. A run of a commit this checkout does not have is passed over (git cannot compare it)."""
+    up its number. A run of a commit this checkout does not have is passed over (git cannot compare it).
+    When gh itself fails (not signed in, no network) the answer is "!" and gh's own words: that is not "no run"."""
     seen = fkproc.run(["gh", "run", "list", "--workflow", f"{workflow}.yml", "--limit", "50", "--json",
                        "databaseId,headSha,status,conclusion"], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    if seen.returncode != 0:
+        return "!" + ((seen.stderr or seen.stdout or "").strip().splitlines() or ["gh failed"])[0][:200]
     runs = [r for r in (json.loads(seen.stdout) if seen.returncode == 0 else [])
             if r["status"] != "completed" or r["conclusion"] == "success"]
     trees = fkproc.run(["git", "cat-file", "--batch-check"], cwd=root, capture_output=True, text=True, encoding="utf-8",
@@ -110,6 +113,9 @@ def fetch(ctx=None, run: str = "", src: str = "", workflow: str = "find-binaries
     Without a run it finds that run itself. A run that is still going is waited for first."""
     root = Path(src or ROOT)
     run = run or matching_run(root, workflow, crate)
+    if run.startswith("!"):
+        return {"ok": False, "detail": f"GitHub could not be asked for the {workflow} runs (gh said: {run[1:]}); "
+                                       "run this where gh is signed in (gh auth status)"}
     if not run.isdigit():
         return {"ok": False, "detail": f"no {workflow} run was built from these sources: push the branch (the run starts "
                                        "by itself), then run this again"}
