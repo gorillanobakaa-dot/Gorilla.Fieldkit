@@ -96,3 +96,6 @@
 - file: tests/testmap.yaml
   swap: ["    - tests/test_hog_churn.py\n", ""]
   why: "a code change does not run the scan of what the hook starts (main red 2026-12-23, a stale allow line)"
+- file: fieldkit/testcost.py
+  swap: ["        elif (repo / q).is_file():", "        else:"]
+  why: "a deleted file that no test names is called untested again and no dead file can be pushed away (G18.57)"

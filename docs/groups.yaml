@@ -220,7 +220,6 @@ groups:
       - rules_song.py
       - second_opinion.py
       - suite_offload.py
-      - testsplit.py
       - vision_check.py
 
   - name: verify-and-build

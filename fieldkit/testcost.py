@@ -588,8 +588,8 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             hits = _package_tests(q, imports)
         if hits:
             chosen |= hits
-        else:
-            unmapped.append(q)
+        elif (repo / q).is_file():                     # G18.57: a file that is gone and that no test names any more has
+            unmapped.append(q)                         # nothing left to cover; calling it untested refused every delete
     # "nothing to test" is true only when nothing was selected: a document a test reads selected that test above
     return {"tests": sorted(chosen), "direct": sorted(direct & chosen), "unmapped": unmapped,
             "docs_only": is_docs_only(paths) and not chosen,
