@@ -294,6 +294,20 @@ def follow_update(apply_fn=None):
     return out
 
 
+def run_now(job, platform=None, run=fkproc.run):
+    """Ask the scheduler to start `job` now, the way its timer starts it: the same program, folder, user and priority.
+    One start, not waited for; while a round still runs it changes nothing (IgnoreNew, a unit already active, and the
+    round's own lock). -> True when the scheduler took the order."""
+    platform = platform or sys.platform
+    cmd = (["schtasks", "/Run", "/TN", job["task"]] if platform == "win32" else
+           ["systemctl", "--user", "start", "--no-block", f"{job['unit']}.service"] if platform.startswith("linux") else
+           ["launchctl", "kickstart", f"gui/{getattr(os, 'getuid', int)()}/{job['label']}"] if platform == "darwin" else None)
+    try:
+        return bool(cmd) and run(cmd, capture_output=True, text=True, timeout=30).returncode == 0   # waiter: only this ask gives up
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def scheduled(platform=None, run=fkproc.run, home=None, job=NET):
     """-> (installed?, detail)."""
     platform = platform or sys.platform

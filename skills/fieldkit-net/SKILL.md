@@ -61,6 +61,9 @@ fieldkit zero checkin --ref R-xxxxxxxx --job "what you do" --state WORKING|BLOCK
 - `fieldkit zero rollcall --wait 10`: ANSWERED / PENDING / LATE / MISSING per station, plus UNREGISTERED sessions found
   from their transcripts and OpenCode register, and NO STATION for a cable peer nobody answered from. An idle Claude
   Desktop session runs no hook: nudge it with your own send_message tool (the line names its local_ id).
+- Two sessions on one computer: `fk send SESSION "TEXT"`. The receiver's hook shows it at its next tool call, inside
+  the running turn. The app's own message box waits until that turn ends (30 minutes and more, 2026-12-23): use it only
+  to wake a session that is idle.
 - Zero is told by the hook, once per change, which stations went SILENT or MISSING.
 - Rotating Zero: `fieldkit rotate handover` writes the relief's first command into the brief
   (`fieldkit zero handover --take`).
