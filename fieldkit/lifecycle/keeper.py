@@ -256,6 +256,46 @@ class HookPorts:
         return timer_stale()
 
 
+def flip_pr(run, files, rows, stamp, root=None):
+    """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
+    PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
+    G17.113: the folder carries this run's name and is removed when the run ends, pushed or not. From 2026-12-15 to
+    2026-12-23 the folder the first run left refused all 44 later runs ("job plan-flip already exists", printed on the
+    output nobody read), and no row the keeper judged done was ticked on main. A failed run loses nothing: the next
+    pass works the same flips out again."""
+    from .. import scratch
+
+    def said(r):                                         # git and Fieldkit refuse on either output
+        return " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())[-200:]
+    try:
+        base = scratch.new("plan-flip-" + stamp, purpose="plan rows ticked by their merged PRs", r=root)[0]
+    except (scratch.Refused, OSError) as e:
+        return False, f"no scratch folder: {e}"[:220]
+    wt = str(base / "wt")
+    try:
+        run("git", "fetch", "origin", "main")
+        r = run("git", "worktree", "add", "-b", "plan/flip-" + stamp, wt, "origin/main")
+        if r.returncode:
+            return False, "worktree: " + said(r)
+        for rel, text in files.items():
+            dest = Path(wt) / rel
+            if dest.is_file():
+                dest.write_text(text, encoding="utf-8")
+        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        run("git", "add", "-A", cwd=wt)
+        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
+            return True, "origin/main already has these flips"
+        c = run("git", "commit", "-m", title, cwd=wt)
+        if c.returncode:
+            return False, "commit: " + said(c)
+        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
+        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + said(r)
+    finally:
+        run("git", "worktree", "remove", "--force", wt)
+        with contextlib.suppress(Exception):
+            scratch.clean([str(base)], claim=True, r=root)
+
+
 
 def detached(argv, cwd, out=None, env=None):
     """-> pid of `argv` started detached in `cwd` (the updated folder, never the checkout), no window, stdin closed.
@@ -669,8 +709,7 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
-        """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
-        ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
+        """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
 
@@ -682,29 +721,7 @@ class Ports(HookPorts):
         rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
         if not rows:
             return True, "an open Plan PR already names these rows"
-        r = run(sys.executable, "-m", "fieldkit", "scratch", "new", "plan-flip", "--print-path")
-        base = (r.stdout or "").strip().splitlines()
-        if r.returncode or not base:
-            return False, "no scratch folder: " + (r.stderr or "")[-200:]
-        wt = str(Path(base[-1]) / "wt")
-        branch = "plan/flip-" + time.strftime("%Y%m%d-%H%M%S")
-        run("git", "fetch", "origin", "main")
-        r = run("git", "worktree", "add", "-b", branch, wt, "origin/main")
-        if r.returncode:
-            return False, "worktree: " + (r.stderr or "")[-200:]
-        for rel, text in files.items():
-            dest = Path(wt) / rel
-            if dest.is_file():
-                dest.write_text(text, encoding="utf-8")
-        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
-        run("git", "add", "-A", cwd=wt)
-        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
-            return True, "origin/main already has these flips"
-        c = run("git", "commit", "-m", title, cwd=wt)
-        if c.returncode:
-            return False, "commit: " + (c.stderr or c.stdout)[-200:]
-        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
-        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + (r.stdout + r.stderr)[-200:]
+        return flip_pr(run, files, rows, time.strftime("%Y%m%d-%H%M%S"))
 
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
