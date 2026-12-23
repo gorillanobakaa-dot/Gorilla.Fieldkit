@@ -222,7 +222,8 @@ def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():
     assert len(got[1]) == 304 and train.reasons(log, most=1) == got[:1] and train.reasons(None) == []
 
     def gh(*a, **k):
-        return (0, "[7]", "") if a[0] == "api" else (0, "\n".join(log[:2] + ["pad"] * 40 + ["FAILED tests/t.py::t"]), "")
+        runs = '[{"id": 7, "workflow_id": 1, "run_number": 1, "conclusion": "failure"}]'
+        return (0, runs, "") if a[0] == "api" else (0, "\n".join(log[:2] + ["pad"] * 40 + ["FAILED tests/t.py::t"]), "")
     g = object.__new__(train.GH)
     g.slug, g._gh = "o/r", gh
     kept = g.failed_log("abc")

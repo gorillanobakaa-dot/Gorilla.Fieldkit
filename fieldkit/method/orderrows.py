@@ -12,8 +12,15 @@ ORDER = re.compile(r"owner[ -]+(addition|order)", re.I)
 ROW = re.compile(r"\b[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?\b")
 
 
-def unrowed(text):
-    """-> [heading] of each owner-order section of `text` that names no plan row id."""
+def known_rows(root=None):
+    """-> set of plan row ids (one docs/plan/rows/ID.md each), or None when that folder is not here (shape only then)."""
+    folder = Path(root or Path(__file__).resolve().parents[2]) / "docs" / "plan" / "rows"
+    return {p.stem for p in folder.glob("*.md")} if folder.is_dir() else None
+
+
+def unrowed(text, root=None):
+    """-> [heading] of each owner-order section of `text` that names no plan row id that exists in docs/plan/rows."""
+    known = known_rows(root)
     secs, cur = [], None
     for ln in str(text or "").splitlines():
         m = HEADING.match(ln)
@@ -24,7 +31,8 @@ def unrowed(text):
             cur[1].append(ln)
     out = []
     for head, body in secs:
-        if ORDER.search(head) and not ROW.search(head + "\n" + "\n".join(body)):
+        ids = ROW.findall(head + "\n" + "\n".join(body))
+        if ORDER.search(head) and not any(known is None or i in known for i in ids):
             out.append(head)
     return out
 
