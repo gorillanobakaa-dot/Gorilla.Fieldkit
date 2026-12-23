@@ -8,6 +8,20 @@ use std::{
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// The process that only holds the hidden console.
+#[cfg(windows)]
+mod holder {
+    pub(super) fn command() -> std::process::Command {
+        let mut cmd = std::process::Command::new("cmd.exe");
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(super::CREATE_NO_WINDOW);
+        }
+        cmd
+    }
+}
+
 /// One console for this process and everything below it. A child of a process with no console gets a new one, which
 /// Windows Terminal shows as a window: 410 of them on 2026-12-07, from the tools of a Python started with none.
 /// Where there is none, a hidden one is made once (a `cmd` that ends when this process does) and shared.
@@ -24,9 +38,7 @@ pub(crate) fn shared_console() -> bool {
         // SAFETY: both calls take and return plain numbers.
         if unsafe { GetConsoleCP() } == 0 {
             HOLDER.get_or_init(|| {
-                // The process that only holds the hidden console; the wait below runs once per process (OnceLock).
-                let mut holder = Command::new("cmd.exe");
-                holder.creation_flags(CREATE_NO_WINDOW);
+                let mut holder = holder::command();
                 holder.args(["/d", "/q", "/k"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
                 let child = holder.spawn().ok()?;
                 for _ in 0..400 {
