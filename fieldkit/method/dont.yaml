@@ -500,6 +500,11 @@ rules:
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
     do: "Every detached start takes its folder from installed.updated_folder(); the repository is passed by --repo. When one starter is repaired, search every other detached start the same hour."
     proof: tests/test_batch.py
+  - id: loop.a-shared-place-is-held-for-one-run
+    dont: "Put many heavy runs in one script and hold a shared place for all of them."
+    cost: "2026-12-23: 77 proof plans under one guard held the computer's only heavy slot from 19:21; four jobs with one short proof each waited."
+    do: "One turn is one run. Between two runs the place is given back when another job waits."
+    proof: tests/test_admission_turns.py
   - id: loop.time-one-item-before-the-loop-ships
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
