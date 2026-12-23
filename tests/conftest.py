@@ -778,6 +778,10 @@ def _code_counts_as_current(request, monkeypatch):
 # folder of its own: HOME and USERPROFILE point at an empty temp folder for that test only.
 @pytest.fixture(autouse=True)
 def _own_home_folder(monkeypatch, tmp_path_factory):
+    # The Rust tools live under the real home: without these, rustup in a child finds no toolchain
+    # (tests/test_tidy_proof.py builds with cargo).
+    for var, folder in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
+        monkeypatch.setenv(var, os.environ.get(var) or os.path.join(os.path.expanduser("~"), folder))
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
