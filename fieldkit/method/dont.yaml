@@ -92,6 +92,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.read-the-whole-reason
+    dont: "Keep the first word of what a job wrote and judge the row by it."
+    cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
+    do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
+    proof: tests/test_row_never_reached.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
