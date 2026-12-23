@@ -4683,11 +4683,14 @@ tools:
 - id: kpi
   doors:
     tui_why: "it prints the nine numbers once and exits, and a program reads them back; nothing on it is picked"
-  title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
+  title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm. Also: where is the limit now, before and after a change, one merge batch step by step"
   harness: github
   entry: [python, -m, fieldkit, kpi]
   path: ${FIELDKIT}/fieldkit/github/kpi.py
   inputs:
+    - {name: what, type: positional, required: false, help: "where = the narrowest place now; compare = before and after --at TIME; batch = one merge batch step by step (all from local files)"}
+    - {name: at, flag: --at, required: false, help: "compare: the moment of the change, YYYY-MM-DD HH:MM"}
+    - {name: hours, flag: --hours, required: false, help: "length of a window (2)"}
     - {name: compute, flag: --compute, type: flag, required: false, help: "read now and send new alarms to Zero"}
     - {name: line, flag: --line, type: flag, required: false, help: "only the one sitrep line"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
@@ -4697,7 +4700,7 @@ tools:
   exits: {0: "nothing in alarm", 1: "it failed", 2: "bad usage", 3: "a KPI is in alarm"}
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kpi.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kpi.py", "${FIELDKIT}/tests/test_kpi_where.py"]
   notes: "Owner 2026-12-13 (G12.2). Thresholds and actors: fieldkit/github/kpi.yaml; keeper rule kpi. Rationale: fieldkit/desk/rationale/kpi.yaml."
 
 - id: rules

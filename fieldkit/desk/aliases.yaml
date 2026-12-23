@@ -122,6 +122,7 @@ aliases:
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
+  where:        {run: "kpi where", does: "the ONE narrowest place now (merging, starting jobs, job length) from files here; kpi compare --at TIME = before and after; kpi batch = one batch step by step"}
   kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
   gaps:         {run: "plan gaps", does: "what this computer has that a fresh install would not: scan, rows (a plan row per gap), install"}
   unreleased:   {run: "ship gaps", does: "which of my projects have fixes not yet in a release: every repo, its last release and the commits since"}
