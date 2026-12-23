@@ -11,6 +11,7 @@ never to the owner, once per episode. Long horizon: nothing here stops, closes o
     fk kpi                 the table from the last pass (computes one when there is none)
     fk kpi --line          the one sitrep line
     fk kpi --compute       a pass now: read, judge, save, send new alarms
+    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch)
 """
 from __future__ import annotations
 
@@ -487,6 +488,10 @@ def render(res):
 
 def main(argv=None):
     import argparse
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] and argv[0] in ("where", "compare", "batch"):      # G18.106: local files only, no GitHub call
+        from . import where
+        return where.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
                                  "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
@@ -494,7 +499,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--traffic", action="store_true", help="GitHub views, visitors, clones, stars, referrers: read, "
                     "save by the day (GitHub keeps 14) and print the line")
-    a = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    a = ap.parse_args(argv)
     if a.traffic:
         from . import traffic
         return traffic.main(["--compute"])
