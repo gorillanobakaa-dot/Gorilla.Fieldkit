@@ -1,0 +1,6 @@
+# G19.20: each mutation must make tests/test_explore_savings.py fail
+- file: fieldkit/tokens/explore_savings.py
+  swap:
+  - "@functools.lru_cache(maxsize=8)\n"
+  - ""
+  why: the parent transcript is read once per Explore run again
