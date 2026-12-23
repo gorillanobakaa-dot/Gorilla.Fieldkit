@@ -6966,6 +6966,11 @@ commands:
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
         and judges facts it is given
+    - id: kpi:fn:kpi.oldest_green
+      kind: routine
+      what: fieldkit/github/kpi.py::oldest_green
+      status: gap
+      wave: 2
     - id: kpi:fn:kpi.read_batches
       kind: routine
       what: fieldkit/github/kpi.py::read_batches
