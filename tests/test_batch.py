@@ -739,6 +739,15 @@ def test_attribute_one_owner_many_owners_and_no_owner():
     assert batch.attribute({"tx.py"}, {1: {"t1.py"}, 2: {"t2.py"}}) == ("candidates", [1, 2])
 
 
+def test_a_failed_file_nobody_owns_does_not_clear_the_one_member_that_owns_the_real_failure():
+    """Batch PR 2777 (2026-12-23): `tests/t.py` was a name inside a source line the traceback printed. It had no owner,
+    so no member owned EVERY failed file and 22 members were split in halves for a test one member's change broke."""
+    owners = {1: {"tests/a.py"}, 2: {"tests/b.py"}, 3: {"tests/b.py"}}
+    assert batch.attribute({"tests/t.py", "tests/a.py"}, owners) == ("culprit", 1)
+    assert batch.attribute({"tests/t.py", "tests/b.py"}, owners) == ("candidates", [2, 3])
+    assert batch.attribute({"tests/t.py"}, owners) == ("candidates", [1, 2, 3])          # nobody's alone: everybody, as before
+
+
 # -- item 8: do not re-test what a member's green head proved ------------------------------------------------------------------
 def test_select_runs_only_overlap_and_batch_written_files(monkeypatch):
     cover = {"a.py": {"tests/t_a.py", "tests/t_ab.py"}, "b.py": {"tests/t_b.py", "tests/t_ab.py"},
