@@ -211,7 +211,8 @@ def must_use_files(mb, root=None, run=fkproc.run):
 
 
 #: a subject line that begins with row ids: "G17.96: ...", "G17.94, G17.95: ...", "G15.38 slice 5: ..."
-SUBJECT_IDS = re.compile(r"^((?:[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*)(?:(?:\s*,\s*|\s+and\s+|\s*\+\s*)[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*)*)\b[^:]{0,24}:")
+_SUBJECT_ID = r"[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*(?:-[a-z0-9]+)*"   # a gap row id keeps its suffix: G11.45-skill-trash-9a96cb
+SUBJECT_IDS = re.compile(rf"^((?:{_SUBJECT_ID})(?:(?:\s*,\s*|\s+and\s+|\s*\+\s*){_SUBJECT_ID})*)\b[^:]{{0,24}}:")
 #: the rule's own row: a branch that began before main had it is let through (nothing older may turn red)
 NAMED_MARK = f"{FOLDER}/G17.98.md"
 
@@ -219,7 +220,7 @@ NAMED_MARK = f"{FOLDER}/G17.98.md"
 def named_rows(subject):
     """Pure: the row ids a commit subject begins with."""
     m = SUBJECT_IDS.match(subject or "")
-    return re.findall(r"[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*", m.group(1)) if m else []
+    return re.findall(_SUBJECT_ID, m.group(1)) if m else []
 
 
 def named_unchanged(subjects, changed, has_row):
