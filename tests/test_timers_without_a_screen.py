@@ -149,3 +149,11 @@ def test_linux_and_macos_timers_move_too(tmp_path):
     assert "installed" not in (units / "other.service").read_text() and ran == [["systemctl", "--user", "daemon-reload"]]
     assert schedule.move_timers("/w/Fieldkit", new, "linux", run, home=tmp_path) == [], "already there"
     assert schedule.move_timers("/w/Fieldkit", new, "darwin", run, home=tmp_path) == ["com.fieldkit.net.plist"] and len(ran) == 1
+
+
+def test_a_start_refused_because_the_round_still_runs_is_busy_not_failed():
+    """G18.43: Windows code 0x800710E0 (2147489024, or -2147477280 signed) is no fault of the timer."""
+    names = {"Fieldkit keeper": "2147489024", "Fieldkit hog watch": "-2147477280", "Fieldkit net": "1"}
+    answers = {n: _row(n, c) for n, c in names.items()}
+    answers["all"] = "".join(f'"\\{n}","N/A","Bereit"\n' for n in names)
+    assert schedule.failing("win32", _run(answers)) == [("Fieldkit net", "1")]
