@@ -110,6 +110,28 @@ def test_every_timer_of_ours_moves_to_the_updated_copy_and_nothing_else_changes(
     assert schedule.move_timers(old, None, "win32", run, scratch=tmp_path) == [], "one plain copy: nothing to move"
 
 
+def test_a_timer_text_whose_small_letters_are_longer_is_moved_whole(tmp_path):
+    """G17.77: the place was counted in the lowered text. A capital I with a dot becomes two characters when lowered, so
+    every place after it was one too far and the task file was written broken."""
+    old, new = "C:\\Work\\Fieldkit", "C:\\Work\\Fieldkit-installed"
+    xml = ("<Task><Author>\u0130rem \u0130</Author><Actions><Exec><WorkingDirectory>{0}</WorkingDirectory></Exec>"
+           "<Exec><WorkingDirectory>{1}</WorkingDirectory></Exec></Actions></Task>")
+    calls = []
+
+    def run(args, **kw):
+        out = ""
+        if "/XML" in args and "/Query" in args:
+            out = xml.format(old.upper(), old)
+        elif "/Query" in args:
+            out = '"\\Fieldkit keeper","N/A","Ready"\n'
+        else:
+            calls.append(args)
+        return types.SimpleNamespace(stdout=out, returncode=0)
+    assert len("\u0130".lower()) == 2
+    assert schedule.move_timers(old, new, "win32", run, scratch=tmp_path) == ["Fieldkit keeper"]
+    assert (tmp_path / "moved-Fieldkit-keeper.xml").read_text(encoding="utf-16") == xml.format(new, new), "both folders, nothing else"
+
+
 def test_linux_and_macos_timers_move_too(tmp_path):
     units, agents = tmp_path / ".config/systemd/user", tmp_path / "Library/LaunchAgents"
     units.mkdir(parents=True)
@@ -127,3 +149,11 @@ def test_linux_and_macos_timers_move_too(tmp_path):
     assert "installed" not in (units / "other.service").read_text() and ran == [["systemctl", "--user", "daemon-reload"]]
     assert schedule.move_timers("/w/Fieldkit", new, "linux", run, home=tmp_path) == [], "already there"
     assert schedule.move_timers("/w/Fieldkit", new, "darwin", run, home=tmp_path) == ["com.fieldkit.net.plist"] and len(ran) == 1
+
+
+def test_a_refused_start_because_the_last_round_still_runs_is_busy_not_failed():
+    """G18.43: 0x800710E0 (unsigned or signed) is a slow round; a real fault code still counts."""
+    names = {"Fieldkit keeper": "2147946720", "Fieldkit net": "-2147020576", "Fieldkit hog": "1"}
+    answers = {n: _row(n, c) for n, c in names.items()}
+    answers["all"] = "".join(f'"\\{n}","N/A","Bereit"\n' for n in names)
+    assert schedule.failing("win32", _run(answers)) == [("Fieldkit hog", "1")]

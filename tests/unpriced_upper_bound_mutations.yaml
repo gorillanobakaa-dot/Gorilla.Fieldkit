@@ -1,0 +1,16 @@
+# Each change must make tests/test_unpriced_upper_bound.py fail (fieldkit mutate).
+- file: fieldkit/tokens/session_cost.py
+  swap: ["    return usd * mult * share / 1e6\n", "    return 0.0\n"]
+  why: "the bound of an unpriced call returns 0: a new model runs free again"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    spend = facts.get(\"usd_at_most\", facts[\"usd\"])", "    spend = facts[\"usd\"]"]
+  why: "the session ceiling reads usd, not usd_at_most"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["                if best is None or e[\"output\"] > best[\"output\"]:", "                if best is None or e[\"output\"] < best[\"output\"]:"]
+  why: "the dearest row is the cheapest row"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["ctx[\"wake\"].append({\"key\": f\"unpriced:{name}\"", "ctx[\"wake\"].append({\"key\": \"unpriced\""]
+  why: "the wake key is not the model name, so a second new name is never said"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["        c[\"usd_at_most\"] = upper_bound(c, prices)\n        return c", "        c[\"usd_at_most\"] = 0.0\n        return c"]
+  why: "an unpriced call is given no upper bound"

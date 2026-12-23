@@ -1,0 +1,22 @@
+# The ready audit programs: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/auditbin_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_auditbin.py
+- file: fieldkit/desk/findbin.py
+  swap:
+  - 'if sha256(path) != known["files"][name]:'
+  - 'if False:'
+- file: fieldkit/desk/audit.py
+  swap:
+  - 'first + [c for c in cands if c.is_file()] + ([ready] if ready else [])'
+  - '([ready] if ready else []) + first + [c for c in cands if c.is_file()]'
+- file: fieldkit/desk/audit.py
+  swap:
+  - 'if "damaged" in why:'
+  - 'if False:'
+- file: fieldkit/desk/audit.py
+  swap:
+  - 'if "no ready program is made" in why:'
+  - 'if False:'
+- file: fieldkit/desk/auditbin.py
+  swap:
+  - '"macos-arm64/gorilla-audit")'
+  - '"macos-x64/gorilla-audit")'

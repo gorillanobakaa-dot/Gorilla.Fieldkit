@@ -18,6 +18,7 @@ import contextlib
 import json
 import os
 import subprocess
+import uuid
 from fieldkit import proc as fkproc
 import sys
 import tempfile
@@ -71,13 +72,32 @@ def own_copy(source=ROOT):
         yield to
 
 
+def reap(mark):
+    """Stop, by process id, every program still alive that carries this run's mark in its environment: a command of the
+    sweep that started a program and ended (`fk hub-start`) must not leave it behind (G18.42). -> the ids stopped."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    me, stopped = os.getpid(), []
+    for p in psutil.process_iter():
+        try:
+            if p.pid != me and p.environ().get("FIELDKIT_SWEEP_MARK") == mark:
+                stopped.append(p.pid)
+                fkproc.kill_tree(p.pid)
+        except (psutil.Error, OSError):
+            continue
+    return stopped
+
+
 def run_fresh(command, idle=None, root=ROOT):
     """-> (exit code, output) of one command from an empty home folder, as a fresh install would. `root` is the checkout
     it runs from: its state and its files are there."""
     with tempfile.TemporaryDirectory(prefix="fk-tester-", ignore_cleanup_errors=True) as home:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST", "FIELDKIT"))}
+        mark = uuid.uuid4().hex
         env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(root), PYTHONIOENCODING="utf-8", NO_COLOR="1",
-                   FIELDKIT_HUB_NOAUTO="1")               # a hook it runs must not leave the agents' room running
+                   FIELDKIT_HUB_NOAUTO="1", FIELDKIT_SWEEP_MARK=mark)               # a hook it runs must not leave the agents' room running
         note(f"start {command}")
         try:
             r = fkproc.run_idle(argv_for(command), idle=idle, cwd=home, env=env, stdin=subprocess.DEVNULL, screen=True,
@@ -85,6 +105,7 @@ def run_fresh(command, idle=None, root=ROOT):
         except subprocess.TimeoutExpired as e:
             return 124, "stopped: no progress for %d s (no CPU, no disk) and no output a reader can use" % e.timeout
         finally:
+            reap(mark)
             note(f"end {command}")
         return 0 if r.returncode is fkproc.STAYS_OPEN else r.returncode, (r.stdout + r.stderr).strip()
 
