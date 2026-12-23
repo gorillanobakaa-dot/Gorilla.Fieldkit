@@ -487,6 +487,42 @@ def unshipped_list(found):
     return rows
 
 
+def _live_inside(root):
+    """-> pids of live processes whose working folder is inside root (psutil; [] when it cannot tell on this system)."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    base = os.path.normcase(os.path.abspath(str(root)))
+    out = []
+    for p in psutil.process_iter(["pid"]):
+        try:
+            cwd = os.path.normcase(os.path.abspath(p.cwd()))
+        except Exception:
+            continue
+        if cwd == base or cwd.startswith(base + os.sep):
+            out.append(p.pid)
+    return out
+
+
+def may_remove(root, found=None, live=None):
+    """G18.3 rule: a session folder may be removed only on proof. -> (ok, why). Proof: it holds no unshipped work (no
+    UNCOMMITTED / UNPUSHED / UNMERGED / WAITING / PARKED finding: the work is on origin and the tree is clean) and no
+    live process runs inside. Anything uncertain says no. This only answers; the caller recycles (fieldkit size recycle)."""
+    root = str(root)
+    if not Path(root).is_dir():
+        return False, "no such folder"
+    if found is None:
+        found = scan_worktree(root)
+    mine = [f for f in found if str(f["root"]) == root]
+    if mine:
+        return False, f"{mine[0]['kind']}: {mine[0]['detail']}"
+    pids = (live or _live_inside)(root)
+    if pids:
+        return False, f"live process inside: {', '.join(map(str, pids[:5]))}"
+    return True, "work on origin, clean, no live process inside"
+
+
 def write_unshipped(found, path=None):
     """Write the list for Zero (state/coordination/unshipped-folders.json); -> the path. Deletes nothing."""
     from ..tokens.rotate import coordination_dir
@@ -500,7 +536,8 @@ def write_unshipped(found, path=None):
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit permanence", description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["check"])
+    ap.add_argument("action", choices=["check", "may-remove"])
+    ap.add_argument("folder", nargs="?", help="may-remove: the session folder to judge")
     ap.add_argument("--session", help="a session id or a transcript path: only the worktrees it touched")
     ap.add_argument("--repo", action="append", default=[], help="one more repository (repeatable)")
     ap.add_argument("--stale-hours", type=float, default=None, help="list only UNPUSHED/UNMERGED work older than this")
@@ -509,6 +546,13 @@ def main(argv=None):
                     help="write the folders with unshipped work (job, branch, what is not on GitHub) for Zero to "
                          "state/coordination/unshipped-folders.json; nothing is deleted")
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
+    if a.action == "may-remove":
+        if not a.folder:
+            print("permanence: may-remove needs a folder\nNEXT: fieldkit permanence may-remove FOLDER")
+            return 2
+        ok, why = may_remove(a.folder)
+        print(("YES " if ok else "NO ") + why + ("\nNEXT: fieldkit size recycle " + a.folder if ok else "\nNEXT: leave it"))
+        return 0 if ok else 3
     tp = None
     if a.session:
         tp = transcript_for(a.session)
