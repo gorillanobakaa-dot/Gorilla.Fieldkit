@@ -286,3 +286,13 @@
   - '                parts = ([m for m in members if m["pr"] not in own], named) if 0 < len(named) < len(members) else (members[:half], members[half:])'
   - '                parts = (members[:half], members[half:])'
   why: the owners of a failed test go apart, the rest of the batch merges in one run
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if _out_of_time(p):'
+  - '    if False:'
+  why: G18.130 - a push gate that ran out of time judged nothing, the push is asked once more
+- file: fieldkit/method/batch.py
+  swap:
+  - '            if not ok and "TimeoutExpired" not in why:'
+  - '            if not ok:'
+  why: G18.130 - a busy machine is not the member's fault

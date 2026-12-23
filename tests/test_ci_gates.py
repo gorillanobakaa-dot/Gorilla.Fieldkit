@@ -67,6 +67,17 @@ def test_a_gate_that_cannot_start_fails_never_skipped(tmp_path):
     assert not rep["ok"] and "ModuleNotFoundError" in rep["failed"][0]["said"]
 
 
+def test_a_gate_that_only_warns_never_refuses_when_its_time_runs_out(tmp_path):
+    """G18.130: main-red only warns, yet its slow answer refused a push of 21 green pull requests."""
+    def slow(*a, **k):
+        raise TimeoutError("slow")
+    gate = {"id": "w", "what": "warns", "cmd": ["python", "x.py"], "fix": "none", "source": "test"}
+    told = sp.preflight(tmp_path, gates=[dict(gate, advisory=True)], files=["a"], run=slow)
+    judged = sp.preflight(tmp_path, gates=[gate], files=["a"], run=slow)
+    assert told["ok"] and not judged["ok"]
+    assert [g["id"] for g in sp.load() if g.get("advisory")] == ["main-red"]
+
+
 def test_a_repository_without_gates_runs_none(tmp_path):
     rep = sp.preflight(tmp_path, files=["a.py"], run=_ran(0, str(tmp_path)))
     assert rep["ok"] and rep["ran"] == []
