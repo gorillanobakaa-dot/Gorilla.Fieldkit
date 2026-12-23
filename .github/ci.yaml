@@ -30,8 +30,11 @@ hang:                        # C6/W3: a test is ended only after NO PROGRESS (no
   cap: 900
   default: 900               # no duration data = the cap, not a short guess
   idle: 120                  # the least no-progress window, seconds
-selection_gate: import       # C4.4: import (today's rule) | coverage | union (both). Stays import until `fieldkit ciaudit replay`
-                             # shows 0 misses; after misses the gate is union. Never flipped by a model.
+selection_gate: union        # C4.4: import (tests that import a changed file) | coverage (tests that ran a changed line,
+                             # from the nightly map) | union (both: it only ADDS tests). union since 2026-12-23 (G18.76):
+                             # the import rule alone let a repair redden main for 2 h 10 min, and `fieldkit ciaudit replay`
+                             # shows misses, so the gate is union. union -> coverage REMOVES tests: that step is the
+                             # owner's, after a replay with 0 misses, never a model's.
 runner:                      # fieldkit ci runner: the shard asks the machine, the xdist worker count follows RAM and CPUs
   mb_per_worker: 700         # one pytest worker's memory
   reserve_mb: 1500           # left for the OS and the runner agent

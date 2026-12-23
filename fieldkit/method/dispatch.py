@@ -865,12 +865,13 @@ def _find_culprit(repo, gh, b):
 
 
 def _predict_rows(repo, gh, st, rows, predictor):
-    h = dur.history()
+    h = None                                              # read once, and only for a PR with no stored prediction (109 s)
     for r in rows:
         key = f"{r['pr']}@{r['head']}"
         cached = st["files"].get(key)
         if not cached:
             files = gh.files(r["pr"])
+            h = h or (None if predictor else dur.history())
             pred = (predictor or (lambda fs: dur.for_files(repo, fs, h)))(files)
             cached = {"files": files, "pred": pred}
             st["files"] = {k: v for k, v in st["files"].items() if not k.startswith(f"{r['pr']}@")}

@@ -649,7 +649,7 @@ tools:
 # --- Find with Fieldkit (fieldkit find): one search over tools, commands, recipes and skills (2026-12-06) ---
 - id: fieldkit-find
   title: Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it
-  notes: "With no words it asks, one question at a time. It explains what it found and never runs it. --json gives a model at most three results in under 512 bytes. Words may be in English, Romanian, Spanish, Portuguese, French, Italian, Catalan, Galician, German or Russian; the screens too (FIELDKIT_LANG=ro, or chosen on the first screen). --shortcut puts it on the desktop and in the menu. A phrase people use that finds nothing: add it to fieldkit/desk/goals.yaml or fieldkit/desk/find_languages. Files: fieldkit size find."
+  notes: "With no words it asks, one question at a time. It explains what it found and never runs it. --json gives a model at most three results in under 512 bytes. Words may be in English, Romanian, Spanish, Portuguese or Italian; the screens too (FIELDKIT_LANG=ro, or chosen on the first screen). --shortcut puts it on the desktop and in the menu. A phrase people use that finds nothing: add it to fieldkit/desk/goals.yaml or fieldkit/desk/find_languages. Files: fieldkit size find."
   harness: fieldkit
   entry: [python, -m, fieldkit, find]
   path: ${FIELDKIT}/fieldkit/desk/finder.py
