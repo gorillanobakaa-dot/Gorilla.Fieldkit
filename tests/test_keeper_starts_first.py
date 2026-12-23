@@ -6,7 +6,7 @@ from fieldkit.lifecycle import keeper
 
 
 def test_a_red_main_then_the_ordered_jobs_come_first():
-    assert list(keeper.RULES)[:2] == ["main_red", "waiting_start"]
+    assert list(keeper.RULES)[:3] == ["main_red", "waiting_start", "batch_join"]     # the train before 13 slow rules
     assert list(keeper.RULES)[-1] == "wake"
 
 

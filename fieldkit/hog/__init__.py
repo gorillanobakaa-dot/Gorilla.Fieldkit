@@ -54,6 +54,7 @@ import time
 from pathlib import Path
 
 from . import rules
+from ..core import heldfile
 
 HERE = Path(__file__).resolve().parent
 DEFAULTS = HERE / "thresholds.json"
@@ -94,7 +95,16 @@ def save_sample(facts, hist, cfg):
     p = state_dir() / "samples.jsonl"
     tmp = p.with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(h) + "\n" for h in keep), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
+
+
+def _hook_server_lives():
+    """G18.98: a hook server that ends after every call (every hook pays a cold start)."""
+    try:
+        from ..hookd import switch as hookd_switch
+        return hookd_switch.hog_findings()
+    except Exception:  # noqa: BLE001 - one look that fails never hides the others
+        return []
 
 
 def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=None):
@@ -119,6 +129,7 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
             found += sweep.hog_findings()
         except Exception:
             pass
+        found += _hook_server_lives()
         try:                        # process leaks (P28): console hosts, duplicate singletons, orphans, zombies
             from . import leaks
             result = leaks.sweep(act=False, cfg=cfg)

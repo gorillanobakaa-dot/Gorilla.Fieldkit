@@ -59,6 +59,7 @@ gates:
 - id: main-red
   what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate
+  advisory: true   # it only warns; 2026-12-23 GitHub was slow, this question ran out of time and three good PRs were put out
   fix: "wait for the fix of main, or fix main yourself on a branch named fix/main-*; `fk ci main` shows why main is red"
   source: "2026-12-10 onestart INBOX_CALLERS bug: main red, every open PR turned red with it"
   timeout: 20
@@ -328,6 +329,7 @@ e2e_smoke:
 - tester-path "fk version"
 ci_steps:
 - {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
+- {run: fieldkit.method.codelimits size, exempt: "reads the size of the release binary the CI job has just built; no built binary exists at the push (tests/test_codelimits.py proves the cap)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}

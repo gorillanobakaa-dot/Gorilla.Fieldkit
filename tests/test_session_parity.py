@@ -187,3 +187,9 @@ def test_a_push_that_changes_a_listed_reader_wakes_the_parity_gate():
     read = [f for files, *_ in gen.COMMANDS.values() for f in files]
     for name in ("parity-map", "parity-settled"):        # listed, and settled: a listed gap is red in CI too
         assert read and not [f for f in read if not any(fnmatch.fnmatch(f, w) for w in gates[name]["when"])], name
+
+
+def test_the_audit_proof_never_waits_for_stderr_without_a_deadline():
+    """G19.56: a bare readline() loop blocked the e2e job until the platform ended it."""
+    script = (CRATE.parents[1] / ".github" / "e2e" / "gorilla_audit.py").read_text(encoding="utf-8")
+    assert "p.stderr.readline()" not in script and "timeout=STDERR_SILENCE_S" in script

@@ -25,6 +25,8 @@ import time
 from pathlib import Path
 
 BASE = "origin/main"
+FETCH_EVERY = 60.0                                        # s: verifies inside this window share one fetch of origin
+_FETCHED = {}                                             # (checkout, base) -> clock time of its last good fetch
 COPY = ("local/goal-checks", "fieldkit.local.json")     # git-ignored files the checks need, copied into the tree
 WORKTREES = True                                          # tests of other things switch it off
 
@@ -76,8 +78,8 @@ def worker_cwd(gid, jid, cwd, prior=None, attempt=1, make=None, run=fkproc.run):
 class Tree:
     """A fresh detached worktree of the base ref, in a scratch job folder. Use as a context manager."""
 
-    def __init__(self, repo, gid="goal", base=BASE, run=fkproc.run, scratch=None):
-        self.repo, self.gid, self.base, self.run = Path(repo), gid, base, run
+    def __init__(self, repo, gid="goal", base=BASE, run=fkproc.run, scratch=None, clock=time.monotonic):
+        self.repo, self.gid, self.base, self.run, self.clock = Path(repo), gid, base, run, clock
         self.top = toplevel(repo, run)
         self.main = None
         self.dir = self.path = None
@@ -90,9 +92,13 @@ class Tree:
         from .. import scratch as sc
         sc = self.scratch or sc
         self.main = worktrees.top(self.repo, run=self.run)
-        rc, out = _git(self.main, "fetch", "--quiet", "origin", self.base.split("/", 1)[-1], run=self.run)
-        if rc != 0:
-            self.note = f"fetch failed ({out[:120]}): origin/main as of the last fetch"
+        key, now = (str(self.main), self.base), self.clock()
+        if key not in _FETCHED or now - _FETCHED[key] >= FETCH_EVERY:
+            rc, out = _git(self.main, "fetch", "--quiet", "origin", self.base.split("/", 1)[-1], run=self.run)
+            if rc != 0:
+                self.note = f"fetch failed ({out[:120]}): origin/main as of the last fetch"
+            else:
+                _FETCHED[key] = now
         rc, sha = _git(self.main, "rev-parse", "--verify", "-q", self.base, run=self.run)
         if rc != 0:
             raise Refused(f"no {self.base} in {self.main}")

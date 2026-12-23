@@ -79,10 +79,11 @@ def test_sync_reruns_pip_when_pyproject_changed(repos):
     assert any("pip" in c for c in fake.calls)
 
 
-def test_dirty_tree_refused_and_untouched(repos):
+def test_dirty_tree_refused_and_untouched_when_the_change_cannot_be_kept(repos, tmp_path):
     _, _, tree, advance = repos
     advance()
     (tree / "a.txt").write_text("mine")
+    (tmp_path / "inst.stray").write_text("a file where the folder of kept changes would go")
     row = inst.sync(tree, run=FakeRun())
     assert not row["ok"] and "uncommitted" in row["why"] and (tree / "a.txt").read_text() == "mine"
 
@@ -101,15 +102,22 @@ def test_an_uncommitted_file_the_update_does_not_change_is_carried(repos):
     assert row["carried"] == ["b.txt"] and "b.txt" in row["why"]
 
 
-def test_an_uncommitted_file_the_update_changes_still_stops_it_and_is_named(repos):
-    _, _, tree, advance = repos
+def test_an_uncommitted_file_the_update_changes_is_put_aside_whole_and_the_copy_moves(repos, tmp_path):
+    """G18.116: a line a program wrote into the installed copy held it on old code until a person looked (18:38)."""
+    _, work, tree, advance = repos
+    (work / "b.txt").write_text("1")
     advance()
-    (tree / "a.txt").write_text("mine")
-    head = git(tree, "rev-parse", "HEAD")
+    git(tree, "fetch", "-q", "origin", "main"); git(tree, "checkout", "-q", "--detach", "origin/main")
+    (tree / "a.txt").write_text("mine")                # the update changes this one
+    (tree / "b.txt").write_text("also mine")           # and not this one: carried as before
+    advance("3")
     row = inst.sync(tree, run=FakeRun())
-    assert not row["ok"] and "uncommitted changes" in row["why"] and "a.txt" in row["why"]
-    assert git(tree, "rev-parse", "HEAD") == head
-    assert (tree / "a.txt").read_text() == "mine"
+    assert row["ok"] and git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main")
+    assert (tree / "a.txt").read_text() == "3" and (tree / "b.txt").read_text() == "also mine"
+    kept = list((tmp_path / "inst.stray").glob("*.patch"))
+    assert len(kept) == 1 and row["aside"] == str(kept[0]) and str(kept[0]) in row["why"] and row["carried"] == ["b.txt"]
+    text = kept[0].read_text()
+    assert "+mine" in text and "a.txt" in text and "b.txt" not in text      # the whole change of that file, only that file
 
 
 def test_diverged_refused(repos):

@@ -791,6 +791,9 @@ jobs:
       # time per call kept as the CI baseline (target under 10 ms; recorded, not gated: shared runners are noisy).
       - run: cargo build --release --offline --locked
         working-directory: rust/gorilla-hook
+      - run: cargo clippy --release --offline --locked -- -D warnings
+        working-directory: rust/gorilla-hook
+      - run: python -m fieldkit.method.codelimits size gorilla-hook rust/gorilla-hook/target/release/gorilla-hook${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python -m fieldkit.hookd.rustproof
       - run: python -m fieldkit.hookd.rustproof --bench --limit 40 --out gorilla-hook-bench-ms.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -894,6 +897,9 @@ jobs:
       # time per call kept as the CI baseline (target under 10 ms; recorded, not gated: shared runners are noisy).
       - run: cargo build --release --offline --locked
         working-directory: rust/gorilla-hook
+      - run: cargo clippy --release --offline --locked -- -D warnings
+        working-directory: rust/gorilla-hook
+      - run: python -m fieldkit.method.codelimits size gorilla-hook rust/gorilla-hook/target/release/gorilla-hook${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python -m fieldkit.hookd.rustproof
       - run: python -m fieldkit.hookd.rustproof --bench --limit 40 --out gorilla-hook-bench-ms.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
