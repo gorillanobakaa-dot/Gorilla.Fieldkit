@@ -490,15 +490,62 @@ def pr_waits(p, n):
     """True while the job's PR is open or merged (rule plan_flip flips the row). A PR CLOSED unmerged waits for
     nothing: the row starts again as a new try. 2026-12-15: 8 rows sat for days behind closed PRs
     (1518, 1574, 1616, 297). Unreadable: it waits (never a second job on a guess)."""
+    return pr_state(p, n) != "CLOSED"
+
+
+def pr_state(p, n):
+    """-> OPEN, MERGED or CLOSED; "" when it cannot be read. One question per pull request per pass (`_once`): the
+    pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass)."""
     look = getattr(p, "pr_merged", None)
     if not look:
-        return True
-    try:
-        info = look(n) or {}
-    except Exception:  # noqa: BLE001 - gh down: keep waiting
-        return True
-    state = info.get("state") or ("MERGED" if info.get("merged") else "")
-    return state != "CLOSED"
+        return ""
+
+    def ask():
+        try:
+            info = look(n) or {}
+        except Exception:  # noqa: BLE001 - gh down: not known
+            return ""
+        return str(info.get("state") or ("MERGED" if info.get("merged") else ""))
+    return _once(("pr_state", n), ask)
+
+
+def pr_of_row(t, row):
+    """-> the number of the pull request the ended job `t` names for `row`, or 0. A job says it row by row
+    (`ROWS: row=done:123`); a job of one row may carry it only in its pr field."""
+    from . import batchrows
+    word, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    if word:
+        return int(detail) if word == "done" and (detail or "").isdigit() else 0
+    return pr_number(t.get("pr")) if len(_row_ids_cached(str(t.get("brief") or ""))) <= 1 else 0
+
+
+def taken_now(p, led, row, since=0):
+    """Why `row` gets no new job at this moment, or "". Asked on the ledger as it is NOW, right before a start and
+    before a row gets its tries back, never on what the pass saw when it began.
+
+    2026-12-23: gap row G11.45-rules-principles-md got seven jobs in two and a half hours. Its third job opened pull
+    request 2722; the pass then gave the row a "fresh look" (every try used, a slot idle) and a fourth job found the
+    pull request green and waiting. The rule that reads "its pull request waits for the merge" looked only at the one
+    job the keeper had written down for the row, and not at all on the fresh-look road. That day 42 of 146 jobs named
+    a pull request another job also named.
+
+    Taken: a job of the row runs; or the newest job of the row that says anything but "done, no pull request" said
+    done and its pull request is still OPEN. A job that failed, was blocked or was stopped after it frees the row (the
+    next job continues that pull request). `since`: jobs started before it do not count (`fk queue retry` wins)."""
+    mine = []
+    for t in led.values():
+        if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row:
+            if t.get("status") == "started":
+                return WAITS_RUNNING
+            if _epoch(t.get("at")) > since:
+                mine.append(t)
+    for t in sorted(mine, key=lambda t: t.get("at") or "", reverse=True):
+        if t.get("status") != "done":
+            return ""
+        n = pr_of_row(t, row)
+        if n:
+            return WAITS_MERGE if pr_state(p, n) == "OPEN" else ""
+    return ""
 
 
 def ledger_says(led, row, since=0):
@@ -753,6 +800,7 @@ def recheck_closed(mine, now):
 
 WAITS_BLOCKED = "blocked: waits for a change in the row's text"
 WAITS_MERGE = "done: its pull request waits for the merge"
+WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
 
 
@@ -902,7 +950,15 @@ def rule_slot_fill(p, cfg, st, ctx):
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
         text_of = {r["row"]: row_mark(p, r) for _at, r in exhausted}
         fresh = [x for x in exhausted if (rows.get(x[1]["row"]) or {}).get("looked") != text_of[x[1]["row"]]]
-        for _at, r in sorted(fresh, key=lambda x: x[0])[:max(1, n_free) * per_job]:
+        want = max(1, n_free) * per_job
+        for _at, r in sorted(fresh, key=lambda x: x[0]):
+            if want <= 0:
+                break
+            why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
+            if why_not:                              # its pull request waits, or a job runs: nothing to look at afresh
+                waits[r["row"]] = why_not
+                continue
+            want -= 1
             rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"], "looked": text_of[r["row"]],
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             ready.append(r)
@@ -933,9 +989,22 @@ def rule_slot_fill(p, cfg, st, ctx):
             st["no_e2e_said"] = sorted(no_e2e)
             out.append(keeper._act("slot_fill", "no_e2e", f"rows {', '.join(no_e2e)} port a feature to an OS but have no "
                                    "`E2E: JOB` line in the plan row: skipped, the other rows start", False))
+    if groups:                                       # the rows were chosen on the ledger the pass began with, and the
+        with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
+            ctx["led"] = p.ledger()
     for group in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
+        still = []
+        for r in group:                              # G18.113: looked at again NOW, not when the pass began
+            why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
+            if why_not:
+                waits[r["row"]] = why_not
+            else:
+                still.append(r)
+        group = still
+        if not group:
+            continue
         parts = [brief_text(r, (with_(r) or "") if with_ else "") for r in group]
         ids = [r["row"] for r in group]
         head = group[0]

@@ -274,9 +274,25 @@ def public_text(text, home=None):
     return text
 
 
+def close_gone(state_dir, live):
+    """Move every row file in `state_dir`/rows/ whose gap is not in `live` (the ids the look found) to
+    `state_dir`/closed/. Moved, never deleted: the proof is the look itself, and a gap that comes back is written as
+    a new row. -> the ids moved."""
+    from ..core import heldfile
+    d, out = Path(state_dir), []
+    for f in sorted((d / "rows").glob("*.md")):
+        if f.stem not in live:
+            (d / "closed").mkdir(exist_ok=True)
+            heldfile.replace_quiet(f, d / "closed" / f.name)
+            out.append(f.stem)
+    return out
+
+
 def daily(state_dir, now=None, every_h=24, home=None):
     """The keeper's once-a-day look: scan, and put each gap with no row yet in `state_dir`/rows/ (untracked, so a checkout
     stays clean; `fieldkit gaps rows --write` in a worktree turns them into tracked rows). Never deletes anything.
+    A row file here whose gap the look no longer finds is moved to `state_dir`/closed/ (G18.113: such a file stayed an
+    open plan row for good, and jobs were started on it though the gap was gone).
     -> the ids written this time ([] when it ran less than every_h ago)."""
     import time
     now = time.time() if now is None else now
@@ -289,10 +305,12 @@ def daily(state_dir, now=None, every_h=24, home=None):
         pass
     d.mkdir(parents=True, exist_ok=True)
     (d / "rows").mkdir(exist_ok=True)
-    new = [g for g in scan(home) if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
+    found = scan(home)
+    closed = close_gone(d, {g["id"] for g in found})
+    new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
     for g in new:
         (d / "rows" / f"{g['id']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")   # a job copies it into git
-    stamp.write_text(json.dumps({"at": now, "gaps": len(new)}), encoding="utf-8")
+    stamp.write_text(json.dumps({"at": now, "gaps": len(new), "closed": closed}), encoding="utf-8")
     return [g["id"] for g in new]
 
 

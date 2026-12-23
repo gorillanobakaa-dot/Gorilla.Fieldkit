@@ -1265,6 +1265,8 @@ def rule_job_truth(p, cfg, st, ctx):
             if key in st["done"] or not t.get("brief"):
                 continue
             st["done"][key] = ctx["stamp"]
+            if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
+                continue
             why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
             out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
             continue
