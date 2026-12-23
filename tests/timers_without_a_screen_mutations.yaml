@@ -36,6 +36,10 @@
   why: a timer that somebody switched off is told as broken
 - file: fieldkit/zero/schedule.py
   swap:
+  - '           and int(c) not in BUSY}'
+  - '           }'
+- file: fieldkit/zero/schedule.py
+  swap:
   - "f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml).strip(), encoding=\"utf-16\")"
   - "f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml, count=1).strip(), encoding=\"utf-16\")"
   why: a task with two programs keeps one of them on the older code
