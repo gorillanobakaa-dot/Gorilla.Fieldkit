@@ -41,22 +41,53 @@ def _write(**kv):
     return d
 
 
+def _seat_cache():
+    return path().with_name("seat-transcript.txt")
+
+
 def has_seat():
-    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade."""
+    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade.
+    Runs at every hook call (G18.20, measured 2026-12-23 on the L15: 1.1 s of the 1.9 s guard, 5,084 file checks
+    across 1,754 Claude project folders, growing with every work folder). So: the open net first (one file); then
+    the transcript remembered last time (one file); only then the folder scan, which remembers what it found."""
     try:
-        from ..core.rulesroot import rules_root
-        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
-        stems = json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or []
-        proj = Path.home() / ".claude" / "projects"
-        if stems and proj.is_dir() and any((d / f"{s}.jsonl").exists() for d in proj.iterdir() if d.is_dir() for s in stems):
+        from . import net
+        if net.is_open(net.load_net()):
             return True
     except Exception:  # noqa: BLE001
         pass
     try:
-        from . import net
-        return bool(net.is_open(net.load_net()))
+        from ..core.rulesroot import rules_root
+        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
+        stems = json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or []
+        if not stems:
+            return False
+        cache = _seat_cache()
+        try:
+            hit = Path(cache.read_text(encoding="utf-8").strip())
+            if hit.stem in stems and hit.is_file():
+                return True
+        except OSError:
+            pass
+        proj = Path.home() / ".claude" / "projects"
+        if not proj.is_dir():
+            return False
+        names = {f"{s}.jsonl" for s in stems}
+        for d in os.scandir(proj):
+            if not d.is_dir():
+                continue
+            for n in names:
+                t = Path(d.path) / n
+                if t.is_file():
+                    try:
+                        cache.parent.mkdir(parents=True, exist_ok=True)
+                        cache.write_text(str(t), encoding="utf-8")
+                    except OSError:
+                        pass
+                    return True
     except Exception:  # noqa: BLE001
-        return False
+        pass
+    return False
 
 
 def enabled():

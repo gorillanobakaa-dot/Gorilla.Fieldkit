@@ -551,7 +551,7 @@ def show(f, text, a):
     screen = False
     if items:
         try:
-            from ..cli import person_at_console
+            from ..aliases import person_at_console
             screen = bool(person_at_console())
         except Exception:  # noqa: BLE001 - no console to ask at: print the commands
             screen = False

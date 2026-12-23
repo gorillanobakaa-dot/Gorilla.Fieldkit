@@ -2,6 +2,7 @@
 
 > Before you build or change a hook, loop, guard, check, CI step or a port here: `fk dont` (what NOT to build and
 > what works instead, measured; `fieldkit/method/dont.yaml`). A roadblock you find becomes a row there the same day.
+> Before you write or prune code: `fk dont code`, and the long form `docs/ENGINEERING.md`.
 
 The harness is the visible result. The **method** is what makes the next result possible: how a problem was cut
 up, checked, proven and shipped. A method that lives only in one session's reasoning is lost when the session

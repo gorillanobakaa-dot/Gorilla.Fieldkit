@@ -1,0 +1,47 @@
+# proof for G17.100 (tests/test_row_never_reached.py)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""'
+  - '    return (detail or "no reason given") if word == "blocked" else ""'
+  why: a row its job never reached is held until its text changes (24 rows, 2026-12-23)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                and not batchrows.passed_over(t.get("note") or "", row):   # G15.21: reset_at and gate deaths do not count;'
+  - '                and True:   # G15.21: reset_at and gate deaths do not count;'
+  why: a row loses one of its four tries to every job that never reached it
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                      and batchrows.reached(*batchrows.whole(last.get("note") or "").get(row, ("", ""))))'
+  - '                      )'
+  why: a row nobody worked on is closed as already on main, because its job ended done with no pull request
+- file: fieldkit/lifecycle/batchrows.py
+  swap:
+  - '    return row in said and not reached(*said[row]) and any(w in OUTCOME and reached(w, d)'
+  - '    return row in said and not reached(*said[row]) and any(True'
+  why: a job that reached none of its rows costs no try, so it is started again for ever
+# G17.109: the whole reason is read
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))'
+  - '    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))'
+  why: only the first word of a reason is read, so a row whose job ends its sentence with "not started" is held
+- file: fieldkit/lifecycle/batchrows.py
+  swap:
+  - '    return not any(NOT_REACHED_PART.match(p) for p in parts[:1] + parts[-1:])'
+  - '    return not any(NOT_REACHED_PART.match(p) for p in parts[:1])'
+  why: the words not started, as the last part of a sentence, would not count
+- file: fieldkit/lifecycle/batchrows.py
+  swap:
+  - '    return not any(NOT_REACHED_PART.match(p) for p in parts[:1] + parts[-1:])'
+  - '    return not any(NOT_REACHED_PART.search(p) for p in parts[:1] + parts[-1:])'
+  why: a real block that has the words inside it ("owner-test not started") would free the row for another job
+- file: fieldkit/lifecycle/batchrows.py
+  swap:
+  - '    said = whole(note)'
+  - '    said = outcomes(note)'
+  why: a row whose sentence says "not started" would lose a try to the job that never reached it
+- file: fieldkit/lifecycle/batchrows.py
+  swap:
+  - 'tail[1:].lstrip("#").strip()[:WHY_MAX].strip())'
+  - 'tail[1:].lstrip("#").strip())'
+  why: a reason of any length would be written into the keeper's state and every wake line

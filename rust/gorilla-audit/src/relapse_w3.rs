@@ -661,6 +661,11 @@ fn week_text(t: &Json) -> (String, u8) {
         v.push(format!("  {:<22} {:>9}  {:>7}/1000   audited {:>7}/1000{}", x.get("what").s(), now, per(x.get("per_1000")), per(x.get("audited_per_1000")),
                        if x.get("grew") == &Json::Bool(true) { "   GREW" } else { "" }));
     }
+    // G17.23: the audited week compared with itself proves nothing (the Python reader says the same)
+    if int(t.get("calls")) == int(t.get("audited_calls")) && t.get("rows").arr().iter().all(|x| x.get("now").num() == x.get("audited").num()) {
+        v.push("This is the audited week itself: no newer week has been read, so nothing is compared.\nNEXT: fk relapse FULL-PATH-OF-THE-WEEK'S-SESSION-LOG".into());
+        return (v.join("\n"), 1);
+    }
     let grew: Vec<&str> = t.get("grew").arr().iter().map(|x| x.s()).collect();
     if grew.is_empty() { v.push("No class grew.".into()); } else { v.push(format!("Grew: {}.\nNEXT: each class that grew becomes a row of the plan (fk master)", grew.join(", "))); }
     (v.join("\n"), if grew.is_empty() { 0 } else { 3 })

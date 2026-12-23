@@ -265,6 +265,49 @@ def test_merge_after_main_moved_is_tested(tmp_path, monkeypatch):
     assert ci.merged_tree_already_tested() is False
 
 
+def _batch_merge_repo(tmp_path, main_moved=False, subject="Merge pull request #7 from owner/night/batch-20261223-1037"):
+    _merge_repo(tmp_path, main_moved)
+    _git(tmp_path, "commit", "-q", "--amend", "-m", subject)
+
+
+def test_a_push_of_a_green_batch_on_an_unmoved_main_runs_nothing_again(tmp_path, monkeypatch):
+    """G18.82: the batch ran the whole suite on exactly this tree before main moved; the push repeats nothing.
+    The nightly run and a run by hand still ask for everything."""
+    _batch_merge_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert ci.batch_merge_already_proven(full=True) is True
+    monkeypatch.setattr(ci, "batch_merge_already_proven", lambda head="HEAD", full=None: True)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    tests, why = ci.selection("full")
+    assert tests == [] and "exactly this tree" in why
+    for event in ("schedule", "workflow_dispatch"):
+        monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+        assert ci.selection("full")[0] is None, event
+
+
+def test_a_push_runs_the_whole_suite_when_the_batch_did_not_prove_this_tree(tmp_path, monkeypatch):
+    from fieldkit.method import batch
+
+    def unreadable(pol=None):
+        raise OSError("no policy")
+
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    for name, kw, full in (("moved", {"main_moved": True}, True),
+                           ("one-pr", {"subject": "Merge pull request #7 from owner/fix/a-change"}, True),
+                           ("plain", {"subject": "merge"}, True),
+                           ("selected", {}, False),
+                           ("policy-unread", {}, None)):
+        repo = tmp_path / name
+        repo.mkdir()
+        _batch_merge_repo(repo, **kw)
+        monkeypatch.chdir(repo)
+        if full is None:
+            monkeypatch.setattr(batch, "full_suite", unreadable)        # an unreadable policy never skips a test
+        assert ci.batch_merge_already_proven(full=full) is False, name
+        if full is not False:
+            assert ci.selection("full")[0] is None, name
+
+
 def test_merged_flag_is_off_for_pull_requests(monkeypatch):
     monkeypatch.setattr(ci, "merged_tree_already_tested", lambda head="HEAD": pytest.fail("must not be asked"))
     fake(monkeypatch, {"tests": ["tests/test_a.py"], "unmapped": [], "docs_only": False})

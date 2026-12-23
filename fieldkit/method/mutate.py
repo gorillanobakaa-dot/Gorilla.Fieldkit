@@ -12,6 +12,8 @@ A test that passes whatever the code does proves nothing. For each mutation:
      does not hold that rule).
 
 A plan file holds several mutations: [{file: PATH, swap: [OLD, NEW], why: "what rule this breaks"}].
+A plan goes stale when the code moves on: `fieldkit mutate --check-plans` lists the rows that can no longer run
+(text only, nothing runs); `fieldkit mutate --check-plans origin/main` lists only the rows your branch killed.
 Exit 0 when every mutation was caught, 3 when one survived, 2 for bad input or a test that fails untouched.
 """
 import argparse
@@ -300,6 +302,185 @@ def proven(path, data):
     return False
 
 
+PLAN_GLOB = "tests/*mutations*.yaml"
+
+
+def plan_rows(text):
+    """-> [(row number, file, text to swap, count)] as `--plan` reads a plan's text; None when it is no list of rows."""
+    try:
+        plan = yaml.safe_load(text) or []
+    except yaml.YAMLError:
+        return None
+    if not isinstance(plan, list):
+        return None
+    return [(n, str(m["file"]).replace("\\", "/"), str(m["swap"][0]), int(m.get("count", 1)))
+            for n, m in enumerate(plan, 1) if isinstance(m, dict) and m.get("file") and len(m.get("swap") or []) == 2]
+
+
+def row_refusal(old, count, text):
+    """-> "" when `mutate_once` would run this row on `text` (the file's content; None = no such file), else why it
+    refuses it. The one rule, the tool's own: the text to swap occurs exactly `count` times."""
+    if text is None:
+        return "names a file that is gone"
+    n = text.count(old)
+    if n == count:
+        return ""
+    folded = n == 0 and " ".join(text.split()).count(" ".join(old.split())) == count
+    return f"occurs {n} time(s), expected {count}" + (
+        " (the plan has spaces where the file has line breaks: a quoted YAML text folds them; write one line, or "
+        "\\n inside double quotes)" if folded else "")
+
+
+def scan_plans(root=".", changed=None):
+    """Every plan row the proof tool would refuse today. Text only: nothing runs, no file is written.
+
+    G17.102 (2026-12-23): 266 of 3,548 rows on main named text that was no longer in the code (230 occurred 0 times,
+    35 twice or more), one more than ten minutes earlier. A dead row proves nothing and says nothing: the test it once
+    proved can stop holding its rule and every check stays green. Nobody read a plan after its first run.
+
+    changed = the paths a branch touched: only plans among them, or naming one of them, are read (a push on a 2010
+    laptop parses a few plans, not 369). -> (dead rows [{plan, row, file, why, old, count}], rows read, plans read);
+    a plan the tool cannot read is row 0."""
+    root = Path(root)
+    texts, dead, rows, plans = {}, [], 0, 0
+
+    def on_disk(rel):
+        if rel not in texts:
+            try:
+                texts[rel] = (root / rel).read_bytes().decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                texts[rel] = None
+        return texts[rel]
+
+    for p in sorted(root.glob(PLAN_GLOB)):
+        plan = p.relative_to(root).as_posix()
+        text = on_disk(plan) or ""
+        if changed is not None and plan not in changed and not any(f in text for f in changed):
+            continue
+        plans += 1
+        found = plan_rows(text)
+        if found is None:
+            dead.append({"plan": plan, "row": 0, "file": plan, "why": "is not a list of {file, swap} rows", "old": "",
+                         "count": 1})
+            continue
+        for n, f, old, count in found:
+            if changed is not None and plan not in changed and f not in changed:
+                continue
+            rows += 1
+            why = row_refusal(old, count, on_disk(f))
+            if why:
+                dead.append({"plan": plan, "row": n, "file": f, "why": why, "old": old, "count": count})
+    return dead, rows, plans
+
+
+def _git(root, *args, run=None):
+    r = (run or fkproc.run)(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True,
+                            text=True, encoding="utf-8")       # no time limit: a slow disk is slow, not dead
+    return r.returncode, r.stdout or ""
+
+
+def newly_dead(base, root=".", run=None):
+    """The rows THIS branch killed or brought in dead: refused in the working tree, and at the merge base alive or
+    not there. Judged by the branch's own diff, never the whole tree: a row another change killed is not this
+    branch's red, and a change that was green before this check existed cannot turn main red after it merges.
+    One `git show` per plan or file of the branch's own dead rows (none on a clean branch).
+    -> None when git cannot name the merge base (nothing is judged), else [{plan, row, file, why, old, count, was}]."""
+    rc, mb = _git(root, "merge-base", base, "HEAD", run=run)
+    mb = mb.strip()
+    if rc or not mb:
+        return None
+    changed = set()
+    for args in (("diff", "--name-only", mb, "HEAD"), ("diff", "--name-only", "HEAD")):   # committed, and not yet
+        changed |= set(_git(root, *args, run=run)[1].splitlines())
+    changed.discard("")
+    dead = scan_plans(root, changed)[0] if changed else []
+    before = {}
+
+    def at_base(rel):
+        if rel not in before:
+            rc, text = _git(root, "show", f"{mb}:{rel}", run=run)
+            before[rel] = None if rc else text
+        return before[rel]
+
+    out = []
+    for d in dead:
+        plan_then = at_base(d["plan"])
+        rows_then = plan_rows(plan_then) if plan_then is not None else []
+        if d["row"] == 0:
+            if rows_then is None:                          # the tool could not read it before this branch either
+                continue
+            was = "readable before this branch" if plan_then is not None else "new in this branch"
+        elif not any((f, old, count) == (d["file"], d["old"], d["count"]) for _, f, old, count in rows_then or []):
+            was = "new in this branch"
+        elif row_refusal(d["old"], d["count"], at_base(d["file"])):
+            continue                                       # dead before this branch: the standing count, not its red
+        else:
+            was = "alive before this branch"
+        out.append({**d, "was": was})
+    return out
+
+
+SHOWN = 15                                                 # plans a screen shows before --all: a list to read, not a wall
+CHECK_FIX = ("change the row's text to swap so that it is in the file exactly once (the rule the row breaks stays the "
+             "same), then prove it: fieldkit mutate --plan PLAN -- TEST")
+
+
+def plans_gate(root):
+    """Preflight gate (fieldkit/method/preflight.yaml): -> None, or the first proof row this branch killed. The push
+    is refused in a second, with the row named: no CI machine starts for it."""
+    bad = newly_dead("origin/main", root)
+    if not bad:
+        return None
+    d = bad[0]
+    more = f" (and {len(bad) - 1} more: fieldkit mutate --check-plans origin/main)" if len(bad) > 1 else ""
+    return (f"{d['plan']} row {d['row']} ({d['was']}) can no longer run: its text to swap {d['why']} in "
+            f"{d['file']}{more}. {CHECK_FIX}")
+
+
+def check_plans_main(argv, prog="fieldkit mutate"):
+    """`fieldkit mutate --check-plans [BASE]`: exit 0 = every row read can run, 3 = a row cannot."""
+    ap = argparse.ArgumentParser(prog=f"{prog} --check-plans", description=(
+        "Read every proof plan (tests/*mutations*.yaml) and say which rows the tool would refuse today: the text to "
+        "swap is no longer in the file exactly once. Text only, nothing runs. With BASE (origin/main): only the rows "
+        "this branch killed or brought in dead."))
+    ap.add_argument("base", nargs="?")
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--all", action="store_true", help=f"every plan, not only the {SHOWN} with the most dead rows")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    if a.base:
+        dead = newly_dead(a.base, a.root)
+        if dead is None:
+            print(f"proof rows: git cannot name the merge base with {a.base}: nothing was judged")
+            return 0
+        d = {"ok": not dead, "base": a.base, "dead": dead, "next": CHECK_FIX if dead else ""}
+    else:
+        dead, rows, plans = scan_plans(a.root)
+        d = {"ok": not dead, "dead": dead, "rows": rows, "plans": plans, "next": CHECK_FIX if dead else ""}
+
+    def lines(d):
+        out, by = [], {}
+        for r in d["dead"]:
+            if "was" in r:
+                out.append(f"DEAD {r['plan']} row {r['row']} ({r['was']}): the text {r['why']} in {r['file']}")
+            else:
+                by.setdefault(r["plan"], []).append(r)
+        most = sorted(by.items(), key=lambda kv: -len(kv[1]))      # the whole tree: one line a plan, the worst first
+        for plan, rs in most if a.all else most[:SHOWN]:
+            out.append(f"DEAD {len(rs):>3}  {plan}  rows {', '.join(str(r['row']) for r in rs)}")
+        if len(most) > SHOWN and not a.all:
+            out.append(f"... and {len(most) - SHOWN} more plan(s): add --all")
+        if "base" in d:
+            out.append(f"proof rows: {len(d['dead'])} row(s) this branch killed or brought in dead (against {d['base']})")
+        else:
+            out.append(f"proof rows: {len(d['dead'])} of {d['rows']} row(s) can no longer run ({len(by)} of "
+                       f"{d['plans']} plans)")
+        return out
+
+    emit(d, a.json, lines)
+    return 0 if d["ok"] else 3
+
+
 def _lines(d):
     if d.get("baseline") == "failed":
         return ["REFUSED: the test fails on the untouched code", d["detail"][-400:]]
@@ -315,6 +496,8 @@ def _lines(d):
 
 def main(argv=None, prog="fieldkit mutate"):
     argv = list(argv or [])
+    if argv[:1] == ["--check-plans"]:          # G17.102: do the plans still match the code? text only, no test command
+        return check_plans_main(argv[1:], prog)
     if argv == ["--staged"]:                   # hooks/pre-commit
         bad = staged_now()
         for f in bad:
@@ -334,6 +517,9 @@ def main(argv=None, prog="fieldkit mutate"):
     ap.add_argument("--swap", nargs=2, metavar=("OLD", "NEW"))
     ap.add_argument("--count", type=int, default=1)
     ap.add_argument("--plan", help="YAML list of {file, swap: [OLD, NEW], why}")
+    ap.add_argument("--check-plans", action="store_true",
+                    help="as the first word: list the plan rows that can no longer run (text only; add BASE for your branch's)")
+    ap.add_argument("--all", action="store_true", help="with --check-plans: every plan, not only the worst")
     ap.add_argument("--cwd")
     ap.add_argument("--timeout", type=float, default=1800)
     ap.add_argument("--json", action="store_true")

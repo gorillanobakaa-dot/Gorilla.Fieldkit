@@ -70,9 +70,12 @@ def feature_hints(repo, proof):
                                     "*.go","*.rs","*.py"])
         names = set(re.findall(r"^\+\s*(?:pub\s+)?(?:async\s+)?(?:fn|def|func)\s+(?:\([^)]*\)\s+)?([A-Za-z_]\w*)",
                                diff, re.MULTILINE))
-        row["feature_hints"] = {n: bool(inventory.call(repo, ["git","grep","-l","-F","-w","-e",n,
-                                                               proof["release"],"--"], allowed=(0,1)))
-                                for n in sorted(names)}
+        found = set()
+        if names:      # one git grep for every name (G18.63: it was one git start per name), names read from stdin
+            out = inventory.call(repo, ["git","grep","-h","-o","-F","-w","-f","-",proof["release"],"--"],
+                                 allowed=(0,1), input="\n".join(sorted(names)) + "\n")
+            found = {w.strip() for w in out.splitlines()}
+        row["feature_hints"] = {n: n in found for n in sorted(names)}
 
 
 def inspect(repo, a):

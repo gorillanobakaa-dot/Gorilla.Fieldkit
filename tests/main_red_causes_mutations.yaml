@@ -3,7 +3,7 @@
   swap: ['if not why or touches_library(files):', 'if True:']
   why: a fix of a red main is never refused
 - file: fieldkit/method/mainfix.py
-  swap: ['if branch.startswith(ciwatch.FIX_PREFIXES):', 'if False:']
+  swap: ["    prefix = next((x for x in ciwatch.FIX_PREFIXES if branch.startswith(x)), \"\")", "    prefix = \"\""]
   why: a fix/main-* branch is not seen as a fix of main
 - file: fieldkit/method/mainfix.py
   swap: ['return any(str(f).replace("\\", "/").startswith(SIGNATURES) for f in files)', 'return True']

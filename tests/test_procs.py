@@ -60,6 +60,16 @@ def test_a_core_pinned_for_ten_minutes_is_a_hog_but_a_young_one_is_not():
     assert old["trees"][0]["verdict"] == "HOG" and young["trees"][0]["verdict"] == "OK"
 
 
+def test_a_registered_process_older_than_its_cap_is_not_stopped_while_its_owner_lives():
+    """B027-01: age alone is no proof of death."""
+    tab = _tab((40, 1, "S", 90.0), (50, 1, "S", 100.0))
+    e = {"pid": 50, "ctime": 100.0, "name": "job", "cls": "job", "owner_pid": 40, "owner_ctime": 90.0, "cap_s": 3600}
+    res = procs.check(records=[], entries=[e], tab=tab, load=_load(0.0, 7200))
+    assert res["trees"][0]["verdict"] == "OK" and res["findings"] == []
+    gone = dict(e, owner_pid=41, owner_ctime=91.0)                               # its session ended: that is proof
+    assert procs.check(records=[], entries=[gone], tab=tab, load=_load(0.0, 7200))["trees"][0]["verdict"] == "ORPHAN"
+
+
 def test_members_whose_owner_is_gone_are_orphans_and_the_kill_list_is_pid_plus_ctime():
     tab = _tab((11, 1, "S", 101.0), (12, 1, "S", 102.0))                       # owner 10 is not in the table
     rec = _beacon(members={"11": {"ctime": 101.0}, "12": {"ctime": 102.0}, "13": {"ctime": 103.0}})

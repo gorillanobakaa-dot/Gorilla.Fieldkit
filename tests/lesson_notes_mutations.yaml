@@ -19,5 +19,5 @@
   swap: ['  - "${LOCALAPPDATA}/Claude-Data/*/side-session-notes/*/*lessons*.md"', '  - "${LOCALAPPDATA}/Claude-Data/none.md"']
   why: the shipped globs include the side-session notes folders
 - file: fieldkit/method/shippreflight.py
-  swap: ['    records = findlist.export(Path(root))', '    records = findlist.export()']
+  swap: ["lines_ = findlist.plain_lines(Path(root))", "lines_ = findlist.plain_lines()"]
   why: the find-plain gate reads the cards of the branch it checks, not the installed copy's

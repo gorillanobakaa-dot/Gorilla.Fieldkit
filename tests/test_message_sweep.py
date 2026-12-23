@@ -164,7 +164,9 @@ def test_the_parts_of_the_sweep_cover_every_command_once():
     for f in sorted(Path(__file__).parent.glob("test_command_sweep_*.py")):
         asked += [tuple(int(x) for x in m) for m in re.findall(r"\((\d+), (\d+)\)", f.read_text(encoding="utf-8"))]
     ran = [n for shard in asked for n in tester_path.names(shard)[0]]
-    assert len(asked) == 8 and sorted(ran) == sorted(tester_path.names()[0])
+    assert len(asked) == 16 and sorted(ran) == sorted(tester_path.names()[0])
+    assert all(len(tester_path.names(shard)[0]) * 16 <= len(ran) + 16 for shard in asked)      # no part grows back: a part
+                                                                # of 8 hit the 5 minute limit of one test (2026-12-23)
 
 
 @pytest.mark.parametrize("changed", ["fieldkit/cli.py", "fieldkit/aliases.py", "fieldkit/__main__.py",
@@ -193,3 +195,17 @@ def test_inbox_refuses_settings_without_a_place(tmp_path, monkeypatch):
     monkeypatch.setattr(inbox, "leak_reason", lambda *a: "")
     r = inbox.add("Tick two boxes", "in GitHub settings", kind="hardline")
     assert r["routed"] == "refused" and "settings" in r["why"]
+
+
+def test_ci_sweeps_every_short_name_on_both_systems():
+    """G17.10: the sweep of every fk name from a fresh HOME runs in CI, on Linux and Windows, every shard."""
+    from pathlib import Path
+    import yaml
+    wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github/workflows/message-sweep.yml").read_text(encoding="utf-8"))
+    job = wf["jobs"]["sweep"]
+    m = job["strategy"]["matrix"]
+    assert {"ubuntu-latest", "windows-latest"} <= set(m["os"])
+    runs = " ".join(s.get("run", "") for s in job["steps"])
+    assert "tester-path --sweep" in runs
+    n = len(m["shard"])
+    assert f"/{n}" in runs and sorted(m["shard"]) == list(range(n))

@@ -36,14 +36,10 @@
   - '        if True:'
   why: hook byte cap
 - file: fieldkit/autopilot/room.py
-  swap:
-  - '        if only_new(call["session_id"] + ".ear", full):'
-  - '        if True:'
+  swap: ["return full if only_new(call[\"session_id\"] + \".ear\", full) else \"\"", "return full"]
   why: the EAR line in full once per session, short after
 - file: fieldkit/autopilot/room.py
-  swap:
-  - '        out = rules_song.apply_cap(out, event)'
-  - '        out = out'
+  swap: ["        out = rules_song.apply_cap(out, \"SessionStart\" if first else event, session=sid)", "        out = out"]
   why: hook riders on a byte cap
 - file: fieldkit/rules_song.py
   swap:

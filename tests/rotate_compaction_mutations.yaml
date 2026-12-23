@@ -4,7 +4,7 @@
   swap: ["            if compact and ctx:     # a self-compacting", "            if False:     # a self-compacting"]
   why: "a session that compacts itself is WARN on context, never ROTATE"
 - file: fieldkit/tokens/budget.py
-  swap: ["    if row.get(\"compactable\"):", "    if False:"]
+  swap: ["    if row.get(\"compactable\") or row.get(\"ceiling\"):", "    if False:"]
   why: "the HALF/STOP handover lines ignore context for a compacting session"
 - file: fieldkit/tokens/rotate.py
   swap: ["    if model and ONE_M in str(model).lower():", "    if False:"]

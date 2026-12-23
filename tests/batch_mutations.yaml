@@ -56,7 +56,7 @@
   - '    if False:'
   why: a parked branch is not pushed through a batch
 - file: fieldkit/method/batch.py
-  swap: ['        elif len(take) >= limit:\n            why = f"over --max {limit}: the next batch (its CI not read)"\n', '']
+  swap: ["        elif len(take) >= limit:\n            why = f\"over --max {limit}: the next batch (its CI not read)\"\n", ""]
   why: a full batch reads no more CI (the e2e drained the CI token, 2026-12-10)
 - file: fieldkit/method/batch.py
   swap: ['        elif reads >= budget:', '        elif False:']
@@ -153,6 +153,126 @@
   why: a file no test covers still refuses its member when the whole suite runs
 - file: fieldkit/method/batchwatch.py
   swap:
+  - '"stdout": out, "stderr": subprocess.STDOUT,'
+  - '"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,'
+  why: a started run writes what it says into its log file, so a run that ends early leaves its reason
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - 'if log.stat().st_size > RUN_LOG_CAP:'
+  - 'if log.stat().st_size < 0:'
+  why: a log over its cap moves aside once, so the output is two bounded files and never one that grows for months
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - 'open(log, "ab", buffering=0)'
+  - 'open(log, "wb", buffering=0)'
+  why: the next start does not wipe what the run before said (a few runs start each hour; the reason is read later)
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - 'f.seek(max(0, log.stat().st_size - 2000))'
+  - 'f.seek(0)'
+  why: status reads the end of the log, never the whole file
+- file: fieldkit/method/batchwatch.py
+  swap:
   - '"cwd": str(installed.updated_folder(default=repo)),'
   - '"cwd": str(repo),'
   why: the train stands in the folder that follows every merge, so a merged repair runs in the next batch
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return sorted(same - nobodys_tests(repo))'
+  - '    return []'
+  why: a batch red twice on the same test is split in halves, not left open to be built again
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if again is not None and r["ci"] in NOBODYS and (twice'
+  - 'if r["ci"] in NOBODYS and (twice'
+  why: a refused re-run is one run only and never starts a search
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if rep["merged"]:           # the others passed that test'
+  - 'if True:           # the others passed that test'
+  why: with nothing merged the test is nobody's and no member is dropped for it
+- file: fieldkit/method/batch.py
+  swap:
+  - 'same = set(failing_files(first or [])[1]) & set('
+  - 'same = set(failing_files(first or [])[1]) | set('
+  why: two different accidents on two runs are not one test red twice
+- file: fieldkit/method/batch.py
+  swap:
+  - '            out |= set(x.get("tests") or [])'
+  - '            out = out'
+  why: a test red in every group is searched for once, not at every pass
+- file: fieldkit/method/batch.py
+  swap:
+  - '    who = who if verify else (*who, *_no_hooks(work))'
+  - '    who = who'
+  why: the hook after a commit runs once for the batch, not once per member
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if only is not None or not r.get("merged"):'
+  - '    if only is not None:'
+  why: a run that merged nothing starts no next run, so the chain ends
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if only is not None or not r.get("merged"):'
+  - '    if not r.get("merged"):'
+  why: an asked --only batch is one batch and starts no chain
+- file: fieldkit/method/batch.py
+  swap:
+  - '        follow(a.repo, r, a.only)'
+  - '        pass'
+  why: the command line starts the next run after a run that merged
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if bad:                                          # they leave at their heads'
+  - '        if False:                                          # they leave at their heads'
+  why: a member the push gates refuse alone leaves the batch and the rest is pushed
+- file: fieldkit/method/batch.py
+  swap:
+  - '    for m in named or joined:'
+  - '    for m in joined:'
+  why: only the members whose files the refusal names are asked alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if take and last.get("heads") == sig:'
+  - '    if False:'
+  why: the same refused heads on the same main are not built again
+- file: fieldkit/method/batch.py
+  swap:
+  - '[gh.base_head(base) if hasattr(gh, "base_head") else ""]'
+  - '[""]'
+  why: when main moves, a refused set is built again
+- file: fieldkit/method/batch.py
+  swap:
+  - 'joins a later batch. Brief: {brief.name} in'
+  - 'joins a later batch. Brief: {brief} in'
+  why: a comment on a pull request never carries a path of this computer
+- file: fieldkit/method/train.py
+  swap:
+  - '        if n in getattr(self, "listed", {}):'
+  - '        if False:'
+  why: G18.96 - the files of a listed PR come from the list call, no program per PR (46 calls, 28 s of every push)
+- file: fieldkit/method/train.py
+  swap:
+  - '                       if "files" in p and len(p["files"] or []) < FILES_PAGE}'
+  - '                       if "files" in p}'
+  why: G18.96 - a full page of files may be cut short by GitHub, that PR is asked alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '                                          self.BFIELDS + ",files"))'
+  - '                                          self.BFIELDS))'
+  why: G18.96 - the train's own list brings the files of every member
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if len(named) == 1:'
+  - '    if len(named) == 99:'
+  why: a failed test that names one member's file is that member's red, with no bisect run (2026-12-23, batch PR 2731)
+- file: fieldkit/method/batch.py
+  swap:
+  - '            r["ci"] = "red"                            # the failed test names a member''s file: somebody''s, never re-run'
+  - '            pass'
+  why: a red that names a member's file is not re-run as nobody's (12 minutes of the whole suite, PR 2731)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if len(prs) == 1 and f not in skip:'
+  - '        if f not in skip:'
+  why: a file two members change names nobody

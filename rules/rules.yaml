@@ -142,7 +142,7 @@ core:
   owner: "2026-12-07 (\"Trebuie ca asta să devină standard procedure\")"
   public: same
   text: |-
-    MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
+    MANY COMMANDS. `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
 - id: TWO STRIKES
   subject: failed CI
   audience: all
@@ -254,7 +254,7 @@ core:
   - fieldkit rotate (the room hook runs the check for Claude Code; the rotate block for the others)
   owner: 2026-10-30
   text: |-
-    SHORT SESSIONS. On ROTATE, run `fieldkit rotate handover ...` and continue in the successor.
+    SHORT SESSIONS. On ROTATE: `fieldkit rotate handover ...` and continue in the successor.
 - id: USE THE HARNESS
   subject: tools before scripts
   audience: all
@@ -268,7 +268,7 @@ core:
   public: |-
     USE THE HARNESS. Before you write a script, run `fieldkit tools find WORDS`: the tool may exist.
   text: |-
-    USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
+    USE THE HARNESS. `fieldkit tools find WORDS` first; commands: `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
 - id: SUB-AGENTS
   subject: session mode and sub-agents
   audience: all
@@ -291,7 +291,7 @@ core:
     DONE. Each fix goes into the source with a test, not only into a local patch or a note.
   text: |-
     DONE. Follow DONE PROTOCOL below. Every project: each fix goes into the source with a test, merges on GitHub and ships in
-    its next public release; a local patch or memory note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
+    its next public release; a local patch or memory note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row (plan order, unasked). Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
 - id: WHY
   subject: plain rationale
   audience: all
@@ -343,7 +343,7 @@ core:
   - fieldkit/sitrep/__init__.py (G11.33, owner_step_problems, a command handed to the owner cites an open inbox item)
   owner: 2026-10-20; ADHD style 2026-11-02; command tree check 2026-12-10 (G10.5)
   text: |-
-    THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
+    THE OWNER. Result and evidence first; repository artefacts in US English; owner commands: one
     copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
 - id: DEVICES
   subject: devices
@@ -370,10 +370,10 @@ core:
   enforced_by:
   - rules/principles.yaml (the full principle, `fieldkit rules show improve`)
   - fieldkit cards show (the load, size, model and admit cards)
-  owner: '2026-12-15 (G15.38: "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers")'
+  owner: '2026-12-15 (G15.38: "take my idea, improve it, cover the angles I missed, and push back when it will not work on our computers"); 2026-12-23 ("push back if my ideas will hurt the project''s goal, vision")'
   text: |-
-    IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines
-    cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: `fk man`
+    IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when it hurts
+    GOAL/VISION or the machines cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: `fk man`
     orchestrate-load, gorilla-size-profile, models-gguf, admit; never memory.
 - id: ASK FIRST
   subject: unexpected activity of another session
