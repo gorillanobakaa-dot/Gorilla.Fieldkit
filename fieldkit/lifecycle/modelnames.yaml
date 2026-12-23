@@ -17,10 +17,12 @@
 models:
   claude-haiku-5-5:  {short: haiku-5-5,  family: haiku,  agent: claude, aliases: [claude-haiku, haiku-5.5]}
   claude-sonnet-5-5: {short: sonnet-5-5, family: sonnet, agent: claude, aliases: [claude-sonnet, sonnet-5.5]}
-  claude-opus-5-6:   {short: opus-5-6,   family: opus,   agent: claude, exception: true,
-                      aliases: [claude-opus, opus-5.6]}
   claude-opus-5-5:   {short: opus-5-5,   family: opus,   agent: claude, exception: true,
-                      aliases: [opus-5.5]}
+                      aliases: [claude-opus, opus-5.5]}
+  # 5.6 ids (G18.15): the desktop app starts sessions on them. They sit AFTER 5.5 on purpose: a family word resolves to
+  # the first entry, and which model a profile chooses is the owner's yes/no (inbox), never a row job's.
+  claude-sonnet-5-6: {short: sonnet-5-6, family: sonnet, agent: claude, aliases: [sonnet-5.6]}
+  claude-opus-5-6:   {short: opus-5-6,   family: opus,   agent: claude, exception: true, aliases: [opus-5.6]}
   claude-fable-5-2:  {short: fable-5-2,  family: fable,  agent: claude, exception: true,
                       aliases: [claude-fable, fable-5.2]}
 # The helper model a standing worker choice pairs with (owner, 2026-12-10: "workers on Opus 5.5, helpers on Haiku").

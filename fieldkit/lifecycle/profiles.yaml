@@ -63,6 +63,8 @@ models:
   claude-sonnet-5-5:  {agent: claude,      name: "Sonnet 5.5",           price: claude-sonnet-5-5}
   claude-opus-5-6:    {agent: claude,      name: "Opus 5.6",             price: claude-opus-5-6}
   claude-opus-5-5:    {agent: claude,      name: "Opus 5.5",             price: claude-opus-5-5}
+  claude-sonnet-5-6:  {agent: claude,      name: "Sonnet 5.6",           price: claude-sonnet-5-6}
+  claude-opus-5-6:    {agent: claude,      name: "Opus 5.6",             price: claude-opus-5-6}
   claude-fable-5-2:   {agent: claude,      name: "Fable 5.2",            price: claude-fable-5-2, above_ceiling: true}
   gemini-4-hydrogen:  {agent: antigravity, name: "Gemini 4 Hydrogen",    price: gemini-4-hydrogen}
   gemini-4-neon:      {agent: antigravity, name: "Gemini 4 Neon",        price: gemini-4-neon}

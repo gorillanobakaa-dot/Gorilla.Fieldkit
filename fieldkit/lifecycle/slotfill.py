@@ -367,10 +367,20 @@ def short_what(what, limit=70):
     return cut.rstrip(" ,;:-")
 
 
+#: G15.5 gap 7: a gap row the keeper found lives only on this computer (state/gaps/rows); the job that takes it makes it
+#: a tracked row in the same pull request, so the plan on GitHub knows it and the keeper can close it there
+GAP_ROW_TRACK = ("\n\nThis row is a gap the keeper found; it lives only on this computer (state/gaps/rows/{row}.md). "
+                 "If {rows}/{row}.md is not on origin/main, add it in your pull request: `fieldkit gaps rows --write` "
+                 "writes it (home folder shown as ~), so the plan on GitHub tracks the row.\n")
+
+
 def brief_text(row, plan_row_text=""):
     text = plan_row_text or row["what"]
-    return BRIEF.format(row=row["row"], repo=row["repo"], short=short_what(row["what"]), text=text,
-                        state=row["state"])
+    out = BRIEF.format(row=row["row"], repo=row["repo"], short=short_what(row["what"]), text=text,
+                       state=row["state"])
+    if GAP_ROW_ID.match(str(row["row"])):
+        out += GAP_ROW_TRACK.format(row=row["row"], rows=ROWS_REL)
+    return out
 
 
 def flip_row(plan_text, row_id, pr, sha, cell=""):
