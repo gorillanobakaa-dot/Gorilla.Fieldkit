@@ -2424,15 +2424,25 @@ DUE_S = 300          # a tick is due when the last one is this old
 DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
 
 
+def hook_off(env):
+    """True when a hook starts no keeper pass here: switched off, inside a job, or on a computer that only tests (pytest,
+    a CI runner) unless the test says FIELDKIT_KEEPER_HOOK=on. 2026-12-23, main red (run 51315273834): the end-to-end
+    install test ran the installed hooks on a CI runner; the hook started a real pass in the background; that pass saw
+    the tested checkout behind GitHub's main and moved it forward in the middle of the test, so the file installed a few
+    seconds before no longer matched the source. A runner is nobody's computer: no pass looks after it."""
+    flag = env.get("FIELDKIT_KEEPER_HOOK")
+    testing = env.get("PYTEST_CURRENT_TEST") or env.get("GITHUB_ACTIONS") == "true" or str(env.get("CI") or "").lower() in ("true", "1")
+    return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
        so the loop runs with no timer and no agent deciding.
     2. WATCHDOG: last tick >= DEAD_S ago while the last tick saw open work: the timer is restarted (install) once per
        DEAD_S, and the returned line is loud. -> a line for the session, or ''. Never raises."""
-    flag = os.environ.get("FIELDKIT_KEEPER_HOOK")
-    if flag == "off" or os.environ.get("FIELDKIT_JOB_DIR") or (os.environ.get("PYTEST_CURRENT_TEST") and flag != "on"):
-        return ""                                        # inside pytest only a test that sets FIELDKIT_KEEPER_HOOK=on runs it
+    if hook_off(os.environ):
+        return ""
     try:
         now = time.time() if now is None else now
         st = load_state()
