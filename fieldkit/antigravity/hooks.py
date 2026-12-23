@@ -213,11 +213,6 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
             "markdown": markdown, "system": system, "reason": reason}
 
 
-def context_warning(payload: dict, home=None, cfg: dict | None = None) -> dict | None:
-    """Backwards-compatible alias for `context_status` (returns dict when >= WARN, else None)."""
-    return context_status(payload, home=home, cfg=cfg)
-
-
 def _load_state(sfile: Path) -> dict:
     try:
         d = json.loads(sfile.read_text(encoding="utf-8")) if sfile.is_file() else {}
