@@ -125,6 +125,11 @@ rules:
     cost: "Main red twice (2026-12-22, 2026-12-23): the CI machine's own closed port ranges failed the test of the very retry written against them; every merge behind it waited."
     do: "The test builds the condition itself (a made-up network) and binds nothing real; the code that retries jumps far from the last try."
     proof: tests/test_linkcheck.py
+  - id: ci.a-proof-row-follows-its-code
+    dont: "Change a line a proof plan swaps and leave the plan as it was."
+    cost: "266 of 3,548 proof rows named text no longer in the code; the tests they once proved were proven by nothing and every check stayed green (2026-12-23)."
+    do: "fieldkit mutate --check-plans origin/main before the push (the push gate runs it): give the row its new text, prove it again."
+    proof: tests/test_proof_rows_match.py
   - id: ci.proof-follows-the-code
     dont: "Start an end-to-end proof only when the proof's own file changes."
     cost: "39 of 50 merged changes ran no proof at all; main then stayed red for hours and every change on top of it was red too (2026-12-22)."

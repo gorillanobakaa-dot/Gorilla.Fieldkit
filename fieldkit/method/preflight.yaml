@@ -214,6 +214,13 @@ gates:
   source: "PR 2592 and PR 2588, 2026-12-23: two plan rows named commands that do not exist; the first turned main red, each cost a red run for a check that takes under a second"
   reads: ["docs/plan/rows/*.md"]
 
+- id: proof-rows
+  what: no proof plan row (tests/*mutations*.yaml) this branch touches was killed by it - the text a row swaps is still in its file exactly once
+  fn: fieldkit.method.mutate:plans_gate
+  timeout: 60
+  fix: "`fieldkit mutate --check-plans origin/main` names each row; change its text to swap so that it is in the file once again (same rule broken), then prove it: fieldkit mutate --plan PLAN -- TEST"
+  source: "G17.102, 2026-12-23: 266 of 3,548 proof rows on main named text no longer in the code (135 of 369 plans); nothing read a plan after its first run, and the count grew by one in ten minutes"
+
 - id: generated-untracked
   what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed
   cmd: [python, -m, fieldkit, ci, generated, check]
