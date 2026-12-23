@@ -72,15 +72,15 @@ def test_a_job_gets_its_own_worktree_at_origin_main_and_it_goes_once_its_branch_
     (a / "b.txt").write_text("2\n")
     _g(a, "add", "-A")
     _g(a, "commit", "-qm", "job a")
-    r = real_reap(co, root=root, alive=lambda pid: pid == 98)
-    assert r["removed"] == [] and any("not on origin" in w for p, w in r["kept"] if Path(p).name == a.name)
+    r = real_reap(co, root=root, alive=lambda pid: pid == 98, remove_kept=False)
+    assert r["removed"] == [] and any(w == worktrees.KEPT_STAYS for p, w in r["kept"] if Path(p).name == a.name)
     assert any("running" in w for p, w in r["kept"] if Path(p).name == b.name)
     _g(a, "push", "-q", "origin", "feat/job-a")                  # shipped
     (a / "c.txt").write_text("dirty\n")
     _g(a, "add", "c.txt")
-    r = real_reap(co, root=root, alive=lambda pid: False)
+    r = real_reap(co, root=root, alive=lambda pid: False, remove_kept=False)
     assert [Path(p).name for p in r["removed"]] == [b.name] and not b.exists()      # clean at origin/main, ended
-    assert any("uncommitted" in w for p, w in r["kept"] if Path(p).name == a.name)
+    assert any(w == worktrees.KEPT_STAYS for p, w in r["kept"] if Path(p).name == a.name)
     _g(a, "reset", "-q", "--hard")
     r = real_reap(co, root=root, alive=lambda pid: False)
     assert [Path(p).name for p in r["removed"]] == [a.name] and not a.exists() and not b.exists()
@@ -139,6 +139,18 @@ def test_a_job_that_ended_in_an_older_month_is_found_in_that_months_file(tmp_pat
     _row(id="T-2-b", status="started", on="here", pid=8, at="2026-12-22 10:00:00")
     assert "T-1-a" not in tasks.ledger()                                 # an ordinary read sees the current month only
     r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+def test_a_stopped_job_keeps_its_folder_until_its_commits_are_in_main(tmp_path):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    _shipped(a, "feat/job-a")
+    _row(id="T-1-a", status="failed")
+    kw = {"root": root, "alive": lambda pid: False, "remove_kept": False, "keep_dest": tmp_path / "kept"}
+    r = real_reap(co, **kw)
+    assert r["removed"] == [] and worktrees.KEPT_STAYS in _kept(r, a) and a.exists()   # on origin, not in main
+    _g(a, "push", "-q", "origin", "feat/job-a:main")                     # merged
+    r = real_reap(co, **kw)
     assert [Path(p).name for p in r["removed"]] == [a.name]
 
 def test_a_job_whose_result_is_not_judged_yet_keeps_its_folder(tmp_path):
@@ -242,10 +254,10 @@ def test_the_background_pass_cleans_the_job_folders_of_every_project(tmp_path, m
 def test_the_background_pass_has_one_budget_for_all_projects_and_says_why_folders_stay(tmp_path, monkeypatch):
     co1, root, wts = _two_projects(tmp_path, monkeypatch, each=2)
     (wts[0] / "new.txt").write_text("unshipped\n")                      # the first folder can never go
-    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False, limit=2)
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False, limit=2, remove_kept=False)
     assert len(r["removed"]) == 2 and sum(w.exists() for w in wts) == 2, "2 for the pass, not 2 for each project"
     said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
-    assert said["kept_why"].get("it has uncommitted changes or untracked files") == 1, said
+    assert said["kept_why"].get(worktrees._why(worktrees.KEPT_STAYS)) == 1, said
 
 
 def test_a_second_background_pass_leaves_at_once_while_the_first_still_runs(tmp_path, monkeypatch):
@@ -283,7 +295,6 @@ def test_a_stopped_job_is_judged_by_the_default_branch_of_its_own_project(tmp_pa
     a, _ = real_make(co, "T-1-a", root=root)
     _shipped(a, "feat/job-a")
     _row(id="T-1-a", status="failed")
-    r = real_reap(co, root=root, alive=lambda pid: False)
     monkeypatch.setattr(worktrees, "keep_work", lambda *x, **k: (None, "a repair may need it"))   # not judged merged: it would need its work kept
     r = real_reap(co, root=root, alive=lambda pid: False)
     assert r["removed"] == [] and "a repair may need it" in _kept(r, a)  # on origin, not in trunk

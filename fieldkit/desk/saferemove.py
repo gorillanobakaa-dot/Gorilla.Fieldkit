@@ -146,13 +146,17 @@ def human(n):
         n /= 1024
 
 
-def told(f):
+def told(f, kept_at=None):
+    if kept_at:                                       # the commit alone is not all of the work: never call it safe there
+        return (f"deleted worktree {f['path']} ({human(f['bytes'])} freed). Its work may not all be on {f['where']}; "
+                f"it is kept in {kept_at}. To bring it back, run the lines in {Path(kept_at) / 'RESTORE.txt'}")
     return (f"deleted worktree {f['path']} ({human(f['bytes'])} freed; its work is on {f['where']} at {f['ref']}). "
             f"To bring it back: git -C \"{f['main']}\" worktree add \"{f['path']}\" {f['ref']}")
 
 
-def delete(facts, run=fkproc.run, force=False):
-    """The direct delete of what assess() approved -> (True, the line to show) or (False, why; nothing or part left)."""
+def delete(facts, run=fkproc.run, force=False, kept_at=None):
+    """The direct delete of what assess() approved (`kept_at`: where its work was kept)
+    -> (True, the line to show) or (False, why; nothing or part left)."""
     p = Path(facts["path"])
     if sys.platform == "win32":                       # a folder something holds open cannot be renamed: ask first
         probe = p.with_name(p.name + ".fk-in-use")
@@ -180,7 +184,7 @@ def delete(facts, run=fkproc.run, force=False):
         return False, f"git worktree remove refused: {why[:200]}"
     _git(facts["main"], "worktree", "prune", run=run)
     Path(str(p) + ".json").unlink(missing_ok=True)    # the job record lifecycle/worktrees.py keeps beside it
-    return True, told(facts)
+    return True, told(facts, kept_at)
 
 
 def shell_pid():

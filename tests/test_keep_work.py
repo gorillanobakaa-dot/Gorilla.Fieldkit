@@ -2,6 +2,7 @@
 import json
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 from fieldkit import proc as fkproc
@@ -15,14 +16,20 @@ def _g(d, *a):
                            "-C", str(d), *a], check=True, capture_output=True, text=True).stdout.strip()
 
 
+def _w(path, text):
+    """LF on every system, so the bytes compared are the bytes written."""
+    path.write_bytes(text.encode("utf-8"))
+
+
 def _hub(tmp_path):
     hub = tmp_path / "hub.git"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(hub)], check=True)
     co = tmp_path / "checkout"
     subprocess.run(["git", "clone", "-q", str(hub), str(co)], check=True, capture_output=True)
-    (co / ".gitignore").write_text("state/\n__pycache__/\n*.pyc\nnode_modules/\n")
+    _g(co, "config", "core.autocrlf", "true")                         # the default of Git for Windows
+    _w(co / ".gitignore", "state/\n__pycache__/\n*.pyc\nnode_modules/\n")
     (co / "a.txt").write_bytes(b"one\nline\n")
-    (co / "gone.txt").write_text("gone\n")
+    _w(co / "gone.txt", "gone\n")
     _g(co, "add", "-A")
     _g(co, "commit", "-qm", "one")
     _g(co, "push", "-q", "origin", "HEAD:main")
@@ -34,12 +41,12 @@ def _job(tmp_path, name="job"):
     co = _hub(tmp_path)
     wt = tmp_path / name
     _g(co, "worktree", "add", "-q", "-b", "feat/x", str(wt))
-    (wt / "c.txt").write_text("committed\n")
+    _w(wt / "c.txt", "committed\n")
     _g(wt, "add", "-A")
     _g(wt, "commit", "-qm", "job")                                    # a commit not on origin
     (wt / "a.txt").write_bytes("caf\u00e9\nsecond\n".encode("utf-8"))    # changed, LF, non-ASCII
     (wt / "sub").mkdir()
-    (wt / "sub" / "new.txt").write_text("fresh\n")                    # new file in a new folder
+    _w(wt / "sub" / "new.txt", "fresh\n")                    # new file in a new folder
     (wt / "state").mkdir()
     (wt / "state" / "note.md").write_text("ignored note\n")           # ignored, kept
     (wt / "node_modules").mkdir()
@@ -55,6 +62,20 @@ def _files(root):
             if p.is_file() and ".git" not in p.relative_to(root).parts}
 
 
+def _restore(tmp_path, k, co, wt):
+    """Run the numbered lines of RESTORE.txt against a fresh clone -> the folder they make."""
+    fresh, new = tmp_path / "fresh", tmp_path / "restored"
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "hub.git"), str(fresh)], check=True, capture_output=True)
+    _g(fresh, "config", "core.autocrlf", "true")                      # the lines must not depend on this setting
+    for line in (k / "RESTORE.txt").read_text(encoding="utf-8").splitlines():
+        if line[:1].isdigit():
+            cmd = line.split(". ", 1)[1].replace(co.as_posix(), fresh.as_posix()).replace(wt.as_posix(), new.as_posix())
+            argv = shlex.split(cmd)
+            assert argv[0] in ("git", "python")
+            subprocess.run([sys.executable if argv[0] == "python" else "git", *argv[1:]], check=True, capture_output=True)
+    return new
+
+
 def _counting(log):
     def run(cmd, **kw):
         log.append(cmd)
@@ -68,19 +89,8 @@ def test_the_kept_work_restores_every_file_in_a_fresh_clone(tmp_path):
     assert why == "" and k is not None
     kept = json.loads((k / "KEPT.json").read_text())
     assert kept["proved"] is True and kept["ahead"] == 1
-    text = (k / "RESTORE.txt").read_text(encoding="utf-8")
-    fresh, new = tmp_path / "fresh", tmp_path / "restored"
-    subprocess.run(["git", "clone", "-q", str(tmp_path / "hub.git"), str(fresh)], check=True, capture_output=True)
-    for line in text.splitlines():
-        if line[:2].rstrip(".").isdigit() or line[:1].isdigit():
-            cmd = line.split(". ", 1)[1].replace(co.as_posix(), fresh.as_posix()).replace(wt.as_posix(), new.as_posix())
-            assert cmd.startswith(("git", "python"))
-            argv = shlex.split(cmd)
-            if argv[0] == "git":
-                argv = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *argv[1:]]
-            else:
-                argv[0] = "python"
-            subprocess.run(argv, check=True, capture_output=True)
+    assert "Limit:" in (k / "RESTORE.txt").read_text(encoding="utf-8")   # what the proof cannot see is said
+    new = _restore(tmp_path, k, co, wt)
     old, got = _files(wt), _files(new)
     for c in ("__pycache__/x.pyc", "node_modules/m.js", "top.pyc"):
         old.pop(c)
@@ -145,6 +155,59 @@ def test_a_deleted_file_leaves_no_old_patch_and_the_restore_does_not_bring_it_ba
     patch = (k / "work.patch").read_text(encoding="utf-8")
     assert "new.txt" not in patch and "gone.txt" in patch and "deleted file" in patch
     assert not (k / "ignored").exists()
+    new = _restore(tmp_path, k, co, wt)
+    assert (new / "c.txt").is_file() and not (new / "gone.txt").exists() and not (new / "sub" / "new.txt").exists()
+
+
+def _edit_again(wt):
+    _w(wt / "a.txt", "EDITED AGAIN\n")                                 # already changed: git status reads the same
+    _w(wt / "sub" / "new.txt", "NEW AGAIN\n")                          # already untracked: the same
+
+
+def test_a_second_edit_of_the_same_files_is_kept(tmp_path):
+    co, wt = _job(tmp_path)
+    _w(wt / "sub" / "caf\u00e9 1.txt", "odd name\n")                    # a name git quotes without -z
+    kw = {"dest": tmp_path / "kept", "base": "refs/remotes/origin/main"}
+    assert worktrees.keep_work(wt, co, "T-1", **kw)[0]
+    before = _g(wt, "status", "--porcelain", "--untracked-files=all")
+    _edit_again(wt)
+    _w(wt / "sub" / "caf\u00e9 1.txt", "ODD AGAIN\n")
+    assert _g(wt, "status", "--porcelain", "--untracked-files=all") == before
+    k, why = worktrees.keep_work(wt, co, "T-1", **kw)
+    assert k, why
+    patch = (k / "work.patch").read_text(encoding="utf-8")
+    assert "EDITED AGAIN" in patch and "NEW AGAIN" in patch and "ODD AGAIN" in patch
+
+
+def test_a_kept_file_that_went_missing_is_written_again(tmp_path):
+    co, wt = _job(tmp_path)
+    kw = {"dest": tmp_path / "kept", "base": "refs/remotes/origin/main"}
+    k, _ = worktrees.keep_work(wt, co, "T-1", **kw)
+    for name in ("RESTORE.txt", "work.bundle", "work.patch", "ignored/state/note.md"):
+        (k / name).unlink()
+        assert worktrees.keep_work(wt, co, "T-1", **kw)[0] and (k / name).is_file(), name
+
+
+def test_commits_whose_branch_left_origin_are_bundled(tmp_path):
+    co, wt = _job(tmp_path)
+    _g(wt, "push", "-q", "origin", "feat/x")
+    k, _ = worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept")
+    assert k and not (k / "work.bundle").exists()                      # origin has the commit
+    _g(wt, "push", "-q", "origin", "--delete", "feat/x")
+    k, _ = worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept")
+    assert k and (k / "work.bundle").is_file()                         # now only this computer has it
+
+
+def test_kept_json_is_written_last(tmp_path, monkeypatch):
+    co, wt = _job(tmp_path)
+    real = Path.write_text
+    def full(self, *a, **k):
+        if self.name == "RESTORE.txt":
+            raise OSError("disk full")
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "write_text", full)
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept", base="refs/remotes/origin/main")
+    assert k is None and "disk full" in why and not (tmp_path / "kept" / "T-1" / "KEPT.json").exists()
 
 
 def test_a_folder_with_a_git_repository_inside_stays(tmp_path):
@@ -190,8 +253,15 @@ def test_reap_leaves_a_kept_folder_unless_the_setting_allows(tmp_path):
     co2, wt2 = _job(tmp_path / "two")
     named2, r2 = _reap(co2, tmp_path / "two", wt2, remove_kept=False)
     assert r2["kept"][0][1] == r["kept"][0][1]                          # the same words for every such folder
+    _edit_again(named)                                                 # work done after the first keep
     named, r = _reap(co, tmp_path, wt, remove_kept=True)
     assert [Path(p).name for p in r["removed"]] == [named.name] and not named.exists()
+    patch = (tmp_path / "kept" / "T-1-a" / "work.patch").read_text(encoding="utf-8")
+    assert "EDITED AGAIN" in patch and "NEW AGAIN" in patch            # nothing went that was not kept
+    restore = str(tmp_path / "kept" / "T-1-a" / "RESTORE.txt")
+    assert "its work is on" not in r["told"][0] and restore in r["told"][0]
+    row = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert row["restore_txt"] == restore and restore in row["restore"]
 
 
 def test_the_setting_is_off_when_nothing_says_so(monkeypatch):
