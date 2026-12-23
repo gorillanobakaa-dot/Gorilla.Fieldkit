@@ -245,3 +245,15 @@ def test_non_mapping_config_fails_closed(monkeypatch, tmp_path):
     monkeypatch.setattr(rg.yaml, "safe_load", lambda text: ["not", "a", "mapping"])
     r = rg.guard("o/r", "v2", last=("v1", NOW - 25 * H), now=NOW)
     assert not r["ok"] and r["state"] == "gate-config-unreadable"
+
+
+def test_published_history_stops_after_three_rows_older_than_two_windows():
+    seen = []
+
+    def listing():
+        for i in range(100):
+            seen.append(i)
+            yield f"v{i}", NOW - i * 10 * H
+
+    out = list(rg._until_old(listing(), NOW, 48 * H))
+    assert [t for t, _ in out] == [f"v{i}" for i in range(8)] and len(seen) == 8
