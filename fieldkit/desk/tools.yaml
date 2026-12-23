@@ -3460,6 +3460,7 @@ tools:
 - id: bh-request
   title: "A model asks the HARNESS to skip a step (nothing left to port) or retry a blocked check step (I-04); the next `build-harness next` decides it with the deterministic checks and an independent higher-rung reviewer, no owner click"
   harness: fieldkit
+  doors: {tui: null, tui_why: "a model files one skip or retry request with its words in the command; the next `build-harness next` decides it with no person"}
   entry: [python, -m, fieldkit, build-harness, request]
   path: ${FIELDKIT}/fieldkit/buildh/autoport.py
   inputs:
@@ -3477,6 +3478,7 @@ tools:
 - id: bh-build-run
   title: The build loop on Windows - gate, owner's preflight, owner's build stage under watch, known stops fixed, package
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the long build loop unattended for hours (gate, preflight, build, package); progress is plain lines a person or model reads, `bh-status` shows where it is"}
   entry: [python, -m, fieldkit, build-harness, build-run]
   path: ${FIELDKIT}/fieldkit/buildh/buildrun.py
   inputs:
@@ -3497,6 +3499,7 @@ tools:
 - id: bh-clip-check
   title: Is dialog text cut in the installed build? repeated, against stock Firefox of the same version
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures cut dialog text in the installed build against stock Firefox by itself and prints the findings"}
   entry: [python, -m, fieldkit, build-harness, clip-check]
   path: ${FIELDKIT}/fieldkit/buildh/clipcheck.py
   inputs:
@@ -3520,6 +3523,7 @@ tools:
 - id: bh-profile-check
   title: Every profile and which version last ran it, every launcher and the profile it names, the menu cache
   harness: fieldkit
+  doors: {tui: null, tui_why: "it lists every profile, launcher and menu cache in one read-only report; there is nothing to pick or change"}
   entry: [python, -m, fieldkit, build-harness, profile-check]
   path: ${FIELDKIT}/fieldkit/buildh/profilecheck.py
   inputs:
@@ -3539,6 +3543,7 @@ tools:
 - id: bh-leakgate
   title: Run the leak gate on the task's built package - quiet machine, mitm, DNS and packet sensors, judged by policy
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the leak sensors unattended for minutes to hours and is judged by policy; `bh-leakgate-status` shows the result as plain lines"}
   entry: [python, -m, fieldkit, build-harness, leakgate]
   path: ${FIELDKIT}/fieldkit/leakgate/gate.py
   inputs:
@@ -3597,6 +3602,7 @@ tools:
 - id: bh-capture
   title: Network forensics of the built package on Windows and Linux - decrypted requests (mitm), DNS names, packets (admin on Windows; root or sudo -n and tcpdump on Linux)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it records the built browser's network traffic for a measured time with no input; the result is a report file and plain lines"}
   entry: [python, -m, fieldkit, build-harness, capture]
   path: ${FIELDKIT}/fieldkit/buildh/capture.py
   inputs:
@@ -3613,6 +3619,7 @@ tools:
 - id: bh-decode-test
   title: Does the installed browser decode video on the GPU's video engine (D-158-06)? measured, not assumed
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures whether video decodes on the GPU with no input and prints the measured result"}
   entry: [python, -m, fieldkit, build-harness, decode-test]
   path: ${FIELDKIT}/fieldkit/build/decode_test.py
   inputs:
@@ -3628,6 +3635,7 @@ tools:
 - id: bh-pref-bisect
   title: Which of our graphics pref changes costs dropped frames, by halving (isolated, measured)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it halves the pref set by itself, measuring dropped frames each round; there is nothing to choose while it runs"}
   entry: [python, -m, fieldkit, build-harness, pref-bisect]
   path: ${FIELDKIT}/fieldkit/build/prefbisect.py
   inputs:
@@ -3643,6 +3651,7 @@ tools:
 - id: bh-release-roundtrip
   title: Remove the installed browser, download the published .deb from GitHub, check, install and verify it
   harness: fieldkit
+  doors: {tui: null, tui_why: "it removes, downloads, installs and verifies the published package by itself and prints pass or fail lines"}
   entry: [python, -m, fieldkit, build-harness, release-roundtrip]
   path: ${FIELDKIT}/fieldkit/build/release_roundtrip.py
   inputs:
@@ -3662,6 +3671,7 @@ tools:
 - id: bh-release-shots
   title: The release page's pictures from the real screen, the installed build in a visible maximised window on a fresh profile (About, app menu, search-mode list, tab menu)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it takes the release pictures from the real screen by itself; a text screen on top would get in the pictures"}
   entry: [python, -m, fieldkit, build-harness, release-shots]
   path: ${FIELDKIT}/fieldkit/buildh/releaseshots.py
   inputs:
@@ -4331,6 +4341,7 @@ tools:
 - id: canary
   title: Prove a CHECK can fail - each check on a planted input it must flag and a clean control it must pass; a second witness reads the artifact
   harness: fieldkit
+  doors: {tui: null, tui_why: "it plants inputs each check must flag and prints pass or fail lines; it runs unattended in CI"}
   entry: [python, -m, fieldkit, canary]
   path: ${FIELDKIT}/fieldkit/method/canary.py
   inputs:
@@ -6879,6 +6890,7 @@ tools:
 - id: blast-radius
   title: Replace a file with a proposed version only if the change is small (under 2% deleted, key logic kept)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it replaces one file only when the change is small and prints yes or no; it runs inside other tools, unattended"}
   entry: [python, -m, fieldkit, kit, blast-radius]
   path: ${FIELDKIT}/fieldkit/kits/blast_radius.py
   inputs:
