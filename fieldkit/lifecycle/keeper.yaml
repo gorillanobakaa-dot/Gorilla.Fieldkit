@@ -39,6 +39,9 @@ rules:
   died_restart:           # a task that died or blocked with work in its worktree: restart once with --again and a RESUME note
     enabled: true
     max_restarts: 1       # the second death of the same brief is parked
+  sent_back:              # G17.111: a job the reviewer sent back and nobody followed: one second round, the finding in its brief
+    enabled: true
+    max_rounds: 1         # a second send-back of the same job is said once; Zero reads the finding
   waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
     enabled: true
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
@@ -64,6 +67,7 @@ rules:
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
     stale_after_h: 2
+    every_min: 30         # G18.71: the scan takes 28-74 s; between scans the last entries are said again
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
     every_h: 2

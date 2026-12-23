@@ -15,6 +15,8 @@ from .. import proc as fkproc
 from .client import HOOKS, argv_of
 
 CLIENT = Path(__file__).resolve().with_name("client.py")
+#: G17.86: a hook starts from this copy (autopilot/hook_launch.py), never by `-m` from the folder the session stands in
+LAUNCH = Path(__file__).resolve().parent.parent / "autopilot" / "hook_launch.py"
 INSTALLED = "Fieldkit-installed"
 OLD_RUST = ("fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room")     # what every Rust client takes
 
@@ -25,7 +27,8 @@ def convert(command, on, client=CLIENT, rust=None):
     for key in HOOKS:
         words = argv_of(key)
         tail = r"\s+".join(re.escape(w) for w in words) + "$"
-        direct = re.match(r'^("[^"]+")\s+(?:-P\s+)?-m\s+' + tail, command)
+        direct = (re.match(r'^("[^"]+")\s+(?:-P\s+)?-m\s+' + tail, command)
+                  or re.match(r'^("[^"]+")\s+"[^"]*hook_launch\.py"\s+' + tail, command))
         thin = re.match(r'^("[^"]+")\s+-S\s+"[^"]*client\.py"\s+' + tail, command)
         fast = re.match(r'^"[^"]*gorilla-hook(?:\.exe)?"\s+--python\s+("[^"]+")\s+--client\s+"[^"]*client\.py"\s+' + tail, command)
         python = (direct or thin or fast)
@@ -34,9 +37,8 @@ def convert(command, on, client=CLIENT, rust=None):
             return f'"{rust}" --python {python[1]} --client "{client}" {args}'
         if on and python:
             return f'{python[1]} -S "{client}" {args}'
-        if not on and (thin or fast):
-            safe = "-P " if key == "fieldkit.tokens.trim" else ""
-            return f"{(thin or fast)[1]} {safe}-m {args}"
+        if not on and (thin or fast):          # back to this copy's launcher, not `-m` from the session's folder
+            return f'{(thin or fast)[1]} "{LAUNCH}" {args}'
     return command
 
 def knows(binary):

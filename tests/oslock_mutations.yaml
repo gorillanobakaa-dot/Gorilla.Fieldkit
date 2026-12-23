@@ -1,0 +1,25 @@
+# fieldkit mutate --plan tests/oslock_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_oslock.py
+- file: fieldkit/core/oslock.py
+  swap: ["        except OSError:\n            f.close()\n            return False", "        except OSError:\n            pass"]
+  why: a lock another process holds is taken all the same
+- file: fieldkit/core/oslock.py
+  swap: ["        if time.monotonic() > end:", "        if False:"]
+  why: the waiter waits for ever
+- file: fieldkit/core/oslock.py
+  swap: ["    finally:\n        lock.release()", "    finally:\n        pass"]
+  why: the lock is never given back
+- file: fieldkit/ghpace.py
+  swap: ["            lock.release()\n", "            pass\n"]
+  why: the pace keeps its lock and every other program on the computer waits for this one to end
+- file: fieldkit/ghpace.py
+  swap: ["    while not lock.take():", "    while False:"]
+  why: every caller asks GitHub at the same moment
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        self.held.__enter__()", "        pass"]
+  why: two writers of the ledger save at once and a note is lost
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ['oslock.held(home() / f".{name}.oslock", wait_s, 0.05)', 'oslock.held(home() / f".{name}-{time.time()}.oslock", wait_s, 0.05)']
+  why: two sessions take the same row
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["oslock.held(path, LOCK_WAIT_S, 0.05)", "oslock.held(str(path) + str(id(object())), 0, 0.05)"]
+  why: two calls count the same free place

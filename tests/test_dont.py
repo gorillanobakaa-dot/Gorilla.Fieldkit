@@ -80,7 +80,7 @@ def test_the_lessons_check_reads_the_list(monkeypatch, capsys):
 # ---- the list reaches a MODEL by itself (owner 2026-12-22: "it is made for the models, not for a command") ------------
 def test_a_model_about_to_change_a_guard_file_is_shown_the_rules_once(tmp_path):
     first = mistakes.dont_hint("C:\\repo\\fieldkit\\autopilot\\hardlines.py", "s1", seen_dir=tmp_path)
-    assert first.startswith("DON'T / DO before you change this file (guard, hook;")
+    assert first.startswith("DON'T / DO before you change this file (guard, hook, code;")   # code: every file of the package
     assert "(guard.judge-the-action)" in first and "(hook.pay-per-command)" in first and "(port." not in first
     assert " DO: " in first and "fk dont guard" in first
     assert mistakes.dont_hint("/repo/fieldkit/autopilot/hardlines.py", "s1", seen_dir=tmp_path) == "", "once per session"
@@ -103,6 +103,19 @@ def test_every_area_has_its_paths_and_its_words_and_a_port_gets_the_port_rules(t
     assert "(port.measure-first)" in mistakes.dont_hint("rust/gorilla-audit/src/main.rs", "s", seen_dir=tmp_path)
     assert "(ci.test-what-changed)" in mistakes.dont_hint(".github/workflows/tests.yml", "s", seen_dir=tmp_path)
     assert "(rules.one-source)" in mistakes.dont_hint("AGENTS.md", "s", seen_dir=tmp_path)
+
+
+def test_a_model_about_to_change_code_gets_the_code_rules_and_a_trim_brief_too(tmp_path):
+    """Owner 2026-12-23: what clean code and pruning mean reaches every model at its first edit, unasked."""
+    py = mistakes.dont_hint("fieldkit/size/find.py", "s", seen_dir=tmp_path)
+    assert py.startswith("DON'T / DO before you change this file (code;") and "(code.every-change-says-its-lines)" in py
+    rs = mistakes.dont_hint("rust/gorilla-audit/src/main.rs", "t", seen_dir=tmp_path)
+    assert "(code.standard-library-first)" in rs and "(port.measure-first)" in rs
+    assert mistakes.dont_hint("C:/work/app/src/main.py", "s", seen_dir=tmp_path) == "", "another program: nothing"
+    assert mistakes.dont_hint("docs/plan/rows/G1.md", "s", seen_dir=tmp_path) == ""
+    brief = mistakes.dont_brief("Prune the size tool: remove dead code")
+    assert brief.startswith("DON'T / DO for this job (code;") and "(code.switched-off-code-leaves)" in brief
+    assert len([r for r in mistakes.dont_load() if r["id"].startswith("code.")]) >= 10
 
 
 def test_a_brief_gets_the_rules_its_words_call_for():
@@ -135,3 +148,18 @@ def test_the_worker_and_the_reviewer_get_the_rules_of_the_areas_the_brief_names(
     assert block and block in tasks.full_brief(brief, "T-1") and block in roles.reviewer_prompt(brief, "done", "PASS")
     plain = "Fix a typo in the German greeting"
     assert "DON'T / DO" not in tasks.full_brief(plain, "T-1") + roles.reviewer_prompt(plain, "done", "PASS")
+
+
+def test_the_push_gate_reads_the_branchs_own_list_and_names_the_bad_rule(tmp_path):
+    """2026-12-23, PR 2723: a rule in an area that does not exist reached CI and cost a whole red run."""
+    assert mistakes.dont_gate(ROOT) == ""
+    assert mistakes.dont_gate(tmp_path) == ""                       # a repository with no such list: nothing to judge
+    (tmp_path / "fieldkit" / "method").mkdir(parents=True)
+    (tmp_path / "AGENTS.md").write_text("x", encoding="utf-8")
+    rule = '  - id: limit.x\n    dont: "a"\n    cost: "b"\n    do: "c"\n    proof: AGENTS.md\n'
+    (tmp_path / "fieldkit" / "method" / "dont.yaml").write_text("rules:\n" + rule, encoding="utf-8")
+    said = mistakes.dont_gate(tmp_path)
+    assert "limit.x: id must be AREA.short-name" in said
+    from fieldkit.method import shippreflight
+    gate = next(g for g in shippreflight.load() if g["id"] == "dont-list")
+    assert shippreflight.wakes(gate, ["fieldkit/method/dont.yaml"]) and not shippreflight.wakes(gate, ["README.md"])

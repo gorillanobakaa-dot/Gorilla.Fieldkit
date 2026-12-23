@@ -1110,3 +1110,20 @@ signatures:
   source: "run 51315273834 (main red 3325e8e9): e2e-portable-linux and e2e-portable-windows, 11:15; the same job passed at 11:03 on a pull request and at 11:26 on the newer main commit"
   cause: The test's `portable prove` ran the installed hooks; the hook started a real keeper pass in the background (keeper.hook_tick); the pass found the tested checkout behind GitHub's main and fast-forwarded it, so the source changed between the install and the check. Read from the code; no log line shows the move.
   fix: "keeper.hook_off: on a CI runner a hook starts a pass only when the test sets FIELDKIT_KEEPER_HOOK=on (test_a_hook_on_a_ci_runner_starts_no_keeper_pass_unless_the_test_says_on)"
+
+- id: ci-e2e-proof-kept-an-old-model-id
+  pattern: "json\\.loads\\(out\\)\\[\"model\"\\] == \"claude-"
+  whole_log: true
+  gate: tests/test_jobmodel.py
+  source: "main red at ff34f03c, run 51388683817: e2e-jobmodel-linux and e2e-jobmodel-windows. #2732 moved Opus in fieldkit/lifecycle/profiles.yaml; no pull request run started the proof."
+  cause: The end-to-end proof had the model ids written in it, so a new id in profiles.yaml left it expecting the old one.
+  fix: "the proof reads the ids from the installed profiles.yaml, and a unit test runs the proof on every change of the table (test_the_e2e_proof_passes_on_todays_model_table)"
+
+- id: ci-e2e-jobmodel-names-yesterdays-model
+  pattern: "FAILED-E2E \\[e2e / e2e-jobmodel-(linux|windows)\\]"
+  whole_log: true
+  gate: .github/e2e/jobmodel.py
+  source: "run 51388683817 (main red on ff34f03c, 2026-12-23 17:00): e2e-pack linux-test-shallow-2 and windows-test-shallow-2; the script asserted claude-opus-5-5, the table (owner inbox items 646 and 650) says claude-opus-5-6"
+  cause: The profiles table moved to a new model in a pull request whose own CI and whose merge batch ran no e2e script; only main runs them all, and this script carried the model name as a literal.
+  fix: "the script reads both names from fieldkit/lifecycle/profiles.yaml; a changed settings file selects the e2e scripts that name it (.github/ci_e2e.py select, test_a_changed_settings_file_runs_the_e2e_scripts_that_name_it)"
+

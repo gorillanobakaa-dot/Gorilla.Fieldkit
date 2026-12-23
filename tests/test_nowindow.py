@@ -40,7 +40,7 @@ def test_doctor_apply_rewrites_a_console_python_hook_to_pythonw(tmp_path, monkey
     py = r"C:\py\python.exe"
     cmds = {"PreToolUse": room.ROUTER_CMD, "UserPromptSubmit": room.HOOK_CMD}
     hooks = {ev: [{"matcher": "*" if ev != "PreToolUse" else room.TOOL_MATCH,
-                   "hooks": [{"type": "command", "command": c.format(py=py)}]}] for ev, c in cmds.items()}
+                   "hooks": [{"type": "command", "command": c.format(py=py, launch=room.LAUNCH)}]}] for ev, c in cmds.items()}
     hooks["Stop"] = [{"hooks": [{"type": "command", "command": f'"{py}" -m fieldkit.autopilot.ownercmd --stop-hook'}]}]
     s = tmp_path / "settings.json"
     s.write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
@@ -50,7 +50,7 @@ def test_doctor_apply_rewrites_a_console_python_hook_to_pythonw(tmp_path, monkey
     assert code == 0
     new = json.loads(s.read_text(encoding="utf-8"))["hooks"]
     for ev in ("PreToolUse", "UserPromptSubmit", "Stop"):
-        assert new[ev][0]["hooks"][0]["command"].startswith(r'"C:\py\pythonw.exe" -m fieldkit.')
+        assert new[ev][0]["hooks"][0]["command"].startswith(r'"C:\py\pythonw.exe" ')
     assert room.doctor(s, python=py)["ok"]
 
 

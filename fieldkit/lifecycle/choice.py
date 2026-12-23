@@ -261,7 +261,7 @@ def render(rows, where="this computer"):
     if st:
         lines.append(f"GRANT (models allow): up to {st['model']} permitted until {st['until']}; "
                      "default stays normal (Sonnet); `fk hard BRIEF` for a hard job")
-    lines.append("MODEL: any spelling works and the canonical id is recorded (claude-opus-5-5 = opus-5-5 = opus)")
+    lines.append("MODEL: any spelling works and the canonical id is recorded (claude-opus-5-6 = opus-5-6 = opus)")
     return "\n".join(lines)
 
 

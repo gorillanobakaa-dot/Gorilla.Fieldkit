@@ -11,9 +11,7 @@
   - 'if done:'
   why: a red main reads as green
 - file: fieldkit/method/mainred.py
-  swap:
-  - 'now - seen[key] < again_h * 3600'
-  - 'True'
+  swap: ["return key if now - at >= again_h * 3600 else \"\"", "return key"]
   why: a red main never gets a second job
 - file: fieldkit/planrows.py
   swap:
@@ -46,9 +44,7 @@
   - 'plan: G11.44 '
   why: the red-main fix job names no plan row, so it is refused and never starts
 - file: fieldkit/method/mainred.py
-  swap:
-  - 'if not act["ok"]:'
-  - 'if False:'
+  swap: ["    if act[\"ok\"]:\n        seen[key] = {\"at\"", "    if False:\n        seen[key] = {\"at\""]
   why: a refused fix job is marked done for a day
 - file: .github/ci_e2e.py
   swap:

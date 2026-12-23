@@ -1,9 +1,7 @@
 # extreme-fable: every rule of the brain's ceiling must be CAUGHT.
 #   fieldkit mutate --plan tests/extreme_fable_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_extreme_fable.py
 - file: fieldkit/tokens/rotate.py
-  swap:
-  - '    if line is not None and facts["usd"] >= line:'
-  - '    if False:'
+  swap: ["    if line is not None and spend >= line:", "    if False:"]
   why: a brain over the owner's ceiling that is not stopped is a MISS (the money guard is gone for it)
 - file: fieldkit/tokens/rotate.py
   swap:

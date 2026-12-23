@@ -28,10 +28,10 @@
   swap: ["        if m >= 2 and not ended and rec.get(\"inbox_lease\")", "        if m >= 2 and rec.get(\"inbox_lease\")"]
   why: "an ended hook station never reaches the inbox (59 of 83 items, 2026-10-25..27)"
 - file: fieldkit/zero/net.py
-  swap: ["        ended = m >= 2 and rec.get(\"via\") == \"hook\" and s not in leads", "        ended = m >= 2 and rec.get(\"via\") == \"hook\""]
+  swap: ["    if sid in leads or rec.get(\"off\") or misses(rec, now) < 2:", "    if rec.get(\"off\") or misses(rec, now) < 2:"]
   why: "Zero and the 2IC keep the MISSING alarm even when the hook checked them in"
 - file: fieldkit/zero/net.py
-  swap: ["        ended = m >= 2 and rec.get(\"via\") == \"hook\" and s not in leads", "        ended = m >= 2 and s not in leads"]
+  swap: ["    return rec.get(\"via\") == \"hook\" or gone_proof(sid, rec)[0]", "    return True"]
   why: "a station that checks in by hand keeps the MISSING alarm"
 - file: fieldkit/zero/net.py
   swap: ["(min(m, 2) if ended else m)", "m"]
@@ -40,7 +40,7 @@
   swap: ["             \"prev\": hashlib.sha256(last).hexdigest() if last else \"0\" * 64}", "             \"prev\": \"0\" * 64}"]
   why: "each line carries the hash of the line before"
 - file: fieldkit/zero/net.py
-  swap: ["                if k and not hmac.compare_digest(", "                if False and not hmac.compare_digest("]
+  swap: ["                if k and not any(hmac.compare_digest(", "                if False and not any(hmac.compare_digest("]
   why: "a forged signature is found"
 - file: fieldkit/zero/net.py
   swap: ["    if len(recent) >= int(cfg(net, \"per_minute\")) and not flash:", "    if False:"]
@@ -52,13 +52,13 @@
   swap: ["        if u[\"attempts\"] > int(cfg(net, \"retries\")):", "        if u[\"attempts\"] > 99:"]
   why: "retries stop and the message is listed undelivered"
 - file: fieldkit/zero/net.py
-  swap: ["        if e.get(\"id\") in seen:\n            continue", "        if False:\n            continue"]
+  swap: ["        if e.get(\"id\") in seen:                       # pushed again", "        if False:                       # pushed again"]
   why: "a cable entry is taken once, by id (idempotent retries)"
 - file: fieldkit/zero/net.py
   swap: ["            if far_epoch > here or (k == \"close\"", "            if far_epoch >= here or (k == \"close\""]
   why: "the same epoch with another Zero over the cable is split-brain, not adopted"
 - file: fieldkit/zero/net.py
-  swap: ["            if new or now - float(rec.get(\"last\") or 0) >= RENEW_EVERY_S or rec.get(\"off\"):", "            if True:"]
+  swap: ["            if new or rec.get(\"via\") != \"hook\" or now - float(rec.get(\"last\") or 0) >= RENEW_EVERY_S or rec.get(\"off\"):", "            if True:"]
   why: "the hook renews a lease at most once a minute"
 - file: fieldkit/zero/net.py
   swap: ["            if quiet and st[\"meta\"].get(\"zero_alert\") != key:", "            if quiet:"]

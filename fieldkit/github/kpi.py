@@ -98,6 +98,15 @@ def read_main_red(gh, repos, now):
     return worst
 
 
+def main_red_from_speed(speed, repos, read_rest):
+    """-> the oldest open red spell in minutes, from the runs this pass's speed read already listed; only a repository
+    speed did not read is listed again (read_rest), so one pass lists each repository's runs once."""
+    known = {r.get("repo"): r for r in (speed or {}).get("repos") or [] if isinstance(r, dict)}
+    worst = max((int(known[r].get("main_red_open_min") or 0) for r in repos if r in known), default=0)
+    rest = [r for r in repos if r not in known]
+    return max(worst, read_rest(rest)) if rest else worst
+
+
 def read_blocked(gh, owner):
     d, why = gh.json("api", "graphql", "-f", f"query={BLOCKED_QUERY}", "-f", f"q=is:pr is:open archived:false user:{owner}")
     if not d:
@@ -148,6 +157,7 @@ class Ports:
     def __init__(self, cfg, repo=".", gh=None):
         self.cfg, self.repo, self._gh = cfg, repo, gh
         self._live = None
+        self._speed = None
 
     def gh(self):
         if self._gh is None:
@@ -156,7 +166,9 @@ class Ports:
         return self._gh
 
     def speed(self, now):
-        return read_speed(self.cfg, self.gh(), now)
+        if self._speed is None:
+            self._speed = read_speed(self.cfg, self.gh(), now)
+        return self._speed
 
     def live(self, now):
         if self._live is None:
@@ -167,7 +179,8 @@ class Ports:
         return read_batches(self.repo)
 
     def main_red(self, now):
-        return read_main_red(self.gh(), self.live(now)["red_main"], now)
+        red = self.live(now)["red_main"]
+        return main_red_from_speed(self._speed, red, lambda rest: read_main_red(self.gh(), rest, now))
 
     def blocked(self, now):
         return read_blocked(self.gh(), self.live(now)["owner"])

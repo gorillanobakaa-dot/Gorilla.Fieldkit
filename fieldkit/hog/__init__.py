@@ -7,7 +7,7 @@
     fieldkit hog act [--dry-run]          one pass, then the safe actions (unload idle models, stop registered orphans)
     fieldkit hog watch                    what the schedule runs every 5 minutes: sample, act, log, exit
     fieldkit hog preflight                the ONE preflight's checks now (every guarded run does this first; exit 2 = stop)
-    fieldkit hog register PID [--cap 3h] [--why TEXT]   a process this harness started (the orphan rule may stop it)
+    fieldkit hog register PID [--cap 3h] [--why TEXT]   a process this harness started (stopped only if its session ends)
     fieldkit hog log [N]                  the last N actions
     fieldkit hog doctor                   psutil, lms, the schedule, the room hook, the state folder
     fieldkit hog install [--apply]        the schedule: Windows task (5 min, as you), systemd user timer, launchd agent
@@ -31,9 +31,9 @@ THE RULES (numbers in thresholds.json; override in state/hog/thresholds.json; se
     cpu        >= 95% of a core in every interval over 10 min -> reported (TextInputHost's loop)
     temp       >= 85 C warn, >= 95 C act (reported; fieldkit thermal monitor is what caps the CPU)
     disk       free < 10% warn, < 5% act (reported with the fieldkit size command that shows where it went)
-    orphan     a REGISTERED process (pid and creation time both match) whose session process is gone, or older than
-               its cap (4 h; none for one found in a live session's tree) -> stopped, with its own children. Nothing
-               outside the registry is ever stopped, never by name (registry.py).
+    orphan     a REGISTERED process (pid and creation time both match) whose session process is gone -> stopped, with
+               its own children. Older than its cap: reported only, age alone stops nothing. Nothing outside the
+               registry is ever stopped, never by name (registry.py).
     service    a registered process of a service class (the link listener, the relay: they outlive the session that
                started them) is never stopped as an orphan; a dead one is reported with its restart line. Born
                2026-10-28: the hog stopped the L15's link listener when its session ended; the cable was deaf 54 min.
@@ -481,7 +481,7 @@ def main(argv=None, prog="fieldkit hog"):
     sub.add_parser("preflight", help="the checks every guarded run does first")
     r = sub.add_parser("register", help="record a process this harness started")
     r.add_argument("pid", type=int)
-    r.add_argument("--cap", default=None, help="e.g. 90m, 3h: stop it after that long (default: never by age)")
+    r.add_argument("--cap", default=None, help="e.g. 90m, 3h: report it after that long (a process is never stopped by age)")
     r.add_argument("--why", default="")
     lg = sub.add_parser("log", help="show what the watcher saw and did")
     lg.add_argument("n", nargs="?", type=int, default=20)

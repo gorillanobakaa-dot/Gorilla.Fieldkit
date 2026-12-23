@@ -121,3 +121,15 @@ def test_user_prompt_submit_starts_no_child(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_INSTALLED_CACHE", str(tmp_path / "cache.json"))
     r = churn.run_hook("UserPromptSubmit")
     assert r["children"] == [], churn.hooks_lines([r])
+
+
+def test_scan_parses_only_the_modules_the_hook_can_reach(tmp_path):
+    """G18.19: parsing every module took 22 s of the push gate; an unreached module is never read."""
+    root = _pkg(tmp_path, {
+        "room": "from pkg import helper\ndef hook():\n    helper.probe()\n",
+        "helper": "import subprocess\ndef probe():\n    subprocess.run(['git'])\n",
+        "far": "import subprocess\ndef other():\n    subprocess.run(['x'])\n",
+    })
+    g = churn.Graph(root)
+    assert {h["key"] for h in g.scan(("pkg.room:hook",))} == {"pkg.helper:probe:subprocess.run"}
+    assert "pkg.helper" in dict(g.mods) and "pkg.far" not in dict(g.mods)
