@@ -153,7 +153,8 @@ def scan_skills(home, bd):
     d = home / ".claude" / "skills"
     if not d.is_dir():
         return []
-    have = {p.name for p in d.iterdir() if p.is_dir()}
+    # A dot-folder (.trash, .cache) is the agent's own bookkeeping, never a skill: no SKILL.md to ship.
+    have = {p.name for p in d.iterdir() if p.is_dir() and not p.name.startswith(".")}
     want = repo_skill_names()
     out = [_gap("skill", n, f"skill {n} is in ~/.claude/skills but not in the repository (skills/ or third_party)",
                 "move it into skills/ (with its test) so install_skills.py ships it, or name it in gaps.yaml by_design")

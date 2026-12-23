@@ -42,6 +42,11 @@ def test_a_skill_missing_from_the_repository_is_a_gap_and_a_repo_skill_is_not(tm
     assert [x["key"] for x in gaps.scan_skills(h, {})] == ["my-private-skill"]
 
 
+def test_a_dot_folder_in_the_skills_folder_is_not_a_skill(tmp_path):
+    h = _home(tmp_path, skills=["fieldkit-tools", ".trash"])
+    assert gaps.scan_skills(h, {}) == []
+
+
 def test_the_two_skills_found_by_the_first_scan_ship_in_the_repository():
     assert {"fieldkit-admin-unattended", "fieldkit-fan-control-test"} <= gaps.repo_skill_names()
 
