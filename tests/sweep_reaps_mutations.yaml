@@ -1,0 +1,4 @@
+# each mutation must make tests/test_sweep_reaps.py fail
+- file: fieldkit/method/tester_path.py
+  swap: ["            reap(mark)\n", "            pass\n"]
+  why: the sweep leaves the agents' room running again

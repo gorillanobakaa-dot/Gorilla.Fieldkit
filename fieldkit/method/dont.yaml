@@ -296,7 +296,7 @@ rules:
     dont: "Take an owner item for filed because the add was called and raised nothing."
     cost: "A refused add returns a row with number 0 and raises nothing; the same number 0 also means 'ledger only', 'already answered' and 'sent to Zero'. On 2026-12-22 an item was refused for a missing --drop-effect that the command's own printed example did not have."
     do: "Read the answer: the item's number must be there (`ADDED [N]`, or `n` above 0 from the function). On `routed: refused`, read `why`, fix the call and file it again."
-    proof: "open: add() returns n 0 for four different outcomes (gate.one-value-one-meaning); no test pins that every caller reads `routed`"
+    proof: tests/test_inbox_add_fields.py
   - id: tool.search-before-saying-nothing-does-it
     dont: "Say 'nothing does X' or 'no tool starts by itself' from memory."
     cost: "A cleaner for ended work folders was proposed on 2026-12-22 while `reap` existed and was started by the keeper; the owner had to name it. 416 folders and 27 GB were waiting on a tool that was there."
@@ -326,7 +326,7 @@ rules:
     dont: "Start a branch name with words a gate reads as a prefix (fix/main-, hotfix/main-) when the work is something else."
     cost: "2026-12-22: a branch named fix/main-fix-gate-reads-a-declared-tag, a change ABOUT the main-fix gate, was refused by that gate as a repair of a red main with no lesson. The branch was renamed and the same commit passed."
     do: "Start the name with the thing changed (fix/lesson-gate-...). Keep fix/main- for a repair of a red main."
-    proof: "open: the refusal of main-fix-lesson does not name the prefix it matched, and no check warns at branch creation"
+    proof: tests/test_main_fix_names_its_prefix.py
   - id: data.a-file-nobody-loads
     dont: "Add a data file (YAML, JSON) of a kind that no test loads."
     cost: "tests/cmdtree_mutations.yaml reached main on 2026-12-22 with a quote YAML cannot read. Its 9 rows could never run and nothing said so: no test loaded all 337 mutation files."
