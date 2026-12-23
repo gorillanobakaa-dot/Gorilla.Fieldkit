@@ -22,6 +22,12 @@ def test_each_rule_fires_on_its_command():
         assert rule in {f["rule"] for f in WF.check(_recipe(cmd))}, cmd
 
 
+def test_raw_push_is_caught_after_a_git_option_too():
+    for opt in ("-C /some/dir", "--no-pager", "-c a.b=c", "--git-dir=x"):
+        assert "raw-push" in {f["rule"] for f in WF.check(_recipe(f"git {opt} " + "push origin main"))}, opt
+    assert "raw-push" not in {f["rule"] for f in WF.check(_recipe("git -C /some/dir status"))}
+
+
 def test_safe_commands_and_missing_parts():
     for cmd in ("fieldkit guard -- cargo test --release", "fieldkit testcost staged", "git add -A", ""):
         assert WF.check(_recipe(cmd)) == [], cmd

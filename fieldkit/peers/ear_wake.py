@@ -13,10 +13,10 @@ No model, no daemon of its own: it runs inside the `relay listen --follow` loop 
     fieldkit peers link relay wake [--json]       find and send the wakes now; exit 3 when it sent any
 """
 import json
-import os
 import time
 
 from . import link
+from ..core import heldfile
 
 WAKE_AGE_S = 20
 WAKE_EVERY_S = 10
@@ -45,7 +45,7 @@ def save_woken(ids):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(sorted(ids)[-KEEP_IDS:]), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_S, traffic=("msg",)):
@@ -137,7 +137,7 @@ def save_rate(d):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S):

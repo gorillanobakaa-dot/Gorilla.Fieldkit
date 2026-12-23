@@ -627,10 +627,10 @@ class Container:
         return False
 
     def open_step(self, cmd, deadline_s):
-        """Tell the beacon a step with this deadline is open, and how to stop it from inside (the watchdog)."""
+        """Tell the beacon a step with this deadline is open (it reports the step when overdue, never stops it)."""
         if self.beacon is not None and self.sid is None:
             try:
-                self.sid = self.beacon.set_step(self.label or str(cmd)[:120], deadline_s, killer=self.kill)
+                self.sid = self.beacon.set_step(self.label or str(cmd)[:120], deadline_s)
             except Exception:  # noqa: BLE001
                 self.sid = None
 

@@ -5,7 +5,7 @@ Owner, 2026-10-22: "A turn cap can end an unfinished task, so the caller needs a
 ... set it high to 10000". The night run's job 2 ran out of its 40 turns after 31 min, mid-mutate, nothing committed;
 a hidden 7200 s timeout sat behind it. Here:
 
-  budget      {turns, wall_minutes, cost_usd} per attempt; defaults turns 10000, wall 12 h, $25 (I3 in
+  budget      {turns, wall_minutes, cost_usd} per attempt; defaults turns 10000, no wall limit, $25 (I3 in
               docs/HARNESS-PLAN.md: no job runs uncapped; a session in the 10-23..27 audit averaged $13)
               wall_minutes 0 = no time limit: a job that works is never stopped by a clock; only no output AND no
               processor time for the idle limit stops it (run.py). `fieldkit task start` uses 0 (owner 2026-12-22)
@@ -23,7 +23,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-DEFAULT = {"turns": 10000, "wall_minutes": 720, "cost_usd": 25.0}
+DEFAULT = {"turns": 10000, "wall_minutes": 0, "cost_usd": 25.0}   # wall 0: a clock never ends a working job (audit B002-02)
 LEVELS = (50, 80, 95)
 EXIT_PAUSED = 75                     # sysexits EX_TEMPFAIL: budget exhausted, resumable from the checkpoint
 COST_EVERY = 10                      # the hook re-reads the transcript's cost every N tool calls

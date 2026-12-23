@@ -40,6 +40,7 @@ from pathlib import Path
 
 from . import duration as dur
 from . import flaky, throughput
+from ..core import heldfile
 
 POLICY = Path(__file__).with_name("dispatch.yaml")
 GREEN = {"success", "neutral", "skipped"}
@@ -73,7 +74,7 @@ def _write(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def journal(slug, kind, **kw):

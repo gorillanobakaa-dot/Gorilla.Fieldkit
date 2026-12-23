@@ -3,13 +3,14 @@
 If the GitHub's remote machine is not available, we can run a CI locally. We have all the infrastructure needed. We
 have all the dependencies. We have all the programs.").
 
-    fieldkit ship ci-local PR [--os linux|windows] [--never-started-min 30] [--dry-run] [--json]
+    fieldkit ship ci-local PR [--os linux|windows] [--dry-run] [--json]
     fieldkit ci-steps --os OS --base BRANCH [--event pull_request] [--report FILE]     the step runner (a peer job)
 
 THE RULES (fixed; no model in the path):
   1. ONLY INFRASTRUCTURE. The PR head's GitHub job for that OS (`test (ubuntu-latest)`, `test (windows-latest)`) failed
      by a known runner-infrastructure signature (fieldkit/build/signatures/ci-infra.yaml, strikes.infra: a log that
-     names a failed test is never infrastructure), or never started within --never-started-min minutes. A test
+     names a failed test is never infrastructure). A job still queued is waiting, never dead: it is never taken over
+     on the clock (G19.68). A test
      failure on GitHub is never proven locally (refused, exit 3); green, pending or unreadable: nothing to do.
   2. ONLY THE PR HEAD. The run is on the PR's exact head commit (headRefOid), in a clean scratch worktree; the head is
      read again after the run, and a proof is made and posted only when it still matches (sha_matches).
@@ -49,7 +50,6 @@ from . import emit
 MATRIX = {"linux": "ubuntu-latest", "windows": "windows-latest"}
 RUNNER_OS = {"linux": "Linux", "windows": "Windows"}
 WORKFLOW = ".github/workflows/tests.yml"
-NEVER_STARTED_MIN = 30
 STEP_TIMEOUT_MIN = 60
 REPORT = "fk-ci-steps.json"
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -63,19 +63,15 @@ class Unsupported(ValueError):
 
 
 # -- the two decisions the rule rests on (pure; tests/cilocal_mutations.yaml proves each can fail) -------------------
-def classify(check, log_lines=(), age_s=0.0, limit_s=NEVER_STARTED_MIN * 60):
-    """-> (verdict, why). verdict: green | pending | infra | never-started | test | none.
+def classify(check, log_lines=()):
+    """-> (verdict, why). verdict: green | pending | infra | test | none.
     `check`: the check run of the job for that OS on the head ({status, conclusion}) or None (not created yet);
-    `age_s`: seconds since the head's CI was asked for (the PR head's push). Only infra and never-started may run
+    Only infra may run
     locally; anything not proven infrastructure is a test failure (fail closed)."""
     if not check:
-        if age_s >= limit_s:
-            return "never-started", f"no check run for this OS {age_s / 60:.0f} min after the push"
         return "none", "no check run yet"
     status, concl = str(check.get("status") or ""), str(check.get("conclusion") or "")
     if status != "completed":
-        if status in ("queued", "waiting", "pending", "requested") and age_s >= limit_s:
-            return "never-started", f"the job is still {status} {age_s / 60:.0f} min after the push"
         return "pending", f"the job is {status or 'not started'}"
     if concl in ("success", "neutral", "skipped"):
         return "green", f"GitHub's job concluded {concl}"
@@ -410,7 +406,7 @@ def _peer(repo, n, head, base, os_word, d, project="Gorilla.Fieldkit", wait_s=90
     return rec
 
 
-def ci_local(n, os_word=None, repo=".", hub=None, dry_run=False, limit_min=NEVER_STARTED_MIN, now=time.time,
+def ci_local(n, os_word=None, repo=".", hub=None, dry_run=False, now=time.time,
              runner=None, strike=None, inbox=None, post=True):
     """-> {ok, state, why, next, ...}. The rules are in the module docstring."""
     os_word = os_word or this_os()
@@ -433,10 +429,9 @@ def ci_local(n, os_word=None, repo=".", hub=None, dry_run=False, limit_min=NEVER
     chk = hub.check(head, context)
     log = hub.job_log(chk["id"]) if chk and chk.get("status") == "completed" and chk.get("conclusion") not in (
         "success", "neutral", "skipped") else []
-    age = max(0.0, now() - hub.pushed_at(head)) if not chk or chk.get("status") != "completed" else 0.0
-    verdict, why = classify(chk, log, age, limit_min * 60)
+    verdict, why = classify(chk, log)
     out.update(context=context, github=verdict, github_why=why)
-    if verdict not in ("infra", "never-started"):
+    if verdict != "infra":
         nxt = {"test": "a test failure is fixed on the branch, never proven locally",
                "green": f"nothing to prove: fieldkit ship ci-wait {n}"}.get(verdict, f"wait: fieldkit ship ci-wait {n}")
         return dict(out, ok=False, state="refused", why=f"GitHub's {context} is {verdict}: {why}", next=nxt)
@@ -543,14 +538,13 @@ def main(argv, prog="fieldkit ship ci-local"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pr", type=int)
     ap.add_argument("--os", choices=sorted(MATRIX), default=None, help="the OS whose GitHub job failed (this one)")
-    ap.add_argument("--never-started-min", type=int, default=NEVER_STARTED_MIN)
     ap.add_argument("--dry-run", action="store_true", help="only say whether this PR may be proven locally")
     ap.add_argument("--no-post", action="store_true", help="prove and keep the record, post nothing")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:
-        r = ci_local(a.pr, a.os, a.repo, dry_run=a.dry_run, limit_min=a.never_started_min, post=not a.no_post)
+        r = ci_local(a.pr, a.os, a.repo, dry_run=a.dry_run, post=not a.no_post)
     except RuntimeError as e:
         r = {"ok": False, "state": "error", "why": str(e), "next": "fix what is named (gh signed in?)", "pr": a.pr}
     emit(r, a.json, lines)

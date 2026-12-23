@@ -120,9 +120,11 @@ def check(repo, min_gb=MIN_FREE_GB, run=fkproc.run, sleep=time.sleep, repair=Tru
     repaired = []
     if repair:
         repaired += repair_temp(min_gb)
-        if clock(run)[0] is False:
-            repaired += repair_clock(run)
-    rows = {"temp space": free_temp(min_gb), "clock": clock(run), "network": reach_origin(repo, run=run, sleep=sleep)}
+    clk = clock(run)                                  # one program start; read again only after the clock was repaired
+    if repair and clk[0] is False:
+        repaired += repair_clock(run)
+        clk = clock(run)
+    rows = {"temp space": free_temp(min_gb), "clock": clk, "network": reach_origin(repo, run=run, sleep=sleep)}
     concerns = [{"text": f"{name}: {detail}", "fix_offered": fix} for name, (ok, detail, fix) in rows.items()
                 if ok is False]
     can_run = rows["network"][0] is not False and shutil.disk_usage(tempfile.gettempdir()).free > 1e9

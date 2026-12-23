@@ -41,7 +41,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
-from ..core import filecache
+from ..core import filecache, heldfile
 
 DIR_NAME = "model-policy"
 TEMPLATE = Path(__file__).with_name("modelpolicy.default.json")
@@ -582,7 +582,7 @@ def sign(src=None, confirm=None, isatty=None, prove=None, say=print, today=None,
     folder().mkdir(parents=True, exist_ok=True)
     tmp = policy_path().with_suffix(".tmp")
     tmp.write_bytes(raw)
-    os.replace(tmp, policy_path())
+    heldfile.replace_quiet(tmp, policy_path())
     seal = {"sha256": sha, "key": p["key"], "sig": p["sig"], "at": p["at"], "action": action}
     seal_path().write_text(json.dumps(seal, indent=1) + "\n", encoding="utf-8")
     say(f"SIGNED: model policy in force until {pol['expires']} (key {p['key']}); revoke: fieldkit models policy revoke")
