@@ -2169,9 +2169,14 @@ def slots_alarm(p, cfg, st, ctx):
             alarm_file().unlink()
         return
     since = st.setdefault("slots_empty_since", ctx["now"])
+    started = max((s for s in (watch._t(t.get("at")) or 0 for t in ctx["led"].values()) if s <= ctx["now"]), default=0)
+    if started > since:
+        # 2026-12-23: "SLOTS EMPTY 60 min: 4 free slots" while 15 jobs had started in that hour. This look comes before
+        # the starters of its own pass, so it met a free place every time and never began to count again.
+        since = st["slots_empty_since"] = started
     if ctx["now"] - since <= float(cfg.get("slots_alarm_s", ALARM_AFTER_S)):
         return
-    line = (f"SLOTS EMPTY {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} startable row(s), {reds} red or "
+    line = (f"SLOTS EMPTY: no job started for {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} startable row(s), {reds} red or "
             "conflicting PR(s); the keeper starts them this tick (fk queue)")
     with contextlib.suppress(OSError):
         alarm_file().write_text(json.dumps({"line": line, "since": since}), encoding="utf-8")
@@ -2237,21 +2242,39 @@ def read_ci(cache, prs, ask):
             cache.update(pool.map(one, want))
 
 
+REFILL_WITH = ("waiting_start", "died_restart", "queue_start", "slot_fill")   # the starters, in the order of a pass
+
+
+def repair_refused(actions):
+    """True when a repair nobody ordered asked for a place in these actions and was told there is none."""
+    return any(a.get("rule") in TURN_WITH and not a.get("ok") and "no free slot" in str(a.get("what")) for a in actions)
+
+
 def refill(p, cfg, st, ctx):
-    """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: the oldest
-    waiting job takes that place now, not at the next pass (2026-12-22: places stood empty up to 35 minutes)."""
+    """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
+    taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
+    saved; then a job that died with work left, the owner's queue and the open plan rows, in the order of a pass
+    (2026-12-23, 08:30-10:30: a job lasted 6.5 minutes, a place was filled from the plan once per pass, every 15
+    minutes: 286 of 480 place-minutes were used). A repair that found no place in the pass before keeps its turn: until
+    one started, a place that comes free is left for it, as before this change."""
     from . import waiting
-    rc = cfg["rules"].get("waiting_start") or {}
-    if not rc.get("enabled") or not getattr(p, "free_slots", None):
+    if not getattr(p, "free_slots", None):
         return
-    try:
-        if not waiting.items():
-            return
-        ctx["led"] = p.ledger()
-        if p.free_slots(ctx["led"]) > 0:
-            ctx["actions"] += rule_waiting_start(p, rc, st, ctx)
-    except Exception as e:  # noqa: BLE001 - the pass goes on; the next look or the next pass starts it
-        ctx["actions"].append(_act("waiting_start", "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
+    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
+    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
+    for name in names:
+        rc = cfg["rules"].get(name) or {}
+        if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
+            continue
+        try:
+            ctx["led"] = p.ledger()
+            if p.free_slots(ctx["led"]) > 0:
+                ctx["actions"] += (rule_waiting_start if name == "waiting_start" else RULES[name])(p, rc, st, ctx)
+            else:
+                return
+        except Exception as e:  # noqa: BLE001 - the pass goes on; the next look or the next pass starts it
+            ctx["actions"].append(_act(name, "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -2347,6 +2370,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 looked = time.monotonic()
         for k in ctx["retry"]:
             st["done"].pop(k, None)
+        st["repair_waits"] = repair_refused(ctx["actions"])   # read by refill() in the next pass: the repair's turn
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])
         st["ticked"], st["open"] = now, bool(open_)          # the hook's pulse and watchdog read these (hook_tick)
         timer = ""
@@ -2400,15 +2424,25 @@ DUE_S = 300          # a tick is due when the last one is this old
 DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
 
 
+def hook_off(env):
+    """True when a hook starts no keeper pass here: switched off, inside a job, or on a computer that only tests (pytest,
+    a CI runner) unless the test says FIELDKIT_KEEPER_HOOK=on. 2026-12-23, main red (run 51315273834): the end-to-end
+    install test ran the installed hooks on a CI runner; the hook started a real pass in the background; that pass saw
+    the tested checkout behind GitHub's main and moved it forward in the middle of the test, so the file installed a few
+    seconds before no longer matched the source. A runner is nobody's computer: no pass looks after it."""
+    flag = env.get("FIELDKIT_KEEPER_HOOK")
+    testing = env.get("PYTEST_CURRENT_TEST") or env.get("GITHUB_ACTIONS") == "true" or str(env.get("CI") or "").lower() in ("true", "1")
+    return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
        so the loop runs with no timer and no agent deciding.
     2. WATCHDOG: last tick >= DEAD_S ago while the last tick saw open work: the timer is restarted (install) once per
        DEAD_S, and the returned line is loud. -> a line for the session, or ''. Never raises."""
-    flag = os.environ.get("FIELDKIT_KEEPER_HOOK")
-    if flag == "off" or os.environ.get("FIELDKIT_JOB_DIR") or (os.environ.get("PYTEST_CURRENT_TEST") and flag != "on"):
-        return ""                                        # inside pytest only a test that sets FIELDKIT_KEEPER_HOOK=on runs it
+    if hook_off(os.environ):
+        return ""
     try:
         now = time.time() if now is None else now
         st = load_state()

@@ -155,3 +155,6 @@ def test_the_signature_matches_the_shard_line():
     assert re.search(sig["pattern"], "ci-tests: nothing reused from 2 earlier result file(s) of heads abc - "
                                      "other runner image or packages: 2")
     assert not re.search(sig["pattern"], "ci-tests: nothing reused from 2 earlier result file(s) of heads abc - sources changed")
+    # G18.44: the first run of every pull request prints this line; it is no fault and no cause of a red
+    assert not re.search(sig["pattern"], "ci-tests: nothing reused from 0 earlier result file(s) of heads abc - "
+                                         "no earlier run of this pull request left results")

@@ -11,6 +11,10 @@ fieldkit cache folders is chowned back to SUDO_UID:SUDO_GID (symlinks never foll
 Windows: an elevated run by the same account keeps its profile, nothing to do. An elevated run by ANOTHER account
 (over-the-shoulder UAC) gets the administrator's profile; the invoking user is known from where the Fieldkit checkout
 lives (the profile folder under Users): when the profile in USERPROFILE is a different one, USERPROFILE and HOME are set to it.
+Only another account's PROFILE is replaced. A home somebody chose on purpose, which is no profile folder (a test's empty
+home, a portable folder), stays: 2026-12-23, on GitHub's Windows machines (an administrator account) every command the
+test sweep ran from its clone under C:\\Users\\NAME\\AppData\\Local\\Temp left its empty home for the machine's real one,
+and `fk autopilot-stop` wrote the real STOP file that stopped the tests beside it (runs 51229539375, 51281463315).
 """
 import atexit
 import os
@@ -40,13 +44,22 @@ def _invoker(env):
     return name, pw.pw_uid, pw.pw_gid, pw.pw_dir
 
 
+def is_profile_folder(path):
+    """True when `path` is a profile folder itself: a folder directly inside a Users folder (C:\\Users\\NAME)."""
+    parts = [x for x in str(path).replace("\\", "/").split("/") if x]
+    return len(parts) >= 2 and parts[-2].lower() == "users"
+
+
 def windows_profile(checkout, userprofile):
-    """The profile folder that owns `checkout` when it differs from `userprofile`, else None (pure, testable)."""
+    """The profile folder that owns `checkout` when `userprofile` is another account's profile (or is not said at all),
+    else None (pure, testable). A `userprofile` that is no profile folder was chosen by somebody: it is kept."""
     parts = str(checkout).replace("\\", "/").split("/")
     for i, p in enumerate(parts[:-1]):
         if p.lower() == "users" and i >= 1 and parts[i + 1]:
             prof = "/".join(parts[:i + 2])
             if str(userprofile).replace("\\", "/").rstrip("/").lower() == prof.rstrip("/").lower():
+                return None
+            if str(userprofile).strip() and not is_profile_folder(userprofile):
                 return None
             return prof.replace("/", "\\")
     return None
