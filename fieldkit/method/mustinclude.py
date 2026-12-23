@@ -61,7 +61,20 @@ def _ancestor(repo, commit, release):
     return _git(repo, "merge-base", "--is-ancestor", commit, release).returncode == 0
 
 
+_MERGED = {}  # (slug, PR number) -> merge commit. Only a MERGED PR is kept: a merged pull request never changes back.
+
+
 def _pr_merge(slug, n):
+    """A merged PR answers from memory after the first gh call; an open or unreadable one asks GitHub again."""
+    if (slug, n) in _MERGED:
+        return _MERGED[(slug, n)], ""
+    oid, why = _pr_merge_gh(slug, n)
+    if oid:
+        _MERGED[(slug, n)] = oid
+    return oid, why
+
+
+def _pr_merge_gh(slug, n):
     r = fkproc.run(["gh", "pr", "view", str(n), "-R", slug, "--json", "state,mergeCommit"], capture_output=True, text=True)
     if r.returncode != 0:
         return None, "unreadable on GitHub"

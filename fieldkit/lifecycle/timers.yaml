@@ -236,12 +236,6 @@ timers:
   trigger: an explicit stop of the job
   basis: proof
   reason: On request, by recorded PID.
-- where: fieldkit/lifecycle/keeper.py:rerun
-  acts_on: CI runs of a PR head
-  trigger: ids from batchwatch.stuck (an in-progress run only; a queued run is never listed and rerun never cancels)
-  basis: fixed
-  reason: 'Was time only: cancelled every queued run, which read as red behind 20 PRs. PR 1151 (fix/keeper-stuck-queued) never
-    cancels a queued run; an in-progress run only after 90 min. Slow is not stuck.'
 - where: fieldkit/lifecycle/keeper.py:ghost_jobs
   acts_on: a CI run of a waiting PR head (rerun_run only; the keeper never cancels)
   trigger: a job GitHub itself still lists as in_progress past GitHub's own per-job limit (360 min)

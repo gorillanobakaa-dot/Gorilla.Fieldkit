@@ -299,8 +299,8 @@ def orphan_class(name, cmd, classes):
 
 def orphans(facts, registry, cfg, now):
     """A registered process (same pid AND creation time, so a reused number is never touched) whose session process
-    is gone, or that is older than the cap it was registered with, is killed. No cap given: its age alone stops nothing
-    (until 2026-12-22 four hours did, which would have stopped the merge train and the ear in the middle of their work).
+    is gone is killed. Age alone stops nothing, with a cap or without one: a cap it was registered with only makes a
+    report (until 2026-12-22 four hours stopped it, which would have stopped the merge train and the ear mid-work).
     Nothing outside the registry is ever a candidate. A service
     class (thresholds.json service_classes: the link listener, the relay) outlives its session by design: never."""
     alive = {(p[0], p[1]) for p in facts.get("alive") or []}
@@ -313,8 +313,12 @@ def orphans(facts, registry, cfg, now):
         gone = owner[0] is not None and owner not in alive
         cap = e.get("cap_s")
         age = now - e["ctime"]
-        if gone or (cap is not None and age > cap):
-            why = "its session ended" if gone else f"past its cap ({age / 3600:.1f} h > {cap / 3600:.1f} h)"
+        if not gone and cap is not None and age > cap:      # reported, never stopped: no proof it is dead (B006-01)
+            out.append(_f("orphan", "warn", f"{e.get('name')} {e['pid']} ({e.get('cls')}) is past its cap "
+                          f"({age / 3600:.1f} h > {cap / 3600:.1f} h): left running",
+                          {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2)}))
+        if gone:
+            why = "its session ended"
             out.append(_f("orphan", "act", f"orphan {e.get('name')} {e['pid']} ({e.get('cls')}, started by "
                           f"{(e.get('session') or '?')[:8]}): {why}: stop",
                           {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2),

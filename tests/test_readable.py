@@ -92,3 +92,26 @@ def test_no_family_prints_a_raw_next_line_to_stderr():
     bad = [p.relative_to(root).as_posix() for p in root.rglob("*.py")
            if p.relative_to(root).as_posix() not in keep and raw.search(p.read_text(encoding="utf-8", errors="replace"))]
     assert bad == []
+
+
+def test_the_fk_launcher_own_lines_highlight_next_at_a_terminal(monkeypatch):
+    """G15.34 stage 5, the fk launcher family: its refusal and its missing-argument lines carry a Next line that stands
+    out at a terminal and stays plain in a pipe."""
+    import sys
+    from fieldkit import aliases
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm")
+    monkeypatch.setattr(aliases, "_spoken_screen", lambda *a, **k: None)
+    t = Tty()
+    monkeypatch.setattr(sys, "stdout", t)
+    assert aliases.main(["zzqxunknownname"]) == 2
+    out = t.getvalue()
+    assert "Next:" in out and not readable.unhighlighted_next(out) and "\x1b[" in out
+    p = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", p)
+    assert aliases.main(["zzqxunknownname"]) == 2
+    assert "\x1b[" not in p.getvalue() and "Next: type fk" in p.getvalue()

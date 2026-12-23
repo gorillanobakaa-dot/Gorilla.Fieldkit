@@ -290,7 +290,7 @@ def opus_allowed():
     """-> True when a worker may run on opus now: the owner's `models allow` or a signed mandate names it."""
     try:
         from . import modelexception, models
-        return bool(modelexception.active("opus")) or models.mandate_allows("claude-opus-5-5")[0]
+        return bool(modelexception.active("opus")) or any(models.mandate_allows(m)[0] for m in ("claude-opus-5-6", "claude-opus-5-5"))
     except Exception:  # noqa: BLE001 - unreadable = not allowed (fail closed): the row starts on sonnet
         return False
 
@@ -524,7 +524,7 @@ def ledger_look(led, row, since=0, job=""):
             ended = (i, t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr"))
-                      and batchrows.reached(*batchrows.outcomes(last.get("note") or "").get(row, ("", ""))))
+                      and batchrows.reached(*batchrows.whole(last.get("note") or "").get(row, ("", ""))))
     return live, len(jobs), done_no_pr, ended
 
 
@@ -533,7 +533,7 @@ def said_blocked(ended, row):
     from . import batchrows
     if not ended:
         return ""
-    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))
+    word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))   # G17.109: the sentence, not its first word
     return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""
 
 
@@ -1330,8 +1330,10 @@ def _tell_unchecked(p, row, ev, how, job):
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
+    from . import batchrows
     out = []
     pend = _Pending(p)
+    was = {row: dict(rec) for row, rec in (st.get("rows") or {}).items()}   # a refused shipment puts these back
     for row, rec in list((st.get("rows") or {}).items()):
         if not rec.get("job") or (rec.get("closed") and rec.get("kind") != "nopr") or rec.get("evidence_checked"):
             continue
@@ -1398,6 +1400,14 @@ def rule_plan_flip(p, cfg, st, ctx):
             rec["job"] = ""                            # G15.19: the PR never names this row: it stays open, tried again
             out.append(keeper_act_skip(row, n))
             continue
+        # G17.113: the job's own word about the row counts before its pull request's. 2026-12-23: "row P76: DONE,
+        # PR 2649" was decided while the job that made PR 2649 reported P76=partly:2649.
+        own = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))[0]
+        if own in ("partly", "blocked"):
+            _part_note(p, row, n, "part", pend)
+            rec["job"] = ""
+            out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: its job says {own}; PR {n} noted, row stays open", True))
+            continue
         if says_part(m.get("text") or ""):             # G15.21: a part of the row is merged: say so, keep the row open
             _part_note(p, row, n, m.get("text") or "", pend)
             rec["job"] = ""
@@ -1418,6 +1428,12 @@ def rule_plan_flip(p, cfg, st, ctx):
     last = pend.flush()
     if last:
         out.append(last)
+        if not last.get("ok"):
+            # G17.113: the rows were marked closed above, before the shipment. Refused, they stayed closed here and open
+            # on main, were never shipped again, and after the recheck time a new job was paid for a finished row.
+            for row in pend.rows:
+                if row in was:
+                    st["rows"][row] = was[row]
     return out
 
 

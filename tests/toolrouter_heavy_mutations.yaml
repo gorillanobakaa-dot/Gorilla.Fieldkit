@@ -22,5 +22,5 @@
   swap: ['    if any(_pytest_heavy(m.group(1)) for m in PYTEST.finditer(command)):', '    if any(_pytest_heavy(m.group(1)) for m in PYTEST.finditer(command)) or "commit" in command:']
   why: a git commit or a small file append is never heavy (pre-commit runs no pytest locally)
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd)', 'push_refusal(cmd, cwd)']
+  swap: ["    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)", "    return (unknown_verb_refusal(cmd) or wait_refusal(cmd, cwd)"]
   why: the refusal is wired into the hook's route()

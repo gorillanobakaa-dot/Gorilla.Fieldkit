@@ -346,3 +346,15 @@ def test_g18_5_a_script_that_runs_a_verb_is_selected_by_the_verbs_file(tmp_path,
     monkeypatch.chdir(tmp_path)
     assert e2e.verb_files() == {"permanence": "fieldkit/lifecycle/permanence.py"}
     assert e2e.verb_readers() == {"fieldkit/lifecycle/permanence.py": {".github/e2e/uses_verb.py"}}
+
+
+def test_a_changed_settings_file_runs_the_e2e_scripts_that_name_it(monkeypatch):
+    """2026-12-23: fieldkit/lifecycle/profiles.yaml moved to a new model and merged green; .github/e2e/jobmodel.py,
+    which only main ran, named the old model: main red, and the next merge batch red with it."""
+    monkeypatch.chdir(ROOT)
+    got = e2e.select(["fieldkit/lifecycle/profiles.yaml"])
+    want = e2e.select([".github/e2e/jobmodel.py"])
+    assert any(want.values()) and all(set(want[w]) <= set(got[w]) for w in want), (got, want)
+    assert e2e.select(["fieldkit/desk/nobody-names-this.yaml"]) == {"e2e": [], "e2e_l15": []}
+    text = (ROOT / ".github/e2e/jobmodel.py").read_text(encoding="utf-8")
+    assert "claude-opus-5" not in text and "claude-sonnet-5" not in text, "the script reads the names from the table"
