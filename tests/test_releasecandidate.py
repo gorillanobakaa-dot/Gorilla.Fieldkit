@@ -22,7 +22,7 @@ def test_older_candidate_policy_requires_the_signed_publisher(monkeypatch, tmp_p
     assert result["state"] == "candidate-refused" and "only the signed publisher" in result["error"]
 
 
-def test_github_retries_explicit_short_cooldown_and_keeps_long_cooldown_for_resume():
+def test_github_waits_out_short_and_long_cooldowns():
     waits = []
     responses = iter([
         SimpleNamespace(returncode=1, stderr="rate limited", stdout="HTTP/2 429\r\nRetry-After: 3\r\n\r\n{}"),
@@ -30,6 +30,7 @@ def test_github_retries_explicit_short_cooldown_and_keeps_long_cooldown_for_resu
         SimpleNamespace(returncode=1, stderr="rate limited", stdout=("HTTP/2 403\nX-RateLimit-Remaining: 0\n"
                                                                     "X-RateLimit-Reset: 1199\n\n{}")),
     ])
+    responses = iter([*responses, SimpleNamespace(returncode=0, stderr="", stdout='HTTP/2 200\n\n{"id": 43}')])
 
     def run(args, **kwargs):
         assert args[:3] == ["gh", "api", "--include"]
@@ -37,9 +38,8 @@ def test_github_retries_explicit_short_cooldown_and_keeps_long_cooldown_for_resu
 
     gh = rc.GitHub("owner/repo", run=run, now=lambda: 1000, pause=waits.append)
     assert gh.api("releases/42") == {"id": 42}
-    with pytest.raises(rc.Refused, match="resume the same candidate after 200 seconds"):
-        gh.api("releases/42")
-    assert waits == [3]
+    assert gh.api("releases/42") == {"id": 43}
+    assert waits == [3, 200]
 
 
 @pytest.mark.parametrize("missing, substitute", [
