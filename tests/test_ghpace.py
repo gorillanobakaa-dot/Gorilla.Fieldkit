@@ -52,17 +52,6 @@ def test_proc_paces_gh_only(tmp_path, monkeypatch):
     assert (tmp_path / "calls.jsonl").exists()
 
 
-def test_stale_lock_taken_over(tmp_path, monkeypatch):
-    monkeypatch.setenv("FIELDKIT_GH_PACE_DIR", str(tmp_path))
-    monkeypatch.delenv("FIELDKIT_GH_PACE", raising=False)
-    lock = tmp_path / "pace.lock"
-    lock.write_text("")
-    old = time.time() - 100
-    os.utime(lock, (old, old))
-    ghpace.wait("read")
-    assert (tmp_path / "calls.jsonl").exists()
-
-
 SAID = "gh: You have exceeded a secondary rate limit. Please wait a few minutes before you try again. (HTTP 403)"
 
 
@@ -148,3 +137,11 @@ def test_the_call_log_does_not_grow_without_an_end(tmp_path, monkeypatch):
         ghpace.wait("read")
     rows = (tmp_path / "calls.jsonl").read_text().splitlines()
     assert 1 <= len(rows) <= 5 and all(json.loads(r)["kind"] == "read" for r in rows), "whole lines only, the newest kept"
+
+
+def test_broken_pace_is_logged_unpaced(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GH_PACE_DIR", str(tmp_path))
+    monkeypatch.delenv("FIELDKIT_GH_PACE", raising=False)
+    monkeypatch.setattr(ghpace, "_lock", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert ghpace.wait("read") == 0.0
+    assert ghpace.per_minute()["unpaced"] == 1

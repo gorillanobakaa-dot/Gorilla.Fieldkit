@@ -302,3 +302,12 @@ def test_the_keeper_says_when_the_open_pr_list_was_cut(tmp_path, monkeypatch):  
     for n, want in ((2, True), (1, False)):
         out = keeper.tick(P(n), cfg=cfg, now=time.time())
         assert any("cut at 2" in a["what"] for a in out["actions"]) is want
+
+
+def test_a_job_with_another_title_is_not_a_twin_by_its_plan_row(tmp_path, monkeypatch):    # L09 / G18.31
+    monkeypatch.setattr(tasks, "row_still_open", lambda plan, root=None: False)
+    b = tmp_path / "b.md"
+    b.write_text("repair PR 2353", encoding="utf-8")
+    done = {"T1": {"status": "done", "hash": "old", "plan": "G11.45", "title": "[L15-WIN] G11.45 rules budget"}}
+    assert tasks.finished_twin("new", b, "G11.45", tasks=done, title="[L15-WIN] G11.45 rules budget")
+    assert tasks.finished_twin("new", b, "G11.45", tasks=done, title="[L15-WIN] Repair PR 2353 rules line endings") is None

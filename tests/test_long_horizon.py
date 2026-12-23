@@ -224,7 +224,7 @@ def test_the_defaults_are_10000_turns_and_no_hidden_timeout(tmp_path, monkeypatc
     a = calls(p)[0]["args"]
     assert a[a.index("--max-turns") + 1] == "10000"
     assert inspect.signature(run.claude).parameters["timeout"].default is None
-    assert budget.merge({})["turns"] == 10000 and budget.merge({})["wall_minutes"] == 720
+    assert budget.merge({})["turns"] == 10000 and budget.merge({})["wall_minutes"] == 0
 
 
 def test_a_long_prompt_goes_on_stdin(tmp_path, monkeypatch):
