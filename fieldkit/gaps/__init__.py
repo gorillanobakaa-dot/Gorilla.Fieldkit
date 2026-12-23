@@ -291,7 +291,7 @@ def daily(state_dir, now=None, every_h=24, home=None):
     (d / "rows").mkdir(exist_ok=True)
     new = [g for g in scan(home) if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
     for g in new:
-        (d / "rows" / f"{g['id']}.md").write_text(row_text(g), encoding="utf-8")
+        (d / "rows" / f"{g['id']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")   # a job copies it into git
     stamp.write_text(json.dumps({"at": now, "gaps": len(new)}), encoding="utf-8")
     return [g["id"] for g in new]
 
