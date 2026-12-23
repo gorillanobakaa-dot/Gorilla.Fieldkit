@@ -1,0 +1,21 @@
+# proof for G17.100 (tests/test_row_never_reached.py)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""'
+  - '    return (detail or "no reason given") if word == "blocked" else ""'
+  why: a row its job never reached is held until its text changes (24 rows, 2026-12-23)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                and not batchrows.passed_over(t.get("note") or "", row):   # G15.21: reset_at and gate deaths do not count;'
+  - '                and True:   # G15.21: reset_at and gate deaths do not count;'
+  why: a row loses one of its four tries to every job that never reached it
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                      and batchrows.reached(*batchrows.outcomes(last.get("note") or "").get(row, ("", ""))))'
+  - '                      )'
+  why: a row nobody worked on is closed as already on main, because its job ended done with no pull request
+- file: fieldkit/lifecycle/batchrows.py
+  swap:
+  - '    return row in said and not reached(*said[row]) and any(w in OUTCOME and reached(w, d)'
+  - '    return row in said and not reached(*said[row]) and any(True'
+  why: a job that reached none of its rows costs no try, so it is started again for ever
