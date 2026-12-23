@@ -49,8 +49,20 @@ def test_a_command_of_the_tester_path_keeps_its_state_in_its_own_empty_home():
     state = json.loads(out[out.index("{"):out.rindex("}") + 1])["state"]
     assert os.path.normcase(os.path.realpath(state)) != real, f"the command answered from the real folder, not its empty home: {out}"
     if os.environ.get("CI") and not os.path.exists(conftest._STOP_LEFT):
-        code, out = tester_path.run_fresh("fk autopilot-stop")
-        there = os.path.exists(conftest._STOP_LEFT)
-        said = conftest._stop_text(False)
-        conftest._stop_file_left(False)                              # this test wrote it: this test takes it away
-        assert not there, f"`fk autopilot-stop` from an empty home wrote the real STOP file ({said!r}); it answered: {out}"
+        # Run 51240888266 (Windows): the same command from the checkout wrote nothing here, and the sweep's own wrote the
+        # real file. What the sweep does differently is asked one step at a time; each answer carries the folder the
+        # command itself named, so the failing line says whether the command or somebody beside it wrote the file.
+        from concurrent.futures import ThreadPoolExecutor
+
+        def left(label, out):
+            there, said = os.path.exists(conftest._STOP_LEFT), conftest._stop_text(False)
+            conftest._stop_file_left(False)                          # this test wrote it: this test takes it away
+            assert not there, f"{label}: `fk autopilot-stop` from an empty home wrote the real STOP file ({said!r}); it answered: {out}"
+
+        left("from the checkout", tester_path.run_fresh("fk autopilot-stop")[1])
+        with tester_path.own_copy() as root:
+            left("from the sweep's own copy of the code", tester_path.run_fresh("fk autopilot-stop", None, root)[1])
+            beside = ["fk autoaccept-list", "fk autopilot-gemini", "fk autopilot-stop", "fk black-theme"]
+            with ThreadPoolExecutor(max_workers=3) as ex:
+                outs = list(ex.map(lambda c: tester_path.run_fresh(c, None, root), beside))
+            left("from the sweep's own copy, three commands at a time", outs[2][1])
