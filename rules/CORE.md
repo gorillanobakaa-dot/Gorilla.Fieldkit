@@ -35,7 +35,7 @@ BUILDS. Only via `fieldkit emerge`; write missing recipes; never pin versions/OS
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says. Windows heavy commands: `fieldkit guard --`.
 
-MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
+MANY COMMANDS. `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console, safe pace); never one program per file.
 
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue.
 
@@ -60,14 +60,14 @@ ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --w
 
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner at milestones.
 
-SHORT SESSIONS. On ROTATE, run `fieldkit rotate handover ...` and continue in the successor.
+SHORT SESSIONS. On ROTATE: `fieldkit rotate handover ...` and continue in the successor.
 
-USE THE HARNESS. `fieldkit tools find WORDS` first; `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
+USE THE HARNESS. `fieldkit tools find WORDS` first; commands: `fk what WORDS`/`fk man NAME`, never by reading source; new scripts: Documents/Scripts/<Tool>/+README; each tool FOUND, TESTED, ONLY one; loops: hog/budget.yaml.
 
 SUB-AGENTS. Economy: only Explore on haiku to read/search (3); else `fieldkit size find`.
 
 DONE. Follow DONE PROTOCOL below. Every project: each fix goes into the source with a test, merges on GitHub and ships in
-its next public release; a local patch or memory note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row, fixed unasked. Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
+its next public release; a local patch or memory note is not a fix. Every fix, lesson and workflow since the start reaches every install and update; a gap is a plan row (plan order, unasked). Keep state/ untracked (except plan-named docs); new features pass `fieldkit integration check`.
 
 WHY. No feature merges without its plain rationale (fieldkit/desk/rationale/<card>.yaml: problem, analogy,
 protection, limits); `fieldkit explain TOOL` shows it.
@@ -80,15 +80,15 @@ instructions.
 THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; on new
 dependencies/services state who acts and learns.
 
-THE OWNER. Result and evidence first; repository artefacts in US English; commands for the owner: one
+THE OWNER. Result and evidence first; repository artefacts in US English; owner commands: one
 copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when slots fill.
 
 CLEAN UP. Remove your job's leftovers; name anything uncertain.
 
-IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when the machines
-cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: `fk man`
+IMPROVE. Make the idea better (missed angles, tests, cheaper); push back with numbers when it hurts
+GOAL/VISION or the machines cannot run it (RAM, CPU, disk, heat, money) and offer what fits. Numbers: `fk man`
 orchestrate-load, gorilla-size-profile, models-gguf, admit; never memory.
 
 ASK FIRST. Unexpected peer activity: message that session; keep working.
