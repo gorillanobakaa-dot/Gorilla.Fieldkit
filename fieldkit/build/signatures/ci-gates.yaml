@@ -1007,3 +1007,11 @@ signatures:
   source: "main red 2026-12-22 23:23 to 2026-12-23, runs 51196900681, 51198829678, 51202408532: {'test_ghpace.py': (2, 0)}. The list of short waits (G18.45) and tests/test_ghpace.py (PR 2482) merged apart; each was green alone because neither run had the other's file"
   cause: A test file has more calls with a fixed timeout or wait of 10 seconds or less than tests/test_slow_first_sign.py allows for it. A check that counts across every test file fails on main when a file it never saw merges beside it.
   fix: "wait for the sign itself (a file, a line, a port) instead of a fixed short time; when no program starts at all (the run is replaced in the test), give the file its count in ALLOWANCES with that reason"
+
+- id: ci-scan-test-missing-from-the-test-map
+  pattern: "these read every module, so any code change can break them"
+  whole_log: true
+  gate: tests/test_testcost.py
+  source: "main red 2026-12-23 00:00, seen on run 51210856890: ['tests/test_python_floor.py']. PR 2534 added a test that reads every shipped Python file and did not list it in the test map; its own pull request ran the new file only, never tests/test_testcost.py, so the missing line reached main."
+  cause: A new test file reads every module of the package (rglob of *.py) and is not in the fieldkit/*.py row of tests/testmap.yaml, so a code change elsewhere would not run it. A pull request that only adds a test file does not run the check that reads every test file.
+  fix: "add the test file to the `fieldkit/*.py` row of tests/testmap.yaml (a slow file: move its scan to tests/test_package_wide_scans.py). Open, next change (plan row G17.81): a changed test file also runs the checks that read every test file."
