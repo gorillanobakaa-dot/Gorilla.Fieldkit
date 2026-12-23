@@ -621,10 +621,10 @@ rules:
     do: "Read the ledger the alarm is about first (one count), then relay the count with the alarm. An alarm counts from the last start it can see."
     proof: "open: the slots alarm is still asked before the starters of its own pass"
   - id: message.read-the-peer-note-at-every-push
-    dont: "Leave a peer session's note unread while a long turn runs, or send a note only through a queue that waits for the turn's end."
+    dont: "Leave a peer session's note unread while a long turn runs, or send a note only through a queue that waits for the turn's end (the desktop app's own session message is one)."
     cost: "2026-12-23: three notes from the command session waited hours; files were not declared, two sessions worked the same area blind, and the owner carried the message himself."
     do: "Read the peer's note file at every push and every merge. Send through the fast channel (`fieldkit send`) and write the same words in the shared note file."
-    proof: "open: no hook shows an unread peer note inside a running turn"
+    proof: "tests/test_zero_net.py"
   - id: gate.overlap-names-only-real-overlaps
     dont: "Report an overlap from a folder's branch name, an old detached folder or the asker's own check-in."
     cost: "2026-12-23: the overlap check named a work folder whose only changed file was a different one, a detached old folder, and the asking session itself; each alarm cost a read of that folder."
