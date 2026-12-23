@@ -41,7 +41,7 @@ def task_xml(python, root, user=None):
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <ExecutionTimeLimit>PT4M</ExecutionTimeLimit>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
     <StartWhenAvailable>true</StartWhenAvailable>
     <Enabled>true</Enabled>
   </Settings>
@@ -59,7 +59,6 @@ Type=oneshot
 WorkingDirectory={root}
 ExecStart={python} -m fieldkit hog watch
 Nice=10
-TimeoutStartSec=240
 """
     timer = f"""[Unit]
 Description=Run fieldkit hog watch every 5 minutes

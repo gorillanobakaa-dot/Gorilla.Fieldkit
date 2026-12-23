@@ -280,3 +280,7 @@
   - '            return 3 if rules.worst(found) else 0      # a timer runs it: 1 would read as "the timer does no work"'
   - '            pass'
   why: a warning of the timed pass is a finding, not a crash of the timer
+- file: fieldkit/hog/install.py
+  swap: ['<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>', '<ExecutionTimeLimit>PT4M</ExecutionTimeLimit>']
+- file: fieldkit/hog/install.py
+  swap: ["Nice=10\n", "Nice=10\nTimeoutStartSec=240\n"]
