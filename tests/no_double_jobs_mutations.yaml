@@ -28,7 +28,7 @@
   swap: ["        joblease.check(brief_hash=h, now=now)          # I-59", "        pass                                           # I-59"]
   why: "a live runner of the same brief holds it"
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd)", "    done = None"]
+  swap: ["    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd, title=title)", "    done = None"]
   why: "a finished brief needs --again WHY"
 - file: fieldkit/lifecycle/tasks.py
   swap: ["        same_row = row_counts and t.get(\"plan\") == plan", "        same_row = False"]
