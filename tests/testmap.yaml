@@ -188,3 +188,11 @@
 # the labels every test-filed owner inbox item carries; the tests that import it are the ones that prove it
 - {glob: "tests/inbox_labels.py", tests: [tests/test_inbox_index.py, tests/test_inbox_explain.py, tests/test_review.py]}
 - {glob: "site/*.html", tests: [tests/test_pages_site.py]}
+# G16.1: the first-run walk-through (tests/test_deadend.py) runs the real screens; it must run when the code behind
+# a screen changes, not only when fieldkit/deadend.py does (ci.proof-follows-the-code, 2026-12-23)
+- {glob: "fieldkit/aliases.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/man.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/review*.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/ui/theme.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/autopilot/inbox*.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/inbox*.py", tests: [tests/test_deadend.py], also: true}
