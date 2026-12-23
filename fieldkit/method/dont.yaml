@@ -372,3 +372,78 @@ rules:
     cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."
     do: "Tests run in GitHub CI; a check before a push is `fieldkit testcost staged` and `fieldkit mutate` on the changed file, which set the test home first. No new tool is made until test files refuse to run outside the runner; then one verb, and it cannot touch real state."
     proof: "open: tests/conftest.py does not yet refuse a test outside the runner (G18.12 keeps the tool for after that row)"
+  - id: tool.merged-is-not-running
+    dont: "Say a merged repair works before the running program has used it."
+    cost: "2026-12-23: three merge-train repairs were merged by 10:30 and the owner was told the next batch would use them. The train's process stood in the working folder, 81 commits behind; the 10:37 batch still paid about 55 s per member (11 members, 11 min of joins)."
+    do: "After a merge, find which folder the running process imports from and look for the repair's own journal line in the next run. Until that line exists, report 'merged, NOT running'."
+    proof: "open: no check compares the commit a running loop imports with main's head"
+  - id: loop.a-starter-stands-in-the-updated-folder
+    dont: "Start a detached Fieldkit program with the working checkout as its standing folder."
+    cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
+    do: "Every detached start takes its folder from installed.updated_folder(); the repository is passed by --repo. When one starter is repaired, search every other detached start the same hour."
+    proof: tests/test_batch.py
+  - id: loop.time-one-item-before-the-loop-ships
+    dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
+    cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
+    do: "Time the parts of one item before the loop ships. What does not depend on the item runs once for the whole batch; a refusal falls back to one item at a time, so the culprit is still named."
+    proof: tests/test_batch.py
+  - id: message.advice-to-nobody-needs-code
+    dont: "End a failure of a program that runs alone with a line telling someone to do the next step."
+    cost: "2026-12-23: 13 of the day's first 14 merge-train batches were closed unmerged and green PRs waited over 3 h. A red that no member's tests named was closed with advice to re-run it; nobody reads that line at night."
+    do: "The program does the next step itself, once, writes down that it did, and only then reports."
+    proof: tests/test_batch.py
+  - id: session.a-parallel-brief-names-no-shared-file
+    dont: "Give parallel jobs a brief that names one file path outside their own work folder."
+    cost: "2026-12-23: ten trim jobs were told to write ../pr-body.md; all wrote the same file and their PR texts were mixed (the code was right). Nine plan rows had to be rewritten from the merge diffs."
+    do: "Every file a brief names sits inside the job's work folder or carries the job id in its name."
+    proof: "open: no check reads a brief for a path that leaves the work folder"
+  - id: data.a-job-closes-its-row-in-its-own-pr
+    dont: "Put a row's new state in a task note or a report instead of the PR that does the work."
+    cost: "2026-12-23: nine rows stayed OPEN after their PRs merged; the owner found the list out of date and a second PR was needed for the state lines."
+    do: "The PR that does the work changes the row's state line; a partly done row says what merged and what is left."
+    proof: "open: no gate refuses a PR whose commit names a row it does not change"
+  - id: ci.count-what-a-selection-rule-adds
+    dont: "Merge a test selection rule without counting what it adds on real merges."
+    cost: "2026-12-23: the whole-file coverage rule added 45% test files over 25 real merges (1,626 to 2,358) before anyone counted; narrowed the same day to 20% (1,944)."
+    do: "Replay the rule over the last 25 merges first and put both counts in the PR."
+    proof: "open: no command replays a selection rule over past merges in one step"
+  - id: ci.tests-reach-a-module-through-another
+    dont: "Trust a test list built only from the tests that import the changed file."
+    cost: "2026-12-23: main was red for 2 h 10 min after a change whose failing test reached the changed module through another module; the import rule did not select it."
+    do: "Selection is the union of the import rule and the nightly coverage map; a file the map does not know runs the whole suite."
+    proof: tests/test_covsel.py
+  - id: data.a-number-of-survivors-hides-the-wait
+    dont: "Report a speed number computed only from the items that finished."
+    cost: "2026-12-23: `ship numbers` said 0.8 min from green to merged (median of 52) while green PRs waited over 3 h for a batch that never merged."
+    do: "Beside every median of finished items, print the oldest item still waiting."
+    proof: "open: ship numbers has no 'oldest green PR waiting' line"
+  - id: session.a-folder-in-use-is-not-recycled
+    dont: "Recycle a work folder a background task of yours still reads, or cd into a folder whose creating command failed."
+    cost: "2026-12-23: a work folder on a running measure's import path was recycled (no harm only because the modules were already loaded); a failed `git worktree add` chained with cd left read commands running in another session's folder."
+    do: "Wait for the task to end before recycling. Create the folder in a command of its own, read the result, then enter it. Name work folders with your own prefix."
+    proof: "open: size recycle does not look for a live process that has the folder on its path"
+  - id: owner.say-a-flipped-owner-switch-the-same-turn
+    dont: "Flip a switch whose comment keeps it for the owner and mention it later."
+    cost: "2026-12-23: a model switched the coverage selection gate to union under the audit mandate; the owner read it about 90 minutes later in a status table."
+    do: "Flip it only with the measured proof in the PR, and tell the owner in the same turn's report, first line."
+    proof: "open: no check reads a 'never by a model' comment beside a changed line"
+  - id: gate.a-sent-back-pr-does-not-merge
+    dont: "Let the merge train take a PR whose reviewer sent it back."
+    cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
+    do: "A sent-back PR loses its train label until a new head; batch collect reads the last verdict."
+    proof: "open: batch collect does not read the review verdict"
+  - id: loop.free-slots-are-filled-by-the-loop
+    dont: "Leave the filling of free job slots to a session that has to notice them."
+    cost: "2026-12-23 10:10: four free slots stood empty for 60 min with 92 startable rows."
+    do: "The keeper's round fills free slots from the oldest startable rows and writes one line when it cannot, with the reason."
+    proof: "open: the slot filler reported SLOTS EMPTY for 60 min and started nothing"
+  - id: message.read-the-peer-note-at-every-push
+    dont: "Leave a peer session's note unread while a long turn runs, or send a note only through a queue that waits for the turn's end."
+    cost: "2026-12-23: three notes from the command session waited hours; files were not declared, two sessions worked the same area blind, and the owner carried the message himself."
+    do: "Read the peer's note file at every push and every merge. Send through the fast channel (`fieldkit send`) and write the same words in the shared note file."
+    proof: "open: no hook shows an unread peer note inside a running turn"
+  - id: gate.overlap-names-only-real-overlaps
+    dont: "Report an overlap from a folder's branch name, an old detached folder or the asker's own check-in."
+    cost: "2026-12-23: the overlap check named a work folder whose only changed file was a different one, a detached old folder, and the asking session itself; each alarm cost a read of that folder."
+    do: "Compare the files changed against the merge base, skip the asker's own station, skip folders with nothing ahead of main."
+    proof: "open: ship overlap still reports the asker's own station and detached old folders"

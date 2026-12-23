@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from fieldkit.method import batch, mergeproof as mp, strikes
+from fieldkit.method import batch, batchwatch, mergeproof as mp, strikes
 
 GEN = """import hashlib, json, pathlib
 cards = sorted(p.name for p in pathlib.Path("cards").glob("*.txt"))
@@ -739,3 +739,31 @@ def test_a_batch_asks_for_the_whole_suite_by_default_and_can_be_switched_off():
     m = [{"pr": 1, "branch": "feat/a", "head": "a" * 40}]
     assert '"full": true' in batch.body_of(m, [], ["tests/a.py"], full=True)
     assert '"full"' not in batch.body_of(m, [], ["tests/a.py"])
+
+
+def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tmp_path):
+    """G18.81: `python -m fieldkit` takes the code of the folder it stands in. The train stood in the working folder,
+    which moves only to a green main, so merged train repairs did not run (2026-12-23). --repo still names the
+    repository; with no such folder the working folder is used, as before."""
+    inst, repo, seen = tmp_path / "Fieldkit-installed", tmp_path / "work", []
+    (inst / "fieldkit").mkdir(parents=True)
+    repo.mkdir()
+
+    class Started:
+        pid = 4242
+
+    def popen(argv, **kw):
+        seen.append((argv, kw))
+        return Started()
+
+    monkeypatch.setenv("FIELDKIT_INSTALLED_DIR", str(inst))
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
+    monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
+    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 4242}
+    argv, kw = seen[0]
+    assert kw["cwd"] == str(inst), "the train runs the merged code"
+    assert argv[-2:] == ["--repo", str(repo)], "the repository is named, never taken from the standing folder"
+    assert json.loads((tmp_path / "batch-inflight.json").read_text(encoding="utf-8"))["repo"] == str(repo)
+    monkeypatch.setattr("fieldkit.core.installed.updated_folder", lambda default=None, env=None: default)
+    assert batchwatch.start(repo, now=2.0)["ok"] and seen[1][1]["cwd"] == str(repo), "one plain copy: as before"
