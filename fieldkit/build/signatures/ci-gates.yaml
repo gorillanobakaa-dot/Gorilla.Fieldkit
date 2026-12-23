@@ -895,6 +895,14 @@ signatures:
   cause: "Code printed a NEXT or hint with a command that is not in the command tree (fk emerge instead of fieldkit emerge)."
   fix: "print the real command (fieldkit emerge run resvg); the scan names the file and line. Again on main 2026-12-22 (run 51095079382, PR 2401 printed the short name `master` after `fieldkit`): the PR had not run the gate, so tests/testmap.yaml now adds it to every code change"
 
+- id: ci-windows-both-port-ranges-clash
+  pattern: "second\\.bind\\(\\(bind, self\\.port\\)\\)[\\s\\S]{0,900}type=2, proto=0[\\s\\S]{0,900}WinError 10013"
+  whole_log: true
+  gate: tests/test_linkcheck.py
+  source: "main red 2026-12-23, run 51321760602, windows shard 9"
+  cause: "The port TCP picked was closed for UDP on that machine, 100 times in a row: each pick is the port next to the last one, so the picks never left the closed range. The test of the retry bound real ports, so the machine's own closed ranges decided it."
+  fix: "kits/linkcheck/linkcheck.py Server chooses a port itself on every third attempt (CHOSEN); the tests of the retry use a made-up network and bind no real port"
+
 - id: ci-windows-reserved-port-range
   pattern: "test_linkcheck\\.py[\\s\\S]{0,200}WinError 10013"
   whole_log: true
