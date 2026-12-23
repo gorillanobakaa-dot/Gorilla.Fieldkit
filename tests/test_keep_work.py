@@ -149,6 +149,6 @@ def test_two_stopped_folders_give_the_same_reason_text(tmp_path, monkeypatch):
             fh.write(json.dumps({"id": t, "status": "failed"}) + "\n")
     r = worktrees.reap(main, root=tmp_path, alive=lambda pid: False)
     why = {Path(p).name: w for p, w in r["kept"]}
-    assert why[wt1.name] == why[wt2.name] and "(" not in why[wt1.name]
+    assert why.get(wt1.name) and why.get(wt1.name) == why.get(wt2.name) and "(" not in why[wt1.name], repr(r)
     assert set(r["kept_work"]) == {str(wt1), str(wt2)}
     assert all(v["dir"] for v in r["kept_work"].values())
