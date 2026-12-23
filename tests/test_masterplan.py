@@ -1,4 +1,5 @@
 """P77: one master plan: one count, a generated copy, hand edits kept, a gate that finds a second list."""
+import re
 import subprocess
 from pathlib import Path
 
@@ -275,6 +276,15 @@ def test_p135_the_copy_titles_sections_in_plain_words_not_stage_letters(tmp_path
     assert "## Stage G" not in out
     assert "## Owner orders since 2026-12-09 (G)" in out
     assert mp.section_title("Q") == "Older rows, letter Q (Q)"
+
+
+def test_p135_each_row_id_is_said_in_plain_words_beside_it(tmp_path):
+    assert mp.plain_id("G17.25") == "owner orders, batch 17, item 25"
+    assert mp.plain_id("P132") == "accepted idea, item 132"
+    assert mp.plain_id("X3") == ""
+    out = mp.render(make(tmp_path))
+    assert re.search(r"\| G\d+\.\w+ \(owner orders, batch \d+, item \w+\) \|", out)
+    assert "G1.2" in mp.table_entries(out)                     # adopt still reads the id back
 
 
 def test_p135_labels_file_loads_and_names_g_and_p():
