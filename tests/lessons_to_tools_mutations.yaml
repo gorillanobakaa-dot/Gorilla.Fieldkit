@@ -3,7 +3,7 @@
 #   fieldkit mutate --plan tests/lessons_to_tools_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lessons_to_tools.py
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run)'
+  - '    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)'
   - '    path = main'
   why: the job gets a tree of its own, not the main checkout
 - file: fieldkit/lifecycle/worktrees.py

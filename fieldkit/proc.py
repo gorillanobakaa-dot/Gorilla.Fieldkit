@@ -109,10 +109,14 @@ def set_deadline(at):
     _deadline = at
 
 
-def _bounded(kw: dict) -> dict:
+def _bounded(kw: dict, a=()) -> dict:
+    """The time left of the tick is the child's timeout. After the deadline no new child starts (TimeoutExpired, as a
+    timeout would): a child begun late is never killed at 1 s with no proof it hangs."""
     if _deadline is None:
         return kw
-    left = max(1.0, _deadline - time.monotonic())
+    left = _deadline - time.monotonic()
+    if left <= 0:
+        raise subprocess.TimeoutExpired(a[0] if a else "", 0)
     return {**kw, "timeout": min(left, kw.get("timeout") or left)}
 
 
@@ -188,7 +192,7 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 def run(*a, **kw):
     pace = _paced(a, kw)
-    kw = _bounded(_prepare(_text(kw), a))
+    kw = _bounded(_prepare(_text(kw), a), a)
     if _slow_git(a, kw):
         return _run_while_moving(a[0], **kw)
     try:
@@ -218,7 +222,7 @@ def check_output(*a, **kw):
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
         kw["stderr"] = subprocess.DEVNULL  # nobody can read an inherited stderr here anyway
-    return subprocess.run(*a, **_bounded(_prepare(_text({**kw, "stdout": subprocess.PIPE}), a)), check=True).stdout
+    return subprocess.run(*a, **_bounded(_prepare(_text({**kw, "stdout": subprocess.PIPE}), a), a), check=True).stdout
 
 
 def _has_console() -> bool:
@@ -231,12 +235,12 @@ def _has_console() -> bool:
 
 def check_call(*a, **kw):
     _paced(a, kw)
-    return subprocess.check_call(*a, **_bounded(_prepare(kw, a)))
+    return subprocess.check_call(*a, **_bounded(_prepare(kw, a), a))
 
 
 def call(*a, **kw):
     _paced(a, kw)
-    return subprocess.call(*a, **_bounded(_prepare(kw, a)))
+    return subprocess.call(*a, **_bounded(_prepare(kw, a), a))
 
 
 def kill_tree(pid) -> int:

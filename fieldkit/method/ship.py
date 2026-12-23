@@ -430,7 +430,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if title or body_file:                         # gh wants a title and a body, or --fill
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
-            cmd += ["--fill"]
+            from . import codegate
+            cmd += codegate.fill(repo, f"origin/{base}", sha)
         from . import shipjournal as sj
 
         def _find():

@@ -21,8 +21,8 @@ def test_every_line_is_in_the_language(lang, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LANG", lang)
     assert set(WORDS[lang]) == set(WORDS["en"])
     for key in WORDS["en"]:
-        out = ul._w(key, n=7, late=3, zero=4, owner=5, ids="M-1")
-        assert out != WORDS["en"][key].format(n=7, late=3, zero=4, owner=5, ids="M-1")
+        out = ul._w(key, n=7, late=3, zero=4, owner=5, ids="M-1", old=6, days=7, gone=2)
+        assert out != WORDS["en"][key].format(n=7, late=3, zero=4, owner=5, ids="M-1", old=6, days=7, gone=2)
     assert "7" in ul._w("unread_n", n=7)
 
 
