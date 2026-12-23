@@ -582,8 +582,8 @@ class Ports(HookPorts):
         from ..method import train
         return train.ready(self.repo, n, self.gh(), remote=True)
 
-    def merge_start(self, n):                            # rule clean_merge
-        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
+    def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
+        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]
         try:
             kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
             if os.name == "nt":
@@ -1277,6 +1277,8 @@ def rule_job_truth(p, cfg, st, ctx):
             key = f"truth:{pr['url']}:{pr.get('head') or ''}"
             if key in st["done"]:
                 continue
+            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):
+                continue                                 # G18.83: the merge train's; `ship train` takes it after the limit
             st["done"][key] = ctx["stamp"]
             green = ctx["ci"](pr.get("head") or "")[0] == "green"
             if green and getattr(p, "merge_start", None):
@@ -1341,6 +1343,18 @@ def rule_combo_guard(p, cfg, st, ctx):
     return out
 
 
+def train_wait_s(pr):
+    """G18.83: the seconds a pull request that carries the train label is left to the merge train before the keeper
+    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":
+        return 0.0
+    from ..method import batch
+    limit = batch.train_cfg().get("direct_after_min")
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr or {}):
+        return 0.0
+    return float(limit) * 60
+
+
 def rule_clean_merge(p, cfg, st, ctx):
     """P59 merge sweeper: a PR that is CLEAN, has auto-merge on and green CI, and is STILL open after after_min minutes (GitHub
     did not re-fire its auto-merge, e.g. after a ruleset was restored) is merged by `fieldkit ship ci-wait N --merge` (inside
@@ -1354,7 +1368,7 @@ def rule_clean_merge(p, cfg, st, ctx):
         key = f"clean:{n}:{head}"
         live.add(key)
         first = seen.setdefault(key, ctx["now"])
-        if ctx["now"] - first < after or key in st["done"] or ctx["ci"](head)[0] != "green":
+        if ctx["now"] - first < max(after, train_wait_s(pr)) or key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
         start = getattr(p, "merge_start", None)
         r = start(n) if start else None
