@@ -1074,6 +1074,15 @@ commands:
       rust: session-cost
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost._live_target
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_live_target
+      status: rust
+      wave: 1
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
