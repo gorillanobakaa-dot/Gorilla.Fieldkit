@@ -48,6 +48,8 @@ def test_drift_when_core_md_is_not_generated(tmp_path, data):
     ("TWO STRIKES. A PR, job or fix that fails CI twice is PARKED.", "(5)"),
     # serialising with no measured reason
     ("TESTS ONCE. Run the suites one at a time.", "(3)"),
+    # a sentence the current Claude models can refuse the whole request for (reasoning_extraction)
+    ("REPORTS. In every report, explain your reasoning before the result.", "(6)"),
 ])
 def test_each_bottleneck_kind_is_found(data, old, why):
     rid = old.split(".")[0]

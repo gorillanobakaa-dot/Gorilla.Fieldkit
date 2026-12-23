@@ -20,9 +20,7 @@
   - "return True"
   why: a PR on the same folder as main is brought up to date
 - file: fieldkit/method/mainred.py
-  swap:
-  - "    return mine <= theirs"
-  - "    return True"
+  swap: ["    return bool(tests) and set(tests) <= theirs", "    return True"]
   why: a PR's own failure is never blamed on main
 - file: fieldkit/method/mainred.py
   swap:

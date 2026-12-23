@@ -14,7 +14,7 @@
   swap: ["w - w1h, w1h,", "w, 0,"]
   why: "Claude Code: 1-hour cache writes cost more than 5-minute ones"
 - file: fieldkit/tokens/session_cost.py
-  swap: ['end = chunk.rfind(b"\n") + 1', "end = len(chunk)"]
+  swap: ["        end = chunk.rfind(b\"\\n\") + 1\n        state[\"tx_off\"] = off + end", "        end = len(chunk)\n        state[\"tx_off\"] = off + end"]
   why: "live: a half-written line is read when it is complete, not dropped"
 - file: fieldkit/tokens/session_cost.py
   swap: ['if c.get("geo") == "us":', "if False:"]
@@ -23,7 +23,7 @@
   swap: ['if speed == "fast":', "if False:"]
   why: "Anthropic: fast mode has its own prices"
 - file: fieldkit/tokens/session_cost.py
-  swap: ['if over and prompt_tokens > over["prompt_tokens"]:', "if False:"]
+  swap: ["    if over and prompt_tokens > over[\"prompt_tokens\"]:\n        r = {k:", "    if False:\n        r = {k:"]
   why: "long-prompt tier (Haiku 5.5 over 100k, Gemini 3.1 Pro over 200k)"
 - file: fieldkit/tokens/session_cost.py
   swap: ['(e.get("to") and day > e["to"])', '(e.get("to") and day > "9999")']
@@ -50,10 +50,10 @@
   swap: ["usd_reread=reread * mult / 1e6", "usd_reread=0.0"]
   why: "the re-reading share of the cost"
 - file: fieldkit/tokens/session_cost.py
-  swap: ['if warn_usd is not None and s["usd"] >= warn_usd:', 'if warn_usd is not None and s["usd"] >= warn_usd * 10:']
+  swap: ["if warn_usd is not None and s.get(\"usd_at_most\", s[\"usd\"]) >= warn_usd:", "if warn_usd is not None and s.get(\"usd_at_most\", s[\"usd\"]) >= warn_usd * 10:"]
   why: "report: the warning prints once the threshold is passed"
 - file: fieldkit/tokens/session_cost.py
-  swap: ['warned = int(s["usd"] // warn_usd)', "warned = warned + 1"]
+  swap: ["warned = int(s.get(\"usd_at_most\", s[\"usd\"]) // warn_usd)", "warned = warned + 1"]
   why: "live: one warning per threshold step passed"
 - file: fieldkit/tokens/session_cost.py
   swap: ["return 3 if over else 0", "return 0"]

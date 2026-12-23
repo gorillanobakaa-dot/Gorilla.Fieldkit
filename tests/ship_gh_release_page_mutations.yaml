@@ -1,9 +1,7 @@
 # The published-page route (2026-12-20, Gorilla OpenCode v0.1.190): every mutation must be CAUGHT:
 #   fieldkit mutate --plan tests/ship_gh_release_page_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ship_gh_release_page.py
 - file: fieldkit/method/ship.py
-  swap:
-  - '    if findings:\n        return {"ok": False, "state": "page-refused"'
-  - '    if False:\n        return {"ok": False, "state": "page-refused"'
+  swap: ["    if findings:\n        return {\"ok\": False, \"state\": \"page-refused\"", "    if False:\n        return {\"ok\": False, \"state\": \"page-refused\""]
   why: a page that fails release-page check never reaches GitHub
 - file: fieldkit/method/ship.py
   swap:

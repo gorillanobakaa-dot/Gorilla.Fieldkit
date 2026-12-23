@@ -36,9 +36,7 @@
   - '        if False:'
   why: a dropped test must fail the plan check
 - file: fieldkit/method/cihang.py
-  swap:
-  - '    return int(min(max(h["factor"] * p90, h["floor"]), h["cap"]))'
-  - '    return int(max(h["factor"] * p90, h["floor"]))'
+  swap: ["return int(min(max(h[\"factor\"] * p90, h[\"floor\"], h[\"idle\"]), h[\"cap\"]))", "return int(max(h[\"factor\"] * p90, h[\"floor\"], h[\"idle\"]))"]
   why: a hung test must be bounded by the cap
 - file: fieldkit/method/cihang.py
   swap:
@@ -61,9 +59,7 @@
   - '    pl = ciplan.plan(units[1:], blocks(adapter, units, raw_durations), cfg, floor=floor)'
   why: an adapter must not drop a unit from the plan (C2 union)
 - file: fieldkit/method/ciplan.py
-  swap:
-  - '        if full:'
-  - '        if True:'
+  swap: ["        if not full:", "        if False:"]
   why: a pull request must still be refused on stale durations
 - file: .github/ci_tests.py
   swap:
