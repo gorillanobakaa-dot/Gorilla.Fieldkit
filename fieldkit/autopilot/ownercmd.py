@@ -134,23 +134,40 @@ _INBOX_CITE = re.compile(r"\binbox\s*\[?#?(\d+)\]?", re.I)
 _SYSTEM = re.compile(r"<(system-reminder|task-notification|local-command-stdout|command-name)>.*?</\1>", re.S | re.I)
 
 
+def _lines_from_end(path, chunk=65536):
+    """The lines of a file, last first, read in chunks from the end (memory stays one chunk plus one line)."""
+    with open(path, "rb") as f:
+        pos = f.seek(0, 2)
+        tail = b""
+        while pos > 0:
+            step = min(chunk, pos)
+            pos -= step
+            f.seek(pos)
+            parts = (f.read(step) + tail).split(b"\n")
+            tail = parts[0]
+            for raw in reversed(parts[1:]):
+                yield raw.decode("utf-8", errors="replace")
+        yield tail.decode("utf-8", errors="replace")
+
+
 def _last_user_text(transcript_path):
     """The text of the user message that started this turn, system blocks removed ("" for an automated turn)."""
     last = ""
-    with open(transcript_path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                e = json.loads(line)
-            except ValueError:
-                continue
-            msg = e.get("message") or {}
-            if e.get("type") != "user" and msg.get("role") != "user":
-                continue
-            content = msg.get("content")
-            if isinstance(content, str):
-                last = content
-            elif isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "text" for c in content):
-                last = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+    for line in _lines_from_end(transcript_path):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        msg = e.get("message") or {}
+        if e.get("type") != "user" and msg.get("role") != "user":
+            continue
+        content = msg.get("content")
+        if isinstance(content, str):
+            last = content
+            break
+        if isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "text" for c in content):
+            last = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+            break
     return _SYSTEM.sub("", last).strip()
 
 
@@ -189,23 +206,21 @@ def owner_step_problem(text, session_id="", user_text="", items=None, zero=None,
 
 
 def _last_assistant_text(transcript_path):
-    last = ""
-    with open(transcript_path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                e = json.loads(line)
-            except ValueError:
-                continue
-            msg = e.get("message") or {}
-            if e.get("type") == "assistant" or msg.get("role") == "assistant":
-                content = msg.get("content")
-                if isinstance(content, str):
-                    last = content
-                elif isinstance(content, list):
-                    t = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
-                    if t:
-                        last = t
-    return last
+    for line in _lines_from_end(transcript_path):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        msg = e.get("message") or {}
+        if e.get("type") == "assistant" or msg.get("role") == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                t = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+                if t:
+                    return t
+    return ""
 
 
 def _worker_question(text, session_id):

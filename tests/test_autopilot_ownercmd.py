@@ -122,3 +122,18 @@ def test_bare_fieldkit_and_fk_need_no_cd_g14_72():
     assert ownercmd.check_block("fieldkit models allowed") == []
     assert ownercmd.check_block("fk what review") == []
     assert any("cd" in p for p in ownercmd.check_block("python x.py"))
+
+
+def test_transcript_readers_start_at_the_end(tmp_path):
+    import json
+    from fieldkit.autopilot import ownercmd as oc
+    rows = [{"type": "user", "message": {"role": "user", "content": "first"}},
+            {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "a1"}]}},
+            {"type": "user", "message": {"role": "user", "content": "second"}},
+            {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use"}]}},
+            {"type": "assistant", "message": {"role": "assistant", "content": "a2 " + "x" * 200000}}]
+    f = tmp_path / "t.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    assert oc._last_user_text(str(f)) == "second"
+    assert oc._last_assistant_text(str(f)).startswith("a2 ")
+    assert [l for l in oc._lines_from_end(str(f)) if l][0] == json.dumps(rows[-1])
