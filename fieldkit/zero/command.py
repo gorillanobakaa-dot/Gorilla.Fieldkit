@@ -49,7 +49,7 @@ from . import net as N
 DRIFT_MIN = 45
 IDLE_MIN = 45
 ORPHAN_MIN = 20
-DONE_CMD_TIMEOUT_S = 600
+GH_RECHECK_S = 900  # one GitHub look per DONE station per comms interval
 TAIL_LINES = 8
 BOARD_KEY = "| Command (fieldkit zero) |"
 SEEN_KEEP_S = 7 * 24 * 3600
@@ -178,15 +178,14 @@ def task(me, station, objective, area, done, epoch=None, drift_min=None, idle_mi
 
 def run_done_cmd(o, run=fkproc.run):
     """P24: run the order's done command (cwd = its first area folder that exists, else the repo). -> {"exit": int,
-    "tail": [last output lines], "cwd": path}. A timeout or a failure to start is exit -1 with the reason in tail."""
+    "tail": [last output lines], "cwd": path}. A failure to start is exit -1 with the reason in tail. No clock kills it:
+    a slow but working test or build finishes; a stuck one shows as NO PROGRESS in the sweep."""
     cwd = next((a for a in o.get("area") or [] if Path(a).is_dir()), None) or str(N.ROOT)
     try:
-        r = run(o["done_cmd"], shell=True, cwd=cwd, capture_output=True, text=True, timeout=DONE_CMD_TIMEOUT_S,
+        r = run(o["done_cmd"], shell=True, cwd=cwd, capture_output=True, text=True,
                 encoding="utf-8", errors="replace")
         out = ((r.stdout or "") + (r.stderr or "")).splitlines()
         return {"exit": r.returncode, "tail": out[-TAIL_LINES:], "cwd": cwd}
-    except subprocess.TimeoutExpired:
-        return {"exit": -1, "tail": [f"timed out after {DONE_CMD_TIMEOUT_S} s"], "cwd": cwd}
     except OSError as e:
         return {"exit": -1, "tail": [f"could not run: {e}"], "cwd": cwd}
 
@@ -457,11 +456,14 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
     findings += orphans(st, now, net)
     findings += report_findings(stations, now)
     archive = []
-    if done_st:
+    seen = st["meta"].setdefault("cmd_seen", {})
+    ask = [s for s in done_st if now - float(seen.get(f"gh:{s}") or 0) >= GH_RECHECK_S]
+    if ask:
         try:
             from ..tokens import rotate
             fin, _held = (finished or (lambda: rotate.finished(use_gh=True)))()
-            for s in done_st:
+            for s in ask:
+                seen[f"gh:{s}"] = now
                 sid = str(stations[s].get("session") or "")
                 if sid and any(str(f.get("session") or "").startswith(sid[:8]) for f in fin):
                     archive.append(s)
@@ -470,7 +472,6 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
                                                            "archive it"})
         except Exception:  # noqa: BLE001 - the archive list is a hint
             pass
-    seen = st["meta"].setdefault("cmd_seen", {})
     for k in [k for k, v in seen.items() if now - float(v) > SEEN_KEEP_S]:
         seen.pop(k)
     new = [f for f in findings if f["key"] not in seen]
