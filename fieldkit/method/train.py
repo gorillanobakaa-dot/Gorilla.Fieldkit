@@ -38,6 +38,7 @@ clone's git folder (<git common dir>/fieldkit/train.json). Exit 0 done, 3 someth
 input.
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -1467,6 +1468,42 @@ def _reuse_line(gh, r):
         return ""
 
 
+def train_takes(gh, n, now=None, pol=None):
+    """-> {"waited_min", "limit_min", "next"} when the merge train merges PR `n`, else None: merge it here.
+    G18.83, measured 2026-12-23 (every job of the day's runs): 101 of 112 merges went in one at a time through
+    `ci-wait --merge`. Each moved main under the batch in flight and asked main for the whole suite again: main took
+    7,931 of about 16,700 machine minutes, 148 per merge, a ceiling near 330 merges a day on 34 machines.
+    The train takes a PR that carries the train label in a train repository (batch.yaml train). Merged here as before:
+    another repository, no label, a `fix/main-` branch (main's repair never waits), no `train.direct_after_min`, and
+    a PR whose checks all ended `direct_after_min` minutes ago or more: the WAITER gives up on a train that did not
+    come, nothing is stopped."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":        # asked before batch loads: it builds a class on train.GH then
+        return None
+    from . import batch
+    if not batch.train_on(getattr(gh, "slug", ""), pol):
+        return None
+    limit = batch.train_cfg(pol).get("direct_after_min")
+    pr = gh.pr(n) or {}
+    if (isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr, pol)
+            or str(pr.get("headRefName") or "").startswith("fix/main-")):
+        return None
+    runs = gh.check_runs(pr.get("headRefOid") or "")
+    ends = [str(c.get("completed_at") or "") for c in runs]
+    waited = 0.0
+    if ends and all(ends):                              # one check still running: nothing has waited yet
+        try:
+            last = max(datetime.datetime.strptime(e, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+                       for e in ends)
+            waited = max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
+        except ValueError:
+            waited = 0.0
+    if waited >= limit:
+        return None
+    return {"waited_min": int(waited), "limit_min": limit,
+            "next": f"the merge train merges #{n} with the other green PRs; nothing more to do (asked again after "
+                    f"{limit} min green, ci-wait merges it here)"}
+
+
 def _ci_wait_lines(d):
     out = [f"#{d['pr']} {d['branch']} {d['head'][:10]}: {d['state'].upper()} - {d.get('why', '')}"]
     return out + d.get("log", []) + ([d["reuse"]] if d.get("reuse") else [])
@@ -1587,6 +1624,11 @@ def _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_upda
         n = row["pr"]
         if not row["ready"]:
             left.append({"pr": n, "why": row["why"]})
+            continue
+        if takes := train_takes(gh, n):
+            # G18.83 (train.json, 2026-12-23): this one-at-a-time run, started by the keeper beside the merge train,
+            # merged 32 PRs after 70 branch updates (a whole PR run each), members of the batch in flight among them
+            left.append({"pr": n, "why": takes["next"]})
             continue
         waits = [d for d in row["after"] if d not in merged]
         if waits:
@@ -1835,6 +1877,8 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
     ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
+    ap.add_argument("--direct", action="store_true", help="ci-wait --merge: merge here now, even where the merge train "
+                                                           "would take the PR")
     ap.add_argument("--main", action="store_true", help="ci-wait: wait for main's own run of its head (or --sha), "
                                                          "following a run the queue replaced to the newer one")
     ap.add_argument("--run", help="ci-wait: wait for this workflow run id (or `latest` with --workflow); 0 ok, 1 failed")
@@ -1902,7 +1946,10 @@ def main(argv=None, prog="fieldkit ship"):
                 from . import dispatch
                 if dispatch.live(getattr(gh_, "slug", "")):
                     queued = dispatch.route(a.repo, a.pr)
-            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None)
+            takes = train_takes(gh_, a.pr) if a.merge and queued is None and not a.direct else None      # G18.83
+            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None and takes is None)
+            if takes is not None and r.get("ok") and r.get("state") != "merged":
+                r = dict(r, train=takes, next=takes["next"])
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
             if queued is not None:
                 r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))

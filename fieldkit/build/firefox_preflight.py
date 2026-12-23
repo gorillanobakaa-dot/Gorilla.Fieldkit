@@ -109,6 +109,32 @@ def _c_branding(ctx):
     return True, f"{want} ({sum(1 for _ in d.rglob('*'))} files)"
 
 
+def _c_branding_icons(ctx):
+    """G17.32: the branding folder's icons are crisp before hours of compiling: no solid (black) background, no
+    subject shrunk into an empty margin. The checks and limits are fieldkit/icons/crisp.py and sizes.yaml."""
+    want = None
+    for l in mozconfig_lines(Path(ctx.root) / "mozconfig"):
+        if "--with-branding=" in l:
+            want = l.split("--with-branding=", 1)[1].strip()
+    if not want:
+        return True, "no --with-branding set (upstream icons)"
+    d = Path(ctx.src) / want
+    if not d.is_dir():
+        return True, f"{want} missing: the branding check reports it"
+    icons = sorted(p for p in d.glob("*") if p.suffix.lower() == ".ico"
+                   or (p.suffix.lower() == ".png" and p.stem.startswith("default")))
+    if not icons:
+        return False, f"{want}: no default*.png or .ico icon in the branding folder"
+    from fieldkit.icons import crisp
+    bad = []
+    for p in icons:
+        for size, im in crisp.read_frames(p):
+            bad += [f"{p.name}: {x}" for x in crisp.check_corners(im, f"{size} px: ") + crisp.check_fill(im, f"{size} px: ")]
+    if bad:
+        return False, "; ".join(bad[:5]) + (f" (+{len(bad) - 5} more)" if len(bad) > 5 else "")
+    return True, f"{len(icons)} icon file(s) transparent and filled"
+
+
 def _c_bundled_files(ctx):
     mb = Path(ctx.src) / "browser" / "fonts" / "moz.build"
     if not mb.is_file():
@@ -448,6 +474,10 @@ CHECKS = [
           "Port group 08.Look: its NEW_FILES supply browser/branding/gorilla.",
           "The mozconfig names a branding dir. If the patches did not land it, configure fails on a path that "
           "does not exist."),
+    Check("branding-icons", "Branding icons are crisp", BLOCKER, _c_branding_icons,
+          "Remake the icons from the master: fieldkit icons crisp make PICTURE --out DIR --branding BRANDING-FOLDER.",
+          "G17.32 (owner 2026-12-21): a black square behind the mascot or a subject shrunk into an empty margin was "
+          "seen only on the desktop, after the build; the same checks as fieldkit icons crisp check run first."),
     Check("bundled-files", "Bundled files exist", BLOCKER, _c_bundled_files,
           "Run the patch set's get-microsoft-fonts.sh, or drop the patch that lists the missing files.",
           "2026-09-09 (Windows): configure aborted with 'File listed in FINAL_TARGET_FILES does not exist: "

@@ -1,12 +1,12 @@
 # fieldkit mutate --plan tests/blocked_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slotfill.py -k g17_79
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["            if mine.get(\"blocked_mark\") == mark:\n                continue\n", ""]
+  swap: ["            if mine.get(\"blocked_mark\") == mark:", "            if False:"]
   why: "a row its job calls blocked is given to the next job at once (G17.79: four jobs in two hours)"
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            if mine.get(\"blocked_job\") != ended[0]:", "            if True:"]
   why: "the mark is taken again every round, so a changed row never frees itself and Zero is told every round"
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    return (detail or \"no reason given\") if word == \"blocked\" else \"\"", "    return detail or \"no reason given\""]
+  swap: ["    return (detail or \"no reason given\") if word == \"blocked\" and batchrows.reached(word, detail) else \"\"", "    return detail or \"no reason given\""]
   why: "a row its job calls partly is held as if it were blocked"
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["and (ended is None or (t.get(\"at\") or \"\") >= (ended[1].get(\"at\") or \"\"))", "and ended is None"]

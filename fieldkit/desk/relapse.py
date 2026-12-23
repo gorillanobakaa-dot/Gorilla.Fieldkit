@@ -204,6 +204,10 @@ def week_table(r: dict, base: dict | None = None) -> dict:
                      "grew": words not in ("worked",) and rate > was_rate})
     return {"calls": calls, "audited_calls": base["calls"], "rows": rows, "grew": [x["what"] for x in rows if x["grew"]]}
 
+SAME_WEEK = ("This is the audited week itself: no newer week has been read, so nothing is compared.\n"
+             "NEXT: fk relapse FULL-PATH-OF-THE-WEEK'S-SESSION-LOG")
+
+
 def week(where: Path, argv: list[str]) -> int:
     r = result(where)
     if r is None:
@@ -217,6 +221,9 @@ def week(where: Path, argv: list[str]) -> int:
     for x in t["rows"]:
         print(f"  {x['what']:<22} {x['now']:>9,}  {x['per_1000']:>7}/1000   audited {x['audited_per_1000']:>7}/1000"
               + ("   GREW" if x["grew"] else ""))
+    if t["calls"] == t["audited_calls"] and all(x["now"] == x["audited"] for x in t["rows"]):
+        print(SAME_WEEK)           # G17.23: the audited week compared with itself proves nothing
+        return 1
     if t["grew"]:
         print("Grew: " + ", ".join(t["grew"]) + ".\nNEXT: each class that grew becomes a row of the plan (fk master)")
     else:
