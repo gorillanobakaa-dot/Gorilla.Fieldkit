@@ -96,8 +96,9 @@ gates:
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
   changed_arg: "--changed"   # a finding belongs to one file: the push reads the files it changed, CI reads them all (12 s of a 54 s push gate, 2026-12-22)
   timeout: 600         # owner 2026-12-16 20:45: 240 s timed out on a loaded laptop (5 failed pushes); the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
-  when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
-  reads: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
+  # the scan also reads Rust and Go (no_console.py, parts 2 and 3): a change to one of those wakes the gate too
+  when: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]
+  reads: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
 

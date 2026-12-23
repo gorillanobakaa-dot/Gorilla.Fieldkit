@@ -80,7 +80,9 @@ pub fn judged(facts: &Json, local: Option<&str>, root: &str, host: &str) -> Json
     let hard = agent_rule(&source, "rotate_at").and_then(|v| v.num()).unwrap_or(0.0) as i64;
     let ctx = facts.get("context_last").num().unwrap_or(0.0);
     let compactions = facts.get("compactions").num().unwrap_or(0.0) as i64;
-    let (lv, mut why) = verdict(ctx, facts.get("usd").num().unwrap_or(0.0), &cfg, win, compact, compactions, hard);
+    let usd = facts.get("usd").num().unwrap_or(0.0);
+    let spend = facts.get("usd_at_most").num().unwrap_or(usd);   // a model with no price never counts as 0 dollars
+    let (lv, mut why) = verdict(ctx, spend, &cfg, win, compact, compactions, hard);
     let mut level = LEVELS[lv].to_string();
     let over_hard = hard != 0 && ctx >= hard as f64;
     let t = parse_table(SURFACES);
@@ -96,7 +98,7 @@ pub fn judged(facts: &Json, local: Option<&str>, root: &str, host: &str) -> Json
         why.push("this session holds the Zero seat: compact, never rotate".into());
     }
     let un = facts.get("unpriced_calls");
-    if truthy(un) { why.push(format!("{} call(s) on models with no published price add no dollars", un.dump())); }
+    if truthy(un) { why.push(format!("{} call(s) on models with no published price: counted at most ${:.2}, not ${:.2}", un.dump(), spend, usd)); }
     let Json::Obj(mut row) = facts.clone() else { return facts.clone() };
     let mut put = |k: &str, v: Json| match row.iter_mut().find(|(a, _)| a == k) { Some(e) => e.1 = v, None => row.push((k.to_string(), v)) };
     put("window", Json::Num(win as f64));
