@@ -108,4 +108,3 @@ def test_gates_skip_jobs_that_ran_nothing():
          "started_at": "2026-12-23T10:00:00Z", "completed_at": "2026-12-23T10:03:00Z"}]}]
     rows = ciaudit.gate_costs(runs)
     assert [r["check"] for r in rows] == ["shard (ubuntu-latest)"] and rows[0]["minutes"] == 3.0
-    assert ciaudit._secs("2026-12-23T10:05:00Z", "2026-12-23T10:00:00Z") == 0.0

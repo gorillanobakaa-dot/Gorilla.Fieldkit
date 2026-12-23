@@ -45,7 +45,7 @@ def classify(log):
 def _secs(a, b):
     f = "%Y-%m-%dT%H:%M:%SZ"
     try:
-        return max((datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds(), 0.0)   # a skipped job ends "before" it starts
+        return (datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds()
     except (TypeError, ValueError):
         return 0.0
 
