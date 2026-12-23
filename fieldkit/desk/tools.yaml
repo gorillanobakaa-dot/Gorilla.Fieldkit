@@ -5985,7 +5985,7 @@ tools:
   notes: "Plan P9, idea I-17 (owner 2026-11-12: Python compiles once, never again every 50-250 ms). Hot-path modules and budgets are data: fieldkit/pycache/hotpath.yaml. Worked example: PYTHONDONTWRITEBYTECODE=1 in the hook env left 333 of 595 files uncompiled and a job worktree with none; a .pth turns writing back on. Mutation plan tests/pycache_mutations.yaml."
 
 - id: keeper-tick
-  title: "Work never waits for a model turn: one deterministic pass (a timer runs it every 5 min while a task, PR or queued brief is open) updates BEHIND PRs, starts one fix job for a red PR and one restart for a dead task, starts queued briefs into free slots, wakes Zero when only a model can decide, and journals each action (Windows and Linux)"
+  title: "Work never waits for a model turn: one deterministic pass (a timer runs it every 5 min while a task, PR or queued brief is open) updates BEHIND PRs, starts one fix job for a red PR and one restart for a dead task, starts queued briefs into free slots, wakes Zero when only a model can decide, cleans up ended work folders (finished job worktrees whose work is on GitHub, a few at a time), and journals each action (Windows and Linux)"
   harness: fieldkit
   entry: [python, -m, fieldkit, keeper, tick]
   path: ${FIELDKIT}/fieldkit/lifecycle/keeper.py

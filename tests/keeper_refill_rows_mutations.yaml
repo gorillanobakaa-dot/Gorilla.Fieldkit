@@ -1,0 +1,36 @@
+# proof for tests/test_keeper_refill_rows.py: each line changed on purpose must be caught
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'REFILL_WITH = ("waiting_start", "died_restart", "queue_start", "slot_fill")'
+  - 'REFILL_WITH = ("waiting_start",)'
+  why: a free place waits for the next pass again, as on 2026-12-23
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            if p.free_slots(ctx["led"]) > 0:'
+  - '            if True:'
+  why: a full computer is asked for a start at every look
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):'
+  - 'if name not in RULES or (name == "waiting_start" and not waiting.items()):'
+  why: a starter the owner switched off starts jobs at the look
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH'
+  - 'for_repair = False'
+  why: the plan takes every place and a repair that waits never gets one
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH'
+  - 'for_repair = bool(st.get("repair_waits"))'
+  why: after the repair started the free places stay empty
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'st["repair_waits"] = repair_refused(ctx["actions"])'
+  - 'st["repair_waits"] = st.get("repair_waits") or repair_refused(ctx["actions"])'
+  why: a repair that no longer waits holds the places for ever
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if started > since:'
+  - '    if False:'
+  why: the alarm says 60 minutes empty in an hour full of starts

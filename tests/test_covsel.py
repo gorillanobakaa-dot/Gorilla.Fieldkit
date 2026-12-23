@@ -53,6 +53,52 @@ def test_the_union_gate_adds_the_tests_that_ran_a_file_changed_at_its_top():
     assert covsel.combine("import", imp, cov) == (["tests/test_a.py"], [])
 
 
+def _now(new, hunks, src=SRC):
+    return covsel.coverage_plan(["fieldkit/m.py"], CMAP, lambda p: hunks, lambda p: src, fb, lambda p: new)
+
+
+@pytest.mark.parametrize("new", [
+    SRC.replace("X = 1\n", "X = 1\nY = 2\n"),                          # a new constant
+    SRC.replace("import os\n", "import os\nimport re\n"),               # a new import
+    "# Version: 2\n" + SRC,                                              # a comment
+    '"""New words."""\n' + SRC,                                          # a docstring
+    SRC + "\n\ndef c():\n    return 3\n",                                # a new function
+])
+def test_a_top_that_only_gains_new_names_adds_only_the_tests_that_ran_a_changed_line(new):
+    """Measured 2026-12-23 on 25 merges: every-test-of-the-file for every top-level change cost 45% more test files."""
+    r = _now(new, [(2, 3), (6, 6)])                   # an insertion after line 2, and a line of a()
+    assert r["tests"] == ["fb:fieldkit/m.py", "tests/test_a.py"] and r["unmapped"] == []      # never test_b
+    assert r["fallback"] == {"fieldkit/m.py": "change outside any function"}                  # the import rule too
+    assert _now(new, [(2, 3)])["tests"] == ["fb:fieldkit/m.py"]                                # no line of a function
+
+
+@pytest.mark.parametrize("new", [
+    SRC.replace("X = 1", "X = 2"),                                       # an old constant changed
+    SRC.replace("X = 1\n", ""),                                         # an old name removed
+    SRC.replace("import os", "import sys as os"),                        # an old import changed
+    SRC.replace("X = 1\n", "X = 1\nprint(X)\n"),                        # a statement that binds no name
+    SRC.replace("X = 1\n", "X = 1\nfrom os import *\n"),                # a star import
+    SRC.replace("X = 1\n", "X = (\n"),                                 # does not parse
+    None,                                                                # not known
+])
+def test_a_changed_old_name_or_statement_at_the_top_still_runs_every_test_that_ran_the_file(new):
+    assert _now(new, [(2, 2)])["tests"] == EVERY
+
+
+def test_a_class_counts_without_its_methods():
+    cls = "class K:\n    A = 1\n\n    def m(self):\n        return 1\n"
+    assert covsel.top_level_only_adds(cls, cls.replace("return 1", "return 2"))                 # a method body: a hunk's job
+    assert covsel.top_level_only_adds(cls, cls + "\n    def n(self):\n        return 3\n")       # a new method
+    assert not covsel.top_level_only_adds(cls, cls.replace("A = 1", "A = 2"))                    # a class line changed
+    assert not covsel.top_level_only_adds(cls, cls.replace("class K:", "class K(dict):"))
+
+
+def test_a_new_name_the_old_code_already_reads_is_not_only_an_addition():
+    old = "def a():\n    return len('x')\n"
+    assert not covsel.top_level_only_adds(old, "len = max\n" + old)           # a builtin the old function now gets hidden
+    assert covsel.top_level_only_adds(old, "size = max\n" + old)
+
+
 def test_new_file_goes_to_the_fallback():
     # a path the map knows but the base does not have (added since the map was built)
     r = covsel.coverage_plan(["fieldkit/m.py"], CMAP, lambda p: [(1, 5)], lambda p: None, fb)

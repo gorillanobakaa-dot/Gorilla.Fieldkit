@@ -258,7 +258,7 @@ def _strangers(work, rng):
     return identity.check_range(work, rng)
 
 
-def _as_owner(work, before, member, label, who):
+def _as_owner(work, before, member, label, who, quiet=()):
     """A member whose commits carry a placeholder identity joins as ONE commit of the same tree under the owner's: the
     guard refuses such a commit for ever, and the branch is never rewritten (2026-12-20: 89 of 104 open PRs had one, so no
     batch holding them could be pushed). -> "" or why not."""
@@ -267,7 +267,7 @@ def _as_owner(work, before, member, label, who):
         mp._git(work, "reset", "--hard", "--quiet", before)
         return "changes nothing: the batch already has this tree"
     mp._git(work, "reset", "--soft", before)
-    c = mp._git(work, *who, "commit", "-m", f"{member.get('title') or label}\n\nCarries {label} at {member['head'][:10]}: the "
+    c = mp._git(work, *who, "commit", *quiet, "-m", f"{member.get('title') or label}\n\nCarries {label} at {member['head'][:10]}: the "
                 "same change as one commit, because its own commits have a placeholder identity.", check=False)
     if c.returncode:
         mp._git(work, "reset", "--hard", "--quiet", before)
@@ -275,9 +275,11 @@ def _as_owner(work, before, member, label, who):
     return ""
 
 
-def merge_member(work, member, pol, who):
+def merge_member(work, member, pol, who, verify=True):
     """Merge one PR head into the checked-out batch branch. -> {"ok": True, "regenerated": [...]} or
-    {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort)."""
+    {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort). verify=False: the commit
+    hook does not run for this member, because build runs it ONCE for all of them (hook_once)."""
+    quiet = () if verify else ("--no-verify",)
     g = {x["path"]: x for x in pol.get("generated") or []}
     ref = member.get("frozen_ref") or f"refs/remotes/origin/{member['branch']}"
     before = mp.rev(work, "HEAD")
@@ -305,12 +307,12 @@ def merge_member(work, member, pol, who):
     for p in regen + [c for c in conflicted if c in g]:
         mp.add_path(work, p)
     label = f"PR #{member['pr']} ({member['branch']})" if "pr" in member else member["branch"]
-    c = mp._git(work, *who, "commit", "-m", f"Merge {label} into the batch", check=False)
+    c = mp._git(work, *who, "commit", *quiet, "-m", f"Merge {label} into the batch", check=False)
     if c.returncode:
         mp._git(work, "merge", "--abort", check=False)
         return {"ok": False, "files": [], "why": f"commit refused: {(c.stdout + c.stderr).strip()[-300:]}"}
     if _strangers(work, f"{before}..HEAD"):
-        why = _as_owner(work, before, member, label, who)
+        why = _as_owner(work, before, member, label, who, quiet)
         if why:
             return {"ok": False, "files": [], "why": why}
     return {"ok": True, "regenerated": sorted(set(regen) | {x for x in conflicted if x in g})}
@@ -323,24 +325,36 @@ def integration_gaps(work, base):
     return gate.guard(work, base)["lines"]
 
 
-def build(repo, members, base="main", pol=None, name=None, push=None, work=None, *, publish=True, gaps=None):
-    """-> {"ok", "branch", "members": [...], "left": [{pr, why, files}], "head"}. `push(work, base)` is ship.push."""
-    pol = pol or policy()
-    branch = name or pol.get("branch", "night/batch-{stamp}").format(stamp=stamp())
-    # its own clone: the merge train checks branches out in train-clone while a batch is joining (2026-12-20: 31 of 31
-    # PRs left out with "Merge with strategy ort failed" because the train switched the branch under the batch)
-    work = work or train.clone_for(repo, "batch-clone")
-    mp._git(work, "fetch", "--quiet", "origin", check=False)
-    if mp._git(work, "status", "--porcelain").strip() or (Path(work) / ".git" / "MERGE_HEAD").exists():
-        mp._git(work, "merge", "--abort", check=False)
-        mp._git(work, "reset", "--hard", "--quiet")       # the train's own clone: a crash left it half-merged
-    mp._git(work, "checkout", "--quiet", "-B", branch, f"refs/remotes/origin/{base}")
-    who, joined, left = mp.identity(work), [], []
-    gaps = gaps or integration_gaps
+def hook_once(work, start, branch, who, n):
+    """The commit hook ONCE for the whole batch instead of once per member (2026-12-23, measured on the laptop: 53 of the
+    57 s a member took to join were its hook; 12 members = 11 min before the batch's CI even started). Every member's
+    change is staged together on the base, committed WITH the hook, and that commit is thrown away. -> "" when the hook
+    passed and wrote nothing itself, else why: build then joins the members again one by one with the hook, so the one
+    it refuses is named and left out exactly as before."""
+    head = mp.rev(work, "HEAD")
+    mp._git(work, "checkout", "--quiet", "--detach", start)
+    try:
+        mp._git(work, "merge", "--squash", "--quiet", head)
+        c = mp._git(work, *who, "commit", "-m", f"batch: the commit hook once for {n} members", check=False)
+        if c.returncode:
+            return f"the hook refused the joined tree: {(c.stdout + c.stderr).strip()[-300:]}"
+        if mp.rev(work, "HEAD^{tree}") != mp.rev(work, f"{head}^{{tree}}"):
+            return "the hook changed a file itself"
+        return ""
+    except RuntimeError as e:
+        return str(e)
+    finally:
+        mp._git(work, "reset", "--hard", "--quiet", check=False)
+        mp._git(work, "checkout", "--quiet", "-B", branch, head, check=False)
+
+
+def _join(repo, work, members, base, branch, pol, who, gaps, verify):
+    """Each member merged into the batch branch in turn. -> (joined, left); every one is a journal row."""
+    joined, left = [], []
     seen = set(gaps(work, base))
     for m in members:
         before = mp.rev(work, "HEAD")
-        got = merge_member(work, m, pol, who)
+        got = merge_member(work, m, pol, who, verify)
         if got["ok"]:
             now_ = gaps(work, base)
             new = [x for x in now_ if x not in seen]
@@ -359,6 +373,31 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
             left.append(dict(identity, why=got["why"], files=got["files"], **extra))
             journal(repo, "left-out", pr=m.get("pr"), source=m["branch"], branch=branch,
                     why=got["why"], files=got["files"])
+    return joined, left
+
+
+def build(repo, members, base="main", pol=None, name=None, push=None, work=None, *, publish=True, gaps=None):
+    """-> {"ok", "branch", "members": [...], "left": [{pr, why, files}], "head"}. `push(work, base)` is ship.push."""
+    pol = pol or policy()
+    branch = name or pol.get("branch", "night/batch-{stamp}").format(stamp=stamp())
+    # its own clone: the merge train checks branches out in train-clone while a batch is joining (2026-12-20: 31 of 31
+    # PRs left out with "Merge with strategy ort failed" because the train switched the branch under the batch)
+    work = work or train.clone_for(repo, "batch-clone")
+    mp._git(work, "fetch", "--quiet", "origin", check=False)
+    if mp._git(work, "status", "--porcelain").strip() or (Path(work) / ".git" / "MERGE_HEAD").exists():
+        mp._git(work, "merge", "--abort", check=False)
+        mp._git(work, "reset", "--hard", "--quiet")       # the train's own clone: a crash left it half-merged
+    mp._git(work, "checkout", "--quiet", "-B", branch, f"refs/remotes/origin/{base}")
+    who, start = mp.identity(work), mp.rev(work, "HEAD")
+    gaps = gaps or integration_gaps
+    once = len(members) > 1                              # one member: its own hook is the one run
+    joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=not once)
+    if once and joined:
+        why = hook_once(work, start, branch, who, len(joined))
+        journal(repo, "hook-once", branch=branch, members=len(joined), ok=not why, why=why)
+        if why:                                          # the hook has an objection: one by one, so it names whose
+            mp._git(work, "reset", "--hard", "--quiet", start)
+            joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=True)
     rep = {"branch": branch, "members": joined, "left": left, "work": str(work)}
     if not joined:
         return dict(rep, ok=False, state="empty", next="no PR could be joined; nothing was pushed")
@@ -632,6 +671,13 @@ def _selection(gh, members, repo, pol):
     try:
         files = {m["pr"]: gh.files(m["pr"]) for m in members}
         regen = sorted({f for m in members for f in (m.get("regenerated") or [])})
+        if full_suite(pol):
+            # the whole suite runs, so the list is not read by CI: one question is left (is a file covered by no test?) and
+            # it is asked ONCE for every member's files together (2026-12-23: one ask per member, 6 to 11 s each)
+            every = sorted({f for fs in files.values() for f in fs} | set(regen))
+            if every:
+                tests_of(repo, every)
+            return None
         return select(repo, files, regen, pol)["tests"]
     except Unmapped:
         raise

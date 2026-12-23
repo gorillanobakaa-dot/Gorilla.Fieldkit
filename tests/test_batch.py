@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from fieldkit.method import batch, mergeproof as mp, strikes
+from fieldkit.method import batch, batchwatch, mergeproof as mp, strikes
 
 GEN = """import hashlib, json, pathlib
 cards = sorted(p.name for p in pathlib.Path("cards").glob("*.txt"))
@@ -266,6 +266,108 @@ def test_a_generator_that_fails_leaves_the_pr_out_not_a_hand_edit(world):
     assert [m["pr"] for m in b["members"]] == [1] and b["left"][0]["pr"] == 2 and "generator" in b["left"][0]["why"]
 
 
+# -- 2b. the commit hook runs once per batch (G18.79) --------------------------------------------------------------------
+HOOK = """#!/bin/sh
+echo run >> "$FIELDKIT_TEST_HOOK_LOG"
+if git diff --cached --name-only | grep -q '^cards/bad'; then echo "refused: a bad card"; exit 1; fi
+if git diff --cached --name-only | grep -q '^cards/fix' && [ ! -f fixed.txt ]; then echo fixed > fixed.txt; git add fixed.txt; fi
+exit 0
+"""
+
+
+def _hooked(w, monkeypatch):
+    """A commit hook for the fake repository: counts its runs, refuses cards/bad*, writes fixed.txt for cards/fix*.
+    -> a function that says how often it ran."""
+    seed = w["tmp"] / "seed"
+    (seed / "hooks").mkdir()
+    (seed / "hooks" / "pre-commit").write_text(HOOK, encoding="utf-8", newline="\n")
+    git(seed, "add", "-A")
+    git(seed, "update-index", "--chmod=+x", "hooks/pre-commit")
+    git(seed, "commit", "-q", "-m", "the hook")
+    git(seed, "push", "-q", "origin", "main")
+    git(w["repo"], "config", "core.hooksPath", "hooks")
+    log = w["tmp"] / "hook.log"
+    monkeypatch.setenv("FIELDKIT_TEST_HOOK_LOG", log.as_posix())
+    return lambda: len(log.read_text(encoding="utf-8").split()) if log.is_file() else 0
+
+
+def _built(w, cards):
+    for i, card in enumerate(cards, 1):
+        w["pr"](i, f"feat/{card}", card=f"{card}.txt")
+    take = batch.collect(w["gh"], POL, parked=no_parked)["take"]
+    return batch.build(w["repo"], take, "main", POL, publish=False)
+
+
+def _hook_rows(w):
+    return [(r["members"], r["ok"]) for r in batch.read_journal(w["repo"]) if r["kind"] == "hook-once"]
+
+
+def test_the_commit_hook_runs_once_for_the_whole_batch(world, monkeypatch):
+    """2026-12-23, measured: 53 of the 57 s a member took to join were its commit hook (12 members = 11 minutes)."""
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a", "b", "c"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 2, 3] and not b["left"], b
+    assert runs() == 1                                                  # not once per member
+    assert _hook_rows(world) == [(3, True)]
+    work = b["work"]
+    assert git(work, "branch", "--show-current") == b["branch"] and git(work, "rev-parse", "HEAD") == b["head"]
+    assert "hook once" not in git(work, "log", "--format=%s", "origin/main..HEAD")   # the check commit is thrown away
+    assert json.loads(git(work, "show", "HEAD:index.json"))["cards"] == ["a.txt", "b.txt", "c.txt", "m.txt"]
+    assert not git(work, "status", "--porcelain")
+
+
+def test_a_member_the_hook_refuses_is_still_left_out_by_name(world, monkeypatch):
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a", "bad", "c"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 3], b
+    assert [x["pr"] for x in b["left"]] == [2] and "refused: a bad card" in b["left"][0]["why"], b["left"]
+    assert runs() == 4                                                  # once for all three, then one each
+    assert _hook_rows(world) == [(3, False)]
+    assert "refused the joined tree" in [r["why"] for r in batch.read_journal(world["repo"]) if r["kind"] == "hook-once"][0]
+    assert "bad.txt" not in git(b["work"], "ls-tree", "-r", "--name-only", "HEAD")
+
+
+def test_a_file_the_hook_writes_itself_is_kept(world, monkeypatch):
+    """The hook may stage a file of its own (the documentation map): the thrown-away check commit must not lose it."""
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a", "fix"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 2], b
+    assert git(b["work"], "show", "HEAD:fixed.txt") == "fixed"
+    assert runs() == 3 and _hook_rows(world) == [(2, False)]
+
+
+def test_one_member_alone_runs_its_own_hook(world, monkeypatch):
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1], b
+    assert runs() == 1 and _hook_rows(world) == []
+
+
+def _asked(world, monkeypatch, pol):
+    """Three members through run(); -> (what the test picker was asked, the batch PR's text)."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate("abc", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    asked = []
+    monkeypatch.setattr(batch, "tests_of", lambda where, files, base=None: asked.append(sorted(files)) or {"tests/test_x.py"})
+    r = batch.run(w["repo"], gh, pol=pol, push=w["push"], waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 2, 3], r
+    return asked, gh.prs_[100]["body"]
+
+
+def test_a_whole_suite_batch_asks_the_test_picker_once_for_all_members(world, monkeypatch):
+    """2026-12-23: one ask per member (6 to 11 s each) for a list CI does not read when the whole suite runs."""
+    asked, body = _asked(world, monkeypatch, POL)
+    assert len(asked) == 1 and {"cards/a.txt", "cards/b.txt", "cards/c.txt"} <= set(asked[0]), asked
+    assert '"tests": null' in body and '"full": true' in body
+
+
+def test_a_selected_batch_still_asks_per_member_and_names_its_tests(world, monkeypatch):
+    asked, body = _asked(world, monkeypatch, dict(POL, select=dict(POL["select"], full_suite=False)))
+    assert len(asked) >= 3 and '"tests": [' in body and '"full"' not in body, (asked, body)
+
+
 # -- 3. run: green ---------------------------------------------------------------------------------------------------------
 def test_run_green_merges_one_pr_and_closes_the_members(world, monkeypatch):
     w, gh = world, world["gh"]
@@ -286,7 +388,7 @@ def test_unmapped_file_refuses_the_batch_and_names_it_like_ci_tests(world, monke
     for i, c in enumerate("ab", 1):
         w["pr"](i, f"feat/{c}", card=f"{c}.txt")
     monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
-    monkeypatch.setattr(batch, "select", lambda *a, **k: (_ for _ in ()).throw(
+    monkeypatch.setattr(batch, "tests_of", lambda *a, **k: (_ for _ in ()).throw(
         batch.Unmapped("no test covers fieldkit/x.py: map each in tests/testmap.yaml")))
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
     assert not r["ok"] and r["state"] == "unmapped" and "fieldkit/x.py" in r["error"], r
@@ -637,3 +739,31 @@ def test_a_batch_asks_for_the_whole_suite_by_default_and_can_be_switched_off():
     m = [{"pr": 1, "branch": "feat/a", "head": "a" * 40}]
     assert '"full": true' in batch.body_of(m, [], ["tests/a.py"], full=True)
     assert '"full"' not in batch.body_of(m, [], ["tests/a.py"])
+
+
+def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tmp_path):
+    """G18.81: `python -m fieldkit` takes the code of the folder it stands in. The train stood in the working folder,
+    which moves only to a green main, so merged train repairs did not run (2026-12-23). --repo still names the
+    repository; with no such folder the working folder is used, as before."""
+    inst, repo, seen = tmp_path / "Fieldkit-installed", tmp_path / "work", []
+    (inst / "fieldkit").mkdir(parents=True)
+    repo.mkdir()
+
+    class Started:
+        pid = 4242
+
+    def popen(argv, **kw):
+        seen.append((argv, kw))
+        return Started()
+
+    monkeypatch.setenv("FIELDKIT_INSTALLED_DIR", str(inst))
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
+    monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
+    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 4242}
+    argv, kw = seen[0]
+    assert kw["cwd"] == str(inst), "the train runs the merged code"
+    assert argv[-2:] == ["--repo", str(repo)], "the repository is named, never taken from the standing folder"
+    assert json.loads((tmp_path / "batch-inflight.json").read_text(encoding="utf-8"))["repo"] == str(repo)
+    monkeypatch.setattr("fieldkit.core.installed.updated_folder", lambda default=None, env=None: default)
+    assert batchwatch.start(repo, now=2.0)["ok"] and seen[1][1]["cwd"] == str(repo), "one plain copy: as before"

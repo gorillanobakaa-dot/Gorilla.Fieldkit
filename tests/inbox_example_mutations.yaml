@@ -1,0 +1,12 @@
+# G18.46: the printed inbox add example must pass the check that prints it.
+#   fieldkit mutate --plan tests/inbox_example_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_example_passes_its_check.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '            "--drop-effect \"what f (drop) does\" --leave-effect \"what no leaves as is\" "'
+  - '            "--leave-effect \"what no leaves as is\" "'
+  why: an example without --drop-effect is refused by its own check
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '            "--undo \"how to take it back\" --story \"why it came up\" --recommend \"yes, because ...\" "'
+  - '            "--story \"why it came up\" --recommend \"yes, because ...\" "'
+  why: an example without --undo is refused by its own check
