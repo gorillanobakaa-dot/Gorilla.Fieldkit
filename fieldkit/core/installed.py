@@ -507,14 +507,6 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         return _fail(row, "refused: " + row["why"])
     carried = []
     if row["verdict"] == "DIRTY" or row.get("dirty"):
-<<<<<<< HEAD
-        # G18.23 (L35): one uncommitted file froze the update of the whole computer. git carries a dirty file across a
-        # checkout unless the commits to take change that same file: only then is the move refused.
-        hit = _dirty_in_the_way(tree, row) if row["verdict"] == "BEHIND" else None
-        if hit is None or hit:
-            return _fail(row, "refused: uncommitted changes in the installed tree (left alone)"
-                         + (f"; the update changes {', '.join(hit[:3])}" if hit else ""))
-=======
         # An uncommitted file stops the update only when the update also changes it; git carries the others across
         # (the main checkout has the same rule, G18.23). 2026-12-23: one line the keeper wrote into a plan row held
         # the installed copy on old code, and the repairs merged that night did not run.
@@ -525,7 +517,6 @@ def sync(tree=None, fetch=True, run=fkproc.run):
             return _fail(row, "refused: uncommitted changes in the installed tree (left alone)"
                          + (": " + ", ".join(hit[:5]) + (f" and {len(hit) - 5} more" if len(hit) > 5 else "") if hit else ""))
         carried = dirty
->>>>>>> origin/main
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
