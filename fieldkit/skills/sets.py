@@ -12,7 +12,6 @@ does not name are kept. The hooks section is never touched: a write that would c
 project's settings.local.json is kept out of git through the repository's .git/info/exclude (local, never published).
 """
 import json
-import os
 import re
 import subprocess
 from fieldkit import proc as fkproc
@@ -20,6 +19,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from ..core import heldfile
 
 DATA = Path(__file__).with_name("skillsets.yaml")
 
@@ -165,7 +165,7 @@ def _apply(rows):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".fieldkit-tmp")
         tmp.write_bytes(text.encode("utf-8"))
-        os.replace(tmp, path)
+        heldfile.replace_quiet(tmp, path)
         what = "written"
         if path.name == "settings.local.json":
             what += "; " + _exclude(path.parent.parent)

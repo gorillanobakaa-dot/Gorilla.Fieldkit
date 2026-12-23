@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from .core.settings import state_root
+from .core import heldfile
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = "refusals.jsonl"
@@ -208,7 +209,7 @@ def _save(root, name, data):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / (name + ".tmp")
     tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, d / name)
+    heldfile.replace_quiet(tmp, d / name)
 
 
 def defects(root=None):

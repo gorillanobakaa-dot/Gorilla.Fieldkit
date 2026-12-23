@@ -54,6 +54,7 @@ import time
 from pathlib import Path
 
 from . import rules
+from ..core import heldfile
 
 HERE = Path(__file__).resolve().parent
 DEFAULTS = HERE / "thresholds.json"
@@ -94,7 +95,7 @@ def save_sample(facts, hist, cfg):
     p = state_dir() / "samples.jsonl"
     tmp = p.with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(h) + "\n" for h in keep), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def _hook_server_lives():
