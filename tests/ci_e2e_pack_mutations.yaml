@@ -60,3 +60,13 @@
   - '        if real and not env.get(key):'
   - '        if False:'
   why: a packed Rust proof finds no cargo, green alone and red in its pack
+- file: fieldkit/method/train.py
+  swap:
+  - '    RED_RUN = ("failure", "timed_out", "cancelled")'
+  - '    RED_RUN = ("failure", "timed_out")'
+  why: a run GitHub calls cancelled (one job reached its time limit) gives no log and no re-run, and a whole batch does not merge (2026-12-23)
+- file: fieldkit/method/train.py
+  swap:
+  - '            if run["run_number"] >= newest.get(run["workflow_id"], run)["run_number"]:'
+  - '            if True:'
+  why: a run that a later run replaced is re-run and read as this commit's red
