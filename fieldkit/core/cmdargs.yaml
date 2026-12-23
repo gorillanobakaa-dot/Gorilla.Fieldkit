@@ -15,6 +15,9 @@
 #   takes    other flags that take a value (so their value is not counted as a positional)
 #   values   kind of a value: positional index ("0") or flag -> model (modelnames.yaml)
 #            or a list of the allowed words
+#   routes   (top-level list) verbs that hand a sub-verb to its own parser: the tree generator reads that parser too,
+#            so a wrong word after `plan master` is judged (G18.7)
+routes: [cost, machine, plan, release, ship, software]
 commands:
   models allow:   {args: 1, flags: [--why], takes: [--hours], values: {"0": model}}
   models revoke:  {args: 1, values: {"0": model}}
