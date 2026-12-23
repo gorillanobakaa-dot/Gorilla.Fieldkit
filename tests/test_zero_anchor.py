@@ -200,3 +200,11 @@ def test_the_seat_title_guard_speaks_when_the_title_is_lost(tmp_path, monkeypatc
     tp.write_text(json.dumps({"type": "custom-title", "customTitle": "[L15-WIN] Zero.Control.Session"}) + "\n",
                   encoding="utf-8")
     assert "SEAT TITLE LOST" not in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=3000)
+
+
+def test_a_session_start_reads_net_and_inbox_once(monkeypatch):
+    reads = []
+    monkeypatch.setattr(anchor, "inbox_titles", lambda: reads.append("inbox") or [])
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
+    assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "SessionStart", now=1000)
+    assert reads == ["inbox"]
