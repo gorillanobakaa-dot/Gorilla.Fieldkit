@@ -116,13 +116,14 @@ def measure_day(day, adapters=None, plan=None):
            "unpriced_models": sorted({m for _, _, s in rows for m in s["unpriced"]}),
            "unpriced_calls": sum(u["calls"] for _, _, s in rows for u in s["unpriced"].values()), "top": None}
     if rows:
-        ad, path, s = max(rows, key=lambda r: r[2]["usd"])
+        ad, path, s = max(rows, key=lambda r: r[2].get("usd_at_most", r[2]["usd"]))
         plan = plan if plan is not None else _plan()
         title = _title(ad, path, s)
         what, src = (board_row(s["session"], plan, title), "board") if plan else ("", "")
         if not what and ad.name == "claude-code":
             what, src = first_prompt(path), "first prompt"
         out["top"] = {"session": s["session"], "source": ad.name, "title": title, "usd": round(s["usd"], 2),
+                      "usd_at_most": round(s.get("usd_at_most", s["usd"]), 2),
                       "calls": s["calls"], "what": _cut(what) if what else "", "what_from": src if what else ""}
     return out
 
@@ -239,8 +240,8 @@ def line(r):
         head += ")"
     t = r["top"]
     if t:
-        head += "; most expensive: \"%s\" $%.2f (%s %s)" % (_cut(t["title"] or "untitled", 70), t["usd"], t["source"],
-                                                             t["session"][:8])
+        head += "; most expensive: \"%s\" %s (%s %s)" % (_cut(t["title"] or "untitled", 70), sc.dollars(t), t["source"],
+                                                           t["session"][:8])
         if t["what"]:
             head += ", did: %s" % t["what"]
     p = r.get("peer")

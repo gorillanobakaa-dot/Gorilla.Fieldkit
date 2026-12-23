@@ -32,3 +32,36 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["    return brain.paused_text(budget_spent(row), row[\"ceiling\"], at_most=budget_spent(row) > row[\"usd\"] + 1e-9)", "    return brain.paused_text(row[\"usd\"], row[\"ceiling\"])"]
   why: "the pause text tells the brain it spent the priced figure"
+- file: fieldkit/tokens/brain.py
+  swap: ["{'at most ' if at_most else ''}", ""]
+  why: "the pause text gives the upper bound as if it were the known cost"
+- file: fieldkit/tokens/cost_report.py
+  swap: ["                   if r[\"usd_at_most_mine\"] > r[\"usd_mine\"] else \"\"))", "                   if False else \"\"))"]
+  why: "the cost report hides the at-most figure"
+- file: fieldkit/autopilot/budget.py
+  swap: ["        out[\"cost\"] = spent(meter) / budget[\"cost_usd\"]", "        out[\"cost\"] = meter[\"usd\"] / budget[\"cost_usd\"]"]
+  why: "the job budget brake reads the priced figure: an unpriced model runs past its budget"
+- file: fieldkit/autopilot/job.py
+  swap: ["        charged = float(usd or 0) or cp[\"metered\"] - before", "        charged = float(usd or 0)"]
+  why: "a run with no cost of its own is charged 0 dollars to the goal"
+- file: fieldkit/autopilot/job.py
+  swap: ["float(cp.get(\"metered\") or 0) if mode == \"session\" else 0.0", "0.0"]
+  why: "a resumed session is charged twice"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    spent = budget_spent(row)  ", "    spent = row[\"usd\"]  "]
+  why: "the owner is told the paused brain spent the priced figure"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["if n not in now_unpriced and session_cost.has_price_row(n)]", "if session_cost.has_price_row(n)]"]
+  why: "a name priced only by another provider is said again every day"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["(\"\" if most == usd else \" (at most", "(\"\" if True else \" (at most"]
+  why: "the one-line reports hide the at-most figure"
+- file: fieldkit/lifecycle/aiprocs.py
+  swap: ["s.get(\"usd_at_most\", s.get(\"usd\", 0.0)), 2)", "s.get(\"usd\", 0.0), 2)"]
+  why: "the process list adds up the priced figure only"
+- file: fieldkit/lifecycle/board.py
+  swap: ["f\"{dollars(mine)} in", "f\"${mine['usd']:.2f} in"]
+  why: "the Board cost row hides the at-most figure"
+- file: fieldkit/tokens/cost_daily.py
+  swap: ["key=lambda r: r[2].get(\"usd_at_most\", r[2][\"usd\"])", "key=lambda r: r[2][\"usd\"]"]
+  why: "an unpriced session is never named as the most expensive one"

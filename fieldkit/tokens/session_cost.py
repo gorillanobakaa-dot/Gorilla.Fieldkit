@@ -1097,13 +1097,20 @@ def cost_words(s):
         s["usd"], s["usd_at_most"], format(calls, ","), ", ".join(sorted(s["unpriced"])))
 
 
+def dollars(row):
+    """$3.50, or when a model has no price yet: $0.00 (at most $90.00: a model has no price yet). For one-line reports."""
+    usd = "%.2f" % float(row.get("usd") or 0)
+    most = "%.2f" % max(float(row.get("usd_at_most") or 0), float(row.get("usd") or 0))
+    return "$" + usd + ("" if most == usd else " (at most $%s: a model has no price yet)" % most)
+
+
 def warning(s, threshold, out=sys.stdout):
     bar = "!" * 72
-    out.write("\a%s\n!!! COST WARNING: this session has passed $%.2f; it has cost $%.2f so far.\n"
+    out.write("\a%s\n!!! COST WARNING: this session has passed $%.2f; it has cost $%s so far.\n"
               "!!! Every call now sends %s tokens again and costs about $%.3f.\n"
               "!!! Finish this job, write a short handover, and start a fresh session:\n"
               "!!! a fresh session sends far less with every call.\n%s\n"
-              % (bar, threshold, s["usd"], _k(s["context_last"]), s["last_call_usd"], bar))
+              % (bar, threshold, cost_words(s), _k(s["context_last"]), s["last_call_usd"], bar))
 
 
 def when(s):
@@ -1180,9 +1187,9 @@ def live(adapters, pinned, interval, warn_usd, assume, polls, out=sys.stdout):
                 calls = new if new[0].get("aggregate") else calls + new
                 s = summarize(calls, adapter, path)
                 last = new[-1]
-                out.write("%s  %s %s  %d calls  $%.2f  (last call $%.3f, sent %s, %d%% of the cost is re-reading)\n"
+                out.write("%s  %s %s  %d calls  $%s  (last call $%.3f, sent %s, %d%% of the cost is re-reading)\n"
                           % (datetime.now().strftime("%H:%M:%S"), adapter.name, path.stem[:8], s["calls"],
-                             s["usd"], last["usd"], _k(last["context"]), round(100 * s["reread_share"])))
+                             cost_words(s), last["usd"], _k(last["context"]), round(100 * s["reread_share"])))
                 if any(not c["priced"] for c in new):
                     out.write("  (%d new call(s) not priced: %s)\n" % (
                         sum(1 for c in new if not c["priced"]),

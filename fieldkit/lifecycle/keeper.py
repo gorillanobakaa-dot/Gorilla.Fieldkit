@@ -1915,9 +1915,11 @@ def rule_price_check(p, cfg, st, ctx):
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
     from ..tokens import session_cost
     said = st.setdefault("done", {}).setdefault("unpriced_said", {})        # said once per name; forgotten only when a price row exists
-    for name in [n for n in said if session_cost.has_price_row(n)]:
+    now_unpriced = session_cost.unpriced_models_since(24)
+    # a row in another provider's table, or for another date or speed, does not price this name: still unpriced = still said
+    for name in [n for n in said if n not in now_unpriced and session_cost.has_price_row(n)]:
         del said[name]
-    for name in session_cost.unpriced_models_since(24):      # a new model name runs under its upper bound until a row exists
+    for name in now_unpriced:                                # a new model name runs under its upper bound until a row exists
         if name in said:
             continue
         said[name] = ctx["now"]
