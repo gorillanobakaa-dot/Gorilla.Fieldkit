@@ -1047,6 +1047,14 @@ signatures:
   cause: A function that cancels a CI run and also read the time (time.time() in the record it wrote) counts as a timer; it was not in the timers table.
   fix: "the function reads no clock: the caller passes the time in (record_failed(entries, now)). Cancelling goes through the one canceller ghact.supersede, on GitHub's own proof of a failed job, never on time."
 
+- id: ci-worker-down-without-stacks
+  pattern: "node down: Not properly terminated"
+  whole_log: true
+  gate: tests/test_cihang.py
+  source: "main red 2026-12-23 (f064def5, 4d3376fa), Windows career render tests; each worker ended about 223 s after its test started"
+  cause: A pytest-xdist worker ended with no stacks. The stall watchdog wrote its dump to the stderr pytest had captured, so a stalled test looked like a crash.
+  fix: "Compare the test's start time with the node-down line; a gap equal to --stall-idle is a stall, not a crash. The dump now goes to the real stderr: read it in the job log."
+
 - id: ci-reader-change-ran-without-the-summary-test
   pattern: "assert \\[\\] == \\['ci-e2e-find'\\]"
   whole_log: true
