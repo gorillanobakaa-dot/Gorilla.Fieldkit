@@ -1135,3 +1135,10 @@ signatures:
   cause: The profiles table moved to a new model in a pull request whose own CI and whose merge batch ran no e2e script; only main runs them all, and this script carried the model name as a literal.
   fix: "the script reads both names from fieldkit/lifecycle/profiles.yaml; a changed settings file selects the e2e scripts that name it (.github/ci_e2e.py select, test_a_changed_settings_file_runs_the_e2e_scripts_that_name_it)"
 
+- id: ci-e2e-trim-counts-every-file
+  pattern: "FAILED-E2E \\[e2e / e2e-trim-(linux|windows)\\]"
+  whole_log: true
+  gate: .github/e2e/trim.py
+  source: "run 51461661375 (main red on c9e02951f, 2026-12-23 23:31): e2e-pack linux-test-shallow-6 and windows-test-shallow-6"
+  cause: The trimmer now keeps a small counter file beside its logs; the script asked for exactly one file in the folder. The change's own pull request did not run the script, because its command's dispatch line names five verbs and was not read.
+  fix: "the script counts the logs; .github/ci_e2e.py verb_files reads every shape of a dispatch line (test_every_shape_of_a_dispatch_line_ties_a_verb_to_its_file)"
