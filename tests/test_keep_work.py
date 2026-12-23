@@ -1,0 +1,200 @@
+"""G17.71: keep_work keeps AND proves the work of a job folder; reap removes a kept folder only when the owner allowed it."""
+import json
+import shlex
+import subprocess
+from pathlib import Path
+
+from fieldkit import proc as fkproc
+from fieldkit.lifecycle import worktrees
+
+
+def _g(d, *a):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false",
+                           "-C", str(d), *a], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _hub(tmp_path):
+    hub = tmp_path / "hub.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(hub)], check=True)
+    co = tmp_path / "checkout"
+    subprocess.run(["git", "clone", "-q", str(hub), str(co)], check=True, capture_output=True)
+    (co / ".gitignore").write_text("state/\n__pycache__/\n*.pyc\nnode_modules/\n")
+    (co / "a.txt").write_bytes(b"one\nline\n")
+    (co / "gone.txt").write_text("gone\n")
+    _g(co, "add", "-A")
+    _g(co, "commit", "-qm", "one")
+    _g(co, "push", "-q", "origin", "HEAD:main")
+    _g(co, "fetch", "-q", "origin")
+    return co
+
+
+def _job(tmp_path, name="job"):
+    co = _hub(tmp_path)
+    wt = tmp_path / name
+    _g(co, "worktree", "add", "-q", "-b", "feat/x", str(wt))
+    (wt / "c.txt").write_text("committed\n")
+    _g(wt, "add", "-A")
+    _g(wt, "commit", "-qm", "job")                                    # a commit not on origin
+    (wt / "a.txt").write_bytes("caf\u00e9\nsecond\n".encode("utf-8"))    # changed, LF, non-ASCII
+    (wt / "sub").mkdir()
+    (wt / "sub" / "new.txt").write_text("fresh\n")                    # new file in a new folder
+    (wt / "state").mkdir()
+    (wt / "state" / "note.md").write_text("ignored note\n")           # ignored, kept
+    (wt / "node_modules").mkdir()
+    (wt / "node_modules" / "m.js").write_text("cache\n")                # a cache folder, dropped
+    (wt / "top.pyc").write_bytes(b"\0\2")                              # a cache file, dropped
+    (wt / "__pycache__").mkdir()
+    (wt / "__pycache__" / "x.pyc").write_bytes(b"\0\1")               # a cache, dropped
+    return co, wt
+
+
+def _files(root):
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in Path(root).rglob("*")
+            if p.is_file() and ".git" not in p.relative_to(root).parts}
+
+
+def _counting(log):
+    def run(cmd, **kw):
+        log.append(cmd)
+        return fkproc.run(cmd, **kw)
+    return run
+
+
+def test_the_kept_work_restores_every_file_in_a_fresh_clone(tmp_path):
+    co, wt = _job(tmp_path)
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept", base="refs/remotes/origin/main")
+    assert why == "" and k is not None
+    kept = json.loads((k / "KEPT.json").read_text())
+    assert kept["proved"] is True and kept["ahead"] == 1
+    text = (k / "RESTORE.txt").read_text(encoding="utf-8")
+    fresh, new = tmp_path / "fresh", tmp_path / "restored"
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "hub.git"), str(fresh)], check=True, capture_output=True)
+    for line in text.splitlines():
+        if line[:2].rstrip(".").isdigit() or line[:1].isdigit():
+            cmd = line.split(". ", 1)[1].replace(co.as_posix(), fresh.as_posix()).replace(wt.as_posix(), new.as_posix())
+            assert cmd.startswith(("git", "python"))
+            argv = shlex.split(cmd)
+            if argv[0] == "git":
+                argv = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *argv[1:]]
+            else:
+                argv[0] = "python"
+            subprocess.run(argv, check=True, capture_output=True)
+    old, got = _files(wt), _files(new)
+    for c in ("__pycache__/x.pyc", "node_modules/m.js", "top.pyc"):
+        old.pop(c)
+        assert c not in got
+    assert got == old and got["a.txt"] == "caf\u00e9\nsecond\n".encode("utf-8")
+
+
+def test_a_second_call_with_nothing_changed_makes_no_bundle_call_and_a_new_commit_does(tmp_path):
+    co, wt = _job(tmp_path)
+    log = []
+    run = _counting(log)
+    dest = tmp_path / "kept"
+    assert worktrees.keep_work(wt, co, "T-1", run=run, dest=dest, base="refs/remotes/origin/main")[0]
+    n = sum("bundle" in c for c in log)
+    assert n >= 1
+    assert worktrees.keep_work(wt, co, "T-1", run=run, dest=dest, base="refs/remotes/origin/main")[0]
+    assert sum("bundle" in c for c in log) == n
+    _g(wt, "add", "-A")
+    _g(wt, "commit", "-qm", "more")
+    assert worktrees.keep_work(wt, co, "T-1", run=run, dest=dest, base="refs/remotes/origin/main")[0]
+    assert sum("bundle" in c for c in log) > n
+
+
+def test_a_failed_bundle_writes_no_kept_json_and_the_next_call_keeps(tmp_path):
+    co, wt = _job(tmp_path)
+    dest = tmp_path / "kept"
+    def bad(cmd, **kw):
+        if "bundle" in cmd and "create" in cmd:
+            return subprocess.CompletedProcess(cmd, 128, b"", b"disk full")
+        return fkproc.run(cmd, **kw)
+    k, why = worktrees.keep_work(wt, co, "T-1", run=bad, dest=dest, base="refs/remotes/origin/main")
+    assert k is None and "bundle" in why and not (dest / "T-1" / "KEPT.json").exists()
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=dest, base="refs/remotes/origin/main")
+    assert k and (k / "work.bundle").is_file() and (k / "KEPT.json").is_file()
+    _g(wt, "add", "-A")
+    _g(wt, "commit", "-qm", "more")                                   # new work; the bundle fails again
+    k, why = worktrees.keep_work(wt, co, "T-1", run=bad, dest=dest, base="refs/remotes/origin/main")
+    assert k is None and not (dest / "T-1" / "KEPT.json").exists()    # the old proof is gone first
+
+
+def test_a_bundle_that_does_not_name_the_head_is_refused(tmp_path):
+    co, wt = _job(tmp_path)
+    def other(cmd, **kw):
+        if "list-heads" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, b"0" * 40 + b" HEAD\n", b"")
+        return fkproc.run(cmd, **kw)
+    k, why = worktrees.keep_work(wt, co, "T-1", run=other, dest=tmp_path / "kept", base="refs/remotes/origin/main")
+    assert k is None and "bundle" in why and not (tmp_path / "kept" / "T-1" / "KEPT.json").exists()
+
+
+def test_a_deleted_file_leaves_no_old_patch_and_the_restore_does_not_bring_it_back(tmp_path):
+    co, wt = _job(tmp_path)
+    dest = tmp_path / "kept"
+    k, _ = worktrees.keep_work(wt, co, "T-1", dest=dest, base="refs/remotes/origin/main")
+    assert (k / "work.patch").is_file()
+    _g(wt, "checkout", "-q", "--", ".")
+    (wt / "sub" / "new.txt").unlink()
+    (wt / "state" / "note.md").unlink()
+    (wt / "gone.txt").unlink()
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=dest, base="refs/remotes/origin/main")
+    assert k, why
+    patch = (k / "work.patch").read_text(encoding="utf-8")
+    assert "new.txt" not in patch and "gone.txt" in patch and "deleted file" in patch
+    assert not (k / "ignored").exists()
+
+
+def test_a_folder_with_a_git_repository_inside_stays(tmp_path):
+    co, wt = _job(tmp_path)
+    inner = wt / "inner"
+    inner.mkdir()
+    _g(inner, "init", "-q")
+    (inner / "f.txt").write_text("x\n")
+    _g(inner, "add", "-A")
+    _g(inner, "commit", "-qm", "i")
+    dest = tmp_path / "kept"
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=dest, base="refs/remotes/origin/main")
+    assert k is None and "another git repository" in why and not (dest / "T-1" / "KEPT.json").exists()
+    assert wt.exists()
+
+
+def test_a_patch_that_does_not_rebuild_the_tree_is_refused(tmp_path):
+    co, wt = _job(tmp_path)
+    dest = tmp_path / "kept"
+    def noop(cmd, **kw):
+        if "apply" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, b"", b"")
+        return fkproc.run(cmd, **kw)
+    k, why = worktrees.keep_work(wt, co, "T-1", run=noop, dest=dest, base="refs/remotes/origin/main")
+    assert k is None and "does not rebuild" in why and not (dest / "T-1" / "KEPT.json").exists()
+
+
+def _reap(co, tmp_path, wt, **kw):
+    root = wt.parent
+    named = root / "wt-job-T-1-a"
+    if not named.exists():
+        _g(co, "worktree", "move", str(wt), str(named))
+    return named, worktrees.reap(co, root=root, alive=lambda pid: False, state=lambda t, a, p: "stopped",
+                                 log=tmp_path / "log.jsonl", mark=tmp_path / "mark", keep_dest=tmp_path / "kept", **kw)
+
+
+def test_reap_leaves_a_kept_folder_unless_the_setting_allows(tmp_path):
+    co, wt = _job(tmp_path)
+    named, r = _reap(co, tmp_path, wt, remove_kept=False)
+    assert r["removed"] == [] and named.exists()
+    assert r["kept"] and r["kept"][0][1] == worktrees.KEPT_STAYS
+    assert r["kept_work"] and (tmp_path / "kept" / "T-1-a" / "KEPT.json").is_file()
+    co2, wt2 = _job(tmp_path / "two")
+    named2, r2 = _reap(co2, tmp_path / "two", wt2, remove_kept=False)
+    assert r2["kept"][0][1] == r["kept"][0][1]                          # the same words for every such folder
+    named, r = _reap(co, tmp_path, wt, remove_kept=True)
+    assert [Path(p).name for p in r["removed"]] == [named.name] and not named.exists()
+
+
+def test_the_setting_is_off_when_nothing_says_so(monkeypatch):
+    from fieldkit.core import settings
+    monkeypatch.setattr(settings, "local_settings", lambda: {})
+    assert worktrees.remove_kept_work_allowed() is False
+    monkeypatch.setattr(settings, "local_settings", lambda: {"lifecycle": {"remove_kept_work": True}})
+    assert worktrees.remove_kept_work_allowed() is True

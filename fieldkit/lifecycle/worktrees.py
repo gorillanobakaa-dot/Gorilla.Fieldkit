@@ -249,54 +249,170 @@ def _note_removed(facts, sha, task, log=None):
         pass
 
 
+CACHE_PARTS = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "node_modules", "target")
+IGNORED_MAX = 200 * 1024 * 1024
+KEPT_STAYS = ("its work is kept (RESTORE.txt beside it); the folder stays until the owner allows removing folders "
+              "whose work is not on GitHub")
+
+
+def remove_kept_work_allowed():
+    """The setting `lifecycle.remove_kept_work` (fieldkit.local.json), default false: the owner's yes for deleting a
+    folder whose work is only in the kept files and not on GitHub."""
+    try:
+        from ..core import settings
+        s = settings.local_settings()
+        v = s.get("lifecycle.remove_kept_work")
+        if v is None and isinstance(s.get("lifecycle"), dict):
+            v = s["lifecycle"].get("remove_kept_work")
+        return v is True
+    except Exception:  # noqa: BLE001 - no settings file: the default is off
+        return False
+
+
+def _gitb(p, *a, run, env=None):
+    """-> (returncode, stdout bytes, stderr text); a call that cannot start is returncode 1."""
+    try:
+        r = run(["git", "-C", str(p), *a], capture_output=True, env=env)
+    except (OSError, subprocess.SubprocessError) as e:
+        return 1, b"", str(e)
+    err = r.stderr if isinstance(r.stderr, str) else (r.stderr or b"").decode("utf-8", "replace")
+    return r.returncode, r.stdout or b"", err.strip()
+
+
 def keep_work(path, main, task, run=fkproc.run, dest=None, base=None):
-    """Keep the WORK of a job folder, not the folder (G17.71): its commits that origin does not have go into a git
-    bundle, its uncommitted and untracked files into a patch, with RESTORE.txt, under state/kept-work/TASK.
-    Nothing is pushed. -> the folder written, or None when anything could not be written or checked (the folder
-    then stays). A temporary copy of the index is used: the folder's own index is never touched."""
+    """Keep AND PROVE the work of a job folder (G17.71): its commits not on origin in a bundle, its changes and new
+    files in a patch, its ignored files copied, RESTORE.txt, KEPT.json last. -> (folder, "") when kept and proved,
+    else (None, one plain sentence) and no KEPT.json. Nothing is pushed; the folder's own index is never touched."""
+    import hashlib
     import shutil
     import tempfile
     try:
-        out = Path(dest or _state_file("kept-work")) / SAFE.sub("_", task)
-        out.mkdir(parents=True, exist_ok=True)
         p = Path(path)
-        rc, head = _git(p, "rev-parse", "HEAD", run=run)
+        out = Path(dest or _state_file("kept-work")) / SAFE.sub("_", task)
+        rc, head, err = _gitb(p, "rev-parse", "HEAD", run=run)
+        head = head.decode("utf-8", "replace").strip()
+        if rc != 0 or not head:
+            return None, f"could not read HEAD: {err}"
+        rc, dirty, err = _gitb(p, "status", "--porcelain", "--untracked-files=all", run=run)
         if rc != 0:
-            return None
-        lines = [f"Work kept from the job folder {p} (job {task}, HEAD {head}).", ""]
-        notin = [base] if base else ["--remotes=origin"]            # the default branch: what it lacks is the work
-        rc, ahead = _git(p, "rev-list", "--count", "HEAD", "--not", *notin, run=run)
+            return None, f"could not read the status: {err}"
+        rc, ign, err = _gitb(p, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", run=run)
         if rc != 0:
-            return None
-        if int(ahead or 0) > 0:
-            b = out / "work.bundle"
-            if _git(p, "bundle", "create", str(b), "HEAD", "--not", *notin, run=run)[0] != 0 \
-                    or _git(p, "bundle", "verify", str(b), run=run)[0] != 0:
-                return None
-            lines += [f"{ahead} commit(s) not on origin: the bundle holds them.",
-                      f'Restore: git fetch "{b}" HEAD:refs/heads/kept-{SAFE.sub("_", task)}', ""]
-        rc, dirty = _git(p, "status", "--porcelain", "--untracked-files=all", run=run)
+            return None, f"could not list the ignored files: {err}"
+        keep = []
+        for name in ign.decode("utf-8", "surrogateescape").split("\0"):
+            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)) and not name.endswith(".pyc"):
+                keep.append(name)
+        h = hashlib.sha256(head.encode() + b"\0" + dirty)
+        for name in sorted(keep):
+            try:
+                st = (p / name).stat()
+            except OSError as e:
+                return None, f"could not read the ignored file {name}: {e}"
+            h.update(f"\0{name}\0{st.st_size}\0{st.st_mtime_ns}".encode("utf-8", "surrogateescape"))
+        key = h.hexdigest()
+        kj = out / "KEPT.json"
+        try:
+            old = json.loads(kj.read_text(encoding="utf-8"))
+            if old.get("key") == key and old.get("proved") is True:
+                return out, ""
+        except (OSError, ValueError, AttributeError):
+            pass
+        out.mkdir(parents=True, exist_ok=True)
+        if kj.exists():
+            kj.unlink()                                    # first: a half-written set is never taken for a proved one
+        for name in ("work.bundle", "work.patch", "RESTORE.txt"):
+            if (out / name).exists():
+                (out / name).unlink()
+        shutil.rmtree(out / "ignored", ignore_errors=True)
+        tid = SAFE.sub("_", task)
+        notin = [base] if base else ["--remotes=origin"]
+        rc, ahead, err = _gitb(p, "rev-list", "--count", "HEAD", "--not", *notin, run=run)
         if rc != 0:
-            return None
-        if dirty:
-            gd = _git(p, "rev-parse", "--path-format=absolute", "--git-dir", run=run)[1]
-            with tempfile.TemporaryDirectory(prefix="fk-keep-") as tmp:
-                env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
-                if (Path(gd) / "index").is_file():
-                    shutil.copy2(Path(gd) / "index", Path(tmp) / "index")
-                a = run(["git", "-C", str(p), "add", "-A"], capture_output=True, env=env)
-                d = run(["git", "-C", str(p), "diff", "--cached", "--binary", head], capture_output=True, env=env)
-                if a.returncode != 0 or d.returncode != 0:
-                    return None
-                (out / "work.patch").write_bytes(d.stdout)
-            lines += [f"{len(dirty.splitlines())} uncommitted or untracked path(s): the patch holds them.",
-                      f'Restore: git -C "{main}" worktree add NEWDIR {head}  then  git -C NEWDIR apply "{out / "work.patch"}"',
-                      ""]
-        lines += [f'Whole folder at that commit (when it is on origin): git -C "{main}" worktree add NEWDIR {head}']
-        (out / "RESTORE.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        return out
-    except Exception:  # noqa: BLE001
-        return None
+            return None, f"could not count the commits: {err}"
+        try:
+            ahead = int(ahead.decode().strip() or 0)
+        except ValueError:
+            return None, "could not count the commits"
+        bundle = out / "work.bundle"
+        if ahead > 0:
+            rc, _, err = _gitb(p, "bundle", "create", str(bundle), "HEAD", "--not", *notin, run=run)
+            if rc != 0:
+                return None, f"git bundle failed: {err}"
+            rc, _, err = _gitb(p, "bundle", "verify", str(bundle), run=run)
+            if rc != 0:
+                return None, f"the bundle does not verify: {err}"
+            rc, heads, err = _gitb(p, "bundle", "list-heads", str(bundle), run=run)
+            if rc != 0 or head not in heads.decode("utf-8", "replace"):
+                return None, "the bundle does not hold the commit the folder is at"
+        gd = _gitb(p, "rev-parse", "--path-format=absolute", "--git-dir", run=run)[1].decode().strip()
+        patch = out / "work.patch"
+        with tempfile.TemporaryDirectory(prefix="fk-keep-") as tmp:
+            idx1, idx2 = str(Path(tmp) / "index1"), str(Path(tmp) / "index2")
+            if gd and (Path(gd) / "index").is_file():
+                shutil.copyfile(Path(gd) / "index", idx1)
+            e1 = dict(os.environ, GIT_INDEX_FILE=idx1)
+            rc, _, err = _gitb(p, "add", "-A", run=run, env=e1)
+            if rc != 0:
+                return None, f"git add failed: {err}"
+            rc, tree1, err = _gitb(p, "write-tree", run=run, env=e1)
+            if rc != 0:
+                return None, f"git write-tree failed: {err}"
+            tree1 = tree1.decode().strip()
+            rc, staged, err = _gitb(p, "ls-files", "-s", run=run, env=e1)
+            if rc != 0:
+                return None, f"git ls-files failed: {err}"
+            if any(ln.startswith(b"160000") for ln in staged.splitlines()):
+                return None, "another git repository is inside it"
+            rc, diff, err = _gitb(p, "diff", "--cached", "--binary", "--full-index", head, run=run, env=e1)
+            if rc != 0:
+                return None, f"git diff failed: {err}"
+            e2 = dict(os.environ, GIT_INDEX_FILE=idx2)
+            rc, _, err = _gitb(p, "read-tree", head, run=run, env=e2)
+            if rc != 0:
+                return None, f"git read-tree failed: {err}"
+            if diff:
+                patch.write_bytes(diff)
+                rc, _, err = _gitb(p, "apply", "--cached", str(patch), run=run, env=e2)
+                if rc != 0:
+                    return None, f"the patch does not apply: {err}"
+            rc, tree2, err = _gitb(p, "write-tree", run=run, env=e2)
+            if rc != 0 or tree2.decode().strip() != tree1:
+                return None, "the patch does not rebuild the same files"
+        total = 0
+        for name in keep:
+            total += (p / name).stat().st_size
+        if total > IGNORED_MAX:
+            return None, "its ignored files are over 200 MB"
+        for name in keep:
+            to = out / "ignored" / name
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p / name, to)
+            if to.stat().st_size != (p / name).stat().st_size:
+                return None, f"the copy of {name} is not the same size"
+        old_dir, here = p.as_posix(), out.as_posix()
+        n, steps = 0, []
+        def add(cmd):
+            nonlocal n
+            n += 1
+            steps.append(f"{n}. {cmd}")
+        target = head
+        if ahead > 0:
+            add(f'git -C "{Path(main).as_posix()}" fetch "{here}/work.bundle" HEAD:refs/heads/kept-{tid}')
+            target = f"kept-{tid}"
+        add(f'git -C "{Path(main).as_posix()}" worktree add "{old_dir}" {target}')
+        if diff:
+            add(f'git -C "{old_dir}" apply --index "{here}/work.patch"')
+        if keep:
+            add(f"python -c \"import shutil; shutil.copytree(r'{here}/ignored', r'{old_dir}', dirs_exist_ok=True)\"")
+        (out / "RESTORE.txt").write_text(
+            f"Work kept from {old_dir} (job {task}, HEAD {head}). Run these lines in order:\n\n" + "\n".join(steps) + "\n",
+            encoding="utf-8")
+        kj.write_text(json.dumps({"key": key, "head": head, "tree": tree1, "ahead": ahead, "proved": True}),
+                      encoding="utf-8")
+        return out, ""
+    except Exception as e:  # noqa: BLE001
+        return None, f"could not keep the work: {e}"
 
 
 def _from_mark(rows, mark):
@@ -363,7 +479,7 @@ def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, loc
     New for the other projects: reap() asks their origin too (`git fetch --prune origin` in their main checkout, which
     updates the remote-tracking refs there), once a pass, as it always did for this one."""
     from ..desk import saferemove
-    out = {"removed": [], "kept": [], "told": [], "repos": []}
+    out = {"removed": [], "kept": [], "told": [], "kept_work": [], "repos": []}
     lock, last, turn = Path(lock or _state_file("reap.lock")), Path(last or _state_file("reap-last.json")), 0
     try:
         lock.parent.mkdir(parents=True, exist_ok=True)
@@ -397,7 +513,7 @@ def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, loc
                     out["kept"].append((str(main), f"the pass failed for this project: {type(e).__name__}: {str(e)[:120]}"))
                     continue
                 out["repos"].append(str(main))
-                for k in ("removed", "kept", "told"):
+                for k in ("removed", "kept", "told", "kept_work"):
                     out[k] += r[k]
         finally:
             try:
@@ -414,14 +530,14 @@ def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, loc
 
 
 def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER_ROUND, look=LOOK_PER_ROUND,
-         log=None, mark=None, keep_dest=None):
+         log=None, mark=None, keep_dest=None, remove_kept=None):
     """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}.
     A folder goes only when its job is over (the process recorded beside it is gone, or the ledger says the job
     ended), no lease or ledger row calls it live, and desk/saferemove.py approves it. Never on age."""
     if alive is None:
         from ..peers.peers import pid_alive as alive
     from ..desk import saferemove
-    out = {"removed": [], "kept": [], "told": []}
+    out = {"removed": [], "kept": [], "told": [], "kept_work": []}
     main = top(repo, run=run)
     if main is None:
         return out
@@ -476,10 +592,13 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
         if unmerged or (facts is None and why and (why.startswith("it has uncommitted")
                                                    or " is not on origin yet" in why)):
             # G17.71: keep the WORK (bundle of the commits, patch of the changes), then the folder may go
-            kept_at = keep_work(path, main, task, run=run, dest=keep_dest, base=ref or None)
+            kept_at, kwhy = keep_work(path, main, task, run=run, dest=keep_dest, base=ref or None)
             if kept_at is None:
-                out["kept"].append((str(path), why or "its job stopped with commits that are not in main, and its work "
-                                                        "could not be written to a bundle: a repair may need it"))
+                out["kept"].append((str(path), kwhy or "its work could not be kept: a repair may need it"))
+                continue
+            if not (remove_kept_work_allowed() if remove_kept is None else remove_kept):
+                out["kept"].append((str(path), KEPT_STAYS))      # the same words for every such folder
+                out["kept_work"].append((str(path), str(kept_at)))
                 continue
             facts, why = saferemove.assess(path, run=run, fetch=False, unsaved_ok=True)
         if facts is None:

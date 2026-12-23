@@ -1,0 +1,47 @@
+# keep_work: every proof and guard must be CAUGHT.
+#   fieldkit mutate --plan tests/keep_work_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keep_work.py
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if rc != 0 or tree2.decode().strip() != tree1:'
+  - '            if rc != 0:'
+  why: the patch is not proved to rebuild the same tree
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if rc != 0 or head not in heads.decode("utf-8", "replace"):'
+  - '            if rc != 0:'
+  why: the bundle is not proved to hold the commit
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        if kj.exists():'
+  - '        if False:'
+  why: the old KEPT.json is not removed first, so a failed rewrite leaves a proof of old work
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        return v is True'
+  - '        return True'
+  why: a folder whose work is not on GitHub goes without the owner's setting
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if any(ln.startswith(b"160000") for ln in staged.splitlines()):'
+  - '            if False:'
+  why: a folder with another git repository inside is kept as a link only
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)) and not name.endswith(".pyc"):'
+  - '            if name and not name.endswith(".pyc"):'
+  why: cache folders are copied as ignored files
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)) and not name.endswith(".pyc"):'
+  - '            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)):'
+  why: compiled files are copied as ignored files
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if old.get("key") == key and old.get("proved") is True:'
+  - '            if False:'
+  why: an unchanged folder is bundled again on every pass
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if not (remove_kept_work_allowed() if remove_kept is None else remove_kept):'
+  - '            if False:'
+  why: reap removes a kept folder with the setting off

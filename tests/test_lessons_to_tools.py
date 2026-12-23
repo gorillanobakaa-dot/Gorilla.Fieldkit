@@ -141,33 +141,6 @@ def test_a_job_that_ended_in_an_older_month_is_found_in_that_months_file(tmp_pat
     r = real_reap(co, root=root, alive=lambda pid: False)
     assert [Path(p).name for p in r["removed"]] == [a.name]
 
-def test_a_stopped_job_with_unmerged_commits_leaves_its_work_in_a_bundle_and_its_folder_goes(tmp_path):
-    """G17.71: keep the WORK, not the folder: bundle of the commits, patch of the changes, RESTORE.txt; then it goes."""
-    co, root = _repo(tmp_path), tmp_path / "scratch"
-    a, _ = real_make(co, "T-1-a", root=root)
-    _shipped(a, "feat/job-a")
-    (a / "job.txt").write_text("changed\n")                              # uncommitted change
-    (a / "new.txt").write_text("fresh\n")                               # untracked file
-    _row(id="T-1-a", status="failed")
-    dest = tmp_path / "kept"
-    r = real_reap(co, root=root, alive=lambda pid: False, state=None, log=tmp_path / "log.jsonl",
-                       mark=tmp_path / "mark", keep_dest=dest)
-    assert [Path(p).name for p in r["removed"]] == [a.name] and not a.exists()
-    k = dest / "T-1-a"
-    assert (k / "work.bundle").is_file() and (k / "RESTORE.txt").is_file()
-    patch = (k / "work.patch").read_text(encoding="utf-8")
-    assert "new.txt" in patch and "+changed" in patch
-
-
-def test_a_job_folder_stays_when_its_work_cannot_be_written(tmp_path, monkeypatch):
-    co, root = _repo(tmp_path), tmp_path / "scratch"
-    a, _ = real_make(co, "T-1-a", root=root)
-    _shipped(a, "feat/job-a")
-    _row(id="T-1-a", status="failed")
-    monkeypatch.setattr(worktrees, "keep_work", lambda *x, **k: None)
-    r = real_reap(co, root=root, alive=lambda pid: False)
-    assert r["removed"] == [] and a.exists() and "a repair may need it" in _kept(r, a)
-
 def test_a_job_whose_result_is_not_judged_yet_keeps_its_folder(tmp_path):
     """2026-12-22: merged jobs 341f34 and 24a1f0 read as failed: the folder went before the acceptance command ran."""
     co, root = _repo(tmp_path), tmp_path / "scratch"
@@ -311,7 +284,7 @@ def test_a_stopped_job_is_judged_by_the_default_branch_of_its_own_project(tmp_pa
     _shipped(a, "feat/job-a")
     _row(id="T-1-a", status="failed")
     r = real_reap(co, root=root, alive=lambda pid: False)
-    monkeypatch.setattr(worktrees, "keep_work", lambda *x, **k: None)   # not judged merged: it would need its work kept
+    monkeypatch.setattr(worktrees, "keep_work", lambda *x, **k: (None, "a repair may need it"))   # not judged merged: it would need its work kept
     r = real_reap(co, root=root, alive=lambda pid: False)
     assert r["removed"] == [] and "a repair may need it" in _kept(r, a)  # on origin, not in trunk
     _g(a, "push", "-q", "origin", "feat/job-a:trunk")                    # merged into the project's default branch
