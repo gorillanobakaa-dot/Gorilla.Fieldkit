@@ -128,7 +128,9 @@ SKIP=""
 if [ -z "$FIELDKIT_LOCAL_TESTS" ] && [ -z "$FIELDKIT_FULL_SUITE" ]; then
   SKIP=1
   CI_TESTS="$("$PY" -m fieldkit.testcost staged 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
-  echo "pre-commit: no tests run here; GitHub CI (Linux and Windows) runs ${CI_TESTS:+the covering test file(s): $CI_TESTS}${CI_TESTS:-whatever the change selects}"
+  # G18.51: one wording or the other. "${X:+A $X}${X:-B}" printed the list twice whenever there was a list.
+  if [ -n "$CI_TESTS" ]; then CI_WHAT="the covering test file(s): $CI_TESTS"; else CI_WHAT="whatever the change selects"; fi
+  echo "pre-commit: no tests run here; GitHub CI (Linux and Windows) runs $CI_WHAT"
 elif [ -n "$KEY" ] && "$PY" -m fieldkit.testcost seen full-suite --key "$KEY"; then
   SKIP=1
   "$PY" -m fieldkit.testcost record full-suite skipped 0 --key "$KEY" --note "saved=$("$PY" -c 'from fieldkit import testcost as t; print(t.budget("full-suite") or 0)' 2>/dev/null) same tree" || true

@@ -1,0 +1,16 @@
+# fieldkit mutate --plan tests/blocked_rows_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_slotfill.py -k g17_79
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            if mine.get(\"blocked_mark\") == mark:\n                continue\n", ""]
+  why: "a row its job calls blocked is given to the next job at once (G17.79: four jobs in two hours)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            if mine.get(\"blocked_job\") != ended[0]:", "            if True:"]
+  why: "the mark is taken again every round, so a changed row never frees itself and Zero is told every round"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return (detail or \"no reason given\") if word == \"blocked\" else \"\"", "    return detail or \"no reason given\""]
+  why: "a row its job calls partly is held as if it were blocked"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["and (ended is None or (t.get(\"at\") or \"\") >= (ended[1].get(\"at\") or \"\"))", "and ended is None"]
+  why: "an older job's word counts instead of the newest one's"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                mine = rows[r[\"row\"]] = {**mine, \"job\": \"\"}   # the row changed: it starts as a new try, never as \"verify it is on main\"", "                pass"]
+  why: "a blocked row whose text changed is closed as 'already on main' instead of given out"
