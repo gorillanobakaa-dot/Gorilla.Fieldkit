@@ -207,6 +207,21 @@ rules:
     cost: "One night of Firefox work wrote 109 lessons and 0 checks; the same failures came back."
     do: "Every repeated mistake goes through the template (fk mistake ID): a check in the command, a refusal before it runs, a test, a mutation row, a signature."
     proof: tests/test_mistakes.py
+  - id: rules.a-never-says-its-case
+    dont: "Write \"never X\" in a rules file, a memory note or a brief without the case it is for and the way that is right."
+    cost: "2026-12-23: 632 \"never\" in the 150 files a model loads on one computer, 49 of them in one memory index. The current Claude models take a \"never\" as absolute (the vendor's guidance for them says so). \"never by reading source\" stood over every job that changes source; \"a gap is a plan row, fixed unasked\" can be read as \"fix it inside this job\"."
+    do: "Say the case and the right way in the same sentence: \"commands: fk what WORDS, never by reading source\". A rule that must hold in every case stays short and a tool enforces it; louder words do not."
+    proof: "open: no check counts a never without its case; fieldkit rules lint knows six bottleneck kinds"
+  - id: rules.no-reasoning-in-the-reply
+    dont: "Ask a model, in a rule, a skill or a brief, to write its reasoning or its thinking into the reply."
+    cost: "The current Claude models (Fable 5.2, Opus 5.6, Sonnet 5.6) can refuse the whole request for that sentence (refusal category reasoning_extraction; vendor guidance read 2026-12-23): a job with no person watching ends with nothing done."
+    do: "Ask for the result and its evidence: the tool line that proves it and what was not verified. fieldkit rules lint finds the sentence as bottleneck (6)."
+    proof: tests/test_rules_lint.py
+  - id: rules.a-note-leaves-with-its-reason
+    dont: "Keep a caution in a memory note, a rules file or a brief after its reason ended, or name a model version in it."
+    cost: "2026-12-23: one project's memory index held 97 lines (2,009 words, sent with every session): two notes listed twice, one closed on 2026-12-18, one naming Opus 5.5 and Sonnet 5.5 as the models in use. Cautions that pile up make a current model ask for approvals it does not need."
+    do: "The job that ends a reason deletes its note. A note names the role (orchestrator, worker, helper); fieldkit models menu names the model."
+    proof: "open: no check reads a memory folder"
   # ---- tools ---------------------------------------------------------------------------------------------------------
   - id: tool.find-before-build
     dont: "Write a tool, script or brief before searching the ones that exist; keep two tools that do nearly the same."
