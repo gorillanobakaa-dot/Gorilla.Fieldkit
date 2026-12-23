@@ -189,7 +189,7 @@ def test_a_pull_request_is_asked_about_once_in_a_round_and_again_in_the_next(mon
             return {"state": "MERGED", "mergeCommit": {"oid": "abc"}, "title": "G1.1"}
     p = keeper.Ports.__new__(keeper.Ports)
     monkeypatch.setattr(p, "gh", GH, raising=False)
-    slotfill.round_start()
+    slotfill.round_begin()
     try:
         assert all(p.pr_merged(n)["merged"] for n in (7, 7, 8, "7"))
         assert asked == ["7", "8"]
