@@ -231,10 +231,12 @@ class GH:
         return rc == 0, err.strip()[-200:]
 
     def label(self, n, add=True):
-        if add:
+        flag = "--add-label" if add else "--remove-label"
+        rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, flag, LABEL)
+        if add and rc != 0:                         # label missing: make it once, then add
             self._gh("label", "create", LABEL, "-R", self.slug, "--color", "0E8A16",
                      "--description", "fieldkit ship ready: the session declared this PR final")
-        rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", LABEL)
+            rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, flag, LABEL)
         return rc == 0, err.strip()[-200:]
 
     def leave(self, n):
