@@ -499,6 +499,11 @@ def _states(p):
     return _once(("pr_states",), every) if every and _ROUND is not None else {}
 
 
+def _merged(p, n):
+    """pr_merged, asked only when the list does not say the pull request is open or closed."""
+    return (p.pr_merged(n) or {}) if _states(p).get(n, "MERGED") == "MERGED" else {}
+
+
 def pr_state(p, n):
     """-> OPEN, MERGED or CLOSED; "" when it cannot be read. One question per pull request per pass (`_once`): the
     pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass). The
@@ -1479,7 +1484,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        m = (p.pr_merged(n) or {}) if _states(p).get(n, "MERGED") == "MERGED" else {}
+        m = _merged(p, n)
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):

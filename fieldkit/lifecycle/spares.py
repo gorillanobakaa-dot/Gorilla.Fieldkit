@@ -61,9 +61,8 @@ def stock(repo, want=None, root=None, run=fkproc.run):
         return 0
     try:
         _tidy(root)
-        for d in sorted(p for p in root.glob(f"{PREFIX}*") if p.is_dir()):
-            if not list(root.glob(f"{d.name}.*")) and worktrees.top(d, run=run) == main:
-                made += _finish(main, d, run, "reset", "--quiet", "--hard", "origin/main")   # its maker was cut off
+        for d in _unfinished(main, root, run):
+            made += _finish(main, d, run, "reset", "--quiet", "--hard", "origin/main")
         while sum(m.read_text(encoding="utf-8") == str(main) for m in root.glob(f"{PREFIX}*{READY}")) < (want or wanted()):
             d = root / f"{PREFIX}{time.time_ns():x}"
             if not _finish(main, d, run):
@@ -72,6 +71,12 @@ def stock(repo, want=None, root=None, run=fkproc.run):
     finally:
         lock.release()
     return made
+
+
+def _unfinished(main, root, run):
+    """The folders of this project whose maker was cut off before it could say ready."""
+    return [d for d in sorted(root.glob(f"{PREFIX}*")) if d.is_dir() and not list(root.glob(f"{d.name}.*"))
+            and worktrees.top(d, run=run) == main]
 
 
 def _tidy(root):
