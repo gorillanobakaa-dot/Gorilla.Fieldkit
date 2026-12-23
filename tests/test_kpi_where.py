@@ -114,3 +114,13 @@ def test_the_batch_command_reads_the_journal(tmp_path, monkeypatch, capsys):
                                           encoding="utf-8")
     capsys.readouterr()
     assert kpi.main(["batch"]) == 0 and "built: 1 in, 0 left out" in capsys.readouterr().out
+
+
+def test_slow_rules_come_longest_first_and_done_rows_need_proof(tmp_path):
+    from fieldkit.github import wherecheck
+    assert wherecheck.pass_steps({"slow_walls": {"a": 5, "b": 90}, "slow_rules": {"a": 1.5, "c": 3.0}}) == [
+        (90, None, "b"), (5, 1.5, "a"), (None, 3.0, "c")]
+    (tmp_path / "X1.md").write_text("---\nstate: DONE\nplan: x\n---\n", encoding="utf-8")
+    (tmp_path / "X2.md").write_text("---\nstate: DONE (PR 12)\nplan: x\n---\n", encoding="utf-8")
+    (tmp_path / "X3.md").write_text("---\nstate: OPEN\nplan: x\n---\n", encoding="utf-8")
+    assert wherecheck.done_without_proof(tmp_path) == ["X1"]

@@ -11,7 +11,7 @@ never to the owner, once per episode. Long horizon: nothing here stops, closes o
     fk kpi                 the table from the last pass (computes one when there is none)
     fk kpi --line          the one sitrep line
     fk kpi --compute       a pass now: read, judge, save, send new alarms
-    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch)
+    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch, seconds, rows)
 """
 from __future__ import annotations
 
@@ -489,6 +489,9 @@ def render(res):
 def main(argv=None):
     import argparse
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] and argv[0] in ("seconds", "rows"):          # G18.106 words 4 and 5, also local files only
+        from . import wherecheck
+        return wherecheck.main(argv)
     if argv[:1] and argv[0] in ("where", "compare", "batch"):      # G18.106: local files only, no GitHub call
         from . import where
         return where.main(argv)
