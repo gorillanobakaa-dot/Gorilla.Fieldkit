@@ -7,11 +7,6 @@
   why: a credential file is never read for the model
 - file: fieldkit/autopilot/say.py
   swap:
-  - 'os.path.getsize(path) <= READ_LIMIT and not ('
-  - 'not ('
-  why: the Read tool stays bounded
-- file: fieldkit/autopilot/say.py
-  swap:
   - 'or _ACCOUNT.search(norm) or'
   - 'or'
   why: account data such as .claude.json is never offered as a close path

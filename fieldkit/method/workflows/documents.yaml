@@ -30,19 +30,6 @@ steps:
   failures: []
   sentence: Download the latest branch updates from the remote without changing your own files.
   check: The command finishes quietly with no error and the remote branches are up to date.
-- id: git-checkout
-  family: git checkout
-  command: git checkout -q tests/test_zero_command.py
-  support: 4
-  of: 9
-  succeeded: 6
-  runs: 6
-  purposes:
-  - give the test a household; rerun
-  - revert test edit, keep alias changes
-  failures: []
-  sentence: Restore the one test file to its last saved version so your unwanted edit disappears.
-  check: The file matches the last commit and git status no longer lists it as changed.
 - id: fieldkit-guard
   family: fieldkit guard
   command: fieldkit guard -- python

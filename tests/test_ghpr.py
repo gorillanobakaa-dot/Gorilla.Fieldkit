@@ -65,8 +65,8 @@ def test_log_of_a_pr_finds_failing_tests_and_strips_escapes(fake):
     assert "\x1b" not in json.dumps(r) and j["first_error"]
     assert j["signature"]
 
-REUSE_LINE = ("ci-tests: nothing reused from 0 earlier result file(s) of heads abc1234 - "
-              "no earlier run of this pull request left results\n")
+REUSE_LINE = ("ci-tests: nothing reused from 2 earlier result file(s) of heads abc1234 - "
+              "other runner image or packages: 2\n")
 
 
 def test_a_named_failing_test_never_gets_a_cause_from_another_line_of_the_log():

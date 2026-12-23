@@ -23,8 +23,9 @@ def audit(repo, with_timing=False, need_pth=True, runs=None):
     allf = core.sources(repo)
     total = core.count(allf)
     files, bad = core.closure(repo, mods)
-    hot = core.count(files)
-    hot_bad = [str(f) for f in files if core.state(f) != "fresh"]
+    states = {f: core.state(f) for f in files}
+    hot = {k: sum(v == k for v in states.values()) for k in ("fresh", "stale", "missing")}
+    hot_bad = [str(f) for f, v in states.items() if v != "fresh"]
     findings = []
     for m, why in bad.items():
         findings.append(f"hot module {m} does not import: {why}")

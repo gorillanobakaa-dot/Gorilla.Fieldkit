@@ -1,0 +1,17 @@
+# G15.5 gap 7: a gap row becomes a tracked row through the job that takes it.
+#   fieldkit mutate --plan tests/gap_rows_tracked_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gap_rows_become_tracked.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if GAP_ROW_ID.match(str(row["row"])):'
+  - '    if False:'
+  why: a gap row brief without the tracked-row line leaves the row on one computer
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if GAP_ROW_ID.match(str(row["row"])):'
+  - '    if True:'
+  why: every brief asking for a gap row file is noise
+- file: fieldkit/gaps/__init__.py
+  swap:
+  - '        (d / "rows" / f"{g[''id'']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")'
+  - '        (d / "rows" / f"{g[''id'']}.md").write_text(row_text(g), encoding="utf-8")'
+  why: a row file with the home folder stops the push at the privacy scan

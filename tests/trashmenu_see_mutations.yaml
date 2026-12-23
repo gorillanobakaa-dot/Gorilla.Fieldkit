@@ -1,0 +1,12 @@
+# P41: trashmenu see names the missing desktop icon instead of sending the reader to the package status.
+#   fieldkit mutate --plan tests/trashmenu_see_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_trashmenu_see.py
+- file: fieldkit/desk/trashmenu.py
+  swap:
+  - '    if verdict == "no-icon":'
+  - '    if False:'
+  why: a missing icon read as a package problem sends the reader the wrong way
+- file: fieldkit/desk/trashmenu.py
+  swap:
+  - '    elif verdict != "seen":'
+  - '    elif False:'
+  why: a menu without the entry must point at the package
