@@ -79,7 +79,9 @@ def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
                 "say": f"no must-include list at {p}: that check was skipped"}
     if _git(repo, "rev-parse", "--verify", "--quiet", f"{release}^{{commit}}").returncode != 0:
         release = "HEAD"
-    pr_merge = pr_merge or (lambda n: _pr_merge(slug, n))
+    asked = {}                                       # one gh call per PR number, however many rows name it
+    raw = pr_merge or (lambda n: _pr_merge(slug, n))
+    pr_merge = lambda n: asked.setdefault(n, raw(n))  # noqa: E731
     failed, skipped = [], []
     for row in parse(p.read_text(encoding="utf-8", errors="replace")):
         if row["skip"]:

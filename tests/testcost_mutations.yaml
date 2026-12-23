@@ -102,3 +102,9 @@
 - file: fieldkit/testcost.py
   swap: ["        elif (repo / q).is_file():", "        else:"]
   why: "a deleted file that no test names is called untested again and no dead file can be pushed away (G18.57)"
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"fieldkit/build/triage.py\", tests: [tests/test_ghpr.py], also: true}\n", ""]
+  why: "a change of the failure reader does not run the summary reader's test (main red 2026-12-23)"
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"fieldkit/build/signatures/*.yaml\", tests: [tests/test_ghpr.py], also: true}\n", ""]
+  why: "a changed lesson does not run the summary reader's test, whose logs are read with the real lessons"

@@ -75,6 +75,12 @@ def hook_command(name="claude_hook", python=None):
     return f'"{python or sys.executable}" "{Path(__file__).resolve().parent / (name + ".py")}"'
 
 
+def module_hook_command(module, args="", python=None):
+    """The command of a hook MODULE started from this copy by hook_launch.py (G17.86), not by `-m` from the work folder."""
+    launch = Path(__file__).resolve().parent / "hook_launch.py"
+    return f'"{python or sys.executable}" "{launch}" {module}' + (f" {args}" if args else "")
+
+
 def settings(path=None):
     """The per-run Claude Code settings: bypass mode, the hard-line hook (blocking on failure), deny rules as a
     second copy of the worst lines. Written fresh each run; ~/.claude/settings.json is not touched."""

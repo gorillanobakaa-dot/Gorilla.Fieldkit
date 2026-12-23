@@ -7,21 +7,46 @@
   why: a missing covered file must never give a receipt key
 - file: fieldkit/method/covmap.py
   swap:
-  - '    if not files:
-        return None
-    parts = []'
-  - '    files = files or {}
-    parts = []'
+  - "    if not files:\n        return None\n    parts = []"
+  - "    files = files or {}\n    parts = []"
   why: a test the map does not know must never get a receipt key
 - file: fieldkit/method/covmap.py
   swap:
-  - '        if not rel:
-            continue'
-  - '        if False:
-            continue'
+  - '        if not rel:'
+  - '        if False:'
   why: a file outside the repository must not enter the map
 - file: fieldkit/method/covmap.py
   swap:
   - '        if out and n == out[-1][1] + 1:'
   - '        if out and n == out[-1][1] + 2:'
   why: neighbouring lines must join into one range
+- file: fieldkit/method/covmap.py
+  swap:
+  - '    if not usable(cm):'
+  - '    if False:'
+  why: an empty or foreign map must never be handed to the selection
+- file: fieldkit/method/covmap.py
+  swap:
+  - '    kept = [i for i in items if not i.get("expired")]'
+  - '    kept = list(items)'
+  why: an expired artifact cannot be downloaded and must never be the one asked for
+- file: fieldkit/method/covmap.py
+  swap:
+  - '    newest = max(kept, key='
+  - '    newest = min(kept, key='
+  why: the newest map is the one read
+- file: fieldkit/method/covmap.py
+  swap:
+  - '            if not cm["tests"]:  '
+  - '            if False:  '
+  why: a map with no test in it is a finding, never a written file
+- file: .github/ci.yaml
+  swap:
+  - 'selection_gate: union '
+  - 'selection_gate: import '
+  why: the tests that ran a changed line are added to the selection
+- file: .github/workflows/tests.yml
+  swap:
+  - '          FIELDKIT_COVMAP: ${{ runner.temp }}/covmap.json'
+  - '          FIELDKIT_NO_COVMAP: ${{ runner.temp }}/covmap.json'
+  why: the selection step must be told where the fetched map is

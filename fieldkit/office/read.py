@@ -98,9 +98,13 @@ def _pptx(path):
 def _pdf(path):
     tool = find_tool("pdftotext")
     if tool:
-        r = fkproc.run([tool, "-layout", "-enc", "UTF-8", str(path), "-"], capture_output=True)
-        if r.returncode == 0:
-            return r.stdout.decode("utf-8", "replace")
+        try:
+            # a pdftotext that stops moving (no CPU, no bytes) is left for the built-in reader, never waited on for ever
+            r = fkproc.run_idle([tool, "-layout", "-enc", "UTF-8", str(path), "-"], stdin=subprocess.DEVNULL)
+            if r.returncode == 0:
+                return r.stdout
+        except subprocess.TimeoutExpired:
+            pass
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument(str(path))
     try:

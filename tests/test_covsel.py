@@ -30,14 +30,73 @@ def test_change_inside_a_function_selects_only_the_tests_that_ran_it():
     assert r["tests"] == ["tests/test_a.py"] and r["unmapped"] == [] and r["fallback"] == {}
 
 
-def test_top_level_change_goes_to_the_import_fallback():
+EVERY = ["fb:fieldkit/m.py", "tests/test_a.py", "tests/test_b.py"]    # the import fallback and every test that ran the file
+
+
+def test_top_level_change_runs_the_import_fallback_and_every_test_that_ran_the_file():
+    """Main red 2026-12-23: a new constant at the top of the failure reader; the summary reader's test reaches that file
+    through another module, names it nowhere, and was not chosen. The map knew it had run the file."""
     r = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(2, 2)]})
-    assert r["tests"] == ["fb:fieldkit/m.py"] and r["fallback"] == {"fieldkit/m.py": "change outside any function"}
+    assert r["tests"] == EVERY and r["fallback"] == {"fieldkit/m.py": "change outside any function"}
+    assert r["covered"] == {"fieldkit/m.py": ["tests/test_a.py", "tests/test_b.py"]} and r["unmapped"] == []
 
 
 def test_one_hunk_outside_a_function_sends_the_whole_file_to_the_fallback():
     r = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(6, 6), (2, 2)]})
-    assert r["tests"] == ["fb:fieldkit/m.py"]
+    assert r["tests"] == EVERY
+
+
+def test_the_union_gate_adds_the_tests_that_ran_a_file_changed_at_its_top():
+    cov = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(2, 2)]}, fallback=lambda files: {"tests": ["tests/test_a.py"], "unmapped": []})
+    imp = {"tests": ["tests/test_a.py"], "unmapped": []}
+    assert covsel.combine("union", imp, cov) == (["tests/test_a.py", "tests/test_b.py"], [])
+    assert covsel.combine("import", imp, cov) == (["tests/test_a.py"], [])
+
+
+def _now(new, hunks, src=SRC):
+    return covsel.coverage_plan(["fieldkit/m.py"], CMAP, lambda p: hunks, lambda p: src, fb, lambda p: new)
+
+
+@pytest.mark.parametrize("new", [
+    SRC.replace("X = 1\n", "X = 1\nY = 2\n"),                          # a new constant
+    SRC.replace("import os\n", "import os\nimport re\n"),               # a new import
+    "# Version: 2\n" + SRC,                                              # a comment
+    '"""New words."""\n' + SRC,                                          # a docstring
+    SRC + "\n\ndef c():\n    return 3\n",                                # a new function
+])
+def test_a_top_that_only_gains_new_names_adds_only_the_tests_that_ran_a_changed_line(new):
+    """Measured 2026-12-23 on 25 merges: every-test-of-the-file for every top-level change cost 45% more test files."""
+    r = _now(new, [(2, 3), (6, 6)])                   # an insertion after line 2, and a line of a()
+    assert r["tests"] == ["fb:fieldkit/m.py", "tests/test_a.py"] and r["unmapped"] == []      # never test_b
+    assert r["fallback"] == {"fieldkit/m.py": "change outside any function"}                  # the import rule too
+    assert _now(new, [(2, 3)])["tests"] == ["fb:fieldkit/m.py"]                                # no line of a function
+
+
+@pytest.mark.parametrize("new", [
+    SRC.replace("X = 1", "X = 2"),                                       # an old constant changed
+    SRC.replace("X = 1\n", ""),                                         # an old name removed
+    SRC.replace("import os", "import sys as os"),                        # an old import changed
+    SRC.replace("X = 1\n", "X = 1\nprint(X)\n"),                        # a statement that binds no name
+    SRC.replace("X = 1\n", "X = 1\nfrom os import *\n"),                # a star import
+    SRC.replace("X = 1\n", "X = (\n"),                                 # does not parse
+    None,                                                                # not known
+])
+def test_a_changed_old_name_or_statement_at_the_top_still_runs_every_test_that_ran_the_file(new):
+    assert _now(new, [(2, 2)])["tests"] == EVERY
+
+
+def test_a_class_counts_without_its_methods():
+    cls = "class K:\n    A = 1\n\n    def m(self):\n        return 1\n"
+    assert covsel.top_level_only_adds(cls, cls.replace("return 1", "return 2"))                 # a method body: a hunk's job
+    assert covsel.top_level_only_adds(cls, cls + "\n    def n(self):\n        return 3\n")       # a new method
+    assert not covsel.top_level_only_adds(cls, cls.replace("A = 1", "A = 2"))                    # a class line changed
+    assert not covsel.top_level_only_adds(cls, cls.replace("class K:", "class K(dict):"))
+
+
+def test_a_new_name_the_old_code_already_reads_is_not_only_an_addition():
+    old = "def a():\n    return len('x')\n"
+    assert not covsel.top_level_only_adds(old, "len = max\n" + old)           # a builtin the old function now gets hidden
+    assert covsel.top_level_only_adds(old, "size = max\n" + old)
 
 
 def test_new_file_goes_to_the_fallback():
