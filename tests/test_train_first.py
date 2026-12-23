@@ -175,3 +175,56 @@ def test_job_truth_leaves_a_train_pr_to_the_trains(monkeypatch):
     c["prs"] = [_open_pr(["other"])]
     keeper.rule_job_truth(p, {"after_min": 60}, st, c)
     assert p.merged == [7]                                                          # no label: merged as before
+
+
+class Run:
+    """gh as the real reader calls it: an answer holds only the fields the call asks for (G18.100: the fake above
+    handed `completed_at` to a function whose real reader never asked GitHub for it, so the door never opened)."""
+
+    def __init__(self, ended_min):
+        self.api = [{"id": i, "name": f"c{i}", "status": "completed", "conclusion": "success",
+                     "started_at": _ago(m + 9), "completed_at": _ago(m)} for i, m in enumerate(ended_min)]
+
+    def __call__(self, argv, **kw):
+        import json
+        import re
+        import types
+        if argv[1] == "api":
+            keep = re.search(r"\{([\w,]+)\}", argv[argv.index("--jq") + 1]).group(1).split(",")
+            out = "\n".join(json.dumps({k: c.get(k) for k in keep}) for c in self.api)
+        else:
+            out = json.dumps({"number": 7, "headRefName": "fix/a-change", "headRefOid": "a" * 40, "state": "OPEN",
+                              "labels": [{"name": "train"}]})
+        return types.SimpleNamespace(returncode=0, stdout=out, stderr="")
+
+
+def _real_gh(run, monkeypatch):
+    monkeypatch.setattr(train, "_snapshot_read", lambda args: None)
+    monkeypatch.setattr(train, "_snapshot_write", lambda args, out: None)
+    gh = object.__new__(train.GH)
+    gh.repo, gh.run, gh.slug = ".", run, SLUG
+    return gh
+
+
+def test_the_real_reader_brings_the_end_time_so_the_waiter_gives_up(monkeypatch):
+    assert train.train_takes(_real_gh(Run((50, 47)), monkeypatch), 7, now=NOW, pol=POL) is None
+    assert train.train_takes(_real_gh(Run((10, 12)), monkeypatch), 7, now=NOW, pol=POL)["waited_min"] == 10
+
+
+
+def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():
+    """The tail of a failed log (30 lines) holds the names; the reason lines stand far above it."""
+    log = ["job\tstep\t2026-12-23T16:20:11Z E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']",
+           "job2\tstep\t2026-12-23T16:21:40Z E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']",
+           "E       +  where 1 = len([])", "SOME   words", "E   " + "y" * 400]
+    got = train.reasons(log)
+    assert got[0] == "E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']" and len(got) == 2
+    assert len(got[1]) == 304 and train.reasons(log, most=1) == got[:1] and train.reasons(None) == []
+
+    def gh(*a, **k):
+        runs = '[{"id": 7, "workflow_id": 1, "run_number": 1, "conclusion": "failure"}]'
+        return (0, runs, "") if a[0] == "api" else (0, "\n".join(log[:2] + ["pad"] * 40 + ["FAILED tests/t.py::t"]), "")
+    g = object.__new__(train.GH)
+    g.slug, g._gh = "o/r", gh
+    kept = g.failed_log("abc")
+    assert got[0] in kept and "FAILED tests/t.py::t" in kept and kept.count(got[0]) == 1

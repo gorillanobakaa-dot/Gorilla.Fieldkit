@@ -105,3 +105,29 @@ def test_help_flag_exits_zero(sw, monkeypatch, capsys):
     assert switch.main("on") == 0
     assert "usage" in capsys.readouterr().out
     assert not sw.exists()                  # --help changes nothing
+
+
+def test_seat_found_once_then_one_file_check(tmp_path, monkeypatch):
+    """G18.20: has_seat runs at every hook; after the first find it must not walk every project folder again."""
+    home = tmp_path / "home"
+    for i in range(30):
+        (home / ".claude" / "projects" / f"p{i}").mkdir(parents=True)
+    (home / ".claude" / "projects" / "p29" / "abc.jsonl").write_text("{}", encoding="utf-8")
+    perm = tmp_path / "perm.json"
+    perm.write_text(json.dumps({"transcripts": ["abc"]}), encoding="utf-8")
+    monkeypatch.setenv("FIELDKIT_PERMANENT_ZERO", str(perm))
+    monkeypatch.setenv("FIELDKIT_ZERO_SWITCH", str(tmp_path / "z" / "switch.json"))
+    monkeypatch.setattr(switch.Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(net, "load_net", lambda: {})
+    assert switch.has_seat() is True
+    import os as _os
+    monkeypatch.setattr(_os, "scandir", lambda *a: pytest.fail("the folder scan must not run again"))
+    assert switch.has_seat() is True
+
+
+def test_open_net_answers_before_any_scan(tmp_path, monkeypatch):
+    monkeypatch.setattr(net, "load_net", lambda: {"open": True})
+    monkeypatch.setattr(net, "is_open", lambda n: True)
+    import os as _os
+    monkeypatch.setattr(_os, "scandir", lambda *a: pytest.fail("an open net answers without the folder scan"))
+    assert switch.has_seat() is True

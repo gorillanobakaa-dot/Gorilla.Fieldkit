@@ -45,6 +45,7 @@ tools:
 - id: sync
   title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
   harness: devices
+  doors: {tui: null, tui_why: "it fast-forwards this machine to what CI proved and prints the result; nothing to pick"}
   entry: [python, -m, fieldkit, sync]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/core/sync.py
@@ -1804,6 +1805,7 @@ tools:
 - id: peers-send
   title: "Send one short text message to another AI session on this computer (same account only; it cannot be unsent)"
   harness: devices
+  doors: {tui: null, tui_why: "it sends one given text to one session; the text is the whole input"}
   entry: [python, -m, fieldkit, peers, send]
   path: ${FIELDKIT}/fieldkit/peers/peers.py
   inputs:
@@ -1873,6 +1875,7 @@ tools:
 - id: peers-link-find
   title: "Where is the other computer? Cable counters, the cable peer (IPv6 all-nodes ping, maker from its MAC), the home network read passively, the cable peer and named hosts probed once on 22 (SSH banner) and 47077; --explain says each roadblock in plain words and writes the text to paste to the other computer's Claude"
   harness: devices
+  doors: {tui: null, tui_why: "it probes for the other computer once and prints what answered; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, find]
   path: ${FIELDKIT}/fieldkit/peers/link_find.py
   inputs:
@@ -1891,6 +1894,7 @@ tools:
 - id: peers-link-agents
   title: "Which AI agents this computer has: claude, codex, opencode, gorilla-opencode, antigravity/agy - installed (path, version), running (PIDs), messageable sessions"
   harness: devices
+  doors: {tui: null, tui_why: "it lists the AI agents found on this computer and prints them; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, agents]
   path: ${FIELDKIT}/fieldkit/peers/link.py
   inputs:
@@ -1923,6 +1927,7 @@ tools:
 - id: peers-link-setup
   title: "The whole agent link in ONE command per computer: finds the cable port (never the internet one), sets 10.77.0.1/.2 (one UAC click / pkexec), pairs, opens the firewall for the peer only, writes the USB kit (code bundle + key + setup-linux.sh + SHA256SUMS), listens, says hello"
   harness: devices
+  doors: {tui: null, tui_why: "it sets up the whole link in one run per computer; the only click is the system's own permission prompt"}
   entry: [python, -m, fieldkit, peers, link, setup]
   path: ${FIELDKIT}/fieldkit/peers/link_setup.py
   inputs:
@@ -2070,6 +2075,7 @@ tools:
 - id: orchestrate-load
   title: "Each device's load in one line: CPU, RAM, temperature against its hot line, the admission gate's slots, heavy jobs running, what it can run; IDLE or BUSY by a fixed rule"
   harness: devices
+  doors: {tui: null, tui_why: "it prints each device's load as one line; nothing to pick"}
   entry: [python, -m, fieldkit, orchestrate, load]
   path: ${FIELDKIT}/fieldkit/orchestrate_load.py
   inputs:
@@ -2166,6 +2172,7 @@ tools:
 - id: peers-link-heal
   title: "Why a device of the household does not answer, rung by rung with evidence (this computer's cable address, its own listener, ARP/ip neigh, ping count/loss/rtt, TCP to the link port telling REFUSED / TIMEOUT / UNREACHABLE apart, the signed hello, link.log and the peer's logs through its rescue door), one VERDICT naming the broken layer and NEXT; --revive tries each DECLARED path (rescue door, key-only ssh with a forced command, Wake-on-LAN on the cable) and else puts ONE inbox item naming the machine and the exact command"
   harness: devices
+  doors: {tui: null, tui_why: "it checks one device rung by rung and prints each rung's evidence; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, heal]
   path: ${FIELDKIT}/fieldkit/peers/link_heal.py
   inputs:
@@ -2347,6 +2354,7 @@ tools:
 - id: peers-link-connect
   title: "Joins two computers end to end by itself: pairing, listeners, keep-alive and a test note both ways, one evidence line (CONNECTED ...)"
   harness: devices
+  doors: {tui: null, tui_why: "it joins two computers in one run by itself and prints one evidence line; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, connect]
   path: ${FIELDKIT}/fieldkit/peers/link_connect.py
   inputs:
@@ -2385,6 +2393,7 @@ tools:
 - id: peers-link-toolset
   title: "This computer's tools for the cable link (python, pytest, PyYAML, psutil, git, claude, the link's commit) and, with --peer, the other computer's and each gap with the line that closes it"
   harness: devices
+  doors: {tui: null, tui_why: "it prints which link tools are present and the line that closes each gap; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, toolset]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   inputs:
@@ -3460,6 +3469,7 @@ tools:
 - id: bh-request
   title: "A model asks the HARNESS to skip a step (nothing left to port) or retry a blocked check step (I-04); the next `build-harness next` decides it with the deterministic checks and an independent higher-rung reviewer, no owner click"
   harness: fieldkit
+  doors: {tui: null, tui_why: "a model files one skip or retry request with its words in the command; the next `build-harness next` decides it with no person"}
   entry: [python, -m, fieldkit, build-harness, request]
   path: ${FIELDKIT}/fieldkit/buildh/autoport.py
   inputs:
@@ -3477,6 +3487,7 @@ tools:
 - id: bh-build-run
   title: The build loop on Windows - gate, owner's preflight, owner's build stage under watch, known stops fixed, package
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the long build loop unattended for hours (gate, preflight, build, package); progress is plain lines a person or model reads, `bh-status` shows where it is"}
   entry: [python, -m, fieldkit, build-harness, build-run]
   path: ${FIELDKIT}/fieldkit/buildh/buildrun.py
   inputs:
@@ -3497,6 +3508,7 @@ tools:
 - id: bh-clip-check
   title: Is dialog text cut in the installed build? repeated, against stock Firefox of the same version
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures cut dialog text in the installed build against stock Firefox by itself and prints the findings"}
   entry: [python, -m, fieldkit, build-harness, clip-check]
   path: ${FIELDKIT}/fieldkit/buildh/clipcheck.py
   inputs:
@@ -3520,6 +3532,7 @@ tools:
 - id: bh-profile-check
   title: Every profile and which version last ran it, every launcher and the profile it names, the menu cache
   harness: fieldkit
+  doors: {tui: null, tui_why: "it lists every profile, launcher and menu cache in one read-only report; there is nothing to pick or change"}
   entry: [python, -m, fieldkit, build-harness, profile-check]
   path: ${FIELDKIT}/fieldkit/buildh/profilecheck.py
   inputs:
@@ -3539,6 +3552,7 @@ tools:
 - id: bh-leakgate
   title: Run the leak gate on the task's built package - quiet machine, mitm, DNS and packet sensors, judged by policy
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the leak sensors unattended for minutes to hours and is judged by policy; `bh-leakgate-status` shows the result as plain lines"}
   entry: [python, -m, fieldkit, build-harness, leakgate]
   path: ${FIELDKIT}/fieldkit/leakgate/gate.py
   inputs:
@@ -3597,6 +3611,7 @@ tools:
 - id: bh-capture
   title: Network forensics of the built package on Windows and Linux - decrypted requests (mitm), DNS names, packets (admin on Windows; root or sudo -n and tcpdump on Linux)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it records the built browser's network traffic for a measured time with no input; the result is a report file and plain lines"}
   entry: [python, -m, fieldkit, build-harness, capture]
   path: ${FIELDKIT}/fieldkit/buildh/capture.py
   inputs:
@@ -3613,6 +3628,7 @@ tools:
 - id: bh-decode-test
   title: Does the installed browser decode video on the GPU's video engine (D-158-06)? measured, not assumed
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures whether video decodes on the GPU with no input and prints the measured result"}
   entry: [python, -m, fieldkit, build-harness, decode-test]
   path: ${FIELDKIT}/fieldkit/build/decode_test.py
   inputs:
@@ -3628,6 +3644,7 @@ tools:
 - id: bh-pref-bisect
   title: Which of our graphics pref changes costs dropped frames, by halving (isolated, measured)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it halves the pref set by itself, measuring dropped frames each round; there is nothing to choose while it runs"}
   entry: [python, -m, fieldkit, build-harness, pref-bisect]
   path: ${FIELDKIT}/fieldkit/build/prefbisect.py
   inputs:
@@ -3643,6 +3660,7 @@ tools:
 - id: bh-release-roundtrip
   title: Remove the installed browser, download the published .deb from GitHub, check, install and verify it
   harness: fieldkit
+  doors: {tui: null, tui_why: "it removes, downloads, installs and verifies the published package by itself and prints pass or fail lines"}
   entry: [python, -m, fieldkit, build-harness, release-roundtrip]
   path: ${FIELDKIT}/fieldkit/build/release_roundtrip.py
   inputs:
@@ -3662,6 +3680,7 @@ tools:
 - id: bh-release-shots
   title: The release page's pictures from the real screen, the installed build in a visible maximised window on a fresh profile (About, app menu, search-mode list, tab menu)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it takes the release pictures from the real screen by itself; a text screen on top would get in the pictures"}
   entry: [python, -m, fieldkit, build-harness, release-shots]
   path: ${FIELDKIT}/fieldkit/buildh/releaseshots.py
   inputs:
@@ -4331,6 +4350,7 @@ tools:
 - id: canary
   title: Prove a CHECK can fail - each check on a planted input it must flag and a clean control it must pass; a second witness reads the artifact
   harness: fieldkit
+  doors: {tui: null, tui_why: "it plants inputs each check must flag and prints pass or fail lines; it runs unattended in CI"}
   entry: [python, -m, fieldkit, canary]
   path: ${FIELDKIT}/fieldkit/method/canary.py
   inputs:
@@ -5375,6 +5395,7 @@ tools:
 - id: sessions-tag
   title: "Session-title check - every live session, on this computer and on each peer over the link, whose title does not start with its machine's tag ([VAIO-LNX]); a peer that cannot be asked is NOT CHECKED, never a pass"
   harness: devices
+  doors: {tui: null, tui_why: "it checks every live session title once and prints the ones without a machine tag; nothing to pick"}
   entry: [python, -m, fieldkit, sessions, tag]
   path: ${FIELDKIT}/fieldkit/peers/machine.py
   inputs:
@@ -6879,6 +6900,7 @@ tools:
 - id: blast-radius
   title: Replace a file with a proposed version only if the change is small (under 2% deleted, key logic kept)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it replaces one file only when the change is small and prints yes or no; it runs inside other tools, unattended"}
   entry: [python, -m, fieldkit, kit, blast-radius]
   path: ${FIELDKIT}/fieldkit/kits/blast_radius.py
   inputs:

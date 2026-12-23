@@ -36,9 +36,7 @@
   - '    commit = _git(repo, "rev-parse", "HEAD").stdout.strip()'
   why: the checks read HEAD instead of the tagged commit
 - file: fieldkit/method/ship.py
-  swap:
-  - '    if not g["ok"]:'
-  - '    if False:'
+  swap: ["        *a, **{**k, \"env\": ship_env()}))))(repo, tag)\n    if not g[\"ok\"]:", "        *a, **{**k, \"env\": ship_env()}))))(repo, tag)\n    if False:"]
   why: push --tag no longer asks the guard
 - file: fieldkit/method/ship.py
   swap:

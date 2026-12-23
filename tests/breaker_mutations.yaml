@@ -10,5 +10,5 @@
   swap: ["        f = _dir() / (Path(tp).stem + \".json\")", "        f = _dir() / \"all.json\""]
   why: "each session is counted on its own"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["    stop = _rotate_stop(call) or _breaker(call)", "    stop = _rotate_stop(call)"]
+  swap: ["(\"rotate-stop\", _rotate_stop), (\"breaker\", _breaker))", "(\"rotate-stop\", _rotate_stop))"]
   why: "the PreToolUse hook enforces the breaker"

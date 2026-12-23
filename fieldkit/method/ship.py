@@ -296,26 +296,6 @@ def _own_reds(run, repo, branch, pr, runs, base, runner=None):
     return len(strikes.load()["strikes"].get(branch, {}).get("rounds", []))
 
 
-def _waiting_rows(run, repo):
-    """Open PR rows (best effort: any gh trouble -> [])."""
-    try:
-        ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
-                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup,labels")
-        rows = json.loads(out or "[]") if ok else []
-        return [r for r in rows if isinstance(r, dict)]
-    except Exception:
-        return []
-
-def green_heads(rows):
-    """-> green(sha): only a PR whose checks are all green at its head counts toward a batch (lessons-loop G11.27).
-    Before this, the PR just pushed (CI pending) counted, the batch started, and `collect` answered "fewer than 2 PRs
-    are ready" (the batch journal: about 180 pending/none refusals against 24 joins)."""
-    from .ciwatch import rollup_state
-    ok = {r.get("headRefOid") for r in rows if r.get("headRefOid") and r.get("statusCheckRollup")
-          and rollup_state(r.get("statusCheckRollup") or []) == "green"}
-    return lambda sha: sha in ok
-
-
 REQUIRED_CONTEXTS = ("test (ubuntu-latest)", "test (windows-latest)")
 
 

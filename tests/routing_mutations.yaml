@@ -53,3 +53,21 @@
   - 'and _past_limit(t, now):'
   - 'and False:'
   why: a switched-off computer holds this one's only place for ever
+- file: fieldkit/lifecycle/routing.py
+  swap: ['        n = max(1, min(cap, cores - int(par.get("spare_cores", 1)), int(ram // float(par["ram_gib_per_job"]))))', '        n = cap']
+  why: the place number is an upper bound; a small machine carries fewer jobs (G18.97)
+- file: fieldkit/lifecycle/routing.py
+  swap: ['        n = max(1, min(cap,', '        n = max(0, min(cap,']
+  why: never no place; a machine below the per-job numbers still runs one job
+- file: fieldkit/lifecycle/routing.py
+  swap: ['    if temp is not None and hot is not None and temp >= hot:', '    if False:']
+  why: at the owner's pause line one job runs at a time
+- file: fieldkit/lifecycle/routing.py
+  swap: ['    if free < float(par.get("free_gib_floor", 0)):', '    if False:']
+  why: under the memory floor one job runs at a time
+- file: fieldkit/lifecycle/routing.py
+  swap: ['        return 1, "this computer''s cores and memory could not be read: one job at a time"', '        return cap, ""']
+  why: a machine that cannot be read counts as the smallest, not as the largest
+- file: fieldkit/lifecycle/routing.py
+  swap: ['    cap, bound = places(d, ch["mode"], machine)', '    cap, bound = int(d["parallel"][ch["mode"]]), ""']
+  why: the admission of a job asks the machine bound

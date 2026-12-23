@@ -9,7 +9,7 @@ second between content-creating calls). Each call is also appended to calls.json
 When GitHub does refuse one caller for its burst limit, `refused` writes ONE hold that every caller waits through: before,
 each process found out by itself, and every new refused call made GitHub's own block longer.
 
-Never kills anything: a lock older than STALE_S (a holder holds it for the gap only) is taken over, nothing else.
+Never kills anything: a lock is taken over only when the PID written in it no longer runs.
 FIELDKIT_GH_PACE=off turns it off; FIELDKIT_GH_PACE_DIR moves the folder.
 """
 from __future__ import annotations
@@ -95,16 +95,30 @@ def refused(text, retry_after=None, clock=time.time) -> bool:
     return True
 
 
+def _holder_gone(path: Path, clock) -> bool:
+    """Proof the lock's holder is gone: its PID no longer runs. A lock with no PID yet (the holder died between create
+    and write) is taken over only after STALE_S; a held lock with a live PID never is."""
+    try:
+        pid = int(path.read_text(encoding="utf-8").strip() or 0)
+    except (OSError, ValueError):
+        pid = 0
+    if pid <= 0:
+        return clock() - path.stat().st_mtime > STALE_S
+    from fieldkit.peers.peers import pid_alive
+    return not pid_alive(pid)
+
+
 def _lock(d: Path, clock, sleep):
     path = d / "pace.lock"
     while True:
         try:
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
             os.close(fd)
             return path
         except FileExistsError:
             try:
-                if clock() - path.stat().st_mtime > STALE_S:
+                if _holder_gone(path, clock):
                     path.unlink()
                     continue
             except OSError:
@@ -172,8 +186,19 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> fl
             except OSError:
                 pass
         return max(0.0, clock() - t0)
-    except Exception:
+    except Exception as e:  # noqa: BLE001 - never raises, but says so in the log
+        _unpaced(e)
         return 0.0
+
+
+def _unpaced(err) -> None:
+    """One line in calls.jsonl (kind unpaced): per_minute and the sitrep then show a broken pace."""
+    try:
+        with open(folder() / "calls.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": round(time.time(), 3), "kind": "unpaced", "pid": os.getpid(),
+                                "error": str(err)[:200]}) + "\n")
+    except OSError:
+        pass
 
 
 def per_minute(since_s: float = 3600, clock=time.time) -> dict:
@@ -181,7 +206,7 @@ def per_minute(since_s: float = 3600, clock=time.time) -> dict:
     try:
         lines = (folder() / "calls.jsonl").read_text(encoding="utf-8").splitlines()
     except OSError:
-        return {"peak": 0, "mean": 0.0, "calls": 0, "writes": 0}
+        return {"peak": 0, "mean": 0.0, "calls": 0, "writes": 0, "unpaced": 0}
     now, rows, buckets = clock(), [], {}
     for ln in lines:
         try:
@@ -194,4 +219,5 @@ def per_minute(since_s: float = 3600, clock=time.time) -> dict:
             buckets[m] = buckets.get(m, 0) + 1
     mins = max(1.0, since_s / 60)
     return {"peak": max(buckets.values(), default=0), "mean": round(len(rows) / mins, 2), "calls": len(rows),
-            "writes": sum(1 for r in rows if r["kind"] == "write")}
+            "writes": sum(1 for r in rows if r["kind"] == "write"),
+            "unpaced": sum(1 for r in rows if r["kind"] == "unpaced")}

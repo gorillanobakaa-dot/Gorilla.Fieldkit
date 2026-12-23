@@ -1495,10 +1495,6 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
             if why:
                 print(json.dumps({"decision": "block", "reason": "WATCHGUARD: " + " | ".join(why)}))
                 return 0
-            why = watchguard.check_commands(watchguard.background_commands(tp))   # G15.4: a stuck command is no watcher
-            if why:
-                print(json.dumps({"decision": "block", "reason": "WATCHGUARD: " + " | ".join(why)}))
-                return 0
         if not tp or rotate_stop.permanent_zero(Path(tp).stem):
             return 0                                      # the permanent Zero is exempt (owner 2026-11-09)
         if call.get("stop_hook_active"):                  # a turn the hook continued: only the next order (own brakes)

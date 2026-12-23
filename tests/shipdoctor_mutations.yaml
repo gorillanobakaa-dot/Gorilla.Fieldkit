@@ -4,7 +4,7 @@
   swap: ["kind, why = \"loosens\", \"this removes a protection\"", "kind, why = \"adds\", \"\""]
   why: "a setting that removes protection is never applied by a program"
 - file: fieldkit/method/shipdoctor.py
-  swap: ["            if never:\n", "            if False:\n"]
+  swap: ["            elif never:", "            elif False:"]
   why: "a check that never ran on a pull request is not required"
 - file: fieldkit/method/shipdoctor.py
   swap: ["and covered_fn(slug)", ""]
