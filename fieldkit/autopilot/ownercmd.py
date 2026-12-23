@@ -146,8 +146,8 @@ def _lines_from_end(path, chunk=65536):
             parts = (f.read(step) + tail).split(b"\n")
             tail = parts[0]
             for raw in reversed(parts[1:]):
-                yield raw.decode("utf-8", errors="replace")
-        yield tail.decode("utf-8", errors="replace")
+                yield raw.rstrip(b"\r").decode("utf-8", errors="replace")
+        yield tail.rstrip(b"\r").decode("utf-8", errors="replace")
 
 
 def _last_user_text(transcript_path):

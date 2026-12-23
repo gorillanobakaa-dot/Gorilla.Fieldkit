@@ -133,7 +133,7 @@ def test_transcript_readers_start_at_the_end(tmp_path):
             {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use"}]}},
             {"type": "assistant", "message": {"role": "assistant", "content": "a2 " + "x" * 200000}}]
     f = tmp_path / "t.jsonl"
-    f.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    f.write_bytes(("\r\n".join(json.dumps(r) for r in rows) + "\r\n").encode())     # a Windows program ends lines with CR LF
     assert oc._last_user_text(str(f)) == "second"
     assert oc._last_assistant_text(str(f)).startswith("a2 ")
     assert [l for l in oc._lines_from_end(str(f)) if l][0] == json.dumps(rows[-1])
