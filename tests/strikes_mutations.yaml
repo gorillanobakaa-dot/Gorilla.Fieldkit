@@ -11,9 +11,7 @@
   - '    if False:'
   why: every failed id also failing on the merge base is main's red
 - file: fieldkit/method/strikes.py
-  swap:
-  - '    if not ids:'
-  - '    if False:'
+  swap: ["    if not ids:\n        return \"unproven\", \"no failed test id", "    if False:\n        return \"unproven\", \"no failed test id"]
   why: no readable ids is unproven, never own or main
 - file: fieldkit/method/strikes.py
   swap:

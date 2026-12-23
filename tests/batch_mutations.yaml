@@ -56,7 +56,7 @@
   - '    if False:'
   why: a parked branch is not pushed through a batch
 - file: fieldkit/method/batch.py
-  swap: ['        elif len(take) >= limit:\n            why = f"over --max {limit}: the next batch (its CI not read)"\n', '']
+  swap: ["        elif len(take) >= limit:\n            why = f\"over --max {limit}: the next batch (its CI not read)\"\n", ""]
   why: a full batch reads no more CI (the e2e drained the CI token, 2026-12-10)
 - file: fieldkit/method/batch.py
   swap: ['        elif reads >= budget:', '        elif False:']
@@ -246,3 +246,33 @@
   - 'joins a later batch. Brief: {brief.name} in'
   - 'joins a later batch. Brief: {brief} in'
   why: a comment on a pull request never carries a path of this computer
+- file: fieldkit/method/train.py
+  swap:
+  - '        if n in getattr(self, "listed", {}):'
+  - '        if False:'
+  why: G18.96 - the files of a listed PR come from the list call, no program per PR (46 calls, 28 s of every push)
+- file: fieldkit/method/train.py
+  swap:
+  - '                       if "files" in p and len(p["files"] or []) < FILES_PAGE}'
+  - '                       if "files" in p}'
+  why: G18.96 - a full page of files may be cut short by GitHub, that PR is asked alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '                                          self.BFIELDS + ",files"))'
+  - '                                          self.BFIELDS))'
+  why: G18.96 - the train's own list brings the files of every member
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if len(named) == 1:'
+  - '    if len(named) == 99:'
+  why: a failed test that names one member's file is that member's red, with no bisect run (2026-12-23, batch PR 2731)
+- file: fieldkit/method/batch.py
+  swap:
+  - '            r["ci"] = "red"                            # the failed test names a member''s file: somebody''s, never re-run'
+  - '            pass'
+  why: a red that names a member's file is not re-run as nobody's (12 minutes of the whole suite, PR 2731)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if len(prs) == 1 and f not in skip:'
+  - '        if f not in skip:'
+  why: a file two members change names nobody

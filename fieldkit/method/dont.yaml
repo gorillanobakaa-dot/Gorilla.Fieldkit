@@ -94,6 +94,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-sent-back-job-is-followed
+    dont: "Leave a job the reviewer sent back with nobody to do the second round."
+    cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
+    do: "The keeper gives it one second round by itself, the finding written into the brief (rule sent_back). A later job on the same plan row carries the finding instead. A second send-back is said once."
+    proof: "tests/test_keeper_sent_back.py"
   - id: loop.read-the-whole-reason
     dont: "Keep the first word of what a job wrote and judge the row by it."
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
@@ -119,6 +124,11 @@ rules:
     cost: "The harness became a second operating system on top of the first: 2 minutes of gates per push, a hook per command, refusals stacked on refusals (audit 2026-12)."
     do: "Fix or remove the piece that is wrong. A new always-on piece names what it REPLACES and its measured cost; if it replaces nothing, it does not go in."
     proof: "open: no check counts always-on pieces yet"
+  - id: hook.work-the-same-answer-out-once
+    dont: "Let a hook work out again, on every commit or command, an answer that depends only on files that did not change."
+    cost: "2026-12-23: the commit hook parsed all 1,098 test files on every commit to print one list, 2.7-5.5 s of a 31 s commit, 302 commits a day by the jobs alone."
+    do: "Keep the answer by the hash of the file's content plus the version of the code that made it; parse only what was never seen. Measured: 2.39 s, then 0.13 s."
+    proof: tests/test_testcost_scan_once.py
   # ---- CI -------------------------------------------------------------------------------------------------------
   - id: ci.test-what-changed
     dont: "Run the whole test suite again after every merge, or run tests whose code did not change."
@@ -285,7 +295,7 @@ rules:
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
     do: "Standard library first. A new dependency comes with its card in the same pull request: what for, why 50 lines cannot do it, each feature switched on by name, who publishes it. A new outside party is one yes/no for the owner, once, never one per pull request."
-    proof: "open: no gate reads a changed Cargo.toml or pyproject.toml for a new name (plan row G18.89)"
+    proof: tests/test_depgate.py
   - id: code.memory-has-a-stated-bound
     dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
     cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
@@ -490,6 +500,11 @@ rules:
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
     do: "Every detached start takes its folder from installed.updated_folder(); the repository is passed by --repo. When one starter is repaired, search every other detached start the same hour."
     proof: tests/test_batch.py
+  - id: loop.a-run-leaves-no-folder-the-next-run-trips-on
+    dont: "Give a loop's working folder one fixed name and leave it behind, or report a child's refusal from one output only."
+    cost: "2026-12-15 to 2026-12-23: the keeper judged rows done on 44 passes and ticked none on main. The first run's folder was still there; the refusal (job plan-flip already exists) was on the standard output and the journal said: no scratch folder, with no reason."
+    do: "The folder carries the run's own name and is removed when the run ends, pushed or refused. A refusal is read from both outputs. An action that fails twice with an empty reason is a finding the same day: run the child by hand and read what it answers."
+    proof: tests/test_plan_flip_ships.py
   - id: loop.time-one-item-before-the-loop-ships
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
@@ -499,6 +514,31 @@ rules:
     dont: "Take --no-verify to mean that a commit runs no hook."
     cost: "2026-12-23: the merge train joined its members with --no-verify, and the hook after each commit still rebuilt bytecode and generated files: 3 to 10 s a member on an idle laptop, 40 to 90 s on a busy one, against 0.2 s without; 12 members took 12 minutes before CI started."
     do: "A commit the harness makes for itself in its own clone runs under an empty hooks folder for that one command; the hooks run once on the joined tree. Time the commit with and without before a hook is called off."
+    proof: tests/test_batch.py
+  - id: gate.a-heavy-job-limit-is-not-the-limit-of-a-check
+    dont: "Bound short checks by the setting that bounds heavy jobs (one build at a time), or ask a service once per item for what one list call returns."
+    cost: "2026-12-23: every push ran its 28 gates one after another (38 s) on a 10-core, 64 GiB laptop at 43 C because the heavy-job setting was 1, and asked GitHub for the files of each open PR in turn (46 calls, 28 s against 1.1 s for one list). 327 pushes that day took 8.0 of 40 job hours."
+    do: "A limit names what it protects (heat, memory, a build) and is taken from the machine for the work it bounds: half the cores, one per 4 GiB, one when hot or on two cores. Before a loop asks a service per item, look for the list call that returns it all."
+    proof: tests/test_ci_gates.py
+  - id: ci.a-test-fake-answers-only-what-the-real-reader-asks
+    dont: "Test a function over a hand-made fake that returns fields the real reader never asks the service for."
+    cost: "2026-12-23: the wait before a green pull request merges alone was counted from `completed_at`; the test's fake returned it, the real reader asked GitHub only for name, status and conclusion. The wait read 0 for every pull request, the 45-minute door never opened, and five green pull requests stood behind a train that was refused three times."
+    do: "One test runs the function over the real reader, with a fake at the process edge that answers only the fields the call names. After the merge, read one live answer and compare its keys with what the code uses."
+    proof: tests/test_train_first.py
+  - id: tool.a-timing-run-of-a-writing-command-writes
+    dont: "Time or profile a command that writes (a push, a comment, a label, a merge) on real state to see what it costs."
+    cost: "2026-12-23: `ship push --auto` was run under a child-process counter on a branch already pushed; it commented on the pull request and set its labels a second time."
+    do: "Time the read-only parts (`ship preflight`, `ship overlap`) or a branch that still has to be pushed anyway; say in the note that the timed run was the real one."
+    proof: "open: no check knows that a wrapped command writes"
+  - id: tool.silence-of-a-command-is-not-a-pass
+    dont: "Read the empty output of a command you did not look up as a passed check."
+    cost: "2026-12-23: `fieldkit dont check` is not a command; its silence was read as a pass, the new rule stood in an area the list does not have, and one whole CI run went red for it."
+    do: "A check counts when it prints what it checked and how many (`dont_check: []` over 99 rules), and its name was looked up first (`fk what WORDS`). The push gate `dont-list` now asks the real function."
+    proof: tests/test_dont.py
+  - id: ci.a-file-only-a-whole-tree-test-reads-is-judged-at-the-push
+    dont: "Leave a file that only a whole-tree test reads to be judged in the merge train, where its red costs every other member a run."
+    cost: "2026-12-23: a proof file with rows written `- \"file\":` was green in its own pull request (no test of that change reads it) and red in a batch of 35. The failed test named the file; nobody read the name. The batch was re-run and split in halves: 50 minutes, 34 pull requests waited."
+    do: "A whole-tree check has a push gate on the changed files (`fieldkit/method/preflight.yaml`); its failure message names the file with its extension; the train drops the member a failed test names (`batch.named_members`) with no re-run and no halves."
     proof: tests/test_batch.py
   - id: loop.a-one-round-worker-starts-the-next-round
     dont: "Leave a worker that does one round and ends to be started again only by a slower loop."
@@ -635,3 +675,8 @@ rules:
     cost: "2026-12-23: 'a blocked Haiku job restarts on Opus, skipping Sonnet' was reported as a defect; the line above it says it is the owner's order of 2026-12-14."
     do: "Read the comment and the dated order first; an owner decision is named as one and left as it is."
     proof: "open: no check links a status line about a rule to the rule's dated comment"
+  - id: loop.a-lock-file-is-never-read-to-be-deleted
+    dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
+    cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
+    do: "Use fieldkit/core/oslock.py: the operating system holds the lock and frees it when the process ends."
+    proof: "tests/test_oslock.py"

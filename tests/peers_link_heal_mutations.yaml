@@ -57,9 +57,6 @@
 - file: fieldkit/peers/link_watchdog.py
   swap: ['KillMode=process', 'KillMode=control-group']
   why: the watchdog's oneshot must not kill the listener it started
-- file: fieldkit/peers/link_watchdog.py
-  swap: ['    return (code, lines) if handled else link_ops.restart()', '    return link_ops.restart()']
-  why: the watchdog restarts through the service manager when keep-alive is installed
 - file: fieldkit/mandate/machine.py
   swap: ['        linux = not win and all(e.get("os") == "linux" for e in todo_admin)', '        linux = False']
   why: Linux administrator prerequisites run in the one pkexec runner

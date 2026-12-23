@@ -1,0 +1,7 @@
+# G15.34 stage 5: the fk launcher's own Next line printed raw again; must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/readable_fk_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_readable.py
+- file: fieldkit/aliases.py
+  swap:
+  - '        readable.err(refusal(name, near), stream=sys.stdout)'
+  - '        print(refusal(name, near))'
+  why: G15.34 the fk refusal prints its Next line with no highlight at a terminal

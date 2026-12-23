@@ -18,7 +18,7 @@
 - file: fieldkit/peers/ear_keep.py
   swap: ["    if age > STALE_S:", "    if False:"]
 - file: fieldkit/peers/ear_keep.py
-  swap: ["Restart=always", "Restart=no"]
+  swap: ["\nRestart=always\nRestartSec", "\nRestart=no\nRestartSec"]
 - file: fieldkit/peers/unread_ledger.py
   swap: ["    return {s, bare, f\"#{bare}\"} if bare.isdigit() else {s}", "    return {s}"]
 - file: fieldkit/peers/unread_ledger.py
@@ -26,7 +26,7 @@
 - file: fieldkit/peers/unread_ledger.py
   swap: ["        old = last_turn is not None and r[\"ts\"] <= last_turn", "        old = False"]
 - file: fieldkit/peers/unread_ledger.py
-  swap: ["(stale if r.get(\"broadcast\") or old else block)", "(stale if old else block)"]
+  swap: ["(stale if r.get(\"broadcast\") or old or backlog else block)", "(stale if old or backlog else block)"]
 - file: fieldkit/peers/unread_ledger.py
   swap: ["broadcast=e.get(\"to\") == \"*\")", "broadcast=False)"]
 - file: fieldkit/peers/unread_ledger.py

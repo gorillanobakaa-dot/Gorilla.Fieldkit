@@ -51,14 +51,10 @@
   - ''
   why: a search statement is data
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - SEARCH_ROWS = {"lmstudio-log-by-hand", "text-search-in-tree"}
-  - SEARCH_ROWS = set()
+  swap: ["SEARCH_ROWS = {\"text-search-in-tree\"}", "SEARCH_ROWS = set()"]
   why: rows whose habit is a search still judge it
 - file: fieldkit/autopilot/toolrouter.py
-  swap:
-  - '    dead = [m.span() for m in re.finditer(r"\"[^\"\n]*\"|''[^''\n]*''", cmd)]'
-  - '    dead = []'
+  swap: ["    dead = [m.span() for m in _quoted(cmd).finditer(cmd)]", "    dead = []"]
   why: quoted text is data
 - file: fieldkit/autopilot/toolrouter.py
   swap:
