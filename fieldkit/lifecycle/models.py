@@ -40,8 +40,9 @@ _LOADED = {}          # path -> (size, mtime_ns, parsed): the YAML is parsed onc
 
 def _parsed(p):
     try:
-        st = p.stat()
-        key = (st.st_size, st.st_mtime_ns)
+        p.stat()
+        from .. import filesig
+        key = filesig.sig(p)                          # G18.27: content too inside one clock tick
         hit = _LOADED.get(str(p))
         if hit and hit[0] == key:
             return copy.deepcopy(hit[1])              # callers may change what they get

@@ -60,3 +60,25 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            if holds == \"later\":\n                continue                               # main could not be asked now: nothing written, asked again next round\n", ""]
   why: "a row is written while main could not be asked"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if not (row in ids or (t.get(\"plan\") or \"\") == row):", "        if row not in ids:"]
+  why: a round Zero starts by hand for a row leaves its review unseen by the next job
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        n = int(detail.lstrip(\"#\")) if re.fullmatch(r\"#?\\d+\", detail or \"\") else 0", "        n = pr_number(detail)"]
+  why: blocked:owner-test-2 is read as pull request 2
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if not n and len(ids) <= 1 and word != \"blocked\":", "        if not n:"]
+  why: a batch job's pull request is given to a row it was not for
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        text += more                                 # the pull request", "        text += \"\"                                   # the pull request"]
+  why: the next job starts over beside an open pull request (row G17.71, a second keep_work)
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                    if state == \"OPEN\" and w[\"pr\"] not in open_prs:", "                    if False:"]
+  why: the start line of the next try does not say which pull request to continue
+# G17.87: the idle line says why a row waits, in the words of the rule that passed it over
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                waits[r[\"row\"]] = WAITS_MERGE", "                pass"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                waits[r[\"row\"]] = WAITS_BLOCKED", "                pass"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if said.get(r[\"row\"]):\n            k = said[r[\"row\"]]\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]

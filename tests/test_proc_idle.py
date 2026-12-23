@@ -102,7 +102,7 @@ def test_a_slow_git_command_that_still_moves_is_never_stopped():
 def test_a_git_command_that_does_nothing_is_stopped_and_says_so():
     looks = []
     with pytest.raises(subprocess.TimeoutExpired) as e:
-        proc._run_while_moving([sys.executable, "-c", "import time; time.sleep(60)"], look=0.2, timeout=0.5,
+        proc._run_while_moving([sys.executable, "-c", "import time; time.sleep(60)"], look=0.2, timeout=0.5,   # hang-only: the clock is injected
                                sample=lambda pid: looks.append(pid) or 1.0, capture_output=True)
     assert e.value.timeout == 0.5 and len(looks) == 2
 
