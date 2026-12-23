@@ -108,8 +108,9 @@ _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-
 # (2026-12-23, run 51215873853: a guard test answered "STOPPED by the owner"). Read here, before any test changes
 # the home folder. The state folder itself is NOT moved for every test: many tests keep apart by their home folder,
 # and one shared folder joined their inboxes (the first try of this repair turned three Windows tests red).
+_HOME_AT_START = _os.path.expanduser("~")          # the machine's own home: every test gets another one (_own_home_folder)
 _STOP_LEFT = _os.path.join(_os.environ.get("FIELDKIT_AUTOPILOT_STATE")
-                           or _os.path.join(_os.path.expanduser("~"), ".fieldkit", "autopilot"), "STOP")
+                           or _os.path.join(_HOME_AT_START, ".fieldkit", "autopilot"), "STOP")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.

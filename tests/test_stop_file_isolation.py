@@ -21,7 +21,8 @@ def test_a_stop_file_that_was_there_before_the_test_is_a_persons_own_and_stays(t
 def test_the_watched_file_is_the_one_fieldkit_uses_with_nothing_replaced():
     import conftest
     from fieldkit.autopilot import hardlines
-    state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or os.path.join(os.path.expanduser("~"), ".fieldkit", "autopilot")
+    # the home the machine had when the tests began: inside a test the home folder is that test's own empty one
+    state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or os.path.join(conftest._HOME_AT_START, ".fieldkit", "autopilot")
     assert os.path.normcase(conftest._STOP_LEFT) == os.path.normcase(os.path.join(state, "STOP"))
     assert os.path.basename(conftest._STOP_LEFT) == hardlines.STOP_FILE.name == "STOP"
 
