@@ -343,6 +343,31 @@ def test_one_member_alone_runs_its_own_hook(world, monkeypatch):
     assert runs() == 1 and _hook_rows(world) == []
 
 
+def _asked(world, monkeypatch, pol):
+    """Three members through run(); -> (what the test picker was asked, the batch PR's text)."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate("abc", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    asked = []
+    monkeypatch.setattr(batch, "tests_of", lambda where, files, base=None: asked.append(sorted(files)) or {"tests/test_x.py"})
+    r = batch.run(w["repo"], gh, pol=pol, push=w["push"], waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 2, 3], r
+    return asked, gh.prs_[100]["body"]
+
+
+def test_a_whole_suite_batch_asks_the_test_picker_once_for_all_members(world, monkeypatch):
+    """2026-12-23: one ask per member (6 to 11 s each) for a list CI does not read when the whole suite runs."""
+    asked, body = _asked(world, monkeypatch, POL)
+    assert len(asked) == 1 and {"cards/a.txt", "cards/b.txt", "cards/c.txt"} <= set(asked[0]), asked
+    assert '"tests": null' in body and '"full": true' in body
+
+
+def test_a_selected_batch_still_asks_per_member_and_names_its_tests(world, monkeypatch):
+    asked, body = _asked(world, monkeypatch, dict(POL, select=dict(POL["select"], full_suite=False)))
+    assert len(asked) >= 3 and '"tests": [' in body and '"full"' not in body, (asked, body)
+
+
 # -- 3. run: green ---------------------------------------------------------------------------------------------------------
 def test_run_green_merges_one_pr_and_closes_the_members(world, monkeypatch):
     w, gh = world, world["gh"]
@@ -363,7 +388,7 @@ def test_unmapped_file_refuses_the_batch_and_names_it_like_ci_tests(world, monke
     for i, c in enumerate("ab", 1):
         w["pr"](i, f"feat/{c}", card=f"{c}.txt")
     monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
-    monkeypatch.setattr(batch, "select", lambda *a, **k: (_ for _ in ()).throw(
+    monkeypatch.setattr(batch, "tests_of", lambda *a, **k: (_ for _ in ()).throw(
         batch.Unmapped("no test covers fieldkit/x.py: map each in tests/testmap.yaml")))
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
     assert not r["ok"] and r["state"] == "unmapped" and "fieldkit/x.py" in r["error"], r

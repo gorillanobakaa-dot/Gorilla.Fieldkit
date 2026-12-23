@@ -141,3 +141,13 @@
   - '            joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=True)'
   - '            joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=False)'
   why: after a refusal every member is committed with the hook, so the refused one is named and left out
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if full_suite(pol):'
+  - '        if False:'
+  why: a batch that runs the whole suite asks the test picker once, not once per member
+- file: fieldkit/method/batch.py
+  swap:
+  - '                tests_of(repo, every)'
+  - '                pass'
+  why: a file no test covers still refuses its member when the whole suite runs
