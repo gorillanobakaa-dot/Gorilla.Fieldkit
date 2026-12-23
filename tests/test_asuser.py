@@ -68,3 +68,21 @@ def test_windows_profile_from_checkout_location():
     assert asuser.windows_profile(co, U + "Admin") == U + "owner"
     assert asuser.windows_profile(co, "c:/users/OWNER/") is None
     assert asuser.windows_profile(H + "/x/Fieldkit", "/root") is None
+
+
+def test_a_home_somebody_chose_is_never_replaced_by_the_profile_the_checkout_lives_in():
+    """2026-12-23: GitHub's Windows machines run the tests as an administrator, the test sweep's clone lives under that
+    account's Temp folder, and every command it ran left the empty home it was given for the machine's real one."""
+    co = U + "runneradmin" + "\\AppData\\Local\\Temp\\fk-sweep-1\\Fieldkit\\fieldkit\\core\\asuser.py"
+    assert asuser.windows_profile(co, U + "RUNNER~1" + "\\AppData\\Local\\Temp\\fk-tester-1") is None, "a test's empty home"
+    assert asuser.windows_profile(co, "D:" + "\\portable\\home") is None, "a portable folder"
+    assert asuser.windows_profile(co, U + "Admin") == U + "runneradmin", "another account's profile: still replaced"
+    assert asuser.windows_profile(co, U + "Admin" + "\\") == U + "runneradmin"
+    assert asuser.windows_profile(co, "") == U + "runneradmin", "no profile said at all: the checkout's owner"
+
+
+def test_only_a_folder_directly_inside_users_is_a_profile_folder():
+    assert asuser.is_profile_folder(U + "owner") and asuser.is_profile_folder("c:/users/owner/")
+    assert not asuser.is_profile_folder(U + "owner" + "\\AppData") and not asuser.is_profile_folder("D:" + "\\x")
+    assert not asuser.is_profile_folder("") and not asuser.is_profile_folder("Users")
+

@@ -85,3 +85,19 @@ def test_installed_kiro_and_opencode_configs_cover_every_native_search_tool():
 def test_antigravity_native_search_in_a_project_folder_passes(tmp_path):
     assert agy.toolroute({"toolCall": {"name": "grep_search", "args": {"Query": "x", "SearchPath": str(tmp_path)}},
                           "cwd": str(tmp_path)}) is None
+
+
+def _payload_shell(tool, command):
+    stdin = io.StringIO(json.dumps({"tool_name": tool, "tool_input": {"command": command}, "cwd": HOME}))
+    return shell_hook.main([], stdin=stdin, stderr=io.StringIO()) == 2
+
+
+@pytest.mark.parametrize("row", DATA["shell"], ids=lambda r: r["command"])
+def test_gemini_cli_shell_tool_is_judged(row):
+    assert _payload_shell("run_shell_command", row["command"]) == (row["expect"] == "routed"), row
+
+
+@pytest.mark.parametrize("words,routed", [(["bash", "-lc", "rg needle"], True), (["rg", "needle"], True),
+                                          (["git", "status"], False), (["tail", "-f", "app.log"], False)])
+def test_codex_list_command_is_judged_as_the_line_it_runs(words, routed):
+    assert _payload_shell("shell", words) is routed

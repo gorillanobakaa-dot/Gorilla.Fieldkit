@@ -90,8 +90,10 @@ def sort(local_tools, public_cards, rules, privacy=None):
     """-> list of {id, harness, group, into, why, rule, evidence}. privacy(path) -> number of findings."""
     pub_ids = {c.get("id") for c in public_cards}
     targets = pub_ids | {a for c in public_cards for a in (c.get("aliases") or [])}   # a merged card keeps its old names
-    by_entry, by_path = {}, {}
+    by_entry, by_path, superseded = {}, {}, {}
     for c in public_cards:
+        for old in ([c["supersedes"]] if isinstance(c.get("supersedes"), str) else c.get("supersedes") or []):
+            superseded.setdefault(old, c.get("id"))                     # a public card that replaces a local tool
         e, p = _key(c)
         if e:
             by_entry.setdefault(e, c.get("id"))
@@ -106,7 +108,10 @@ def sort(local_tools, public_cards, rules, privacy=None):
                "evidence": []}
         e, p = _key(t)
         dup = (by_entry.get(e) if e else None) or (by_path.get(p) if p and Path(p).is_file() else None)
-        if dup:
+        if not dup and superseded.get(t.get("id")):
+            row.update(group="merge", into=superseded[t["id"]],
+                       why=f"the public card {superseded[t['id']]} supersedes it", rule="supersedes")
+        elif dup:
             row.update(group="merge", into=dup, why=f"the same command or file as the public card {dup}",
                        rule="duplicate")
         else:
