@@ -12,6 +12,8 @@ import os
 import sys
 from pathlib import Path
 
+from . import oslock
+
 ROOT = Path(__file__).resolve().parents[2]
 # in this order: the short names are written from the command tree
 FILES = ("fieldkit/core/cmdtree.json", "fieldkit/desk/aliases_generated.yaml", "fieldkit/desk/platform_index.json")
@@ -95,6 +97,18 @@ def build_here(missing_only=False, fresh=False):
     written."""
     shelf = _shelf()
     done = _take(shelf) if shelf and not fresh else None
+    if done is None and shelf and not fresh:
+        # Two push gates (cmdtree, registry) ask at the same moment: one builds, the other waits and takes its copy
+        # (8 to 9 s each, 18 s side by side, G18.96).
+        try:
+            with oslock.held(str(shelf) + ".oslock", 300, 0.1):
+                done = _take(shelf)
+                if done is None:
+                    done = _make_here(missing_only)
+                    _keep(shelf)
+            return done
+        except (TimeoutError, OSError):
+            done = None
     if done is None:
         done = _make_here(missing_only)
         if shelf:
