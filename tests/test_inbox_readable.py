@@ -46,3 +46,19 @@ def test_a_command_the_owner_runs_says_where_to_paste_it(monkeypatch):
 def test_an_item_done_at_the_laptop_shows_the_paste_steps():
     out = inbox.detail(dict(ITEM, at_laptop=True), here=True)
     assert "COPY THIS AND RUN IT YOURSELF" in out and "NOTHING TO COPY" not in out
+
+
+def test_items_of_several_projects_are_grouped_and_one_project_can_be_kept():
+    """G15.50: 20 projects x 50 jobs; each group has a heading with its count and the command that keeps it alone."""
+    its = [dict(ITEM, n=1, project="Gorilla OpenCode"), dict(ITEM, n=2), dict(ITEM, n=3, project="Firefox"),
+           dict(ITEM, n=4, project="firefox")]
+    out = inbox.lines(its)
+    heads = [row for row in out if row.startswith("== ")]
+    assert [h.split(" (")[0] for h in heads] == ["== Fieldkit", "== Firefox", "== Gorilla OpenCode"]
+    assert heads[1].startswith("== Firefox (2) ==")
+    assert out[-1] == "  fk inbox show 2"
+    assert 'fk inbox list --project "Gorilla OpenCode"' in heads[-1]
+    assert [i["n"] for i in inbox.for_project(its, "FIREFOX")] == [3, 4]
+    assert [i["n"] for i in inbox.for_project(its, "fieldkit")] == [2]
+    one = inbox.lines(inbox.for_project(its, "Gorilla OpenCode"))
+    assert not any(row.startswith("== ") for row in one)
