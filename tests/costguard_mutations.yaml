@@ -45,9 +45,7 @@
   - 'if False:'
   why: zero send does not wake a refused session
 - file: fieldkit/peers/ear_wake.py
-  swap:
-  - 'if g["allow"]:'
-  - 'if True:'
+  swap: ["        if not costguard.guard(target, f\"Read net note {w['id']} to {target} and do what it asks.\")[\"allow\"]:", "        if False:"]
   why: the ear supervisor wakes only the allowed
 - file: fieldkit/lifecycle/keeper.py
   swap: ["    done = start() if start else []", "    done = []"]

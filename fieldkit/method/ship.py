@@ -296,26 +296,6 @@ def _own_reds(run, repo, branch, pr, runs, base, runner=None):
     return len(strikes.load()["strikes"].get(branch, {}).get("rounds", []))
 
 
-def _waiting_rows(run, repo):
-    """Open PR rows (best effort: any gh trouble -> [])."""
-    try:
-        ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
-                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup,labels")
-        rows = json.loads(out or "[]") if ok else []
-        return [r for r in rows if isinstance(r, dict)]
-    except Exception:
-        return []
-
-def green_heads(rows):
-    """-> green(sha): only a PR whose checks are all green at its head counts toward a batch (lessons-loop G11.27).
-    Before this, the PR just pushed (CI pending) counted, the batch started, and `collect` answered "fewer than 2 PRs
-    are ready" (the batch journal: about 180 pending/none refusals against 24 joins)."""
-    from .ciwatch import rollup_state
-    ok = {r.get("headRefOid") for r in rows if r.get("headRefOid") and r.get("statusCheckRollup")
-          and rollup_state(r.get("statusCheckRollup") or []) == "green"}
-    return lambda sha: sha in ok
-
-
 REQUIRED_CONTEXTS = ("test (ubuntu-latest)", "test (windows-latest)")
 
 
@@ -499,17 +479,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
-    # G11.45: GitHub's native auto-merge is the path. The dispatcher is off (dispatch.yaml live_repos is empty); a
-    # repository listed there again is queued instead. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
-    if run is fkproc.run:
-        from ..core import sync as _sync
-        from . import dispatch as _dispatch
-        if _dispatch.live(_sync._slug(repo)):
-            q = _dispatch.route(repo, pr["number"])
-            return dict(rep, ok=True, auto=True, queued=q.get("queued", False), dispatch=q,
-                        said=f"{st.get('said', 'pushed')}; {pr['url']} queued for the dispatcher" if q.get("queued")
-                        else f"{st.get('said', 'pushed')}; {pr['url']} NOT queued: {q.get('error')}",
-                        next=q.get("next"))
+    # G11.45: GitHub's native auto-merge is the path. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)

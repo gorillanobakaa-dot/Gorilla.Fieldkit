@@ -49,19 +49,19 @@
   swap: ['        out.setdefault(name, "owner-wide (the packaged list)")', '        pass']
   why: the owner's whole list is covered even with another mandate here
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['    return push_refusal(cmd, cwd)', '    return None']
+  swap: ["            or push_refusal(cmd, cwd) or search_route(cmd, cwd)", "            or search_route(cmd, cwd)"]
   why: a hand-typed push in a covered clone is refused
 - file: fieldkit/autopilot/toolrouter.py
   swap: ['    if cds:', '    if False:']
   why: cd X && git push is judged in X
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['    r = route((call.get("tool_input") or {}).get("command", ""), call.get("cwd") or "")', '    r = route((call.get("tool_input") or {}).get("command", ""), "")']
+  swap: ["    r = route(command, call.get(\"cwd\") or \"\", tool)", "    r = route(command, \"\", tool)"]
   why: the hook judges the push in the call's folder
 - file: fieldkit/autopilot/hardlines.py
   swap: ['(r"\bmandate\s+(keygen|trust|approve|renew)\b"', '(r"\bmandate\s+(keygen|trust|approve)\b"']
   why: renew is the owner's in an unattended run
 - file: fieldkit/autopilot/room.py
-  swap: ['                ctx = (ctx + "\n" + w).strip() if w else ctx', '                pass']
+  swap: ["            ctx = upkeep.session_warning(call.get(\"session_id\")) or \"\"", "            ctx = \"\""]
   why: the prompt hook carries the expiry warning
 - file: fieldkit/mandate/project.py
   swap: ['        out.append(w)                                     # the expiry warning', '        pass  # the expiry warning']

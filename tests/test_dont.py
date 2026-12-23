@@ -148,3 +148,18 @@ def test_the_worker_and_the_reviewer_get_the_rules_of_the_areas_the_brief_names(
     assert block and block in tasks.full_brief(brief, "T-1") and block in roles.reviewer_prompt(brief, "done", "PASS")
     plain = "Fix a typo in the German greeting"
     assert "DON'T / DO" not in tasks.full_brief(plain, "T-1") + roles.reviewer_prompt(plain, "done", "PASS")
+
+
+def test_the_push_gate_reads_the_branchs_own_list_and_names_the_bad_rule(tmp_path):
+    """2026-12-23, PR 2723: a rule in an area that does not exist reached CI and cost a whole red run."""
+    assert mistakes.dont_gate(ROOT) == ""
+    assert mistakes.dont_gate(tmp_path) == ""                       # a repository with no such list: nothing to judge
+    (tmp_path / "fieldkit" / "method").mkdir(parents=True)
+    (tmp_path / "AGENTS.md").write_text("x", encoding="utf-8")
+    rule = '  - id: limit.x\n    dont: "a"\n    cost: "b"\n    do: "c"\n    proof: AGENTS.md\n'
+    (tmp_path / "fieldkit" / "method" / "dont.yaml").write_text("rules:\n" + rule, encoding="utf-8")
+    said = mistakes.dont_gate(tmp_path)
+    assert "limit.x: id must be AREA.short-name" in said
+    from fieldkit.method import shippreflight
+    gate = next(g for g in shippreflight.load() if g["id"] == "dont-list")
+    assert shippreflight.wakes(gate, ["fieldkit/method/dont.yaml"]) and not shippreflight.wakes(gate, ["README.md"])

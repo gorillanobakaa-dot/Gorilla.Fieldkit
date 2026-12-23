@@ -4,8 +4,6 @@ every_min: 5
 hours: 24                 # an ended task older than this is history, not work to restart
 model_jobs_per_day: 4     # red_fix + died_restart + wake together, per 24 h: jobs nobody asked for (queue_start is owner work)
 rules:
-  dispatch:               # G11.45: where it is off, PRs left in its queue get GitHub auto-merge; G11.31: where the merge dispatcher is live (method/dispatch.yaml live_repos), one detached
-    enabled: true         # `fieldkit dispatch tick` per pass while a PR is queued or a batch is in flight; no model
   throughput:             # no merge into main for after_min with a queued PR: once per stall a room line, a ledger item
     enabled: true         # and one headless diagnosis job (method/throughput.py; counts toward model_jobs_per_day)
     after_min: 45
@@ -39,6 +37,9 @@ rules:
   died_restart:           # a task that died or blocked with work in its worktree: restart once with --again and a RESUME note
     enabled: true
     max_restarts: 1       # the second death of the same brief is parked
+  sent_back:              # G17.111: a job the reviewer sent back and nobody followed: one second round, the finding in its brief
+    enabled: true
+    max_rounds: 1         # a second send-back of the same job is said once; Zero reads the finding
   waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
     enabled: true
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
