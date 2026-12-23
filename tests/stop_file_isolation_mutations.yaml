@@ -5,3 +5,9 @@
 - file: tests/conftest.py
   swap: ["    if was_there or not _os.path.exists(path):", "    if not _os.path.exists(path):"]
   why: a person's own STOP file, there before the test, is deleted by the test run and their autopilot starts again
+- file: fieldkit/method/tester_path.py
+  swap: ["        env.update(HOME=home, USERPROFILE=home, PYTHONPATH=str(root)", "        env.update(PYTHONPATH=str(root)"]
+  why: a command of the tester path works in the person's real home, and its STOP file stops their work
+- file: tests/conftest.py
+  swap: ["        with open(path or _STOP_LEFT, encoding=\"utf-8\", errors=\"replace\") as f:\n            return f.read(300).strip()", "        return \"\""]
+  why: the failure names no writer, and the next reader looks for it a second time

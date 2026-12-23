@@ -226,15 +226,28 @@ def _stop_file_left(was_there, path=None):
     return True
 
 
+def _stop_text(was_there, path=None):
+    """-> what a STOP file that appeared during the test says: its time and its reason name the writer. '' otherwise."""
+    if was_there:
+        return ""
+    try:
+        with open(path or _STOP_LEFT, encoding="utf-8", errors="replace") as f:
+            return f.read(300).strip()
+    except OSError:
+        return ""
+
+
 @pytest.fixture(autouse=True)
 def _no_stop_file_left():
     """A test that leaves the owner's STOP file behind fails by name (two looks at one file per test). A test of the
     stop gives the guard a STOP file of its own under tmp_path."""
     was_there = _os.path.exists(_STOP_LEFT)
     yield
+    said = _stop_text(was_there)
     if _stop_file_left(was_there):
-        pytest.fail("this test left the owner's STOP file behind (`fieldkit autopilot stop` with no resume): "
-                    "monkeypatch hardlines.STOP_FILE to a file under tmp_path, or resume before the test ends")
+        pytest.fail("the owner's STOP file appeared while this test ran (`fieldkit autopilot stop` with no resume), "
+                    "written by it or by a test running beside it: monkeypatch hardlines.STOP_FILE to a file under "
+                    f"tmp_path, or resume before the test ends. The file is {_STOP_LEFT} and says: {said!r}")
 
 
 @pytest.fixture(autouse=True)

@@ -24,3 +24,33 @@ def test_the_watched_file_is_the_one_fieldkit_uses_with_nothing_replaced():
     state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or os.path.join(os.path.expanduser("~"), ".fieldkit", "autopilot")
     assert os.path.normcase(conftest._STOP_LEFT) == os.path.normcase(os.path.join(state, "STOP"))
     assert os.path.basename(conftest._STOP_LEFT) == hardlines.STOP_FILE.name == "STOP"
+
+
+def test_a_stop_file_that_appeared_says_who_wrote_it(tmp_path):
+    import conftest
+    stop = tmp_path / "STOP"
+    assert conftest._stop_text(False, str(stop)) == ""               # nothing there
+    stop.write_text("2026-12-23 02:41:03  the owner said stop\n", encoding="utf-8")
+    assert conftest._stop_text(False, str(stop)) == "2026-12-23 02:41:03  the owner said stop"
+    assert conftest._stop_text(True, str(stop)) == "", "a person's own STOP file is not read out into a test log"
+
+
+def test_a_command_of_the_tester_path_keeps_its_state_in_its_own_empty_home():
+    """Run 51229539375 (2026-12-23, Windows): the STOP file of the machine's own home appeared between 02:41:03 and
+    02:41:07 while the sweep ran `fk autopilot-stop` (02:41:02 to 02:41:05) and no other test ran. A command of the
+    tester path gets an empty home: what it writes belongs there. `autopilot status` only reads, so it is asked on
+    every computer; the stop itself only on a throwaway CI machine."""
+    import json
+    import conftest
+    from fieldkit.method import tester_path
+    real = os.path.normcase(os.path.realpath(os.path.dirname(conftest._STOP_LEFT)))
+    code, out = tester_path.run_fresh("fieldkit autopilot status")
+    assert code == 0 and "{" in out, out
+    state = json.loads(out[out.index("{"):out.rindex("}") + 1])["state"]
+    assert os.path.normcase(os.path.realpath(state)) != real, f"the command answered from the real folder, not its empty home: {out}"
+    if os.environ.get("CI") and not os.path.exists(conftest._STOP_LEFT):
+        code, out = tester_path.run_fresh("fk autopilot-stop")
+        there = os.path.exists(conftest._STOP_LEFT)
+        said = conftest._stop_text(False)
+        conftest._stop_file_left(False)                              # this test wrote it: this test takes it away
+        assert not there, f"`fk autopilot-stop` from an empty home wrote the real STOP file ({said!r}); it answered: {out}"
