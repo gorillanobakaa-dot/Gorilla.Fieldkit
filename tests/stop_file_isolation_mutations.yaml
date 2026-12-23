@@ -11,3 +11,10 @@
 - file: tests/conftest.py
   swap: ["        with open(path or _STOP_LEFT, encoding=\"utf-8\", errors=\"replace\") as f:\n            return f.read(300).strip()", "        return \"\""]
   why: the failure names no writer, and the next reader looks for it a second time
+- file: fieldkit/core/asuser.py
+  swap: ["            if str(userprofile).strip() and not is_profile_folder(userprofile):\n                return None\n", ""]
+  why: an administrator's command leaves the empty home it was given, and a test's `autopilot stop` stops the real machine
+- file: fieldkit/core/asuser.py
+  swap: ["    return len(parts) >= 2 and parts[-2].lower() == \"users\"", "    return False"]
+  why: over-the-shoulder UAC works in the administrator's profile again and the owner's settings are not found
+

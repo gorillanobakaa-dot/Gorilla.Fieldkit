@@ -48,7 +48,11 @@ def test_a_command_of_the_tester_path_keeps_its_state_in_its_own_empty_home():
     code, out = tester_path.run_fresh("fieldkit autopilot status")
     assert code == 0 and "{" in out, out
     state = json.loads(out[out.index("{"):out.rindex("}") + 1])["state"]
-    assert os.path.normcase(os.path.realpath(state)) != real, f"the command answered from the real folder, not its empty home: {out}"
+    # every test has a home of its own now (conftest._own_home_folder): a command that got no empty home of ITS own
+    # would answer from this test's home, not from the machine's, so both are asked
+    mine = os.path.normcase(os.path.realpath(os.path.join(os.path.expanduser("~"), ".fieldkit", "autopilot")))
+    assert os.path.normcase(os.path.realpath(state)) not in (real, mine), \
+        f"the command answered from the real folder or this test's home, not from its own empty home: {out}"
     if os.environ.get("CI") and not os.path.exists(conftest._STOP_LEFT):
         # Run 51240888266 (Windows): the same command from the checkout wrote nothing here, and the sweep's own wrote the
         # real file. What the sweep does differently is asked one step at a time; each answer carries the folder the
