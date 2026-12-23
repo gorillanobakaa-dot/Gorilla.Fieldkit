@@ -999,3 +999,11 @@ signatures:
   source: "main red 2026-12-22, run 51138716141 (e2e-mandate-inbox linux and windows, AssertionError: []); PRs 2440 and 2450 red on tests/test_review.py (StopIteration). Third time for the e2e script: 2026-12-13, 2026-12-19, 2026-12-22"
   cause: "PR 2431 made inbox.add refuse an owner item without project, plain line and yes/no effects. The e2e script added two items in Python without them (a pull request runs an e2e job only when it changes that job's script, so 2431 was green), and PR 2409, tested on a base before 2431, added ten such items to tests/test_review.py. A refused add returns n 0 and raises nothing, so the caller goes on with no item."
   fix: "pass explain=LABELS (tests/inbox_labels.py) with every owner item a test adds, and check the item was filed (n > 0). Open, next change: a pull request that changes a Python file of the package also runs the e2e scripts that import it (.github/ci_e2e.py select)"
+
+- id: ci-short-fixed-wait-over-the-allowance
+  pattern: "short fixed waits over the allowance"
+  whole_log: true
+  gate: tests/test_slow_first_sign.py
+  source: "main red 2026-12-22 23:23 to 2026-12-23, runs 51196900681, 51198829678, 51202408532: {'test_ghpace.py': (2, 0)}. The list of short waits (G18.45) and tests/test_ghpace.py (PR 2482) merged apart; each was green alone because neither run had the other's file"
+  cause: A test file has more calls with a fixed timeout or wait of 10 seconds or less than tests/test_slow_first_sign.py allows for it. A check that counts across every test file fails on main when a file it never saw merges beside it.
+  fix: "wait for the sign itself (a file, a line, a port) instead of a fixed short time; when no program starts at all (the run is replaced in the test), give the file its count in ALLOWANCES with that reason"
