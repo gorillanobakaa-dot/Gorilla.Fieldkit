@@ -38,3 +38,13 @@
   swap:
   - '           and int(c) not in BUSY}'
   - '           }'
+- file: fieldkit/zero/schedule.py
+  swap:
+  - "f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml).strip(), encoding=\"utf-16\")"
+  - "f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml, count=1).strip(), encoding=\"utf-16\")"
+  why: a task with two programs keeps one of them on the older code
+- file: fieldkit/zero/schedule.py
+  swap:
+  - "            f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml).strip(), encoding=\"utf-16\")"
+  - "            at = xml.lower().index(f\"<WorkingDirectory>{was}</WorkingDirectory>\".lower())\n            f.write_text((xml[:at] + f\"<WorkingDirectory>{now}</WorkingDirectory>\" + xml[at + len(f\"<WorkingDirectory>{was}</WorkingDirectory>\"):]).strip(), encoding=\"utf-16\")"
+  why: a place counted in the lowered text writes a broken task file when lowering changes a length

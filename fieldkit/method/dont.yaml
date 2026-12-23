@@ -347,3 +347,23 @@ rules:
     cost: "2026-12-22: the man page recorder, run by an agent, stored '... 8 more lines. Next page:' as a page's example, and the push gate then failed on it. Recording every page also started 424 programs for one new command."
     do: "The program that captures sets FIELDKIT_BUDGET=off for its child (fieldkit/man.py run_example), and records one page: python -m fieldkit.man --record NAME."
     proof: tests/test_man.py
+  - id: loop.read-the-row-from-main-before-a-job
+    dont: "Start a job for a plan row from a copy of the row's state, or for a row a live session is working."
+    cost: "2026-12-22: a brief written 22:53 said OPEN for a row DONE on main since 22:25 and for a row DROPPED since 22:10; four briefs named every row a live session was working, and one job's change duplicated a change merged 15 minutes later. Each job is a paid session."
+    do: "Read the row from origin/main after a fetch at the moment the brief is written. A row whose state names a branch with an open pull request is not free. A row a live session holds says so in the row, and the filler honors it."
+    proof: "open: slot_fill reads a held copy of the row before origin/main, and a row has no line that says who holds it"
+  - id: guard.a-narrow-reading-falls-back-when-unsure
+    dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
+    cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."
+    do: "The narrow reading may say 'safe' only when it saw everything: any argument that is not a literal, any runner it does not know, exec or eval, and the old whole-text reading decides. Probe the change with scripts that try to pass, before the push."
+    proof: "open: the held change must name the four scripts in its test before it is declared final again"
+  - id: ci.a-test-cleans-only-its-own-folders
+    dont: "Let a test fixture delete files under the real home folder."
+    cost: "2026-12-22, a worker's change: an autouse fixture unlinked every file new under the home folder's skill folders after each test. The test setup gives tests no home of their own, and jobs run tests on the laptop (fieldkit mutate): a skill installed meanwhile would be deleted for good."
+    do: "Give the tests a home folder of their own (HOME and USERPROFILE in a temp folder), then nothing outside needs cleaning."
+    proof: "open: tests/conftest.py sets no HOME, and no check refuses an unlink under the home folder in a test"
+  - id: loop.a-job-never-changes-the-model-ladder
+    dont: "Let a row job change which model a profile chooses."
+    cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
+    do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
+    proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"

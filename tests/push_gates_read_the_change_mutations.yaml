@@ -30,3 +30,8 @@
   - '  changed_arg: "--changed"   # as no-console'
   - '  # as no-console'
   why: the loop gate walks every file on each push again
+- file: fieldkit/method/preflight.yaml
+  swap:
+  - '  when: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]'
+  - '  when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]'
+  why: a Rust or Go change wakes the console gate, which reads both

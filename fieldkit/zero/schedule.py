@@ -1,4 +1,4 @@
-# Version: 1.0.0 · updated 26-10-26
+# Version: 1.0.1 · updated 26-12-22
 """The scheduled comms check: `fieldkit net check` every 15 minutes, as the owner, on Windows, Linux and macOS.
 
 The same pattern as `fieldkit hog install` (fieldkit/hog/install.py): a Windows task in the owner's own context
@@ -90,7 +90,7 @@ Description=Run fieldkit net check every {every} minutes
 OnBootSec=3min
 OnCalendar={"weekly" if every >= 7 * 24 * 60 else f"*:0/{every}"}
 Persistent=true
-Unit={job["unit"]}.service
+Unit={job['unit']}.service
 
 [Install]
 WantedBy=timers.target
@@ -103,7 +103,7 @@ def launchd_plist(python, root, every=EVERY_MIN, job=NET):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>Label</key><string>{job["label"]}</string>
+  <key>Label</key><string>{job['label']}</string>
   <key>ProgramArguments</key><array>{args}</array>
   <key>WorkingDirectory</key><string>{escape(str(root))}</string>
   <key>StartInterval</key><integer>{every * 60}</integer>
@@ -134,13 +134,13 @@ def plan(platform=None, python=None, root=None, home=None, state=None, job=NET):
     if platform.startswith("linux"):
         d = home / ".config" / "systemd" / "user"
         svc, tmr = systemd_units(python, work, every=job["every"], job=job)
-        return [("write", d / f"{job["unit"]}.service", svc), ("write", d / f"{job["unit"]}.timer", tmr),
+        return [("write", d / f"{job['unit']}.service", svc), ("write", d / f"{job['unit']}.timer", tmr),
                 ("run", ["systemctl", "--user", "daemon-reload"]),
-                ("run", ["systemctl", "--user", "enable", "--now", f"{job["unit"]}.timer"])]
+                ("run", ["systemctl", "--user", "enable", "--now", f"{job['unit']}.timer"])]
     if platform == "darwin":
-        p = home / "Library" / "LaunchAgents" / f"{job["label"]}.plist"
+        p = home / "Library" / "LaunchAgents" / f"{job['label']}.plist"
         return [("write", p, launchd_plist(python, work, every=job["every"], job=job)),
-                ("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job["label"]}"]),
+                ("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job['label']}"]),
                 ("run", ["launchctl", "bootstrap", f"gui/{os.getuid()}", str(p)])]
     return []
 
@@ -152,11 +152,11 @@ def remove_plan(platform=None, home=None, job=NET):
         return [("run", ["schtasks", "/Delete", "/TN", job["task"], "/F"])]
     if platform.startswith("linux"):
         d = home / ".config" / "systemd" / "user"
-        return [("run", ["systemctl", "--user", "disable", "--now", f"{job["unit"]}.timer"]),
-                ("rm", d / f"{job["unit"]}.timer"), ("rm", d / f"{job["unit"]}.service")]
+        return [("run", ["systemctl", "--user", "disable", "--now", f"{job['unit']}.timer"]),
+                ("rm", d / f"{job['unit']}.timer"), ("rm", d / f"{job['unit']}.service")]
     if platform == "darwin":
-        return [("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job["label"]}"]),
-                ("rm", home / "Library" / "LaunchAgents" / f"{job["label"]}.plist")]
+        return [("run", ["launchctl", "bootout", f"gui/{os.getuid()}/{job['label']}"]),
+                ("rm", home / "Library" / "LaunchAgents" / f"{job['label']}.plist")]
     return []
 
 
@@ -185,13 +185,13 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
         keep = Path(scratch)
         for n in windows_timers(run):
             xml = run(["schtasks", "/Query", "/TN", n, "/XML"], capture_output=True, text=True, errors="replace").stdout or ""
-            here = f"<WorkingDirectory>{was}</WorkingDirectory>"
-            if here.lower() not in xml.lower():
+            # found in the text itself: a place counted in the lowered text is wrong when lowering changes a length
+            here = re.compile(re.escape(f"<WorkingDirectory>{was}</WorkingDirectory>"), re.IGNORECASE)
+            if not here.search(xml):
                 continue
-            at = xml.lower().index(here.lower())
             keep.mkdir(parents=True, exist_ok=True)
             f = keep / f"moved-{n.replace(' ', '-')}.xml"
-            f.write_text((xml[:at] + f"<WorkingDirectory>{now}</WorkingDirectory>" + xml[at + len(here):]).strip(), encoding="utf-16")
+            f.write_text(here.sub(lambda _m: f"<WorkingDirectory>{now}</WorkingDirectory>", xml).strip(), encoding="utf-16")
             r = run(["schtasks", "/Create", "/F", "/TN", n, "/XML", str(f)], capture_output=True, text=True, errors="replace")
             done.append(n if r.returncode == 0 else f"{n} NOT moved")
         return done
@@ -302,10 +302,10 @@ def scheduled(platform=None, run=fkproc.run, home=None, job=NET):
             r = run(["schtasks", "/Query", "/TN", job["task"]], capture_output=True, text=True)
             return r.returncode == 0, f"task {job['task']!r} " + ("installed" if r.returncode == 0 else "not installed")
         if platform.startswith("linux"):
-            r = run(["systemctl", "--user", "is-enabled", f"{job["unit"]}.timer"], capture_output=True, text=True)
-            return r.returncode == 0, f"{job["unit"]}.timer {(r.stdout or '').strip() or 'not installed'}"
+            r = run(["systemctl", "--user", "is-enabled", f"{job['unit']}.timer"], capture_output=True, text=True)
+            return r.returncode == 0, f"{job['unit']}.timer {(r.stdout or '').strip() or 'not installed'}"
         if platform == "darwin":
-            p = Path(home or Path.home()) / "Library" / "LaunchAgents" / f"{job["label"]}.plist"
+            p = Path(home or Path.home()) / "Library" / "LaunchAgents" / f"{job['label']}.plist"
             return p.is_file(), f"{p} " + ("present" if p.is_file() else "missing")
     except OSError as e:
         return False, str(e)
