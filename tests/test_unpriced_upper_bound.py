@@ -142,3 +142,10 @@ def test_an_old_spend_cache_entry_is_read_again(tmp_path, monkeypatch):
     (tmp_path / "spend-files.json").write_text(json.dumps({str(f): {"stamp": stamp, "days": {"anthropic": {"2026-12-22": 0.0}}}}), encoding="utf-8")
     out = costguard.read_spend(now=time.mktime((2026, 12, 23, 0, 0, 0, 0, 0, 0)), adapters=[Ad()])
     assert out["anthropic"]["2026-12-22"] > 0.0
+
+
+def test_the_paused_brain_is_told_the_upper_bound():
+    from fieldkit.tokens import rotate
+    text = rotate.paused_line({"usd": 0.0, "usd_at_most": 80.0, "ceiling": 75})
+    assert "at most $80.00" in text
+    assert "at most" not in rotate.paused_line({"usd": 80.0, "ceiling": 75})

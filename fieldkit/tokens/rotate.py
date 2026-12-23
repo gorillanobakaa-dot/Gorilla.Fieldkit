@@ -493,6 +493,10 @@ def budget_spent(row):
     """Dollars at the upper bound: a model with no price row never counts as 0 dollars."""
     return float(row.get("usd_at_most") or row["usd"])
 
+def paused_line(row):
+    """What the paused brain is told: the dollars at their upper bound, worded 'at most' when a model has no price."""
+    return brain.paused_text(budget_spent(row), row["ceiling"], at_most=budget_spent(row) > row["usd"] + 1e-9)
+
 def log(row, by):
     keep = ("session", "source", "title", "level", "why", "context_last", "usd", "calls")
     with open(state_dir() / "verdicts.jsonl", "a", encoding="utf-8") as f:
@@ -837,7 +841,7 @@ def _hook_line_core(call, event, now=None):
         text = ""
         if paused:                                        # the brain at the owner's ceiling: it waits, the owner is asked once
             if prompt or changed:
-                text = brain.paused_text(budget_spent(row), row["ceiling"], at_most=budget_spent(row) > row["usd"] + 1e-9) + ". " + ask_ceiling(row)
+                text = paused_line(row) + ". " + ask_ceiling(row)
         elif row["level"] == "ROTATE" and (prompt or changed):
             text = rotation_done_line(row, owner) if budget.handed_over(sid) else next_step(row, tp, owner)
         elif row["level"] == "WARN" and changed:

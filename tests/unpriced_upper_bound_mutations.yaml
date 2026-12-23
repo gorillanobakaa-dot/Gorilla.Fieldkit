@@ -30,5 +30,5 @@
   swap: [" or hit.get(\"rule\") != SPEND_RULE:", ":"]
   why: "an old cache entry keeps its zeros"
 - file: fieldkit/tokens/rotate.py
-  swap: ["brain.paused_text(budget_spent(row), row[\"ceiling\"], at_most=budget_spent(row) > row[\"usd\"] + 1e-9)", "brain.paused_text(row[\"usd\"], row[\"ceiling\"])"]
+  swap: ["    return brain.paused_text(budget_spent(row), row[\"ceiling\"], at_most=budget_spent(row) > row[\"usd\"] + 1e-9)", "    return brain.paused_text(row[\"usd\"], row[\"ceiling\"])"]
   why: "the pause text tells the brain it spent the priced figure"
