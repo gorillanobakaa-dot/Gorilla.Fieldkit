@@ -356,7 +356,7 @@ rules:
     dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
     cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."
     do: "The narrow reading may say 'safe' only when it saw everything: any argument that is not a literal, any runner it does not know, exec or eval, and the old whole-text reading decides. Probe the change with scripts that try to pass, before the push."
-    proof: "open: the held change must name the four scripts in its test before it is declared final again"
+    proof: "tests/test_autopilot_toolrouter.py"
   - id: ci.a-test-cleans-only-its-own-folders
     dont: "Let a test fixture delete files under the real home folder."
     cost: "2026-12-22, a worker's change: an autouse fixture unlinked every file new under the home folder's skill folders after each test. The test setup gives tests no home of their own, and jobs run tests on the laptop (fieldkit mutate): a skill installed meanwhile would be deleted for good."
@@ -367,3 +367,8 @@ rules:
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
     do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
     proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
+  - id: ci.no-hand-run-test-script
+    dont: "Write a script that imports test modules and runs them in the editing process, or keep one as a tool."
+    cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."
+    do: "Tests run in GitHub CI; a check before a push is `fieldkit testcost staged` and `fieldkit mutate` on the changed file, which set the test home first. No new tool is made until test files refuse to run outside the runner; then one verb, and it cannot touch real state."
+    proof: "open: tests/conftest.py does not yet refuse a test outside the runner (G18.12 keeps the tool for after that row)"

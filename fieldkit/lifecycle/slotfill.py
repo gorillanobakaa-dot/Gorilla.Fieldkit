@@ -737,12 +737,24 @@ def recheck_closed(mine, now):
     return keep
 
 
+WAITS_BLOCKED = "blocked: waits for a change in the row's text"
+WAITS_MERGE = "done: its pull request waits for the merge"
+WAITS_NAMED_PLAN = "its named plan has a job"
+
+
 def idle_reasons(p, st, ctx):
-    """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line."""
+    """G15.20: why the open rows could not start, in counts, for the SLOTS IDLE line.
+    G17.87 (2026-12-23): the line said "51 other" of 80 open rows. Most were rows whose job was DONE and whose pull
+    request waited in the merge train behind a red main; the rest waited for a change in their own text. "Other" sent
+    Zero to look for a fault in the slot keeper when the queue to look at was the merge train. The rule that passes a
+    row over writes down why (st["slot_waits"]); this line repeats it: no second reading of GitHub, no second opinion."""
     c = {}
+    said = st.get("slot_waits") or {}
     for r in startable(p.plan_rows()):
         m = (st.get("rows") or {}).get(r["row"]) or {}
-        if m.get("closed"):
+        if said.get(r["row"]):
+            k = said[r["row"]]
+        elif m.get("closed"):
             k = {"nopr": "closed: done with no PR", "done": "closed: already done"}.get(m.get("kind"), "closed: plan_flip")
         elif m.get("tries", 0) >= MAX_TRIES:
             k = "all tries used"
@@ -805,6 +817,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     out = []
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
     ready, exhausted = [], []
+    waits = st["slot_waits"] = {}                    # row -> why this pass left it: the idle line reads it (idle_reasons)
     open_rows_now = startable(p.plan_rows())
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
@@ -827,6 +840,7 @@ def rule_slot_fill(p, cfg, st, ctx):
                              "gets it until the row's text changes: write into the row what unblocks it, or what is wrong "
                              "with the job's reason.")
             if mine.get("blocked_mark") == mark:
+                waits[r["row"]] = WAITS_BLOCKED
                 continue
             done_no_pr = False                       # it ended with no PR because it was blocked, not because main has the work
             if mine.get("job") == ended[0]:
@@ -843,11 +857,15 @@ def rule_slot_fill(p, cfg, st, ctx):
         if (live or mine.get("closed") or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
+            if not (live or mine.get("closed") or _live(ctx["led"], r["row"])) and owned_by_named_plan(ctx["led"], r.get("what")):
+                waits[r["row"]] = WAITS_NAMED_PLAN
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
         if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))
                                              and pr_waits(p, pr_number(jt.get("pr")))):
+            if jt.get("status") == "done":
+                waits[r["row"]] = WAITS_MERGE
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
         if jt.get("status") == "done" and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main"}
@@ -1165,16 +1183,23 @@ class _Pending:
 
 
 def _part_note(p, row, n, text, pend=None):
-    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR."""
+    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR.
+    The file is the one of the repository the keeper works for (p.repo), read as origin/main has it, so the line is
+    shipped with the other plan changes. 2026-12-23: the path was built from this code's own folder; the line was
+    written into the installed copy, which then refused every update ("uncommitted changes") until a person looked."""
+    from .. import planrows
     m = PART_WORDS.search(text)
     line = f"- {m.group(0).lower() if m else 'part'} merged, PR {n}: the row stays open until the rest is done."
     f = getattr(p, "row_file", None)
-    path = Path(f(row)) if f else Path(__file__).resolve().parents[2] / "docs" / "plan" / "rows" / f"{row}.md"
-    if not path.is_file():
-        return
-    t = path.read_text(encoding="utf-8")
-    if pend is not None:
-        t = pend.read(path)
+    repo = Path(getattr(p, "repo", "") or ".")
+    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"
+    t = pend.held.get(str(path)) if pend is not None else None
+    if t is None and not f:
+        t = git_main_text(repo, path)                  # main's text: the local checkout may be behind or lack the row
+    if t is None:
+        if not path.is_file():
+            return
+        t = path.read_text(encoding="utf-8")
     if f"PR {n}:" not in t:
         new = t.rstrip("\n") + "\n" + line + "\n"
         pend.write(path, new, row) if pend is not None else path.write_text(new, encoding="utf-8")

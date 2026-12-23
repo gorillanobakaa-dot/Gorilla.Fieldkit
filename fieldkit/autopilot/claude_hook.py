@@ -18,6 +18,9 @@ import os
 import sys
 import time
 
+if not __package__:                                    # started by its path (run.hook_command): this copy's code first,
+    sys.path[0] = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # never the work folder's
+
 
 def _log(hardlines, payload, decision, why):
     try:
