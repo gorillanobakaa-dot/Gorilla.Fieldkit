@@ -58,7 +58,7 @@ def test_each_agent_starts_the_model_the_table_names(env, monkeypatch, agent, ro
 
 def test_opencode_row_has_local_and_cloud_models_and_a_free_helper():
     r = profiles.roles_of("gorilla-opencode", D)
-    assert D["agents"]["gorilla-opencode"]["ceiling"] == "claude-opus-5-5"
+    assert D["agents"]["gorilla-opencode"]["ceiling"] == "claude-opus-5-6"
     assert D["models"][r["helper"]]["local"] is True
     assert profiles.model_price(r["helper"], D) == {"in": 0.0, "out": 0.0, "cache": None, "fast": None}
     assert profiles.model_price(r["executor"], D)["in"] > 0

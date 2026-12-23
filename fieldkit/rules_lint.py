@@ -65,6 +65,8 @@ HEADLESS = re.compile(r"\bheadless (run|job)s? (may not|cannot|can't|must not|re
                       r"\b(may not|cannot|can't) (push|open the (pr|pull request))\b|\breports the branch\b", re.I)
 SIGNAL = re.compile(r"\bfail(s|ed)? CI\b|\bred CI\b|\bCI failures?\b", re.I)
 OWN = re.compile(r"\bown\b", re.I)
+REASON_OUT = re.compile(r"\b(explain|show|write (out|down)|print|include) your (reasoning|thinking|chain of thought)\b|"
+                        r"\bthink step by step\b", re.I)
 NO_ASK = re.compile(r"\bdo not ask\b|\bnever ask\b|\bnever end a turn on a question\b", re.I)
 ZERO_ONLY = re.compile(r"fieldkit zero (handover|retire|rollcall|open|establish)\b|\bset_monitor\b", re.I)
 COMMAND = re.compile(r"`(fieldkit(?: [a-z][\w-]*){1,2})")
@@ -188,6 +190,10 @@ def bottlenecks(rid, text, entry):
     if sig and not OWN.search(text):
         out.append(_f("BOTTLENECK", rid, f"(5) counts failures outside the job's control: \"{_ctx(text, sig[0])}\" "
                                          "(count only the branch's own)"))
+    ro = _hits(REASON_OUT, text)
+    if ro:
+        out.append(_f("BOTTLENECK", rid, f"(6) asks for the model's reasoning in the reply: \"{_ctx(text, ro[0])}\" "
+                                         "(current Claude models can refuse the request; ask for the result and its evidence)"))
     return out
 
 

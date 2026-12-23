@@ -3711,6 +3711,8 @@ tools:
     - {name: swap, flag: --swap, type: list, required: false, help: "OLD NEW: the text to swap (must occur exactly --count times)"}
     - {name: count, flag: --count, type: int, required: false, help: "expected occurrences (1)"}
     - {name: plan, flag: --plan, type: str, required: false, help: "YAML list of {file, swap: [OLD, NEW], why}"}
+    - {name: check_plans, flag: --check-plans, type: bool, required: false, help: "as the first word: list the plan rows that can no longer run (text only, nothing runs); add BASE (origin/main) for the rows your branch killed"}
+    - {name: all, flag: --all, type: bool, required: false, help: "with --check-plans: every plan, not only the worst"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "folder to run the test in"}
     - {name: timeout, flag: --timeout, type: float, required: false, help: "test timeout in seconds (1800)"}
     - {name: test, flag: null, type: list, required: true, help: "after --: the test command"}

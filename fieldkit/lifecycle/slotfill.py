@@ -290,7 +290,7 @@ def opus_allowed():
     """-> True when a worker may run on opus now: the owner's `models allow` or a signed mandate names it."""
     try:
         from . import modelexception, models
-        return bool(modelexception.active("opus")) or models.mandate_allows("claude-opus-5-5")[0]
+        return bool(modelexception.active("opus")) or any(models.mandate_allows(m)[0] for m in ("claude-opus-5-6", "claude-opus-5-5"))
     except Exception:  # noqa: BLE001 - unreadable = not allowed (fail closed): the row starts on sonnet
         return False
 
@@ -524,7 +524,7 @@ def ledger_look(led, row, since=0, job=""):
             ended = (i, t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr"))
-                      and batchrows.reached(*batchrows.outcomes(last.get("note") or "").get(row, ("", ""))))
+                      and batchrows.reached(*batchrows.whole(last.get("note") or "").get(row, ("", ""))))
     return live, len(jobs), done_no_pr, ended
 
 
@@ -533,7 +533,7 @@ def said_blocked(ended, row):
     from . import batchrows
     if not ended:
         return ""
-    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))
+    word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))   # G17.109: the sentence, not its first word
     return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""
 
 

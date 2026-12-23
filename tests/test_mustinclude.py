@@ -76,3 +76,22 @@ def test_ship_release_paths_call_the_gate():
     from fieldkit.method import shiprelease
     for fn in (ship.push_tag, ship.gh_release, shiprelease.release):
         assert "mustinclude.check" in inspect.getsource(fn)
+
+
+def test_a_merged_pr_is_asked_of_github_once_across_checks(tmp_path, monkeypatch):
+    """G18.62: a release and a tag both run the check; a merged PR answers from memory the second time."""
+    calls = []
+
+    def fake_gh(slug, n):
+        n = int(n)  # parse() hands over the PR number as text
+        calls.append(n)
+        return ("a" * 40, "") if n == 77 else (None, "not merged")
+
+    monkeypatch.setattr(mustinclude, "_pr_merge_gh", fake_gh)
+    monkeypatch.setattr(mustinclude, "_MERGED", {})
+    lst = tmp_path / "list.md"
+    lst.write_text("| Fix | PR / merge | How |\n|---|---|---|\n| A | 77 | x |\n| B | 78 | x |\n", encoding="utf-8")
+    mustinclude.check(tmp_path, "o/r", "HEAD", path=lst)
+    mustinclude.check(tmp_path, "o/r", "HEAD", path=lst)
+    assert calls.count(77) == 1  # merged: asked once
+    assert calls.count(78) == 2  # not merged: asked again each time
