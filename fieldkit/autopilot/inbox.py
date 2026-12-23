@@ -776,6 +776,17 @@ def steps(it, here=False):
     return out
 
 
+def project_of(it):
+    """The project an item belongs to; an item filed before projects were named is Fieldkit's."""
+    return str(it.get("project") or "Fieldkit").strip() or "Fieldkit"
+
+
+def for_project(its, name):
+    """Only the items of one project (G15.50: 20 projects x 50 jobs); the name is matched without case."""
+    want = str(name).strip().lower()
+    return [i for i in its if project_of(i).lower() == want]
+
+
 def lines(its):
     """The list: one short paragraph per item. The command and the rest are one item at a time (detail).
 
@@ -784,14 +795,21 @@ def lines(its):
     if not its:
         return [_w("empty")]
     out = [_w("count", n=len(its))]
+    groups = len({project_of(i).lower() for i in its}) > 1   # G15.50: grouped by project when there is more than one
+    head = None
+    its = sorted(its, key=lambda i: (project_of(i).lower(), i["n"])) if groups else its
     for it in its:
+        if groups and project_of(it).lower() != head:
+            head = project_of(it).lower()
+            n = sum(1 for i in its if project_of(i).lower() == head)
+            out += [f"== {project_of(it)} ({n}) ==  fk inbox list --project \"{project_of(it)}\"", ""]
         again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
         mark = _w("laptop_tag") if at_laptop(it) else ""
         if it.get("approved") and it.get("state") == "open":
             mark = _w("approved_tag") + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
         kind = "DECIDE" if it.get("options") else "JOB"       # G15.50: kind, project, date on their own line
-        out += [f"      {kind:<6} {(it.get('project') or 'Fieldkit')[:16]:<16} {str(it.get('added') or '')[:10]}"]
+        out += [f"      {kind:<6} {project_of(it)[:16]:<16} {str(it.get('added') or '')[:10]}"]
         out += _wrap(_summary(it["why"]), "      ") + [""]
     out += [_w("read_one"), f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()
