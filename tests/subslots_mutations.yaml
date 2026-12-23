@@ -14,3 +14,9 @@
 - file: fieldkit/lifecycle/subslots.py
   swap: ["(now - last < DEAD_S or not _returned(transcript, use))", "(now - last < DEAD_S)"]
   why: "a child silent for 30 minutes still counts as running until its parent has its answer"
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["            if held.pop(call[\"tool_use_id\"], None) is not None:", "            if False:"]
+- file: fieldkit/autopilot/repeatrefused.py
+  swap: ["    return fingerprint(call.get(\"cwd\")) + \"|\" + _mode_stamp(call)", "    return fingerprint(call.get(\"cwd\"))"]
+- file: fieldkit/lifecycle/routing.py
+  swap: ["        if sid == \"unknown\":                         # L01: a file named unknown.json is a mode no session reads", "        if False:"]
