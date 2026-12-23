@@ -114,15 +114,25 @@ def start(repo, spawn=None, now=None):
         if spawn:
             pid = spawn(argv)
         else:
-            from ..core import installed
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
-                  "cwd": str(installed.updated_folder(default=repo)),
-                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}   # nobody reads it: never a page that waits for a key
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            pid = fkproc.Popen(argv, **kw).pid
+            from ..core import heldfile, installed
+            log = _dir() / RUN_LOG
+            with contextlib.suppress(OSError):
+                if log.stat().st_size > RUN_LOG_CAP:              # bounded: two files of the cap and one run, never more
+                    heldfile.replace_quiet(log, log.with_suffix(".prev.log"))
+            with contextlib.ExitStack() as held:                   # G18.90: a run that ends early leaves what it said
+                try:
+                    out = held.enter_context(open(log, "ab", buffering=0))   # every recent run, one after the other
+                    out.write(time.strftime("== run started %Y-%m-%d %H:%M:%S UTC\n", time.gmtime(now)).encode())
+                except OSError:
+                    out = subprocess.DEVNULL                       # the log is held by a program: the run still starts
+                kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": subprocess.STDOUT,
+                      "cwd": str(installed.updated_folder(default=repo)),
+                      "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}   # no reader at a key: never a page that waits
+                if os.name == "nt":
+                    kw["creationflags"] = fkproc.BACKGROUND
+                else:
+                    kw["start_new_session"] = True
+                pid = fkproc.Popen(argv, **kw).pid
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "batch-run", "fieldkit ship batch run started by the keeper / ship push --auto")
@@ -130,6 +140,27 @@ def start(repo, spawn=None, now=None):
         return {"ok": True, "pid": pid}
     except Exception as e:  # noqa: BLE001 - a courtesy start never breaks the caller
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+
+RUN_LOG, RUN_LOG_CAP = "batch-run.log", 200_000
+
+
+def last_run(alive=None):
+    """-> {"pid", "alive", "log", "tail"} of the newest started run, None when none was started. `tail` is what the run
+    said last: the final 2,000 bytes of its output at most, never the whole file. 2026-12-23: the run of 12:20 was
+    gone with no journal row and its output had gone to the null device, so nobody could say why."""
+    try:
+        pid = int(json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if alive is None:
+        from . import ci_wake
+        alive = ci_wake.pid_alive
+    log, tail = _dir() / RUN_LOG, []
+    with contextlib.suppress(OSError), open(log, "rb") as f:
+        f.seek(max(0, log.stat().st_size - 2000))
+        tail = f.read().decode("utf-8", "replace").splitlines()[-5:]
+    return {"pid": pid, "alive": bool(alive(pid)), "log": str(log), "tail": tail}
 
 
 def observe(prs, parked=lambda b: False, now=None):
