@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from fieldkit.method import batch, mergeproof as mp, strikes
+from fieldkit.method import batch, batchwatch, mergeproof as mp, strikes
 
 GEN = """import hashlib, json, pathlib
 cards = sorted(p.name for p in pathlib.Path("cards").glob("*.txt"))
@@ -553,6 +553,66 @@ def test_mains_red_and_a_refused_re_run_wait_once_only(world, monkeypatch, answe
     assert len(calls["rerun"]) == (0 if answer["state"] == "main-red" else 1)
 
 
+T_OTHER = "tests/test_other.py::test_t"
+
+
+def _twice_world(w, monkeypatch, n_members, red_with):
+    """`n_members` green PRs; a batch that holds one of `red_with` is red on ONE test no member owns, on every run."""
+    gh = w["gh"]
+    for i in range(1, n_members + 1):
+        w["pr"](i, f"feat/m{i}", card=f"m{i}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    gh.rerun_failed = lambda sha: (True, [7], "")
+    gh.ci_state = lambda sha: ("pending", "")
+    waits = []
+
+    def wait(n):
+        br = gh.prs_[n]["headRefName"]
+        waits.append(br)
+        if any(subprocess.run(["git", "-C", str(w["bare"]), "cat-file", "-e", f"refs/heads/{br}:cards/m{i}.txt"],
+                              capture_output=True).returncode == 0 for i in red_with):
+            return {"ok": False, "state": "unproven", "log": [f"FAILED {T_OTHER} - assert False"]}
+        return {"ok": True}
+    return gh, wait, waits, finder_with({i: {f"tests/test_ok{i}.py"} for i in range(1, n_members + 1)})
+
+
+def test_a_batch_red_twice_on_the_same_test_is_searched_and_the_rest_merges(world, monkeypatch):
+    """G18.84 (batch PR 2662, 2026-12-23): one test red on both runs. The batch stayed open, the next pass closed it and
+    built the same four members again. Now it is split like any red: three merge, the one that breaks the test is told."""
+    gh, wait, waits, finder = _twice_world(world, monkeypatch, 4, red_with=[3])
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, finder=finder, sleep=lambda s: None)
+    assert r["ok"] and r["state"] == "merged" and sorted(r["merged"]) == [1, 2, 4], json.dumps(r, default=str)
+    assert [(d["pr"], d["how"]) for d in r["dropped"]] == [(3, "alone on main, the same test red on two runs")]
+    assert r["unattributed"] == [] and len(waits) == 8           # the four twice, [1,2], [3,4] twice, [3] twice, [4]
+    rows = batch.read_journal(world["repo"])
+    assert [x["tests"] for x in rows if x["kind"] == "red-twice"] == [[T_OTHER]] * 3
+    assert "nobodys-test" not in [x["kind"] for x in rows]
+    assert [x["pr"] for x in rows if x["kind"] == "dropped" and x.get("head")] == [3]      # it waits for a new commit
+    assert any(n == 3 and T_OTHER in body for n, body in gh.comments) and gh.prs_[3]["state"] == "OPEN"
+
+
+def test_a_test_red_twice_in_every_group_is_nobodys_and_is_searched_for_once(world, monkeypatch):
+    gh, wait, waits, finder = _twice_world(world, monkeypatch, 2, red_with=[1, 2])
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, finder=finder, sleep=lambda s: None)
+    assert not r["ok"] and r["state"] == "unexplained" and r["merged"] == [] and r["dropped"] == [], json.dumps(r, default=str)
+    assert sorted(x["pr"] for x in r["unattributed"]) == [1, 2] and set(r["unattributed"][0]) == {"pr", "why", "log"}
+    assert gh.comments == [] and batch.nobodys_tests(world["repo"]) == {T_OTHER}      # nobody is blamed for main's test
+    log = [f"FAILED {T_OTHER} - assert False"]
+    assert batch.red_twice(world["repo"], log, log) == []        # the next red on it stays open: no second search
+    assert batch.red_twice(world["repo"], log + ["FAILED tests/test_n.py::test_n - x"], log + [
+        "FAILED tests/test_n.py::test_n - x"]) == ["tests/test_n.py::test_n"]              # another test is still searched
+    batch.journal(world["repo"], "merged", pr=9, members=[9])
+    assert batch.red_twice(world["repo"], log, log) == [T_OTHER]                 # a batch merged since: the test passed
+    assert batch.red_twice(world["repo"], log, ["FAILED tests/test_z.py::test_z - x"]) == []     # two different accidents
+
+
+def test_a_refused_re_run_is_one_run_and_never_a_search(world, monkeypatch):
+    red = {"ok": False, "state": "unproven", "log": [f"FAILED {T_OTHER} - assert False"]}
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [red], rerun=(False, [], "no failed run"))
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)
+    assert r["state"] == "unproven" and calls["waits"] == 1 and gh.closed == [] and "stays open" in r["next"]
+
+
 def test_an_infrastructure_red_re_runs_and_never_bisects():
     log = ["Temporary failure resolving 'archive.ubuntu.com'", "E: Failed to fetch http://x"]
     got = batch.find_culprit(log, {1: ["a"], 2: ["b"]}, is_green=lambda s: pytest.fail("bisected an infra red"), pol=POL)
@@ -739,3 +799,31 @@ def test_a_batch_asks_for_the_whole_suite_by_default_and_can_be_switched_off():
     m = [{"pr": 1, "branch": "feat/a", "head": "a" * 40}]
     assert '"full": true' in batch.body_of(m, [], ["tests/a.py"], full=True)
     assert '"full"' not in batch.body_of(m, [], ["tests/a.py"])
+
+
+def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tmp_path):
+    """G18.81: `python -m fieldkit` takes the code of the folder it stands in. The train stood in the working folder,
+    which moves only to a green main, so merged train repairs did not run (2026-12-23). --repo still names the
+    repository; with no such folder the working folder is used, as before."""
+    inst, repo, seen = tmp_path / "Fieldkit-installed", tmp_path / "work", []
+    (inst / "fieldkit").mkdir(parents=True)
+    repo.mkdir()
+
+    class Started:
+        pid = 4242
+
+    def popen(argv, **kw):
+        seen.append((argv, kw))
+        return Started()
+
+    monkeypatch.setenv("FIELDKIT_INSTALLED_DIR", str(inst))
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
+    monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
+    assert batchwatch.start(repo, now=1.0) == {"ok": True, "pid": 4242}
+    argv, kw = seen[0]
+    assert kw["cwd"] == str(inst), "the train runs the merged code"
+    assert argv[-2:] == ["--repo", str(repo)], "the repository is named, never taken from the standing folder"
+    assert json.loads((tmp_path / "batch-inflight.json").read_text(encoding="utf-8"))["repo"] == str(repo)
+    monkeypatch.setattr("fieldkit.core.installed.updated_folder", lambda default=None, env=None: default)
+    assert batchwatch.start(repo, now=2.0)["ok"] and seen[1][1]["cwd"] == str(repo), "one plain copy: as before"
