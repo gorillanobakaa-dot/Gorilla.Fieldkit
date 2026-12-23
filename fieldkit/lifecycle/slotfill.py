@@ -1545,7 +1545,8 @@ def main(argv=None, repo=None):
             print("queue is empty: the keeper takes the oldest open row of the master plan.")
         lines = queue_lines(cur)
         waiting = sum(1 for _, s in lines if s == "waits")
-        print(f"{waiting} brief(s) wait, {len(cur) - waiting} already started or refused")
+        if cur:                                    # an empty queue has nothing to count
+            print(f"{waiting} brief(s) wait, {len(cur) - waiting} already started or refused")
         for i, (b, s) in enumerate(lines, 1):
             print(f"{i}. [{s}] {b}")
         print("NEXT: fk queue add BRIEF.md   (the keeper starts the first one when a slot is free)")
