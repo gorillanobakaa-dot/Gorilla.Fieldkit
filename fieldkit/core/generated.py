@@ -96,24 +96,29 @@ def build_here(missing_only=False, fresh=False):
     """Write this checkout's generated files: copied when this very commit was built before, else made here. -> the paths
     written."""
     shelf = _shelf()
-    done = _take(shelf) if shelf and not fresh else None
-    if done is None and shelf and not fresh:
-        # Two push gates (cmdtree, registry) ask at the same moment: one builds, the other waits and takes its copy
-        # (8 to 9 s each, 18 s side by side, G18.96).
-        try:
-            with oslock.held(str(shelf) + ".oslock", 300, 0.1):
-                done = _take(shelf)
-                if done is None:
-                    done = _make_here(missing_only)
-                    _keep(shelf)
+    if shelf and not fresh:
+        done = _take(shelf)
+        done = _build_alone(shelf, missing_only) if done is None else done
+        if done is not None:
             return done
-        except (TimeoutError, OSError):
-            done = None
-    if done is None:
-        done = _make_here(missing_only)
-        if shelf:
-            _keep(shelf)
+    done = _make_here(missing_only)
+    if shelf:
+        _keep(shelf)
     return done
+
+
+def _build_alone(shelf, missing_only):
+    """Two push gates (cmdtree, registry) ask at once: one builds under the shelf's lock, the other waits and takes its
+    copy (8 to 9 s each, 18 s side by side, G18.96). -> the paths, or None when the lock cannot be had."""
+    try:
+        with oslock.held(str(shelf) + ".oslock", 300, 0.1):
+            done = _take(shelf)
+            if done is None:
+                done = _make_here(missing_only)
+                _keep(shelf)
+            return done
+    except (TimeoutError, OSError):
+        return None
 
 
 def _make_here(missing_only=False):
