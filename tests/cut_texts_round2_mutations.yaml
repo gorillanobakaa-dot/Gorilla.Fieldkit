@@ -25,7 +25,7 @@
   swap: ['(rows if rows is not None and not side else sc.jsonl(f))', 'sc.jsonl(f)']
   why: the scorecard reads a transcript once (B023-10)
 - file: fieldkit/lifecycle/roundup.py
-  swap: ['        facts["lines"] = n', '        facts["lines"] = 0']
+  swap: ["    facts[\"lines\"] += 1", "    facts[\"lines\"] += 0"]
   why: roundup counts lines through the shared reader (B023-23)
 - file: fieldkit/lifecycle/transcriptlines.py
   swap: ['            yield n, (d if isinstance(d, dict) else None)', '            yield n, d']
