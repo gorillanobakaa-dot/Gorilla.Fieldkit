@@ -263,7 +263,7 @@ class GH:
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
-                                f".{key}[] | {{name,status,conclusion}}")
+                                f".{key}[] | {{name,status,conclusion,completed_at}}")
         if rc:
             raise RuntimeError(err.strip())
         return [json.loads(line) for line in out.splitlines() if line]
@@ -372,7 +372,8 @@ class GH:
         return set(required_contexts(*got))
 
     def check_runs(self, sha):
-        """-> [{name, status, conclusion}] of the check runs GitHub has registered for exactly `sha`."""
+        """-> [{name, status, conclusion, completed_at}] of the check runs GitHub has registered for exactly `sha`.
+        `completed_at` is what `train_takes` counts the wait from: without it the waiter never gave up (G18.100)."""
         try:
             return self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs")
         except (RuntimeError, ValueError):
