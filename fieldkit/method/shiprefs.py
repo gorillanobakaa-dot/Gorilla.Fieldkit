@@ -84,17 +84,19 @@ def pr_index(gh, slug):
     return by
 
 
+def prs_of(gh, slug, name, index):
+    """-> (prs, error) of one branch: from the one list when it is complete, else one call for this branch."""
+    if not slug:
+        return [], ""
+    return (index.get(name, []), "") if index is not None else pr_lookup(gh, slug, name)
+
+
 def classify_ref(repo, base, name, sha, slug, gh, content_on_base, index=None):
     ref = {"name": name, "sha": sha, "cls": "", "why": "", "prs": []}
     if git(repo, "merge-base", "--is-ancestor", sha, f"origin/{base}").returncode == 0:
         ref.update(cls="on-base", why=f"its commit is in origin/{base}")
         return ref
-    if not slug:
-        prs, err = [], ""
-    elif index is not None:
-        prs, err = index.get(name, []), ""
-    else:
-        prs, err = pr_lookup(gh, slug, name)
+    prs, err = prs_of(gh, slug, name, index)
     if prs is None:
         ref.update(cls="unknown", why=f"pull requests not readable: {err}")
         return ref
