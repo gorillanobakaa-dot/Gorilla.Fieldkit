@@ -25,3 +25,7 @@
 - file: fieldkit/zero/net.py
   swap: ["        if event == \"SessionStart\":\n            hub.ensure()", "        if False:\n            hub.ensure()"]
   tests: tests/test_hub_server.py
+- file: fieldkit/hub/client.py
+  swap: ['    name = name or member(as_name, env)', '    name = member(as_name, env)']
+- file: fieldkit/hub/client.py
+  swap: ['    if _AGENTS:', '    if False:']

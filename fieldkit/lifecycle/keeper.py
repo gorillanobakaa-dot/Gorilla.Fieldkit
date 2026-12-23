@@ -32,6 +32,8 @@ of each one:
                                                                             generated from the failing test names
     died_restart    task died/blocked with work in its worktree          -> restart once (--again, RESUME note naming
                                                                             the worktree and its HANDOFF); second death: parked
+    sent_back       a job the reviewer sent back, with no later job on its row -> ONE second round, the finding in its
+                                                                            brief (G17.111); a second send-back: said once
     queue_start     first unstarted brief of the queue file + a free slot -> task start
     silent_child    a worker with an open order from Zero that is silent past silent_after_min (no report, no room
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
@@ -252,6 +254,46 @@ class HookPorts:
 
     def timer_stale(self):
         return timer_stale()
+
+
+def flip_pr(run, files, rows, stamp, root=None):
+    """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
+    PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
+    G17.113: the folder carries this run's name and is removed when the run ends, pushed or not. From 2026-12-15 to
+    2026-12-23 the folder the first run left refused all 44 later runs ("job plan-flip already exists", printed on the
+    output nobody read), and no row the keeper judged done was ticked on main. A failed run loses nothing: the next
+    pass works the same flips out again."""
+    from .. import scratch
+
+    def said(r):                                         # git and Fieldkit refuse on either output
+        return " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())[-200:]
+    try:
+        base = scratch.new("plan-flip-" + stamp, purpose="plan rows ticked by their merged PRs", r=root)[0]
+    except (scratch.Refused, OSError) as e:
+        return False, f"no scratch folder: {e}"[:220]
+    wt = str(base / "wt")
+    try:
+        run("git", "fetch", "origin", "main")
+        r = run("git", "worktree", "add", "-b", "plan/flip-" + stamp, wt, "origin/main")
+        if r.returncode:
+            return False, "worktree: " + said(r)
+        for rel, text in files.items():
+            dest = Path(wt) / rel
+            if dest.is_file():
+                dest.write_text(text, encoding="utf-8")
+        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        run("git", "add", "-A", cwd=wt)
+        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
+            return True, "origin/main already has these flips"
+        c = run("git", "commit", "-m", title, cwd=wt)
+        if c.returncode:
+            return False, "commit: " + said(c)
+        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
+        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + said(r)
+    finally:
+        run("git", "worktree", "remove", "--force", wt)
+        with contextlib.suppress(Exception):
+            scratch.clean([str(base)], claim=True, r=root)
 
 
 
@@ -668,8 +710,7 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
-        """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
-        ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
+        """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
 
@@ -681,29 +722,7 @@ class Ports(HookPorts):
         rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
         if not rows:
             return True, "an open Plan PR already names these rows"
-        r = run(sys.executable, "-m", "fieldkit", "scratch", "new", "plan-flip", "--print-path")
-        base = (r.stdout or "").strip().splitlines()
-        if r.returncode or not base:
-            return False, "no scratch folder: " + (r.stderr or "")[-200:]
-        wt = str(Path(base[-1]) / "wt")
-        branch = "plan/flip-" + time.strftime("%Y%m%d-%H%M%S")
-        run("git", "fetch", "origin", "main")
-        r = run("git", "worktree", "add", "-b", branch, wt, "origin/main")
-        if r.returncode:
-            return False, "worktree: " + (r.stderr or "")[-200:]
-        for rel, text in files.items():
-            dest = Path(wt) / rel
-            if dest.is_file():
-                dest.write_text(text, encoding="utf-8")
-        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
-        run("git", "add", "-A", cwd=wt)
-        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
-            return True, "origin/main already has these flips"
-        c = run("git", "commit", "-m", title, cwd=wt)
-        if c.returncode:
-            return False, "commit: " + (c.stderr or c.stdout)[-200:]
-        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
-        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + (r.stdout + r.stderr)[-200:]
+        return flip_pr(run, files, rows, time.strftime("%Y%m%d-%H%M%S"))
 
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
@@ -1239,6 +1258,19 @@ def rule_throughput(p, cfg, st, ctx):
     return out
 
 
+def _start_with_no_pr(p, t, st, ctx):
+    """A job that said done with no pull request and no passing acceptance is started again, once."""
+    from . import jobtruth
+    key = f"truth:{t['id']}:nopr"
+    if key in st["done"] or not t.get("brief"):
+        return []
+    st["done"][key] = ctx["stamp"]
+    if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
+        return []
+    why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
+    return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
+
+
 def rule_job_truth(p, cfg, st, ctx):
     """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
@@ -1261,12 +1293,7 @@ def rule_job_truth(p, cfg, st, ctx):
         if ok or kind in ("merged", "acceptance failed"):
             continue
         if kind == "no PR":
-            key = f"truth:{t['id']}:nopr"
-            if key in st["done"] or not t.get("brief"):
-                continue
-            st["done"][key] = ctx["stamp"]
-            why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
-            out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
+            out += _start_with_no_pr(p, t, st, ctx)
             continue
         for pr in prs:
             if pr["state"] != "OPEN":
@@ -1705,6 +1732,76 @@ def rule_died_restart(p, cfg, st, ctx):
             st["done"].pop(key, None)
         out.append(a)
     return out
+
+
+_plan_id = watch.plan_id
+
+
+def rule_sent_back(p, cfg, st, ctx):
+    """G17.111: a job the reviewer sent back (status failed, verdict send_back) gets ONE more round by itself, with the
+    reviewer's finding written into its brief. Read from the ledger on 2026-12-23: 12 jobs ended that way in 21 hours
+    and no rule followed them (died_restart takes a failed job only when its acceptance command failed, and only with
+    work left in its folder; these folders were gone, their work was on GitHub). Three had no later job at all, one for
+    17 hours. Not followed here: a job whose plan row got a later job that runs or ended done (the row filler gives an
+    open row out again and names the reviewer's finding), a keeper wake job (one try), a second send-back of the same
+    root (said once: Zero reads the finding). It is ordered work that is not finished, so the daily limit of jobs
+    nobody asked for does not count it; a full computer makes it wait for the next pass, nothing is dropped."""
+    out, limit = [], int(cfg.get("max_rounds", 1))
+    for t in list(ctx["led"].values()):
+        if t.get("status") != "failed" or t.get("verdict") != "send_back" or t.get("accept_failed") \
+                or t.get("on") != "here" or watch.closed(t):
+            continue
+        ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
+        if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
+            continue
+        if OWN_TITLE in (t.get("title") or "") or (st.get("own") or {}).get(t["id"], {}).get("rule") == "wake":
+            continue
+        key = f"sentback:{t['id']}"
+        if key in st["done"]:
+            continue
+        pid = _plan_id(t)
+        if pid and any(o["id"] != t["id"] and _plan_id(o) == pid and o.get("status") in ("started", "done")
+                       and watch._t(o.get("at")) >= watch._t(t.get("at")) for o in ctx["led"].values()):
+            st["done"][key] = ctx["stamp"]                # a later job took the row: it carries the finding
+            continue
+        why = str(t.get("verdict_why") or "").strip() or "the reviewer gave no reason; read the report"
+        root = _root(st, t)
+        if limit <= st["restarts"].get(root, 0):           # the rounds this job's first brief already had
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("sent_back", key, f"{t['id']} was sent back again after its second round: no third by itself, "
+                            f"Zero reads the finding ({why[:120]})", False))
+            continue
+        try:
+            text = Path(t["brief"]).read_text(encoding="utf-8").strip()
+        except (OSError, KeyError):
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("sent_back", key, f"{t['id']} was sent back and its brief is gone ({t.get('brief')}): "
+                            f"no second round by itself, Zero reads the finding ({why[:120]})", False))
+            continue
+        where = ", ".join(x for x in (f"pull request {t['pr']}" if t.get("pr") else "",
+                                      f"branch {t['branch']}" if t.get("branch") else "") if x)
+        note = (f"\n\nROUND 2 (keeper, {ctx['stamp']}): the reviewer sent task {t['id']} back. This is NOT a new job: the "
+                "work above was done once and judged unfinished. The first job's folder is gone; its work is on GitHub"
+                + (f" ({where})" if where else "") + ". Start from the newest main, read what was merged or pushed, and "
+                "repair exactly what the reviewer found. Do not start over, do not widen the job.\n"
+                f"THE REVIEWER FOUND:\n{why}\n"
+                + (f"THE WHOLE REPORT: {t['note_file']}\n" if t.get("note_file") else "")
+                + "Done means: the finding is repaired, proven the way the brief asks, and named in your report.")
+        if pid and "PLAN ITEM" not in text:
+            note += f"\nPLAN ITEM: {pid}"
+        bp = _brief_dir() / f"round2-{t['id']}.md"
+        bp.write_text(text + note + "\n", encoding="utf-8")
+        st["done"][key] = ctx["stamp"]
+        title = jobcard.plain_title(text, t.get("title"))[0] or f"Second round of the job {t['id']} the reviewer sent back"
+        a = _start(p, "sent_back", key, bp, f"second round for {t['id']} (the reviewer sent it back: {why[:80]})", ctx,
+                   again=f"the reviewer sent {t['id']} back", title=title)
+        if a["ok"]:
+            st["restarts"][root] = st["restarts"].get(root, 0) + 1
+            m = re.search(r"task (T-\S+) ", a["what"])
+            if m:
+                st["roots"][m.group(1)] = root
+        out.append(a)                                     # no free place: _start asks again at the next pass; a named
+    return out                                            # refusal is said once (never retried blind)
 
 
 def rule_waiting_start(p, cfg, st, ctx):
@@ -2163,7 +2260,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "batch_join": rule_batch_join, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart, "sent_back": rule_sent_back,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
@@ -2412,6 +2509,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
                 alarmed = True
+                refill(p, cfg, st, ctx)                  # a free place is taken before the slow rules (2026-12-23: the
+                looked = time.monotonic()                # first start came 4 min 43 s into the pass, behind plan_flip's 193 s)
                 read_ci(cache, prs, lambda sha: p.ci_state(sha))
                 slots_alarm(p, cfg, st, ctx)
             rc = cfg["rules"].get(name) or {}

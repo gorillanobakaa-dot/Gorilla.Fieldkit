@@ -1,0 +1,222 @@
+"""G18.113: a plan row is looked at again right before its job starts, and before it gets its tries back.
+
+2026-12-23: gap row G11.45-rules-principles-md got seven jobs in two and a half hours. Job three opened pull request
+2722. Then the slot filler gave the row a "fresh look" (job four: "PR 2722 already green, no second PR opened") and the
+job-truth rule started three older "done, no pull request" jobs again, one by one, an hour after each had ended. That
+day 42 of 146 jobs named a pull request another job also named. The row is called F4 here."""
+import pytest
+from test_lifecycle_keeper import NOW
+from test_slotfill import CFG, SlotFake
+
+from fieldkit import gaps
+from fieldkit.lifecycle import jobtruth, keeper, slotfill
+
+PR = "https://github.com/o/r/pull/2722"
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "_pause", lambda: None)
+    return SlotFake(tmp_path)
+
+
+def job(tmp, at, status="done", rows="F4", **kw):
+    return {"status": status, "at": f"2026-11-12 {at}", "brief": str(tmp / f"row-{rows}.md"), "on": "here", **kw}
+
+
+def the_day(tmp):
+    """The ledger of the real row at 15:20: two jobs with no pull request, the job that opened 2722, one more with none."""
+    return {"J1": job(tmp, "14:09:09", note="ran the install; no repo change"),
+            "J2": job(tmp, "15:03:12", note="Machine-local fix, no code change, no PR."),
+            "J3": job(tmp, "15:10:48", pr=PR, note="ROWS: F4=done:2722; the file is generated now"),
+            "J4": job(tmp, "15:18:14", note="the install rewrote the file; no repo change needed")}
+
+
+def state(env, word):
+    env.merged = {2722: {"merged": word == "MERGED", "state": word, "sha": ""}}
+
+
+# ---------------------------------------------------------------- the one question: is the row taken NOW?
+
+def test_a_row_is_taken_while_a_job_runs_on_it(env, tmp_path):
+    led = {"J1": job(tmp_path, "14:09:09", status="started")}
+    assert slotfill.taken_now(env, led, "F4") == slotfill.WAITS_RUNNING
+    assert slotfill.taken_now(env, led, "F5") == ""
+    assert slotfill.taken_now(env, {"J1": {"status": "started", "plan": "F4", "at": "2026-11-12 14:09:09"}}, "F4") \
+        == slotfill.WAITS_RUNNING, "a job Zero started by hand with the row as its plan id holds the row too"
+
+
+def test_a_row_is_taken_while_its_pull_request_is_open_whatever_later_jobs_with_no_pull_request_said(env, tmp_path):
+    led = the_day(tmp_path)
+    state(env, "OPEN")
+    assert slotfill.taken_now(env, led, "F4") == slotfill.WAITS_MERGE
+    state(env, "MERGED")
+    assert slotfill.taken_now(env, led, "F4") == "", "merged: the plan-flip rule has the row, not this one"
+    state(env, "CLOSED")
+    assert slotfill.taken_now(env, led, "F4") == "", "closed without a merge: the row starts again"
+    env.merged = {}
+    assert slotfill.taken_now(env, led, "F4") == "", "a state that cannot be read takes no row"
+
+
+def test_a_job_that_failed_after_the_pull_request_frees_the_row(env, tmp_path):
+    led = {**the_day(tmp_path), "J5": job(tmp_path, "15:30:00", status="failed", note="verdict send_back: two mistakes")}
+    state(env, "OPEN")
+    assert slotfill.taken_now(env, led, "F4") == "", "the next job continues that pull request"
+
+
+def test_a_job_of_several_rows_names_the_pull_request_row_by_row(env, tmp_path):
+    led = {"J1": job(tmp_path, "14:00:00", rows="F4-F5", pr="https://github.com/o/r/pull/11",
+                     note="ROWS: F4=done:11 F5=blocked:owner-step")}
+    env.merged = {11: {"merged": False, "state": "OPEN", "sha": ""}}
+    assert slotfill.taken_now(env, led, "F4") == slotfill.WAITS_MERGE
+    assert slotfill.taken_now(env, led, "F5") == "", "11 is F4's pull request, not F5's"
+    led["J1"]["note"] = "both rows done"
+    assert slotfill.taken_now(env, led, "F4") == "", "a job of two rows that names no row: whose pull request is it?"
+    assert slotfill.pr_of_row(job(tmp_path, "14:00:00", pr=PR), "F4") == 2722, "a job of one row may carry it in pr alone"
+
+
+def test_tries_given_back_by_hand_win_over_an_older_pull_request(env, tmp_path):
+    led = the_day(tmp_path)
+    state(env, "OPEN")
+    after = slotfill._epoch("2026-11-12 15:20:00")
+    assert slotfill.taken_now(env, led, "F4", since=after) == "", "fk queue retry: jobs from before it do not count"
+    assert slotfill.taken_now(env, led, "F4", since=slotfill._epoch("2026-11-12 15:05:00")) == slotfill.WAITS_MERGE
+
+
+def test_a_pull_request_is_asked_once_in_a_pass_and_pr_waits_keeps_its_answers(env):
+    asked = []
+    env.pr_merged = lambda n: asked.append(n) or {"state": "OPEN"}
+    assert slotfill.pr_state(env, 7) == "OPEN" and slotfill.pr_state(env, 7) == "OPEN" and asked == [7, 7]
+    slotfill.round_begin()
+    try:
+        del asked[:]
+        assert slotfill.pr_state(env, 7) == "OPEN" and slotfill.pr_waits(env, 7) and slotfill.pr_state(env, 7) == "OPEN"
+        assert asked == [7], "one question per pull request per pass"
+        assert slotfill.pr_state(env, 8) == "OPEN" and asked == [7, 8]
+    finally:
+        slotfill.round_end()
+    env.pr_merged = lambda n: 1 / 0
+    assert slotfill.pr_state(env, 9) == "" and slotfill.pr_waits(env, 9) is True, "unreadable: it waits, never a guess"
+    env.pr_merged = lambda n: {"merged": True}
+    assert slotfill.pr_state(env, 9) == "MERGED"
+    env.pr_merged = lambda n: {"state": "CLOSED"}
+    assert slotfill.pr_waits(env, 9) is False
+
+
+# ---------------------------------------------------------------- the slot filler asks it right before the start
+
+def run(env, rows, led_at_pass_start):
+    st = {"rows": rows, "queue": [], "done": []}
+    ctx = {"now": NOW + 60, "led": led_at_pass_start, "actions": [], "own": {}}
+    slotfill.rule_slot_fill(env, CFG["rules"]["slot_fill"], st, ctx)
+    return st
+
+
+def test_a_row_whose_pull_request_opened_while_the_pass_ran_is_not_started(env, tmp_path):
+    env.led = {"J3": job(tmp_path, "15:10:48", pr=PR, note="ROWS: F4=done:2722")}     # what the ledger says NOW
+    state(env, "OPEN")
+    st = run(env, {}, {})                                    # what the pass read when it began: no job at all
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "F4 waits for its merge; the free slot goes to F5"
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE
+    assert "F4" not in st["rows"] or not st["rows"]["F4"].get("tries"), "no try was used on F4"
+
+
+def test_a_row_that_got_a_job_while_the_pass_ran_is_not_started_twice(env, tmp_path):
+    env.led = {"J9": job(tmp_path, "15:16:00", status="started")}
+    st = run(env, {}, {})
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_RUNNING
+
+
+def test_a_free_row_still_starts(env):
+    run(env, {}, {})
+    assert [b.name for b, _ in env.started] == ["row-F4.md"], "nothing holds F4: the oldest open row starts, as before"
+
+
+def test_no_fresh_look_for_a_row_whose_pull_request_waits(env, tmp_path):
+    """Every try used and a slot idle: the row's tries were given back and a fourth job found the pull request green."""
+    env.led = {**the_day(tmp_path),
+               "K1": job(tmp_path, "13:00:00", status="failed", rows="F5", note="tests red"),
+               "K2": job(tmp_path, "13:30:00", status="failed", rows="F5", note="tests red again")}
+    state(env, "OPEN")
+    used = {"tries": slotfill.MAX_TRIES, "at": NOW, "verify": NOW - 100}
+    st = run(env, {"F4": {**used, "job": "J4"}, "F5": {**used, "job": "K2"}}, env.led)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "F5 gets the fresh look; F4's pull request waits"
+    assert st["rows"]["F4"]["tries"] == slotfill.MAX_TRIES and not st["rows"]["F4"].get("reset_at")
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE
+    state(env, "CLOSED")                                     # closed without a merge: now the row is looked at afresh
+    del env.started[:]
+    env.free = 5
+    st = run(env, {"F4": {**used, "job": "J4"}, "F5": {**used, "job": "K2", "looked": "x"}}, env.led)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"], "one fresh look per free slot, the oldest first, as before"
+
+
+# ---------------------------------------------------------------- job truth: an older job is not started again
+
+class Truth:
+    def __init__(self):
+        self.started = []
+
+    truth_lookup = staticmethod(lambda t: [])                # GitHub read: no pull request for any of them
+
+    def start(self, brief, **kw):
+        self.started.append((brief, kw))
+        return {"id": f"T-again{len(self.started)}", "status": "started"}
+
+
+def old(i, at, status="done", brief="row-F4.md"):
+    return {"id": i, "status": status, "at": f"2026-12-20 {at}", "reported": f"2026-12-20 {at}", "on": "here",
+            "brief": brief, "title": i}
+
+
+def truth_pass(led):
+    import time
+    p, st = Truth(), {"done": {}}
+    now = time.mktime(time.strptime("2026-12-20 12:00:00", "%Y-%m-%d %H:%M:%S"))
+    ctx = {"led": led, "now": now, "stamp": "s", "ci": lambda sha: ("green", ""), "retry": [], "own": None}
+    keeper.rule_job_truth(p, {"after_min": 60, "since": "2026-12-19 00:00:00"}, st, ctx)
+    return p, st
+
+
+def test_an_older_no_pull_request_job_is_not_started_again_when_a_later_job_of_its_brief_answers():
+    led = {"a": old("a", "01:00:00"), "b": old("b", "02:00:00"), "c": old("c", "03:00:00", status="started")}
+    p, st = truth_pass(led)
+    assert p.started == [], "a and b are older than the running job c of the same brief"
+    assert jobtruth.superseded(led, led["a"]) == "c" and jobtruth.superseded(led, led["c"]) == ""
+    led["c"]["status"] = "done"
+    p, st = truth_pass(led)
+    assert [b for b, _ in p.started] == ["row-F4.md"], "only the newest claim is checked again: one start, not three"
+    assert "c said done with no PR" in p.started[0][1]["again"]
+
+
+def test_a_later_job_that_failed_or_has_another_brief_answers_for_nothing():
+    led = {"a": old("a", "01:00:00"), "b": old("b", "02:00:00", status="failed"),
+           "z": old("z", "03:00:00", brief="other.md", status="started")}
+    assert jobtruth.superseded(led, led["a"]) == ""
+    p, _st = truth_pass(led)
+    assert [b for b, _ in p.started] == ["row-F4.md"] and "a said done with no PR" in p.started[0][1]["again"]
+    assert jobtruth.superseded({"a": {"id": "a", "at": "1"}, "b": {"id": "b", "at": "2", "status": "done"}}, {"id": "a", "at": "1"}) == "", \
+        "jobs with no brief are nobody's later job"
+
+
+# ---------------------------------------------------------------- a gap that is gone has no open row
+
+def test_the_daily_look_moves_away_the_row_of_a_gap_that_is_gone(tmp_path, monkeypatch):
+    """The row file of gap G11.45-rules-principles-md stayed in state/gaps/rows after the gap was repaired: an open
+    plan row for good. Four more such files lay beside it."""
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "none")
+    here, gone = gaps._gap("skill", "still-here", "a skill", "ship it"), gaps._gap("rules", "principles", "a file", "ship it")
+    found = [here, gone]
+    monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None: list(found))
+    d = tmp_path / "s"
+    assert sorted(gaps.daily(d, now=1000.0)) == sorted([here["id"], gone["id"]])
+    found.remove(gone)                                       # a job repaired it: the look no longer finds the gap
+    assert gaps.daily(d, now=1000.0 + 3600) == [] and (d / "rows" / f"{gone['id']}.md").is_file(), "too soon: no look"
+    assert gaps.daily(d, now=1000.0 + 25 * 3600) == []
+    assert not (d / "rows" / f"{gone['id']}.md").exists(), "no open row for a gap that is gone"
+    assert (d / "closed" / f"{gone['id']}.md").is_file(), "moved, never deleted"
+    assert (d / "rows" / f"{here['id']}.md").is_file(), "a gap that is still there keeps its row"
+    found.append(gone)                                       # it came back: a new row, a day later
+    assert gaps.daily(d, now=1000.0 + 50 * 3600) == [gone["id"]] and (d / "rows" / f"{gone['id']}.md").is_file()

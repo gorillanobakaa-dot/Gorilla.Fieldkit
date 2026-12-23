@@ -280,7 +280,7 @@ def main(argv=None):
     ap.add_argument("--move", metavar="BASE", help="rows: move those edits into row files")
     ap.add_argument("--dups", action="store_true", help="rows: exit 3 when a plan table holds one row id twice")
     ap.add_argument("--write", action="store_true", help="mark the items merges finished DONE in the plan file")
-    ap.add_argument("--repo", default=str(ROOT), help="the Fieldkit checkout (default: this one)")
+    ap.add_argument("--repo", help="the Fieldkit checkout (default: the one you stand in for row and rows, else this one)")
     ap.add_argument("--json", action="store_true")
     # listed here so `fieldkit plan --help`, the command tree and the tool card see them; `progress` parses its own above
     ap.add_argument("--plan", help="progress: the plan file (default: docs/P53-ACTION-PLAN.md)")
@@ -289,7 +289,9 @@ def main(argv=None):
     ap.add_argument("--by", choices=["stage"], help="progress: rows left and done per stage letter")
     a = ap.parse_args(argv)
     if a.action in ("row", "rows"):
+        a.repo = a.repo or str(planrows.standing_in() or ROOT)      # a row is written where its writer stands
         return planrows.cli(a.action, a.id, a)
+    a.repo = a.repo or str(ROOT)
     r = next_(a.repo)
     if not r["ok"]:
         print(r["line"])

@@ -430,7 +430,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if title or body_file:                         # gh wants a title and a body, or --fill
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
-            cmd += ["--fill"]
+            from . import codegate
+            cmd += codegate.fill(repo, f"origin/{base}", sha)
         from . import shipjournal as sj
 
         def _find():
@@ -526,9 +527,11 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
                 and batch.keeper_runs_train(slug))
     if by_train:
         label, number = batch.train_label(), str(pr["number"])
-        _gh(run, repo, "label", "create", label, "--color", "1D76DB", "--description",
-            "waits for the merge train (fieldkit ship batch)")             # already there is fine
         ok, out, err = _gh(run, repo, "pr", "edit", number, "--add-label", label)
+        if not ok:                                  # label missing: make it once, then add (was a create on every push)
+            _gh(run, repo, "label", "create", label, "--color", "1D76DB", "--description",
+                "waits for the merge train (fieldkit ship batch)")
+            ok, out, err = _gh(run, repo, "pr", "edit", number, "--add-label", label)
         if not ok:
             return fail("gh pr edit --add-label", err)
         _gh(run, repo, "pr", "merge", number, "--disable-auto")            # an earlier push may have left it on

@@ -354,13 +354,13 @@ def test_a_stale_heartbeat_with_a_live_owner_is_stalled():
     assert [x["state"] for x in f] == ["STALLED"] and "heartbeat 181 s" in f[0]["line"] and f[0]["kill"] == []
 
 
-def test_a_step_past_its_deadline_is_stalled_and_stopped():
+def test_a_step_past_its_deadline_is_stalled_and_left_running():
     """FM-2 / FM-4: a fresh heartbeat (the timer thread lives) does not hide a stuck step."""
     r = rec(steps={"3": {"label": "verify go-test", "started": 900, "deadline_at": 950}},
             members={"20": {"ctime": 2.0, "step": "3", "name": "go.exe"}, "21": {"ctime": 3.0, "step": "4"}})
     live = {(10, 1.0), (20, 2.0)}
     f = liveness.assess(r, now=1000 + 11, same=same_for(live))
-    assert [x["state"] for x in f] == ["STALLED"] and f[0]["kill"] == [[20, 2.0]]
+    assert [x["state"] for x in f] == ["STALLED"] and f[0]["kill"] == []      # overdue is reported, never stopped
     assert "verify go-test" in f[0]["line"]
     assert liveness.assess(r, now=950 + liveness.GRACE_S - 1, same=same_for(live)) == []
 
@@ -458,22 +458,22 @@ def test_a_lock_held_by_a_reused_pid_is_taken_over(tmp_path, monkeypatch):
 
 
 # ---- FM-8: the inside watchdog -----------------------------------------------------------------------------------
-def test_the_beacon_thread_stops_an_overdue_step_from_inside(tmp_path):
-    """An elevated owner never needs another session: its beacon stops its own overdue step."""
+def test_the_beacon_thread_reports_an_overdue_step_once_and_stops_nothing(tmp_path):
+    """B026-02: a slow step that still works is never ended by a clock inside its owner."""
     clock = [1000.0]
     b = liveness.Beacon("t", "w", now=lambda: clock[0], grace=5)
     b.start()
-    killed = []
     try:
-        sid = b.set_step("stuck", 10, killer=lambda why: killed.append(why) or [123])
+        sid = b.set_step("stuck", 10)
         clock[0] += 14
         b.beat()
-        assert killed == []
+        assert "overdue_said" not in b.rec["steps"][sid]
         clock[0] += 2
         b.beat()
-        assert killed == ["watchdog"] and sid not in b.rec["steps"]
+        b.beat()
+        assert b.rec["steps"][sid]["overdue_said"] is True                  # the step is still there
         acts = (liveness.state_dir() / "actions.jsonl").read_text()
-        assert '"watchdog"' in acts and "123" in acts
+        assert acts.count('"overdue"') == 1 and "reported, left running" in acts
     finally:
         b.close()
     assert not b.path.exists() and liveness.current() is None
