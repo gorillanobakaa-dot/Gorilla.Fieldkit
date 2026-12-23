@@ -136,7 +136,9 @@ _WRAP = (r"(?:(?:nohup|command|sudo|time|exec|setsid|call|builtin|xargs|env|star
 GIT_PUSH = re.compile(r"(^|[;&|(]\s*|\bthen\s+|\bdo\s+|\s(?:-c|-Command|/c)\s+[\"']\s*)" + _WRAP +
                       r"(?:[\w]+=\S*\s+)*(?:[\"'][^\"']*[\\/]|[^\s\"';&|]*[\\/])?"
                       r"[\"']?git(\.exe)?[\"']?"
-                      r"((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+)|\s+-c\s+\S+|\s+--[\w-]+(=\S+)?)*)\s+push\b", re.I | re.M)
+                      r"((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+)|\s+-c\s+\S+|\s+--[\w-]+(=\S+)?)*)\s+push\b(?!:)", re.I | re.M)
+#: G18.49: `push:` is not git's push verb (`git push:x` is an unknown command to git); the text of a permission rule,
+#: "Bash(git push:*)", in a file a command names was read as a push in a subshell
 CD = re.compile(r"(?:^|[;&|]\s*)(?:cd|Set-Location|pushd)\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)", re.I | re.M)
 SHIP_PUSH = {"route": "git-push-by-hand",
              "use": "fieldkit ship push (under the owner-wide mandate: the pre-push gate, the log, fast-forward only; "
@@ -253,6 +255,11 @@ def read_only_spans(command):
     return spans
 
 
+#: G18.49: the ways a Python file reaches its own docstrings, comments or source; any of them and nothing is removed
+SELF_READ = re.compile(r"\b(?:exec|eval|compile)\s*\(|__doc__|__file__|__loader__|__spec__|\blinecache\b|"
+                       r"\b(?:getdoc|get_docstring|getcomments|get_source|getsource\w*)\b|\bargv\s*\[\s*0\s*\]")
+
+
 def python_code_text(text):
     """G18.14: -> the text of a Python file with its comments and docstrings removed, so a prose line that starts with
     the words of a push is not judged as a shell line. A file it cannot parse (or any doubt) gives the whole text back:
@@ -260,7 +267,7 @@ def python_code_text(text):
     import ast
     import io
     import tokenize
-    if re.search(r"\b(?:exec|eval|compile)\s*\(|__doc__|\bopen\s*\(\s*__file__", text):
+    if SELF_READ.search(text):
         return text   # the file may run its own text: the whole text decides
     try:
         tree = ast.parse(text)
@@ -272,6 +279,10 @@ def python_code_text(text):
             first = node.body[0]
             if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
                     and isinstance(first.value.value, str) and first.end_lineno):
+                head = lines[first.lineno - 1].encode()[:first.col_offset]
+                tail = lines[first.end_lineno - 1].encode()[first.end_col_offset or 0:].strip()
+                if head.strip() or (tail and not tail.startswith(b"#")):
+                    return text   # G18.49: code shares a line with the docstring: the whole text decides
                 for n in range(first.lineno - 1, first.end_lineno):
                     lines[n] = ""
     try:
