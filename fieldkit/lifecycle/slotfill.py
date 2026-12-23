@@ -67,7 +67,7 @@ def false_row_ids():
     """The ids `fk roadmap rows --write` left in state/roadmap/false_rows.json; a missing or unreadable file is no ids.
     A list only orders and names the job: it never writes DONE (a merged pull request proves the merge, not the row)."""
     try:
-        from ..roadmap import cli as roadmap
+        from ..roadmap import core as roadmap
         d = json.loads(roadmap.false_rows_file().read_text(encoding="utf-8"))
         return {str(x["id"]) for x in d.get("rows") or []}
     except (OSError, ValueError, KeyError, TypeError, ImportError):
