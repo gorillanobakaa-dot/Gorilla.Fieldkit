@@ -129,3 +129,8 @@
   - "            found += hookd_switch.hog_findings()"
   - "            found += []"
   "why": "the hog's live pass no longer asks the hook server"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - " and n.split(\".\")[0] not in STAY]:"
+  - "]:"
+  "why": "ctypes is dropped and imported again on every call: the server grows 0.3 MB per call and ends after four"

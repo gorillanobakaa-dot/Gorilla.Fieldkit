@@ -8,6 +8,7 @@ import json
 import os
 import socket
 import threading
+import time
 import types
 
 import pytest
@@ -276,6 +277,20 @@ def test_the_hog_live_pass_asks_the_hook_server():
     assert "hookd_switch.hog_findings()" in inspect.getsource(hog)
 
 
+def test_ctypes_is_never_dropped_and_imported_again():
+    """Each new import of ctypes leaves its old type objects behind: the server grew 0.3 MB on every call."""
+    import sys
+
+    import ctypes                                            # noqa: F401 - the module under test
+    base = {n for n in sys.modules if n.split(".")[0] != "ctypes"}
+    import colorsys                                          # noqa: F401 - a plain stranger: still dropped
+    try:
+        server.drop_strangers(base)
+        assert "ctypes" in sys.modules and "colorsys" not in sys.modules
+    finally:
+        sys.modules.setdefault("ctypes", ctypes)
+
+
 def run_server_once(monkeypatch, tmp_path, mb):
     """The real main loop for one (broken) call, inside this process: nothing is dropped or imported again."""
     probe = socket.socket()
@@ -295,11 +310,10 @@ def run_server_once(monkeypatch, tmp_path, mb):
     t = threading.Thread(target=lambda: done.append(server.main()), daemon=True)
     t.start()
     calls = 0
-    for _ in range(200):
-        if done:
-            break
+    end = time.monotonic() + 300                         # the WAITER's limit on a loaded machine; the sign is `done`
+    while not done and time.monotonic() < end:
         try:
-            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            with socket.create_connection(("127.0.0.1", port), timeout=30):
                 calls += 1                                   # a caller that hangs up: the server counts it and goes on
         except OSError:
             pass
