@@ -1,7 +1,7 @@
 """G18.83: in a train repository `ship ci-wait N --merge` leaves a labelled green PR to the merge train."""
 import pytest
 
-from fieldkit.method import batch, train       # batch first: it builds BatchGH on train.GH when it loads
+from fieldkit.method import batch, ci_wake, train   # batch first: it builds BatchGH on train.GH when it loads
 
 SLUG = "o/r"
 POL = {"train": {"label": "train", "repos": [SLUG], "direct_after_min": 45}}
@@ -69,8 +69,8 @@ def _cli(monkeypatch, takes, argv, state="green"):
     monkeypatch.setattr(train, "newest_pr_number", lambda gh: 0)
     monkeypatch.setattr(train, "train_takes", lambda gh, n: seen.setdefault("asked", True) and takes)
     monkeypatch.setattr(train, "_reuse_line", lambda gh, r: "")
-    monkeypatch.setattr(train.ci_wake, "begin", lambda *a, **k: None)
-    monkeypatch.setattr(train.ci_wake, "end", lambda *a, **k: None)
+    monkeypatch.setattr(ci_wake, "begin", lambda *a, **k: None)      # train imports ci_wake inside ci-wait: the
+    monkeypatch.setattr(ci_wake, "end", lambda *a, **k: None)        # module is patched, never a name on train
 
     def waited(gh, n, max_wait_s, merge=False):
         seen["merge"] = merge
