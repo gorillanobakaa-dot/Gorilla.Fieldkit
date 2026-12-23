@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 from fieldkit.lifecycle import worktrees
+from fieldkit.lifecycle.worktrees import reap as real_reap   # before conftest stubs it
 
 
 def _git(cwd, *a):
@@ -147,7 +148,7 @@ def test_two_stopped_folders_give_the_same_reason_text(tmp_path, monkeypatch):
     with open(tasks.ledger_path(), "a", encoding="utf-8", newline="\n") as fh:
         for t in ("T-1-a", "T-2-b"):
             fh.write(json.dumps({"id": t, "status": "failed"}) + "\n")
-    r = worktrees.reap(main, root=tmp_path, alive=lambda pid: False)
+    r = real_reap(main, root=tmp_path, alive=lambda pid: False)
     why = {Path(p).name: w for p, w in r["kept"]}
     assert why.get(wt1.name) and why.get(wt1.name) == why.get(wt2.name) and "(" not in why[wt1.name], repr(r)
     assert set(r["kept_work"]) == {str(wt1), str(wt2)}
