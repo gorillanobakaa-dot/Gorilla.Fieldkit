@@ -58,10 +58,15 @@ def _sha(p):
 
 # ---------------------------------------------------------------- evidence
 
+TIMED_OUT = "timed out"
+
+
 def _run(cmd, timeout=30):
     try:
         r = proc.run(cmd, capture_output=True, text=True, timeout=timeout)
         return r.returncode, r.stdout
+    except subprocess.TimeoutExpired:
+        return None, TIMED_OUT                  # its own answer: asked again at the next write, never a failed check
     except (OSError, subprocess.SubprocessError):
         return None, ""
 
@@ -73,6 +78,8 @@ def check_evidence(ev, run=_run):
         if not m:
             return None, f"PR reference '{ev['pr']}' is not OWNER/REPO#N"
         rc, out = run(["gh", "pr", "view", m.group(2), "--repo", m.group(1), "--json", "state,mergedAt,title"])
+        if rc is None and out == TIMED_OUT:
+            return None, f"PR {m.group(1)}#{m.group(2)}: gh timed out; checked again at the next write"
         if rc != 0:
             return None, f"PR {m.group(1)}#{m.group(2)}: gh could not read it"
         try:
@@ -268,8 +275,12 @@ def write(d, session=None, run=_run, now=None):
     return {"ok": c["ok"], "file": str(f), "counts": counts, "problems": c["problems"], "warnings": c["warnings"]}
 
 
+TOO_LARGE = "folder too large to check"
+CAPPED = object()        # _newest: the walk stopped at the cap, so "no newer file" is not known
+
+
 def _newest(d, skip_files, since):
-    """-> the first file under d modified after `since` (bounded walk), else None."""
+    """-> the first file under d modified after `since` (bounded walk), else None; CAPPED when the cap ended the walk."""
     c = cfg()
     skip = set(c.get("skip_dirs") or [])
     cap, seen, stack = int(c.get("walk_max_entries", 50000)), 0, [str(d)]
@@ -280,7 +291,7 @@ def _newest(d, skip_files, since):
                 for e in it:
                     seen += 1
                     if seen > cap:
-                        return None
+                        return CAPPED
                     try:
                         if e.is_dir(follow_symlinks=False):
                             if e.name not in skip:
@@ -312,6 +323,8 @@ def staleness(d, now=None):
     if items_path(d).is_file() and _sha(items_path(d)) != m.group(2):
         return f"{items_path(d).name} changed after the state file was written"
     newer = _newest(d, {README, items_path(d).name}, at + 2)
+    if newer is CAPPED:
+        return f"{TOO_LARGE} (more than {int(cfg().get('walk_max_entries', 50000))} entries): its newest file was not checked"
     if newer:
         return f"{newer} changed after the state file was written"
     return None
@@ -336,7 +349,13 @@ def refusal(session_id, now=None):
     for d, row in registry().items():
         if session_id and row.get("session") == session_id:
             why = staleness(d, now)
-            if why:
+            if why and not why.startswith(TOO_LARGE):
+                try:                                  # G18.32.23: the gate writes the state itself; it refuses only when that fails
+                    write(d, session_id, now=now)
+                except Exception:  # noqa: BLE001 - the reason below stays
+                    pass
+                why = staleness(d, now)
+            if why and not why.startswith(TOO_LARGE):   # too large to check: shown by `check`, never a stop on its own
                 bad.append(why)
     if not bad:
         return None
