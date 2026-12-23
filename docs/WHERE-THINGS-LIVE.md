@@ -39,8 +39,8 @@ and are not published.
 
 "G" is only the 7th stage letter of an old plan; it now holds every owner order since 2026-12-09. Read a row id
 `G17.25` as "owner orders, batch 17, item 25". `P132` is "a plan item the owner accepted as an idea". Say the plain
-label to the owner, never the code; the code is only for finding the row (`fk master row ID`). Renaming the ids
-themselves is stage 2 and needs every reference changed in one PR.
+label to the owner, never the code; the code is only for finding the row (`fk master row ID`). The generated copy
+prints these words beside every id; the ids themselves stay (open PRs and jobs name them).
 
 ## A successor session (rotation)
 

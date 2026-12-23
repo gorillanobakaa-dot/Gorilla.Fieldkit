@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -63,21 +64,34 @@ def _merged_path():
     return Path(settings.state_root()) / "state" / "jobtruth" / "merged.json"
 
 
+_KEEP = threading.Lock()                     # several jobs are asked about at once and share one file
+
+
+def _kept():
+    try:
+        kept = json.loads(_merged_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return kept if isinstance(kept, dict) else {}
+
+
 def _view(url):
     """gh pr view of one pull request URL. A MERGED answer never changes, so it is kept and GitHub is not asked again
     (the done list only grows: every truth run asked once per done job)."""
-    path = _merged_path()
-    try:
-        kept = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        kept = {}
-    if not isinstance(kept, dict):
-        kept = {}
+    with _KEEP:
+        kept = _kept()
     if url in kept:
         return kept[url]
     d = _gh(["pr", "view", url, "--json", "url,state,number,headRefOid"])
     if isinstance(d, dict) and d.get("state") == "MERGED":
-        kept[url] = d
+        _keep(url, d)
+    return d
+
+
+def _keep(url, d):
+    path = _merged_path()
+    with _KEEP:
+        kept = {**_kept(), url: d}
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
@@ -86,7 +100,6 @@ def _view(url):
             heldfile.replace(tmp, path, reopen=False)
         except OSError:
             pass
-    return d
 
 
 def _worktree_branch(wt):
@@ -167,6 +180,21 @@ def classify(t, prs):
     if prs:
         return "closed", acc == "pass"
     return "no PR", acc == "pass"
+
+def _answers(x, t):
+    """-> True when job `x` came after job `t`, from the same brief, and runs or said done."""
+    brief = str(t.get("brief") or "")
+    return (bool(brief) and str(x.get("brief") or "") == brief and str(x.get("at") or "") > str(t.get("at") or "")
+            and x.get("status") in ("started", "done"))
+
+
+def superseded(led, t):
+    """-> the id of a later job started from the same brief that runs or said done, or "". Such a job answers for
+    the work now: the older job's "done, no pull request" is not started again (2026-12-23: three old jobs of one row
+    were each started again, 60 minutes after they ended, while a newer job of that row had its pull request open)."""
+    later = [i for i, x in (led or {}).items() if i != t.get("id") and _answers(x, t)]
+    return max(later, default="")
+
 
 def done_jobs(led, since=SINCE):
     lo = _t(since)

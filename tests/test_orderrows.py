@@ -34,3 +34,11 @@ def test_master_check_lists_unrowed_brief(tmp_path):
     assert orderrows.in_briefs(tmp_path) == [("state/briefs/a.md", ["Owner addition"])]
     code, lines = masterplan.check(tmp_path)
     assert code == 3 and any("state/briefs/a.md" in ln for ln in lines)
+
+
+def test_a_made_up_row_id_is_not_a_row(tmp_path):
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "G1.1.md").write_text("x", encoding="utf-8")
+    made_up = "## Owner order\nSee row Z99.9.\n"
+    assert orderrows.unrowed(made_up, tmp_path) == ["Owner order"]
+    assert orderrows.unrowed("## Owner order\nSee row G1.1.\n", tmp_path) == []

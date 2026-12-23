@@ -50,7 +50,7 @@ STARTERS = ["died_restart", "queue_start", "slot_fill"]
 def test_g17_93_a_free_place_is_filled_from_the_queue_and_the_plan_inside_the_pass(tmp_path, monkeypatch):
     cfg, ran = _setup(tmp_path, monkeypatch)
     keeper.tick(_Ports(tmp_path, free=1), cfg)
-    assert ran == ["slow"] + STARTERS + STARTERS, "once at the look after the slow rule, once at their own place in the pass"
+    assert ran == STARTERS + ["slow"] + STARTERS + STARTERS, "at the first look, before the slow rule (G18.102); at the look after it; at their own place in the pass"
 
 
 def test_g17_93_a_full_computer_is_asked_for_nothing_more(tmp_path, monkeypatch):
@@ -63,7 +63,7 @@ def test_g17_93_a_starter_that_is_switched_off_stays_off_at_the_look(tmp_path, m
     cfg, ran = _setup(tmp_path, monkeypatch)
     cfg["rules"]["slot_fill"]["enabled"] = False
     keeper.tick(_Ports(tmp_path, free=1), cfg)
-    assert ran == ["slow", "died_restart", "queue_start", "died_restart", "queue_start"]
+    assert ran == ["died_restart", "queue_start", "slow", "died_restart", "queue_start", "died_restart", "queue_start"]
 
 
 def test_g17_93_a_repair_that_found_no_place_keeps_its_turn_until_one_started(tmp_path, monkeypatch):
@@ -82,7 +82,7 @@ def test_g17_93_a_repair_that_found_no_place_keeps_its_turn_until_one_started(tm
     keeper.save_state(st)
     ran.clear()
     keeper.tick(_Ports(tmp_path, free=1), cfg, now=3000.0)
-    assert ran == ["slow"] + STARTERS + STARTERS, "after the repair started, a free place goes to the queue and the plan again"
+    assert ran == STARTERS + ["slow"] + STARTERS + STARTERS, "after the repair started, a free place goes to the queue and the plan again"
     refused.clear()
     keeper.tick(_Ports(tmp_path, free=1), cfg, now=4000.0)
     assert keeper.load_state()["repair_waits"] is False, "no repair was refused in this pass: nobody is waited for"

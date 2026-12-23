@@ -484,7 +484,7 @@ def rule_main_red(p, cfg, st, ctx):
     old = seen.get(key)
     n = (old.get("n", 1) + 1) if isinstance(old, dict) else (2 if old else 1)
     bp = keeper._brief_dir() / f"{key.replace(':', '-')}.md"
-    bp.write_text(brief(r, cfg.get("plan", "R7")), encoding="utf-8")
+    bp.write_text(brief(r, cfg.get("plan", "G12.6")), encoding="utf-8")
     kw = {"model": cfg["model"]} if cfg.get("model") else {}
     act = keeper._start(p, "main_red", key, bp, f"fix job {n} for red main: {describe(r)[1]}", ctx, again=True, **kw)
     m = re.search(r"task (T-[\w-]+)", act.get("what", ""))

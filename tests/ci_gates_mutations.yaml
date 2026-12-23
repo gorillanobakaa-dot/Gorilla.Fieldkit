@@ -48,3 +48,6 @@
 - file: fieldkit/method/shippreflight.py
   swap: ['        if temp_c is not None and temp_c >= admission.hot_line():', '        if False:']
   why: G18.96 - a machine at its hot line runs one gate at a time
+- file: fieldkit/method/shippreflight.py
+  swap: ['        ok = ok or bool(g.get("advisory"))', '        ok = bool(ok)']
+  why: G18.130 - a gate that only warns refuses a push because GitHub answered slowly

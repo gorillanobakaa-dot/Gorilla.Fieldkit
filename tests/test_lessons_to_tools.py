@@ -45,7 +45,7 @@ def _repo(tmp_path):
     return co
 
 
-def brief(tmp_path, text="Do the job.\nMore. Plan O3.", name="brief.md"):
+def brief(tmp_path, text="Do the job.\nMore. Plan G15.4.", name="brief.md"):
     p = tmp_path / name
     if text.strip():                    # G11.39: a job brief opens with a plain title
         text = f"# Alpha bravo {text.strip().splitlines()[0]}\nTHE REAL QUESTION: does the job ship?\nACCEPT: file brief.md exists\n\n{text}"

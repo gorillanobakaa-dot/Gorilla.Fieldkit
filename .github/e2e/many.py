@@ -145,9 +145,10 @@ def three_hundred_files():
     quiet(seen)
     sums = [tuple(map(int, f.read_text().split())) for f in sorted((TMP / "o300").glob("0*.txt"))]
     assert rc == 0 and rep["commands"] <= 3 and [sum(x) for x in zip(*sums)] == [300, 44850], (rc, rep, sums)
-    rc, text, seen = many("--files", names, "--one", "--json", "--", PY, ADD, "{}")
+    few = lines("files20.txt", [str(d / f"file {i}.txt") for i in range(20)])   # G19.58: --one starts one program per file: 20, not 300
+    rc, text, seen = many("--files", few, "--one", "--json", "--", PY, ADD, "{}")
     quiet(seen)
-    assert rc == 0 and report(text)["ok"] == 300, text
+    assert rc == 0 and report(text)["ok"] == 20, text
 
 
 def process_ceiling():

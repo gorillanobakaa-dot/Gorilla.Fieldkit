@@ -146,3 +146,16 @@ def test_the_desktop_apps_trash_folder_is_not_a_skill_gap(tmp_path):
     h = _home(tmp_path, skills=[".trash"])
     assert [x["key"] for x in gaps.scan_skills(h, {})] == [".trash"]
     assert gaps.scan_skills(h, gaps.by_design()) == []
+
+
+def test_a_by_design_key_matches_a_whole_name_not_a_part_of_one():
+    bd = {"skill": {"synced": "why"}}
+    assert gaps._ok("skill", "synced", bd)
+    assert not gaps._ok("skill", "unsynced-tool", bd)
+    assert not gaps._ok("skill", "synced2", bd)
+
+
+def test_a_keeper_named_task_is_judged_but_the_keeper_timer_is_not_a_gap(monkeypatch):
+    monkeypatch.setattr(gaps, "_tasks", lambda: ["Fieldkit keeper", "Fieldkit ZeroKeeper old"])
+    out = gaps.scan_tasks({})
+    assert len(out) == 1 and "ZeroKeeper" in str(out[0])

@@ -363,6 +363,21 @@ def testmap_also(repo):
     return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and r.get("also")]
 
 
+def project_commands(repo, paths):
+    """P41f: the test commands the project's own record names for these files (projects/ID/project.yaml, `tests:` with
+    a command and the paths it covers): a Go or Rust project has no pytest file to list. [] for a folder no record
+    claims; Fieldkit's own record names this very command, which is left out."""
+    from .cookbook import registry
+    proj = registry.by_cwd(Path(repo).resolve()) or {}
+    return [t["cmd"] for t in proj.get("tests") or []
+            if "fieldkit testcost" not in t["cmd"] and any(p.startswith(tuple(t["paths"])) for p in paths)]
+
+
+def say_project_commands(repo, paths):
+    for cmd in project_commands(repo, paths):
+        print(f"testcost: this project tests the staged files with: {cmd}", file=sys.stderr)
+
+
 def _glob_match(path, pattern):
     from fnmatch import fnmatchcase
     return fnmatchcase(path, pattern) or (pattern.endswith("/**") and path.startswith(pattern[:-2]))
@@ -801,7 +816,9 @@ def main(argv=None, prog="fieldkit testcost"):
         return 0
     if a.cmd == "staged":
         # owner 2026-10-27 (verbatim): "Da: pe laptop doar testele fișierelor atinse, suita completă doar în CI."
-        pl = plan(a.repo, paths=staged_files(a.repo), own_base=merge_base(a.repo))
+        staged = staged_files(a.repo)
+        say_project_commands(a.repo, staged)
+        pl = plan(a.repo, paths=staged, own_base=merge_base(a.repo))
         key = tree_key(a.repo)
         sel = select_local(pl, local_policy(a.repo), passed_files(key), a.repo)
         for t in sel["local"]:

@@ -29,7 +29,7 @@ def iso(tmp_path, monkeypatch):
     monkeypatch.setattr(goal, "GOALS", tmp_path / "goals")
 
 
-def brief(tmp_path, text="Plan item I5.\nFix the thing.\nmore"):
+def brief(tmp_path, text="Plan item G15.4.\nFix the thing.\nmore"):
     p = tmp_path / "brief.md"
     if text.strip():                    # G11.39: a job brief opens with a plain title
         text = f"# Alpha bravo {text.strip().splitlines()[0]}\n\n{text}"

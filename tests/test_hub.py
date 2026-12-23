@@ -167,3 +167,18 @@ def test_zero_send_wakes_nobody_when_the_hub_carried_it(monkeypatch):
     monkeypatch.setattr(client, "bridge_send", lambda e, env=None: False)
     zn.send("claude:zzzz0000@L15", "go", to="claude:ab12cd34@L15", wake=lambda *a: woke.append(a) or {"ok": True})
     assert len(woke) == 1, "no Hub: the old wake still reaches the session"
+
+
+def test_read_works_out_the_member_once_and_agents_table_is_read_once(monkeypatch):
+    """G19.48: read() hands its member name to request(); agents.yaml is parsed once per process."""
+    calls = []
+    monkeypatch.setattr(client, "member", lambda as_name=None, env=None: calls.append(1) or "m")
+    monkeypatch.setattr(client, "cursor", lambda name, env=None: (0, 0))
+    monkeypatch.setattr(client, "key", lambda env=None: KEY)
+    monkeypatch.setattr(client, "address", lambda env=None: "127.0.0.1:1")
+    with pytest.raises(Exception):
+        client.read()
+    assert len(calls) == 1
+    client._AGENTS.clear()
+    first = client._agents()
+    assert client._agents() is first
