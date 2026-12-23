@@ -113,13 +113,24 @@ def run(command: list[str]) -> tuple[int, str]:
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
+# G18.18 (finding L44): a reader of an exact slice (sed -n 'a,bp', head -n N, tail -n N) asked for those lines to copy
+# or edit them, and a gate (privacy scan, integration check, preflight, sitrep check) prints what the next step
+# must read whole. A trim in the middle of either broke the edit or hid a finding: they are left as they are.
+EXACT = re.compile(r"(?:^|[|;&]\s*)(?:sed\s+-n\b|head\s+-(?:n\s*)?\d|tail\s+-(?:n\s*)?\+?\d)"
+                   r"|\bfieldkit\s+(?:privacy\s+scan|integration\s+check|preflight|sitrep\s+check|rules\s+check)\b")
+
+
+def must_stay_whole(command: str) -> bool:
+    return bool(EXACT.search(command))
+
+
 def hook(event: dict) -> dict | None:
     """PostToolUse event -> the reply that replaces a long Bash result, or None to leave it as it is."""
     response = event.get("tool_response")
     command = str((event.get("tool_input") or {}).get("command") or "")
     if event.get("tool_name") != "Bash" or not isinstance(response, dict) or response.get("isImage"):
         return None
-    if command.lstrip().startswith("# trim:raw"):
+    if command.lstrip().startswith("# trim:raw") or must_stay_whole(command):
         return None
     new = dict(response)
     for key in ("stdout", "stderr"):
