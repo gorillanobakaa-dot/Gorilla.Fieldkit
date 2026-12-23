@@ -618,6 +618,10 @@ def relax_strict(st):
     if st.get("classic_strict"):
         api("PATCH", f"repos/{repo}/branches/{st['default']}/protection/required_status_checks", {"strict": False})
 
+def cat_kind(sid):
+    return catalogue()["settings"][sid]["kind"]
+
+
 def set_value(st, sid, value):
     """Change one setting on GitHub. `st` is a fresh read. Raises GhError when GitHub refuses."""
     repo, kind = st["repo"], catalogue()["settings"][sid]["kind"]
@@ -776,7 +780,8 @@ def apply_profile(profile_id, repo, ask=input, out=print, owner=None, checks=Non
             skipped.append(sid)
             continue
         try:
-            set_value(read_state(repo), sid, c["wanted"])
+            # a repository field needs only the repo name; only a ruleset change needs a fresh read
+            set_value(read_state(repo) if cat_kind(sid) != "repo" else {"repo": repo}, sid, c["wanted"])
             after = values(read_state(repo)).get(sid)
         except GhError as e:
             failed.append(sid)
@@ -839,7 +844,7 @@ def undo(snapshot, ask=input, out=print, owner=None):
             api("PUT", f"repos/{repo}/rulesets/{r['id']}", body)
         for sid in diffs:
             if cat[sid]["kind"] == "repo":
-                set_value(read_state(repo), sid, want[sid])
+                set_value({"repo": repo}, sid, want[sid])   # a repository field needs only the name
     except GhError as e:
         errors.append(e.text)
     after = values(read_state(repo))

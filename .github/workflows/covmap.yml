@@ -1,6 +1,9 @@
 name: covmap
 # C4.1: a nightly run of the whole suite under coverage with one context per test, written as the map
-# test -> files -> lines (fieldkit ci covmap). Non-gating: nothing reads it as a gate until the C4.4 replay shows 0 misses.
+# test -> files -> lines (fieldkit ci covmap). The selection job of tests.yml fetches it (`fieldkit ci covmap fetch`) and
+# ADDS the tests that ran a changed line (.github/ci.yaml selection_gate union). It never removes a test.
+# Linux only: the Windows half died at its start every night (coverage: "no such table: context"), uploaded an empty
+# map and said success, 53 runner minutes a night for nothing (measured 2026-12-22). A map with no test is now a red job.
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -13,11 +16,7 @@ concurrency:                 # C3: a new push to a pull request cancels its old 
 
 jobs:
   map:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

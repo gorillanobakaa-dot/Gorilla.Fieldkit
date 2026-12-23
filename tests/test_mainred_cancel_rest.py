@@ -64,3 +64,32 @@ def test_a_run_with_no_failed_job_never_reaches_supersede(tmp_path, monkeypatch)
     monkeypatch.setattr(mainred, "_failed_path", lambda: tmp_path / "f.json")
     called = []
     assert mainred.cancel_rest(GH(bad=False), runs=RUNS, supersede=lambda i, r: called.append(i)) == [] and not called
+
+
+class _P:
+    """The keeper's view of the repo: main is green and pending, so no other rule of rule_main_red acts."""
+
+    def __init__(self, marker):
+        self._marker = marker
+
+    def main_state(self):
+        return {"state": "green", "pending": True, "first_red": "", "last_green": "a", "newest_red": ""}
+
+    def gh(self):
+        return self._marker
+
+
+def test_the_keeper_rule_calls_the_one_canceller_with_its_gh_and_now(monkeypatch):
+    """Finding L62 round 2: a canceller nobody calls is not built in. The call from rule_main_red must reach cancel_rest."""
+    calls = []
+    monkeypatch.setattr(mainred, "cancel_rest", lambda gh, now=None, **k: calls.append((gh, now)) or [])
+    marker = object()
+    mainred.rule_main_red(_P(marker), {}, {}, {"now": 5, "wake": []})
+    assert calls == [(marker, 5)]
+
+
+def test_the_keeper_rule_does_not_cancel_when_the_switch_is_off(monkeypatch):
+    calls = []
+    monkeypatch.setattr(mainred, "cancel_rest", lambda gh, now=None, **k: calls.append(now) or [])
+    mainred.rule_main_red(_P(object()), {"cancel_rest": False}, {}, {"now": 5, "wake": []})
+    assert calls == []

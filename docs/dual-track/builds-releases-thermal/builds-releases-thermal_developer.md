@@ -82,15 +82,9 @@ Triage: Red Hat/Fedora Log Detective reads failed build logs with a model; this 
 
 ### ``governor.Governor.run()``
 - **Condition:** No reading for `STALE_S` (30 s)
-- **Effect:** Build killed.
+- **Effect:** Nothing is killed. `HOLD` event, `set_cap(FLOOR)`, and the loop keeps watching. A job governor records the reason in `held` (cleared by the next reading) and leaves `verdict` empty; the persistent machine governor records it in `verdict`.
 - reversible
-- None
-
-### ``governor.kill_tree(pid)``
-- **Condition:** Called by the build caller
-- **Effect:** `taskkill /PID pid /T /F`.
-- **not reversible**
-- Kills the whole process tree; unsaved objects can be left half-written.
+- Under `fieldkit guard` the job governor's `set_cap` changes nothing (watch only), so the hold itself does not cool the job there; the separate machine governor does the braking.
 
 ### ``lifecycle.run()``
 - **Condition:** `approve` is false
