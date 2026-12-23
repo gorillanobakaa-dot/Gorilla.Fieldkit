@@ -15,8 +15,8 @@ RACY_NS = 100_000_000      # G18.27: a write this young may share its clock tick
 
 def settled(info):
     """True when the file's stat can tell a later write from this one: its modified time is older than a clock tick
-    (git's 'racily clean' rule). A cache keeps an entry only for a settled file, so two writes of the same size in one
-    tick are never mistaken for one."""
+    (git's 'racily clean' rule). A young file's entry also keeps its text, and a hit is allowed only when the text still
+    matches, so two writes of the same size in one tick are never mistaken for one."""
     import time
     return time.time_ns() - info.st_mtime_ns > RACY_NS
 
@@ -30,13 +30,21 @@ def load(path, parse, shared=False):
     stamp = (info.st_mtime_ns, info.st_size)
     hit = _CACHE.get(key)
     if hit and hit[0] == stamp:
-        return hit[1] if shared else copy.deepcopy(hit[1])
-    with open(key, encoding="utf-8") as f:
-        value = parse(f.read())
+        if hit[2] is None:
+            return hit[1] if shared else copy.deepcopy(hit[1])
+        with open(key, encoding="utf-8") as f:       # a young file: the stat cannot tell, the content can
+            text = f.read()
+        if text == hit[2]:
+            if settled(info):
+                _CACHE[key] = (stamp, hit[1], None)
+            return hit[1] if shared else copy.deepcopy(hit[1])
+    else:
+        with open(key, encoding="utf-8") as f:
+            text = f.read()
+    value = parse(text)
     if len(_CACHE) >= MAX_ENTRIES:
         _CACHE.clear()
-    if settled(info):
-        _CACHE[key] = (stamp, value)
+    _CACHE[key] = (stamp, value, None if settled(info) else text)
     return value if shared else copy.deepcopy(value)
 
 
