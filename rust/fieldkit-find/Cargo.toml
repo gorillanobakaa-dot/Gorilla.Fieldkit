@@ -16,3 +16,12 @@ path = "src/main.rs"
 [profile.release]
 opt-level = "s"
 strip = true
+
+[lints.clippy]
+perf = { level = "deny", priority = -1 }
+inefficient_to_string = "deny"
+large_types_passed_by_value = "deny"
+trivially_copy_pass_by_ref = "deny"
+unnecessary_wraps = "deny"
+redundant_clone = "deny"
+needless_collect = "deny"
