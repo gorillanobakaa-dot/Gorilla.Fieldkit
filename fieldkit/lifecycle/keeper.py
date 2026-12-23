@@ -305,6 +305,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
+        self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
@@ -374,29 +375,46 @@ class Ports(HookPorts):
         return mainred.read(self.gh())
 
     # the batch (rule batch_join)
+    RUNS_MAX = 1000                # runs in progress at one moment: the runners bound it far below this
+    _runs_now = None
+
+    def runs_in_progress(self):
+        """-> every run GitHub lists as in progress: ONE question for all the PRs of a pass (G18.70: it was one question
+        per waiting PR, 0.8 s each on a quiet line, so 1,000 queued PRs made every pass 13 minutes longer). Kept while
+        this object lives, which is one pass (`_tick` makes its own Ports); `prs()` forgets it."""
+        if self._runs_now is None:
+            g = self.gh()
+            self._runs_now = g._json("run", "list", "-R", g.slug, "--status", "in_progress", "--limit", str(self.RUNS_MAX),
+                                     "--json", "databaseId,status,createdAt,headSha") or []
+        return self._runs_now
+
+    @staticmethod
+    def _run_start(r):
+        """-> the epoch a run was created at, or None when GitHub's row has no readable time (then nothing is skipped)."""
+        import datetime as _dt
+        try:
+            return _dt.datetime.fromisoformat(str(r.get("createdAt")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+
     def stuck_runs(self, pr, after_min=None, now=None):
         """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
         Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
-        (an in-progress run turns stuck only at its start + after_min), or None when every run of the head has ended (no wait
-        can be kept: a re-run or a later workflow may open one on the same commit)."""
+        (an in-progress run turns stuck only at its start + after_min), or None when the head has no run in progress
+        (queued, not started or ended: no wait can be kept, a run may open before the next pass, and looking again
+        asks GitHub nothing more). Reads the pass's one list (`runs_in_progress`), never GitHub per PR."""
         from ..method import batchwatch
-        g = self.gh()
         now = time.time() if now is None else now
         after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
-        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
-                       "databaseId,status,createdAt,headSha") or []
-        mine = [r for r in runs if r.get("headSha") == pr["headRefOid"]]
+        mine = [r for r in self.runs_in_progress()
+                if r.get("headSha") == pr["headRefOid"] and r.get("status") == "in_progress"]
         ids = batchwatch.stuck(mine, now=now, after_min=after)
-        wait, open_runs = None, [r for r in mine if r.get("status") != "completed"]
-        for r in open_runs:
-            if r.get("status") == "in_progress" and (r["databaseId"] not in ids):
+        wait = None
+        for r in mine:
+            if r["databaseId"] not in ids:
                 with contextlib.suppress(ValueError):
                     t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
                     wait = min(wait, t + after * 60) if wait is not None else t + after * 60
-            elif r.get("status") != "in_progress":
-                wait = now                                    # queued: it may start before the next tick: ask again then
-        if not mine:
-            wait = now                                        # no run yet for this head
         self.stuck_recheck = getattr(self, "stuck_recheck", {})
         self.stuck_recheck[(pr["number"], pr["headRefOid"])] = wait
         return ids
@@ -419,13 +437,17 @@ class Ports(HookPorts):
 
     def ghost_runs(self, pr, limit_min=360):
         """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
-        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted.
+        A run younger than the limit is not asked for its jobs: no job runs longer than its run exists (G18.70)."""
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
-                       "databaseId,headSha") or []
-        out = []
+                       "databaseId,headSha,createdAt") or []
+        out, now = [], time.time()
         for r in runs:
             if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                born = self._run_start(r)
+                if born is not None and now - born < limit_min * 60:
+                    continue
                 jobs = self.ghost_jobs(r["databaseId"], limit_min)
                 if jobs:
                     out.append((r["databaseId"], jobs))
