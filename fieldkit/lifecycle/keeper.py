@@ -177,6 +177,38 @@ def places_line(led, cap=None, live=None):
     return f"{live} of {cap} job place(s) busy{more}"
 
 
+def place_use(led, now, cap, hours=2.0, live=None):
+    """Pure: -> (used, offered) place-minutes of the last `hours`. A job counts from its start to its report; a job
+    still marked started counts to `now` only when it holds a place (`live`: its ids), so the older jobs the ledger
+    still calls started add nothing. 2026-12-23: this number was worked out by hand from the ledger (286 of 480, 60 %)
+    and nothing in the program said it; `keeper status` says it now, so the next reader does not count."""
+    since, used = now - hours * 3600, 0.0
+    for i, t in led.items():
+        start = watch._t(t.get("at"))
+        if not start:
+            continue
+        if t.get("status") == "started":
+            end = now if (live is None or i in live) else 0
+        else:
+            end = watch._t(t.get("reported"))
+        used += max(0.0, min(end, now) - max(start, since))
+    offered = cap * hours * 60
+    return min(round(used / 60), round(offered)), round(offered)
+
+
+def place_use_line(led, now=None, cap=None, hours=2.0):
+    """One line for `keeper status`: the share of the offered job places that did work in the last two hours."""
+    from . import routing
+    now = time.time() if now is None else now
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    held = [id(t) for t in routing.running(led)]
+    live = {i for i, t in led.items() if id(t) in held}
+    used, offered = place_use(led, now, cap, hours, live)
+    return f"job places used in the last {hours:g} h: {round(100 * used / offered) if offered else 0} % ({used} of {offered} place-minutes)"
+
+
 @contextlib.contextmanager
 def lock(now=None):
     """One tick at a time (the timer and a hand-run tick must not both start a fix job). Yields True when held."""
@@ -2541,7 +2573,7 @@ def main(argv=None):
         d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
              "last": last_actions(5)}
         print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n" +
+              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     try:
