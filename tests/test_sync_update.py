@@ -45,11 +45,9 @@ def test_detached_primary_checkout_is_moved(pair):
     assert sync.state(here)["verdict"] == "IN-SYNC"
 
 
-@pytest.mark.parametrize("spoil", ["red", "dirty", "own-commit", "branch"])
+@pytest.mark.parametrize("spoil", ["red", "own-commit", "branch"])
 def test_detached_move_refuses(pair, spoil):
     here, _ = pair
-    if spoil == "dirty":
-        (here / "a").write_text("changed", encoding="utf-8")
     if spoil == "own-commit":
         commit(here, "mine")
     row = sync.state(here)

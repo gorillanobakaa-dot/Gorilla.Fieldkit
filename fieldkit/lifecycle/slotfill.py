@@ -523,6 +523,79 @@ def said_blocked(ended, row):
     return (detail or "no reason given") if word == "blocked" else ""
 
 
+def earlier_work(led, row, keep=3):
+    """What ended jobs left for `row`, newest first -> [{job, status, verdict, pr, url, branch, report}]: the pull request
+    a job named for THIS row (`ROWS: row=partly:N`, or the job's own when the row was its only one), the reviewer's
+    verdict and the file of the whole report. A job counts when its brief names the row or it was started for the row
+    (`--plan`): a round started by hand is work on the row too. (G17.83, 2026-12-23: row G17.71 had an open pull request
+    and a three-point review; the next job got neither, wrote the same function again and opened a second one.)"""
+    from . import batchrows
+    out = []
+    for i, t in led.items():
+        if t.get("status") not in ("done", "failed", "died", "blocked", "stopped"):
+            continue
+        ids = _row_ids_cached(str(t.get("brief") or ""))
+        if not (row in ids or (t.get("plan") or "") == row):
+            continue
+        word, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+        n = int(detail.lstrip("#")) if re.fullmatch(r"#?\d+", detail or "") else 0
+        if not n and len(ids) <= 1 and word != "blocked":
+            n = pr_number(t.get("pr"))                # the row was the job's only one: its pull request is the row's
+        own = bool(n) and pr_number(t.get("pr")) == n
+        verdict = t.get("verdict") if t.get("verdict") in ("send_back", "fix_itself") else ""
+        report = str(t.get("note_file") or "")
+        if n or verdict or report:
+            out.append({"job": i, "status": t.get("status") or "", "verdict": verdict, "pr": n, "report": report,
+                        "url": str(t.get("pr") or "") if own else "", "branch": str(t.get("branch") or "") if own else "",
+                        "at": t.get("at") or ""})
+    return sorted(out, key=lambda w: w["at"], reverse=True)[:keep]
+
+
+CONTINUE_HEAD = """
+
+## Continue this work: do not start over
+
+Earlier jobs worked on these rows. What they left is your starting point. A second pull request for the same row is
+wasted work, and the two collide when they merge.
+
+"""
+
+
+def continue_text(p, led, ids):
+    """-> (the brief section that names each earlier job's pull request, its state, its branch and its whole review,
+    the open pull request numbers). '' when no earlier job left anything."""
+    lines, open_prs, asked = [], [], {}
+    for row in ids:
+        for w in earlier_work(led, row):
+            line = f"- {row}: job {w['job']} ended `{w['status']}`"
+            if w["verdict"]:
+                line += ", and the reviewer sent it back"
+            if w["report"]:
+                line += f". Its whole report, read all of it first: {w['report']}"
+            if w["pr"]:
+                if w["pr"] not in asked:
+                    state = ""
+                    ask = getattr(p, "pr_merged", None)
+                    if ask:
+                        with contextlib.suppress(Exception):
+                            state = str((ask(w["pr"]) or {}).get("state") or "")
+                    asked[w["pr"]] = state
+                state, name = asked[w["pr"]], w["url"] or f"pull request {w['pr']}"
+                branch = f" (branch {w['branch']})" if w["branch"] else ""
+                if state == "MERGED":
+                    line += f". {name} is merged: that part is on main, do only what is left"
+                elif state == "CLOSED":
+                    line += f". {name} was closed without a merge: read on it why before you take the same road"
+                else:
+                    if state == "OPEN" and w["pr"] not in open_prs:
+                        open_prs.append(w["pr"])
+                    line += (f". {name}{branch} is {'open' if state == 'OPEN' else 'there (its state could not be read: look first)'}: "
+                             "work on THAT branch and push to THAT pull request (git fetch origin, git switch to the branch), "
+                             "repair what the review names, open no second one")
+            lines.append(line + ".")
+    return (CONTINUE_HEAD + "\n".join(lines) + "\n") if lines else "", open_prs
+
+
 VERIFY_TEXT = """
 
 ## Verify first (G15.20)
@@ -852,10 +925,15 @@ def rule_slot_fill(p, cfg, st, ctx):
             last = max((rows.get(i) or {}).get("reset_at", 0) for i in reset)
             text += (f"\n\n## Started again by `fk queue retry` ({_stamp_of(last)})\n\n"
                      f"{(rows.get(reset[0]) or {}).get('reset_why', '')}. Read the earlier reports first, then finish the rows.\n")
+        more, open_prs = continue_text(p, ctx["led"], ids)
+        text += more                                 # the pull request and the review an earlier job left, by name
         bp = p.write_brief(name, text)
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
         again = {"again": f"try {tries[head['row']] + 1}: an earlier job left row(s) {', '.join(ids)} open"} if tries[head["row"]] else {}
+        if open_prs:
+            again = {"again": (again.get("again") or "an earlier job left work open")
+                     + f"; continue pull request {', '.join(map(str, open_prs))}, do not open a second one"}
         if reset and not again:
             again = {"again": f"fk queue retry: {(rows.get(reset[0]) or {}).get('reset_why', 'tries given back')}"[:200]}
         model, effort, why_model = picked[head["row"]]
