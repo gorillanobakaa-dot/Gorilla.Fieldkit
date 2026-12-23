@@ -1726,9 +1726,7 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
-def _plan_id(t):
-    """The plan row a job worked for: its `plan`, else the id that leads its `part_of` line; "" when it names none."""
-    return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
+_plan_id = watch.plan_id
 
 
 def rule_sent_back(p, cfg, st, ctx):
