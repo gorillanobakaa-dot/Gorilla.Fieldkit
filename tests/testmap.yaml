@@ -27,6 +27,9 @@
 # was not run for lifecycle/tune.py; tests/test_testcost.py now refuses such a test with no row here)
 - {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_jobmodel.py], also: true}
 - {glob: "fieldkit/github/*.py", tests: [tests/test_main_red_causes.py], also: true}
+# the overlap check reads other work folders and runs after every push (G17.90)
+- {glob: "fieldkit/method/train.py", tests: [tests/test_ship_overlap_live.py], also: true}
+- {glob: "fieldkit/method/ship.py", tests: [tests/test_ship_overlap_live.py], also: true}
 - {glob: ".github/e2e/*.py", tests: [tests/test_main_red_causes.py], also: true}
 - {glob: "fieldkit/leakgate/*.py", tests: [tests/test_leakgate.py], also: true}
 - {glob: "fieldkit/web/*.py", tests: [tests/test_web_fetch.py], also: true}
