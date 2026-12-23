@@ -117,7 +117,8 @@ def run(command: list[str]) -> tuple[int, str]:
 # or edit them, and a gate (privacy scan, integration check, preflight, sitrep check) prints what the next step
 # must read whole. A trim in the middle of either broke the edit or hid a finding: they are left as they are.
 EXACT = re.compile(r"(?:^|[|;&]\s*)(?:sed\s+-n\b|head\s+-(?:n\s*)?\d|tail\s+-(?:n\s*)?\+?\d)"
-                   r"|\bfieldkit\s+(?:privacy\s+scan|integration\s+check|preflight|sitrep\s+check|rules\s+check)\b")
+                   r"|\b(?:fieldkit|fk)\s+(?:privacy\s+scan|integration\s+check|(?:ship\s+)?preflight|sitrep\s+check"
+                   r"|rules\s+check)\b")   # G18.50: the short name `fk` and the full path `ship preflight` are the same gates
 
 
 def must_stay_whole(command: str) -> bool:
