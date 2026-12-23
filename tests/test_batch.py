@@ -584,6 +584,20 @@ def test_red_batch_bisects_to_the_culprit_in_log2_runs_and_the_rest_merges(world
     assert f"PR #{bad}" in brief and "test_bad.py::test_y" in brief
 
 
+def test_the_owners_of_a_failed_test_go_apart_and_the_rest_merges_in_one_run(world, monkeypatch):
+    """G18.117: halves of six members took 7 runs to find the fifth; two owners apart take 5, and four merge at once."""
+    w, gh, waits = world, world["gh"], []
+    make_red_world(w, 6, 5)
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    tmap = {i: {"tests/test_bad.py"} if i in (4, 5) else {f"tests/test_ok{i}.py"} for i in range(1, 7)}
+    inner = red_waiter(w)
+    r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: waits.append(n) or inner(n), finder=finder_with(tmap))
+    assert r["ok"] and r["state"] == "merged" and [d["pr"] for d in r["dropped"]] == [5], json.dumps(r, default=str)
+    merged = [sorted(x["members"]) for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"]
+    assert merged[0] == [1, 2, 3, 6] and sorted(r["merged"]) == [1, 2, 3, 4, 6]
+    assert len(waits) == 5
+
+
 def test_one_owner_of_every_failing_test_is_the_culprit_with_no_bisect_run(world, monkeypatch):
     w, gh = world, world["gh"]
     make_red_world(w, 3, 3)
