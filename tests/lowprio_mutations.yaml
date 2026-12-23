@@ -7,7 +7,7 @@
   swap: ["            os.nice(10 - current)", "            pass"]
   why: "9. background work really runs at nice 10 (Linux)"
 - file: fieldkit/core/lowprio.py
-  swap: ["    if first in verbs():", "    if False:"]
+  swap: ["    if first in (lists.get(\"verbs\") or ()):", "    if False:"]
   why: "9. the verbs in lowprio.yaml are the ones lowered"
 - file: fieldkit/core/lowprio.py
   swap: ["            info.Basic.LimitFlags = KILL_ON_JOB_CLOSE | BREAKAWAY_OK", "            info.Basic.LimitFlags = BREAKAWAY_OK"]
@@ -57,3 +57,12 @@
 - file: fieldkit/core/lowprio.py
   swap: ["        return gate(label)\n    except Exception:\n        return None", "        return gate(label)\n    except Exception:\n        raise"]
   why: "10. a broken sensor never stops a scan"
+- file: fieldkit/core/lowprio.py
+  swap: ["    if first in (lists.get(\"foreman\") or ()):", "    if False:"]
+  why: "G18.111: the keeper is a foreman, put at normal priority and never lowered"
+- file: fieldkit/core/lowprio.py
+  swap: ["        disk = nt.NtSetInformationProcess(h, 33, ctypes.byref(word(2)), 4) == 0      # ProcessIoPriority: normal", "        disk = True"]
+  why: "G18.111: a foreman started with LOW disk priority ends at normal (Windows)"
+- file: fieldkit/core/lowprio.py
+  swap: ["        cpu = k.GetPriorityClass(h) not in (IDLE, BELOW_NORMAL) or bool(k.SetPriorityClass(h, NORMAL))", "        cpu = True"]
+  why: "G18.111: a foreman started below normal ends at normal processor priority (Windows)"
