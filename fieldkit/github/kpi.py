@@ -485,16 +485,6 @@ def render(res):
     return "\n".join(L)
 
 
-def copy_traffic_days():
-    """G16.8: the keeper's pass also copies the traffic days, once a day."""
-    try:
-        from . import traffic
-        if time.time() - (traffic.load().get("at") or 0) >= 86400:
-            traffic.compute()
-    except Exception:  # noqa: BLE001 - a traffic failure never fails the KPI pass
-        pass
-
-
 def main(argv=None):
     import argparse
     argv = sys.argv[1:] if argv is None else argv
@@ -527,6 +517,7 @@ def main(argv=None):
         cfg = config()
         res = run(Ports(cfg, os.environ.get("FIELDKIT_KPI_REPO") or "."), cfg)
         if a.compute:
-            copy_traffic_days()
+            from . import traffic
+            traffic.copy_days()                           # G16.8: the keeper's pass also copies the traffic days, daily
     print(json.dumps(res, default=str) if a.json else line(res) if a.line else render(res))
     return 3 if any(r["status"] == "alarm" for r in res["kpis"]) else 0
