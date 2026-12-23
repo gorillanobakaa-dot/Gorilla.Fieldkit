@@ -39,6 +39,8 @@ _LOCK = threading.Lock()
 _HOLDERS = {}                   # (gid, jid) -> started: heavy jobs running on THIS computer (this process)
 _SEEN = {}                      # gid -> deque[(t, dt, idle)] samples of the last IDLE_WINDOW
 _LAST = {"t": None, "note": ""}  # the main loop's last sign of life
+PEER_TTL = 300                  # the peer's load row is asked once per this many seconds, not per waiting job per round
+_PEER = {"t": None, "row": None}
 _STAMP = {"path": None}         # where beat() also writes the stamp, so another process can read it (F2.8)
 
 
@@ -83,7 +85,19 @@ def pick_peer(load_all=None):
         return None
 
 
-def place(spec, peer=None):
+def _cached_peer(now):
+    """The peer's load row, read over the cable at most once per PEER_TTL (G19.9)."""
+    t = now()
+    with _LOCK:
+        if _PEER["t"] is not None and 0 <= t - _PEER["t"] < PEER_TTL:
+            return _PEER["row"]
+    row = pick_peer()
+    with _LOCK:
+        _PEER.update(t=t, row=row)
+    return row
+
+
+def place(spec, peer=None, now=time.time):
     """-> (where, why, row). where: 'here' | 'peer' | 'wait'. Only a heavy job is placed; the others run here."""
     if not heavy(spec):
         return "here", "", None
@@ -93,7 +107,7 @@ def place(spec, peer=None):
     who = held or "another session (admission gate)"
     if spec.get("windows_only"):
         return "wait", f"windows-only: waits for the laptop, whose heavy slot {who} holds", None
-    row = (peer or pick_peer)()
+    row = peer() if peer else _cached_peer(now)
     if row is None:
         return "wait", f"the heavy slot is held by {who} and the peer is not idle (orchestrate load)", None
     return "peer", f"the heavy slot is held by {who}: runs on {row['name']}", row

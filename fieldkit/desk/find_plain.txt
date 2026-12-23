@@ -1160,6 +1160,10 @@ command:appcapture status|Says whether app traffic is being recorded.|Spune dac�
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook home|Shows which project a tool, recipe, skill or document belongs to.|Arată cărui proiect îi aparține o unealtă, o rețetă, o abilitate sau un document.
+command:cookbook add|Adds a step to a project's procedure, once it is proved to work.|Adaugă un pas în procedura unui proiect, după ce e dovedit că merge.
+command:cookbook update|Changes a step, or notes that a procedure was seen working today.|Schimbă un pas sau notează că procedura a fost văzută mergând azi.
+command:cookbook deprecate|Says a procedure is not to be used any more, and which one to use.|Spune că o procedură nu se mai folosește și pe care să o folosești.
+command:cookbook stale|Lists the procedures nobody has proved lately.|Arată procedurile pe care nu le-a mai dovedit nimeni de mult.
 command:cookbook audit|Checks that every procedure step has a real enforcer and a check that proves its work.|Verifică dacă fiecare pas are un impunător real și o verificare care îi dovedește munca.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
 command:cookbook proof|Checks what a release step really produced.|Verifică ce a produs de fapt un pas de lansare.
