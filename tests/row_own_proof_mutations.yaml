@@ -3,7 +3,7 @@
   swap: ['m = EVIDENCE.search(part) if names_row(part, row) else None', 'm = EVIDENCE.search(part)']
   why: the proof of one row would close another
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ['if ev and pr_number(ev) != n:', 'if False:']
+  swap: ["if ev and pr_number(ev) != n and rec.get(\"proof_no\") != ev:", "if False:"]
   why: rows found finished on main stay open and are given out again
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            holds, how = evidence_holds(p, ev)                 # the proof is asked of main, not believed", "            holds, how = \"yes\", \"\""]

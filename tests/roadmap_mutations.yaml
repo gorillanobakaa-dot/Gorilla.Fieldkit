@@ -23,5 +23,5 @@
   swap: ['    if target.exists() and not force:', '    if False:']
   why: init leaves a hand-edited roadmap.yaml alone
 - file: fieldkit/lifecycle/keeper.yaml
-  swap: ['  roadmap:                # G17.34: refresh each roadmap page (state/roadmaps.yaml) at most every 15 min; reads only, no model\n    enabled: true', '  roadmap:                # G17.34: refresh each roadmap page (state/roadmaps.yaml) at most every 15 min; reads only, no model\n    enabled: false']
+  swap: ["  roadmap:                # G17.34: refresh each roadmap page (state/roadmaps.yaml) at most every 15 min; reads only, no model\n    enabled: true", "  roadmap:                # G17.34: refresh each roadmap page (state/roadmaps.yaml) at most every 15 min; reads only, no model\n    enabled: false"]
   why: the keeper refreshes the roadmap pages
