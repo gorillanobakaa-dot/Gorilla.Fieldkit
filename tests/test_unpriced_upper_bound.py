@@ -117,7 +117,8 @@ def test_the_cost_report_prints_the_upper_bound():
     base = {"since": "2026-12-22T00:00", "until": "2026-12-23T00:00", "machine": "m", "peer_machine": "", "days": {},
             "usd_mine": 10.0, "usd_peer": 0.0, "usd_both": 10.0, "peer_days_missing": [], "by_source_mine": {},
             "unpriced_calls": 3, "usd_at_most_mine": 25.5, "unpriced_models": ["brand-new"], "prices_fetched": {}, "bill": None}
-    t = "\n".join(cost_report.text(base))
+    t = cost_report.text(base)
+    t = t if isinstance(t, str) else "\n".join(t)
     assert "at most, this machine is $25.50" in t and "brand-new" in t
 
 
