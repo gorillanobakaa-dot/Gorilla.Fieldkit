@@ -66,7 +66,9 @@ SECTIONS = {"aliases": "aliases", "pages": "pages"}
 ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
 # entries with no id of their own: an entry is its own text; group 1 is what the entry is about (two edits of ONE entry
 # share it), so a merge can tell "two new entries" from "one entry changed on both sides"
-SETS = {"testmap": re.compile(r'^- \{?glob:\s*"?([^",}\s]+)'), "mutations": re.compile(r'^- \{?file:\s*"?([^",}\s]+)')}
+# (YAML reads `- "file": x` as `- file: x`; a row written that way was cut into 0 rows, PR 2711, 2026-12-23)
+SETS = {"testmap": re.compile(r"""^- \{?["']?glob["']?:\s*["']?([^"',}\s]+)"""),
+        "mutations": re.compile(r"""^- \{?["']?file["']?:\s*["']?([^"',}\s]+)""")}
 # the top-level key that holds a file's list of entries, and the field that names one entry
 LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
          "dont": ("rules", "id")}
@@ -290,6 +292,24 @@ def merge_section(base, ours, theirs, section):
         return text[:m.end()], text[m.end():]
     (hb, bb), (ho, bo), (ht, bt) = split(base), split(ours), split(theirs)
     return pick(hb, ho, ht) + merge_blocks(bb, bo, bt, ENTRY)
+
+
+def rowset_gate(root, files=None):
+    """Push gate: every changed test map or proof-row file is cut into exactly the rows YAML loads. -> "" or the files.
+    2026-12-23, PR 2711: its proof file was green alone (no test of its own change reads it) and red in a batch of 35."""
+    root = Path(root)
+    if files is None:
+        from . import shippreflight
+        files = shippreflight.changed_files(root)
+    bad = []
+    for rel in files:
+        kind, f = kind_of(rel), root / rel
+        if kind in SETS and f.is_file():
+            text = f.read_bytes().decode("utf-8", "replace")
+            pre, cut, epi = _cut(text, SETS[kind])
+            if pre + "".join(t for _, t in cut) + epi != text or not _parses(text, kind):
+                bad.append(str(rel).replace("\\", "/"))
+    return "; ".join(f"{b}: not a list of rows that loads" for b in bad)
 
 
 def _parses(text, kind):

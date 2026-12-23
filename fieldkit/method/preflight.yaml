@@ -93,6 +93,15 @@ gates:
   source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
   timeout: 20
 
+- id: row-sets
+  what: every changed test map or proof-row file is a list of rows that loads, each row cut out once
+  fn: fieldkit.method.mergedriver:rowset_gate
+  when: ["tests/testmap.yaml", "tests/*mutations*.yaml", "fieldkit/method/mergedriver.py"]
+  reads: ["tests/testmap.yaml", "tests/*mutations*.yaml", "fieldkit/method/mergedriver.py"]
+  fix: "start every row of the named file with `- file:` (proof rows) or `- glob:` (test map), and make it load as YAML"
+  source: "PR 2711 (2026-12-23): a proof file green alone made a batch of 35 red twice; 2026-12-22: cmdtree_mutations.yaml"
+  timeout: 20
+
 - id: registry
   what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
   fn: fieldkit.method.shippreflight:registry_gate

@@ -209,3 +209,21 @@ def _real_gh(run, monkeypatch):
 def test_the_real_reader_brings_the_end_time_so_the_waiter_gives_up(monkeypatch):
     assert train.train_takes(_real_gh(Run((50, 47)), monkeypatch), 7, now=NOW, pol=POL) is None
     assert train.train_takes(_real_gh(Run((10, 12)), monkeypatch), 7, now=NOW, pol=POL)["waited_min"] == 10
+
+
+
+def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():
+    """The tail of a failed log (30 lines) holds the names; the reason lines stand far above it."""
+    log = ["job\tstep\t2026-12-23T16:20:11Z E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']",
+           "job2\tstep\t2026-12-23T16:21:40Z E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']",
+           "E       +  where 1 = len([])", "SOME   words", "E   " + "y" * 400]
+    got = train.reasons(log)
+    assert got[0] == "E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']" and len(got) == 2
+    assert len(got[1]) == 304 and train.reasons(log, most=1) == got[:1] and train.reasons(None) == []
+
+    def gh(*a, **k):
+        return (0, "[7]", "") if a[0] == "api" else (0, "\n".join(log[:2] + ["pad"] * 40 + ["FAILED tests/t.py::t"]), "")
+    g = object.__new__(train.GH)
+    g.slug, g._gh = "o/r", gh
+    kept = g.failed_log("abc")
+    assert got[0] in kept and "FAILED tests/t.py::t" in kept and kept.count(got[0]) == 1

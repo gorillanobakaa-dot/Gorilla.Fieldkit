@@ -985,3 +985,38 @@ def test_one_list_call_brings_the_files_of_every_open_pr_and_no_view_follows():
         assert gh.files(10) == ["asked-alone.py"]           # a PR the list did not hold
         assert calls == [("pr", "list"), ("pr", "view"), ("pr", "view")]
     assert GH().files(7) == ["asked-alone.py"]              # nothing listed yet: asked, as before
+
+
+SCAN_LOG = ["FAILED tests/test_scan.py::test_every_card_loads - AssertionError: not a card that loads: ['b.txt']",
+            "E   AssertionError: not a card that loads: ['b.txt']"]
+
+
+def test_a_failed_test_that_names_one_members_file_drops_it_with_no_re_run_and_no_halves(world, monkeypatch):
+    """2026-12-23, batch PR 2731: 35 members, a test that reads every proof file named the one of PR 2711; nobody
+    "owned" that test, so the batch was re-run and then split in halves: 50 minutes."""
+    red = {"ok": False, "state": "unproven", "log": SCAN_LOG}
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [red, {"ok": True}])
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)
+    assert r["ok"] and r["state"] == "merged" and sorted(r["merged"]) == [1, 3], json.dumps(r, default=str)
+    assert calls["rerun"] == [] and calls["waits"] == 2                 # one red run, one green run, nothing else
+    d = r["dropped"][0]
+    assert d["pr"] == 2 and d["runs"] == 0 and "cards/b.txt" in d["how"]
+    assert any(c[0] == 2 and "Dropped from batch" in c[1] for c in gh.comments)
+
+
+def test_who_is_named_is_read_only_from_what_failed_tests_said_and_only_for_a_file_of_one_member():
+    files = {1: ["cards/a.txt", "gen.out", "docs/README.md"], 2: ["cards/b.txt", "gen.out", "tests/test_scan.py"],
+             3: ["tools/README.md", "fieldkit/cli.py"]}
+    named = lambda *lines, skip=(): batch.named_members(list(lines), files, skip)
+    assert named(*SCAN_LOG, skip={"tests/test_scan.py"}) == {2: ["cards/b.txt"]}
+    assert named("E   bad file /work/r/r/cards/a.txt.") == {1: ["cards/a.txt"]}                  # the runner's full path
+    assert named(r"E   assert 'D:\a\r\r\cards\b.txt' == ''") == {2: ["cards/b.txt"]}
+    assert named("E   gen.out is stale") == {}                           # two members change it: nobody is named
+    assert named("E   README.md has no title") == {1: ["docs/README.md"], 3: ["tools/README.md"]}    # two files, two members
+    assert named("E   lib/b.txt is missing", "E   xb.txt", "E   the cli is wrong") == {}    # another folder, another name, no file name
+    assert named("tests/test_ok.py .... cards/b.txt") == {}              # not a line where a failed test speaks
+    assert named("FAILED tests/test_scan.py::test_x - boom", skip={"tests/test_scan.py"}) == {}
+    assert batch.find_culprit(SCAN_LOG, files, tests_of_=lambda pr: set())["pr"] == 2
+    two = batch.find_culprit(["E   README.md has no title", "FAILED tests/t.py::t"], files, tests_of_=lambda pr: set())
+    assert two["state"] == "candidates"                                  # two named: searched as before
+

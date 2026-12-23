@@ -437,6 +437,11 @@ rules:
     cost: "2026-12-23: `fieldkit dont check` is not a command; its silence was read as a pass, the new rule stood in an area the list does not have, and one whole CI run went red for it."
     do: "A check counts when it prints what it checked and how many (`dont_check: []` over 99 rules), and its name was looked up first (`fk what WORDS`). The push gate `dont-list` now asks the real function."
     proof: tests/test_dont.py
+  - id: ci.a-file-only-a-whole-tree-test-reads-is-judged-at-the-push
+    dont: "Leave a file that only a whole-tree test reads to be judged in the merge train, where its red costs every other member a run."
+    cost: "2026-12-23: a proof file with rows written `- \"file\":` was green in its own pull request (no test of that change reads it) and red in a batch of 35. The failed test named the file; nobody read the name. The batch was re-run and split in halves: 50 minutes, 34 pull requests waited."
+    do: "A whole-tree check has a push gate on the changed files (`fieldkit/method/preflight.yaml`); its failure message names the file with its extension; the train drops the member a failed test names (`batch.named_members`) with no re-run and no halves."
+    proof: tests/test_batch.py
   - id: loop.a-one-round-worker-starts-the-next-round
     dont: "Leave a worker that does one round and ends to be started again only by a slower loop."
     cost: "2026-12-23: a batch merged at 13:37 and the next train run started at 14:01, when the keeper's pass came round; five green pull requests waited those 23 minutes."
