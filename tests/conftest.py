@@ -39,7 +39,7 @@ def own_temproot(temp, user):
     A run started as administrator leaves a link the person's own runs may not even look at; every later run then ends
     in "Access is denied" and every proof on that computer is refused (2026-12-18 to 23, the L15)."""
     try:
-        os.path.exists(temp) and os.stat(os.path.join(temp, f"pytest-of-{user}", "pytest-current"))
+        os.stat(os.path.join(temp, f"pytest-of-{user}", "pytest-current"))
     except PermissionError:
         own = os.path.join(temp, "fk-pytest")
         os.makedirs(own, exist_ok=True)
