@@ -499,7 +499,11 @@ def ask_extension(now=None, add=None, alive=None):
             d["asked_until"] = until
             _write(d)
         return line
-    except Exception:  # noqa: BLE001 - a courtesy line must never break the session's hook
+    except Exception as exc:  # noqa: BLE001 - a courtesy line must never break the session's hook
+        try:                                              # ...but a failed inbox add is written down, not lost (B031-19)
+            st.Store().log_error("switch.ask_extension", exc)
+        except Exception:  # noqa: BLE001
+            pass
         return ""
 
 
