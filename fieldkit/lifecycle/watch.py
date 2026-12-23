@@ -67,12 +67,23 @@ def restart_cmd(t):
     return f"fieldkit task start {t['brief']} --again" + (f" --on {t['on']}" if t.get("on") not in (None, "here") else "")
 
 
+#: the keeper's wake jobs all carry one shared plan id: a plan match would hide every one behind the next
+WAKE = re.compile(r"Decide what only a model can", re.I)
+
+
+def plan_id(t):
+    """The plan row a job worked for: its `plan`, else the id that leads its `part_of` line; "" when it names none."""
+    return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
+
+
 def _followed(t, led):
     """True when a later task of the same brief (same hash, else same title) is started or done."""
+    pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
     for o in led.values():
         if o["id"] == t["id"] or o.get("status") in ENDED:
             continue
         same = (o.get("hash") and o.get("hash") == t.get("hash")) or (o.get("title") and o.get("title") == t.get("title"))
+        same = same or bool(pid and o.get("status") in ("started", "done") and plan_id(o) == pid)
         if same and _t(o.get("at")) >= _t(t.get("at")):
             return True
     return False

@@ -164,6 +164,7 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
             return {"id": g["id"], "what": g["what"], "ok": not said, "secs": round(time.monotonic() - t0, 1),
                     "said": said, "fix": g["fix"]}
         ok, said, secs = _run_fn(g, repo, run) if g.get("fn") else _run_cmd(g, repo, run, listed)
+        ok = ok or bool(g.get("advisory"))               # G18.130: a gate that only warns cannot refuse by being slow
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
     try:
         with ThreadPoolExecutor(max_workers=worker_limit()) as ex:

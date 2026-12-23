@@ -73,6 +73,21 @@ def test_died_task_with_a_follow_up_is_quiet():
     assert "T-1" not in find(led, alive=lambda p: p == 2 or False, stalled_min=999)
 
 
+def test_row_job_with_a_later_job_on_the_same_plan_row_is_followed():
+    a = {**task("T-1", "failed", ago=30), "plan": "G17.1", "hash": "a", "title": "one"}
+    b = {**task("T-2", ago=5), "part_of": "G17.1: row", "hash": "b", "title": "two"}
+    c = {**task("T-3", "died", ago=30), "plan": "G9.1", "hash": "c", "title": "three"}
+    assert watch._followed(a, {"T-1": a, "T-2": b})
+    assert not watch._followed(c, {"T-1": a, "T-2": b, "T-3": c})
+
+
+def test_wake_jobs_of_one_shared_plan_id_are_judged_alone():
+    def w(i, ago):
+        return {**task(i, "died", ago=ago), "plan": "P9", "hash": i, "title": "Decide what only a model can: PR " + i}
+    one, two = w("1", 30), {**w("2", 5), "status": "started"}
+    assert not watch._followed(one, {"1": one, "2": two})
+
+
 def test_act_writes_inbox_pings_once_and_hook_shows_it(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
     led = {"T-1": task("T-1", "blocked", on="vaio", reported=at(40)), "T-2": task("T-2", on="vaio", ago=60)}

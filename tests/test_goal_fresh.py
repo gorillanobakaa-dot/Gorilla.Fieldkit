@@ -187,3 +187,22 @@ def test_the_verifier_tree_is_warmed_for_bytecode(main, tmp_path, monkeypatch):
     monkeypatch.setattr(pyc, "warm_background", lambda p: seen.append(str(p)))
     with goal_fresh.Tree(str(main), "g1") as t:
         assert seen == [str(t.path)]
+
+
+def test_verifies_inside_one_window_share_one_fetch(main, tmp_path):
+    seen, now = [], [1000.0]
+
+    def run(cmd, *a, **k):
+        seen.append(cmd)
+        return subprocess.run(cmd, *a, **k)
+
+    goal_fresh._FETCHED.clear()
+    for _ in range(2):
+        with goal_fresh.Tree(str(main), "g1", run=run, clock=lambda: now[0]):
+            pass
+    fetches = lambda: sum("fetch" in c for c in seen)
+    assert fetches() == 1
+    now[0] += goal_fresh.FETCH_EVERY
+    with goal_fresh.Tree(str(main), "g1", run=run, clock=lambda: now[0]):
+        pass
+    assert fetches() == 2

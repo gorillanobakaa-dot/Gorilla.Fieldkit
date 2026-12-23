@@ -9,3 +9,18 @@
   - '        hit = _sync.dirty_in_the_way(str(tree), row.get("main") or "", dirty) if row["verdict"] == "BEHIND" else dirty'
   - '        hit = []'
   why: a file the update also changes is not named and the update is tried over it
+- file: fieldkit/core/installed.py
+  swap:
+  - '    return "" if _git(tree, "checkout", "HEAD", "--", *files)[0] else str(patch)'
+  - '    return str(patch)'
+  why: the changed file is put back to HEAD after its change is kept, else the update still stops
+- file: fieldkit/core/installed.py
+  swap:
+  - '    if not kept or _git(tree, "apply", "--check", "--reverse", str(patch))[0]:'
+  - '    if False:'
+  why: a change that cannot be kept is never thrown away
+- file: fieldkit/core/installed.py
+  swap:
+  - '        carried = [f for f in dirty if f not in hit]'
+  - '        carried = dirty'
+  why: a file put aside is not also called carried
