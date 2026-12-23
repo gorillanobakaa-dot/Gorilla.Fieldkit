@@ -38,10 +38,25 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            if brieflint.ports_to_os(t) and not brieflint.e2e_named(t):\n                skipped.append(r[\"row\"])", "            if False:\n                skipped.append(r[\"row\"])"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if not ev:", "            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if False:"]
+  swap: ["            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if not ev or holds == \"no\":", "            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if holds == \"no\":"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["re.sub(r\"ROWS:|(?<![\\w.])[\\w.]+=\\w+\", \"\", note or \"\")", "re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\")"]
   why: "evidence written on the ROWS line must still count (G15.2)"
 - file: fieldkit/zero/schedule.py
   swap: ["\"every\": EVERY_MIN, \"limit\": 0,", "\"every\": EVERY_MIN,"]
   why: "the comms check is never stopped on time by the system timer"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        file_rows = slotfill.main_file_rows(self.repo)", "        file_rows = None"]
+  why: "the row files are read from origin/main wherever the plan table lives: a row merged DONE is never given to a new job from an old checkout"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if ls.returncode != 0:\n            return None\n        want = []", "        if ls.returncode != 0:\n            return []\n        want = []"]
+  why: "origin/main unreadable is said (None), so the checkout's rows are used and the plan is never empty"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            return None                                  # half an answer is no answer: never a plan with rows missing", "            break"]
+  why: "half an answer from git is no answer"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            holds, how = evidence_holds(p, ev) if ev else (\"no\", \"\")       # the proof is asked of main, not believed", "            holds, how = (\"yes\", \"\") if ev else (\"no\", \"\")"]
+  why: "a job's word closes the row without asking main (G17.78)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            if holds == \"later\":\n                continue                               # main could not be asked now: nothing written, asked again next round\n", ""]
+  why: "a row is written while main could not be asked"

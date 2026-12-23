@@ -524,7 +524,7 @@ def read_spend(now=None, adapters=None):
                         sc.price_call(c, prices)
                         d = (c.get("ts") or "")[:10] or _day(stamp[0][2])
                         slot = days.setdefault(c.get("provider") or a.name, {})
-                        slot[d] = slot.get(d, 0.0) + c.get("usd", 0.0)
+                        slot[d] = slot.get(d, 0.0) + c.get("usd_at_most", c.get("usd", 0.0))
                 except Exception:  # noqa: BLE001 - one unreadable session never blinds the brake to the rest
                     continue
                 hit = {"stamp": stamp, "days": days}
