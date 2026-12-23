@@ -97,6 +97,7 @@ def test_the_keeper_says_a_new_model_once_over_three_passes_and_a_day(monkeypatc
         keeper.rule_wake(None, {}, st, ctx)
     assert said == 1
     monkeypatch.setattr(sc, "has_price_row", lambda n, table=None: True)      # a price row appears: the name is forgotten
+    monkeypatch.setattr(sc, "unpriced_models_since", lambda *a, **k: [])
     ctx = {"now": 3 * 86400.0, "wake": [], "watch": [], "actions": [], "led": {}, "dry": True}
     keeper.rule_price_check(None, {"every_h": 24}, st, ctx)
     assert "brand-new" not in st["done"]["unpriced_said"]
