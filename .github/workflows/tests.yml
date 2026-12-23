@@ -103,11 +103,18 @@ jobs:
           python3 .github/ci_rate.py start
           # A 403 (hourly limit used up) or any fetch error only loses the shard balance: the same tests still run.
           python -m fieldkit ci durations fetch --out "$RUNNER_TEMP/durations.json" --repo "${{ github.repository }}"             || echo "::warning::ci-durations not fetched: plan without durations (same tests, only the shard balance changes)"
+          # The nightly coverage map (covmap.yml): with it the selection ALSO runs the tests that ran a changed line
+          # (.github/ci.yaml selection_gate union). No map kept or a fetch error: the import rule alone, said loudly.
+          case "$GITHUB_EVENT_NAME" in
+            pull_request|merge_group)
+              python -m fieldkit ci covmap fetch --out "$RUNNER_TEMP/covmap.json" --repo "${{ github.repository }}" || echo "::warning::coverage map not fetched: the tests are chosen by the import rule alone" ;;
+          esac
       - name: Select the tests once for this checkout
         id: plan
         shell: bash
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          FIELDKIT_COVMAP: ${{ runner.temp }}/covmap.json
         run: |
           case "$GITHUB_EVENT_NAME" in
             pull_request|merge_group) base="$PR_BASE" ;;

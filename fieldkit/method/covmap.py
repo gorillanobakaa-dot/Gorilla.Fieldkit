@@ -5,6 +5,7 @@
     fieldkit ci covmap merge A B ... OUT            union of maps (Linux + Windows, or shards)
     fieldkit ci covmap show MAP [--test NODE]       size, or the files one test covered
     fieldkit ci covmap key MAP NODE [--root DIR]    the receipt key of a test: sha256 of node + the git blob of each covered file
+    fieldkit ci covmap fetch --out F [--repo O/N]   the newest nightly map GitHub still keeps (gh): what the selection job reads
 
 Map: {"schema": 1, "tests": {"tests/test_x.py::test_y": {"fieldkit/a.py": [[first, last], ...]}}}. Only files inside
 the repository are recorded (paths relative to --root, forward slashes). A test whose covered files are all unchanged
@@ -16,9 +17,12 @@ import json
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import tempfile
 from pathlib import Path
 
 SCHEMA = 1
+ARTIFACT = "ci-covmap-Linux"     # what covmap.yml uploads each night; the selection job that reads it runs on Linux
+TRIES = 3                        # downloads per fetch: an unusable newest map is skipped, never ten downloads per run
 
 
 def parse_context(ctx):
@@ -119,6 +123,30 @@ def _save(p, m):
     Path(p).write_text(json.dumps(m, separators=(",", ":"), sort_keys=True), encoding="utf-8")
 
 
+def usable(cm):
+    """A map the selection may read: schema 1 and at least one test. An empty map chooses nothing and says so nowhere."""
+    return isinstance(cm, dict) and cm.get("schema") == SCHEMA and bool(cm.get("tests"))
+
+
+def fetch(out, repo=None, name=ARTIFACT, tries=TRIES):
+    """Download the newest `name` artifact GitHub still keeps whose map is usable; write OUT. -> its test count, 0 = none."""
+    api = ["gh", "api", f"repos/{repo or '{owner}/{repo}'}/actions/artifacts?name={name}&per_page=10"]
+    items = json.loads(fkproc.check_output(api, text=True)).get("artifacts", [])
+    kept = [i for i in items if not i.get("expired")]
+    for item in sorted(kept, key=lambda i: i.get("created_at") or "", reverse=True)[:tries]:
+        with tempfile.TemporaryDirectory(prefix="fieldkit-covmap-") as tmp:
+            try:
+                fkproc.check_call(["gh", "run", "download", str(item["workflow_run"]["id"]), "-n", name, "-D", tmp])
+                src = next(Path(tmp).rglob("covmap.json"), None)
+                cm = _load(src) if src else None
+            except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+                continue
+            if usable(cm):
+                _save(out, cm)
+                return len(cm["tests"])
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit ci covmap", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -136,10 +164,16 @@ def main(argv=None):
     k.add_argument("map")
     k.add_argument("node")
     k.add_argument("--root", default=".")
+    f = sub.add_parser("fetch", help="download the newest nightly map GitHub still keeps")
+    f.add_argument("--out", required=True)
+    f.add_argument("--repo")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "build":
             cm = build(a.db, a.root)
+            if not cm["tests"]:                       # 2026-12-22: the Windows job uploaded an empty map and said success
+                print(f"covmap: {a.db} holds no line that ran under a test's name: no map written")
+                return 3
             _save(a.out, cm)
             print(f"covmap: {len(cm['tests'])} tests -> {a.out}")
         elif a.cmd == "merge":
@@ -149,6 +183,12 @@ def main(argv=None):
             cm = merge(_load(p) for p in a.paths[:-1])
             _save(a.paths[-1], cm)
             print(f"covmap: merged {len(a.paths) - 1} maps, {len(cm['tests'])} tests -> {a.paths[-1]}")
+        elif a.cmd == "fetch":
+            n = fetch(a.out, a.repo)
+            if not n:
+                print(f"covmap: GitHub keeps no usable {ARTIFACT} map: nothing written")
+                return 3
+            print(f"covmap: {n} tests -> {a.out}")
         elif a.cmd == "show":
             cm = _load(a.map)
             if a.test:
@@ -166,7 +206,7 @@ def main(argv=None):
                 print(f"covmap: no key for {a.node} (not in the map, or a covered file is missing)")
                 return 3
             print(kk)
-    except (OSError, ValueError, KeyError, ImportError) as exc:
+    except (OSError, ValueError, KeyError, ImportError, subprocess.CalledProcessError) as exc:
         print(f"covmap: {exc}")
         return 1
     return 0
