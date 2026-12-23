@@ -42,8 +42,14 @@
   swap: ["        out[\"cost\"] = spent(meter) / budget[\"cost_usd\"]", "        out[\"cost\"] = meter[\"usd\"] / budget[\"cost_usd\"]"]
   why: "the job budget brake reads the priced figure: an unpriced model runs past its budget"
 - file: fieldkit/autopilot/job.py
-  swap: ["        charged = float(usd or 0) or cp[\"metered\"] - before", "        charged = float(usd or 0)"]
-  why: "a run with no cost of its own is charged 0 dollars to the goal"
+  swap: ["if some_unpriced else float(usd or 0) or measured", "if some_unpriced else measured"]
+  why: "a fully priced run is charged the meter's figure, not the agent's own"
+- file: fieldkit/autopilot/job.py
+  swap: ["max(float(usd or 0), measured) if some_unpriced", "(float(usd or 0) or measured) if some_unpriced"]
+  why: "a run with some unpriced calls is charged the known dollars only"
+- file: fieldkit/autopilot/job.py
+  swap: ["max(float(usd or 0), measured) if some_unpriced", "measured if some_unpriced"]
+  why: "the agent's own larger cost is dropped"
 - file: fieldkit/autopilot/job.py
   swap: ["float(cp.get(\"metered\") or 0) if mode == \"session\" else 0.0", "0.0"]
   why: "a resumed session is charged twice"

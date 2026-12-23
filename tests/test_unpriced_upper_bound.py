@@ -170,7 +170,7 @@ def test_the_job_budget_hook_stops_at_the_upper_bound(tmp_path, monkeypatch):
 
 
 def _run_metered(tmp_path, monkeypatch, runs):
-    """Play job attempts: each run is (the agent's own total_cost_usd, the meter's usd_at_most, how it ended)."""
+    """Play job attempts: each run is (the agent's own total_cost_usd, the meter's usd, its usd_at_most, how it ended)."""
     import json
     from fieldkit.autopilot import checkpoint, job
     from fieldkit.lifecycle import batchrows
@@ -181,10 +181,10 @@ def _run_metered(tmp_path, monkeypatch, runs):
     jd, todo, resumed, charged = tmp_path / "job", list(runs), [], []
 
     def claude(prompt, resume=None, **k):
-        own, most, subtype = todo.pop(0)
+        own, known, most, subtype = todo.pop(0)
         resumed.append(resume)
         m = json.loads((jd / "meter.json").read_text(encoding="utf-8"))
-        (jd / "meter.json").write_text(json.dumps({**m, "usd": 0.0, "usd_at_most": most}), encoding="utf-8")
+        (jd / "meter.json").write_text(json.dumps({**m, "usd": known, "usd_at_most": most}), encoding="utf-8")
         return {"rc": 0, "seconds": 1, "result": {"is_error": subtype != "success", "subtype": subtype, "result": "ended",
                                                   "session_id": "S1", "num_turns": 3, "total_cost_usd": own}}
     out = job._run_job(jd, "BRIEF", tmp_path, claude=claude, say=lambda m: None, stop_file=tmp_path / "no-stop",
@@ -195,12 +195,22 @@ def _run_metered(tmp_path, monkeypatch, runs):
 
 def test_a_goal_is_charged_the_upper_bound_when_the_agent_names_no_cost(tmp_path, monkeypatch):
     # the second run resumes the same session: its meter holds the first run's dollars too, counted once
-    charged, resumed = _run_metered(tmp_path, monkeypatch, [(None, 6.0, "error_max_turns"), (0, 10.0, "success")])
+    charged, resumed = _run_metered(tmp_path, monkeypatch, [(None, 0.0, 6.0, "error_max_turns"), (0, 0.0, 10.0, "success")])
     assert resumed == [None, "S1"] and charged == [6.0, 4.0]
 
 
-def test_a_goal_is_charged_the_agents_own_cost_when_it_names_one(tmp_path, monkeypatch):
-    assert _run_metered(tmp_path, monkeypatch, [(1.5, 90.0, "success")])[0] == [1.5]
+def test_a_goal_is_charged_the_agents_own_cost_when_every_call_has_a_price(tmp_path, monkeypatch):
+    assert _run_metered(tmp_path, monkeypatch, [(1.5, 2.0, 2.0, "success")])[0] == [1.5]
+
+
+def test_a_goal_is_charged_the_upper_bound_when_only_some_calls_have_a_price(tmp_path, monkeypatch):
+    # 0.50 is the priced part only; the resumed run adds 5.00 to the same session's meter and is charged that, not 65.00
+    runs = [(0.5, 0.5, 60.0, "error_max_turns"), (0.25, 0.75, 65.0, "success")]
+    assert _run_metered(tmp_path, monkeypatch, runs)[0] == [60.0, 5.0]
+
+
+def test_a_goal_is_charged_the_agents_own_cost_when_it_is_above_the_upper_bound(tmp_path, monkeypatch):
+    assert _run_metered(tmp_path, monkeypatch, [(70.0, 0.5, 60.0, "success")])[0] == [70.0]
 
 
 def test_the_owner_is_asked_with_the_figure_the_brain_reads():

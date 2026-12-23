@@ -172,11 +172,13 @@ def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3,
         kind, detail = bud.classify(r, meter)
         res = r.get("result") if isinstance(r.get("result"), dict) else {}
         usd = res.get("total_cost_usd")
-        # the agent program's own figure; missing or 0 (a killed run, a model with no price) = the meter's upper bound,
-        # less what a resumed session had already counted, so the goal's dollar limits never read 0 for a run that spent
+        # the agent program's own figure; missing or 0 (a killed run) = the meter's upper bound, less what a resumed session
+        # had already counted. Some calls with no price (usd_at_most above usd): the larger of the two, never the known part
         before = float(cp.get("metered") or 0) if mode == "session" else 0.0
         cp["metered"] = max(float(bud.spent(meter) or 0), before)
-        charged = float(usd or 0) or cp["metered"] - before
+        measured = cp["metered"] - before
+        some_unpriced = float(meter.get("usd_at_most") or 0) > float(meter.get("usd") or 0) + 1e-9
+        charged = max(float(usd or 0), measured) if some_unpriced else float(usd or 0) or measured
         if charged and on_spend:
             on_spend(charged, job_id)
         cp["session_id"] = res.get("session_id") or cp.get("session_id")
