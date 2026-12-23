@@ -104,14 +104,19 @@ def command(repo=None):
 
 
 def start(repo, spawn=None, now=None):
-    """Run the batch detached; the marker keeps a second one from starting. -> {"ok", "pid"|"error"}."""
+    """Run the batch detached; the marker keeps a second one from starting. -> {"ok", "pid"|"error"}.
+    It stands in the folder that follows every merge (installed.updated_folder), never in `repo`: `python -m fieldkit`
+    takes the code of the folder it stands in, and on 2026-12-23 the train ran the working folder's code, 81 commits
+    old, so three merged train repairs did not run. The repository is named by --repo."""
     now = time.time() if now is None else now
     argv = [sys.executable, "-m", "fieldkit", "ship", "batch", "run", "--repo", str(repo)]
     try:
         if spawn:
             pid = spawn(argv)
         else:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo),
+            from ..core import installed
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+                  "cwd": str(installed.updated_folder(default=repo)),
                   "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}   # nobody reads it: never a page that waits for a key
             if os.name == "nt":
                 kw["creationflags"] = fkproc.BACKGROUND

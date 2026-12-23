@@ -91,3 +91,68 @@
   - '    return code[0] if len(code) == 1 else None'
   - '    return code[0] if code else None'
   why: two merges in doubt are never reverted blind
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):'
+  - '        if False and hasattr(gh, "rerun_failed"):'
+  why: a batch red that is nobody's re-runs its failed jobs before the batch is given up
+- file: fieldkit/method/batch.py
+  swap:
+  - 'NOBODYS = ("unproven", "flake") '
+  - 'NOBODYS = ("unproven", "flake", "main-red") '
+  why: a red that is main's own is never re-run, the same test would fail again
+- file: fieldkit/method/batch.py
+  swap:
+  - "    if not ok:\n        return None, was\n    polls = 0"
+  - "    polls = 0"
+  why: a re-run GitHub refused is not waited for
+- file: fieldkit/method/batch.py
+  swap:
+  - '    while polls < train.RERUN_POLLS and gh.ci_state(b["head"])[0] == "red":'
+  - '    while False:'
+  why: the wait starts only after the re-run has left the red state, else it reads the old red at once
+- file: fieldkit/method/batch.py
+  swap:
+  - '    once = len(members) > 1 '
+  - '    once = False '
+  why: the commit hook runs once for a batch, not once for every member
+- file: fieldkit/method/batch.py
+  swap:
+  - '    once = len(members) > 1 '
+  - '    once = len(members) > 0 '
+  why: one member alone runs its own hook, no second run for it
+- file: fieldkit/method/batch.py
+  swap:
+  - "        if c.returncode:\n            return f\"the hook refused the joined tree:"
+  - "        if False:\n            return f\"the hook refused the joined tree:"
+  why: a joined tree the hook refuses is never pushed; the members are joined again one by one
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if mp.rev(work, "HEAD^{tree}") != mp.rev(work, f"{head}^{{tree}}"):'
+  - '        if False:'
+  why: a file the hook writes itself is not lost with the thrown-away check commit
+- file: fieldkit/method/batch.py
+  swap:
+  - '        mp._git(work, "checkout", "--quiet", "-B", branch, head, check=False)'
+  - '        pass'
+  why: the check commit is thrown away, the batch branch stays at the joined head
+- file: fieldkit/method/batch.py
+  swap:
+  - '            joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=True)'
+  - '            joined, left = _join(repo, work, members, base, branch, pol, who, gaps, verify=False)'
+  why: after a refusal every member is committed with the hook, so the refused one is named and left out
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if full_suite(pol):'
+  - '        if False:'
+  why: a batch that runs the whole suite asks the test picker once, not once per member
+- file: fieldkit/method/batch.py
+  swap:
+  - '                tests_of(repo, every)'
+  - '                pass'
+  why: a file no test covers still refuses its member when the whole suite runs
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '"cwd": str(installed.updated_folder(default=repo)),'
+  - '"cwd": str(repo),'
+  why: the train stands in the folder that follows every merge, so a merged repair runs in the next batch

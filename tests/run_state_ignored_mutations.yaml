@@ -1,0 +1,17 @@
+# G18.33: run state at the top of a work folder is ignored by git.
+#   fieldkit mutate --plan tests/run_state_ignored_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_run_state_is_never_added.py
+- file: .gitignore
+  swap:
+  - '/lifecycle/'
+  - '/lifecycle-gone/'
+  why: a top lifecycle folder no longer ignored lets git add -A take reap.stamp
+- file: .gitignore
+  swap:
+  - '*.stamp'
+  - '*.stamp-gone'
+  why: a stamp file outside the folders is taken by git add -A
+- file: .gitignore
+  swap:
+  - '/lifecycle/'
+  - 'lifecycle/'
+  why: an unanchored rule would hide the package's own fieldkit/lifecycle code

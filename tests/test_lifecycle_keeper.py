@@ -625,6 +625,22 @@ def test_hook_runs_a_tick_when_none_ran_for_five_minutes_and_not_twice(hook_env)
     assert len(spawned) == 2
 
 
+def test_a_hook_on_a_ci_runner_starts_no_keeper_pass_unless_the_test_says_on():
+    # G17.97, main red 2026-12-23: a pass started by a hook on a runner moved the tested checkout forward mid-test
+    assert keeper.hook_off({"GITHUB_ACTIONS": "true"}) and keeper.hook_off({"CI": "true"}) and keeper.hook_off({"CI": "1"})
+    assert keeper.hook_off({"PYTEST_CURRENT_TEST": "x"}) and keeper.hook_off({"FIELDKIT_JOB_DIR": "d"})
+    assert keeper.hook_off({"FIELDKIT_KEEPER_HOOK": "off"})
+    assert not keeper.hook_off({}), "a person's computer: the hook keeps the loop alive"
+    assert not keeper.hook_off({"CI": "false"}) and not keeper.hook_off({"GITHUB_ACTIONS": ""})
+    assert not keeper.hook_off({"GITHUB_ACTIONS": "true", "CI": "true", "FIELDKIT_KEEPER_HOOK": "on"}), "a test that asks for it gets it"
+
+
+def test_the_hook_asks_before_it_starts_a_pass(hook_env, monkeypatch):
+    monkeypatch.setattr(keeper, "hook_off", lambda env: True)
+    spawned = []
+    assert keeper.hook_tick(NOW, spawn=spawned.append, port=hook_env) == "" and spawned == []
+
+
 def test_hook_does_nothing_while_the_timer_ticks(hook_env):
     st = keeper.load_state()
     st["ticked"], st["open"] = NOW - 100, True
