@@ -180,27 +180,17 @@ wait
 webtest
 worktree-classify-recycle
 zero
-# --- devices (22)
+# --- devices (12)
 catchup
 linkcheck
 orchestrate
 orchestrate-job
-orchestrate-load
 orchestrate-session
 orchestrate-split
 peers-link
-peers-link-agents
-peers-link-connect
-peers-link-find
-peers-link-heal
 peers-link-inbox
-peers-link-setup
-peers-link-toolset
 peers-list
-peers-send
 peers-unread
-sessions-tag
-sync
 task
 task-adapters
 # --- academic (0)
