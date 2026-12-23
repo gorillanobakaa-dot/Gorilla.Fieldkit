@@ -254,6 +254,17 @@ class HookPorts:
         return timer_stale()
 
 
+
+def detached(argv, cwd, out=None, env=None):
+    """-> pid of `argv` started detached in `cwd` (the updated folder, never the checkout), no window, stdin closed.
+    One copy for every detached start of the keeper (G17.57: five hand copies had drifted, one without cwd)."""
+    out = subprocess.DEVNULL if out is None else out
+    kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(cwd)}
+    if env is not None:
+        kw["env"] = env
+    kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
+    return fkproc.Popen(argv, **kw).pid
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -304,12 +315,7 @@ class Ports(HookPorts):
         log = tasks.state_dir() / "judging" / f"{tid}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "ab") as out:                   # a check that breaks says why there
-            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(updated_folder(self.repo))}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            return fkproc.Popen(argv, **kw).pid
+            return detached(argv, updated_folder(self.repo), out=out)
 
     def start(self, brief, **kw):
         kw["cwd"] = kw.get("cwd") or self.repo
@@ -406,10 +412,7 @@ class Ports(HookPorts):
         git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable."""
         argv = [sys.executable, "-c", "import sys; from fieldkit.core import lowprio; from fieldkit.lifecycle import worktrees; "
                                       "lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
-        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
-              "cwd": str(updated_folder(self.repo))}
-        kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
-        return fkproc.Popen(argv, **kw).pid
+        return detached(argv, updated_folder(self.repo))
 
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
@@ -519,12 +522,6 @@ class Ports(HookPorts):
         rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
         return rc == 0, (err or "").strip()[:120]
 
-    def rerun(self, ids):
-        """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
-        hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
-        counts only while it runs; the infrastructure rule then re-runs its failed jobs. -> (ok, text)."""
-        return True, "not cancelled: GitHub's per-job time limit ends a hung job"
-
     def comment(self, n, body):
         return self.gh().comment(n, body)
 
@@ -564,13 +561,7 @@ class Ports(HookPorts):
     def train_start(self):                               # rule train_run: `fieldkit ship train` detached, no model
         argv = [sys.executable, "-m", "fieldkit", "ship", "train"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo)),
-                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            pid = fkproc.Popen(argv, **kw).pid
+            pid = detached(argv, updated_folder(self.repo), env={**os.environ, "FIELDKIT_BUDGET": "off"})
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "ship-train", "fieldkit ship train started by the keeper (rule train_run)")
@@ -585,12 +576,7 @@ class Ports(HookPorts):
     def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
         argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            return {"ok": True, "pid": fkproc.Popen(argv, **kw).pid}
+            return {"ok": True, "pid": detached(argv, updated_folder(self.repo))}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
@@ -2524,13 +2510,8 @@ def hook_tick(now=None, spawn=None, port=None):
             if spawn:
                 spawn(argv)
             else:
-                kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-                if os.name == "nt":
-                    kw["creationflags"] = fkproc.BACKGROUND
-                else:
-                    kw["start_new_session"] = True
                 from ..core import procs
-                procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
+                procs.record(detached(argv, updated_folder()), "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
                 p = port or HookPorts()
                 dead = f"{int((now - last) / 60)} min"
