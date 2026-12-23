@@ -10,6 +10,7 @@ en:
   models-bench: ["lmstudio benchmark"]
   sitrep: ["status", "how far", "what is left", "where are we", "how are we doing", "jobs running"]            # E10 test 2, owner 2026-12-11: a status question finds the status
   "command:plan progress": ["progress", "how much is done"]
+  keeper-tick: ["ended work folders", "clean up finished job folders"]   # G18.33: the 2026-12-22 search that would have found it
 ro:
   send: ["trimite lui antigravity", "scrie-i lui", "contactează"]
   thermal-monitor: ["calculatorul e fierbinte", "laptopul se încălzește"]
