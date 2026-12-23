@@ -1,4 +1,4 @@
-# Version: 1.0.0 · updated 26-12-22
+# Version: 1.1.0 · updated 26-12-22
 """A file somebody left open never stops the work (plan row G17.51, eyes: G14.7 `fieldkit observe open-file`).
 
     from fieldkit.core import heldfile
@@ -123,7 +123,7 @@ def _holders(target):
             if p.username() != psutil.Process().username():
                 continue                                  # another user's program
         except Exception:
-            pass
+            continue                                      # whose program it is cannot be read: never touched
         name = (r.get("name") or Path(exe).name).lower()
         allow = set(os.environ.get("FIELDKIT_HELD_ALLOW", "").lower().split(","))   # tests start their own python holder
         if (name.rsplit(".", 1)[0] in NEVER or Path(exe).stem.lower() in NEVER) and Path(exe).stem.lower() not in allow:
@@ -153,27 +153,43 @@ def _win_windows(pids, needle):
     return found
 
 
-def _close_windows(target, holders):
+def _x_windows(listing, pids, needle):
+    """`wmctrl -lp` lines (number, desktop, PID, computer, title) -> the numbers of the windows that belong to one of
+    PIDS and show NEEDLE in the title. `wmctrl -c NAME` alone closed the FIRST window with the name in its title, whose
+    ever it was: a terminal, a browser tab on the same file name."""
+    out = []
+    for line in listing.splitlines():
+        r = line.split(None, 4)
+        if len(r) == 5 and r[2].isdigit() and int(r[2]) in pids and needle in r[4].lower():
+            out.append(r[0])
+    return out
+
+
+def _close_windows(target, holders, platform=None, run=None, which=shutil.which):
     """Politely ask the windows that show TARGET to close. Returns a function: True while any is still open."""
     needle = Path(target).name.lower()
     pids = {h[0] for h in holders}
-    if sys.platform == "win32":
+    platform, run = platform or sys.platform, run or fkproc.run
+    if platform == "win32":
         import ctypes
         u = ctypes.WinDLL("user32")
         wins = _win_windows(pids, needle)
         for h in wins:
             u.PostMessageW(h, 0x0010, 0, 0)               # WM_CLOSE
         return lambda: any(u.IsWindow(h) for h in wins), bool(wins)
-    if sys.platform == "darwin":
+    if platform == "darwin":
         apps = sorted({Path(e).parent.parent.parent.stem for _, _, e in holders if ".app/" in e})
-        doc = str(Path(target).resolve())
+        doc = str(Path(target).resolve()).replace("\\", "\\\\").replace('"', '\\"')   # a quote in the name ends no script text
         script = "\n".join(f'tell application "{a}" to close (every document whose path is "{doc}")' for a in apps)
         if apps:
-            fkproc.run(["osascript", "-e", script], capture_output=True)
+            run(["osascript", "-e", script], capture_output=True)
         return lambda: bool(_holders(target)), bool(apps)
-    if shutil.which("wmctrl"):
-        r = fkproc.run(["wmctrl", "-c", Path(target).name], capture_output=True)
-        return lambda: bool(_holders(target)), r.returncode == 0
+    if which("wmctrl"):
+        r = run(["wmctrl", "-lp"], capture_output=True, text=True, errors="replace")
+        wins = _x_windows(r.stdout or "", pids, needle) if r.returncode == 0 else []
+        for w in wins:
+            run(["wmctrl", "-i", "-c", w], capture_output=True)
+        return lambda: bool(_holders(target)), bool(wins)
     return (lambda: False), False
 
 
@@ -200,6 +216,27 @@ def _office_lock(target):
 
 
 # ---- the ladder ----------------------------------------------------------------------------------------------------
+def _backup(target):
+    """One copy of TARGET as it is now -> NAME.bak-STAMP, or None. The same text is never copied twice: a file left open
+    for a month was copied again at every run (copy2 keeps the time, so an older copy of this very text is known)."""
+    import glob
+    try:
+        st = target.stat()
+        for old in target.parent.glob(glob.escape(target.name) + ".bak-*"):
+            o = old.stat()
+            if o.st_size == st.st_size and abs(o.st_mtime - st.st_mtime) < 2:
+                return old
+        base, n = f"{target.name}.bak-{time.strftime('%Y%m%d-%H%M%S')}", 1
+        new = target.with_name(base)
+        while new.exists():                               # a second text in the same second never overwrites the first
+            n += 1
+            new = target.with_name(f"{base}-{n}")
+        shutil.copy2(target, new)
+        return new
+    except OSError:
+        return None
+
+
 def settle(target):
     """Put a waiting NAME.new in place when TARGET is free now. True when there was one and it went in."""
     new = Path(str(target) + ".new")
@@ -256,18 +293,18 @@ def replace_quiet(tmp, target):
 
 def _park(tmp, target, holders):
     """Step 4: unsaved work (or no window to ask): back up, write beside, go on."""
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    backup = target.with_name(f"{target.name}.bak-{stamp}")
-    try:
-        shutil.copy2(target, backup)
-    except OSError:
-        backup = None
+    if not holders and target.exists() and not os.access(target, os.W_OK):
+        # nobody holds it: the file itself may not be written (read-only). The true reason, never "open in a program"
+        raise PermissionError(errno.EACCES, "the file is read-only and no program holds it", str(target))
+    waited = Path(str(target) + ".new").exists()           # parked before: said and logged then, once
+    backup = _backup(target)
     os.replace(tmp, str(target) + ".new")
-    who = ", ".join(sorted({h[1] for h in holders})) or "a program"
-    extra = " (an Office lock file ~$ is beside it)" if _office_lock(target) else ""
-    _say(f"{target.name} is open in {who}{extra}: the new text waits in {target.name}.new; save and close it there, "
-         f"it is put in place by itself at the next run.")
-    _note("parked", target, program=who, backup=str(backup) if backup else "")
+    if not waited:
+        who = ", ".join(sorted({h[1] for h in holders})) or "a program"
+        extra = " (an Office lock file ~$ is beside it)" if _office_lock(target) else ""
+        _say(f"{target.name} is open in {who}{extra}: the new text waits in {target.name}.new; save and close it there, "
+             f"it is put in place by itself at the next run.")
+        _note("parked", target, program=who, backup=str(backup) if backup else "")
     return "parked"
 
 

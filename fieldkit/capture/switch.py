@@ -448,7 +448,21 @@ def extension_due(d=None, now=None):
     return left if left < EXTEND_WITHIN_H else None
 
 
-def ask_extension(now=None, add=None):
+def job_alive(owner):
+    """G18.28/L28: True only on proof: the job `owner` names is in the task ledger, started, and its process is there
+    (settle marks a gone process `died`). Anything else (no such job, not a task id, an error) is False: ask."""
+    try:
+        from ..lifecycle import tasks
+        t = tasks.find(str(owner))
+        if not t:
+            return False
+        tasks.settle({t.get("id", owner): t})
+        return t.get("status") == "started"
+    except Exception:  # noqa: BLE001 - no proof means the owner is asked, as before
+        return False
+
+
+def ask_extension(now=None, add=None, alive=None):
     """P26: a capture about to lapse is never extended or dropped silently. Under EXTEND_WITHIN_H h left, ONE owner
     inbox item (kind hardline, the only kind that reaches the owner) names the job and the owner's yes; asked once
     per end time (`asked_until` in switch.json). -> the hook line ("" when nothing is due). Never raises."""
@@ -459,6 +473,14 @@ def ask_extension(now=None, add=None):
             return ""
         job = d.get("owner") or d.get("lesson") or "a capture"
         until = d["until"]
+        if d.get("owner") and (alive or job_alive)(d["owner"]):
+            # L28: a job proven alive keeps its recording; nobody is asked, one ledger line says so
+            t = now or _now()                            # the hooks are already in place: only the end moves
+            d = {k: v for k, v in d.items() if k not in ("until", "asked_until")}
+            d["until"] = (t + timedelta(minutes=MAX_MINUTES)).isoformat(timespec="seconds")
+            d["auto_extended"] = f"{t.isoformat(timespec='seconds')} job {d['owner']} alive"
+            _write(d)
+            return ""
         line = (f"CAPTURE: {job} ends {until} ({left:.0f} h left); the owner decides an extension: "
                 f"`fieldkit capture on --for {MAX_MINUTES}` (never extend it yourself).")
         if d.get("asked_until") != until:
