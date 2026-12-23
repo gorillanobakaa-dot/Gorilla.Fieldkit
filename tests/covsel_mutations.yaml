@@ -6,12 +6,9 @@
   - '            elif not hunks or not any(inside_function(h, spans) for h in hunks):'
   why: one hunk outside every function must send the whole file to the import fallback
 - file: fieldkit/method/covsel.py
-  swap:
-  - '                if hit:
-                    covered[q] = sorted(hit)
-                else:
-                    unmapped.append(q)'
-  - '                covered[q] = sorted(hit)'
+  swap:        # one line: the four-line text that stood here was folded by YAML and occurred 0 times since 2026-11-23
+  - '                if hit:'
+  - '                if True:'
   why: a change no test ran must be refused, never silently unselected
 - file: fieldkit/method/covsel.py
   swap:
@@ -28,3 +25,48 @@
   - '            row["missed"] = [t for t in red if t not in cov["tests"]]'
   - '            row["missed"] = []'
   why: the replay must count a red test the coverage selection did not include
+- file: fieldkit/method/covsel.py
+  swap:
+  - '                    whole = ran(cmap, q)                # beside the import fallback, never instead of it'
+  - '                    whole = set()'
+  why: a change at the top of a file runs only the tests that name the file (main red 2026-12-23)
+- file: fieldkit/method/covsel.py
+  swap:
+  - '    return {node.split("::", 1)[0] for node, files in (cmap.get("tests") or {}).items() if files.get(path)}'
+  - '    return {node.split("::", 1)[0] for node, files in (cmap.get("tests") or {}).items()}'
+  why: a test that never ran the file is chosen for it, and every top-level change runs the whole map
+- file: fieldkit/method/covsel.py
+  swap:
+  - '                if new is not None and top_level_only_adds(src, new):'
+  - '                if False:'
+  why: a new import or constant must not run every test that ever ran the file (45% more test files, measured)
+- file: fieldkit/method/covsel.py
+  swap:
+  - '    return rest_was == rest_now and all(now.get(name) == what for name, what in was.items())'
+  - '    return rest_was == rest_now'
+  why: a changed or removed old name is read by code that did not change
+- file: fieldkit/method/covsel.py
+  swap:
+  - '    return rest_was == rest_now and all('
+  - '    return all('
+  why: a changed top-level statement that binds no name runs for whoever loads the file
+- file: fieldkit/method/covsel.py
+  swap:
+  - '        if isinstance(n, (ast.Import, ast.ImportFrom)) and all(a.name != "*" for a in n.names):'
+  - '        if isinstance(n, (ast.Import, ast.ImportFrom)):'
+  why: a star import brings names nobody can list
+- file: fieldkit/method/covsel.py
+  swap:
+  - '                    whole = covering(cmap, q, hunks)    # only new names up there: the tests that ran a changed line'
+  - '                    whole = set()                       # only new names up there: the tests that ran a changed line'
+  why: a change inside a function beside a new constant still runs the tests of that function (main red 2026-12-23)
+- file: fieldkit/method/covsel.py
+  swap:
+  - '                                         body=[x for x in n.body if not isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))]))'
+  - '                                         body=[x for x in n.body if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))]))'
+  why: a changed class line is a changed old statement; a changed method body is not
+- file: fieldkit/method/covsel.py
+  swap:
+  - '    if (set(now) - set(was)) & {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}:'
+  - '    if False:'
+  why: a new top-level name that hides a builtin changes old functions that did not change

@@ -47,7 +47,6 @@ sites:
   fieldkit/power/audit.py::callers::powershell: 'PORT: Windows power-request callers via powercfg; Linux = systemd-inhibit --list and journalctl'
   fieldkit/power/drift.py::apply::powercfg: 'PORT: powercfg power plan drift; Linux = powerprofilesctl and /sys/power'
   fieldkit/repair/pwsh_parent_chains.py::<module>::powershell: 'N-A: repairs Windows PowerShell parent process chains; Linux has no PowerShell host'
-  fieldkit/thermal/brake.py::_powercfg::powercfg: 'N-A: powercfg helper only called under win32; Linux = _linux_boost_set in the same module'
   fieldkit/thermal/governor.py::_powercfg::powercfg: 'N-A: powercfg helper only called under win32; Linux = _linux_set_cap in the same module'
   fieldkit/thermal/sensors.py::_run_ps::powershell: 'N-A: _run_ps returns empty off Windows; Linux sensors read /sys/class/thermal and hwmon'
   fieldkit/win11/fit.py::_ps::powershell: 'N-A: Windows 11 fitness check; Linux = distro release and hardware facts in fieldkit hog'
