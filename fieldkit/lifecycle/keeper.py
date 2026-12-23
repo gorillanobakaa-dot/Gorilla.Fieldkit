@@ -1709,6 +1709,16 @@ def _brief_rewritten(p, brief, stamp):
         return False
 
 
+def _leave_queue(p, cfg, brief):
+    from . import slotfill
+    path = Path(getattr(p, "repo", ".")) / cfg.get("file", "state/coordination/QUEUE.yaml")
+    try:
+        keep = [x for x in slotfill.read_lines(path) if x != str(brief)]
+        path.write_text("".join(f"- {x}\n" for x in keep), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def rule_queue_start(p, cfg, st, ctx):
     from . import slotfill
     why = ctx.setdefault("why", [])
@@ -1723,6 +1733,10 @@ def rule_queue_start(p, cfg, st, ctx):
             if ran and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], st["queue"][key]):
                 st["queue"].pop(key)                      # queued again with a new round written in it, and no job of it runs: start again
                 why.append(f"queued {it['brief']}: file is newer than its last start, started again")
+            elif ran and all(t.get("status") == "done" for t in ran):
+                _leave_queue(p, cfg, it["brief"])         # G17.95: its job ended well: the brief leaves the file
+                why.append(f"queued {it['brief']}: job done, taken out of the queue")
+                continue
             elif ran:                                     # a job of this brief is in the ledger: died_restart owns it
                 why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
                 continue
@@ -2352,7 +2366,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 continue
             cpu0, wall0 = time.process_time(), time.monotonic()
             try:
-                ctx["actions"] += fn(p, rc, st, ctx)
+                new = fn(p, rc, st, ctx)
+                ctx["actions"] += new
+                if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
+                    save_state(st)                       # G17.94: a pass cut off later still remembers this start
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
             used = time.process_time() - cpu0
