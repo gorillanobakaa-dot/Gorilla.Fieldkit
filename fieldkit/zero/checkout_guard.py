@@ -140,9 +140,8 @@ def zero_station(c=None):
         return None
     if not claims.OPEN.search(text):
         return None
-    lines = text.splitlines()
     inside = False
-    for ln in lines:
+    for ln in text.splitlines():
         if re.match(r"^zero:\s*$", ln):
             inside = True
         elif inside and re.match(r"^\S", ln):
