@@ -23,6 +23,13 @@
     cookbook proof assets VERSION [--dir D] [--policy F]   every installer of the policy exists once with its checksum
     cookbook new ID --name N --purpose P --github OWNER/REPO --recipe R [--platforms linux,windows] [--platforms-why W]
                                                            write the skeleton of a new project: its record and its cookbook
+    cookbook add ID PROCEDURE --step S --does D --run R --check C --enforced-by KIND:NAME --evidence URL [--after S]
+                                                           the one way to add a step (with --title: a new procedure);
+                                                           refused unless sound, new, proven and free of personal data
+    cookbook update ID PROCEDURE --evidence URL [--step S --run R ...]
+                                                           change a step, or only record that it was seen working today
+    cookbook deprecate ID PROCEDURE --why W [--use OTHER]  readable, but `next` refuses it from now on
+    cookbook stale [ID] [--days 90]                        the procedures nobody has proved lately; exit 3 on any
 
 Registry only: no file search, no filesystem walk (projects/<id>/project.yaml, see projects/README.md). The one
 cookbook form (procedures of steps): fieldkit/cookbook/schema.py."""
@@ -179,6 +186,85 @@ def _proof(a):
     return 3 if probs else 0
 
 
+def _step_given(a):
+    f = {"id": a.step, "does": a.does, "run": a.run, "check": a.check,
+         "systems": a.systems and [x.strip() for x in a.systems.split(",") if x.strip()],
+         "enforced_by": a.enforced_by and [{"none": e[5:].strip()} if e.startswith("none:") else e for e in a.enforced_by]}
+    return {k: v for k, v in f.items() if v}
+
+
+def _change(a):
+    from . import door
+    try:
+        if a.cmd == "deprecate":
+            door.deprecate(a.id, a.procedure, a.why, a.use)
+        else:
+            f = _step_given(a)
+            said = {"title": a.title, "params": _sets(a.param), "programs": _sets(a.program)}
+            if a.cmd == "add":
+                door.add(a.id, a.procedure, f, a.evidence, after=a.after, **said)
+            else:
+                f.pop("id", None)
+                door.update(a.id, a.procedure, a.evidence, a.step, f, **said)
+    except steps.CookbookError as e:
+        print(json.dumps({"ok": False, "error": str(e)}) if a.json else f"REFUSED: {e}")
+        return 2
+    where = f"projects/{a.id}/cookbook.yaml"
+    print(json.dumps({"ok": True, "file": where}) if a.json else
+          f"written: {where} ({a.cmd} {a.procedure}); it counts for everybody once its pull request is merged\n"
+          f"NEXT: fieldkit cookbook check")
+    return 0
+
+
+def _stale(a):
+    from . import door
+    docs = {d["id"]: schema.load(steps.path_of(d["id"])) for d in registry.load_all()
+            if "_error" not in d and a.id in (None, d["id"])}
+    if not docs:
+        print(json.dumps({"ok": False, "error": f"no project {a.id}"}) if a.json else f"no project {a.id}")
+        return 1
+    rows = door.stale(docs, a.days)
+    if a.json:
+        print(json.dumps(rows, indent=1))
+    else:
+        print("\n".join(f"{r['project']} {r['procedure']}: {r['why']}" for r in rows) or
+              f"OK: every procedure was proved in the last {a.days} days")
+        print("NEXT: " + ("walk one, then fieldkit cookbook update ID PROCEDURE --evidence URL" if rows else "nothing to do"))
+    return 3 if rows else 0
+
+
+def _door_parsers(sub):
+    for name, text in (("add", "add a step to a procedure, or start a new procedure"),
+                       ("update", "change a step, or record that a procedure was seen working"),
+                       ("deprecate", "say that a procedure is not to be used any more")):
+        sp = sub.add_parser(name, help=text)
+        sp.add_argument("id")
+        sp.add_argument("procedure")
+        if name == "deprecate":
+            sp.add_argument("--why", required=True)
+            sp.add_argument("--use", help="the procedure to use instead")
+            continue
+        sp.add_argument("--evidence", required=True, help="the proof it works: an https address or a commit")
+        sp.add_argument("--title", help="the title (add: starts a new procedure)")
+        sp.add_argument("--step", required=name == "add", help="the step's id, e.g. R3")
+        sp.add_argument("--does", required=name == "add", help="one sentence: what the step does")
+        sp.add_argument("--run", required=name == "add", help="the one command that does it")
+        sp.add_argument("--check", required=name == "add", help="the one command that proves it (exit 0)")
+        sp.add_argument("--enforced-by", action="append", required=name == "add", metavar="KIND:NAME",
+                        help="what makes it happen: hook:, loop:, gate:, ci:, gap:ROW, or none:WHY")
+        sp.add_argument("--systems", help="linux,windows,macos")
+        sp.add_argument("--param", action="append", default=[], metavar="K=WHAT", help="declare a {K} the commands use")
+        sp.add_argument("--program", action="append", default=[], metavar="K=WHERE", help="declare a program")
+        if name == "add":
+            sp.add_argument("--after", help="put it after this step (default: at the end)")
+    sl = sub.add_parser("stale", help="the procedures nobody has proved lately")
+    sl.add_argument("id", nargs="?")
+    sl.add_argument("--days", type=int, default=90)
+
+
+VERBS = {"add": _change, "update": _change, "deprecate": _change, "stale": _stale, "audit": _audit, "proof": _proof}
+
+
 def main(argv=None, prog="fieldkit cookbook"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
@@ -223,6 +309,7 @@ def main(argv=None, prog="fieldkit cookbook"):
     nw.add_argument("--recipe", required=True, help="its emerge recipe (fieldkit emerge list)")
     nw.add_argument("--platforms", default="linux,windows")
     nw.add_argument("--platforms-why")
+    _door_parsers(sub)
     au = sub.add_parser("audit", help="does every step name a real enforcement, and does its check read what the step makes?")
     au.add_argument("id", nargs="?")
     pf = sub.add_parser("proof", help="a check that reads what a release step produced")
@@ -240,10 +327,8 @@ def main(argv=None, prog="fieldkit cookbook"):
         return hook(sys.stdin.read())
     if a.cmd in ("next", "done", "reset", "text"):
         return walk(a)
-    if a.cmd == "audit":
-        return _audit(a)
-    if a.cmd == "proof":
-        return _proof(a)
+    if a.cmd in VERBS:
+        return VERBS[a.cmd](a)
     if a.cmd == "new":
         from . import skeleton
         try:
