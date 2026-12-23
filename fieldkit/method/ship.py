@@ -597,8 +597,10 @@ def overlap_note(repo, base, rep, check=None, say=None):
     try:
         from . import train
         from ..autopilot import room
+        train._NOT_READ["n"] = 0
         hits = (check or (lambda: train.overlap(repo, train.GH(repo), base)))()
         lines = [f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in hits]
+        lines += [f"overlap: {x}" for x in train.not_read_line()]      # silence is never read as "nobody else"
         if hits:
             note = "; ".join(f"{', '.join(h['files'][:3])} also in {h['who']}" for h in hits)[:500]
             line = room.line_for(None, str(repo), "overlap", rep.get("branch") or "?", note)
@@ -1288,7 +1290,7 @@ def main(argv=None, prog="fieldkit ship"):
                  gh_release_add(a.repo, a.tag, a.add) if a.add else gh_release(a.repo, a.tag, extra, hotfix=a.hotfix))
         emit(r, a.json, lambda d: [f"{d.get('tag')}: {d.get('state')}"]
              + ([f"error: {d['error']}"] if d.get("error") else [])
-             + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []) + _overlap_out(d))
+             + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []))
         return 0 if r.get("ok") else 3
     if a.action == "push" and not a.push_tag:
         _doctor_later(a.repo)
@@ -1352,5 +1354,5 @@ def main(argv=None, prog="fieldkit ship"):
                                [f"{d.get('branch', '?')}: {d.get('state', 'error')}"
                                 + (" (synced)" if d.get("synced") else "")])
          + ([f"error: {d['error']}"] if d.get("error") else [])
-         + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []))
+         + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []) + _overlap_out(d))
     return 0 if r.get("ok") else 3

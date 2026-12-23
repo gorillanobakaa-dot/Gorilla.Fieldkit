@@ -1,14 +1,14 @@
 - file: fieldkit/method/train.py
-  swap: ["    out.extend(folder_overlap(repo, base, mine, seen))", "    pass"]
+  swap: ["    out.extend(folder_overlap(repo, base, mine, told))", "    pass"]
   why: other work folders are read by the overlap check
 - file: fieldkit/method/train.py
-  swap: ["        if os.path.normcase(os.path.realpath(path)) == here or branch in seen_branches:", "        if branch in seen_branches:"]
+  swap: ["        if os.path.normcase(os.path.realpath(path)) == here:", "        if False:"]
   why: this folder is never reported against itself
 - file: fieldkit/method/train.py
-  swap: ["        if ahead not in (\"\", \"0\"):", "        if False:"]
+  swap: ["        if ahead is None or head in ahead:", "        if False:"]
   why: a committed, unpushed change is seen
 - file: fieldkit/method/train.py
-  swap: ["        hit = sorted(mine & {f.strip() for f in files if f.strip()})\n        if hit:\n            out.append({\"who\": f\"work folder", "        hit = sorted({f.strip() for f in files if f.strip()})\n        if hit:\n            out.append({\"who\": f\"work folder"]
+  swap: ["    only = [\"--\", *sorted(mine)] if sum(len(f) + 3 for f in mine) < ARGS_MAX else []", "    only, mine = [], type(\"Any\", (set,), {\"__and__\": lambda s, o: o})(mine)"]
   why: a folder that touches other files is not reported
 - file: fieldkit/method/train.py
   swap: ["        if st is None:\n            continue", "        if st is None:\n            raise OSError(path)"]
@@ -28,3 +28,36 @@
 - file: fieldkit/autopilot/room.py
   swap: ["\"approve\", \"ask\", \"done\", \"overlap\")", "\"approve\", \"ask\", \"done\")"]
   why: the room accepts the overlap line the push writes
+- file: fieldkit/method/train.py
+  swap: ["        hit = sorted((mine & files) - set((told or {}).get(branch, ())))", "        hit = [] if branch == \"theirs\" and told else sorted(mine & files)"]
+  why: an open pull request hides only the files it already reported, never the whole folder
+- file: fieldkit/method/train.py
+  swap: ["        hit = sorted((mine & files) - set((told or {}).get(branch, ())))", "        hit = sorted(mine & files)"]
+  why: the same file is not reported twice
+- file: fieldkit/method/train.py
+  swap: ["            st = _run(path, \"--no-optional-locks\", ", "            st = _run(path, "]
+  why: the check never rewrites the index of another session's folder
+- file: fieldkit/method/train.py
+  swap: ["    for _, path, branch, head in fresh + broken:", "    for _, path, branch, head in fresh[:12] + broken:"]
+  why: no recent folder is dropped by a cap
+- file: fieldkit/method/ship.py
+  swap: ["if d.get(\"mandate\") else []) + _overlap_out(d))", "if d.get(\"mandate\") else []))"]
+  why: a plain push prints the OVERLAP lines
+- file: fieldkit/method/ship.py
+  swap: ["         + ([f\"error: {d['error']}\"] if d.get(\"error\") else []) + _overlap_out(d))", "         + ([f\"error: {d['error']}\"] if d.get(\"error\") else []))"]
+  why: push --auto prints the OVERLAP lines
+- file: fieldkit/method/ship.py
+  swap: ["        lines += [f\"overlap: {x}\" for x in train.not_read_line()]", "        lines += []"]
+  why: the push says how many folders were not read
+- file: fieldkit/method/train.py
+  swap: ["        if not same:\n            out.add(path)", "        if data is None:\n            out.add(path)"]
+  why: a copy that differs from its commit is looked at
+- file: fieldkit/method/train.py
+  swap: ["        if edited is None or path in edited:", "        if True:"]
+  why: a folder with nothing changed costs no git status
+- file: fieldkit/method/train.py
+  swap: ["for d in (data, data.replace(b\"\\r\\n\", b\"\\n\")))", "for d in (data,))"]
+  why: line ends alone never cost a git status
+- file: fieldkit/method/train.py
+  swap: ["                todo.extend(parents.get(c, ()))", "                pass"]
+  why: a change under a later commit of the same branch is seen
