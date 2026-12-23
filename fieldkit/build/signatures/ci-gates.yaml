@@ -1086,3 +1086,11 @@ signatures:
   source: "runs 51304699773 and 51311036562 (main red on 4f54e4eb): Linux shard 3, best of 3 = 122 ms against 100 ms; a merge batch failed at 104 ms; the hook measured the same on three commits of that day on one computer"
   cause: The three measured runs take about one second together, so one loaded second on a shared runner put all three over the 100 ms bar with no change in the code.
   fix: "both bars stay (100 ms, 250 ms); the test measures up to 10 runs and ends at the first that brings the best under both (test_the_whole_hook_process_measured_and_loads_no_yaml)"
+
+- id: ci-e2e-portable-checkout-moved-mid-test
+  pattern: "PRINCIPLES\\.md is not what rules/principles\\.yaml generates"
+  whole_log: true
+  gate: .github/e2e/portable.py
+  source: "run 51315273834 (main red 3325e8e9): e2e-portable-linux and e2e-portable-windows, 11:15; the same job passed at 11:03 on a pull request and at 11:26 on the newer main commit"
+  cause: The test's `portable prove` ran the installed hooks; the hook started a real keeper pass in the background (keeper.hook_tick); the pass found the tested checkout behind GitHub's main and fast-forwarded it, so the source changed between the install and the check. Read from the code; no log line shows the move.
+  fix: "keeper.hook_off: on a CI runner a hook starts a pass only when the test sets FIELDKIT_KEEPER_HOOK=on (test_a_hook_on_a_ci_runner_starts_no_keeper_pass_unless_the_test_says_on)"
