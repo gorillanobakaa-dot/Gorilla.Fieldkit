@@ -64,10 +64,13 @@ def plan_ids(root):
     # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
     rows = {f.stem for f in (Path(root) / "docs" / "plan" / "rows").glob("*.md") if f.stem != "README"}
     rows |= upstream_rows(root)
+    live = master_ids(root) | rows
+    if live:                    # G18.26: the retired plan is history; its ids no longer say a row is open
+        return live, str(Path(root) / "docs" / "plan" / "rows")
     try:
-        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root) | rows, str(p)
+        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))), str(p)
     except OSError:
-        return rows, str(p) if rows else ""
+        return set(), ""
 
 
 def plan_id_of(text, root="."):
