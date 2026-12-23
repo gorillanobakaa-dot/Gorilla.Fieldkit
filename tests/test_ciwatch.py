@@ -12,14 +12,41 @@ def _dir(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_CIWATCH_DIR", str(tmp_path / "watch"))
 
 
-def test_rollup_states():
-    assert cw.rollup_state([]) == "pending"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"}]) == "green"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"},
-                            {"status": "IN_PROGRESS", "conclusion": ""}]) == "pending"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "FAILURE"},
-                            {"status": "IN_PROGRESS"}]) == "red"
-    assert cw.rollup_state([{"__typename": "StatusContext", "state": "SUCCESS"}]) == "green"
+def test_head_states_trust_only_what_the_runs_say():
+    def row(sha, status, conclusion=None):
+        return {"headSha": sha, "status": status, "conclusion": conclusion}
+    got = cw.head_states([row("a", "completed", "success"), row("a", "in_progress"), row("b", "completed", "failure"),
+                          row("b", "completed", "success"), row("c", "completed", "skipped"), row("d", "completed", "cancelled")])
+    assert got == {"a": "pending", "b": "red", "c": "green", "d": "unknown"} and cw.head_states(None) == {}
+
+
+def test_the_board_never_asks_for_every_check_of_every_pull_request():
+    """2026-12-23, 93 open: GitHub refused that question every time, so no board was kept and every push asked again."""
+    import json
+    from types import SimpleNamespace
+    asked = []
+
+    def run(cmd, **kw):
+        asked.append(" ".join(cmd))
+        prs = [{"number": 5, "headRefOid": "h", "headRefName": "x"}, {"number": 6, "headRefOid": "old", "headRefName": "y"}]
+        rows = [{"headSha": "h", "status": "queued", "conclusion": None, "workflowName": "tests", "event": "push", "databaseId": 1}]
+        return SimpleNamespace(returncode=0, stdout=json.dumps(prs if cmd[1] == "pr" else rows), stderr="")
+    b = cw.fetch("o/r", run)
+    assert not any("statusCheckRollup" in c for c in asked)
+    assert (b["prs"]["5"]["state"], b["prs"]["6"]["state"]) == ("pending", "unknown")
+    assert cw.pr_hint(dict(b, fresh=True), 6, "old") == "", "an unknown state is looked at exactly"
+
+
+def test_the_push_gate_asks_about_main_only_and_uses_a_fresh_board():
+    asked = []
+
+    def ask():
+        asked.append(1)
+        return {"state": "green"}
+    assert cw.main_now("o/r", now=lambda: 1000.0, ask=ask)["main"] == {"state": "green"} and asked == [1]
+    cw.board("o/r", now=lambda: 1000.0, fetcher=lambda s: {"slug": s, "prs": {}, "main": {"state": "red"}})
+    assert cw.main_now("o/r", now=lambda: 1010.0, ask=ask)["main"]["state"] == "red" and asked == [1]
+    assert cw.main_now("o/r", now=lambda: 1000.0 + cw.TTL_S, ask=ask)["main"]["state"] == "green" and asked == [1, 1]
 
 
 def test_main_state_reads_the_newest_commit_only():

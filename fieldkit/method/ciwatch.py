@@ -43,26 +43,22 @@ def _file(slug):
     return _dir() / (slug.replace("/", "__") + ".json")
 
 
-def rollup_state(items):
-    """-> green | red | pending from a statusCheckRollup list (check runs and status contexts)."""
-    if not items:
-        return "pending"
-    states = []
-    for c in items:
-        if not isinstance(c, dict):
-            continue
-        if c.get("__typename") == "StatusContext" or ("state" in c and "conclusion" not in c):
-            s = (c.get("state") or "").upper()
-            states.append("green" if s == "SUCCESS" else "red" if s in RED else "pending")
-            continue
-        if (c.get("status") or "").upper() != "COMPLETED":
-            states.append("pending")
-            continue
-        concl = (c.get("conclusion") or "").upper()
-        states.append("red" if concl in RED else "green" if concl in GREEN else "pending")
-    if "red" in states:
-        return "red"
-    return "pending" if "pending" in states or not states else "green"
+def head_states(runs):
+    """-> {head commit: pending | red | green | unknown} from rows of `gh run list`. Only "pending" is trusted without a
+    second look (pr_hint); a head with no run in the list has no entry."""
+    by = {}
+    for r in runs or []:
+        by.setdefault(r.get("headSha"), []).append(r)
+    out = {}
+    for sha, rows in by.items():
+        ends = {(r.get("conclusion") or "").upper() for r in rows}
+        if any(r.get("status") != "completed" for r in rows):
+            out[sha] = "pending"
+        elif ends & MAIN_RED:
+            out[sha] = "red"
+        else:
+            out[sha] = "green" if ends <= GREEN else "unknown"
+    return out
 
 
 def main_state(runs):
@@ -99,15 +95,15 @@ def main_only_jobs(path=None):
     return set((data.get("main_red") or {}).get("advisory_jobs") or [])
 
 
-def main_runs_cached(slug, reader=None):
-    """main's newest 20 runs through the one cached door (fieldkit/github/ghcore.py, W3): an unchanged list answers 304,
+def main_runs_cached(slug, reader=None, query="branch=main&per_page=20"):
+    """main's newest 20 runs (or another `query`) through the one cached door (fieldkit/github/ghcore.py, W3): an unchanged list answers 304,
     which GitHub does not count. -> rows shaped like `gh run list --json`, or None (then the caller asks gh as before:
     a test's fake, no token, an autopilot run whose credential only ship's own gh call may use)."""
     if os.environ.get("FIELDKIT_GH"):
         return None
     try:
         from ..github import ghcore
-        d, _ = (reader or ghcore.ApiReader()).json("api", f"repos/{slug}/actions/runs?branch=main&per_page=20")
+        d, _ = (reader or ghcore.ApiReader()).json("api", f"repos/{slug}/actions/runs?{query}")
     except Exception:  # noqa: BLE001 - the gh path below still answers
         return None
     if not isinstance(d, dict) or "workflow_runs" not in d:
@@ -117,51 +113,80 @@ def main_runs_cached(slug, reader=None):
             for r in d["workflow_runs"]]
 
 
-def fetch(slug, run=fkproc.run):
-    """The ONE poll: 2 gh calls. -> board dict, or None when gh cannot answer."""
+def _gh_json(run):
     from .ship import ship_env
+
     def gh(*args):
         r = run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
                 env=ship_env())
         if r.returncode:
             raise RuntimeError((r.stderr or r.stdout or "").strip()[-200:])
         return json.loads(r.stdout or "null")
-    try:
-        prs = gh("pr", "list", "-R", slug, "--state", "open", "--limit", "100", "--json",
-                 "number,headRefName,headRefOid,mergeStateStatus,autoMergeRequest,isDraft,statusCheckRollup")
-        runs = main_runs_cached(slug) if run is fkproc.run else None
-        if runs is None:
-            runs = gh("run", "list", "-R", slug, "--branch", "main", "--limit", "20", "--json",
-                      "headSha,status,conclusion,workflowName,event,databaseId")
-    except (RuntimeError, ValueError, OSError) as e:
-        return {"error": str(e)[:200]}
-    board = {"slug": slug, "prs": {}, "main": main_state(runs)}
-    if board["main"]["state"] == "replaced":             # G18.52: red only on a job GitHub says failed; else it waits
-        m = board["main"]
+    return gh
+
+
+def _failed_jobs(gh, slug, ids, *conclusions):
+    """The names of the jobs of these runs that ended so. Raises when gh cannot answer."""
+    test = " or ".join(f'.conclusion == "{c}"' for c in conclusions)
+    return sorted({j for rid in ids[:3] for j in gh("api", f"repos/{slug}/actions/runs/{rid}/jobs?per_page=100", "--jq",
+                                                    f"[.jobs[] | select({test}) | .name]") or []})
+
+
+def fetch_main(slug, gh, runs=None):
+    """main's state alone: one read (a 304 is free), and one more per red or replaced run for the failed job names."""
+    if runs is None:
+        runs = gh("run", "list", "-R", slug, "--branch", "main", "--limit", "20", "--json",
+                  "headSha,status,conclusion,workflowName,event,databaseId")
+    m = main_state(runs)
+    if m["state"] == "replaced":                         # G18.52: red only on a job GitHub says failed; else it waits
         names, ids = m.pop("replaced", []), m.pop("replaced_ids", [])
         try:
-            bad = sorted({j for rid in ids[:3] for j in gh(
-                "api", f"repos/{slug}/actions/runs/{rid}/jobs?per_page=100", "--jq",
-                '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name]') or []})
+            bad = _failed_jobs(gh, slug, ids, "failure", "timed_out")
         except (RuntimeError, ValueError, OSError):
             bad = []                                     # unknown jobs: no verdict, the newer run decides
         if bad:
             m.update(state="red", failed=names, run_ids=ids, failed_jobs=bad)
         else:
             m["state"] = "pending"
-    elif board["main"]["state"] == "red":                  # only when red: one more call per red run, the failed job names
+    elif m["state"] == "red":
         try:
-            board["main"]["failed_jobs"] = sorted({j for rid in board["main"]["run_ids"][:3] for j in gh(
-                "api", f"repos/{slug}/actions/runs/{rid}/jobs?per_page=100", "--jq",
-                '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | .name]') or []})
+            m["failed_jobs"] = _failed_jobs(gh, slug, m["run_ids"], "failure", "timed_out", "cancelled")
         except (RuntimeError, ValueError, OSError):
             pass                                         # unknown jobs: the red stands as red
+    return m
+
+
+def fetch(slug, run=fkproc.run):
+    """The ONE poll: the open pull requests, their newest runs, main's runs. -> board dict, or {"error"}.
+    The checks of every pull request are not asked for in one question: with 93 open (2026-12-23) GitHub answered
+    "Resource limits for this query exceeded" every time, so no board was ever kept and each push and each waiter asked
+    again."""
+    gh, own = _gh_json(run), run is fkproc.run
+    try:
+        prs = gh("pr", "list", "-R", slug, "--state", "open", "--limit", "100", "--json",
+                 "number,headRefName,headRefOid,mergeStateStatus,autoMergeRequest,isDraft")
+        runs = main_runs_cached(slug, query="event=pull_request&per_page=100") if own else None
+        if runs is None:
+            runs = gh("run", "list", "-R", slug, "--event", "pull_request", "--limit", "100", "--json", "headSha,status,conclusion")
+        states = head_states(runs)
+        board = {"slug": slug, "prs": {}, "main": fetch_main(slug, gh, main_runs_cached(slug) if own else None)}
+    except (RuntimeError, ValueError, OSError) as e:
+        return {"error": str(e)[:200]}
     for p in prs or []:
         board["prs"][str(p["number"])] = {"head": p.get("headRefOid"), "branch": p.get("headRefName"),
                                           "merge": p.get("mergeStateStatus"), "auto": bool(p.get("autoMergeRequest")),
                                           "draft": bool(p.get("isDraft")),
-                                          "state": rollup_state(p.get("statusCheckRollup"))}
+                                          "state": states.get(p.get("headRefOid"), "unknown")}
     return board
+
+
+def main_now(slug, now=time.time, ttl=TTL_S, ask=None):
+    """-> {"main": ...} for a caller that needs no pull request: the board while it is fresh, else main alone. Asking for
+    every open pull request took 11.5 s of a push (2026-12-23) for a gate that only warns; main alone takes 0.8 s."""
+    cur = _read(_file(slug))
+    if cur and now() - cur.get("at", 0) < ttl:
+        return cur
+    return {"main": (ask or (lambda: fetch_main(slug, _gh_json(fkproc.run), main_runs_cached(slug))))()}
 
 
 def _read(f):
@@ -263,7 +288,7 @@ def main_red_warning(root, board_fn=None, branch_fn=None, tell=None, advisory=No
     if branch.startswith(FIX_PREFIXES):
         return None
     try:
-        b = (board_fn or (lambda: board(_slug(root))))()
+        b = (board_fn or (lambda: main_now(_slug(root))))()
     except Exception:  # noqa: BLE001 - unknown never blocks
         return None
     m = (b or {}).get("main") or {}
