@@ -1454,6 +1454,7 @@ command:orchestrate devices|Shows your computers at a glance.|Arată dintr-o pri
 command:orchestrate note|Sends one note to several of your computers.|Trimite aceeași notă mai multor calculatoare.
 command:peers|Messages between the AI sessions on this computer.|Mesaje între sesiunile AI de pe acest calculator.
 command:permanence|Checks that no work would be lost when a session ends.|Verifică să nu se piardă muncă la închiderea unei sesiuni.
+command:permanence may-remove|Says yes to removing a session folder only when its work is on GitHub, it is clean and nothing runs inside.|Spune da la ștergerea unui dosar de sesiune doar dacă munca e pe GitHub, e curat și nu rulează nimic în el.
 command:pfind|Searches files on this computer very fast.|Caută foarte repede fișiere pe calculator.
 command:pins check|Checks that downloaded helper sources are fixed and verified.|Verifică dacă sursele descărcate sunt fixate și verificate.
 command:pins self-test|Checks that the source checker works.|Verifică dacă verificatorul de surse merge.
