@@ -252,6 +252,7 @@ KEEP = {
     'kpi:fn:kpi.limit': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.live': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.main_red': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.main_red_from_speed': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.model_budget': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.read_batches': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.read_blocked': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
