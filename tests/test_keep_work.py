@@ -270,3 +270,61 @@ def test_the_setting_is_off_when_nothing_says_so(monkeypatch):
     assert worktrees.remove_kept_work_allowed() is False
     monkeypatch.setattr(settings, "local_settings", lambda: {"lifecycle": {"remove_kept_work": True}})
     assert worktrees.remove_kept_work_allowed() is True
+
+
+# ---- the cases of the first version on main, for this keep_work -------------------------------------------------
+
+def test_a_folder_with_no_work_of_its_own_keeps_no_bundle_and_no_patch(tmp_path):
+    co = _hub(tmp_path)
+    wt = tmp_path / "clean"
+    _g(co, "worktree", "add", "-q", "--detach", str(wt), "origin/main")
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept", base="refs/remotes/origin/main")
+    assert k, why
+    assert sorted(p.name for p in k.iterdir()) == ["KEPT.json", "RESTORE.txt"]
+    assert sorted(_files(_restore(tmp_path, k, co, wt))) == sorted(_files(wt))
+
+
+def test_windows_line_ends_come_back_when_git_stores_them(tmp_path):
+    co, wt = _job(tmp_path)
+    _g(co, "config", "core.autocrlf", "false")                         # the case RESTORE.txt does not limit
+    (wt / "crlf.txt").write_bytes(b"new\r\nwork\xc8\x99\n")
+    k, why = worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept", base="refs/remotes/origin/main")
+    assert k, why
+    assert (_restore(tmp_path, k, co, wt) / "crlf.txt").read_bytes() == b"new\r\nwork\xc8\x99\n"
+
+
+def test_keep_work_stages_and_deletes_nothing_in_the_folder(tmp_path):
+    co, wt = _job(tmp_path)
+    before, status = _files(wt), _g(wt, "status", "--porcelain")
+    assert worktrees.keep_work(wt, co, "T-1", dest=tmp_path / "kept", base="refs/remotes/origin/main")[0]
+    assert _files(wt) == before and _g(wt, "status", "--porcelain") == status
+    assert _g(wt, "diff", "--cached", "--name-only") == "" and _g(wt, "stash", "list") == ""
+
+
+def test_the_pass_reads_the_ledger_and_writes_down_where_the_work_is(tmp_path, monkeypatch):
+    from fieldkit.core import settings
+    from fieldkit.lifecycle import tasks
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+    monkeypatch.setattr(settings, "local_settings", lambda: {})        # nothing says so: the removal is off
+    monkeypatch.setattr(worktrees, "reap", real_reap)
+    (tmp_path / "lc").mkdir()
+    co = _hub(tmp_path)
+    folders = []
+    for t in ("T-1-a", "T-2-b"):
+        wt = tmp_path / (worktrees.PREFIX + t)
+        _g(co, "worktree", "add", "-q", "--detach", str(wt))
+        _w(wt / "work.txt", t + "\n")
+        _g(wt, "add", "-A")
+        _g(wt, "commit", "-qm", t)
+        Path(str(wt) + ".json").write_text(json.dumps({"pid": 99}), encoding="utf-8")
+        with open(tasks.ledger_path(), "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps({"id": t, "status": "failed"}) + "\n")
+        folders.append(wt)
+    last = tmp_path / "last.json"
+    r = worktrees.reap_everywhere(co, root=tmp_path, last=last, lock=tmp_path / "lock", alive=lambda pid: False,
+                                  mark=tmp_path / "mark")
+    assert r["removed"] == [] and all(f.is_dir() for f in folders), repr(r)
+    said = json.loads(last.read_text(encoding="utf-8"))
+    assert said["kept_why"] == {worktrees._why(worktrees.KEPT_STAYS): 2}, said
+    assert {Path(p).name for p in said["kept_work"]} == {f.name for f in folders}
+    assert all((Path(d) / "KEPT.json").is_file() for d in said["kept_work"].values())

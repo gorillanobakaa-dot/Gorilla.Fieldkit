@@ -75,3 +75,8 @@
   - '    if kept_at:  '
   - '    if False:  '
   why: the removal line says the work is on GitHub when it is only in the kept files
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '                     "kept_work": dict(out["kept_work"]),'
+  - '                     "kept_work": {},'
+  why: the summary of the pass does not say where the kept work is

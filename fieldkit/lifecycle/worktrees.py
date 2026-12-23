@@ -548,6 +548,7 @@ def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, loc
                 last.write_text(json.dumps(
                     {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "turn": turn, "repos": out["repos"],
                      "removed": len(out["removed"]), "kept": len(out["kept"]),
+                     "kept_work": dict(out["kept_work"]),
                      "kept_why": dict(sorted(why.items(), key=lambda kv: -kv[1]))}, indent=1), encoding="utf-8")
             except OSError:
                 pass
