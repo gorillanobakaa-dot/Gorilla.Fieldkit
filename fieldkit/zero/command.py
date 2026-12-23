@@ -403,6 +403,16 @@ def report_findings(stations, now, anchor_check=None):
     return out
 
 
+def _ended(rec, fin):
+    sid = str(rec.get("session") or "")
+    return bool(sid) and any(str(f.get("session") or "").startswith(sid[:8]) for f in fin)
+
+
+def _archive_finding(s, rec):
+    return {"key": _key("archive", s, active(rec)["id"]), "kind": "ARCHIVE", "station": s,
+            "text": f"{s} reported DONE, its session ended with no open PR: archive it"}
+
+
 def _archive_done(done_st, stations, seen, findings, now, finished=None):
     """DONE stations whose session ended with no open PR: -> [station], an ARCHIVE finding added for each. GitHub is
     asked once per GH_RECHECK_S for a station, the time kept in `seen`."""
@@ -415,12 +425,9 @@ def _archive_done(done_st, stations, seen, findings, now, finished=None):
         fin, _held = (finished or (lambda: rotate.finished(use_gh=True)))()
         for s in ask:
             seen[f"gh:{s}"] = now
-            sid = str(stations[s].get("session") or "")
-            if sid and any(str(f.get("session") or "").startswith(sid[:8]) for f in fin):
+            if _ended(stations[s], fin):
                 archive.append(s)
-                findings.append({"key": _key("archive", s, active(stations[s])["id"]), "kind": "ARCHIVE",
-                                 "station": s, "text": f"{s} reported DONE, its session ended with no open PR: "
-                                                       "archive it"})
+                findings.append(_archive_finding(s, stations[s]))
     except Exception:  # noqa: BLE001 - the archive list is a hint
         pass
     return archive
