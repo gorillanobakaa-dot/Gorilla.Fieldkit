@@ -403,6 +403,29 @@ def report_findings(stations, now, anchor_check=None):
     return out
 
 
+def _archive_done(done_st, stations, seen, findings, now, finished=None):
+    """DONE stations whose session ended with no open PR: -> [station], an ARCHIVE finding added for each. GitHub is
+    asked once per GH_RECHECK_S for a station, the time kept in `seen`."""
+    archive = []
+    ask = [s for s in done_st if now - float(seen.get(f"gh:{s}") or 0) >= GH_RECHECK_S]
+    if not ask:
+        return archive
+    try:
+        from ..tokens import rotate
+        fin, _held = (finished or (lambda: rotate.finished(use_gh=True)))()
+        for s in ask:
+            seen[f"gh:{s}"] = now
+            sid = str(stations[s].get("session") or "")
+            if sid and any(str(f.get("session") or "").startswith(sid[:8]) for f in fin):
+                archive.append(s)
+                findings.append({"key": _key("archive", s, active(stations[s])["id"]), "kind": "ARCHIVE",
+                                 "station": s, "text": f"{s} reported DONE, its session ended with no open PR: "
+                                                       "archive it"})
+    except Exception:  # noqa: BLE001 - the archive list is a hint
+        pass
+    return archive
+
+
 def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=None, room_log=None, board=True):
     """Drift, idle-without-done, the archive list and the wake. Plain code; a message only for a NEW finding."""
     now = time.time() if now is None else now
@@ -455,23 +478,8 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
                      "quiet_min": int(quiet_min), "drift": len(drift), "asked": asked.get("at"), "answer": answer})
     findings += orphans(st, now, net)
     findings += report_findings(stations, now)
-    archive = []
     seen = st["meta"].setdefault("cmd_seen", {})
-    ask = [s for s in done_st if now - float(seen.get(f"gh:{s}") or 0) >= GH_RECHECK_S]
-    if ask:
-        try:
-            from ..tokens import rotate
-            fin, _held = (finished or (lambda: rotate.finished(use_gh=True)))()
-            for s in ask:
-                seen[f"gh:{s}"] = now
-                sid = str(stations[s].get("session") or "")
-                if sid and any(str(f.get("session") or "").startswith(sid[:8]) for f in fin):
-                    archive.append(s)
-                    findings.append({"key": _key("archive", s, active(stations[s])["id"]), "kind": "ARCHIVE",
-                                     "station": s, "text": f"{s} reported DONE, its session ended with no open PR: "
-                                                           "archive it"})
-        except Exception:  # noqa: BLE001 - the archive list is a hint
-            pass
+    archive = _archive_done(done_st, stations, seen, findings, now, finished)
     for k in [k for k, v in seen.items() if now - float(v) > SEEN_KEEP_S]:
         seen.pop(k)
     new = [f for f in findings if f["key"] not in seen]
