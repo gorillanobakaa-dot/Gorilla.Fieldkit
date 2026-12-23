@@ -238,6 +238,17 @@ def test_fk_queue_adds_lists_and_removes(tmp_path, capsys):
     assert "queue is empty" in out and "brief(s) wait" not in out
 
 
+def test_fk_queue_takes_every_brief_it_is_given(tmp_path, capsys):
+    """2026-12-23: four briefs were given in one command; the queue kept the first and said "queue: 1 brief(s)"."""
+    assert slotfill.main(["add", "a.md", "b.md", "c.md"], repo=tmp_path) == 0
+    assert "queue: 3 brief(s)" in capsys.readouterr().out
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["a.md", "b.md", "c.md"]
+    slotfill.main(["add", "--first", "x.md", "y.md"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["x.md", "y.md", "a.md", "b.md", "c.md"], "in the order given"
+    slotfill.main(["remove", "a.md", "y.md"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["x.md", "b.md", "c.md"]
+
+
 def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     start, refuse = env.start, [True]
 

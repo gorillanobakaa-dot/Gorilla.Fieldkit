@@ -1525,7 +1525,7 @@ def queue_lines(cur):
 def main(argv=None, repo=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if any(x in ("-h", "--help") for x in a):
-        print("fk queue [list] | add BRIEF.md [--first] | remove BRIEF.md | retry ROW... --why WORDS\n"
+        print("fk queue [list] | add BRIEF.md ... [--first] | remove BRIEF.md ... | retry ROW... --why WORDS\n"
               "  retry: give rows their tries back (only jobs after now count)\n"
               "  the keeper starts the first brief when a job slot is free; --first puts an emergency at the front")
         return 0
@@ -1554,12 +1554,12 @@ def main(argv=None, repo=None):
     if not a:
         print(f"fk queue {verb}: needs a brief path.", file=sys.stderr)
         return 2
-    b = a[0]
-    if verb == "add":
-        rest = [x for x in cur if x != b]
-        new = [b] + rest if first else (cur if b in cur else cur + [b])
-    else:
-        new = [x for x in cur if x != b] if verb == "remove" else cur
+    new = list(cur)
+    for b in (reversed(a) if first else a):        # G17.101 (2026-12-23): `queue add A B C` kept A, dropped B and C, said nothing
+        if verb == "add":
+            new = ([b] + [x for x in new if x != b]) if first else (new if b in new else new + [b])
+        else:
+            new = [x for x in new if x != b]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(f"- {x}\n" for x in new), encoding="utf-8")
     print(f"queue: {len(new)} brief(s)")
