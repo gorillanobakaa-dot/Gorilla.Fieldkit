@@ -197,7 +197,7 @@ steps:
   - configure three hooks in the isolated settings, run a gated push attempt and a coder sub-agent on gemini flash
   - build the current source stamped
   failures: []
-  sentence: configure three hooks in the isolated settings, run a gated push attempt and a coder sub-agent on gemini flash
+  sentence: build the current source with its version stamped in
   check: The command ends with exit code 0.
 card:
   how_to_read: 'One step at a time: do the sentence, run the command, look at the check. Failures list the error seen and
