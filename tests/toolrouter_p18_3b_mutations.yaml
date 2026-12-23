@@ -49,8 +49,8 @@
   why: an escaped character is never a separator, so a\;b stays one statement
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - 'if SEARCH.match(p) or HELP.search(p) else p'
-  - 'if SEARCH.match(p) else p'
+  - 'if SEARCH.match(p) or HELP.search(p) or PLANS_CHECK.match(p) else p'
+  - 'if SEARCH.match(p) or PLANS_CHECK.match(p) else p'
   why: a help call runs no heavy work
 - file: fieldkit/autopilot/toolrouter.py
   swap:
