@@ -71,7 +71,7 @@ def survey(root):
     return total, links, nested
 
 
-def assess(path, run=fkproc.run, fetch=True):
+def assess(path, run=fkproc.run, fetch=True, unsaved_ok=False):
     """-> (facts, None) when `path` may be deleted directly; (None, why) when it is a checkout that may not;
     (None, None) when it is no git checkout at all."""
     p = Path(path)
@@ -100,7 +100,7 @@ def assess(path, run=fkproc.run, fetch=True):
     if _inside(os.getcwd(), p):
         return None, "this command is running inside it; run it from another folder"
     rc, dirty = _git(p, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none", run=run)
-    if rc != 0 or dirty:
+    if rc != 0 or (dirty and not unsaved_ok):          # unsaved_ok: the caller has written the changes to a patch first
         return None, f"it has uncommitted changes or untracked files ({dirty.splitlines()[0][:100] if dirty else '?'})"
     rc, index = _git(p, "ls-files", "-v", run=run)
     if rc != 0 or any(line[:1].islower() or line[:1] == "S" for line in index.splitlines()):
@@ -116,7 +116,7 @@ def assess(path, run=fkproc.run, fetch=True):
             return None, f"origin (GitHub) could not be asked, so nothing proves the work is there ({why[:100]})"
     rc, refs = _git(main, "for-each-ref", "--contains", head, "--format=%(refname)", "refs/remotes/origin", run=run)
     on = [r[len("refs/remotes/"):] for r in refs.splitlines() if not r.endswith("/HEAD")] if rc == 0 else []
-    if not on:
+    if not on and not unsaved_ok:                       # unsaved_ok: the caller has bundled the commits first
         return None, f"commit {head[:10]} is not on origin yet (not pushed)"
     rc, branch = _git(p, "symbolic-ref", "-q", "--short", "HEAD", run=run)
     branch = branch if rc == 0 else ""
@@ -133,7 +133,7 @@ def assess(path, run=fkproc.run, fetch=True):
         return None, f"part of it cannot be read ({e})"
     if nested:
         return None, f"another git repository is inside it ({nested})"
-    ref = next((r for r in (f"origin/{branch}", "origin/main") if r in on), on[0])
+    ref = next((r for r in (f"origin/{branch}", "origin/main") if r in on), on[0] if on else head)
     rc, url = _git(main, "remote", "get-url", "origin", run=run)
     return {"path": str(p), "main": str(main), "bytes": size, "links": links, "ref": ref,
             "where": "GitHub" if rc == 0 and "github.com" in url else "origin"}, None
@@ -146,13 +146,17 @@ def human(n):
         n /= 1024
 
 
-def told(f):
+def told(f, kept_at=None):
+    if kept_at:                                       # the commit alone is not all of the work: never call it safe there
+        return (f"deleted worktree {f['path']} ({human(f['bytes'])} freed). Its work may not all be on {f['where']}; "
+                f"it is kept in {kept_at}. To bring it back, run the lines in {Path(kept_at) / 'RESTORE.txt'}")
     return (f"deleted worktree {f['path']} ({human(f['bytes'])} freed; its work is on {f['where']} at {f['ref']}). "
             f"To bring it back: git -C \"{f['main']}\" worktree add \"{f['path']}\" {f['ref']}")
 
 
-def delete(facts, run=fkproc.run):
-    """The direct delete of what assess() approved -> (True, the line to show) or (False, why; nothing or part left)."""
+def delete(facts, run=fkproc.run, force=False, kept_at=None):
+    """The direct delete of what assess() approved (`kept_at`: where its work was kept)
+    -> (True, the line to show) or (False, why; nothing or part left)."""
     p = Path(facts["path"])
     if sys.platform == "win32":                       # a folder something holds open cannot be renamed: ask first
         probe = p.with_name(p.name + ".fk-in-use")
@@ -175,12 +179,12 @@ def delete(facts, run=fkproc.run):
                     os.rmdir(link)                    # removes the link only, never what it points to
                 except OSError as e:
                     return False, f"the folder link {link} could not be removed ({e.strerror})"
-    rc, why = _git(facts["main"], "worktree", "remove", str(p), run=run, timeout=3600)
+    rc, why = _git(facts["main"], "worktree", "remove", *(["--force"] if force else []), str(p), run=run, timeout=3600)  # waiter: this pass gives up; the folder stays
     if rc != 0:
         return False, f"git worktree remove refused: {why[:200]}"
     _git(facts["main"], "worktree", "prune", run=run)
     Path(str(p) + ".json").unlink(missing_ok=True)    # the job record lifecycle/worktrees.py keeps beside it
-    return True, told(facts)
+    return True, told(facts, kept_at)
 
 
 def shell_pid():

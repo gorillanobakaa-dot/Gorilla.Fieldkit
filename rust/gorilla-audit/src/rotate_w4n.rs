@@ -28,7 +28,8 @@ fn take(t: &str, k: usize) -> String { t.chars().take(k).collect() }
 fn fraction(r: &Json, local: Option<&str>) -> f64 {
     let cfg = cfg_for_source(r.get("source").str().unwrap_or(""), &config(local));
     let usd_rot = cfg.get("usd_rotate").num().unwrap_or(75.0);
-    let dollars = n(r.get("usd")) / usd_rot;
+    let spent = if truthy(r.get("usd_at_most")) { n(r.get("usd_at_most")) } else { n(r.get("usd")) };
+    let dollars = spent / usd_rot;
     if truthy(r.get("compactable")) { return dollars; }
     let (_, rot) = ctx_lines(r.get("window").num().unwrap_or(0.0) as i64, &cfg);
     (n(r.get("context_last")) / rot).max(dollars)

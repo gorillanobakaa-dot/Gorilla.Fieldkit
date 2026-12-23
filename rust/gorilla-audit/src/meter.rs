@@ -614,12 +614,25 @@ fn cost_words(s: &Json) -> String {
     format!("{usd:.2} (at most ${most:.2} with {grouped} calls of models that have no price yet: {})", names.iter().map(|(m, _)| m.as_str()).collect::<Vec<_>>().join(", "))
 }
 
+/// $3.50, or when a model has no price yet: $0.00 (at most $90.00: a model has no price yet). For one-line reports.
+fn dollars(s: &Json) -> String {
+    let (usd, most) = (format!("{:.2}", f(s, "usd")), format!("{:.2}", f(s, "usd_at_most").max(f(s, "usd"))));
+    if usd == most { format!("${usd}") } else { format!("${usd} (at most ${most}: a model has no price yet)") }
+}
+
+/// The names of the models with no price in one summary.
+fn unpriced_names(s: &Json) -> Vec<String> {
+    match s.get("unpriced") { Json::Obj(u) => u.iter().map(|(m, _)| m.clone()).collect(), _ => vec![] }
+}
+
+fn names_json(v: &std::collections::BTreeSet<String>) -> Json { Json::Arr(v.iter().map(|m| st(m)).collect()) }
+
 fn warning(s: &Json, t: f64, w: &mut String) {
     let bar = "!".repeat(72);
-    *w += &format!("\x07{bar}\n!!! COST WARNING: this session has passed ${t:.2}; it has cost ${:.2} so far.\n\
+    *w += &format!("\x07{bar}\n!!! COST WARNING: this session has passed ${t:.2}; it has cost ${} so far.\n\
 !!! Every call now sends {} tokens again and costs about ${:.3}.\n\
 !!! Finish this job, write a short handover, and start a fresh session:\n\
-!!! a fresh session sends far less with every call.\n{bar}\n", f(s, "usd"), k(i(s, "context_last")), f(s, "last_call_usd"));
+!!! a fresh session sends far less with every call.\n{bar}\n", cost_words(s), k(i(s, "context_last")), f(s, "last_call_usd"));
 }
 
 fn in_window(c: &Call, since: Option<When>, until: Option<When>) -> bool {
@@ -744,7 +757,7 @@ pub fn session_cost(args: &[String]) -> Res {
             push(&mut s, "until", until.map_or(Json::Null, |x| st(&iso(x))));
         }
         if !assume.is_empty() { push(&mut s, "assumed", Json::Obj(assume.iter().map(|(k, v)| (k.clone(), st(v))).collect())); }
-        over = over || warn.is_some_and(|t| f(&s, "usd") >= t);
+        over = over || warn.is_some_and(|t| f(&s, "usd_at_most") >= t);   // no price yet never counts as 0
         if a.has("--json") {
             if a.has("--calls") { push(&mut s, "call_list", Json::Arr(calls.iter().map(call_json).collect())); }
             out(&format!("{}\n", s.dump()));
@@ -781,16 +794,16 @@ fn live(ads: &[Ad], pinned: Option<(usize, PathBuf)>, interval: f64, warn: Optio
                 // a session total replaces the one read before; adding them counted the session twice
                 if new[0].aggregate { calls = new.clone(); } else { calls.extend(new.iter().cloned()); }
                 let s = summarize(&calls, ad, Some(p), prices);
-                let mut w = format!("{}  {} {}  {} calls  ${:.2}  (last call ${:.3}, sent {}, {}% of the cost is re-reading)\n",
-                    clock(), ad.name(), cut(&ad.stem(p), 8), i(&s, "calls"), f(&s, "usd"), last.usd, k(last.context), (100.0 * f(&s, "reread_share")).round_ties_even() as i64);
+                let mut w = format!("{}  {} {}  {} calls  ${}  (last call ${:.3}, sent {}, {}% of the cost is re-reading)\n",
+                    clock(), ad.name(), cut(&ad.stem(p), 8), i(&s, "calls"), cost_words(&s), last.usd, k(last.context), (100.0 * f(&s, "reread_share")).round_ties_even() as i64);
                 let bad: Vec<&Call> = new.iter().filter(|c| !c.priced).collect();
                 if !bad.is_empty() {
                     let names: std::collections::BTreeSet<&str> = bad.iter().map(|c| c.model.as_str()).collect();
                     w += &format!("  ({} new call(s) not priced: {})\n", bad.len(), names.into_iter().collect::<Vec<_>>().join(", "));
                 }
                 if let Some(t) = warn.filter(|t| *t > 0.0) {
-                    if f(&s, "usd") >= t * (warned + 1) as f64 {
-                        warned = (f(&s, "usd") / t).floor() as i64;
+                    if f(&s, "usd_at_most") >= t * (warned + 1) as f64 {
+                        warned = (f(&s, "usd_at_most") / t).floor() as i64;
                         warning(&s, t * warned as f64, &mut w);
                     }
                 }
@@ -842,11 +855,14 @@ pub fn measure_window(ads: &[Ad], prices: &Json, since: When, until: When, machi
     let names = days_in(since, until);
     let mut days: Vec<(String, Day)> = names.into_iter().map(|d| (d, Day { usd: 0.0, by: BTreeMap::new(), sessions: 0 })).collect();
     let (mut unpriced, mut sessions, mut fetched) = (0i64, 0i64, BTreeMap::new());
+    let (mut at_most, mut models) = (0.0, std::collections::BTreeSet::new());
     let none = BTreeMap::new();
     for (ad, path) in ads.iter().flat_map(|ad| touched_since(ad, since).into_iter().map(move |p| (ad, p))) {
         let (calls, s) = measure(ad, &path, prices, &none, Some(since), Some(until));
         if calls.is_empty() { continue; }
         sessions += 1;
+        at_most += f(&s, "usd_at_most");
+        models.extend(unpriced_names(&s));
         if let Json::Obj(u) = s.get("unpriced") { unpriced += u.iter().map(|(_, v)| i(v, "calls")).sum::<i64>(); }
         if let Json::Obj(p) = s.get("prices") { for (k, v) in p { fetched.insert(k.clone(), v.get("fetched").clone()); } }
         let mut seen = HashSet::new();
@@ -871,6 +887,7 @@ pub fn measure_window(ads: &[Ad], prices: &Json, since: When, until: When, machi
     }
     obj(vec![("kind", st("cost-report")), ("machine", st(machine)), ("since", st(&iso(since))), ("until", st(&iso(until))),
         ("usd", Json::Num(rnd(total, 2))), ("by_source", sorted_obj(&by)), ("sessions", n(sessions)), ("unpriced_calls", n(unpriced)),
+        ("usd_at_most", Json::Num(rnd(at_most, 2))), ("unpriced_models", names_json(&models)),
         ("prices_fetched", Json::Obj(fetched.into_iter().collect())), ("days", Json::Obj(dj))])
 }
 
@@ -923,7 +940,9 @@ pub fn combine(mine: &Json, peer_machine: &str, peer: &BTreeMap<String, (f64, St
         ("seen_share", if bill != 0.0 { Json::Num(rnd(both / bill, 4)) } else { Json::Null }), ("complete", Json::Bool(complete))]));
     obj(vec![("since", mine.get("since").clone()), ("until", mine.get("until").clone()), ("machine", mine.get("machine").clone()), ("peer_machine", st(peer_machine)),
         ("days", Json::Obj(days)), ("usd_mine", mine.get("usd").clone()), ("usd_peer", Json::Num(usd_peer)), ("peer_days_missing", Json::Arr(missing)),
-        ("by_source_mine", mine.get("by_source").clone()), ("unpriced_calls", mine.get("unpriced_calls").clone()), ("prices_fetched", mine.get("prices_fetched").clone()),
+        ("by_source_mine", mine.get("by_source").clone()), ("unpriced_calls", mine.get("unpriced_calls").clone()),
+        ("usd_at_most_mine", Json::Num(f(mine, "usd_at_most").max(f(mine, "usd")))),
+        ("unpriced_models", match mine.get("unpriced_models") { Json::Null => Json::Arr(vec![]), v => v.clone() }), ("prices_fetched", mine.get("prices_fetched").clone()),
         ("usd_both", Json::Num(both)), ("bill", b)])
 }
 
@@ -946,7 +965,12 @@ pub fn report_text(r: &Json) -> String {
     let miss: Vec<&str> = r.get("peer_days_missing").arr().iter().map(|x| x.s()).collect();
     if !miss.is_empty() { tot += &format!("  (the other machine's numbers are missing for {})", miss.join(", ")); }
     o.push(tot);
-    if i(r, "unpriced_calls") > 0 { o.push(format!("  {} call(s) on models without a price are not in these dollars", i(r, "unpriced_calls"))); }
+    if i(r, "unpriced_calls") > 0 {
+        let most = if f(r, "usd_at_most_mine") > f(r, "usd_mine") {
+            format!("; counted at most, this machine is ${:.2} ({})", f(r, "usd_at_most_mine"), r.get("unpriced_models").arr().iter().map(|m| m.s()).collect::<Vec<_>>().join(", "))
+        } else { String::new() };
+        o.push(format!("  {} call(s) on models without a price are not in these dollars{most}", i(r, "unpriced_calls")));
+    }
     if let Json::Obj(p) = r.get("prices_fetched") {
         if !p.is_empty() {
             let mut v: Vec<String> = p.iter().map(|(k, x)| format!("{k} {}", x.text())).collect();
