@@ -149,3 +149,10 @@ def test_hookd_ceiling_equals_the_listener_budget_and_drops_strangers():
     assert "colorsys" in sys.modules
     server.drop_strangers(base)
     assert "colorsys" not in sys.modules
+
+
+def test_hookd_e2e_polls_its_port():
+    """G19.57: the e2e waited a fixed 5 s for the warm server."""
+    import pathlib
+    script = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "e2e" / "hookd.py").read_text(encoding="utf-8")
+    assert "time.sleep(5)" not in script and "create_connection" in script
