@@ -1918,6 +1918,19 @@ pages:
     see:
     - fk gh
     - fk ship-tags
+  where:
+    examples:
+    - args:
+      - where
+      - --show
+      out: 'where = the ONE narrowest place now (merging, starting jobs, job length) from files here; kpi compare
+        --at TIME = before and after; kpi batch = one batch step by step (full command: fieldkit kpi where)'
+    errors:
+    - when: no batch in the journal
+      next: fk train
+    see:
+    - fk kpi compare --at "2026-12-23 21:30"
+    - fk kpi batch
   kpi:
     examples:
     - args:
