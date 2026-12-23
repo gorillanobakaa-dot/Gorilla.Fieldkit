@@ -215,6 +215,14 @@ def test_readonly_policy():
     assert not refusals.is_readonly("git push origin main")
 
 
+def test_a_refusal_that_cannot_be_written_is_not_called_recorded(tmp_path):
+    blocked = tmp_path / "afile"
+    blocked.write_text("x", encoding="utf-8")
+    assert refusals.record("guard", "no", root=blocked) is None
+    assert refusals.last_error
+    assert refusals.record("guard", "no", root=tmp_path) == 0
+
+
 def test_hours_lost_per_cause(tmp_path, me, capsys):
     refusals.record("ci", "CI red: a (b)", root=tmp_path)
     refusals.record("guard", "no", root=tmp_path)
