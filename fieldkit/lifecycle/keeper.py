@@ -1968,12 +1968,21 @@ def rule_permanence(p, cfg, st, ctx):
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
     from . import permanence
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
+    # G18.71: the scan took 28-74 s and found nothing new in 11 of 12 passes: it runs every every_min minutes; between
+    # scans the entries of the last one are said again from the state file, so no finding is dropped.
+    if ctx["now"] - float(st.get("permanence_scanned_at") or 0) < float(cfg.get("every_min", 30)) * 60:
+        ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+        return []
     scan = getattr(p, "permanence", None)
     findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+    wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
-        ctx["wake"].append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
-                            "next": f["next"]})
+        wake.append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
+                     "next": f["next"]})
+    st["permanence_scanned_at"] = ctx["now"]
+    st["permanence_wake"] = wake
+    ctx["wake"].extend(dict(w) for w in wake)
     return []
 
 
