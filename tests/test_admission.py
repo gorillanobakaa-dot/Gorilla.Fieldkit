@@ -266,6 +266,38 @@ def test_a_waiter_that_died_does_not_leave_the_job_without_a_slot(tmp_path, monk
         assert [h["label"] for h in A.holders(tmp_path)] == ["job"]
 
 
+def test_an_error_in_one_look_does_not_end_the_keeper(tmp_path, monkeypatch, capsys):
+    """Second read of my own merges, 2026-12-22: the keeper caught OSError only. One other error (the temperature
+    read is a sensor) ended its thread, the slot was never taken again, and the job that rested waited for ever."""
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    reads = []
+
+    def temp():
+        reads.append(1)
+        if len(reads) == 2:                                                # the first read admits; the second is the
+            raise RuntimeError("sensor gone")                              # keeper taking the slot again
+        return None
+    with A.admitted("build", "job", root=tmp_path, local=ONE, temp_fn=temp, say=lambda s: None):
+        with A.resting("CI", tmp_path, say=lambda s: None, sleep=lambda s: (_until(lambda: len(reads) > 2, "the keeper ended"),
+                                                                             time.sleep(0.05))) as rests:
+            assert rests
+            _until(lambda: A.holders(tmp_path) == [], "the slot was not given back")
+        assert [h["label"] for h in A.holders(tmp_path)] == ["job"]         # working again with the slot held
+    assert "sensor gone" in capsys.readouterr().err and not list(tmp_path.glob("rest-*"))
+
+
+def test_files_left_by_an_earlier_process_of_the_same_number_are_cleared(tmp_path, monkeypatch):
+    """A holder killed hard leaves rest-PID.free; a later job with that number would never rest (it sees a rest going)."""
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    for end in ("ask", "free", "back"):
+        (tmp_path / f"rest-{os.getpid()}.{end}").write_text("1 1.000", encoding="utf-8")
+    with A.admitted("build", "job", root=tmp_path, local=ONE, temp_fn=lambda: None, say=lambda s: None):
+        assert not list(tmp_path.glob("rest-*"))
+        with A.resting("CI", tmp_path, say=lambda s: None) as rests:
+            assert rests
+        assert [h["label"] for h in A.holders(tmp_path)] == ["job"]
+
+
 def test_resting_never_hangs_on_a_holder_that_does_not_answer(tmp_path, monkeypatch):
     monkeypatch.setenv(A.NESTED, f"{os.getpid()}:0")                       # an older Fieldkit holds the slot
     with A.resting("CI", tmp_path, say=lambda s: None, sleep=_bounded(0)) as rests:
