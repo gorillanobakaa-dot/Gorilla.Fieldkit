@@ -499,6 +499,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_exam.py"]
 
 - id: docs
+  doors: {tui: null, tui_why: "it runs one step (plan, prep, fill, render, check) on named files and prints the result; it runs unattended in CI and a hook"}
   title: "Plain-language and developer documents for each module group: plan, prepare, fill, render, check"
   harness: academic
   entry: [python, -m, fieldkit, docs]
@@ -1742,6 +1743,7 @@ tools:
 # --- academic work (fieldkit academic): one card per command, so an agent can reach each one ----
 
 - id: academic
+  doors: {tui: "fieldkit academic menu"}
   aliases: [academic-countries, academic-types, academic-init, academic-setup, academic-next, academic-refs, academic-style, academic-language, academic-words, academic-dashes, academic-structure, academic-plagiarism, academic-extract, academic-search, academic-accessed, academic-build, academic-template, academic-finish, academic-check, academic-brief, academic-record, academic-date, academic-portfolio, academic-menu, academic-shortcut, academic-local, academic-preflight]
   title: 'Academic writing helper: set up a course, find sources, check references, style, language and plagiarism, build and finish the paper; one subcommand each (fk academic)'
   harness: academic
@@ -2504,6 +2506,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
 
 - id: web-fetch
+  doors: {tui: null, tui_why: "it fetches the one URL named in the command and prints the page as text; nothing is left for a person to pick"}
   title: "A web page as text: the HTTP reader first, Gorilla.Web (sandboxed QuickJS) or an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed"
   harness: academic
   entry: [python, -m, fieldkit, web, fetch]
@@ -2563,6 +2566,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
 
 - id: web-search
+  doors: {tui: null, tui_why: "it runs the one search named in the command and prints title, url and snippet lines; nothing is left for a person to pick"}
   title: "A web search: Gorilla.Web when installed (DuckDuckGo, Brave, Seznam and more), else Brave, Ecosia, Mojeek, Marginalia by plain HTTP or an installed browser; results as title, url, snippet"
   harness: academic
   entry: [python, -m, fieldkit, web, search]
@@ -2645,6 +2649,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_evidence.py"]
 
 - id: evidence-sources-find
+  doors: {tui: null, tui_why: "it filters the source registry by the words and flags in the command and prints the list; the command line is the whole question"}
   title: "Find research sources in the 985-source registry: by words, category, free access and grade, best first"
   harness: academic
   entry: [python, -m, fieldkit, evidence, sources, find]
@@ -2694,6 +2699,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_evidence.py"]
 
 - id: evidence-search
+  doors: {tui: null, tui_why: "it asks one named scholarly or data API for the query in the command and prints JSON; it runs unattended for models and scripts"}
   title: "Search a free scholarly or data API as JSON: OpenAlex, Crossref, Europe PMC, preprints, DOAJ, GDELT, World Bank, HDX, SEC and more"
   harness: academic
   entry: [python, -m, fieldkit, evidence, search]

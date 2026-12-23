@@ -1431,6 +1431,7 @@ commands:
     - docs/P53-ACTION-PLAN.md
     - docs/TOOL-OVERLAPS.md
     - docs/WHERE-THINGS-LIVE.md
+    - docs/plan/rows/G17.29.md
     - docs/plan/rows/G17.58.md
     - fieldkit/antigravity/hooks.py
     - fieldkit/antigravity/session_start.py
@@ -1451,6 +1452,7 @@ commands:
     - fieldkit/lifecycle/board.py
     - fieldkit/lifecycle/keeper.py
     - fieldkit/lifecycle/nextorder.py
+    - fieldkit/lifecycle/permanence.py
     - fieldkit/lifecycle/profiles.py
     - fieldkit/lifecycle/protocol.py
     - fieldkit/lifecycle/prwake.py
@@ -2541,6 +2543,7 @@ commands:
     wave: 2
     callers:
     - .github/e2e/agent_sessions.py
+    - .github/workflows/audit-binaries.yml
     - .github/workflows/e2e.yml
     - docs/P53-ACTION-PLAN.md
     - docs/groups.yaml
@@ -5023,29 +5026,22 @@ commands:
     - fieldkit/method/workflows/doc-skill-preflight.yaml
     - fieldkit/method/workflows/documents.yaml
     - fieldkit/method/workflows/release.yaml
-    - fieldkit/method/workflows/research.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-cargo.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-go.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-python.procedure.yaml
-    - fieldkit/method/workflows/subgroup-cleanup-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-debug-go.procedure.yaml
     - fieldkit/method/workflows/subgroup-debug-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-documents-other.procedure.yaml
-    - fieldkit/method/workflows/subgroup-documents-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-other-go.procedure.yaml
-    - fieldkit/method/workflows/subgroup-other-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-other-python.procedure.yaml
-    - fieldkit/method/workflows/subgroup-release-go.procedure.yaml
     - fieldkit/method/workflows/subgroup-release-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-release-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-research-other.procedure.yaml
-    - fieldkit/method/workflows/subgroup-research-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-sync-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-sync-python.procedure.yaml
     - fieldkit/method/workflows/subgroup-test-cargo.procedure.yaml
     - fieldkit/method/workflows/subgroup-test-go.procedure.yaml
-    - fieldkit/method/workflows/subgroup-test-other.procedure.yaml
     - fieldkit/method/workflows/subgroup-test-python.procedure.yaml
     - fieldkit/method/workflows/sync.yaml
     - fieldkit/method/workflows/test.yaml
@@ -5940,6 +5936,7 @@ commands:
     - docs/P18-DISTILL.md
     - docs/dual-track/teach/teach_developer.md
     - docs/dual-track/teach/teach_layman.md
+    - docs/plan/rows/G17.29.md
     - fieldkit/cli.py
     - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
@@ -6303,6 +6300,7 @@ commands:
     - fieldkit/autopilot/refusal_words.yaml
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
+    - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/capture/cli.py
     - fieldkit/capture/distill.py
     - fieldkit/capture/loop.py
@@ -7098,6 +7096,7 @@ commands:
     modules_present: []
     wave: 2
     callers:
+    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
@@ -7120,6 +7119,7 @@ commands:
     modules_present: []
     wave: 2
     callers:
+    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
