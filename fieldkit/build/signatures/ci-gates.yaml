@@ -1031,3 +1031,11 @@ signatures:
   source: "main red 2026-12-23 01:11, run 51215873853, Windows shard 4: tests/test_refusals.py::test_a_guard_refusal_reaches_the_ledger met the STOP file in the worker's home folder. The test that wrote it is NOT found yet."
   cause: A test of the guard read the owner's real STOP file (the autopilot state folder is the home folder unless a test replaces it); another test of the same worker had written it and left it.
   fix: "a test that calls the guard gives it its own STOP file (monkeypatch hardlines.STOP_FILE to a file under tmp_path). Open: the test setup gives the autopilot state a folder of its own and names the test that leaves a STOP file."
+
+- id: ci-timers-table-misses-a-cancel-that-reads-a-clock
+  pattern: "stops, cancels or ends something AND reads a clock, but is not in"
+  whole_log: true
+  gate: tests/test_timers.py
+  source: "red run 51236858303 (ubuntu shard 1) of PR 2533: tests/test_timers.py::test_the_real_tree_passes named fieldkit/method/mainred.py:cancel_rest."
+  cause: A function that cancels a CI run and also read the time (time.time() in the record it wrote) counts as a timer; it was not in the timers table.
+  fix: "the function reads no clock: the caller passes the time in (record_failed(entries, now)). Cancelling goes through the one canceller ghact.supersede, on GitHub's own proof of a failed job, never on time."
