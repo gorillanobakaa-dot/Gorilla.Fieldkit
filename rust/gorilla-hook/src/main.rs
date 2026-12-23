@@ -101,16 +101,14 @@ fn warm(module: &str, data: &[u8]) -> Option<(i64, String, String)> {
     marshal::decode_reply(&reply).ok()
 }
 
-#[cfg(windows)]
 fn command(program: &OsStr) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))] // only Windows sets a flag on it
     let mut cmd = Command::new(program);
-    cmd.creation_flags(CREATE_NO_WINDOW);
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     cmd
-}
-
-#[cfg(not(windows))]
-fn command(program: &OsStr) -> Command {
-    Command::new(program)
 }
 
 /// The Python client, with the same stdin: it tries the server once more and otherwise runs the hook itself.
