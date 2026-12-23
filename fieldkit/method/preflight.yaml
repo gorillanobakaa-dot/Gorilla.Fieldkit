@@ -84,6 +84,15 @@ gates:
   fix: "remove the duplicate line, or write `ID|English|Romanian` in fieldkit/desk/find_plain.txt for each new command"
   source: "PRs 985, 994, 998 (2026-12-09/10): duplicate find_plain line, new command without a sentence"
 
+- id: dont-list
+  what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)
+  fn: fieldkit.method.mistakes:dont_gate
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  fix: "repair the rule the finding names in fieldkit/method/dont.yaml (the areas are AREAS in fieldkit/method/mistakes.py)"
+  source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
+  timeout: 20
+
 - id: registry
   what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
   fn: fieldkit.method.shippreflight:registry_gate

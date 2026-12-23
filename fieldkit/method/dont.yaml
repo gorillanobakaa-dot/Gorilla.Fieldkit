@@ -505,6 +505,11 @@ rules:
     cost: "2026-12-23: the merge train joined its members with --no-verify, and the hook after each commit still rebuilt bytecode and generated files: 3 to 10 s a member on an idle laptop, 40 to 90 s on a busy one, against 0.2 s without; 12 members took 12 minutes before CI started."
     do: "A commit the harness makes for itself in its own clone runs under an empty hooks folder for that one command; the hooks run once on the joined tree. Time the commit with and without before a hook is called off."
     proof: tests/test_batch.py
+  - id: gate.a-heavy-job-limit-is-not-the-limit-of-a-check
+    dont: "Bound short checks by the setting that bounds heavy jobs (one build at a time), or ask a service once per item for what one list call returns."
+    cost: "2026-12-23: every push ran its 28 gates one after another (38 s) on a 10-core, 64 GiB laptop at 43 C because the heavy-job setting was 1, and asked GitHub for the files of each open PR in turn (46 calls, 28 s against 1.1 s for one list). 327 pushes that day took 8.0 of 40 job hours."
+    do: "A limit names what it protects (heat, memory, a build) and is taken from the machine for the work it bounds: half the cores, one per 4 GiB, one when hot or on two cores. Before a loop asks a service per item, look for the list call that returns it all."
+    proof: tests/test_ci_gates.py
   - id: loop.a-one-round-worker-starts-the-next-round
     dont: "Leave a worker that does one round and ends to be started again only by a slower loop."
     cost: "2026-12-23: a batch merged at 13:37 and the next train run started at 14:01, when the keeper's pass came round; five green pull requests waited those 23 minutes."
