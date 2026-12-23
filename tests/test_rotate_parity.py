@@ -92,7 +92,7 @@ REQUESTS = [(15_548, 0), (6_860, 25_102), (12_248, 208_982), (4_016, 300_070)]
 
 def test_context_is_the_last_request_never_a_sum(tmp_path):
     tp = _transcript(tmp_path, "c-1", REQUESTS)
-    assert hooks.context_tokens("c-1", str(tp), home=tmp_path) == 304_086
+    assert hooks._current_context("c-1", str(tp), tmp_path)[0] == 304_086
     calls = sc.Antigravity(tmp_path).read(tp, {})
     assert [c["input"] + c["cache_read"] for c in calls][-1] == 304_086
 
@@ -100,7 +100,7 @@ def test_context_is_the_last_request_never_a_sum(tmp_path):
 def test_after_a_compaction_an_older_copy_does_not_count(tmp_path):
     _transcript(tmp_path, "c-2", [(4_000, 700_000)], product="antigravity-cli")
     tp = _transcript(tmp_path, "c-2", [(20_000, 40_000)])
-    assert hooks.context_tokens("c-2", str(tp), home=tmp_path) == 60_000
+    assert hooks._current_context("c-2", str(tp), tmp_path)[0] == 60_000
 
 
 @pytest.mark.parametrize("context", [160_000, 420_000, 900_000])
