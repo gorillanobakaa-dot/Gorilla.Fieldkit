@@ -316,16 +316,6 @@ def green_heads(rows):
     return lambda sha: sha in ok
 
 
-def _waiting_prs(run, repo):
-    """Open PRs with auto-merge on (best effort: any gh trouble -> 0, the hint is only a hint)."""
-    try:
-        ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--json", "number,isDraft,autoMergeRequest")
-        rows = json.loads(out or "[]") if ok else []
-        return sum(1 for r in rows if isinstance(r, dict) and r.get("autoMergeRequest") and not r.get("isDraft"))
-    except Exception:
-        return 0
-
-
 REQUIRED_CONTEXTS = ("test (ubuntu-latest)", "test (windows-latest)")
 
 
