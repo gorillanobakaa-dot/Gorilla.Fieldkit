@@ -4769,6 +4769,9 @@ def _main(argv=None):
     if args[:1] == ["recyclebin"]:                    # Windows Recycle Bin viewer (fieldkit/desk/recyclebin.py)
         from .desk import recyclebin
         return recyclebin.main(args[1:])
+    if args[:1] == ["ci-steps"]:                      # the step runner lives in cilocal (no module of its own)
+        from .method import cilocal
+        return cilocal.steps_main(args[1:])
     if args[:1] and args[0] in METHODS:              # methods as tools (docs/METHODS.md): each has its own parser
         import importlib
         mod = importlib.import_module(f".method.{METHODS[args[0]][0]}", __package__)
