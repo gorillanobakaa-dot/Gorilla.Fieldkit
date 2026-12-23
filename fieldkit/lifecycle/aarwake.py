@@ -13,7 +13,13 @@ def _dir(p):
     return Path(getattr(p, "repo", None) or ".") / "state" / "zero"
 
 
-def milestones(st, ctx, cfg, merges_since):
+def _head(p):
+    """-> the sha of main (one cheap git call), or "" when unknown (then nothing is skipped)."""
+    from ..reports import fill
+    return (fill._git(["rev-parse", "--verify", "-q", "origin/main"], getattr(p, "repo", None)) or "").strip()
+
+
+def milestones(st, ctx, cfg, merges_since, head=""):
     """-> [key] new milestones. st is the keeper state; merges_since(hours) -> list of merges (injected for tests)."""
     a = st.setdefault("aar", {"done": [], "main": "", "at": 0, "green_n": 0})
     keys = []
@@ -23,14 +29,19 @@ def milestones(st, ctx, cfg, merges_since):
         keys.append(f"main_green:{a['green_n']}")
     if now_main:
         a["main"] = now_main
+    seen = set(a["done"])
     for tid, t in (ctx.get("led") or {}).items():
-        if t.get("status") == "done" and f"job_done:{tid}" not in a["done"]:
+        if t.get("status") == "done" and f"job_done:{tid}" not in seen:
             keys.append(f"job_done:{tid}")
-    if a.get("at"):                                   # a batch: counted from the last draft, never from the clock alone
+    if a.get("at") and not (head and a.get("quiet") == [head, a["at"]]):
+        # a batch: counted from the last draft, never from the clock alone. G17.53: when main did not move since a
+        # look that found too few merges, the count cannot have grown: no git question this round.
         hours = max(0.1, (ctx["now"] - float(a["at"])) / 3600)
         n = len(merges_since(hours))
         if n >= int(cfg.get("batch_min", 3)):
             keys.append(f"batch:{int(ctx['now'])}")
+        elif head:
+            a["quiet"] = [head, a["at"]]
     return [k for k in keys if k not in a["done"]]
 
 
@@ -40,8 +51,9 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
     from ..reports import fill
     a = st.setdefault("aar", {"done": [], "main": "", "at": 0, "green_n": 0})
     first = not a.get("at")
+    merges_since_default = merges_since is None
     merges_since = merges_since or (lambda h: fill.merges(h, getattr(p, "repo", None)))
-    keys = milestones(st, ctx, cfg, merges_since)
+    keys = milestones(st, ctx, cfg, merges_since, head=_head(p) if merges_since_default else "")
     if first:                                         # the first pass only learns the state: old done jobs are history
         a["at"] = ctx["now"]
         a["done"] = [f"job_done:{t}" for t, v in (ctx.get("led") or {}).items() if v.get("status") == "done"]
