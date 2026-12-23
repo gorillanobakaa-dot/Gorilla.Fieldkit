@@ -47,7 +47,7 @@ def load(path):
     import copy
     try:
         p = Path(path)
-        p.stat()
+        st = p.stat()
         from .. import filesig
         key = filesig.sig(p)                          # G18.27
         hit = _LOADED.get(str(p))
