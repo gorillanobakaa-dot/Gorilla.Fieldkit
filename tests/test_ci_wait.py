@@ -134,7 +134,8 @@ def test_failure_ids_survive_aggregate_job_logs():
     gh = train.GH.__new__(train.GH)
     gh.slug = "o/r"
     log = "shard 4\tFAILED tests/test_x.py::test_y\n" + "\n".join(["aggregator: shard result failed"] * 40)
-    gh._gh = lambda command, *args, **kw: (0, "[7]" if command == "api" else log, "")
+    run = json.dumps([{"id": 7, "workflow_id": 1, "run_number": 1, "conclusion": "failure"}])
+    gh._gh = lambda command, *args, **kw: (0, run if command == "api" else log, "")
     assert strikes.failed_tests(gh.failed_log("a" * 40)) == {"tests/test_x.py::test_y"}
 
 
