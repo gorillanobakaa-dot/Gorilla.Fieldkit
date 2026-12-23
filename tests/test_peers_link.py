@@ -2,6 +2,7 @@
 (a `serve` subprocess with its own home, this test as the other side), on loopback only through the test flag."""
 import json
 import os
+import random
 import socket
 import subprocess
 import sys
@@ -14,11 +15,19 @@ from fieldkit.peers import link
 
 
 def free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
+    """A port this test may open AND the one after it (the rescue door listens on port + 1). Chosen below the range
+    both systems hand ports out from, so no other process is given either between this check and the test's own bind.
+    2026-12-23, a batch went red: the port after a kernel-picked one was never checked and was closed (WinError 10013)."""
+    for _ in range(200):
+        p = random.randrange(20000, 32767)
+        try:
+            for q in (p, p + 1):
+                with socket.socket() as s:
+                    s.bind(("127.0.0.1", q))
+        except OSError:
+            continue
+        return p
+    raise OSError("no two free ports side by side below 32768 on 127.0.0.1")
 
 
 @pytest.fixture

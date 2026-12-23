@@ -1,0 +1,7 @@
+# P135 (idea I-132, owner 2026-12-18): plain words for the letter in front of a plan row id.
+# The owner asked (2026-12-15) what "G" stands for: it is only the 7th stage letter of an old plan.
+# `fk master render` titles each section with these words; a letter missing here reads "Older rows, letter X".
+# The ids themselves stay (every brief, branch and job names them); renaming them is the next stage.
+G: "Owner orders since 2026-12-09"
+P: "Ideas the owner accepted"
+X: "Cross-device and repair items"

@@ -26,8 +26,9 @@ def _dig(obj, dotted):
 class Reader:
     """Reads each setting once; every call that fails is 'not set' (None), never an error."""
 
-    def __init__(self, repo, st=None):
+    def __init__(self, repo, st=None, shared=None):
         self.repo = repo
+        self.shared = shared if shared is not None else {}   # run-wide: the signed-in user is asked once
         self.st = st or engine.read_state(repo)
         self.vals = engine.values(self.st)
         self.owner = repo.split("/")[0]
@@ -76,7 +77,9 @@ class Reader:
         return float(assumed), "no recent run to measure, so assumed"
 
     def concurrency(self, table):
-        me = engine._try("GET", "user")
+        if "user" not in self.shared:
+            self.shared["user"] = engine._try("GET", "user")
+        me = self.shared["user"]
         if isinstance(me, dict) and me.get("login") == self.owner:
             plan = ((me.get("plan") or {}).get("name") or "free").lower()
             return table.get(plan, table["free"]), f"plan '{plan}'"
@@ -119,10 +122,10 @@ def _unknown(rd, data):
     return out
 
 
-def audit_repo(repo, profile=PROFILE_DEFAULT, st=None, reader=None):
+def audit_repo(repo, profile=PROFILE_DEFAULT, st=None, reader=None, shared=None):
     """-> dict: gaps (each with why and cost), unknown, measured numbers and the combined effect. Read only."""
     data = speed()
-    rd = reader or Reader(repo, st)
+    rd = reader or Reader(repo, st, shared)
     if profile not in {p for e in data["settings"].values() for p in (e.get("wanted") or {})} | {PROFILE_DEFAULT}:
         raise SystemExit(f"unknown profile '{profile}' in speed.yaml")
     ci, ci_how = rd.ci_minutes(data["assumptions"]["ci_minutes"])
@@ -219,10 +222,10 @@ def list_repos():
 
 def run(repo=None, all_repos=False, profile=PROFILE_DEFAULT):
     repos = list_repos() if all_repos else [repo]
-    res = []
+    res, shared = [], {}
     for rp in repos:
         try:
-            res.append(audit_repo(rp, profile))
+            res.append(audit_repo(rp, profile, shared=shared))
         except GhError as e:
             res.append({"repo": rp, "error": e.text, "gaps": [], "unknown": []})
     return res

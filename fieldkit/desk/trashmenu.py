@@ -319,7 +319,12 @@ def see(run=None) -> int:
     print(f"recycle-bin first menu: {verdict}")
     for i in items:
         print(f"  - {i}")
-    if verdict != "seen":
+    if verdict == "no-icon":                      # P41, 2026-12-23: the desktop showed no icons; status was the wrong lead
+        print("The desktop shows no Recycle Bin icon, so its menu cannot be opened. Turn it on: Settings > "
+              "Personalization > Themes > Desktop icon settings > Recycle Bin (and right-click the desktop > View > "
+              "Show desktop icons), then run it again.")
+        print("NEXT: fieldkit trashmenu see")
+    elif verdict != "seen":
         print("NEXT: fieldkit trashmenu status   (is the package registered and the certificate trusted?)")
     return 0 if verdict == "seen" else 3
 

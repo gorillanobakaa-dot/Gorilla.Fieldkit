@@ -8,7 +8,9 @@ description: >-
   scan of the tree; with --mode release a second build in another target folder must give the same bytes.
 baseline_minutes: 10
 vars:
-  src: "${TOOLBOX}/Gorilla.Size"
+  # a work clone for repairs (G17.66): fieldkit.local.json {"emerge": {"gorilla_size_src": PATH}}; the Toolbox copy
+  # is the owner's read-only backup and stays the fallback
+  src: "${LOCAL:emerge.gorilla_size_src=${TOOLBOX}/Gorilla.Size}"
   exe: auto                        # .exe on Windows, nothing elsewhere; --var exe=... wins
 sources:
   - {id: src, git: "{src}", track: tree}
