@@ -317,12 +317,29 @@ def cmd_episodes(a):
     return 0
 
 
+def _held_back(path, rec):
+    """G14.15: -> why a distilled recipe is NOT written over the file, or "" to write it. A recipe a model or a person
+    named and cleaned is never replaced by a deterministic draft, and a draft that fails the weak-model check
+    (fieldkit/capture/workflows.py check: untypeable or forbidden steps) is never shipped."""
+    import os
+    from . import workflows as WF
+    if os.path.exists(path) and rec.get("named_by") == "deterministic":
+        old = __import__("yaml").safe_load(open(path, encoding="utf-8")) or {}
+        if old.get("named_by") not in (None, "", "deterministic"):
+            return f"kept the recipe named by {old['named_by']}; rerun with --name to replace it"
+    bad = WF.check(rec)
+    if bad:
+        return "the check refuses " + "; ".join(f"{f['step']}: {f['rule']}" for f in bad[:5])
+    return ""
+
+
 def _one_recipe(s, a, intent, sigs):
     """P18 stage 5 for one intent group -> the summary dict (writes files with --apply)."""
     from . import distill as D, recipes as R
     rec = R.build(s, intent, R.run_sonnet if a.name else None, sigs)
     path = f"fieldkit/method/workflows/{intent}.yaml"
-    if a.apply and rec["accepted"]:
+    held = _held_back(path, rec) if (a.apply and rec["accepted"]) else None
+    if a.apply and rec["accepted"] and not held:
         import os
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.exists(path):
@@ -340,10 +357,12 @@ def _one_recipe(s, a, intent, sigs):
                         f"# `fieldkit capture distill recipes --intent {intent} --apply`.\n")
     data = {"recipe": rec["id"], "accepted": rec["accepted"], "named_by": rec["named_by"], "steps": len(rec["steps"]),
             "replayed_ok": f"{rec['episodes']['replayed_ok']} of {rec['episodes']['in_group']}",
-            "written": path if (a.apply and rec["accepted"]) else "no",
+            "written": path if (a.apply and rec["accepted"] and not held) else "no",
             "next": "stage 6: weak-model test" if rec["accepted"] else "not accepted: the recipe did not replay"}
     if rec["naming_note"]:
         data["naming_note"] = rec["naming_note"]
+    if held:
+        data["held_back"] = held
     if proc:
         data["procedure"] = f"{proc['reason']}; anchors {proc['anchors_seen']}; items marked {proc['items_marked']}"
     return data
