@@ -94,9 +94,9 @@ def _offsets(path, value=None):
     path.write_text(json.dumps(value), encoding="utf-8")
     return value
 
-def drain_all(store=None, scope=None, chunk=CHUNK, lock=None):
+def drain_all(store=None, scope=None, chunk=CHUNK, lock=None, limit=None):
     """File every waiting event. -> {"handled", "bad", "busy"}. lock: contextlib.nullcontext for a caller that holds
-    the lesson lock already."""
+    the lesson lock already. limit: rows this call may take, for a hook; the rest waits in the claim at its offset."""
     from . import hook, lesson
     d = st.capture_dir()
     d.mkdir(parents=True, exist_ok=True)
@@ -119,7 +119,10 @@ def drain_all(store=None, scope=None, chunk=CHUNK, lock=None):
             with open(claim, "rb") as f:
                 f.seek(_offsets(mark).get(claim.name, 0))
                 while True:
-                    lines = [line for line in (f.readline() for _ in range(chunk)) if line]
+                    take = chunk if limit is None else min(chunk, limit - out["handled"] - out["bad"])
+                    if take <= 0:
+                        return out
+                    lines = [line for line in (f.readline() for _ in range(take)) if line]
                     if not lines:
                         break
                     with (lock or lesson.lock)(), store.batch():
@@ -137,7 +140,8 @@ def drain_all(store=None, scope=None, chunk=CHUNK, lock=None):
                     _offsets(mark, {claim.name: f.tell()})
             os.remove(claim)
             mark.unlink(missing_ok=True)
-        store.recover()
+        if limit is None:                                  # too dear for a hook
+            store.recover()
     return out
 
 def bad_count(d, add=0):
