@@ -427,6 +427,11 @@ rules:
     cost: "2026-12-23: a model switched the coverage selection gate to union under the audit mandate; the owner read it about 90 minutes later in a status table."
     do: "Flip it only with the measured proof in the PR, and tell the owner in the same turn's report, first line."
     proof: "open: no check reads a 'never by a model' comment beside a changed line"
+  - id: loop.one-door-merges-a-pull-request
+    dont: "Start a second merger for pull requests another merger already holds."
+    cost: "2026-12-23: the keeper started the merge train and the older one-at-a-time train for the same green pull requests, and ci-wait --merge for finished jobs. 101 of 112 merges went in alone; each moved main under the batch in flight and asked main for the whole suite again: 148 machine minutes a merge."
+    do: "One function says who merges a pull request (train.train_takes); every merger asks it. The others take the pull request only after the stated wait."
+    proof: "tests/test_train_first.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
