@@ -61,6 +61,7 @@
     - tests/test_os_aware_rows.py
     - tests/test_override.py
     - tests/test_package_wide_scans.py
+    - tests/test_python_floor.py
     - tests/test_readable.py
     - tests/test_releasegate.py
     - tests/test_subcommand_help.py
