@@ -709,3 +709,19 @@ def test_g1546_quoted_text_and_ordinary_commands_are_not_pushes(tmp_path):
                 "fieldkit many LIST", "sh ok.sh", "git status"):
         assert tr.push_repo(cmd, str(tmp_path)) is None, cmd
     assert tr.route(f"cat > b.md <<'EOF'\ngit {w} origin x\nEOF", str(tmp_path)) is None
+
+
+def test_a_python_file_is_read_as_python_not_as_shell_lines(tmp_path):
+    """G18.14 (finding L59): `python t.py` was refused as a hand-typed shipment because the file's docstring or a comment
+    held a line that starts like one. Only code counts; a real one in code, a file that does not parse, or a file that
+    may run its own text stays refused."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    (tmp_path / "doc.py").write_text(f'"""Notes.\ngit {w} origin x\n"""\n# git {w} origin y\nx = 1  # ; git {w} z\nprint(x)\n')
+    (tmp_path / "run.py").write_text(f'import subprocess\nsubprocess.run(["git", "{w}", "origin", "x"])\n')
+    (tmp_path / "sh.py").write_text(f'import os\nos.system("cd d && git {w} origin x")\n')
+    (tmp_path / "bad.py").write_text(f'def (:\ngit {w} origin x\n')
+    (tmp_path / "self.py").write_text(f'"""\ngit {w} origin x\n"""\nimport os\nos.system(__doc__)\n')
+    assert tr.push_repo("python doc.py", str(tmp_path)) is None
+    for name in ("run.py", "sh.py", "bad.py", "self.py"):
+        assert tr.push_repo(f"python {name}", str(tmp_path)) is not None, name
