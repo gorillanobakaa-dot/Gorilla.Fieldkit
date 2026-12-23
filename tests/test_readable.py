@@ -156,6 +156,7 @@ def test_the_short_name_leaves_the_screen_to_the_command_it_runs(monkeypatch):
     from types import SimpleNamespace
     from fieldkit import aliases
     _at_a_terminal(monkeypatch)
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "1")            # main() sets it for its child; put back after the test
     monkeypatch.setattr(aliases, "person_at_console", lambda: False)
     seen = []
     aliases.main(["weaken"], run=lambda argv, **k: seen.append((k.get("env") or os.environ).get("FIELDKIT_BUDGET"))
