@@ -1970,7 +1970,8 @@ def rule_permanence(p, cfg, st, ctx):
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
     # G18.71: the scan took 28-74 s and found nothing new in 11 of 12 passes: it runs every every_min minutes; between
     # scans the entries of the last one are said again from the state file, so no finding is dropped.
-    if ctx["now"] - float(st.get("permanence_scanned_at") or 0) < float(cfg.get("every_min", 30)) * 60:
+    last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
+    if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
         ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
         return []
     scan = getattr(p, "permanence", None)
