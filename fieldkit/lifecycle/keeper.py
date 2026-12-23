@@ -789,6 +789,12 @@ class Ports(HookPorts):
         return d / name
 
     def pr_merged(self, n):
+        """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
+        same pull request, 149 questions for 31 of them, 158 s of the pass."""
+        from . import slotfill
+        return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))
+
+    def _ask_pr(self, n):
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
         text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
