@@ -515,6 +515,11 @@ rules:
     cost: "2026-12-23: one finished row got seven jobs in two and a half hours. The slot filler gave it a fresh look while its pull request waited for the merge, and the job-truth rule started three older jobs of the row again, one by one. 42 of that day's 146 jobs named a pull request another job had already named."
     do: "Right before the act, ask again on the state of that moment: does a job run on it, does its pull request wait. One function answers, every road to a start calls it, and the idle line says why a row was left out. Only the newest claim about a piece of work is checked again."
     proof: tests/test_row_rechecked_before_start.py
+  - id: loop.a-shared-place-is-held-for-one-run
+    dont: "Put many heavy runs in one script and hold a shared place for all of them."
+    cost: "2026-12-23: 77 proof plans under one guard held the computer's only heavy slot from 19:21; four jobs with one short proof each waited."
+    do: "One turn is one run. Between two runs the place is given back when another job waits."
+    proof: tests/test_admission_turns.py
   - id: loop.a-run-leaves-no-folder-the-next-run-trips-on
     dont: "Give a loop's working folder one fixed name and leave it behind, or report a child's refusal from one output only."
     cost: "2026-12-15 to 2026-12-23: the keeper judged rows done on 44 passes and ticked none on main. The first run's folder was still there; the refusal (job plan-flip already exists) was on the standard output and the journal said: no scratch folder, with no reason."
@@ -690,6 +695,46 @@ rules:
     cost: "2026-12-23: 'a blocked Haiku job restarts on Opus, skipping Sonnet' was reported as a defect; the line above it says it is the owner's order of 2026-12-14."
     do: "Read the comment and the dated order first; an owner decision is named as one and left as it is."
     proof: "open: no check links a status line about a rule to the rule's dated comment"
+  - id: loop.the-system-holds-it-not-a-file
+    dont: "Lock with a file that its holder must delete."
+    cost: "2026-12-23 20:30-21:11: on Windows the delete failed while another program read the file; it kept the number of a living process whose own four threads waited for it. One GitHub call per 30 s for the whole computer, a push over 200 s, about 40 green pull requests waiting."
+    do: "Take a lock the operating system holds and frees by itself when the process ends (oslock)."
+    proof: "tests/test_ghpace.py"
+  - id: loop.ask-once-a-pass
+    dont: "Ask GitHub about one item inside a step that a pass repeats."
+    cost: "2026-12-23: every look for a free place asked again about each finished job's pull request: 669 calls in 26 minutes, one pass over 30 minutes, and the merge train starts from that pass."
+    do: "Read the list once at the start of the pass. Keep an answer that cannot change (merged, closed). Ask again only where an old answer would decide something."
+    proof: "open: no check counts the GitHub calls of a loop"
+  - id: loop.what-others-wait-for-starts-first
+    dont: "Put the step everybody waits for behind the slow ones."
+    cost: "2026-12-23: the merge train stood 15th in the keeper's pass, behind a rule measured at 193 s."
+    do: "Order the steps by what waits on them. The merge train starts right after a red main and the ordered jobs."
+    proof: "tests/test_keeper_starts_first.py"
+  - id: guard.owner-only-files-stay-out
+    dont: "Judge a member of a merge batch by its green checks alone."
+    cost: "2026-12-23: a job's change of hardlines.py, a file only the owner may change, passed its own CI and stood among 64 members of a batch; a session saw it by eye and the whole batch was closed and built again."
+    do: "The join asks the guard's own list and leaves such a member out by name."
+    proof: "tests/test_batch.py"
+  - id: ci.closed-as-merged-only-when-merged
+    dont: "Close the members of a batch as merged without reading that GitHub merged it."
+    cost: "2026-12-23: a refused merge was ignored; a batch turned into a draft would have closed 64 requests as merged with nothing of them in main. Found by reading, before it happened."
+    do: "Read the state after the merge. Refused: stop, say GitHub's words, close nobody."
+    proof: "tests/test_batch.py"
+  - id: ci.a-slow-test-is-not-a-hung-test
+    dont: "Dump every thread of a test process after a fixed time."
+    cost: "2026-12-23 (run 51427221884): a Windows worker died inside pytest's own 300 s dump while its test was only slow; main red for 57 minutes."
+    do: "Leave a hang to the watch that sees no progress; a test that moves is never touched."
+    proof: "tests/test_ci_tests.py"
+  - id: ci.one-clock-on-both-sides
+    dont: "Compare a time read from the wall clock with a process start time."
+    cost: "2026-12-23: on Linux a process start time counts from a boot time in whole seconds; a comparison with time.time() - 1 went red by chance."
+    do: "Read both sides from the same clock: the start time of this process against the start time of the other."
+    proof: "tests/test_ci_tests.py"
+  - id: data.a-claim-is-proved-before-it-is-a-row
+    dont: "Turn a reader's list of findings into work without a second look."
+    cost: "2026-12-23: seven lists of 'duplicate' or 'unused' code were read again in the source: most claims were untrue or the code was kept for a reason; three were real."
+    do: "Each claim is looked up in the code first. Only a proved one becomes a row, with the file and line that prove it."
+    proof: "open: no check asks a finding for its proof"
   - id: loop.a-lock-file-is-never-read-to-be-deleted
     dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
     cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
@@ -735,3 +780,8 @@ rules:
     cost: "2026-12-23: a pull request changed the shape the GitHub runs call must answer and repaired four fakes in its own branch. A fifth fake had reached main with a batch after the branch was cut. Green alone, red joined: a batch of 22 was red twice and split in halves, 26 minutes before the first half was built."
     do: "Before the push, merge main (`fieldkit ship update`) and search the tests again for every caller and fake of the changed call; also the test files of your own open pull requests."
     proof: "open: no check"
+  - id: tool.a-proof-row-must-end
+    dont: "Write a mutation row that takes the end out of a loop (`if False:` for the time limit, `while True:`)."
+    cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
+    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
+    proof: "tests/test_proof_rows_end.py"

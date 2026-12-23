@@ -217,6 +217,7 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 5. `fieldkit size recycle` your leftovers; stop your own background jobs by PID; exit.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
+A GitHub read or download your session cannot make (a run, an artifact, a sign-in): ask Zero through the net, `fieldkit zero send "TEXT"`, never the owner's inbox; Zero's session holds the same GitHub sign-in.
 
 PLAN ITEM: {row}
 """
