@@ -54,6 +54,7 @@ class SlotFake(Fake):
         return p
 
     def pr_merged(self, n): return self.merged.get(n, {"merged": False, "sha": ""})
+    def on_main(self, commit="", paths=()): return getattr(self, "main_says", "yes")     # G17.78: the proof is asked of main
     def wake_zero(self, text): self.woken.append(text)
 
 
@@ -997,6 +998,65 @@ def test_g15_2_done_with_evidence_and_no_pr_flips_the_row(env, tmp_path):
     _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
     plan = env.master.read_text(encoding="utf-8")
     assert "DONE: verified already on main (" in plan and "by job T-new1" in plan
+
+
+def test_g17_78_done_with_a_commit_main_does_not_have_stays_open_and_wakes_zero_once(env, tmp_path):
+    env.main_says = "no"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    assert env.master.read_text(encoding="utf-8") == PLAN, "the row is not closed on a commit main does not have"
+    assert sum("abcdef1234 is not on main" in w for w in env.woken) == 1
+    keeper.tick(env, CFG, NOW + 600)
+    assert sum("abcdef1234 is not on main" in w for w in env.woken) == 1
+    assert [b.name for b, _ in env.started].count("row-F4.md") == 1, "skipped for 24 h, not restarted"
+
+
+def test_g17_78_done_while_main_cannot_be_asked_waits_and_then_closes(env, tmp_path):
+    env.main_says = "later"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    assert env.master.read_text(encoding="utf-8") == PLAN and not any("abcdef1234" in w for w in env.woken)
+    env.main_says = "yes"
+    keeper.tick(env, CFG, NOW + 600)
+    assert "DONE: verified already on main (" in env.master.read_text(encoding="utf-8")
+
+
+def _starts(env, name="row-F4.md"):
+    return [b.name for b, _ in env.started].count(name)
+
+
+def test_g17_79_a_row_its_job_calls_blocked_waits_until_the_row_changes(env, tmp_path):
+    """Row G17.55 (2026-12-22) waits for a command only the owner types: four jobs in two hours, three said so again."""
+    env.free = 20                                            # slots are never the reason below
+    _note_job(env, tmp_path, "Filed for the owner. ROWS: F4=blocked:owner-command")
+    assert _starts(env) == 1 and sum("F4" in w and "owner-command" in w for w in env.woken) == 1
+    for later in (600, 7200, 80000):                         # minutes, hours, most of a day: time alone frees nothing
+        keeper.tick(env, CFG, NOW + later)
+    assert _starts(env) == 1, "the same row text: a new job would only say blocked again"
+    assert sum("owner-command" in w for w in env.woken) == 1, "Zero is told once"
+    env.status.write_text(STATUS.replace("One home for each project", "One home for each project; the owner typed it"),
+                          encoding="utf-8")
+    keeper.tick(env, CFG, NOW + 80300)
+    assert _starts(env) == 2, "the row's text changed: it is given out again"
+
+
+def test_g17_79_only_the_word_blocked_about_this_row_holds_it(env, tmp_path):
+    env.free = 3
+    _note_job(env, tmp_path, "ROWS: F5=blocked:owner-command F4=partly:77")
+    assert not any("blocked" in w and "F4" in w for w in env.woken)
+    assert slotfill.said_blocked(("J", {"note": "ROWS: F4=blocked:week-of-logs"}), "F4") == "week-of-logs"
+    assert slotfill.said_blocked(("J", {"note": "ROWS: F4=blocked"}), "F4") == "no reason given"
+    assert slotfill.said_blocked(("J", {"note": "F4 is blocked, I think"}), "F4") == ""
+    assert slotfill.said_blocked(None, "F4") == ""
+
+
+def test_g17_79_the_newest_ended_job_of_a_row_is_found_in_one_pass(tmp_path):
+    led = {"T1": {"status": "done", "at": "2026-12-22 21:00:00", "brief": "row-F4-F5.md", "note": "ROWS: F4=blocked:x"},
+           "T2": {"status": "done", "at": "2026-12-22 23:00:00", "brief": "row-F4.md", "note": "ROWS: F4=partly:9"},
+           "T3": {"status": "started", "at": "2026-12-22 23:30:00", "brief": "row-F5.md"},
+           "T4": {"status": "done", "at": "2026-12-22 23:40:00", "brief": "by-hand.md", "note": "ROWS: F4=blocked:y"}}
+    assert slotfill.ledger_look(led, "F4")[3][0] == "T2", "the newest row brief that ended"
+    assert slotfill.ledger_look(led, "F4", job="T4")[3][0] == "T4", "or the job the keeper recorded for the row"
+    assert slotfill.ledger_look(led, "F5")[3][0] == "T1" and slotfill.ledger_look(led, "F5")[0] is True
+    assert slotfill.ledger_says(led, "F4") == slotfill.ledger_look(led, "F4")[:3]
 
 
 def test_g15_2_done_without_evidence_stays_open_and_wakes_zero_once(env, tmp_path):

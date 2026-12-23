@@ -194,7 +194,7 @@ def test_the_runner_used_by_pipelines_and_emerge_stops_leftovers(tmp_path):
 def test_the_runner_timeout_stops_the_whole_tree(tmp_path):
     from fieldkit.core.proc import Runner
     parent, pidf = orphan_maker(tmp_path, then="hang")
-    r = Runner(tmp_path / "st").run([PY, str(parent)], timeout=5)
+    r = Runner(tmp_path / "st").run([PY, str(parent)], timeout=SLOW_START)
     gpid = _wait_file(pidf)
     try:
         assert r.returncode == 124 and "timed out" in r.stderr and _gone(gpid)
