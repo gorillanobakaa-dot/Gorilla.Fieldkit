@@ -200,8 +200,10 @@ class Ports:
         only when the journal's size or time changed (G14.47)."""
         f = _ledger_dir() / slug / "journal.jsonl"
         try:
-            stt = f.stat()
-            sig = (stt.st_size, stt.st_mtime_ns)
+            from .. import filesig
+            sig = filesig.sig(f)                      # G18.27: content too inside one clock tick
+            if sig is None:
+                raise OSError(str(f))
         except OSError:
             return self._last_merge(slug)
         memo = _LAST_MERGE.get(str(f))
