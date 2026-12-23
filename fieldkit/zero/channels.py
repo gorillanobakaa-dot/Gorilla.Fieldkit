@@ -388,6 +388,11 @@ class Cable:
         return [d.get("name") for d in link.others(h)] if h else []
 
     def push(self, entry, net):
+        to = entry.get("to") or "*"
+        if to != "*":
+            from . import net as N  # lazy: net imports this module
+            if N.machine_of(to) and N.machine_of(to).lower() == N.machine().lower():
+                return []  # a station on this computer needs no signed call to the other computers
         call = self._call or link_call()
         devs = self.devices()
         if not devs:
