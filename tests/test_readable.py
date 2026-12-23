@@ -115,3 +115,12 @@ def test_the_fk_launcher_own_lines_highlight_next_at_a_terminal(monkeypatch):
     monkeypatch.setattr(sys, "stdout", p)
     assert aliases.main(["zzqxunknownname"]) == 2
     assert "\x1b[" not in p.getvalue() and "Next: type fk" in p.getvalue()
+
+
+def test_stage6_accept_compileonce_deadend_highlight_next():
+    """G15.34 stage 6: these three families print NEXT through readable.err on stdout, not a raw print."""
+    import pathlib
+    root = pathlib.Path(readable.__file__).parent
+    for name in ("accept.py", "compileonce.py", "deadend.py"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert 'print("NEXT:' not in text and 'print(f"NEXT:' not in text, name
