@@ -106,7 +106,9 @@ def test_switch_moves_between_python_client_and_rust_client_and_back():
     assert switch.convert(fast, True, client, rust) == fast
     assert switch.convert(fast, True, client) == thin
     assert switch.convert(thin, True, client, rust) == fast
-    assert switch.convert(fast, False) == direct and switch.convert(thin, False) == direct
+    back = f'"C:\\py\\pythonw.exe" "{switch.LAUNCH}" {m} --hook'     # G17.86: off starts from this copy, not -m
+    assert switch.convert(fast, False) == back and switch.convert(thin, False) == back
+    assert switch.convert(back, True, client) == thin
     assert switch.convert("echo hi", True, client, rust) == "echo hi"
 
 

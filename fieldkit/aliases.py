@@ -26,6 +26,7 @@ import shlex
 import subprocess
 from fieldkit import proc as fkproc
 from fieldkit.core import generated, nowindow
+from fieldkit import readable
 import os
 import sys
 from pathlib import Path
@@ -358,7 +359,7 @@ def picker_word(word):
 def refusal(name, near=()):
     """The screen for a name fk does not know: what is wrong, then what to type. 3 lines at most, nothing else first."""
     return (f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
-            "\nType: fk (the groups to pick from)   or   fk ask WORDS (say what you want)")
+            "\nNext: type fk (the groups to pick from)   or   fk ask WORDS (say what you want)")
 
 def _spoken_screen(name, rest, sentence):
     """The search answers words that are no command. -> its exit code, or None when it had nothing to show (the caller then
@@ -447,16 +448,16 @@ def _main(argv, run):
             return answered
     if name not in aliases:
         near = difflib.get_close_matches(name, list(aliases), n=3, cutoff=0.5)
-        print(refusal(name, near))                       # the error and what to type come first: 3 lines, no rule, no blanks
+        readable.err(refusal(name, near), stream=sys.stdout)    # the error and what to type come first, the Next line stands out (G15.34)
         return 2
     if name == "sitrep" and not show:
         rest = sitrep_words(rest)
     words, missing = expand(aliases[name], rest, defaults)
     full = "fieldkit " + shlex.join(words)
     if missing:
-        print(f"fk {name} needs: {', '.join(missing)}.  Full command: fieldkit {aliases[name]['run']}")
-        print(f"  type it after the name (fk {name} {' '.join('<' + m + '>' for m in missing)}), "
-              f"or set it once in {LOCAL} under defaults:")
+        readable.err(f"fk {name} needs: {', '.join(missing)}.  Full command: fieldkit {aliases[name]['run']}\n"
+                     f"Next: type it after the name (fk {name} {' '.join('<' + m + '>' for m in missing)}), "
+              f"or set it once in {LOCAL} under defaults:", stream=sys.stdout)
         return 2
     does = aliases[name].get("does", "").rstrip(".")
     echo = f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})"
@@ -488,7 +489,7 @@ def _main(argv, run):
     os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text
     rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
     if rc and "--json" not in rest:
-        print(ending(name, rc), file=sys.stderr, flush=True)
+        readable.err(ending(name, rc))
     return rc
 
 

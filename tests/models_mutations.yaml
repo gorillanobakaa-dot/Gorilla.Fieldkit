@@ -22,7 +22,7 @@
   swap: ['        env["ANTHROPIC_MODEL"] = model', '        pass']
   why: the launched process gets the checked model in its env
 - file: fieldkit/peers/link.py
-  swap: ['    if not chk["ok"]:', '    if False:']
+  swap: ["    chk = models.check_model(model, \"worker\", f\"link from {from_host}\")\n    if not chk[\"ok\"]:", "    chk = models.check_model(model, \"worker\", f\"link from {from_host}\")\n    if False:"]
   why: the listener refuses a premium or unknown model from the cable
 - file: fieldkit/lifecycle/tasks.py
   swap: ['    model = models.require(model, "worker"', '    model = (model or "x") if True else models.require(model, "worker"']

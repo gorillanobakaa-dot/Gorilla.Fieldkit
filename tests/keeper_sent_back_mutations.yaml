@@ -1,0 +1,52 @@
+# G17.111, a job the reviewer sent back gets one second round by itself: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/keeper_sent_back_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_sent_back.py
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "t.get(\"verdict\") != \"send_back\" or t.get(\"accept_failed\")"
+  - "t.get(\"accept_failed\")"
+  "why": "only a reviewer's send-back gets a second round, no other failed ending"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "        if key in st[\"done\"]:\n            continue\n        pid = _plan_id(t)"
+  - "        pid = _plan_id(t)"
+  "why": "a sent-back job is asked once, not at every pass"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "and o.get(\"status\") in (\"started\", \"done\")\n"
+  - "and True\n"
+  "why": "a later job on the row that itself failed or blocked is no follow-up"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "                       and watch._t(o.get(\"at\")) >= watch._t(t.get(\"at\")) for o in ctx[\"led\"].values()):"
+  - "                       for o in ctx[\"led\"].values()):"
+  "why": "an older job on the same row is no follow-up"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "out, limit = [], int(cfg.get(\"max_rounds\", 1))"
+  - "out, limit = [], 99"
+  "why": "a second send-back of the same job gets no third round by itself"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "\"throughput\", \"stale_checkout\")"
+  - "\"throughput\", \"stale_checkout\", \"sent_back\")"
+  "why": "ordered work the reviewer sent back is not a job nobody asked for"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "f\"THE REVIEWER FOUND:\\n{why}\\n\""
+  - "\"\""
+  "why": "the second round's brief carries the reviewer's finding"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "\"died_restart\": rule_died_restart, \"sent_back\": rule_sent_back,"
+  - "\"died_restart\": rule_died_restart,"
+  "why": "the rule is in the keeper's table, before the row filler"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "        if OWN_TITLE in (t.get(\"title\") or \"\") or (st.get(\"own\") or {}).get(t[\"id\"], {}).get(\"rule\") == \"wake\":\n            continue\n        key = f\"sentback:"
+  - "        key = f\"sentback:"
+  "why": "a keeper wake job gets one try, never a second round"
+- "file": "fieldkit/lifecycle/keeper.yaml"
+  "swap":
+  - "one second round, the finding in its brief\n    enabled: true"
+  - "one second round, the finding in its brief\n    enabled: false"
+  "why": "the rule ships switched on for every install"

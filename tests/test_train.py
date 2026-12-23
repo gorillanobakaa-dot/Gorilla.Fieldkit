@@ -432,9 +432,10 @@ def test_resume_after_a_crash(world):
     zero = w["clone"]("zero")
     real = gh.ci_state
     calls = {"n": 0}
+    before = gh.head("feat/b")                       # G17.110: the head is read once before the update (red or not)
 
     def crash_on_b(sha):
-        if sha not in (gh.head("feat/a"),) and calls["n"] == 0:
+        if sha not in (gh.head("feat/a"), before) and calls["n"] == 0:
             calls["n"] += 1
             raise KeyboardInterrupt("power cut while waiting for #2's CI")
         return real(sha)

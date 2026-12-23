@@ -224,3 +224,20 @@ def test_full_scan_reports_dirty_files_in_all_fifty_worktrees(tmp_path, monkeypa
     dirty = {Path(f["root"]).resolve() for f in findings if f["kind"] == "UNCOMMITTED"}
     assert dirty == {path.parent.resolve() for path in tmp_path.rglob("unpublished.txt")}
     assert len(dirty) == 50
+
+
+def test_keeper_permanence_scans_once_per_beat_and_keeps_the_entries():
+    from fieldkit.lifecycle import keeper
+    calls = []
+
+    class P:
+        def permanence(self, now=None):
+            calls.append(now)
+            return [{"kind": "UNPUSHED", "age_h": 3.0, "root": "/x/wt", "branch": "feat/a", "detail": "2 ahead", "next": "ship"}]
+    st = {}
+    cfg = {"stale_after_h": 2, "every_min": 30}
+    for now in (1000, 1300, 1000 + 1800):
+        ctx = {"wake": [], "now": now}
+        keeper.rule_permanence(P(), cfg, st, ctx)
+        assert len(ctx["wake"]) == 1
+    assert calls == [1000, 2800]

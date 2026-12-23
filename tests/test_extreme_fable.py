@@ -44,7 +44,7 @@ def call(tp, command="", tool="Bash"):
 
 def test_the_mode_names_the_top_model_as_the_brain_for_every_agent():
     m = D["modes"]["extreme-fable"]
-    assert m["claude"] == {"orchestrator": "claude-fable-5-2", "executor": "claude-opus-5-5", "helper": "claude-haiku-5-5"}
+    assert m["claude"] == {"orchestrator": "claude-fable-5-2", "executor": "claude-opus-5-6", "helper": "claude-haiku-5-5"}
     for agent in D["agents"]:
         assert set(m[agent]) == set(profiles.ROLES), agent
     assert m["antigravity"]["orchestrator"] == "gemini-4-carbon" and m["codex"]["orchestrator"] == "gpt-6.3-astra"
@@ -87,8 +87,8 @@ def test_started_it_records_the_ceiling_and_workers_run_on_opus(env):
     a = profiles.read_active()
     assert a["mode"] == "extreme-fable" and a["ceiling_usd"] == pytest.approx(102.0) and a["brain"] == ""
     assert a["brain_models"] == ["claude-fable-5-2", "gemini-4-carbon", "gpt-6.3-astra"]
-    assert profiles.worker_default("claude") == "claude-opus-5-5"
-    assert modelexception.standing()["model"] == "claude-opus-5-5"   # Fable is opened, the workers' choice is Opus
+    assert profiles.worker_default("claude") == "claude-opus-5-6"   # owner 2026-12-23 (inbox 650): profiles on Opus 5.6
+    assert modelexception.standing()["model"] == "claude-opus-5-6"   # Fable is opened, the workers' choice is Opus
 
 
 def test_only_one_session_is_the_brain_and_only_on_the_top_model(env):
@@ -282,3 +282,14 @@ def test_the_command_line_takes_the_ceiling_and_refuses_without_a_terminal(env, 
     assert profiles.main(["use", "extreme-fable", "--ceiling", "300"]) == 3      # pytest has no terminal on stdin
     assert "terminal" in capsys.readouterr().out and profiles.read_active() is None
     assert profiles.main(["ceiling"]) == 2 and profiles.main(["ceiling", "600"]) == 2
+
+
+def test_a_broken_check_still_lets_the_handover_run(env, monkeypatch):
+    tp = env / "s-x.jsonl"
+    tp.write_text("", encoding="utf-8")
+
+    def boom(*a, **k):
+        raise RuntimeError("the check broke")
+    monkeypatch.setattr(rotate_stop, "permanent_zero", boom)
+    assert rotate_stop.stop_refusal(call(tp, "python -m fieldkit rotate handover --title x")) is None
+    assert "ROTATION STOP" in rotate_stop.stop_refusal(call(tp, "python -m pytest"))

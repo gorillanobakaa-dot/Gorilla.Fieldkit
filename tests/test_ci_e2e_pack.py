@@ -288,3 +288,22 @@ def test_the_runner_planner_reads_the_same_config_file_without_refusing_the_pack
     config = ciplan.load_config(str(ROOT / ".github" / "ci.yaml"))
     assert config["e2e_pack"]["per_pack"] == e2e.per_pack()
 
+
+
+SHALLOW = ("programs", "software", "link_inbox", "brevity", "fk_queue", "hub", "roundup", "override", "timers",
+           "costguard", "mandate_inbox", "zero_chain", "zero_anchor")
+
+
+def test_scripts_that_read_no_git_history_check_out_one_commit():
+    """G18.58: these e2e scripts run only local verbs and never read git history, so their jobs check out one commit
+    (fetch-depth 0 copied the whole history 26 times per whole run and kept them in the slower 'history' packs)."""
+    jobs = e2e.workflow_jobs("e2e-l15")
+    seen = 0
+    for name, job in jobs.items():
+        runs = " ".join(str(s.get("run", "")) for s in job.get("steps") or [])
+        if any(f".github/e2e/{s}.py" in runs.split() for s in SHALLOW):
+            seen += 1
+            out = job["steps"][0]
+            assert str((out.get("with") or {}).get("fetch-depth", 1)) != "0", name
+            assert (e2e.packable(name, job) or {"depth": 1})["depth"] == 1, name      # packed: in a shallow pack
+    assert seen == 2 * len(SHALLOW)

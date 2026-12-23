@@ -856,9 +856,9 @@ def set_name(session_id, name):
 
 
 LAUNCH = str(Path(__file__).resolve().parent / "hook_launch.py")   # G17.86: guards start from this copy
-HOOK_CMD = '"{py}" -m fieldkit.autopilot.room --hook'
+HOOK_CMD = '"{py}" "{launch}" fieldkit.autopilot.room --hook'
 STOP_CMD = '"{py}" "{launch}" fieldkit.tokens.rotate --stop-hook'
-ROUTER_CMD = '"{py}" -m fieldkit.autopilot.toolrouter --hook'
+ROUTER_CMD = '"{py}" "{launch}" fieldkit.autopilot.toolrouter --hook'
 #: the Zero anchor is put back around every compaction (fieldkit/zero/anchor.py; silent for any other session)
 ANCHOR_CMD = '"{py}" "{launch}" fieldkit.zero.anchor --hook'
 ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
@@ -867,7 +867,7 @@ ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 #: hooks wired besides the router/room/rotate/anchor ones (G11.32a/b): key -> (event, module text, command, matcher, timeout)
 EXTRA_HOOKS = {
     "Stop:ownercmd": ("Stop", "fieldkit.autopilot.ownercmd", '"{py}" "{launch}" fieldkit.autopilot.ownercmd --stop-hook', None, 30),
-    "PostToolUse:trim": ("PostToolUse", "fieldkit.tokens.trim", '"{py}" -m fieldkit.tokens.trim --hook', "Bash", 30)}
+    "PostToolUse:trim": ("PostToolUse", "fieldkit.tokens.trim", '"{py}" "{launch}" fieldkit.tokens.trim --hook', "Bash", 30)}
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
               "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
               "|mcp__ccd_session_mgmt__stop_session|Agent|Task"
@@ -877,7 +877,7 @@ TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|
 def _console_hooks(groups):
     """The fieldkit hook entries whose command still starts python.exe although a pythonw.exe sits beside it."""
     return [h for m in groups for h in m.get("hooks", [])
-            if "-m fieldkit." in (h.get("command") or "") and _windowless_cmd(h["command"]) != h["command"]]
+            if re.search(r"(-m |hook_launch\.py\" )fieldkit\.", h.get("command") or "") and _windowless_cmd(h["command"]) != h["command"]]
 
 
 def _windowless_cmd(cmd):
@@ -919,9 +919,9 @@ def doctor(settings=None, python=None):
     for ev in ("PreToolUse", "UserPromptSubmit", "Stop"):             # open item 38: a console python flashes a window
         if _console_hooks(hooks.get(ev, [])):
             stale.append("console:" + ev)
-    snippet = {"PreToolUse": [{"matcher": TOOL_MATCH, "hooks": [{"type": "command", "command": ROUTER_CMD.format(py=py),
+    snippet = {"PreToolUse": [{"matcher": TOOL_MATCH, "hooks": [{"type": "command", "command": ROUTER_CMD.format(py=py, launch=LAUNCH),
                                                                  "timeout": 15}]}],
-               "UserPromptSubmit": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_CMD.format(py=py),
+               "UserPromptSubmit": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_CMD.format(py=py, launch=LAUNCH),
                                                                 "timeout": 10}]}],
                "Stop": [{"hooks": [{"type": "command", "command": STOP_CMD.format(py=py, launch=LAUNCH), "timeout": 30}]}]}
     snippet.update({ev: [{"matcher": m, "hooks": [{"type": "command", "command": ANCHOR_CMD.format(py=py, launch=LAUNCH),
@@ -1004,7 +1004,7 @@ def apply(settings=None, python=None, keep_dir=None, server=None):
                                       "checked: ROOM HOOKS OK" if back["ok"] else f"NOT OK after writing: {back}"]
 
 
-AGY_HOOK_CMD = '"{py}" -m fieldkit.autopilot.room --hook --agent antigravity'
+AGY_HOOK_CMD = '"{py}" "{launch}" fieldkit.autopilot.room --hook --agent antigravity'
 
 
 def antigravity_hooks_path(project=None):
@@ -1030,7 +1030,7 @@ def antigravity_doctor(project=None, python=None):
         if _console_hooks(groups):
             stale.append("console:" + ev)
     py = nowindow.windowless(python or sys.executable)
-    cmd = AGY_HOOK_CMD.format(py=py)
+    cmd = AGY_HOOK_CMD.format(py=py, launch=LAUNCH)
     snippet = {
         "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": cmd, "timeout": 15}]}],
         "UserPromptSubmit": [{"matcher": "*", "hooks": [{"type": "command", "command": cmd, "timeout": 10}]}],

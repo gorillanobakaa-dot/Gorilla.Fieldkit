@@ -21,9 +21,7 @@
   - '    if False and re.search(ZERO_REASON'
   why: a login or mandate reason goes to Zero, not the owner
 - file: fieldkit/autopilot/inbox.py
-  swap:
-  - '    out = [*explain_block(it), f"ITEM'
-  - '    out = [f"ITEM'
+  swap: ["    out = [*explain_block(it), _w(\"item\", n=it[\"n\"])", "    out = [_w(\"item\", n=it[\"n\"])"]
   why: the explanation block comes first
 # G15.50: the card's consequences and the pinned line (tests/test_inboxmsg.py, tests/test_inbox_explain.py)
 - file: fieldkit/autopilot/inbox.py

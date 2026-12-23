@@ -1,0 +1,21 @@
+# G17.110, the train buys no branch update for a red head and the keeper starts no train for nothing: every rule
+# must be CAUGHT.
+#   fieldkit mutate --plan tests/train_leaves_red_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train_leaves_red.py
+- file: fieldkit/method/train.py
+  swap: ["if stays := red_stays(gh, head, base):", "if stays := \"\":"]
+  why: a red head is never brought up to date by the one-at-a-time train
+- file: fieldkit/method/train.py
+  swap: ["    if state != \"red\":\n        return \"\"\n    try:", "    if state == \"green\":\n        return \"\"\n    try:"]
+  why: only a red head is left; a pending one is updated as before
+- file: fieldkit/method/train.py
+  swap: ["and gh.ci_state(now)[0] == \"green\" and", "and"]
+  why: main's red is updated only once main's head is green, else the update buys the same red
+- file: fieldkit/method/train.py
+  swap: ["gh.failed_log(head), gh.failed_log(mb), gh.failed_checks(head), gh.failed_checks(mb)", "gh.failed_log(head), gh.failed_log(head), gh.failed_checks(head), gh.failed_checks(mb)"]
+  why: the red is main's only when main failed the same test at the merge base
+- file: fieldkit/lifecycle/keeper.py
+  swap: [">= train_wait_s(pr)]", ">= 0]"]
+  why: the keeper starts no train for a PR still inside the merge train's window
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["for k in [k for k in first if k not in keys]:", "for k in []:"]
+  why: the first-seen list keeps only the PRs that still wait, it never grows with merged ones

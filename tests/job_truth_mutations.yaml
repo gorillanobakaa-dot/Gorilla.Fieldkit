@@ -11,12 +11,9 @@
   why: the command would not exit 3 when a done job never reached main
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '            if key in st["done"]:
-                continue
-            st["done"][key] = ctx["stamp"]
-            green ='
-  - '            st["done"][key] = ctx["stamp"]
-            green ='
+  # one line each: a quoted text over several lines loses its line breaks in YAML and matched nothing (G17.102)
+  - "            key = f\"truth:{pr['url']}:{pr.get('head') or ''}\"\n            if key in st[\"done\"]:"
+  - "            key = f\"truth:{pr['url']}:{pr.get('head') or ''}\"\n            if False:"
   why: the same PR head would be put through ci-wait again at every tick
 - file: fieldkit/lifecycle/jobtruth.py
   swap:
