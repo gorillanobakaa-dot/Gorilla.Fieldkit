@@ -12,7 +12,7 @@ A whole-repository limit would refuse every push (3,021 of 15,897 functions hold
 """
 import ast
 import re
-import subprocess
+from .. import proc as fkproc
 import sys
 
 LIMIT = 10
@@ -95,7 +95,7 @@ def review(path, old_src, new_src):
 
 
 def _git(repo, *args):
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
+    r = fkproc.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
     return r.stdout if r.returncode == 0 else None
 
