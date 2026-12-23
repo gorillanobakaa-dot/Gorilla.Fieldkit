@@ -70,6 +70,18 @@ def test_ship_batch_read_jobs_use_the_snapshot():
         assert snapshot_problems(name, jobs[name]) == [], name
 
 
+def test_the_snapshot_job_runs_exactly_when_a_job_that_needs_it_runs(monkeypatch):
+    """G18.58: the snapshot job had no condition, so every call of e2e-l15 paid for it."""
+    monkeypatch.chdir(WORKFLOWS.parents[1])
+    monkeypatch.syspath_prepend(str(WORKFLOWS.parent))
+    import ci_e2e
+    jobs = {n: j for f, n, j in _jobs() if f == "e2e-l15.yml"}
+    assert jobs[SNAPSHOT_JOB]["if"] == ci_e2e.CONDITION.format(name=SNAPSHOT_JOB)
+    for script, needs_it in (("collect", True), ("select", True), ("status", False)):
+        chosen = ci_e2e.select([f".github/e2e/ship_batch_{script}.py"])["e2e_l15"]
+        assert chosen and (SNAPSHOT_JOB in chosen) == needs_it, chosen
+
+
 def _fake_gh(calls, rc=0, out='[{"number": 1}]'):
     def run(argv, **kw):
         calls.append(argv)

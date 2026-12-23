@@ -80,3 +80,12 @@ def test_activity_mtime_is_the_same(tmp_path):
             code, out = ga("activity-mtime", db, "--source", source)
             assert code == 0 and float(out) == pytest.approx(want, abs=1e-3), (name, source)
     assert ga("activity-mtime", tmp_path / "missing")[0] == 3
+
+def test_table_budget_of_an_unpriced_session_is_the_same(monkeypatch):
+    monkeypatch.setattr(rotate, "config", lambda: {})
+    rows = [{"level": "WARN", "source": "claude-code", "session": "sess-unpriced-abc", "usd": 0.0, "usd_at_most": 70.0, "context_last": 1000,
+             "calls": 5, "title": "t", "why": [], "compactable": True, "window": None}]
+    want = io.StringIO()
+    rotate._table(rows, want)
+    assert "93% budget" in want.getvalue()
+    assert ga("table", stdin=json.dumps(rows)) == (0, want.getvalue())
