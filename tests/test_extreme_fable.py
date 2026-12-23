@@ -282,3 +282,14 @@ def test_the_command_line_takes_the_ceiling_and_refuses_without_a_terminal(env, 
     assert profiles.main(["use", "extreme-fable", "--ceiling", "300"]) == 3      # pytest has no terminal on stdin
     assert "terminal" in capsys.readouterr().out and profiles.read_active() is None
     assert profiles.main(["ceiling"]) == 2 and profiles.main(["ceiling", "600"]) == 2
+
+
+def test_a_broken_check_still_lets_the_handover_run(env, monkeypatch):
+    tp = env / "s-x.jsonl"
+    tp.write_text("", encoding="utf-8")
+
+    def boom(*a, **k):
+        raise RuntimeError("the check broke")
+    monkeypatch.setattr(rotate_stop, "permanent_zero", boom)
+    assert rotate_stop.stop_refusal(call(tp, "python -m fieldkit rotate handover --title x")) is None
+    assert "ROTATION STOP" in rotate_stop.stop_refusal(call(tp, "python -m pytest"))

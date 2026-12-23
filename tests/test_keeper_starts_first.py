@@ -6,7 +6,7 @@ from fieldkit.lifecycle import keeper
 
 
 def test_a_red_main_then_the_ordered_jobs_come_first():
-    assert list(keeper.RULES)[:2] == ["main_red", "waiting_start"]
+    assert list(keeper.RULES)[:3] == ["main_red", "waiting_start", "batch_join"]     # the train before 13 slow rules
     assert list(keeper.RULES)[-1] == "wake"
 
 
@@ -116,7 +116,7 @@ def test_a_place_that_comes_free_in_a_long_pass_is_taken_in_that_pass(tmp_path, 
     monkeypatch.setattr(waiting, "items", lambda: [{"key": "k"}])
     monkeypatch.setattr(keeper, "rule_waiting_start", lambda *a: starts.append(clock["t"]) or [])
     keeper.tick(_Ports(tmp_path, free=1), cfg)
-    assert starts == [61.0]                                            # once after the slow rule, not after each quick one
+    assert starts == [0.0, 61.0]                                       # at once, before the slow rule; then once after it, not after each quick one
     starts.clear()
     keeper.tick(_Ports(tmp_path, free=0), cfg)
     assert starts == []                                                # no free place: nothing is tried

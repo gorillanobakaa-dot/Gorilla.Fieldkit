@@ -1,0 +1,4 @@
+# each mutation must make tests/test_mandate_verdict.py fail
+#   fieldkit mutate --plan tests/verdict_lazy_fetch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mandate_verdict.py
+- file: fieldkit/mandate/verdict.py
+  swap: ["    if not on:                                            # fetch only", "    if True:                                            # fetch only"]
