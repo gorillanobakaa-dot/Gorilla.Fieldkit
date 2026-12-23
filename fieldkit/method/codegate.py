@@ -62,6 +62,28 @@ def _imports(tree):
     return out
 
 
+def _long(path, old, new):
+    before = functions(old) if old else {}
+    out = []
+    for name, (node, n) in functions(new).items():
+        was = before.get(name)
+        grew = was is None or (ast.dump(was[0]) != ast.dump(node) and n > was[1])
+        if n > LIMIT and grew:
+            out.append(f"{path}: function {name} has {n} branches (limit {LIMIT}"
+                       + (f", was {was[1]}" if was else ", new") + "): split it by what it decides")
+    return out
+
+
+def _unused(path, old, new, new_src):
+    if path.endswith("__init__.py"):
+        return []
+    used = {n.id for n in ast.walk(new) if isinstance(n, ast.Name)}
+    used |= set(re.findall(r"[\"']([A-Za-z_]\w*)[\"']", new_src)) if "__all__" in new_src else set()
+    lines, was = new_src.splitlines(), (_imports(old) if old else {})
+    return [f"{path}:{ln}: import {name} is new and used nowhere in the file: remove it"
+            for name, ln in _imports(new).items() if name not in used and name not in was and "noqa" not in lines[ln - 1]]
+
+
 def review(path, old_src, new_src):
     """Findings (strings) for one file: old_src is None for a new file."""
     try:
@@ -69,22 +91,7 @@ def review(path, old_src, new_src):
         old = ast.parse(old_src) if old_src else None
     except SyntaxError:
         return []
-    before = functions(old) if old else {}
-    out = []
-    for name, (node, n) in functions(new).items():
-        was = before.get(name)
-        if n > LIMIT and (was is None or (ast.dump(was[0]) != ast.dump(node) and n > was[1])):
-            out.append(f"{path}: function {name} has {n} branches (limit {LIMIT}"
-                       + (f", was {was[1]}" if was else ", new") + "): split it by what it decides")
-    seen = {n.id for n in ast.walk(new) if isinstance(n, ast.Name)} | {
-        n.value.id for n in ast.walk(new) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
-    seen |= set(re.findall(r"[\"']([A-Za-z_]\w*)[\"']", new_src if "__all__" in new_src else ""))
-    lines = new_src.splitlines()
-    if not path.endswith("__init__.py"):
-        for name, line in _imports(new).items():
-            if name not in seen and name not in (_imports(old) if old else {}) and "noqa" not in lines[line - 1]:
-                out.append(f"{path}:{line}: import {name} is new and used nowhere in the file: remove it")
-    return out
+    return _long(path, old, new) + _unused(path, old, new, new_src)
 
 
 def _git(repo, *args):
