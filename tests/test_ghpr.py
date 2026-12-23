@@ -84,28 +84,28 @@ def test_a_log_with_no_failing_test_keeps_the_cause_found_anywhere_in_it():
     assert d["failed_tests"] == [] and d["signature"] == "ci-reuse-stays-zero" and d["also"] == []
 
 
-SUM_JOB = ('  MAIN_SELECTED: [".github/e2e/fieldkit_find.py"]\ncoverage: success\nE2E: success, L15 E2E: success\n'
+SUM_JOB = ('  FIND_SCRIPT: .github/e2e/fieldkit_find.py\ncoverage: success\nE2E: success, L15 E2E: success\n'
            "E2E packs: success\nshards of windows-latest: failure\n##[error]Process completed with exit code 1.\n")
 
 
 def test_a_job_that_only_sums_up_names_the_part_that_failed():
     """2026-12-22, main run 51180711110: one test failed in a Windows shard; the job that only sums up the shards was
-    labelled ci-e2e-find, after the name of an end-to-end script in its own settings, while its log said E2E: success.
-    The echoed *_SELECTED list now names no failure at all (triage), so a second line carries the lesson below."""
-    assert ghpr.digest(SUM_JOB)["also"] == []
-    lesson = SUM_JOB + "e2e-fieldkit-find-linux: the search returned nothing\n"
-    d = ghpr.digest(lesson)
+    labelled ci-e2e-find, after the name of an end-to-end script in its own settings, while its log said E2E: success."""
+    d = ghpr.digest(SUM_JOB)
     assert d["signature"] == "sum-of-jobs" and "shards of windows-latest ended as failure" in d["cause"]
     assert d["also"] == ["ci-e2e-find"]
     page = ghpr.render_log({"repo": "acme/App", "run": 1, "jobs": [dict(d, name="test", id=1)], "note": None})
     assert "known cause: sum-of-jobs - This job ran no test" in page and "triage-learn" not in page
-    passed = ghpr.digest(lesson.replace("windows-latest: failure", "windows-latest: success"))
+    passed = ghpr.digest(SUM_JOB.replace("windows-latest: failure", "windows-latest: success"))
     assert passed["signature"] == "ci-e2e-find"            # no part failed: the lesson of the log stays
     two = ghpr.digest("E2E: failure, L15 E2E: cancelled\n")
     assert "E2E ended as failure, L15 E2E ended as cancelled" in two["cause"]
     assert ghpr.digest('echo "coverage: failure"\n')["signature"] == "UNRECOGNIZED"   # the script's text is no result
     named = ghpr.digest(SUM_JOB + "FAILED tests/test_x.py::test_y - AssertionError\n")
     assert named["signature"] == "UNRECOGNIZED"            # a named failing test is the failure, not the sum
+    echo = ghpr.digest(SUM_JOB.replace("FIND_SCRIPT: .github/e2e/fieldkit_find.py",
+                                       'MAIN_SELECTED: [".github/e2e/fieldkit_find.py"]'))
+    assert echo["signature"] == "sum-of-jobs" and echo["also"] == []   # the echoed list of chosen jobs: what ran
 
 
 def test_the_lesson_of_the_failing_line_comes_before_one_found_elsewhere():
