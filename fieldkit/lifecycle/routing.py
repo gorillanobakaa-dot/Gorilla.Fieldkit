@@ -299,7 +299,7 @@ def _window_usd(hours, now):
     total = 0.0
     for ad, path in sc.touched_since(sc.adapters_for("all"), since):
         calls, _ = sc.measure(ad, path, None, since, None)
-        total += sum(float(c.get("usd") or 0) for c in calls)
+        total += sum(float(c.get("usd_at_most", c.get("usd")) or 0) for c in calls)
     return total
 
 

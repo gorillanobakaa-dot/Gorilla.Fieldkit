@@ -195,3 +195,68 @@ def test_a_refusal_without_a_windows_number_is_a_held_file(tmp_path, monkeypatch
     monkeypatch.setattr(heldfile.os, "replace", held)
     monkeypatch.setattr(heldfile.time, "sleep", lambda s: None)
     assert heldfile.replace(tmp, target) == "in-place"
+
+
+# ---- second read, 2026-12-22: four faults of the first version ------------------------------------------------------
+def _parked(monkeypatch, said):
+    """A held file nobody can free, on every system: no replace, no write in place, no window."""
+    monkeypatch.setattr(heldfile, "_try_replace", lambda *a, **k: False)
+    monkeypatch.setattr(heldfile, "in_place", lambda *a: False)
+    monkeypatch.setattr(heldfile, "_holders", lambda t: [])
+    monkeypatch.setattr(heldfile, "_say", said.append)
+
+
+def test_linux_closes_only_a_window_of_the_holder(tmp_path):
+    listing = ("0x01  0 4242   vaio ROADMAP.md - reader\n"
+               "0x02  0 77     vaio owner@vaio: less ROADMAP.md\n"          # a terminal showing the same name
+               "0x03  0 4242   vaio notes.txt - reader\n"                   # the holder's other window
+               "0x04  0 not-a-number\n")
+    assert heldfile._x_windows(listing, {4242}, "roadmap.md") == ["0x01"]
+    ran = []
+
+    def run(argv, **kw):
+        ran.append(argv)
+        return subprocess.CompletedProcess(argv, 0, listing, "")
+    still, asked = heldfile._close_windows(tmp_path / "ROADMAP.md", [(4242, "reader", "/usr/bin/reader")],
+                                           platform="linux", run=run, which=lambda n: "/usr/bin/wmctrl")
+    assert asked and ran == [["wmctrl", "-lp"], ["wmctrl", "-i", "-c", "0x01"]]      # by number, never by name
+    ran.clear()
+    still, asked = heldfile._close_windows(tmp_path / "ROADMAP.md", [(9, "reader", "")], platform="linux", run=run,
+                                           which=lambda n: "/usr/bin/wmctrl")
+    assert not asked and ran == [["wmctrl", "-lp"]]                         # the holder shows no window: nothing closed
+
+
+def test_the_same_text_is_backed_up_once_and_said_once(tmp_path, monkeypatch):
+    import json
+    import os
+    said = []
+    _parked(monkeypatch, said)
+    tmp, target = _pair(tmp_path)
+    for text in ("new 1", "new 2", "new 3"):                                # three runs while the file stays open
+        tmp.write_text(text)
+        assert heldfile.replace(tmp, target) == "parked"
+    assert len(list(tmp_path.glob("ROADMAP.md.bak-*"))) == 1 and len(said) == 1
+    assert (tmp_path / "ROADMAP.md.new").read_text() == "new 3"            # the newest text waits
+    rows = [json.loads(x) for x in (tmp_path / "log.jsonl").read_text().splitlines()]
+    assert [r["event"] for r in rows] == ["parked"]
+    target.write_text("the person saved other words")                       # another text: it gets its own copy
+    os.utime(target, (1_700_000_000, 1_700_000_000))
+    tmp.write_text("new 4")
+    assert heldfile.replace(tmp, target) == "parked"
+    assert len({b.read_text() for b in tmp_path.glob("ROADMAP.md.bak-*")}) == 2
+
+
+def test_a_program_whose_owner_cannot_be_read_is_never_a_candidate(tmp_path, monkeypatch):
+    from fieldkit import observe
+    monkeypatch.setattr(observe, "ask", lambda *a, **k: [{"pid": 2 ** 31 - 7, "name": "reader.exe"}])   # no such process
+    assert heldfile._holders(tmp_path / "x.txt") == []
+
+
+def test_a_read_only_file_is_called_read_only(tmp_path, monkeypatch):
+    said = []
+    _parked(monkeypatch, said)
+    tmp, target = _pair(tmp_path)
+    monkeypatch.setattr(heldfile.os, "access", lambda p, mode: False)
+    with pytest.raises(PermissionError, match="read-only"):
+        heldfile.replace(tmp, target)
+    assert not said and not list(tmp_path.glob("ROADMAP.md.*new")) and not list(tmp_path.glob("ROADMAP.md.bak-*"))
