@@ -2486,6 +2486,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
                 alarmed = True
+                refill(p, cfg, st, ctx)                  # a free place is taken before the slow rules (2026-12-23: the
+                looked = time.monotonic()                # first start came 4 min 43 s into the pass, behind plan_flip's 193 s)
                 read_ci(cache, prs, lambda sha: p.ci_state(sha))
                 slots_alarm(p, cfg, st, ctx)
             rc = cfg["rules"].get(name) or {}
