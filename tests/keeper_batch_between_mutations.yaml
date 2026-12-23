@@ -1,0 +1,13 @@
+# fieldkit guard -- python -m fieldkit mutate --plan tests/keeper_batch_between_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_batch_between_rules.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                between_rules(p, cfg, st, ctx)", "                refill(p, cfg, st, ctx)"]
+  why: green pull requests wait for the end of a long pass again
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["fresh = dict(ctx, prs=p.prs())", "fresh = ctx"]
+  why: the closed batch still counts as under way
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if not (rc.get("enabled") and rc.get("run", True) and', 'if not (rc.get("run", True) and']
+  why: a rule the owner switched off runs
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if not (rc.get("enabled") and rc.get("run", True) and', 'if not (rc.get("enabled") and']
+  why: a rule that only watches starts a batch
