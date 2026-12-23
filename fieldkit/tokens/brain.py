@@ -46,7 +46,7 @@ def claim(session, model):
         tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps({**a, "brain": str(session)}, indent=1), encoding="utf-8")
         from ..core import heldfile                # only here, once per claim: the per-call readers stay standard library
-        heldfile.replace(tmp, p, reopen=False)
+        heldfile.replace_quiet(tmp, p)             # G18.10: no window, no program: a hook path
     except (OSError, ImportError):
         return False
     return ceiling(session) is not None            # read back: two sessions asking at once, one of them holds it

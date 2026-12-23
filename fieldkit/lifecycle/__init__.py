@@ -350,7 +350,7 @@ def cmd_task(argv):
     done = tasks.collect_jobs(tasks.ledger())          # run jobs whose signed result came back
     from . import worktrees
     led = tasks.ledger()
-    tasks.settle(led)                                    # judged first: a job's check runs in its folder
+    tasks.settle(led, merged=tasks.budgeted_merged())    # judged first; GitHub asked 20 s in all (G18.25)
     gone = _reap_now(worktrees, a.cwd or os.getcwd())    # job worktrees whose work is on origin
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on
     tasks.attach_owner_actions(led)

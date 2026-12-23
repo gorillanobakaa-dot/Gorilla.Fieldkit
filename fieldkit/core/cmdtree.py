@@ -704,3 +704,21 @@ def signature_gate(root):
     more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
     return (f"{f}, signature {sid}: the fix line has the word `{word}` right after `fieldkit`, and `{word}` is no "
             f"command; a reader would type it{more}. Reword the line so a real command follows, or other words do")
+
+
+def plan_row_findings(root=None, t=None):
+    """-> ["docs/plan/rows/ID.md:LINE: what"]: every command a master plan row names that does not exist, read by the
+    reader the CI test uses (`scan_file`). 2026-12-23: two rows named a command nobody could type; each cost a red
+    run in CI, and the first one turned main red for every branch. One reader for the test and for the push gate."""
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    return [f"docs/plan/rows/{p.name}:{x['line']}: {describe(x)}"
+            for p in sorted((root / "docs" / "plan" / "rows").glob("*.md")) for x in scan_file(p, t=t)]
+
+
+def plan_rows_gate(root):
+    """Preflight gate: -> None (pass) or the first finding, at the push and not one CI run later."""
+    bad = plan_row_findings(root)
+    if not bad:
+        return None
+    more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
+    return f"{bad[0]}{more}. Name a command that exists, or say it in other words"

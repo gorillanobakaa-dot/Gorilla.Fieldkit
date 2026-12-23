@@ -10,3 +10,8 @@
   - '    bad = signature_findings(root)'
   - '    bad = []'
   why: the push gate lets the line through and CI finds it a run later
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '    bad = plan_row_findings(root)'
+  - '    bad = []'
+  why: a plan row that names a command nobody can type passes the push and turns CI red a run later (G18.73)

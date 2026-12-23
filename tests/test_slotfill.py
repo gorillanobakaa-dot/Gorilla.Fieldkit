@@ -811,6 +811,36 @@ def test_g15_20_the_idle_line_counts_rows_by_reason(env):
     assert "1 closed: done with no PR" in msg and "1 closed: plan_flip" in msg
 
 
+def _idle_line(env, at):
+    asked, look = [], env.pr_merged
+    env.pr_merged = lambda n: asked.append(n) or look(n)
+    msg = slotfill.idle_reasons(env, keeper.load_state(), {"now": at, "led": env.led})
+    assert asked == [], "the line repeats what the rule wrote down: it asks GitHub nothing"
+    return msg
+
+
+def test_g17_87_the_idle_line_names_a_row_whose_pull_request_waits_for_the_merge(env, tmp_path):
+    """2026-12-23: "51 other" of 80 open rows. Most were done rows whose pull request stood in the merge train."""
+    env.free = 20                                            # slots are never the reason below
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    keeper.tick(env, CFG, NOW + 300)
+    msg = _idle_line(env, NOW + 300)
+    assert "1 " + slotfill.WAITS_MERGE in msg, msg       # F5 of the fake plan has a job the fake ledger never lists
+    env.merged = {77: {"merged": False, "state": "CLOSED", "sha": ""}}
+    keeper.tick(env, CFG, NOW + 600)
+    assert slotfill.WAITS_MERGE not in _idle_line(env, NOW + 600), "closed without a merge: it waits for nothing"
+
+
+def test_g17_87_the_idle_line_names_a_row_that_waits_for_a_change_in_its_text(env, tmp_path):
+    env.free = 20
+    _note_job(env, tmp_path, "Filed for the owner. ROWS: F4=blocked:owner-command")
+    keeper.tick(env, CFG, NOW + 600)
+    msg = _idle_line(env, NOW + 600)
+    assert "1 " + slotfill.WAITS_BLOCKED in msg, msg
+
+
 def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
     """G15.21: 'stage 2 of 4' names the row but does not close it."""
     rowfile = tmp_path / "F4.md"
