@@ -957,3 +957,31 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     (held / "batch-run.prev.log" / "kept").mkdir(parents=True)
     monkeypatch.setattr(batchwatch, "_dir", lambda: held)
     assert batchwatch.start(tmp_path, now=3.0)["ok"] and seen[-1]["stdout"] == batchwatch.subprocess.DEVNULL
+
+
+def test_one_list_call_brings_the_files_of_every_open_pr_and_no_view_follows():
+    """2026-12-23: `ship overlap` (part of every push) asked `gh pr view N` once per open PR: 46 calls, 28 s; the train
+    asked the same per member, three times a batch. The list call carries the files."""
+    from fieldkit.method import train
+
+    calls = []
+    rows = [{"number": 7, "headRefName": "fix/a", "files": [{"path": "a.py"}, {"path": "b.py"}]},
+            {"number": 8, "headRefName": "fix/b", "files": []},
+            {"number": 9, "headRefName": "fix/big", "files": [{"path": f"f{i}"} for i in range(train.FILES_PAGE)]}]
+
+    class GH(batch.BatchGH):
+        def __init__(self):
+            self.slug = "o/r"
+
+        def _gh(self, *args, timeout=120):
+            calls.append(args[:2])
+            return 0, json.dumps(rows if args[1] == "list" else {"files": [{"path": "asked-alone.py"}]}), ""
+
+    for listing in ("prs", "batch_prs"):
+        gh, calls[:] = GH(), []
+        assert getattr(gh, listing)() == rows
+        assert gh.files(7) == ["a.py", "b.py"] and gh.files(8) == [] and calls == [("pr", "list")]
+        assert gh.files(9) == ["asked-alone.py"]            # a full page may be cut short: that one is asked alone
+        assert gh.files(10) == ["asked-alone.py"]           # a PR the list did not hold
+        assert calls == [("pr", "list"), ("pr", "view"), ("pr", "view")]
+    assert GH().files(7) == ["asked-alone.py"]              # nothing listed yet: asked, as before
