@@ -397,6 +397,61 @@ pages:
       next: fk step
     see:
     - fk step
+  step-add:
+    examples:
+    - args:
+      - step-add
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-add = add a step to a project''s procedure; refused unless it is sound and proven (full command:
+        fieldkit cookbook add gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: the step is not sound, is a copy of another one, or names no evidence'
+      next: fk step-audit
+    see:
+    - fk step-update
+    - fk step
+  step-update:
+    examples:
+    - args:
+      - step-update
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-update = change a step, or record that the procedure was seen working today (full command: fieldkit
+        cookbook update gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: no step with that name in the procedure'
+      next: fk step
+    see:
+    - fk step-add
+    - fk step-stale
+  step-retire:
+    examples:
+    - args:
+      - step-retire
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-retire = say that a procedure is not to be used any more, and which one to use (full command: fieldkit
+        cookbook deprecate gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: the project has no procedure with that name'
+      next: fk step
+    see:
+    - fk step-update
+  step-stale:
+    examples:
+    - args:
+      - step-stale
+      - --show
+      out: 'step-stale = the procedures nobody has proved in the last 90 days (full command: fieldkit cookbook stale)'
+    errors:
+    - when: 'a procedure is listed: nobody proved it in the last 90 days'
+      next: fk step-update
+    see:
+    - fk step-audit
   step-audit:
     examples:
     - args:
