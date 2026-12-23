@@ -7,8 +7,8 @@
   "why": "GitHub is asked about the same pull request again for every row of the pass"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "            if t.get(\"status\") == \"started\":\n                return WAITS_RUNNING"
-  - "            if False:\n                return WAITS_RUNNING"
+  - "    if any(t.get(\"status\") == \"started\" for t in jobs):"
+  - "    if False:"
   "why": "a row that got a job while the pass ran gets a second one"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
@@ -27,8 +27,8 @@
   "why": "a row whose pull request waits for the merge gets a new job"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "            if _epoch(t.get(\"at\")) > since:\n                mine.append(t)"
-  - "            if True:\n                mine.append(t)"
+  - "    for t in (t for t in jobs if _epoch(t.get(\"at\")) > since):"
+  - "    for t in jobs:"
   "why": "tries given back by hand (fk queue retry) are refused because of an older pull request"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
@@ -42,17 +42,17 @@
   "why": "a job of several rows that names no row holds every one of them with one pull request"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "            if why_not:                              # its pull request waits, or a job runs: nothing to look at afresh"
-  - "            if False:                                # its pull request waits, or a job runs: nothing to look at afresh"
+  - "mine.get(\"looked\") != mark and _still_free(p, ctx, [r], rows, waits):"
+  - "mine.get(\"looked\") != mark:"
   "why": "a row whose pull request waits gets its tries back and the idle slot's fresh look"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "                waits[r[\"row\"]] = why_not\n                continue\n            want -= 1"
-  - "                continue\n            want -= 1"
+  - "        if why_not:\n            waits[r[\"row\"]] = why_not\n"
+  - "        if why_not:\n            pass\n"
   "why": "the idle line cannot say why the row got no fresh look"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "            want -= 1\n"
+  - "        if len(out) >= want:\n            break\n"
   - ""
   "why": "every used-up row gets a fresh look at once instead of one per free slot"
 - "file": "fieldkit/lifecycle/slotfill.py"
@@ -62,13 +62,13 @@
   "why": "the starts are judged on the ledger the pass began with, minutes old"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "            if why_not:\n                waits[r[\"row\"]] = why_not\n            else:\n                still.append(r)"
-  - "            if False:\n                waits[r[\"row\"]] = why_not\n            else:\n                still.append(r)"
+  - "        group = _still_free(p, ctx, chosen, rows, waits)\n"
+  - "        group = chosen\n"
   "why": "a row is not looked at again before its job starts"
 - "file": "fieldkit/lifecycle/jobtruth.py"
   "swap":
-  - "             and x.get(\"status\") in (\"started\", \"done\")]"
-  - "             and True]"
+  - "            and x.get(\"status\") in (\"started\", \"done\"))"
+  - "            and True)"
   "why": "a later job that failed answers for the work: the older claim is never checked"
 - "file": "fieldkit/lifecycle/jobtruth.py"
   "swap":
@@ -77,18 +77,18 @@
   "why": "a later job of any other brief answers for this one"
 - "file": "fieldkit/lifecycle/jobtruth.py"
   "swap":
-  - " and str(x.get(\"at\") or \"\") > at\n"
+  - " and str(x.get(\"at\") or \"\") > str(t.get(\"at\") or \"\")\n"
   - " and True\n"
   "why": "an earlier job answers for a later one: the newest claim is never checked"
 - "file": "fieldkit/lifecycle/jobtruth.py"
   "swap":
-  - "             if brief and i != t.get(\"id\")"
-  - "             if i != t.get(\"id\")"
+  - "    return (bool(brief) and str("
+  - "    return (str("
   "why": "jobs with no brief answer for each other"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - "            if jobtruth.superseded(ctx[\"led\"], t):   # G18.113"
-  - "            if False:   # G18.113"
+  - "    if jobtruth.superseded(ctx[\"led\"], t):   # G18.113"
+  - "    if False:   # G18.113"
   "why": "every old job that said done with no pull request is started again, one by one"
 - "file": "fieldkit/gaps/__init__.py"
   "swap":

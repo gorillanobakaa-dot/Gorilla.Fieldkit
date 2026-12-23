@@ -519,6 +519,13 @@ def pr_of_row(t, row):
     return pr_number(t.get("pr")) if len(_row_ids_cached(str(t.get("brief") or ""))) <= 1 else 0
 
 
+def jobs_of_row(led, row):
+    """-> the jobs whose brief or plan field names `row`, newest first."""
+    mine = [t for t in led.values()
+            if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row]
+    return sorted(mine, key=lambda t: t.get("at") or "", reverse=True)
+
+
 def taken_now(p, led, row, since=0):
     """Why `row` gets no new job at this moment, or "". Asked on the ledger as it is NOW, right before a start and
     before a row gets its tries back, never on what the pass saw when it began.
@@ -532,14 +539,10 @@ def taken_now(p, led, row, since=0):
     Taken: a job of the row runs; or the newest job of the row that says anything but "done, no pull request" said
     done and its pull request is still OPEN. A job that failed, was blocked or was stopped after it frees the row (the
     next job continues that pull request). `since`: jobs started before it do not count (`fk queue retry` wins)."""
-    mine = []
-    for t in led.values():
-        if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row:
-            if t.get("status") == "started":
-                return WAITS_RUNNING
-            if _epoch(t.get("at")) > since:
-                mine.append(t)
-    for t in sorted(mine, key=lambda t: t.get("at") or "", reverse=True):
+    jobs = jobs_of_row(led, row)
+    if any(t.get("status") == "started" for t in jobs):
+        return WAITS_RUNNING
+    for t in (t for t in jobs if _epoch(t.get("at")) > since):
         if t.get("status") != "done":
             return ""
         n = pr_of_row(t, row)
@@ -862,6 +865,34 @@ def stuck_rows(p, st):
             and mine[r["row"]].get("looked") == row_mark(p, r)]
 
 
+def _still_free(p, ctx, group, rows, waits):
+    """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
+    every other row goes into `waits`."""
+    free = []
+    for r in group:
+        why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
+        if why_not:
+            waits[r["row"]] = why_not
+        else:
+            free.append(r)
+    return free
+
+
+def _fresh_looks(p, ctx, exhausted, rows, waits, want):
+    """-> at most `want` rows that used every try and whose text changed since their last fresh look, oldest first; each
+    gets its tries back. One whose pull request waits or that has a job is left alone."""
+    out = []
+    for _at, r in sorted(exhausted, key=lambda x: x[0]):
+        if len(out) >= want:
+            break
+        mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+        if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
+            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark,
+                              "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
+            out.append(r)
+    return out
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
@@ -948,20 +979,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # earlier reports) does. Proof, not time: the pool has a free slot and nothing else can start.
         # One fresh look per row TEXT: the old loop gave G14.101 its tries back 22 times (93 jobs, 2026-12-14..20) and
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
-        text_of = {r["row"]: row_mark(p, r) for _at, r in exhausted}
-        fresh = [x for x in exhausted if (rows.get(x[1]["row"]) or {}).get("looked") != text_of[x[1]["row"]]]
-        want = max(1, n_free) * per_job
-        for _at, r in sorted(fresh, key=lambda x: x[0]):
-            if want <= 0:
-                break
-            why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
-            if why_not:                              # its pull request waits, or a job runs: nothing to look at afresh
-                waits[r["row"]] = why_not
-                continue
-            want -= 1
-            rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"], "looked": text_of[r["row"]],
-                              "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
-            ready.append(r)
+        ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
@@ -992,17 +1010,10 @@ def rule_slot_fill(p, cfg, st, ctx):
     if groups:                                       # the rows were chosen on the ledger the pass began with, and the
         with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
             ctx["led"] = p.ledger()
-    for group in groups:
+    for chosen in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
-        still = []
-        for r in group:                              # G18.113: looked at again NOW, not when the pass began
-            why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
-            if why_not:
-                waits[r["row"]] = why_not
-            else:
-                still.append(r)
-        group = still
+        group = _still_free(p, ctx, chosen, rows, waits)
         if not group:
             continue
         parts = [brief_text(r, (with_(r) or "") if with_ else "") for r in group]
