@@ -71,3 +71,63 @@ def test_a_scratch_root_that_cannot_be_used_is_said_with_its_reason(tmp_path):
     ok, line = keeper.flip_pr(runner(calls), FILES, ["G1"], STAMP, root=held)
     assert not ok and line.startswith("no scratch folder: ") and len(line) > len("no scratch folder: ")
     assert calls == []                                   # nothing was started without a folder
+
+
+# --- the decision that is shipped ----------------------------------------------------------------------------------
+def flip_ports(tmp_path, note, answers=((True, "pr"),)):
+    from fieldkit.lifecycle import slotfill
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    master = tmp_path / "docs" / "plan" / "MASTER.md"
+    master.write_text("| X1 | do it | OPEN |\n", encoding="utf-8")
+    row = tmp_path / "docs" / "plan" / "rows" / "X1.md"
+    row.write_text("| X1 | do it | OPEN |\n", encoding="utf-8")
+    shipped, left = [], list(answers)
+
+    class P:
+        repo = str(tmp_path)
+
+        def plan_files(self):
+            return str(master), ""
+
+        def row_file(self, r):
+            return str(row)
+
+        def pr_merged(self, n):
+            return {"merged": True, "sha": "abcdef1234", "text": "X1: the fix"}
+
+        def ship_flips(self, files, rows):
+            shipped.append(dict(files))
+            return left.pop(0) if len(left) > 1 else left[0]
+
+    st = {"rows": {"X1": {"job": "J1"}}}
+    ctx = {"led": {"J1": {"status": "done", "pr": "https://github.com/o/r/pull/7", "note": note}}, "now": 1}
+    return slotfill, P(), st, ctx, shipped
+
+
+def test_a_row_its_own_job_called_done_is_ticked(tmp_path):
+    slotfill, p, st, ctx, shipped = flip_ports(tmp_path, "ROWS: X1=done")
+    slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert "DONE: PR 7" in shipped[0]["docs/plan/MASTER.md"] and st["rows"]["X1"]["closed"]
+
+
+def test_a_row_its_own_job_called_partly_is_not_ticked_done(tmp_path):
+    """2026-12-23: "row P76: DONE, PR 2649" while the job that made PR 2649 reported P76=partly:2649."""
+    slotfill, p, st, ctx, shipped = flip_ports(tmp_path, "ROWS: X0=done X1=partly:7")
+    acts = slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert "DONE" not in "".join(shipped[0].values()) and "PR 7:" in shipped[0]["docs/plan/rows/X1.md"]
+    assert not st["rows"]["X1"].get("closed") and "stays open" in acts[0]["what"]
+
+
+def test_a_row_its_own_job_called_blocked_is_not_ticked_done(tmp_path):
+    slotfill, p, st, ctx, shipped = flip_ports(tmp_path, "ROWS: X1=blocked:owner-step")
+    slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert "DONE" not in "".join(shipped[0].values()) and not st["rows"]["X1"].get("closed")
+
+
+def test_a_refused_shipment_is_decided_and_shipped_again_next_pass(tmp_path):
+    slotfill, p, st, ctx, shipped = flip_ports(tmp_path, "ROWS: X1=done", answers=((False, "ship push: main is red"), (True, "pr")))
+    acts = slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert acts[-1]["ok"] is False and "main is red" in acts[-1]["what"]
+    assert st["rows"]["X1"] == {"job": "J1"}             # not closed here while main still calls it open
+    acts = slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert len(shipped) == 2 and "DONE: PR 7" in shipped[1]["docs/plan/MASTER.md"] and st["rows"]["X1"]["closed"]

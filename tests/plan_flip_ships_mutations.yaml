@@ -29,3 +29,18 @@
   - "            if dest.is_file():\n                dest.write_text(text, encoding=\"utf-8\")\n        title = f\"Plan: "
   - "            if False:\n                dest.write_text(text, encoding=\"utf-8\")\n        title = f\"Plan: "
   "why": "the plan text is written into the worktree before the commit"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        if own in (\"partly\", \"blocked\"):\n            _part_note(p, row, n, \"part\", pend)"
+  - "        if False:\n            _part_note(p, row, n, \"part\", pend)"
+  "why": "a row its own job called partly is not ticked done by that job's pull request"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        if own in (\"partly\", \"blocked\"):"
+  - "        if own in (\"partly\",):"
+  "why": "a row its own job called blocked is not ticked done either"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        if not last.get(\"ok\"):\n            # G17.113"
+  - "        if False:\n            # G17.113"
+  "why": "a refused shipment leaves the rows as they were: decided and shipped again next pass"
