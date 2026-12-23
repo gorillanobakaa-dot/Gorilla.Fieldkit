@@ -338,9 +338,12 @@ class Ports(HookPorts):
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
     def folders_clean(self):                             # rule job_folders
-        """Remove the folders of finished jobs, in a process of its own: git looks into each, and the round never waits."""
-        argv = [sys.executable, "-c", "import sys; from fieldkit import lifecycle as l; from fieldkit.lifecycle import worktrees; "
-                                      "l._reap_now(worktrees, sys.argv[1])", str(self.repo)]
+        """Remove the folders of finished jobs, of every project, in a process of its own: git looks into each, and the
+        round never waits. Its own beat (the rule's every_min) and its own lock: the ten-minute stamp of a status read
+        is not asked, or a person who reads the job list makes this pass leave with nothing done. Below-normal priority,
+        git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable."""
+        argv = [sys.executable, "-c", "import sys; from fieldkit.core import lowprio; from fieldkit.lifecycle import worktrees; "
+                                      "lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
         kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
               "cwd": str(updated_folder(self.repo))}
         kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
@@ -640,10 +643,13 @@ class Ports(HookPorts):
         on_main = slotfill.git_main_text(self.repo, master) if master else None   # W8: GitHub is the truth, not this checkout
         if on_main is not None:
             text = on_main
+        # the row files are read from origin/main WHEREVER the plan table lives: the table of this project is a file
+        # outside the repository, so `on_main` was None and the rows came from the checkout, which is behind main for
+        # up to an hour (2026-12-22: rows merged DONE were given to new jobs). The checkout only when main is unreadable.
         files = Path(self.repo) / slotfill.ROWS_REL
-        file_rows = slotfill.file_rows(files) if files.is_dir() else []
-        if on_main is not None and files.is_dir():
-            file_rows = self._main_row_files(file_rows)
+        file_rows = slotfill.main_file_rows(self.repo)
+        if file_rows is None:
+            file_rows = slotfill.file_rows(files) if files.is_dir() else []
         # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
         from ..core import settings
         found = settings.state_root() / "state" / "gaps" / "rows"
@@ -660,20 +666,6 @@ class Ports(HookPorts):
         with contextlib.suppress(Exception):
             fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
                        stdin=subprocess.DEVNULL, timeout=300)
-
-    def _main_row_files(self, local):
-        """Row files as they are on origin/main: a local file origin/main does not have is dropped, the rest read from main."""
-        from . import slotfill
-        out = []
-        for r in local:
-            t = slotfill.git_main_text(self.repo, Path(self.repo) / slotfill.ROWS_REL / f"{r['row']}.md")
-            if t is None:
-                continue
-            import tempfile
-            with tempfile.TemporaryDirectory() as d:
-                (Path(d) / f"{r['row']}.md").write_text(t, encoding="utf-8")
-                out += slotfill.file_rows(d)
-        return out
 
     def row_hits(self, row):
         """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
@@ -1915,6 +1907,11 @@ def rule_price_check(p, cfg, st, ctx):
     for i, text in enumerate(profiles.check_prices()):
         ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
+    from ..tokens import session_cost
+    for name in session_cost.unpriced_models_since(24):      # a new model name runs under its upper bound until a row exists
+        ctx["wake"].append({"key": f"unpriced:{name}", "state": "STALE",
+                            "line": f"model {name} has no price yet: its calls count at the dearest row of the provider's table",
+                            "next": "re-read the provider's price page, add the row to fieldkit/tokens/prices.json"})
     return []
 
 

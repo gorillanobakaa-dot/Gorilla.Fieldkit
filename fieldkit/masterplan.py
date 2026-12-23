@@ -520,7 +520,8 @@ def merge_list(root, rel):
     for line in text.splitlines():
         if CHECKBOX.match(line):
             ident = fresh()
-            _write_row(root, ident, "OPEN", f"{re.sub(r'^\s*[-*]\s+\[ \]\s+', '', line).strip()} (from {rel})")
+            item = re.sub(r"^\s*[-*]\s+\[ \]\s+", "", line).strip()   # outside the f-string: Python 3.11 reads no backslash there
+            _write_row(root, ident, "OPEN", f"{item} (from {rel})")
             written.append(ident)
     if not written:
         _write_row(root, fresh(), "OPEN", f"read {rel}: it is a list by its name; move its items here (from {rel})")
