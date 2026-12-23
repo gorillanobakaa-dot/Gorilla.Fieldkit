@@ -54,8 +54,7 @@ def _write(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    from ..core import heldfile    # G17.51: another program may be reading it (WinError 5)
-    heldfile.replace_quiet(tmp, p)
+    os.replace(tmp, p)
 
 
 def log(kind, now=None, **kw):

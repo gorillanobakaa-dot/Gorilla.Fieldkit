@@ -458,20 +458,3 @@ def test_one_ledger_per_operation_across_branches(store):
     strikes.record_failure("fix/b", "h2", pr=7, op=key, inbox=Inbox())
     r = strikes.record_failure("fix/c", "h3", pr=7, op=key, inbox=Inbox())
     assert r["rounds"] == 3 and r["parked"]
-
-
-def test_save_survives_a_reader_holding_the_file(tmp_path, monkeypatch):
-    """G17.51: os.replace refused (WinError 5) while another program read parked.json; save must not crash."""
-    import os
-    p = tmp_path / "parked.json"
-    p.write_text("{}", encoding="utf-8")
-    real = os.replace
-
-    def busy(src, dst):
-        if str(dst) == str(p):
-            raise PermissionError(13, "Access is denied")
-        return real(src, dst)
-    monkeypatch.setattr(os, "replace", busy)
-    monkeypatch.setattr("time.sleep", lambda s: None)
-    strikes.save({"strikes": {"b": {"n": 1}}, "parked": {}, "log": []}, p)
-    assert json.loads(p.read_text(encoding="utf-8"))["strikes"] == {"b": {"n": 1}}

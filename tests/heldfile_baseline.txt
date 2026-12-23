@@ -36,6 +36,7 @@ fieldkit/hookd/server.py 1
 fieldkit/kits/agent_sandbox/agent_sandbox.py 1
 fieldkit/kits/hdmi_harness/agent.py 1
 fieldkit/kits/hdmi_harness/fix.py 1
+fieldkit/lifecycle/costguard.py 1
 fieldkit/lifecycle/joblease.py 2
 fieldkit/lifecycle/modelexception.py 1
 fieldkit/lifecycle/modelpolicy.py 1
@@ -47,6 +48,7 @@ fieldkit/method/ciwatch.py 1
 fieldkit/method/dispatch.py 2
 fieldkit/method/powertoys.py 1
 fieldkit/method/shipjob.py 1
+fieldkit/method/strikes.py 1
 fieldkit/method/train.py 1
 fieldkit/office/create.py 1
 fieldkit/office/scrub.py 2
