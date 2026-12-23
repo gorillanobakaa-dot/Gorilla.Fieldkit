@@ -1,5 +1,5 @@
 """A thermald for Windows builds: watch a PROVEN CPU sensor, lower the processor cap before the silicon gets hot,
-raise it back when it cools, and kill the build when the sensor dies or the die passes the ceiling.
+raise it back when it cools, and kill the build when the sensor freezes under load or the die passes the ceiling.
 
 Linux does this in the kernel (intel_pstate + thermald). Windows leaves it to the firmware trip, which is what reset
 the laptop on 2026-10-02 at 05:28. The lever is the same one the owner's governor sets once at build start -
@@ -11,7 +11,7 @@ Rules (deterministic, hysteretic, logged to a CSV and through `on_event`):
   * temp < target - 6 for RELAX -> cap += STEP_UP   (ceiling = the cap the build started with)
   * temp >= KILL                -> kill the build, cap = FLOOR, stop
   * DEAD identical readings while perf > BUSY (3 min) -> the sensor died: kill the build, stop
-  * no reading for STALE_S      -> same
+  * no reading for STALE_S      -> cap = FLOOR and keep watching (HOLD); silence alone never kills the build
 The original cap is restored on stop, whatever happened.
 
 Linux (2026-10-20): the same cap is the kernel's intel_pstate max_perf_pct, or cpufreq scaling_max_freq where the
@@ -51,7 +51,7 @@ def build_target(local=None):
 
 def _powercfg(*args):
     r = fkproc.run(["powercfg", *args], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), text=True, errors="replace")
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
+    return r.returncode, (r.stdout or "") + (r.stderr or "")        # brake.py uses this one too
 
 
 PSTATE = Path("/sys/devices/system/cpu/intel_pstate/max_perf_pct")
@@ -222,6 +222,7 @@ class Governor(threading.Thread):
         self.last_temp = None                                 # the newest reading, for the status line
         self.samples = 0
         self.verdict = None                                   # why the build was killed, if it was
+        self.held = None                                      # why a job governor holds the floor now; nothing was killed
         self._cool_since = None
         self._flat = []
         self._seen = set()
@@ -262,6 +263,13 @@ class Governor(threading.Thread):
         if self.kill:
             self.kill(why)
 
+    def _hold(self, why):
+        """Silence is not proof: the floor until a reading returns. `verdict` stays for real kills (callers read it as one)."""
+        if self.held != why:
+            self._event("HOLD", why)
+        self.held, self._cool_since = why, None
+        self._apply(FLOOR, "hold at the floor")
+
     def run(self):
         self._orig_cap = self._read_cap() or 100
         self.start_cap = min(self._orig_cap, self.max_cap) if self.max_cap else self._orig_cap
@@ -287,13 +295,12 @@ class Governor(threading.Thread):
                     fh.flush()
                 if t is None:
                     if now - self._last_reading >= STALE_S:
-                        self._die(f"no temperature reading for {STALE_S:.0f} s")
-                        if not self.persistent:
-                            return
+                        (self._die if self.persistent else self._hold)(f"no temperature reading for {STALE_S:.0f} s")
                     self._sleep(self.interval)
                     continue
                 self._last_reading = now
                 self.last_temp = t
+                self.held = None
                 if self.persistent and self.verdict and t < HOT:
                     self.verdict = None                       # readings back and below HOT: the cool rule climbs again
                 self.peak = max(self.peak, t)
@@ -331,6 +338,3 @@ class Governor(threading.Thread):
                 self._set_cap(self._orig_cap)
                 self._event("cap", f"restored to {self._orig_cap}%")
 
-
-def kill_tree(pid):
-    fkproc.kill_tree(pid)
