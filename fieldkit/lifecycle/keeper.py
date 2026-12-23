@@ -1258,6 +1258,19 @@ def rule_throughput(p, cfg, st, ctx):
     return out
 
 
+def _start_with_no_pr(p, t, st, ctx):
+    """A job that said done with no pull request and no passing acceptance is started again, once."""
+    from . import jobtruth
+    key = f"truth:{t['id']}:nopr"
+    if key in st["done"] or not t.get("brief"):
+        return []
+    st["done"][key] = ctx["stamp"]
+    if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
+        return []
+    why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
+    return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
+
+
 def rule_job_truth(p, cfg, st, ctx):
     """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
@@ -1280,12 +1293,7 @@ def rule_job_truth(p, cfg, st, ctx):
         if ok or kind in ("merged", "acceptance failed"):
             continue
         if kind == "no PR":
-            key = f"truth:{t['id']}:nopr"
-            if key in st["done"] or not t.get("brief"):
-                continue
-            st["done"][key] = ctx["stamp"]
-            why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
-            out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
+            out += _start_with_no_pr(p, t, st, ctx)
             continue
         for pr in prs:
             if pr["state"] != "OPEN":
@@ -1726,9 +1734,7 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
-def _plan_id(t):
-    """The plan row a job worked for: its `plan`, else the id that leads its `part_of` line; "" when it names none."""
-    return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
+_plan_id = watch.plan_id
 
 
 def rule_sent_back(p, cfg, st, ctx):
@@ -2254,7 +2260,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart, "sent_back": rule_sent_back,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "batch_join": rule_batch_join, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart, "sent_back": rule_sent_back,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}

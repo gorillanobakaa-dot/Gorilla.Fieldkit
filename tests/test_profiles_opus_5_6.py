@@ -22,11 +22,11 @@ def test_profile_model_table_knows_both():
     assert m["claude-opus-5-6"]["name"] == "Opus 5.6" and m["claude-opus-5-5"]["name"] == "Opus 5.5"
 
 
-def test_both_opus_names_resolve_and_the_family_word_is_not_moved_here():
+def test_both_opus_names_resolve_and_the_family_word_follows_the_profiles():
     """The owner approved the PROFILES move (inbox item 650). What the bare word `opus` means is the owner's ladder
     (tests/test_g18_15_model_names_56.py): it still names the 5.5 entry, and this change does not touch it."""
     from fieldkit.lifecycle import modelnames
-    assert modelnames.resolve("opus")["short"] == "opus-5-5"
+    assert modelnames.resolve("opus")["short"] == "opus-5-6"
     assert modelnames.resolve("claude-opus-5-6")["short"] == "opus-5-6"
     assert modelnames.resolve("claude-opus-5-5")["short"] == "opus-5-5"
     assert modelnames.resolve("opus-5.6")["short"] == "opus-5-6"

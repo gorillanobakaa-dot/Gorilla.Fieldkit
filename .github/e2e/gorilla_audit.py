@@ -5,16 +5,19 @@ import json
 import threading
 import os
 import pathlib
+import queue
 import sqlite3
 import subprocess
 import sys
 import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows runners print cp1252: a test's own text stopped the job
+STDERR_SILENCE_S = 300
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from fieldkit.desk import audit  # noqa: E402
-subprocess.run(["cargo", "test", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
+# the unit tests in the quick build: the same tests, no second 5 minute optimised compile (measured 2026-12-23)
+subprocess.run(["cargo", "test"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 # G17.29: old and new readers side by side. Only this job has the built program; elsewhere these tests skip, so the list comes
 # from the map itself (every proven_by file) and a skip here is a failure: it would mean nothing was compared.
@@ -127,8 +130,15 @@ with tempfile.TemporaryDirectory() as d:
     assert fk(*args, "--dry-run").returncode == 0 and not runs.exists(), "a dry run writes nothing"
     exe = audit.find_binary()
     p = subprocess.Popen([exe, *args], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
-    while "4/14" not in p.stderr.readline():
-        assert p.poll() is None, "it ended before stage 4"
+    lines: "queue.Queue[str]" = queue.Queue()
+    threading.Thread(target=lambda: [lines.put(ln) for ln in p.stderr], daemon=True).start()
+    last = ""
+    while "4/14" not in last:   # G19.56: a silent hang ends the job after 300 s with the last line, not at the platform limit
+        try:
+            last = lines.get(timeout=STDERR_SILENCE_S)
+        except queue.Empty:
+            p.kill()
+            raise AssertionError(f"no stderr line for {STDERR_SILENCE_S} s; last line: {last!r}")
     p.kill()
     p.communicate()
     run = next(runs.iterdir())

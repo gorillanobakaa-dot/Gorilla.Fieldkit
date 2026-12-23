@@ -12,6 +12,7 @@ import re
 import zlib
 
 from . import anchor, net as N, pace
+from ..core import heldfile
 
 KIND = "state"
 MAX_B = 40 * 1024                 # a link request holds 64 KB; a bigger ledger is said, never cut
@@ -58,7 +59,7 @@ def store(e):
     _dir().mkdir(parents=True, exist_ok=True)
     tmp = _dir() / f"{name}.part"
     tmp.write_bytes(raw)
-    os.replace(tmp, _dir() / f"{name}.json")
+    heldfile.replace_quiet(tmp, _dir() / f"{name}.json")
 
 
 def adopt():

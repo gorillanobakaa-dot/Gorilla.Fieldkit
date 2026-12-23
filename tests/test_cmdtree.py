@@ -179,3 +179,21 @@ def test_cmd_check_reads_a_short_name_line_the_way_the_launcher_does(monkeypatch
     assert cmdtree.find("fk profile show") == []                        # a document scan reads fk lines only when asked
     assert cmdtree.main(["check", "fk profil show"]) == 3               # before: "none found: nothing was judged"
     assert "unknown short name" in capsys.readouterr().out
+
+
+def test_a_wrong_sub_verb_of_a_hand_routed_verb_is_found(monkeypatch):
+    # G18.7: `plan` hands `master` to masterplan's own parser; its sub-verbs were declared nowhere, so a typo passed
+    from fieldkit import aliases
+    monkeypatch.setattr(aliases, "load_all", lambda *a, **k: ({"master": {"run": "plan master"}}, {}))
+    f = cmdtree.check("fk master lefft", fk=True)
+    assert len(f) == 1 and f[0]["word"] == "lefft" and "fieldkit plan master left" in f[0]["suggest"]
+    assert cmdtree.check("fk master left", fk=True) == []
+    assert cmdtree.check("fieldkit plan rows") == []                    # a choice with no parser of its own still passes
+
+
+def test_a_plain_choice_beside_a_deepened_one_passes():
+    leaf = {"v": {}, "f": {}, "c": ["left"], "open": False}
+    t = {"v": {"plan": {"v": {"master": leaf}, "f": {}, "c": ["master", "masters"], "open": False}}, "f": {}, "c": [],
+         "open": False}
+    assert cmdtree.check_argv(["plan", "masters"], t) is None          # a choice, close to a deepened one: no finding
+    assert cmdtree.check_argv(["plan", "master", "lefft"], t)["word"] == "lefft"
