@@ -827,3 +827,40 @@ def test_the_train_stands_in_the_folder_that_follows_every_merge(monkeypatch, tm
     assert json.loads((tmp_path / "batch-inflight.json").read_text(encoding="utf-8"))["repo"] == str(repo)
     monkeypatch.setattr("fieldkit.core.installed.updated_folder", lambda default=None, env=None: default)
     assert batchwatch.start(repo, now=2.0)["ok"] and seen[1][1]["cwd"] == str(repo), "one plain copy: as before"
+
+
+def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkeypatch, tmp_path):
+    """G18.90, 2026-12-23: the run the keeper started at 12:20 was gone with no journal row; its output had gone to
+    the null device. The starter gives the run one log file (the run before is kept once); status shows its end."""
+    seen = []
+
+    class Started:
+        pid = 77
+
+    def popen(argv, **kw):
+        if hasattr(kw["stdout"], "write"):
+            kw["stdout"].write(b"line %d\n" % len(seen) + b"x" * 5000 + b"\nTraceback: the reason\n")
+        seen.append(kw)
+        return Started()
+
+    monkeypatch.setattr(batchwatch, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(batchwatch.fkproc, "Popen", popen)
+    monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
+    assert batchwatch.last_run() is None, "nothing was started yet"
+    assert batchwatch.start(tmp_path, now=1.0)["ok"] and batchwatch.start(tmp_path, now=2.0)["ok"]
+    assert seen[0]["stderr"] == batchwatch.subprocess.STDOUT, "errors land in the same file"
+    assert (tmp_path / "batch-run.prev.log").read_bytes().startswith(b"line 0"), "the run before is kept, once"
+    assert (tmp_path / "batch-run.log").read_bytes().startswith(b"line 1")
+    assert sorted(p.name for p in tmp_path.glob("batch-run*")) == ["batch-run.log", "batch-run.prev.log"]
+    run = batchwatch.last_run(alive=lambda pid: False)
+    assert run["pid"] == 77 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
+    assert sum(len(x) for x in run["tail"]) <= 2000, "the end of the file, never all of it"
+    monkeypatch.setattr(batch, "read_journal", lambda repo: [])
+    said = batch.status_lines(dict(batch.status("."), run=run))
+    assert said[0] == "no batch yet" and "pid 77, ended" in said[1] and said[-1] == "  Traceback: the reason"
+    assert batch.status_lines({"last": [], "run": None}) == ["no batch yet"]
+    held = tmp_path / "held"                               # a log nobody can open (a folder stands there): the run starts
+    (held / "batch-run.log").mkdir(parents=True)
+    (held / "batch-run.prev.log" / "kept").mkdir(parents=True)
+    monkeypatch.setattr(batchwatch, "_dir", lambda: held)
+    assert batchwatch.start(tmp_path, now=3.0)["ok"] and seen[-1]["stdout"] == batchwatch.subprocess.DEVNULL

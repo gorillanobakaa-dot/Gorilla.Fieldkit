@@ -153,6 +153,21 @@
   why: a file no test covers still refuses its member when the whole suite runs
 - file: fieldkit/method/batchwatch.py
   swap:
+  - '"stdout": out, "stderr": subprocess.STDOUT,'
+  - '"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,'
+  why: a started run writes what it says into its log file, so a run that ends early leaves its reason
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - 'os.replace(log, log.with_suffix(".prev.log"))'
+  - 'pass'
+  why: the run before stays readable once when the next run starts
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - 'f.seek(max(0, log.stat().st_size - 2000))'
+  - 'f.seek(0)'
+  why: status reads the end of the log, never the whole file
+- file: fieldkit/method/batchwatch.py
+  swap:
   - '"cwd": str(installed.updated_folder(default=repo)),'
   - '"cwd": str(repo),'
   why: the train stands in the folder that follows every merge, so a merged repair runs in the next batch

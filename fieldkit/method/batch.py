@@ -949,7 +949,18 @@ def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
 def status(repo="."):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped")][-8:]
-    return {"ok": True, "rows": len(rows), "last": last, "left_out": [r for r in rows if r["kind"] == "left-out"][-10:]}
+    from . import batchwatch
+    return {"ok": True, "rows": len(rows), "last": last, "left_out": [r for r in rows if r["kind"] == "left-out"][-10:],
+            "run": batchwatch.last_run()}
+
+
+def status_lines(d):
+    out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
+    run = d.get("run")
+    if run:                                                # G18.90: what the newest started run said, also when it left no row
+        out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
+        out += ["  " + x for x in run["tail"]]
+    return out
 
 
 # -- command line ------------------------------------------------------------------------------------------------------
@@ -983,8 +994,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             return 0 if r["ok"] else 3
         if a.verb == "status":
             r = status(a.repo)
-            emit(r, a.json, lambda d: [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}"
-                                       for x in d["last"]] or ["no batch yet"])
+            emit(r, a.json, status_lines)
             return 0
         gh = BatchGH(a.repo)
         if a.verb == "collect":

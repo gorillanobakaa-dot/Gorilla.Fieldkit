@@ -397,6 +397,11 @@ rules:
     cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
     do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
     proof: "tests/test_batch.py"
+  - id: loop.a-started-program-leaves-what-it-said
+    dont: "Start a background program with its output sent to the null device."
+    cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."
+    do: "The starter gives the run one log file (the run before is kept once, never more); the status command shows the end of it, read from the end, never whole. A log that cannot be opened never stops the start."
+    proof: tests/test_batch.py
   - id: loop.a-starter-stands-in-the-updated-folder
     dont: "Start a detached Fieldkit program with the working checkout as its standing folder."
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
