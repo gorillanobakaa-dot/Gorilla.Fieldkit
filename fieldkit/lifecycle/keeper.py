@@ -307,6 +307,13 @@ def detached(argv, cwd, out=None, env=None):
     kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
     return fkproc.Popen(argv, **kw).pid
 
+def _pr_text(r):
+    """Every word of a pull request that may name a plan row: title, body, branch, commit messages."""
+    commits = [c for c in (r.get("commits") or []) if isinstance(c, dict)]
+    return "\n".join([str(r.get(k) or "") for k in ("title", "body", "headRefName")]
+                     + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in commits])
+
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -789,13 +796,16 @@ class Ports(HookPorts):
         return d / name
 
     def pr_merged(self, n):
+        """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
+        same pull request, 149 questions for 31 of them, 158 s of the pass."""
+        from . import slotfill
+        return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))
+
+    def _ask_pr(self, n):
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
-        text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
-                         + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
-                            for c in (r.get("commits") or []) if isinstance(c, dict)])
-        return {"merged": r.get("state") == "MERGED", "state": r.get("state") or "", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
-                "text": text}
+        state = r.get("state") or ""
+        return {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
 
     def wake_zero(self, text):
         from . import prwake
