@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]          # the Fieldkit folder
 LOCAL_FILES = ("fieldkit.local.json", "fieldkit.local.yaml")
-_VAR = re.compile(r"\$\{([A-Z]+)(?::([^}]+))?\}")
+# a default may hold one variable itself: ${LOCAL:key=${TOOLBOX}/Gorilla.Size}
+_VAR = re.compile(r"\$\{([A-Z]+)(?::((?:[^{}$]|\$(?!\{)|\$\{[^{}]*\})+))?\}")
 
 
 class SettingsError(ValueError):
