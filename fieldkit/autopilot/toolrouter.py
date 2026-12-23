@@ -1718,7 +1718,7 @@ def hint_once(call, key, text, now=time.time, seen_dir=None, again=6 * 3600):
         except (OSError, ValueError):
             seen = {}
         t = now()
-        if t - float(seen.get(key) or 0) <= again:
+        if key in seen and t - float(seen[key]) <= again:
             return ""
         seen[key] = t
         d.mkdir(parents=True, exist_ok=True)
