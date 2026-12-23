@@ -1054,3 +1054,11 @@ signatures:
   source: "main red 2026-12-23 06:44, runs 51268769032 and 51275657293, both systems, and 5 pull requests after them: tests/test_ghpr.py::test_a_job_that_only_sums_up_names_the_part_that_failed. PR 2504 changed fieldkit/build/triage.py; its own run chose 22 test files and not tests/test_ghpr.py."
   cause: The failure reader no longer reads the echoed list of chosen jobs. The summary reader's test kept that list in its log as the line that names a lesson. The test picker follows only the imports a test file writes itself; the summary reader imports the failure reader inside a function, so the test was never chosen.
   fix: "the test's log names the script on a line the reader keeps; tests/testmap.yaml sends fieldkit/build/triage.py and every lesson file to tests/test_ghpr.py; tests/test_testcost.py holds both rows."
+
+- id: ci-board-test-read-the-workers-refusal-ledger
+  pattern: "assert \\['board', 'refusal'\\] == \\['board'\\]"
+  whole_log: true
+  gate: tests/test_board.py
+  source: "main red 2026-12-23 07:25, run 51275657293, Linux shard 14: tests/test_board.py::test_friction_lists_a_session_without_a_row. The test that left the open refusal defect in the worker's ledger is NOT found yet."
+  cause: The Board lists open refusal defects beside its own rows. The tests of one worker share one refusal ledger (tests/conftest.py); an earlier test refused the same thing twice, which opens a defect, and the board test counted it as a row of its own.
+  fix: "the board test's setup gives it a refusal ledger of its own (FIELDKIT_REFUSALS_DIR under tmp_path). A test that counts rows names every source of rows or gives each an empty one."
