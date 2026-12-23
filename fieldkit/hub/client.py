@@ -143,7 +143,7 @@ def sign(k, name, t, nonce, method, target, body=b""):
     return hmac.new(k, msg, hashlib.sha256).hexdigest()
 
 
-def request(method, path, params=None, form=None, as_name=None, env=None, timeout=5.0, k=None, now=None, name=None):
+def request(method, path, params=None, form=None, as_name=None, env=None, timeout=5.0, k=None, now=None, name=None):  # waiter: the caller's own read of the room
     """-> (status, text). Signed as this station's member (`name`: already worked out by the caller). Raises HubError when the net is not reachable."""
     import urllib.error                  # lazy: the hook's hook_line never sends a signed request (hook speed)
     import urllib.request
