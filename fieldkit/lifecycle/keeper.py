@@ -1234,7 +1234,7 @@ def rule_throughput(p, cfg, st, ctx):
         out.append(_act("throughput", key, line))
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
-        bp.write_text(p.stall_brief(found, cfg.get("plan", "R17"), OWN_TITLE), encoding="utf-8")
+        bp.write_text(p.stall_brief(found, cfg.get("plan", "G12.1"), OWN_TITLE), encoding="utf-8")
         a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
                    model=cfg.get("model", "sonnet"))
         if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
@@ -1261,15 +1261,9 @@ def rule_job_truth(p, cfg, st, ctx):
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
     job; nothing is killed, nothing repeats, an unreadable GitHub is skipped (unknown is not 'no PR')."""
     from . import jobtruth
-    after, out = float(cfg.get("after_min", 60)) * 60, []
-    find = getattr(p, "truth_lookup", None) or jobtruth.lookup
+    out = []
     settled = st.setdefault("truth_settled", {})
-    for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE)):
-        if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) < after:
-            continue
-        if t.get("on") not in (None, "here") or t["id"] in settled:
-            continue
-        prs = find(t)
+    for t, prs in _truth_answers(p, cfg, st, ctx):
         if prs is None:
             continue
         kind, ok = jobtruth.classify(t, prs)
@@ -1302,6 +1296,21 @@ def rule_job_truth(p, cfg, st, ctx):
                 out.append(_start(p, "job_truth", key, bp, f"repair job for {pr['url']} ({t['id']} said done)", ctx,
                                   again=f"repair of the PR of {t['id']}"))
     return out
+
+
+def _truth_answers(p, cfg, st, ctx):
+    """-> [(job, its PRs)] for each job whose word is still open, GitHub asked a few at a time. A job already started
+    again for having no PR is not asked about: the newer job answers for it (40 jobs asked one by one took 153 s)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import jobtruth
+    after = float(cfg.get("after_min", 60)) * 60
+    jobs = [t for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
+            if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
+            and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]
+            and f"truth:{t['id']}:nopr" not in st["done"]]
+    with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub, not on the processor
+        return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
+
 
 def rule_start_pending(p, cfg, st, ctx):
     """G14.47: a note whose fresh job found no place is started when one is free. No session is ever retired here: idle
@@ -1485,7 +1494,7 @@ def rule_red_fix(p, cfg, st, ctx):
                 continue
         if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue                                     # its own job is at work and sees the red; looked at again next pass
-        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")   # a red PR is plan work: no job row is no reason to wait
+        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
         kw, left, up = {}, strikes.LIMIT - 1, None
@@ -1549,7 +1558,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
-        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
+        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
         a = _start(p, "red_fix", key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)
@@ -2465,6 +2474,21 @@ def refill(p, cfg, st, ctx):
             ctx["actions"].append(_act(name, "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
 
 
+def between_rules(p, cfg, st, ctx):
+    """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
+    (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
+    is read again here: the pass's own list still shows the batch that has closed."""
+    refill(p, cfg, st, ctx)
+    rc = cfg["rules"].get("batch_join") or {}
+    if not (rc.get("enabled") and rc.get("run", True) and "batch_join" in RULES):
+        return
+    try:
+        fresh = dict(ctx, prs=p.prs())
+        ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
+    except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
+        ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))
+
+
 def tick(p=None, cfg=None, now=None, dry=False):
     from . import slotfill as _sf0
     _sf0.round_begin()
@@ -2559,7 +2583,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             else:
                 st.get("slow_walls", {}).pop(name, None)
             if name not in STARTS_FIRST and time.monotonic() - looked >= REFILL_EVERY_S:
-                refill(p, cfg, st, ctx)
+                between_rules(p, cfg, st, ctx)
                 looked = time.monotonic()
         for k in ctx["retry"]:
             st["done"].pop(k, None)
