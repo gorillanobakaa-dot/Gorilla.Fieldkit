@@ -119,6 +119,11 @@ rules:
     cost: "The harness became a second operating system on top of the first: 2 minutes of gates per push, a hook per command, refusals stacked on refusals (audit 2026-12)."
     do: "Fix or remove the piece that is wrong. A new always-on piece names what it REPLACES and its measured cost; if it replaces nothing, it does not go in."
     proof: "open: no check counts always-on pieces yet"
+  - id: hook.work-the-same-answer-out-once
+    dont: "Let a hook work out again, on every commit or command, an answer that depends only on files that did not change."
+    cost: "2026-12-23: the commit hook parsed all 1,098 test files on every commit to print one list, 2.7-5.5 s of a 31 s commit, 302 commits a day by the jobs alone."
+    do: "Keep the answer by the hash of the file's content plus the version of the code that made it; parse only what was never seen. Measured: 2.39 s, then 0.13 s."
+    proof: tests/test_testcost_scan_once.py
   # ---- CI -------------------------------------------------------------------------------------------------------
   - id: ci.test-what-changed
     dont: "Run the whole test suite again after every merge, or run tests whose code did not change."
@@ -499,6 +504,31 @@ rules:
     dont: "Take --no-verify to mean that a commit runs no hook."
     cost: "2026-12-23: the merge train joined its members with --no-verify, and the hook after each commit still rebuilt bytecode and generated files: 3 to 10 s a member on an idle laptop, 40 to 90 s on a busy one, against 0.2 s without; 12 members took 12 minutes before CI started."
     do: "A commit the harness makes for itself in its own clone runs under an empty hooks folder for that one command; the hooks run once on the joined tree. Time the commit with and without before a hook is called off."
+    proof: tests/test_batch.py
+  - id: gate.a-heavy-job-limit-is-not-the-limit-of-a-check
+    dont: "Bound short checks by the setting that bounds heavy jobs (one build at a time), or ask a service once per item for what one list call returns."
+    cost: "2026-12-23: every push ran its 28 gates one after another (38 s) on a 10-core, 64 GiB laptop at 43 C because the heavy-job setting was 1, and asked GitHub for the files of each open PR in turn (46 calls, 28 s against 1.1 s for one list). 327 pushes that day took 8.0 of 40 job hours."
+    do: "A limit names what it protects (heat, memory, a build) and is taken from the machine for the work it bounds: half the cores, one per 4 GiB, one when hot or on two cores. Before a loop asks a service per item, look for the list call that returns it all."
+    proof: tests/test_ci_gates.py
+  - id: ci.a-test-fake-answers-only-what-the-real-reader-asks
+    dont: "Test a function over a hand-made fake that returns fields the real reader never asks the service for."
+    cost: "2026-12-23: the wait before a green pull request merges alone was counted from `completed_at`; the test's fake returned it, the real reader asked GitHub only for name, status and conclusion. The wait read 0 for every pull request, the 45-minute door never opened, and five green pull requests stood behind a train that was refused three times."
+    do: "One test runs the function over the real reader, with a fake at the process edge that answers only the fields the call names. After the merge, read one live answer and compare its keys with what the code uses."
+    proof: tests/test_train_first.py
+  - id: tool.a-timing-run-of-a-writing-command-writes
+    dont: "Time or profile a command that writes (a push, a comment, a label, a merge) on real state to see what it costs."
+    cost: "2026-12-23: `ship push --auto` was run under a child-process counter on a branch already pushed; it commented on the pull request and set its labels a second time."
+    do: "Time the read-only parts (`ship preflight`, `ship overlap`) or a branch that still has to be pushed anyway; say in the note that the timed run was the real one."
+    proof: "open: no check knows that a wrapped command writes"
+  - id: tool.silence-of-a-command-is-not-a-pass
+    dont: "Read the empty output of a command you did not look up as a passed check."
+    cost: "2026-12-23: `fieldkit dont check` is not a command; its silence was read as a pass, the new rule stood in an area the list does not have, and one whole CI run went red for it."
+    do: "A check counts when it prints what it checked and how many (`dont_check: []` over 99 rules), and its name was looked up first (`fk what WORDS`). The push gate `dont-list` now asks the real function."
+    proof: tests/test_dont.py
+  - id: ci.a-file-only-a-whole-tree-test-reads-is-judged-at-the-push
+    dont: "Leave a file that only a whole-tree test reads to be judged in the merge train, where its red costs every other member a run."
+    cost: "2026-12-23: a proof file with rows written `- \"file\":` was green in its own pull request (no test of that change reads it) and red in a batch of 35. The failed test named the file; nobody read the name. The batch was re-run and split in halves: 50 minutes, 34 pull requests waited."
+    do: "A whole-tree check has a push gate on the changed files (`fieldkit/method/preflight.yaml`); its failure message names the file with its extension; the train drops the member a failed test names (`batch.named_members`) with no re-run and no halves."
     proof: tests/test_batch.py
   - id: loop.a-one-round-worker-starts-the-next-round
     dont: "Leave a worker that does one round and ends to be started again only by a slower loop."

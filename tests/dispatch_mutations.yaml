@@ -22,7 +22,7 @@
   swap: ["        st[\"good\"], st[\"suspects\"] = state[\"good\"] + half, s[len(half):]", "        st[\"good\"], st[\"suspects\"] = state[\"good\"], s[len(half):]"]
   why: "6. a green probe's half is known good"
 - file: fieldkit/method/dispatch.py
-  swap: ["    return all(used.get(o, 0) + need.get(o, 0) <= int(cap.get(o, 20)) for o in dur.OSES)", "    return True"]
+  swap: ["    return all(used.get(o, 0) + need.get(o, 0) <= int(cap[o]) for o in dur.OSES)", "    return True"]
   why: "8. runner slots are never exceeded"
 - file: fieldkit/method/dispatch.py
   swap: ["        if left is not None and left - n < reserve:", "        if False:"]
@@ -34,7 +34,7 @@
   swap: ["        if self.st.get(\"hour\") != hour:", "        if False:"]
   why: "7. the budget resets each clock hour"
 - file: fieldkit/method/dispatch.py
-  swap: ["            later = {b for (_a, b) in clash}", "            later = set()"]
+  swap: ["            group = [m for m in group if m[\"pr\"] not in later]", "            group = group"]
   why: "5. a PR that really conflicts is serialized, not batched"
 - file: fieldkit/method/dispatch.py
   swap: ["    if others:\n        rep[\"notes\"].append(", "    if False:\n        rep[\"notes\"].append("]

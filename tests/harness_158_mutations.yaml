@@ -86,9 +86,7 @@
   - '            it.update(command=command or it.get("command", ""),'
   why: an update carries the newest why
 - file: fieldkit/autopilot/inbox.py
-  swap:
-  - "            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding=\"utf-8\")\n            return it"
-  - '            return it'
+  swap: ["            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding=\"utf-8\")\n            _refresh()\n            return _by_mandate(it)", "            _refresh()\n            return _by_mandate(it)"]
   why: the updated item is written back to disk
 - file: fieldkit/autopilot/inbox.py
   swap:

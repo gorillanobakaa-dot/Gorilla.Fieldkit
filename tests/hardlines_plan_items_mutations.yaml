@@ -1,14 +1,10 @@
 # Hard line 3 opened for plan items (2026-10-28): every mutation must be CAUGHT:
 #   fieldkit mutate --plan tests/hardlines_plan_items_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hardlines_plan_items.py
 - file: fieldkit/autopilot/hardlines.py
-  swap:
-  - '    return next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)'
-  - '    return next((i for i in ITEM.findall(text) if i in st), None)'
+  swap: ["    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)", "    hit = next((i for i in ITEM.findall(text) if i in st), None)"]
   why: a DONE item opens nothing
 - file: fieldkit/autopilot/hardlines.py
-  swap:
-  - '    return next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)'
-  - '    return next(iter(ITEM.findall(text)), None)'
+  swap: ["    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)", "    hit = next(iter(ITEM.findall(text)), None)"]
   why: an id must be in the plan
 - file: fieldkit/autopilot/hardlines.py
   swap:
@@ -26,9 +22,7 @@
   - hooks/
   why: .git/hooks is not opened
 - file: fieldkit/autopilot/hardlines.py
-  swap:
-  - "            gate = _commit_gate(seg, cwd, transcript)\n            if gate:\n                return gate\n"
-  - ''
+  swap: ["            gate = _commit_gate(seg, cwd, transcript)\n", "            gate = None\n"]
   why: a commit is gated
 - file: fieldkit/autopilot/hardlines.py
   swap:
@@ -36,9 +30,7 @@
   - '        if data is None:'
   why: a guard commit needs a proof
 - file: fieldkit/autopilot/hardlines.py
-  swap:
-  - '    names = _git(repo, *(["diff", "HEAD", "--name-only"] if every else ["diff", "--cached", "--name-only"]))'
-  - '    names = _git(repo, "diff", "--cached", "--name-only")'
+  swap: ["                         [\"diff\", \"HEAD\", \"--name-only\"] if every else [\"diff\", \"--cached\", \"--name-only\"]))", "                         [\"diff\", \"--cached\", \"--name-only\"]))"]
   why: commit -a is gated on the working tree
 - file: fieldkit/autopilot/hardlines.py
   swap:

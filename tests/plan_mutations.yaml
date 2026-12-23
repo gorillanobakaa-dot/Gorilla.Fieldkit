@@ -37,11 +37,7 @@
     '
   why: the plan line rides prompts only
 - file: fieldkit/autopilot/room.py
-  swap:
-  - '        ctx = _plan(call, event, ctx)
-
-    '
-  - ''
+  swap: ["    ctx = _plan(call, event, ctx)\n", ""]
   why: the room hook carries the plan line
 - file: fieldkit/zero/net.py
   swap:

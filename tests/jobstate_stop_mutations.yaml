@@ -1,7 +1,7 @@
 # The stop_session job-state gate in the tool router: every mutation must be CAUGHT.
 #   fieldkit mutate --plan tests/jobstate_stop_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_jobstate_stop_route.py
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['_sitrep(call) or _jobstate_stop(call) or', '_sitrep(call) or']
+  swap: ["(\"archive-sitrep\", _sitrep), (\"stop-jobstate\", _jobstate_stop), (\"archive-unread\", _unread),", "(\"archive-sitrep\", _sitrep), (\"archive-unread\", _unread),"]
   why: the gate is wired into the verdict
 - file: fieldkit/autopilot/toolrouter.py
   swap: ['.endswith("stop_session"):', '.endswith("no_such_tool"):']
