@@ -486,15 +486,16 @@ def render(res):
     return "\n".join(L)
 
 
+LOCAL_WORDS = {"where": "where", "compare": "where", "batch": "where", "seconds": "wherecheck", "rows": "wherecheck"}
+
+
 def main(argv=None):
     import argparse
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] and argv[0] in ("seconds", "rows"):          # G18.106 words 4 and 5, also local files only
-        from . import wherecheck
-        return wherecheck.main(argv)
-    if argv[:1] and argv[0] in ("where", "compare", "batch"):      # G18.106: local files only, no GitHub call
-        from . import where
-        return where.main(argv)
+    local = LOCAL_WORDS.get(argv[0]) if argv else None          # G18.106: local files only, no GitHub call
+    if local:
+        import importlib
+        return importlib.import_module("." + local, __package__).main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
                                  "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
