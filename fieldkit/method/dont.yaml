@@ -680,3 +680,8 @@ rules:
     cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
     do: "Use fieldkit/core/oslock.py: the operating system holds the lock and frees it when the process ends."
     proof: "tests/test_oslock.py"
+  - id: tool.a-proof-row-must-end
+    dont: "Write a mutation row that takes the end out of a loop (`if False:` for the time limit, `while True:`)."
+    cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
+    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
+    proof: "tests/test_proof_rows_end.py"

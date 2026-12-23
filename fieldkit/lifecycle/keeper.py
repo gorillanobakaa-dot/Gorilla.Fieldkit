@@ -2435,6 +2435,21 @@ def refill(p, cfg, st, ctx):
             ctx["actions"].append(_act(name, "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
 
 
+def between_rules(p, cfg, st, ctx):
+    """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
+    (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
+    is read again here: the pass's own list still shows the batch that has closed."""
+    refill(p, cfg, st, ctx)
+    rc = cfg["rules"].get("batch_join") or {}
+    if not (rc.get("enabled") and rc.get("run", True) and "batch_join" in RULES):
+        return
+    try:
+        fresh = dict(ctx, prs=p.prs())
+        ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
+    except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
+        ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))
+
+
 def tick(p=None, cfg=None, now=None, dry=False):
     from . import slotfill as _sf0
     _sf0.round_begin()
@@ -2529,7 +2544,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             else:
                 st.get("slow_walls", {}).pop(name, None)
             if name not in STARTS_FIRST and time.monotonic() - looked >= REFILL_EVERY_S:
-                refill(p, cfg, st, ctx)
+                between_rules(p, cfg, st, ctx)
                 looked = time.monotonic()
         for k in ctx["retry"]:
             st["done"].pop(k, None)
