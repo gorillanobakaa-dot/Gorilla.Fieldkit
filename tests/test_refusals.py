@@ -52,7 +52,8 @@ def test_list_and_hook_line(tmp_path):
 def test_record_never_raises(tmp_path):
     blocker = tmp_path / "state"
     blocker.write_text("a file where the folder should be", encoding="utf-8")
-    assert refusals.record("train", "x", root=tmp_path) == 0
+    assert refusals.record("train", "x", root=tmp_path) is None      # no raise; None says it was NOT written
+    assert refusals.last_error
 
 
 def test_train_log_records_refusals(tmp_path, monkeypatch):
