@@ -56,6 +56,7 @@ tools:
 - id: install-ps1
   title: Install Fieldkit on Windows without git (GitHub zip, private .venv, lean set, doctor --lean, INSTALLED.txt)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs in one run with the same steps every time; a choice there would only stop a new person"}
   entry: [powershell, -NoProfile, -ExecutionPolicy, Bypass, -File, "${FIELDKIT}/install.ps1"]
   path: ${FIELDKIT}/install.ps1
   inputs:
@@ -91,6 +92,7 @@ tools:
 - id: autopilot
   title: Unattended agent runs (Claude Code, Antigravity, agy, Codex, Gorilla OpenCode) with specific model and thinking level, held by hard lines, quota guards and no credential
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs an agent unattended for hours from a brief; nobody sits in front of it"}
   entry: [python, -m, fieldkit, autopilot]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/run.py
@@ -116,6 +118,7 @@ tools:
 - id: goal
   title: Long horizon goals - a planner writes bounded jobs, fresh workers do them (budgets, checkpoints, resume), a separate verifier runs the acceptance criteria and decides; pre-approved decisions answered without a human; a supervisor resumes every unfinished goal at logon
   harness: fieldkit
+  doors: {tui: null, tui_why: "a goal is written in a file and then worked on for days with nobody there; its state is one printed page"}
   entry: [python, -m, fieldkit, goal]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/goal.py
@@ -138,6 +141,7 @@ tools:
 - id: runbook
   title: The harness runs a runbook's steps (logs, ETA, retries, STOP, inbox for owner steps); a model only fixes a failed step
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the steps of one named runbook with nobody there; what only the owner can do shows in fk review"}
   entry: [python, -m, fieldkit, runbook]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/runbook.py
@@ -153,6 +157,7 @@ tools:
 - id: telemetry
   title: Telemetry off and cut out - a project's source scanned for telemetry SDKs, endpoints and collectors; this machine's toolchain opt-outs and firewall blocks checked
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks one named project, or this computer, and prints pass or fail lines"}
   entry: [python, -m, fieldkit, telemetry]
   path: ${FIELDKIT}/fieldkit/core/telemetry.py
   inputs:
@@ -168,6 +173,7 @@ tools:
 - id: toolrouter
   title: Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity
   harness: fieldkit
+  doors: {tui: null, tui_why: "a hook runs it before each command of an agent; nobody types it"}
   entry: [python, -m, fieldkit.autopilot.toolrouter]
   path: ${FIELDKIT}/fieldkit/autopilot/toolrouter.py
   inputs:
@@ -181,6 +187,7 @@ tools:
 - id: night-pack
   title: The night pack - every owner-only step the night may need (release send, leak-gate re-judge), pre-approved once at the owner's terminal, run by a Windows scheduled task or a Linux systemd user timer when its conditions hold, disarmed at the first surprise, with a spoken and written morning report
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints everything the night needs and takes one typed yes for all of it"}
   entry: [python, -m, fieldkit, build-harness, night-pack]
   path: ${FIELDKIT}/fieldkit/buildh/nightpack.py
   inputs:
@@ -212,6 +219,7 @@ tools:
 - id: installer-test
   title: The shipped Windows installer installed and uninstalled for real - silent, no shortcuts, every file checked against the proved zip, the machine left as it was
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs and removes the shipped installer and prints pass or fail lines; it runs unattended"}
   entry: [python, -m, fieldkit, build-harness, installer-test]
   path: ${FIELDKIT}/fieldkit/buildh/installertest.py
   inputs:
@@ -226,6 +234,7 @@ tools:
 - id: room
   title: The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory
   harness: fieldkit
+  doors: {tui: null, tui_why: "hooks write to it and read from it; a person reads the printed lines"}
   entry: [python, -m, fieldkit.autopilot.room]
   path: ${FIELDKIT}/fieldkit/autopilot/room.py
   inputs:
@@ -239,6 +248,7 @@ tools:
 - id: eta
   title: How long will it take - from a plan, past runs, live progress or a timed trial on the same disk; never a guess
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one estimate for the job named in the command"}
   entry: [python, -m, fieldkit, eta]
   path: ${FIELDKIT}/fieldkit/core/eta.py
   inputs:
@@ -255,6 +265,7 @@ tools:
 - id: inbox
   title: The owner inbox holds only HARD LINE items (owner, 2026-11-01 - zero owner steps); every other item an agent, worker, ship push, goal or the net files goes to the agent ledger (fieldkit inbox ledger), read by Zero, never by the owner
   harness: fieldkit
+  doors: {tui: "fk review"}
   entry: [python, -m, fieldkit, inbox]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/inbox.py
@@ -307,6 +318,7 @@ tools:
 - id: pipeline
   title: Staged, resumable pipelines (Firefox on Windows, Debian kernel, Gorilla OpenCode and any Go app)
   harness: fieldkit
+  doors: {tui: null, tui_why: "a pipeline is started by its name and then runs its stages with nobody there"}
   entry: [python, -m, fieldkit, pipeline]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, processes, network]   # from the title and path (2026-10-19); confirm on adoption
@@ -324,6 +336,7 @@ tools:
 - id: pyliterals
   title: Python strings with stray backslashes ("\d+", "C:\Users") - find them; --apply makes only those literals raw, and only when the value stays the same or it is a drive path
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the faulty text literals of the named files and repairs them with --apply"}
   entry: [python, -m, fieldkit, pyliterals]
   path: ${FIELDKIT}/fieldkit/build/pyliterals.py
   inputs:
@@ -341,6 +354,7 @@ tools:
 - id: privacy-scan
   title: Find secrets, personal paths, emails and private names before publishing
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the private words found in the named folder; it runs before every commit"}
   entry: [python, -m, fieldkit, privacy, scan]
   path: ${FIELDKIT}/fieldkit/core/privacy.py
   inputs:
@@ -354,6 +368,7 @@ tools:
 - id: update-check
   title: What on this machine is behind what was published, and the line that fixes it
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints what is behind and the one line that brings it up to date"}
   entry: [python, -m, fieldkit, update]
   path: ${FIELDKIT}/fieldkit/update/__init__.py
   inputs:
@@ -386,6 +401,7 @@ tools:
 - id: repro-compare
   title: Two builds of the same source compared byte for byte, and what differs named (inside archives) with its cause
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compares two builds byte by byte and prints what differs"}
   entry: [python, -m, fieldkit, repro, compare]
   path: ${FIELDKIT}/fieldkit/build/repro.py
   inputs:
@@ -399,6 +415,7 @@ tools:
 - id: snapshot-diff
   title: Show exactly what changed between two recorded snapshots
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compares two named snapshots and prints what changed"}
   entry: [python, -m, fieldkit, snapshot, diff]
   path: ${FIELDKIT}/fieldkit/core/snapshot.py
   inputs:
@@ -412,6 +429,7 @@ tools:
 - id: lifecycle
   title: Install, verify, (upgrade,) uninstall a program and report anything it left behind
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs, checks and removes the one named program and prints what stayed behind"}
   entry: [python, -m, fieldkit, lifecycle]
   path: ${FIELDKIT}/fieldkit/build/lifecycle.py
   inputs:
@@ -425,6 +443,7 @@ tools:
 - id: next-step
   title: The one next thing to do in a build pipeline (DO, BLOCKED, CANNOT HERE or DONE)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the one next thing to do; there is only one"}
   entry: [python, -m, fieldkit, next]
   path: ${FIELDKIT}/fieldkit/core/next.py
   inputs:
@@ -589,6 +608,7 @@ tools:
 - id: harvest-find
   title: Which of the owner's scripts does this job? Search every script by what it does
   harness: fieldkit
+  doors: {tui: null, tui_why: "a person types what a script should do and reads the matches; the words are the choice"}
   entry: [python, -m, fieldkit, harvest, --find]
   path: ${FIELDKIT}/fieldkit/harvest/index.py
   inputs:
@@ -601,6 +621,7 @@ tools:
 - id: inventory
   title: Count code, tests, config and skills per project folder
   harness: fieldkit
+  doors: {tui: null, tui_why: "it counts the files of each project and prints one table"}
   entry: [python, "${FIELDKIT}/inventory.py", local]
   path: ${FIELDKIT}/inventory.py
   inputs:
@@ -638,6 +659,7 @@ tools:
 - id: leakgate-runs
   title: Every leak-gate run - verdict, build, size and every file that cites it; only uncited runs are free to remove
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every run of the leak check with its verdict; a list to read"}
   entry: [python, -m, fieldkit, build-harness, leakgate-runs]
   path: ${FIELDKIT}/fieldkit/leakgate/runs.py
   inputs:
@@ -652,6 +674,7 @@ tools:
   title: Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it
   notes: "With no words it asks, one question at a time. It explains what it found and never runs it. --json gives a model at most three results in under 512 bytes. Words may be in English, Romanian, Spanish, Portuguese or Italian; the screens too (FIELDKIT_LANG=ro, or chosen on the first screen). --shortcut puts it on the desktop and in the menu. A phrase people use that finds nothing: add it to fieldkit/desk/goals.yaml or fieldkit/desk/find_languages. Files: fieldkit size find."
   harness: fieldkit
+  doors: {tui: null, tui_why: "a person types what they want in plain words and reads the answer; the words are the choice"}
   entry: [python, -m, fieldkit, find]
   path: ${FIELDKIT}/fieldkit/desk/finder.py
   inputs:
@@ -669,6 +692,7 @@ tools:
   title: Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan, and which failures came back after a promise to repair them
   notes: "The whole audit of a folder: fieldkit audit audit PATH (14 stages, no AI model, changes nothing), then fieldkit audit report; resume continues one that was stopped. --review-tools adds the review toolkit; fieldkit audit docs RUN --out DIR writes a plain and a developer document; fieldkit audit review RUN --endpoint http://127.0.0.1:PORT --model NAME asks a model on this computer, only when asked. Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH. Repeated failures: fk relapse FILE reads a session log of any size (md, txt, jsonl, SQLite, zip) and shows what came back after a promise; fk relapse debts says what to repair first."
   harness: fieldkit
+  doors: {tui: null, tui_why: "each verb reads the logs or the file named in the command and prints a report"}
   entry: [python, -m, fieldkit, audit, --format, json]
   path: ${FIELDKIT}/fieldkit/desk/audit.py
   inputs:
@@ -1049,6 +1073,7 @@ tools:
 - id: rules-song
   title: "One song sheet: every project's agent instruction files (CLAUDE.md, AGENTS.md, GEMINI.md, SKILL.md frontmatter, memory index) inventoried with tokens, linted for duplicates, conflicts and a token budget, hashed for sameness on both laptops, and the bytes each hook injects per turn"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every instruction file with its cost; a table to read"}
   entry: [python, -m, fieldkit, rules]
   path: ${FIELDKIT}/fieldkit/rules_song.py
   inputs:
@@ -1087,6 +1112,7 @@ tools:
   title: Linux sound chain - every stage the sound passes through, what is done twice, and the fix (read-only)
   aliases: [speaker-loudness-fix, speaker-loudness-status]
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the sound chain in order with the fault in it; read-only, a page to read"}
   entry: [python, -m, fieldkit, audio]
   modes:
     loudness-fix: [python, -m, fieldkit, audio, loudness-fix]
@@ -1102,6 +1128,7 @@ tools:
 - id: fieldkit-cv
   title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian; ats FILE checks a job-board parser will read it; export SPEC OUT.pdf makes a plain-layout PDF
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the one CV file named in the command and prints the questions left to answer"}
   entry: [python, -m, fieldkit, cv]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
@@ -1113,6 +1140,7 @@ tools:
 - id: fieldkit-jobs
   title: UK job hunt - official APIs, scoring, application packs, tracking (never submits)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it scores the job adverts and prints the list with links; a person applies on the site itself"}
   entry: [python, -m, fieldkit, jobs]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, network]   # from the title and path (2026-10-19); confirm on adoption
@@ -1124,6 +1152,7 @@ tools:
 - id: fieldkit-backup
   title: A complete, dated, verified zip of the Fieldkit folder into the owner's backup folder
   harness: fieldkit
+  doors: {tui: null, tui_why: "it makes one complete copy and proves it; the same steps every time"}
   entry: [python, -m, fieldkit, backup]
   path: ${FIELDKIT}/fieldkit/core/backup.py
   inputs:
@@ -1136,6 +1165,7 @@ tools:
 - id: fieldkit-backup-usb
   title: Copy the newest backup to a USB stick and prove it there (never deletes, moves or overwrites anything on the stick)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it copies the newest backup to the stick that is plugged in and proves it; the same steps every time"}
   entry: [python, -m, fieldkit, backup, usb]
   path: ${FIELDKIT}/fieldkit/core/usbcopy.py
   inputs:
@@ -1149,6 +1179,7 @@ tools:
 - id: fieldkit-backup-remind
   title: How old the last backup copy on a USB stick is, and a reminder (aloud at most once a day) when it is due
   harness: fieldkit
+  doors: {tui: null, tui_why: "it says how old the last copy is; a timer runs it"}
   entry: [python, -m, fieldkit, backup, remind]
   path: ${FIELDKIT}/fieldkit/core/usbcopy.py
   inputs:
@@ -1496,6 +1527,7 @@ tools:
 - id: fieldkit-icons
   title: Sharp desktop icons - the icon cache (Windows/GTK/KDE), .ico frames and checks, crisp recoloured icons
   harness: fieldkit
+  doors: {tui: null, tui_why: "each verb works on the picture or program named in the command and prints the result"}
   entry: [python, -m, fieldkit, icons]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, registry, processes]   # from the title and path (2026-10-19); confirm on adoption
@@ -1508,6 +1540,7 @@ tools:
 - id: fieldkit-icons-crisp
   title: Crisp transparent icons for any project - describe, make, check, repair (transparent corners, subject fills the frame, a Lanczos frame per size)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it goes from a named picture to a checked icon in one run; the same steps every time"}
   entry: [python, -m, fieldkit, icons, crisp]
   path: ${FIELDKIT}/fieldkit/icons/crisp.py
   inputs:
@@ -1524,6 +1557,7 @@ tools:
 - id: fieldkit-icons-cache
   title: Why the desktop icons are soft - the icon caches, their age and size (read-only; the fix is a person's --apply)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the age and size of the icon caches; the repair is the one flag --apply"}
   entry: [python, -m, fieldkit, icons, cache]
   path: ${FIELDKIT}/fieldkit/icons/iconkit.py
   inputs:
@@ -1538,6 +1572,7 @@ tools:
 - id: fieldkit-macair
   title: 'Gorilla for the MacBook Air (old Intel Macs, macOS 10.13): status, preflight of every Mac decision in the source, the 11-inch layout budget, export the patch series, recreate, install on the Mac, verify there by measurement'
   harness: fieldkit
+  doors: {tui: null, tui_why: "each verb is one check or export of the Mac build and prints the result; builds call it"}
   entry: [python, -m, fieldkit, macair]
   path: ${FIELDKIT}/fieldkit/macair/macair.py
   inputs:
@@ -1596,6 +1631,7 @@ tools:
 - id: fieldkit-cookbook
   title: 'The project registry and the deterministic project load: load a bounded brief (what the project is, where its cookbook and recipes are, the state, the next command) by project id or by cwd with no file search; list, show, and check every projects/*/project.yaml'
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the steps of the one procedure named in the command, for an agent or a person to follow"}
   entry: [python, -m, fieldkit, cookbook]
   path: ${FIELDKIT}/fieldkit/cookbook/cli.py
   inputs:
@@ -1614,6 +1650,7 @@ tools:
   title: "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs"
   aliases: [core-doctor]
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints what is missing and the line that installs it; a list to read, then one line to copy"}
   entry: [python, -m, fieldkit, doctor]
   path: ${FIELDKIT}/fieldkit/core/doctor.py
   inputs:
@@ -1634,6 +1671,7 @@ tools:
 - id: install-sh
   title: "Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin rights: GitHub's zip with curl (or a browser), a private environment in the folder, the lean set, the doctor, and a list of everything it did; asks before each download or install"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs in one run with the same steps every time; a choice there would only stop a new person"}
   entry: [sh, "${FIELDKIT}/install.sh"]
   path: ${FIELDKIT}/install.sh
   inputs:
@@ -1654,6 +1692,7 @@ tools:
 - id: fk-aliases
   title: "fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it turns a short name into the long command, shows it and runs it; the word typed is the choice"}
   entry: [python, -m, fieldkit.aliases]
   path: ${FIELDKIT}/fieldkit/aliases.py
   inputs:
@@ -1671,6 +1710,7 @@ tools:
 - id: fieldkit-mac
   title: 'Reach an old Mac over SSH (a MacBook Air 2011 on macOS 10.13 and the like): find it when its address changes, check key, login and alias, read what it is, run a command on it'
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs one command on the one Mac named in the command and prints the answer"}
   entry: [python, -m, fieldkit, mac]
   path: ${FIELDKIT}/fieldkit/mac/macssh.py
   inputs:
@@ -1693,6 +1733,7 @@ tools:
 - id: fieldkit-firmware-check
   title: A device plugged in that does not work because its firmware is missing (USB Wi-Fi sticks, network cards), built-in kernel drivers included
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the plugged-in devices whose firmware is missing; a list to read"}
   entry: [python, -m, fieldkit, firmware, check]
   path: ${FIELDKIT}/fieldkit/firmware/fwcheck.py
   inputs:
@@ -1709,6 +1750,7 @@ tools:
 - id: fieldkit-leftovers
   title: Leftovers on a Linux desktop (removed-not-purged packages, duplicate or dead login launchers, VM helpers on real hardware, dead menu entries and user services), shown first, cleaned on request, undoable
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the whole plan first and changes nothing without --apply; one plan, one answer"}
   entry: [python, -m, fieldkit, leftovers]
   path: ${FIELDKIT}/fieldkit/leftovers/leftovers.py
   inputs:
@@ -1728,6 +1770,7 @@ tools:
 - id: fieldkit-gtk-theme-check
   title: A GTK theme that changes when a window loses focus, is scrambled after a login, or a theme fix that does not show on screen
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints what is wrong with the theme in use; a list to read"}
   entry: [python, -m, fieldkit, gtk-theme, check]
   path: ${FIELDKIT}/fieldkit/gtktheme/gtkcheck.py
   inputs:
@@ -1792,6 +1835,7 @@ tools:
 - id: peers-list
   title: "The AI sessions running on this computer that can take a message (Gorilla OpenCode 0.1.145+, fieldkit waits)"
   harness: devices
+  doors: {tui: null, tui_why: "it prints the sessions that can take a message; a list to read"}
   entry: [python, -m, fieldkit, peers, list]
   path: ${FIELDKIT}/fieldkit/peers/peers.py
   inputs:
@@ -1946,6 +1990,7 @@ tools:
 - id: peers-link
   title: "Agents on the OTHER computer of a direct cable: pair (key carried by hand), serve (cable address, paired peer only), hello (its agents), send a note, ask it to start a session, read what it sent (fenced)"
   harness: devices
+  doors: {tui: null, tui_why: "it carries notes between two computers; pairing takes one typed yes at the terminal"}
   entry: [python, -m, fieldkit, peers, link]
   path: ${FIELDKIT}/fieldkit/peers/link.py
   inputs:
@@ -2011,6 +2056,7 @@ tools:
 - id: orchestrate
   title: "The boss's side of the household: every device (role, OS, cable or LAN, brain) and whether it answers now; one note to many workers"
   harness: devices
+  doors: {tui: null, tui_why: "it prints every device and whether it answers; the work it hands out runs with nobody there"}
   entry: [python, -m, fieldkit, orchestrate]
   path: ${FIELDKIT}/fieldkit/orchestrate.py
   inputs:
@@ -2030,6 +2076,7 @@ tools:
 - id: orchestrate-session
   title: "A job on ANY device with no click: the boss sends brief + repository + branch, the device runs fieldkit autopilot claude on its own worktree of the branch and pushes it with fieldkit ship push; authorized by the owner-wide mandate sealed once, never a per-job approval"
   harness: devices
+  doors: {tui: null, tui_why: "it starts one job on the device named in the command; nobody sits there"}
   entry: [python, -m, fieldkit, orchestrate, job, session]
   path: ${FIELDKIT}/fieldkit/orchestrate_session.py
   inputs:
@@ -2051,6 +2098,7 @@ tools:
 - id: orchestrate-job
   title: "A job on a tree the boss sends: a worker runs a Fieldkit command line (run) or a Gorilla OpenCode brief on a cheap Gemini model (agent) on a copy of it, and the artefacts come back with their sha256 signed"
   harness: devices
+  doors: {tui: null, tui_why: "it runs one job on the device named in the command and brings the result back; nobody sits there"}
   entry: [python, -m, fieldkit, orchestrate, job]
   path: ${FIELDKIT}/fieldkit/orchestrate_work.py
   inputs:
@@ -2091,6 +2139,7 @@ tools:
 - id: orchestrate-split
   title: "Which devices of the household are up and what each can run (OS, cores, RAM, slots, toolchains, a local model); a test suite split into pieces, each accepted only by its pytest PASS line, placed on those devices and run as a queue, with pieces finished per hour"
   harness: devices
+  doors: {tui: null, tui_why: "it splits the tests over the devices by fixed rules and prints the parts"}
   entry: [python, -m, fieldkit, orchestrate, split]
   path: ${FIELDKIT}/fieldkit/orchestrate_split.py
   inputs:
@@ -2250,6 +2299,7 @@ tools:
 - id: mandate
   title: "A project mandate: the owner's ONE approval for a whole project, valid on both computers: keygen (passphrase-protected Ed25519), trust (the other computer pins the public key), approve (every door shown, typed yes, passphrase), verify, allows (allow/ask/deny with the clause), stop, share"
   harness: fieldkit
+  doors: {tui: null, tui_why: "the owner signs one file at the terminal, with a typed yes and a passphrase; a menu would weaken the signing"}
   entry: [python, -m, fieldkit, mandate]
   path: ${FIELDKIT}/fieldkit/mandate/mandate.py
   inputs:
@@ -2292,6 +2342,7 @@ tools:
 - id: mandate-inbox
   title: "The signed mandate approves owner inbox items by itself during a long-horizon run: items of the kinds its inbox: block names (rule pointers, settings that only add protection, items already approved, models in the signed ladder, pushes to the owner's own repos, the run's parked rows) become jobs for Zero, logged and listed in the review; hard lines never; revoke in one command"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it answers the items a signed mandate already covers; it runs with nobody there"}
   entry: [python, -m, fieldkit, mandate, inbox]
   path: ${FIELDKIT}/fieldkit/mandate/inboxauto.py
   inputs:
@@ -2313,6 +2364,7 @@ tools:
 - id: mandate-install-hooks
   title: "The gate-aware pre-push hook in every covered clone on THIS computer that has a Fieldkit template (fieldkit/mandate/hooks/<repo>/): a preview without --yes; with --yes installed byte for byte, old files kept as *.bak-<date>, then verified by running the hook; --stick DIR writes the templates, their sha256, the clones the other computer must check and a README for the stick"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints what it would install, and installs it only with --yes; one plan, one answer"}
   entry: [python, -m, fieldkit, mandate, install-hooks]
   path: ${FIELDKIT}/fieldkit/mandate/upkeep.py
   inputs:
@@ -2334,6 +2386,7 @@ tools:
 - id: peers-link-inbox
   title: "Notes from the other computer, by address: only the UNREAD ones (--all for every one, --since 2h|30m|1d|DATE|N, --json valid, LINK CHECK noise as one counted line); `inbox status` counts read and unread per reader; `inbox clean` archives old read notes; each session's hook shows its own unread notes once"
   harness: devices
+  doors: {tui: null, tui_why: "it prints the unread notes; agents read and answer them"}
   entry: [python, -m, fieldkit, peers, link, inbox]
   path: ${FIELDKIT}/fieldkit/peers/link_inbox.py
   inputs:
@@ -2778,6 +2831,7 @@ tools:
 - id: code-review
   title: "Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the folder named in the command and prints the findings as JSON for another program"}
   entry: [python, "${FIELDKIT}/toolbox/code-review-toolkit/code_review.py", --audience, agent]
   path: ${FIELDKIT}/toolbox/code-review-toolkit/code_review.py
   repo: gorillanobakaa-dot/code-review-toolkit
@@ -2989,6 +3043,7 @@ tools:
 - id: rental-inventory-photos
   title: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow (steps in plain words, sheets, duplicate candidates, compare, check, sort, fetch, doctor)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "the person sorts the photos in the photo folder itself and writes comments in one file; no menu stands between"}
   entry: [python, -I, "${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py"]
   path: ${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py
   inputs:
@@ -3003,6 +3058,7 @@ tools:
 - id: profilefix
   title: "Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\\Users\\<OLD>), and the Windows apt-get purge"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the wrong registry entries first and repairs them only with --apply; one plan, one answer"}
   entry: [python, -I, "${FIELDKIT}/kits/profilefix/profilefix.py"]
   path: ${FIELDKIT}/kits/profilefix/profilefix.py
   inputs:
@@ -3032,6 +3088,7 @@ tools:
 - id: gpudecode
   title: "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures and prints a proof with pass or fail lines; it runs with nobody there"}
   entry: [python, -I, "${FIELDKIT}/kits/gpudecode/gpudecode.py"]
   path: ${FIELDKIT}/kits/gpudecode/gpudecode.py
   inputs:
@@ -3062,6 +3119,7 @@ tools:
 - id: linkcheck
   title: "A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bound to one address, one allowed peer, idle stop), check PEER (speed, duplex, Energy Efficient Ethernet, RTT p50/p99/jitter/loss, TCP throughput both ways with its own sender, path MTU; one LINK line), status, doctor; Windows + Linux, standard library"
   harness: devices
+  doors: {tui: null, tui_why: "it sets up and measures one cable between two computers and prints the result"}
   entry: [python, -I, "${FIELDKIT}/kits/linkcheck/linkcheck.py"]
   path: ${FIELDKIT}/kits/linkcheck/linkcheck.py
   inputs:
@@ -3081,6 +3139,7 @@ tools:
 - id: catchup
   title: "Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)"
   harness: devices
+  doors: {tui: null, tui_why: "it collects the work of a computer in one run and prints what it found"}
   entry: [python, -I, "${FIELDKIT}/kits/catchup/catchup.py"]
   path: ${FIELDKIT}/kits/catchup/catchup.py
   inputs:
@@ -3150,6 +3209,7 @@ tools:
 - id: terminal
   title: "Open a terminal window in front of a person with a command ready: ask waits for their Enter, run runs at once"
   harness: fieldkit
+  doors: {tui: null, tui_why: "what it does is open a window with one command ready; that window is the screen"}
   entry: [python, -m, fieldkit, terminal]
   path: ${FIELDKIT}/fieldkit/terminal/__init__.py
   inputs:
@@ -3178,6 +3238,7 @@ tools:
 - id: sitrep
   title: "Comms and reports, one entry point: sitrep, coordination brief, job order, state of the job, after-action review; a template and a checker that fails on a missing part for each; job folder state files; the battle rhythm; gather = every fact collected with no model (P34)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one report, page by page; the reports themselves follow the readable layout"}
   entry: [python, -m, fieldkit, sitrep]
   path: ${FIELDKIT}/fieldkit/sitrep/__init__.py
   packages: [reports]   # a merged card owns this package too (integration 1-card)
@@ -3208,6 +3269,7 @@ tools:
 - id: explain
   title: "A written explanation read from a file: no model, no tokens, no variance"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the written explanation of the one tool named in the command"}
   entry: [python, -m, fieldkit, explain]
   path: ${FIELDKIT}/fieldkit/explain/__init__.py
   inputs:
@@ -3363,6 +3425,7 @@ tools:
   aliases: [bh-start, bh-approve, bh-status, bh-next, bh-submit, bh-proposals, bh-accept, bh-withdraw, bh-drop, bh-unblock, bh-rewind, bh-describe, bh-lessons, bh-log, bh-stats, bh-drive, bh-compare, bh-watch, bh-report, bh-audit, bh-briefs, bh-brief, bh-decide, bh-deferred, bh-decisions, bh-claims, bh-preflight, bh-verify, bh-creep, bh-repair, bh-record, bh-check-change, bh-export-hand, bh-carry, bh-replay, bh-rebase-set, bh-set-proof, bh-techniques, bh-truthbound, bh-snapshot, bh-fluent-check, bh-companions, bh-archive-gap, bh-api-drift, bh-loss-audit, bh-binary-patches, bh-whole-files, bh-search-strip, bh-timebombs, bh-lists-refresh, bh-platform-steps, bh-migrate, bh-latest, bh-vault, bh-build-gate, bh-build-verify, bh-repro, bh-install, bh-post-install, bh-release-check, bh-probe, bh-probe-compare, bh-visual, bh-images, bh-weigh, bh-about-pages, bh-about-registry, bh-satellite, bh-calibrate, bh-profile-diff, bh-profile-fresh, bh-profile-keep, bh-leakgate-scope, bh-leakgate-status, bh-leakgate-context, bh-leakgate-summary, bh-leakgate-propose, bh-leakgate-approve, bh-leakgate-proposal, bh-leakgate-dispositions, bh-leakgate-rejudge, bh-leakgate-baseline, bh-netbench, bh-window, bh-awake, bh-follow, bh-herald, bh-symptom, bh-stops, bh-runbook, bh-hidden-pages-doc, bh-release-cover, bh-ui-check, bh-release-page]
   title: 'Firefox build harness: plan, approve, run, check and release a build task, one subcommand each (fk bh)'
   harness: fieldkit
+  doors: {tui: null, tui_why: "every stage is one command that a build runs unattended; the owner's decisions show in fk review"}
   entry: [python, -m, fieldkit, build-harness]
   path: ${FIELDKIT}/fieldkit/buildh/cli.py
   packages: [briefs, migrate, netbench, visual]   # a merged card owns this package too (integration 1-card)
@@ -3704,6 +3767,7 @@ tools:
 - id: wait
   title: Wait on a condition, never on a clock - poll a command (exit code or regex) or a file, with a deadline
   harness: fieldkit
+  doors: {tui: null, tui_why: "it waits until the given condition is true and then ends; scripts and agents call it"}
   entry: [python, -m, fieldkit, wait]
   path: ${FIELDKIT}/fieldkit/method/wait.py
   inputs:
@@ -3725,6 +3789,7 @@ tools:
 - id: mutate
   title: Prove a test can fail - break a rule on purpose, run the test, put the file back byte for byte
   harness: fieldkit
+  doors: {tui: null, tui_why: "it breaks one rule at a time, runs the test and puts the file back; it runs unattended"}
   entry: [python, -m, fieldkit, mutate]
   path: ${FIELDKIT}/fieldkit/method/mutate.py
   inputs:
@@ -3749,6 +3814,7 @@ tools:
 - id: regress
   title: Compare test failures by name before and after a change (record LABEL -- CMD; compare A B; show)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compares two recorded test runs by name and prints the difference"}
   entry: [python, -m, fieldkit, regress]
   path: ${FIELDKIT}/fieldkit/method/regress.py
   inputs:
@@ -3768,6 +3834,7 @@ tools:
 - id: drift
   title: Does a committed generated file still match its generator? reports where they differ, never rewrites
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compares generated files with their generator and prints pass or fail lines in CI or a hook"}
   entry: [python, -m, fieldkit, drift]
   path: ${FIELDKIT}/fieldkit/method/drift.py
   inputs:
@@ -3829,6 +3896,7 @@ tools:
   title: "Serve the Fieldkit MCP interface over stdio, probe stdio servers, inspect/call remote HTTP/SSE servers and evaluate MCP servers: mcp-probe, mcp-remote and mcp-eval"
   aliases: [mcp-probe, mcp-remote, mcp-eval]
   harness: fieldkit
+  doors: {tui: null, tui_why: "it speaks to other programs over stdin and stdout; a screen would break that channel"}
   entry: [python, -m, fieldkit, mcp]
   path: ${FIELDKIT}/fieldkit/mcp.py
   modes:
@@ -3929,6 +3997,7 @@ tools:
 - id: handover
   title: Fixes to someone else's tool as a handover - before/after, why, test, proof; checked to apply on their copy
   harness: fieldkit
+  doors: {tui: null, tui_why: "it packs the named changes into one folder and checks that they apply; the same steps every time"}
   entry: [python, -m, fieldkit, handover]
   path: ${FIELDKIT}/fieldkit/method/handover.py
   inputs:
@@ -3947,6 +4016,7 @@ tools:
 - id: survey
   title: Facts about a repository before reading it - languages, build systems, tests, licence, big files, privacy, git
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the facts about one named folder; a page to read"}
   entry: [python, -m, fieldkit, survey]
   path: ${FIELDKIT}/fieldkit/method/survey.py
   inputs:
@@ -3963,6 +4033,7 @@ tools:
 - id: integration
   title: Is a capability built in? Carried, known to the AI, visible, on the release page, on every system, tested - check a repo or self-test the rules
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the gaps of a tool as pass or fail lines; it runs in CI and in a hook"}
   entry: [python, -m, fieldkit, integration]
   path: ${FIELDKIT}/fieldkit/integration
   inputs:
@@ -3982,6 +4053,7 @@ tools:
 - id: pins
   title: Are the helper sources of a Gorilla OpenCode tree immutable and hash-pinned? Refuses latest, nightly, rolling, autobuild, master/main archives, unversioned paths and any download without a sha256
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks that the sources of a build cannot change and prints pass or fail lines"}
   entry: [python, -m, fieldkit, pins]
   path: ${FIELDKIT}/fieldkit/pins
   inputs:
@@ -4000,6 +4072,7 @@ tools:
 - id: capture
   title: Capture of the scripts, commands and procedures an agent makes or runs - on for a lesson (capture on --lesson WHY --for MINUTES) or for a whole build (fieldkit emerge run switches it on and off by itself, then distils), capture off --distill turns what was recorded into candidate tools (script + card + test) or agent-ledger lines with a reason; kept with context, failed attempts linked to their fix, found again by words
   harness: fieldkit
+  doors: {tui: null, tui_why: "it switches recording on or off and prints the state; agents and builds use it unattended"}
   entry: [python, -m, fieldkit, capture]
   path: ${FIELDKIT}/fieldkit/capture
   inputs:
@@ -4043,6 +4116,7 @@ tools:
 - id: take-drive-ownership
   title: Request UAC and take ownership recursively on one local Windows drive
   harness: fieldkit
+  doors: {tui: null, tui_why: "it works on the one drive named in the command, behind the Yes window of Windows"}
   entry: [python, -m, fieldkit, ownership, take-drive]
   path: ${FIELDKIT}/fieldkit/desk/ownership.py
   inputs:
@@ -4095,6 +4169,7 @@ tools:
 - id: capture-slate
   title: Show every folder where agents leave scripts (counts, absolute paths) and wipe them to the Recycle Bin
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every folder on one page and asks the person to type WIPE; one plan, one answer"}
   entry: [python, -m, fieldkit, capture, slate]
   path: ${FIELDKIT}/fieldkit/capture/slate.py
   inputs:
@@ -4114,6 +4189,7 @@ tools:
 - id: capture-clean
   title: Inventory temporary folders and agent session stores, preview capture scratch retention, or clean any of the 10 AI app profiles (Claude, Kiro, Gorilla OpenCode, Copilot, Bob, Qwen, Gemini, OpenCode, Antigravity, Codex)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the plan with every folder first and asks for the confirmation in the terminal; one plan, one answer"}
   entry: [python, -m, fieldkit, capture, clean, --json]
   path: ${FIELDKIT}/fieldkit/capture/cleanslate.py
   inputs:
@@ -4131,6 +4207,7 @@ tools:
 - id: install-verify
   title: Install, purge or verify a program on this computer, the peer over the cable, or the Mac - binary, .desktop / shortcuts / app bundle, every icon size, caches, registry cleanup on Windows, quarantine on Linux; self-test seeds each break
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs, removes or checks the one program named in the command and prints each proof"}
   entry: [python, -m, fieldkit, install]
   path: ${FIELDKIT}/fieldkit/method/installverify.py
   inputs:
@@ -4157,6 +4234,7 @@ tools:
 - id: install-preflight
   title: Deterministic read-only installer preflight for terminal commands and consuming background services before install or update changes
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks an install before it starts and prints pass or fail lines; an installer calls it"}
   entry: [python, -m, fieldkit, install, preflight]
   path: ${FIELDKIT}/fieldkit/desk/install_preflight.py
   inputs:
@@ -4198,6 +4276,7 @@ tools:
   title: "Find out what programs are installed on this computer (or another one): is it here, where, which version, which probe found it - from PATH, user folders, dpkg/rpm/pacman, winget, Homebrew/MacPorts/Fink/pkgutil and the Applications folders, on Windows, Linux and macOS back to 10.6; list everything; audit what changed since last time. Not `installed`, which checks Fieldkit's own copy"
   aliases: [programs]
   harness: fieldkit
+  doors: {tui: null, tui_why: "it answers for the one program named in the command: is it here, where, which version"}
   entry: [python, -m, fieldkit, software]
   path: ${FIELDKIT}/fieldkit/software/cli.py
   modes:
@@ -4237,6 +4316,7 @@ tools:
 - id: default-terminal
   title: Which program opens command windows on Windows - Windows Terminal (tabs, clickable links, readable text) or the old console; saved first, undone exactly
   harness: fieldkit
+  doors: {tui: null, tui_why: "it shows the present setting and changes it to the one of two values named in the command"}
   entry: [python, -m, fieldkit, default-terminal]
   path: ${FIELDKIT}/fieldkit/method/default_terminal.py
   inputs:
@@ -4276,6 +4356,7 @@ tools:
 - id: undo
   title: One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)
   harness: fieldkit
+  doors: {tui: "fk undo"}
   entry: [python, -m, fieldkit, undo]
   path: ${FIELDKIT}/fieldkit/method/undo.py
   inputs:
@@ -4312,6 +4393,7 @@ tools:
 - id: heal-round
   title: A self-healing build loop that cannot oscillate - one written hypothesis per round; a round that does not lower the error count is undone, its diff and new files kept in the trash
   harness: fieldkit
+  doors: {tui: null, tui_why: "a build loop calls it once per try and it keeps or undoes the try; nobody sits in front of it"}
   entry: [python, -m, fieldkit, heal-round]
   path: ${FIELDKIT}/fieldkit/method/healloop.py
   inputs:
@@ -4332,6 +4414,7 @@ tools:
 - id: stranger
   title: The stranger test - download a project the way someone else would (fresh clone, fresh environment, empty home folder, the documented install) and see whether its tests and cards pass
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs a project in an empty home the way a new person would and prints pass or fail lines"}
   entry: [python, -m, fieldkit, stranger]
   path: ${FIELDKIT}/fieldkit/method/stranger.py
   inputs:
@@ -4373,6 +4456,7 @@ tools:
 - id: app
   title: "Find and start any program by name on Windows, Linux and macOS - every match with path, version, how found (PATH, running process, App Paths, Uninstall keys, Start Menu shortcuts, Store apps / .desktop files, flatpak, snap / mdfind, application bundles) and whether it runs now; start it detached the way the OS does (CreateProcess/ShellExecute, gtk-launch/gio, open -a), the new PID verified after 3 s; never elevated, ambiguous names listed and never guessed"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it takes the name of one program and prints where it is; the name typed is the whole choice"}
   entry: [python, -m, fieldkit, app]
   path: ${FIELDKIT}/fieldkit/app/__init__.py
   inputs:
@@ -4391,6 +4475,7 @@ tools:
 - id: observe
   title: "See inside the machine, the same on Linux, Windows and macOS - who has a file open or locked, who uses a port, a process in full (exe, cwd, command line, user, children, memory map), watch a folder, which files a process opens or starts, a process's CPU/memory/disk over time, system event log search, every connection of a process, the DNS servers a process talks to"
   harness: fieldkit
+  doors: {tui: null, tui_why: "each verb prints one fact about the file, port or process named in the command"}
   entry: [python, -m, fieldkit, observe]
   path: ${FIELDKIT}/fieldkit/observe/__init__.py
   inputs:
@@ -4524,6 +4609,7 @@ tools:
 - id: appcapture
   title: "Capture a desktop app's REAL requests through a local proxy (HTTPS_PROXY + CA bundle, restart by PID), list endpoints, show bodies with tokens redacted - observe the real client before writing any client code"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it records what the one named program sends while a person uses that program; its screen is that program"}
   entry: [python, -m, fieldkit, appcapture]
   path: ${FIELDKIT}/fieldkit/appcapture/__init__.py
   inputs:
@@ -4543,6 +4629,7 @@ tools:
 - id: preflight
   title: "The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the computer before heavy work and prints go or refused; programs call it"}
   entry: [python, -m, fieldkit.core.preflight]
   path: ${FIELDKIT}/fieldkit/core/preflight.py
   inputs:
@@ -4560,6 +4647,7 @@ tools:
 - id: emerge
   title: "Compile jobs like Gentoo's Portage, and better - one recipe per product (Firefox Windows, Firefox Debian, kernel, Gorilla OpenCode, gorilla-size), every stage content-addressed and skipped when its key was built and its outputs verify, offload to the other machine over the cable, test tiers (leak gate once per release), one fix-on-failure model run per attempt and zero on a green run, the inbox past the limit"
   harness: fieldkit
+  doors: {tui: null, tui_why: "a build is started by the name of its recipe and then runs for hours with nobody there"}
   entry: [python, -m, fieldkit, emerge]
   path: ${FIELDKIT}/fieldkit/emerge/__init__.py
   inputs:
@@ -4579,6 +4667,7 @@ tools:
 - id: testcost
   title: What the checks cost and the cheapest set that is enough - a passed tree is never re-tested (tree-hash cache in the pre-commit hook), narrow local, wide on CI (direct covers inside the fieldkit/testcost_policy.yaml budget, the rest deferred to CI), changed files mapped to their tests (data files through tests/testmap.yaml and their package; `unmapped --all` must print 0, CI enforces it), budgets from measured runs, every refusal logged
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints which tests a change needs; the commit hook runs it"}
   entry: [python, -m, fieldkit, testcost]
   path: ${FIELDKIT}/fieldkit/testcost.py
   inputs:
@@ -4627,6 +4716,7 @@ tools:
     flaky: [python, -m, fieldkit, ci, flaky]
   title: "Keep per-test CI durations as an artifact and show which durations the shard split uses; what CI really ran (fk audit ci)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it reads the runs of GitHub and prints a table; it also runs unattended in CI"}
   entry: [python, -m, fieldkit, ci]
   path: ${FIELDKIT}/fieldkit/method/ciplan.py
   inputs:
@@ -4706,6 +4796,7 @@ tools:
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks and installs the rules file by fixed steps; it runs in CI"}
   entry: [python, -m, fieldkit, rules]
   path: ${FIELDKIT}/fieldkit/rules.py
   inputs:
@@ -4733,6 +4824,7 @@ tools:
     idle: [python, -m, fieldkit, plan, idle]
   title: Where the harness plan stands - the current phase of the plan's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing. `plan master` (fk master) is the ONE master plan - one left number, the owner's copy generated from it, and the gate that finds a second list
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints where the plan stands; a page to read"}
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
   packages: [gaps]   # a merged card owns this package too (integration 1-card)
@@ -4755,6 +4847,7 @@ tools:
 - id: ideas
   title: Parked ideas - a suggestion made while a job runs is written down (add, list, brief) instead of added to the running plan; only the owner at a terminal accepts (a plan id and a brief for a small PR job), keeps parked or forgets (struck through, never deleted)
   harness: fieldkit
+  doors: {tui: "fk review"}
   entry: [python, -m, fieldkit, ideas]
   path: ${FIELDKIT}/fieldkit/ideas.py
   inputs:
@@ -4776,6 +4869,7 @@ tools:
 - id: vision-check
   title: "Vision check (fk vision) - does an idea or review item work AGAINST the project's own goal (adds a human step, an approval, a wait on a machine, a small fixed cap, a time-based kill, one vendor only, no alias)? Rules are data (fieldkit/ideas/vision_rules.yaml), the goal is read from the project; hits are a red warning in ideas add and the review, logged once, report-only"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks one written idea against fixed questions and prints the answers; programs call it"}
   entry: [python, -m, fieldkit, ideas, vision-check]
   path: ${FIELDKIT}/fieldkit/vision_check.py
   inputs:
@@ -4796,6 +4890,7 @@ tools:
 - id: autoaccept
   title: "Auto-accept (I-04) - a unit of work of any kind (a port, a build stage, an essay section) is accepted by the harness itself when every deterministic check passes AND an independent reviewer model on a higher ladder rung than the author says yes; policy switch auto_accept.enabled in fieldkit/lifecycle/autoaccept.yaml; every acceptance journaled with both models, the evidence and a rewind line, listed for the owner's after-the-fact review"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it decides by fixed checks whether a finished piece of work is accepted; it runs with nobody there"}
   entry: [python, -m, fieldkit, autoaccept]
   path: ${FIELDKIT}/fieldkit/lifecycle/autoaccept.py
   inputs:
@@ -4817,6 +4912,7 @@ tools:
 - id: refusals
   title: Repeated refusals (P23 - one ledger for both computers over the cable via sync, CI failures too, defects closed only with a test, a read-only refusal in a job blocks its re-run, overhead causes shows hours lost) - train, ship, guard, ci, goal and task write every refusal to state/refusals.jsonl (tool, reason key with heads and ids stripped, text, time, session); the same reason twice opens ONE row in ZERO-OPEN-PROBLEMS.md (never an inbox item); list shows each reason, its count and whether its row is open
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the refusals that came back; agents read it, and a defect is closed by a test"}
   entry: [python, -m, fieldkit, refusals]
   path: ${FIELDKIT}/fieldkit/refusals.py
   inputs:
@@ -4833,6 +4929,7 @@ tools:
 - id: metrics
   title: Long-horizon proof from the harness's own records - days running, Zero epochs and changes, session rotations, sessions and subagents, headless sub-jobs per device, stations and machines, money, tokens, tool calls executed / refused / declined / repeated, PRs, CI runs, failures; each number names its source, what cannot be read is listed as NOT MEASURED
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the numbers of a long run from the records; a table to read"}
   entry: [python, -m, fieldkit, metrics]
   path: ${FIELDKIT}/fieldkit/metrics.py
   inputs:
@@ -4875,6 +4972,7 @@ tools:
 - id: overhead
   title: Build overhead and CI fixture timings for releases and repairs. Report bare work, rework, tests and gates, LLM, owner wait and idle time, and flag jobs over budget.
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints where the time of a build went; a report to read"}
   entry: [python, -m, fieldkit, overhead]
   path: ${FIELDKIT}/fieldkit/overhead.py
   inputs:
@@ -4897,6 +4995,7 @@ tools:
 - id: skills
   title: "Agent Skills (agentskills.io, the standard Anthropic gave the Agentic AI Foundation) - every spec rule checked on every skill, network doors in adopted third-party skills, installed copies against the sources, license/compatibility aligned, third-party skills rebuilt from a pinned upstream; plus the adopted skill-creator scripts (package, benchmark, eval)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the skill files and prints pass or fail lines; agents load a skill by its name"}
   entry: [python, -m, fieldkit, skills]
   path: ${FIELDKIT}/fieldkit/skills/__init__.py
   inputs:
@@ -4914,6 +5013,7 @@ tools:
 - id: webtest
   title: "Start local web servers, wait for their ports, run a test command (Playwright, pytest, anything), then stop every server's whole process tree - the adopted webapp-testing skill's with_server.py job, without its orphaned servers"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it starts the servers, runs the given test and stops them; it runs unattended"}
   entry: [python, -m, fieldkit, webtest]
   path: ${FIELDKIT}/fieldkit/skills/adopted.py
   inputs:
@@ -4930,6 +5030,7 @@ tools:
 - id: prefix-diff
   title: "Offline: what changed between consecutive Messages API request bodies in the parts the prompt cache and thinking blocks bind to (system, tools, earlier messages), or --scan a repository for the code that usually causes it - the adopted claude-api skill's prefix_diff.py"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compares two recorded requests and prints what changed; a report to read"}
   entry: [python, -m, fieldkit, prefix-diff]
   path: ${FIELDKIT}/third_party/anthropic-skills/skills/claude-api/shared/preserved-thinking-migration/prefix_diff.py
   inputs:
@@ -4947,6 +5048,7 @@ tools:
 - id: scratch
   title: "The scratch root - one short folder (C:\\fk-scratch; ~/.cache/fieldkit-scratch) for test copies, fixtures, transfers and probe output: marked job folders, deleted directly and fast, only when yours or stale; report with sizes, ages, owners; the owner's Defender exclusion script"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it makes or removes the one job folder named in the command"}
   entry: [python, -m, fieldkit, scratch]
   path: ${FIELDKIT}/fieldkit/scratch/__init__.py
   inputs:
@@ -4966,6 +5068,7 @@ tools:
 - id: pages
   title: "The public site (site/ and llms.txt) built from README.md - build writes it, check fails on drift from the README, a tracker, cookie, web font, script, a picture without alt text, or a page over 400 words"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it writes the site from the README, or checks it; it runs in CI"}
   entry: [python, -m, fieldkit, pages]
   path: ${FIELDKIT}/fieldkit/pages/__init__.py
   inputs:
@@ -4983,6 +5086,7 @@ tools:
 - id: longpath
   title: "Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct delete with links never followed, and the machine's long-path state (LongPathsEnabled, git core.longpaths)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it is used by the tools that walk or delete files; a person gives it one path"}
   entry: [python, -m, fieldkit.core.longpath]
   path: ${FIELDKIT}/fieldkit/core/longpath.py
   inputs:
@@ -5000,6 +5104,7 @@ tools:
 - id: many
   title: "Run many commands at once in one console without overloading the computer - a list of commands, or one command and many files in as few calls as fit; workers from cores, memory, heat and other jobs, ceilings on processes, consoles and windows, one result per command"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the list of commands given to it at a safe pace; the list is the choice"}
   entry: [python, -m, fieldkit, many]
   path: ${FIELDKIT}/fieldkit/many.py
   e2e: {linux: e2e-many-linux, windows: e2e-many-windows}
@@ -5030,6 +5135,7 @@ tools:
 - id: trim
   title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the given command and shortens what it prints, for a model; long output opens page by page"}
   entry: [python, -m, fieldkit, trim]
   path: ${FIELDKIT}/fieldkit/tokens/trim.py
   e2e: {linux: e2e-trim-linux, windows: e2e-trim-windows}
@@ -5058,6 +5164,7 @@ tools:
     economy: [python, -m, fieldkit, cost, economy]
   title: "One daily cost line for the owner - a day's AI dollars on this machine (every agent session-cost measures), the most expensive session with its title and what it did (its Board row, else its first prompt), and both machines' total when the other machine's numbers came over the cable; and the report over a window: both machines per day and per source (Antigravity's Gemini priced too), the owner's real bill beside the API-equivalent; and where the tokens of sessions went (fk audit tokens)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one line with the money of the day; a line to read"}
   entry: [python, -m, fieldkit, cost]
   path: ${FIELDKIT}/fieldkit/tokens/cost_daily.py
   packages: [economy]   # a merged card owns this package too (integration 1-card)
@@ -5102,6 +5209,7 @@ tools:
 - id: skill-sets
   title: "Skills load on demand: Claude Code lists them by name only (skills used in the last window_minutes keep their description), other agents get one stub skill; find and load read a skill when needed; --check flags a startup list that grew back"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it writes which skills load at the start by fixed rules; agents use it"}
   entry: [python, -m, fieldkit, skills, sets]
   path: ${FIELDKIT}/fieldkit/skills/sets.py
   inputs:
@@ -5120,6 +5228,7 @@ tools:
 - id: installed
   title: "Installed-copy sync (Fieldkit's own copy only; for any other program see `software`) - the Fieldkit the `fieldkit` command runs (Fieldkit-installed, a detached worktree) kept level with origin/main: check says PASS or FAIL, sync fast-forwards it (never a dirty tree, never reset or delete), re-runs pip install -e only when pyproject.toml changed, and verifies HEAD = origin/main and that fieldkit loads"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it brings the installed copy level with the source and prints the result; a loop runs it"}
   entry: [python, -m, fieldkit, installed]
   path: ${FIELDKIT}/fieldkit/core/installed.py
   inputs:
@@ -5137,6 +5246,7 @@ tools:
 - id: rotate
   title: "Session rotation - every live agent session measured (context per call, dollars), one verdict each OK / WARN / ROTATE, a monster session told at every prompt to hand over and start a fresh one, autopilot jobs restarted from their checkpoint in a new session, finished sessions listed for archive"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one verdict for each session, and a hook runs it at every message"}
   entry: [python, -m, fieldkit, rotate]
   path: ${FIELDKIT}/fieldkit/tokens/rotate.py
   inputs:
@@ -5166,6 +5276,7 @@ tools:
 - id: zero
   title: "The agent net, the military way - 'Zero has been established': one net control station (Zero) for every agent session, an epoch that fences a second Zero out (split-brain refused), a 2IC for failover, check-ins on a lease (comms check / radio check), roll calls answered with a fixed sitrep, LATE / SILENT / MISSING stations on the PLAN.md Board and in the owner inbox, a dead cable revived, clocks compared, an append-only hash-chained net log with acked, retried messages; the command layer: orders per station (objective, ground, done), ground claims enforced by the PreToolUse hook (a write on another station's ground or outside its own is refused), drift and idle-without-done flagged by the scheduled check, a station idle asked why, Zero woken only by a NEW finding (the 2IC through the inbox when Zero is silent), orders carried across rotation. Also `fieldkit net VERB`; failover from any computer: depose on the owner's order, revoke a compromised computer, a succession order, a quorum-gated lease-expiry watchdog, health states, post-mortems, drills (docs/ZERO-FAILOVER.md)."
   harness: fieldkit
+  doors: {tui: null, tui_why: "agents use it to report to the session that leads them; a person reads one printed page"}
   entry: [python, -m, fieldkit, zero]
   path: ${FIELDKIT}/fieldkit/zero/net.py
   inputs:
@@ -5193,6 +5304,7 @@ tools:
 - id: cmd
   title: "A command is checked before it is given - every fieldkit command in a text (a sudoers line, a brief, an inbox command, a doc, a bash -c, a PowerShell line) looked up in the LIVE argparse command tree (fieldkit/core/cmdtree.json, regenerated from every verb's own parser; a stale tree fails CI); exit 3 on an unknown verb or sub-verb with the closest real command (did you mean: fieldkit build-harness leakgate). The same lookup refuses an unknown verb in inbox add, task lint/start and the PreToolUse tool router, and scans docs, rules, skills, cards and generated unit lines in CI"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the commands in a text and prints what is wrong; hooks and agents call it"}
   entry: [python, -m, fieldkit, cmd]
   path: ${FIELDKIT}/fieldkit/core/cmdtree.py
   inputs:
@@ -5212,6 +5324,7 @@ tools:
 - id: onestart
   title: "One ask at the start - every owner-only action a long job may need (CLI login, mandate, GitHub ruleset, model rungs, owner_steps door, machine prerequisites) listed in one registry, pre-checked when a job starts (task start, emerge run, goal run), asked ONCE on one screen, one yes applies all; unattended or declined, the job starts anyway and each step takes its fallback; mid-job `inbox add` of a registry command is refused"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every step a long job needs from the owner on one page; the answers are given in fk review"}
   entry: [python, -m, fieldkit, onestart]
   path: ${FIELDKIT}/fieldkit/lifecycle/onestart.py
   inputs:
@@ -5230,6 +5343,7 @@ tools:
 - id: friction
   title: "Friction audit - everything that can wait on a person, on this computer and on every peer over the cable: desktop session cards nobody started, sessions stopped on a question or not in bypass mode, Remote Control pending actions, a link.yaml that would send a peer's job to the inbox, mandate prerequisites not yet sealed (a UAC prompt or an owner yes), [NEEDS YOU] notes, open owner-inbox items; one line each with the fix"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints everything that waits for a person; the answers are given in fk review"}
   entry: [python, -m, fieldkit, friction]
   path: ${FIELDKIT}/fieldkit/lifecycle/friction.py
   inputs:
@@ -5248,6 +5362,7 @@ tools:
 - id: route
   title: "Solo or Multiplayer and the model router - the owner accepts a mode (solo = one job at a time, nothing on another device; multi = up to 3), coding agent (antigravity, agy, codex, gorilla-opencode, claude), specific model (hydrogen, argon, carbon, codex-mini, o4-mini, o3, gpt-5-codex, qwen3-coder, haiku, sonnet, opus, fable), and thinking level (lowest, low, medium, high, max) once a day; every `task start` then scores the brief's risk and runs it on the cheapest model that needs, never above the accepted one"
   harness: fieldkit
+  doors: {tui: null, tui_why: "the job program asks it which agent and model to use and it prints one answer"}
   entry: [python, -m, fieldkit, route]
   path: ${FIELDKIT}/fieldkit/lifecycle/routing.py
   inputs:
@@ -5268,6 +5383,7 @@ tools:
 - id: roundup
   title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the state of every open session from disk; a page to read"}
   entry: [python, -m, fieldkit, roundup]
   path: ${FIELDKIT}/fieldkit/lifecycle/roundup.py
   inputs:
@@ -5290,6 +5406,7 @@ tools:
 - id: hub
   title: "The agents' live net on the Gorilla Portable Network Hub: start it with no radio (this computer and the cable only, ZERO operating, the window shows #main), join as a signed member, say one short line, read the lines after your cursor (long-poll), who is on, comms check and answer; zero send is bridged to it and wakes nobody, hooks show new lines in a few bytes (I-54/I-55)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it starts the net in the background; what is said there shows in the window of the hub itself"}
   entry: [python, -m, fieldkit, hub]
   path: ${FIELDKIT}/fieldkit/hub/cli.py
   inputs:
@@ -5313,6 +5430,7 @@ tools:
 - id: brevity
   title: "0-token brevity codes for Zero: sitrep reads one session or all from disk (never a message), endex proves no work is lost and says archive, wait, keep or one wake line, hold and resume stop and restart push, merge and CI re-run (G11.34)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "each code prints one short answer read from disk; the code typed is the whole choice"}
   entry: [python, -m, fieldkit, brevity]
   path: ${FIELDKIT}/fieldkit/lifecycle/brevity.py
   inputs:
@@ -5332,6 +5450,7 @@ tools:
 - id: task
   title: "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards"
   harness: devices
+  doors: {tui: null, tui_why: "a job starts from a brief file and runs with nobody there; its state is one printed line"}
   entry: [python, -m, fieldkit, task]
   path: ${FIELDKIT}/fieldkit/lifecycle/tasks.py
   inputs:
@@ -5361,6 +5480,7 @@ tools:
   title: "Session lifecycle - finished and idle Claude desktop sessions with the RAM and CPU their process trees hold (finished: no open PR and idle; idle: waiting on an open PR; held: working now, the command post in NET.yaml, a parent of live sessions, exempt), for the command post to archive; the done protocol every brief ends with; the standing rule block for CLAUDE.md, GEMINI.md, AGENTS.md"
   aliases: [agent-sessions, sessions-nested, session-review]
   harness: fieldkit
+  doors: {tui: "fk session"}
   entry: [python, -m, fieldkit, sessions]
   path: ${FIELDKIT}/fieldkit/lifecycle/__init__.py
   packages: [agentsessions]   # a merged card owns this package too (integration 1-card)
@@ -5422,6 +5542,7 @@ tools:
 - id: parity
   title: "Test parity - every machine runs the same pinned versions with the same capabilities before a test: a deterministic manifest per machine (versions + sha256 of gorilla-opencode, gorilla-size, python, go, git, gh, node; Fieldkit commit + dirty; installed skills, cards, Gorilla OpenCode provider NAMES, MCP servers, mandates in force, long paths; OS/arch), compared over the household link (SAME / PARTIAL / DRIFT, each difference named, an absent device reported, never a failure), aligned to releases/parity-pin.yaml from the release itself (asset + SHA256SUMS + GitHub digest, old binary kept, Linux/macOS get the root line), and the run guard's shared-ground check"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compares the versions of two computers and prints pass or fail lines"}
   entry: [python, -m, fieldkit, parity]
   path: ${FIELDKIT}/fieldkit/parity.py
   inputs:
@@ -5442,6 +5563,7 @@ tools:
 - id: prepare
   title: "Prepare first, execute second: before a task, emerge run, runbook or goal starts, find every missing tool and dependency from the requirements table (prepare.yaml: binaries, packages, services, privileges, disk, RAM, network hosts, install recipe per OS with a fallback source), look for each in the PATH it will run under (root's secure_path plus the sbin folders), set up what needs no root, batch the rest into one script and one ask, and refuse to start the job until READY"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it finds what a job needs before it starts and prints what is missing; jobs call it"}
   entry: [python, -m, fieldkit, prepare]
   path: ${FIELDKIT}/fieldkit/core/prepare.py
   inputs:
@@ -5463,6 +5585,7 @@ tools:
 - id: parity-os
   title: "Windows-Linux parity audit: every single-system tool card, pipeline, skill, workflow step, hook and module guard as one fixed record (id, kind, present_on, missing_on, status, evidence, action, target, mechanism, effort, proof, order), four lists (Windows-only, Linux-only, different, native-only), docs/PLATFORMS.md regenerated, briefs per batch; reads and reports only"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every tool that is on one system only; it also runs in CI"}
   entry: [python, -m, fieldkit, parity, os]
   path: ${FIELDKIT}/fieldkit/desk/osparity.py
   inputs:
@@ -5510,6 +5633,7 @@ tools:
 - id: review
   title: ONE review of everything waiting on the owner - parked ideas (I-nn) first, then open inbox items (#nnn), each with its plain-language why and the command it would run, answered once (a / p / f / numbers / both, words after ':' recorded as the owner's note); --open opens state/REVIEW.md, rewritten on every inbox or ideas change
   harness: fieldkit
+  doors: {tui: "fk review"}
   entry: [python, -m, fieldkit, review]
   path: ${FIELDKIT}/fieldkit/review.py
   inputs:
@@ -5526,6 +5650,7 @@ tools:
 - id: accept
   title: "Everyday-jobs acceptance suite for Gorilla OpenCode: see, delete, move a file, tail, find, grep, unzip, JSON, download, image convert, OCR, probe a video, run through gorilla-opencode -p with any model; the judge reads the disk, a false claim is a MISS, a missing program is SKIP; pass/miss per model and OS"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs a fixed list of everyday jobs against Gorilla OpenCode and prints pass or fail; it runs unattended"}
   entry: [python, -m, fieldkit, accept]
   path: ${FIELDKIT}/fieldkit/accept.py
   inputs:
@@ -5635,6 +5760,7 @@ tools:
 - id: skill-package
   title: "Package one valid skill directory into a deterministic .skill archive without overwriting existing files"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it packs one named folder into one file"}
   entry: [python, -m, fieldkit, skills, package]
   path: ${FIELDKIT}/fieldkit/skills/adopted.py
   inputs:
@@ -5654,6 +5780,7 @@ tools:
 - id: tools-external
   title: "Inspect an external tool catalog's cards as data: schema, bounds, paths; never runs them, never grants trust"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it checks the catalogue file named in the command and prints pass or fail lines"}
   entry: [python, -m, fieldkit, tools, external]
   path: ${FIELDKIT}/fieldkit/desk/external.py
   inputs:
@@ -5685,6 +5812,7 @@ tools:
 - id: missing-import-fix
   title: "Find modules a Python file uses (shutil.copy, re.sub) without importing them and, with --apply, add the import after the docstring and __future__ lines; the file must still parse"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the missing imports of the named file and adds them with --apply"}
   entry: [python, -m, fieldkit, repair, missing-import-fix]
   path: ${FIELDKIT}/fieldkit/repair/missing_import_fix.py
   inputs:
@@ -5701,6 +5829,7 @@ tools:
 - id: keep-both
   title: "Resolve git conflict blocks in an append-only file (log, Board table) by keeping ours then theirs; --apply removes the markers; a malformed file or generated registry is refused"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it settles the conflict blocks of one named file by a fixed rule"}
   entry: [python, -m, fieldkit, repair, keep-both]
   path: ${FIELDKIT}/fieldkit/repair/keep_both.py
   inputs:
@@ -5751,6 +5880,7 @@ tools:
 - id: pwsh-parent-chains
   title: "Who opened all those consoles: the parent chain of every PowerShell, pwsh and conhost process and the parents owning the most"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints which program opened each console; a list to read"}
   entry: [python, -m, fieldkit, repair, pwsh-parent-chains]
   path: ${FIELDKIT}/fieldkit/repair/pwsh_parent_chains.py
   inputs:
@@ -5784,6 +5914,7 @@ tools:
 - id: worktree-classify-recycle
   title: "Classify git worktrees against origin/main and PR state (merged, open-pr, unmerged, +dirty); lists only clean merged ones as recyclable, with the command; deletes nothing"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints which work folders are safe to remove, with the command; it removes nothing"}
   entry: [python, -m, fieldkit, repair, worktree-classify-recycle]
   path: ${FIELDKIT}/fieldkit/repair/worktree_classify_recycle.py
   inputs:
@@ -5800,6 +5931,7 @@ tools:
 - id: plan-row-insert
   title: "Insert one Board or Waiting row into a markdown file before an anchor line that must match exactly one line; --apply writes"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it puts one given line into one named file; agents call it"}
   entry: [python, -m, fieldkit, repair, plan-row-insert]
   path: ${FIELDKIT}/fieldkit/repair/plan_row_insert.py
   inputs:
@@ -5816,6 +5948,7 @@ tools:
 - id: evidence-macho-extract
   title: "Mach-O binary (thin or universal): cpu, minimum macOS and loaded dylibs from the header alone; fails when it asks for newer than --max-minos (Mac 10.13 release check)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it reads the header of one named file and prints it; release checks call it"}
   entry: [python, -m, fieldkit, repair, evidence-macho-extract]
   path: ${FIELDKIT}/fieldkit/repair/evidence_macho_extract.py
   inputs:
@@ -5850,6 +5983,7 @@ tools:
 - id: harness-firefox
   title: "Gorilla Firefox harness section: entry card, its workflows in order (a GOTO for a small model), its tools, what capture adopted and left open"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one page with the build steps in order; a page to read"}
   entry: [python, -m, fieldkit, capture, project, firefox]
   path: ${FIELDKIT}/fieldkit/capture/projects.py
   effects: [reads-files]
@@ -5863,6 +5997,7 @@ tools:
 - id: harness-kernel
   title: "Gorilla Debian kernel harness section: entry card, its workflows in order (a GOTO for a small model), its tools, what capture adopted and left open"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one page with the build steps in order; a page to read"}
   entry: [python, -m, fieldkit, capture, project, kernel]
   path: ${FIELDKIT}/fieldkit/capture/projects.py
   effects: [reads-files]
@@ -5876,6 +6011,7 @@ tools:
 - id: harness-opencode
   title: "Gorilla OpenCode harness section: entry card, its workflows in order (a GOTO for a small model), its tools, what capture adopted and left open"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one page with the build steps in order; a page to read"}
   entry: [python, -m, fieldkit, capture, project, opencode]
   path: ${FIELDKIT}/fieldkit/capture/projects.py
   effects: [reads-files]
@@ -5906,6 +6042,7 @@ tools:
 - id: lessons-check
   title: "The lesson loop: CI failure signatures (build/signatures/ci-gates.yaml) counted per commit by ship ci-wait; a signature seen twice must name a gate that exists; the repeat-failure rate (target 0) is shown in fieldkit review"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it counts repeated failures against the gates and prints pass or fail lines in CI"}
   entry: [python, -m, fieldkit, lessons, check]
   path: ${FIELDKIT}/fieldkit/method/lessons.py
   inputs: []
@@ -5921,6 +6058,7 @@ tools:
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it writes down the one line given in the command"}
   entry: [python, -m, fieldkit, lessons, add]
   path: ${FIELDKIT}/fieldkit/method/lessons.py
   inputs: [{name: text, type: str, required: true, help: "the lesson: what failed and what fixed it ('-' reads stdin)"}, {name: session, flag: --session, type: str, required: false, help: "the file name (default: the agent's session id, else this folder)"}]
@@ -5936,6 +6074,7 @@ tools:
 - id: lessons-collect
   title: "Every written lesson in one list: the shared lessons folder plus the notes folders agents fall back to (globs in fieldkit/method/lessons.yaml and fieldkit.local.json)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every written lesson in one list; agents read it"}
   entry: [python, -m, fieldkit, lessons, collect]
   path: ${FIELDKIT}/fieldkit/method/lessons.py
   inputs: []
@@ -5950,6 +6089,7 @@ tools:
 - id: pycache-audit
   title: "Python compiled once on the hot path: .pyc fresh/stale/missing counts against the cache Python reads, the hook modules, the bytecode .pth, where PYTHONDONTWRITEBYTECODE comes from, cold vs warm import time per hot module (--timing); recompile slow hook pycache stale"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints counts of compiled files; a report to read"}
   entry: [python, -m, fieldkit, pycache, audit]
   path: ${FIELDKIT}/fieldkit/pycache/audit.py
   inputs:
@@ -5967,6 +6107,7 @@ tools:
 - id: pycache-warm
   title: "Compile fieldkit/*.py into the bytecode cache (idempotent, seconds) and with --install-pth keep .pyc writing on despite PYTHONDONTWRITEBYTECODE=1; slow hook recompile every call"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it compiles everything in one run; a program starts it in the background"}
   entry: [python, -m, fieldkit, pycache, warm]
   path: ${FIELDKIT}/fieldkit/pycache/warm.py
   inputs:
@@ -5984,6 +6125,7 @@ tools:
 - id: pycache-profile
   title: "Where the time of a Fieldkit function or import goes (cProfile of MODULE:FUNC, -X importtime of MODULE); saved probe of the PreToolUse room step; slow hook"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures the one named function and prints where the time went"}
   entry: [python, -m, fieldkit, pycache, profile]
   path: ${FIELDKIT}/fieldkit/pycache/profile.py
   inputs:
@@ -6019,6 +6161,7 @@ tools:
 - id: keeper-tick
   title: "Work never waits for a model turn: one deterministic pass (a timer runs it every 5 min while a task, PR or queued brief is open) updates BEHIND PRs, starts one fix job for a red PR and one restart for a dead task, starts queued briefs into free slots, wakes Zero when only a model can decide, cleans up ended work folders (finished job worktrees whose work is on GitHub, a few at a time), and journals each action (Windows and Linux)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "a timer runs it with nobody there; what it did is printed by fk kpi"}
   entry: [python, -m, fieldkit, keeper, tick]
   path: ${FIELDKIT}/fieldkit/lifecycle/keeper.py
   inputs:
@@ -6034,6 +6177,7 @@ tools:
 - id: idle-report
   title: "Where work was open and nothing acted: the gaps in the last N hours from the room, task and PR timestamps (Windows and Linux)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the gaps when nothing worked; a report to read"}
   entry: [python, -m, fieldkit, idle, report]
   path: ${FIELDKIT}/fieldkit/lifecycle/idle.py
   inputs:
@@ -6069,6 +6213,7 @@ tools:
 - id: once
   title: "Already succeeded? A command whose success the journal records on the same inputs is skipped, and a watcher whose output says the same news again is told to stop, on Windows and Linux: exit code plus one JSON line done:true|false with an idempotency key and a state signature"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs or skips the command given to it; scripts and agents put it in front of a command"}
   entry: [python, -m, fieldkit, once]
   path: ${FIELDKIT}/fieldkit/once.py
   inputs:
@@ -6090,6 +6235,7 @@ tools:
 - id: pool-plan
   title: "Zero's session pool in one command: from the list_sessions JSON it decides keep, recycle (clear and rename to a reserve), archive surplus reserves or start new ones, and prints the exact app-tool calls in order (Windows and Linux)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it decides by fixed rules which sessions to keep; Zero calls it"}
   entry: [python, -m, fieldkit, pool, plan]
   path: ${FIELDKIT}/fieldkit/lifecycle/pool.py
   inputs:
@@ -6108,6 +6254,7 @@ tools:
 - id: permanence-check
   title: "No session's work is lost when it ends: finds work that is uncommitted, unpushed or unmerged in every worktree of the shared repositories, blocks the turn end and archive_session until it is shipped, tells Zero about stale work (Windows and Linux)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it looks for work that would be lost when a session ends; a hook runs it"}
   entry: [python, -m, fieldkit, permanence, check]
   path: ${FIELDKIT}/fieldkit/lifecycle/permanence.py
   inputs:
@@ -6252,6 +6399,7 @@ tools:
 - id: escalate
   title: "Cheapest session that passes - a job brief runs as a NEW headless session at low effort, a deterministic check (test command, verifier or ship ci-wait) decides, only a red starts a NEW high-effort session with the failure's last lines, then xhigh on Opus if the spend guard allows; every attempt a ledger line; plus the 1h prompt-cache settings check"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs a brief and moves to a stronger session only when a check fails; it runs unattended"}
   entry: [python, -m, fieldkit, escalate]
   path: ${FIELDKIT}/fieldkit/escalate/cli.py
   inputs:
@@ -6275,6 +6423,7 @@ tools:
 - id: handoff
   title: "Find a saved coding session by ID, title text, or project and hand its recent work to another provider"
   harness: fieldkit
+  doors: {tui: "fieldkit handoff"}
   entry: [python, -m, fieldkit, handoff]
   path: ${FIELDKIT}/fieldkit/handoff.py
   inputs:
@@ -6352,6 +6501,7 @@ tools:
 - id: signin
   title: Sign-in screen for any coding agent - lists the installed agents by number in the user's language and opens the one chosen (free account)
   harness: fieldkit
+  doors: {tui: "fk signin"}
   entry: [python, -m, fieldkit, signin]
   path: ${FIELDKIT}/fieldkit/signin/__init__.py
   inputs:
@@ -6370,6 +6520,7 @@ tools:
 - id: screen
   title: Screen guard - computer-use takes the owner's screen, so it is refused unless the owner-away flag is set (away WHY sets it, back clears it, status shows it)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it sets or clears one switch: the owner is away or back"}
   entry: [python, -m, fieldkit.lifecycle.screenguard]
   path: ${FIELDKIT}/fieldkit/lifecycle/screenguard.py
   inputs:
@@ -6386,6 +6537,7 @@ tools:
 - id: agents
   title: Two-way agent bridge in Economy mode (ask, doctor, SSH fallback)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it carries one question to another agent and prints the answer; agents call it, a person talks to the agent itself"}
   entry: [python, -m, fieldkit, agents]
   path: ${FIELDKIT}/fieldkit/agents
   effects: [reads-files, writes-files, processes, network]
@@ -6423,6 +6575,7 @@ tools:
 - id: sessions-hidden
   title: "Find hidden desktop sessions (running or waiting with no title, idle Remote Control, no transcript, orphaned) and print the lawful way to close each: the app's stop_session, a checked sitrep for the archive gate, archive_session; writes nothing into the app's records"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the hidden sessions, each with the lawful way to close it; a list to read"}
   entry: [python, -m, fieldkit, sessions, hidden]
   path: ${FIELDKIT}/fieldkit/lifecycle/hidden.py
   inputs:
@@ -6444,6 +6597,7 @@ tools:
 - id: tinymodel-dataset
   title: "Training pairs for a tiny local model, from Fieldkit's finished jobs (brief -> report); failed jobs and anything the privacy scanner flags are held back (fk tiny.data)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it writes one training file from the finished jobs; it runs unattended"}
   entry: [python, -m, fieldkit, tinymodel, dataset]
   path: ${FIELDKIT}/fieldkit/tinymodel/dataset.py
   inputs:
@@ -6461,6 +6615,7 @@ tools:
 - id: sessions-control
   title: "Control your AI sessions from one table: list, stop, pause, resume, restart and clear the context of the sessions of every coding agent, on this computer and on linked computers (cable first, SSH second); a full-screen picker with the pink line for a person (fk session.control), plain verbs and --json for models; only a process proven to hold the session id is touched"
   harness: fieldkit
+  doors: {tui: "fk session.control"}
   entry: [python, -m, fieldkit, agent-sessions, control]
   path: ${FIELDKIT}/fieldkit/sessioncontrol/cli.py
   inputs:
@@ -6736,6 +6891,7 @@ tools:
 - id: task-adapters
   title: "One registry for the jobs of every coding agent (Claude Code, Codex, Gemini, OpenCode, Gorilla OpenCode incl. LM Studio/Ollama, Antigravity, agy, Kiro, IBM Bob, Aggie, generic contract): installed / not-installed / unsupported per agent; `task stop ID [--on PEER]` and `peers link stop JOB` stop a job by PID only (polite stop, grace, PID-guarded kill), keep its branch and worktree, refuse another station's job unless the owner orders it; `task status --on PEER` lists peer jobs"
   harness: devices
+  doors: {tui: null, tui_why: "it prints how each coding agent is started; the job program reads it"}
   entry: [python, -m, fieldkit, task, adapters]
   path: ${FIELDKIT}/fieldkit/lifecycle/jobadapters.py
   inputs:
@@ -6754,6 +6910,7 @@ tools:
 - id: peers-unread
   title: "No note sent and forgotten: every unread note (cable, room, zero send) with its owner and age; read only when acked or answered; past 15 min Zero is told, past 60 min the owner; sitrep check fails and archive/stop are refused while a station has unread notes (Windows and Linux)"
   harness: devices
+  doors: {tui: null, tui_why: "it prints the notes nobody has read yet, with their age; a hook runs it"}
   entry: [python, -m, fieldkit, peers, unread]
   path: ${FIELDKIT}/fieldkit/peers/unread_ledger.py
   inputs:
@@ -6793,6 +6950,7 @@ tools:
 - id: fit
   title: The experience layer - what kind of developer machine this is (Firefox source, kernel tree, local models, GitHub CI, laptop heat, Windows dev) and which cards apply; offline, patterns in YAML
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints what kind of computer this is and the tools that suit it; a page to read"}
   entry: [python, -m, fieldkit, fit]
   path: ${FIELDKIT}/fieldkit/experience/cli.py
   inputs:
@@ -6814,6 +6972,7 @@ tools:
 - id: cards-distill
   title: Sort your own local tools into publish (a general card, after the privacy scan finds nothing), local (personal by nature) or merge (a duplicate, a library, a dead one-shot); rules in YAML, ledger kept local
   harness: fieldkit
+  doors: {tui: null, tui_why: "it sorts the local tools into three lists and prints them; the lists are read, not picked from"}
   entry: [python, -m, fieldkit, cards, distill]
   path: ${FIELDKIT}/fieldkit/desk/distill.py
   inputs:
@@ -6883,6 +7042,7 @@ tools:
 - id: sweep-encoding
   title: Report text files with broken characters (mojibake)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the files with broken letters in the named folder; a list to read"}
   entry: [python, -m, fieldkit, kit, sweep-encoding]
   path: ${FIELDKIT}/fieldkit/kits/sweep_encoding.py
   inputs:
@@ -6897,6 +7057,7 @@ tools:
 - id: preflight-backup
   title: Is there a backup of this file or folder from the last 24 hours? (exit 1 if not)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it answers yes or no for the one file named in the command"}
   entry: [python, -m, fieldkit, kit, preflight-backup]
   path: ${FIELDKIT}/fieldkit/kits/preflight_backup.py
   inputs:
@@ -6935,6 +7096,7 @@ tools:
 - id: duplicate-report
   title: Report files with identical content (report only)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the files with the same content in the named folder; report only, it changes nothing"}
   entry: [python, -m, fieldkit, kit, duplicate-report, --action, report]
   path: ${FIELDKIT}/fieldkit/kits/duplicate_report.py
   inputs:
@@ -6965,6 +7127,7 @@ tools:
 - id: msdocs
   title: 'Keep an offline copy of Microsoft Learn pages up to date (folder: MSDOCS_ROOT or ~/msdocs/docs)'
   harness: fieldkit
+  doors: {tui: null, tui_why: "it brings the offline pages up to date in one run and prints what changed"}
   entry: [python, -m, fieldkit, kit, msdocs]
   path: ${FIELDKIT}/fieldkit/kits/msdocs.py
   inputs: []
@@ -6978,6 +7141,7 @@ tools:
 - id: prompt-audit
   title: What a set of written instructions costs, and where it contradicts itself
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints what a set of instructions costs; a report to read"}
   entry: [python, -m, fieldkit, kit, prompt-audit]
   path: ${FIELDKIT}/fieldkit/kits/prompt_audit/__main__.py
   inputs:
@@ -6992,6 +7156,7 @@ tools:
 - id: prompt-tokens
   title: Count the tokens in a text or file, and say how the number was worked out
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one number for the named file"}
   entry: [python, -m, fieldkit, kit, prompt-tokens]
   path: ${FIELDKIT}/fieldkit/kits/prompt_tokens.py
   inputs:
@@ -7007,6 +7172,7 @@ tools:
 - id: tool-discipline-benchmark
   title: Measure whether a model respects the user's tool rules
   harness: fieldkit
+  doors: {tui: null, tui_why: "it measures a model with fixed tasks and prints a score; it runs unattended"}
   entry: [python, -m, fieldkit, kit, tool-discipline-benchmark]
   path: ${FIELDKIT}/fieldkit/kits/tool_discipline_benchmark.py
   inputs:
@@ -7021,6 +7187,7 @@ tools:
 - id: markdir-ignore
   title: Tell search tools to skip one folder, then prove it worked
   harness: fieldkit
+  doors: {tui: null, tui_why: "it marks the one named folder and proves that search skips it"}
   entry: [python, -m, fieldkit, kit, markdir-ignore]
   path: ${FIELDKIT}/fieldkit/kits/markdir_ignore.py
   inputs:
@@ -7035,6 +7202,7 @@ tools:
 - id: env-bootstrap
   title: List common command-line tools that are missing; --apply installs them with the system installer
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints the missing command-line tools; --apply installs the whole list in one go"}
   entry: [python, -m, fieldkit, kit, env-bootstrap]
   path: ${FIELDKIT}/fieldkit/kits/env_bootstrap.py
   inputs: []
@@ -7083,6 +7251,7 @@ tools:
 - id: elevate
   title: Run an admin script with one Yes from the person; the result is read from a log
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the one named script behind the Yes window of Windows; that window is its screen"}
   entry: [python, -m, fieldkit, kit, elevate]
   path: ${FIELDKIT}/fieldkit/kits/elevate.py
   inputs:
@@ -7098,6 +7267,7 @@ tools:
 - id: gohang
   title: Run Go tests one package at a time with a deadline, to find the package that hangs
   harness: fieldkit
+  doors: {tui: null, tui_why: "it runs the Go tests one package at a time and prints the one that hangs; it runs unattended"}
   entry: [python, -m, fieldkit, kit, gohang]
   path: ${FIELDKIT}/fieldkit/kits/gohang.py
   inputs:
@@ -7150,6 +7320,7 @@ tools:
 - id: override
   title: Override a broken WORKFLOW gate once, with a reason - a pass for this session's next refused call at that gate (15 minutes); every use is a ledger row (who, gate, exact refusal, why, time) and opens ONE repair per gate in ZERO-OPEN-PROBLEMS.md; an abuse brake files one item for Zero and never blocks; hard lines (gates.yaml class hardline) are never passed by a model
   harness: fieldkit
+  doors: {tui: null, tui_why: "it lets one refused call through, once, with the reason given in the command; a menu would make that too easy"}
   entry: [python, -m, fieldkit, override]
   path: ${FIELDKIT}/fieldkit/autopilot/override.py
   inputs:
@@ -7170,6 +7341,7 @@ tools:
 - id: timers
   title: Inventory of every place that kills, cancels, stops, takes over or archives AND reads a clock, with the proof or the run-time limit behind each; check fails when new code adds one with no row (slow is not stuck)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every place that stops something by the clock; it runs as a check in CI"}
   entry: [python, -m, fieldkit, timers]
   path: ${FIELDKIT}/fieldkit/lifecycle/timers.py
   inputs:
@@ -7238,6 +7410,7 @@ tools:
 - id: harvest-discover
   title: "Find every coding agent's stores on this computer (Claude, Codex, Gemini, Antigravity, agy, Copilot, OpenCode, Kiro ...): transcripts, databases, scratch folders; unknown ones are listed, secret files are never opened"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it prints every folder where a coding agent keeps files; a list to read"}
   entry: [python, -m, fieldkit, harvest, discover]
   path: ${FIELDKIT}/fieldkit/harvest/discover.py
   inputs:
@@ -7255,6 +7428,7 @@ tools:
 - id: portable
   title: "Does a new computer get every hook, skill, rules file and guard: check each item in a home folder, apply the installers, prove the guards fire once (fk portable)"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it installs the whole set on a new computer and prints a proof for each part"}
   entry: [python, -m, fieldkit, portable]
   path: ${FIELDKIT}/fieldkit/portable/__init__.py
   inputs:
@@ -7275,6 +7449,7 @@ tools:
 - id: project
   title: "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it makes the folder of the one project named in the command, or prints what is missing in it"}
   entry: [python, -m, fieldkit, project]
   path: ${FIELDKIT}/fieldkit/project/starter.py
   inputs:
@@ -7292,6 +7467,7 @@ tools:
 - id: bugreport
   title: File, merge, amend and illustrate a bug report or feature request upstream, one step per verb
   harness: fieldkit
+  doors: {tui: null, tui_why: "each verb does one step on the report file named in the command and asks yes or no before it sends"}
   entry:
   - python
   - -m
@@ -7319,6 +7495,7 @@ tools:
 - id: agent-sandbox
   title: Run an untrusted agent inside a locked-down folder (run without arguments to list the scripts)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it starts the one script named in the command; with no name it prints the list of scripts"}
   entry: [python, -m, fieldkit, kit, agent-sandbox]
   path: ${FIELDKIT}/fieldkit/kits/agent_sandbox/__main__.py
   inputs:
@@ -7398,6 +7575,7 @@ tools:
 - id: theme
   title: "Readable screen colours: nine checked themes (default Warm Archival), fk theme picks one (Up/Down, Enter saves, Esc keeps), list shows them, audit fails any colour pair under 4.5 to 1"
   harness: fieldkit
+  doors: {tui: "fk theme"}
   entry: [python, -m, fieldkit, theme]
   path: ${FIELDKIT}/fieldkit/ui/theme.py
   inputs:
@@ -7416,6 +7594,7 @@ tools:
 - id: send
   title: 'One command to send a message to any open AI session or linked computer: fk send TARGET text, fk send --list shows who is open'
   harness: fieldkit
+  doors: {tui: null, tui_why: "it sends one text to one name; --list prints the names"}
   entry:
   - python
   - -m
@@ -7445,6 +7624,7 @@ tools:
 - id: session
   title: 'One front door for every AI-session tool: fk session list, find, read, export, cost, audit, verify, send, control, rotate, handoff, kpi and the rest; no verb opens a numbered menu'
   harness: fieldkit
+  doors: {tui: "fk session"}
   entry:
   - python
   - -m
