@@ -474,6 +474,29 @@ def tidy_status_quiet(repo=None):
         return ""
 
 
+def unshipped_list(found):
+    """G18.3: -> one row per work folder that holds work not on GitHub: {folder, job, branch, kind, detail}. `job` is the
+    job id when the folder is a job's (wt-job-T-...). UNCOMMITTED / UNPUSHED / UNMERGED only; nothing is changed."""
+    rows = []
+    for f in found:
+        if f["kind"] not in ("UNCOMMITTED", "UNPUSHED", "UNMERGED"):
+            continue
+        m = re.search(r"(T-\d{8}-\d{6}-[0-9a-f]{6})", str(f["root"]))
+        rows.append({"folder": f["root"], "job": m.group(1) if m else "", "branch": f.get("branch") or "(detached)",
+                     "kind": f["kind"], "detail": f["detail"]})
+    return rows
+
+
+def write_unshipped(found, path=None):
+    """Write the list for Zero (state/coordination/unshipped-folders.json); -> the path. Deletes nothing."""
+    from ..tokens.rotate import coordination_dir
+    path = Path(path) if path else coordination_dir() / "unshipped-folders.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "folders": unshipped_list(found)},
+                               indent=1, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit permanence", description=__doc__.split("\n\n")[0])
@@ -482,6 +505,9 @@ def main(argv=None):
     ap.add_argument("--repo", action="append", default=[], help="one more repository (repeatable)")
     ap.add_argument("--stale-hours", type=float, default=None, help="list only UNPUSHED/UNMERGED work older than this")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--write-list", action="store_true",
+                    help="write the folders with unshipped work (job, branch, what is not on GitHub) for Zero to "
+                         "state/coordination/unshipped-folders.json; nothing is deleted")
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     tp = None
     if a.session:
@@ -494,6 +520,8 @@ def main(argv=None):
     if a.stale_hours is not None:
         found = stale(found, a.stale_hours)
     bad = [f for f in found if f["kind"] in ("UNCOMMITTED", "UNPUSHED", "UNMERGED")]
+    if a.write_list:
+        print(f"unshipped list: {len(unshipped_list(found))} folder(s) in {write_unshipped(found)}")
     tidy_line = tidy_status_quiet(a.repo[0] if a.repo else None)
     if a.json:
         print(json.dumps({"findings": found, "ok": not bad, "tidy": tidy_line}, indent=1, ensure_ascii=False))

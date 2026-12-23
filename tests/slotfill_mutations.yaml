@@ -75,3 +75,10 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["                    if state == \"OPEN\" and w[\"pr\"] not in open_prs:", "                    if False:"]
   why: the start line of the next try does not say which pull request to continue
+# G17.87: the idle line says why a row waits, in the words of the rule that passed it over
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                waits[r[\"row\"]] = WAITS_MERGE", "                pass"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                waits[r[\"row\"]] = WAITS_BLOCKED", "                pass"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if said.get(r[\"row\"]):\n            k = said[r[\"row\"]]\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]

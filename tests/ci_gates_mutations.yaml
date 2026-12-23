@@ -33,3 +33,12 @@
 - file: tests/conftest.py
   swap: ['    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))', '    pass']
   why: a test that reaches getpass fails at once instead of hanging the shard (ci-prompt-hang)
+- file: fieldkit/method/ciwatch.py
+  swap: ['MAIN_RED = RED - {"CANCELLED"}', 'MAIN_RED = RED']
+  why: G18.52 - a main run replaced by a newer merge is called red again
+- file: fieldkit/method/ciwatch.py
+  swap: ['        if bad:', '        if True:']
+  why: G18.52 - a cancelled main run with no failed job is called red
+- file: fieldkit/method/ciwatch.py
+  swap: ['            m["state"] = "pending"', '            m["state"] = "green"']
+  why: G18.52 - a cancelled main run with no verdict is called green
