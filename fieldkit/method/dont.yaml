@@ -670,3 +670,8 @@ rules:
     cost: "2026-12-23: 'a blocked Haiku job restarts on Opus, skipping Sonnet' was reported as a defect; the line above it says it is the owner's order of 2026-12-14."
     do: "Read the comment and the dated order first; an owner decision is named as one and left as it is."
     proof: "open: no check links a status line about a rule to the rule's dated comment"
+  - id: loop.a-lock-file-is-never-read-to-be-deleted
+    dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
+    cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
+    do: "Use fieldkit/core/oslock.py: the operating system holds the lock and frees it when the process ends."
+    proof: "tests/test_oslock.py"
