@@ -592,13 +592,16 @@ def owner_hand(it):
     return ""
 
 
+NO_COMMAND = "there is no command to run"
+
+
 def left_to_owner(it):
     """-> why `a` must not run or close this item, or "". With no command the yes is the owner's whole part: the item
     stays open for an agent (with_agents), who does it and runs `fk inbox done N`."""
     why = owner_hand(it)
     if why or str(it.get("command") or "").strip():
         return why
-    return "" if needs_words(it) else "there is no command to run"
+    return "" if needs_words(it) else NO_COMMAND
 
 
 def with_agents(it):
@@ -720,6 +723,9 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             with _journal("inbox-done", n):
                 ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
             say(f"{e['ref']} done")
+            if left_to_owner(e["raw"]) == NO_COMMAND and not e["raw"].get("approved"):
+                # G18.24 (L36): d and a end an item with no command in two ways; say which one this was
+                say("  (closed as done by you: no agent will do it. To have an agent do it, press a next time.)")
             res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
         if action == "a":
