@@ -849,8 +849,14 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     assert batchwatch.last_run() is None, "nothing was started yet"
     assert batchwatch.start(tmp_path, now=1.0)["ok"] and batchwatch.start(tmp_path, now=2.0)["ok"]
     assert seen[0]["stderr"] == batchwatch.subprocess.STDOUT, "errors land in the same file"
-    assert (tmp_path / "batch-run.prev.log").read_bytes().startswith(b"line 0"), "the run before is kept, once"
-    assert (tmp_path / "batch-run.log").read_bytes().startswith(b"line 1")
+    both = (tmp_path / "batch-run.log").read_bytes()
+    assert both.startswith(b"== run started 1970-01-01 00:00:01 UTC\nline 0") and b"00:00:02 UTC\nline 1" in both, \
+        "the next start does not wipe what the run before said"
+    assert [p.name for p in tmp_path.glob("batch-run*")] == ["batch-run.log"], "under the cap: one file"
+    monkeypatch.setattr(batchwatch, "RUN_LOG_CAP", 100)   # over the cap: the file moves aside once, a new one starts
+    assert batchwatch.start(tmp_path, now=2.5)["ok"]
+    assert (tmp_path / "batch-run.prev.log").read_bytes() == both
+    assert b"line 0" not in (tmp_path / "batch-run.log").read_bytes() and b"line 2" in (tmp_path / "batch-run.log").read_bytes()
     assert sorted(p.name for p in tmp_path.glob("batch-run*")) == ["batch-run.log", "batch-run.prev.log"]
     run = batchwatch.last_run(alive=lambda pid: False)
     assert run["pid"] == 77 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"

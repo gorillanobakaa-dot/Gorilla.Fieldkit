@@ -467,6 +467,11 @@ rules:
     cost: "2026-12-23: a test patched train.ci_wake; train imports ci_wake inside the ci-wait branch, so the name is no attribute of train. AttributeError on both systems: a second whole CI run lost on the same pull request."
     do: "Patch the module the name lives in (fieldkit.method.ci_wake). Before the push, ask hasattr(module, name) for every name the test patches."
     proof: "tests/test_train_first.py"
+  - id: ci.a-package-wide-scan-reads-my-new-line
+    dont: "Push new code after probing only its own test: a package-wide scan reads every file of the package."
+    cost: "2026-12-23: the train-log change moved a file with a bare os.replace. tests/test_package_wide_scans.py refuses a new one, because a file a person holds open stops it on Windows. My probe repeated only my own test: one whole CI run red on both systems (36 to 39 machine-minutes measured for such a run the same day)."
+    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs. A file that is moved or replaced goes through fieldkit.core.heldfile."
+    proof: "tests/test_package_wide_scans.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."

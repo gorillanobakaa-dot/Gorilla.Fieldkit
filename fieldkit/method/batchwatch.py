@@ -114,13 +114,15 @@ def start(repo, spawn=None, now=None):
         if spawn:
             pid = spawn(argv)
         else:
-            from ..core import installed
+            from ..core import heldfile, installed
             log = _dir() / RUN_LOG
             with contextlib.suppress(OSError):
-                os.replace(log, log.with_suffix(".prev.log"))     # the run before stays readable: two files, never more
+                if log.stat().st_size > RUN_LOG_CAP:              # bounded: two files of the cap and one run, never more
+                    heldfile.replace_quiet(log, log.with_suffix(".prev.log"))
             with contextlib.ExitStack() as held:                   # G18.90: a run that ends early leaves what it said
                 try:
-                    out = held.enter_context(open(log, "wb"))
+                    out = held.enter_context(open(log, "ab", buffering=0))   # every recent run, one after the other
+                    out.write(time.strftime("== run started %Y-%m-%d %H:%M:%S UTC\n", time.gmtime(now)).encode())
                 except OSError:
                     out = subprocess.DEVNULL                       # the log is held by a program: the run still starts
                 kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": subprocess.STDOUT,
@@ -140,7 +142,7 @@ def start(repo, spawn=None, now=None):
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
 
-RUN_LOG = "batch-run.log"
+RUN_LOG, RUN_LOG_CAP = "batch-run.log", 200_000
 
 
 def last_run(alive=None):

@@ -158,9 +158,14 @@
   why: a started run writes what it says into its log file, so a run that ends early leaves its reason
 - file: fieldkit/method/batchwatch.py
   swap:
-  - 'os.replace(log, log.with_suffix(".prev.log"))'
-  - 'pass'
-  why: the run before stays readable once when the next run starts
+  - 'if log.stat().st_size > RUN_LOG_CAP:'
+  - 'if log.stat().st_size < 0:'
+  why: a log over its cap moves aside once, so the output is two bounded files and never one that grows for months
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - 'open(log, "ab", buffering=0)'
+  - 'open(log, "wb", buffering=0)'
+  why: the next start does not wipe what the run before said (a few runs start each hour; the reason is read later)
 - file: fieldkit/method/batchwatch.py
   swap:
   - 'f.seek(max(0, log.stat().st_size - 2000))'
