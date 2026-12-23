@@ -601,10 +601,12 @@ def left_to_owner(it):
     return "" if needs_words(it) else "there is no command to run"
 
 
-def _agent_work(it):
-    """G18.24: True when the item has no command and nothing in it is the owner's own hand: its work is an agent's, so
-    "done" typed by the owner cannot mean the work was done."""
-    return not str(it.get("command") or "").strip() and not owner_hand(it) and not it.get("approved")
+def either_hand(it):
+    """G18.24: True when the item has no command, no yes yet and nothing in it says the owner's own hand: either the
+    owner did it already (key d) or an agent should (key a). The item cannot tell which, so the screen offers both
+    keys and says what each does (it offered only "d done", and `d` closed it with no job for anybody: finding L36)."""
+    return (not str(it.get("command") or "").strip() and not owner_hand(it) and not it.get("approved")
+            and not needs_words(it))
 
 
 def with_agents(it):
@@ -722,18 +724,13 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         n = e["raw"]["n"]
         typed = ib.option_answer(e["raw"], words)   # "2" on a decision = option 2's words (owner, 2026-12-11)
         ran = None
-        if action == "d" and _agent_work(e["raw"]):
-            # G18.24/L36: an item with no command whose work is an agent's was closed by `d` with no job for anybody.
-            # `d` (done) is not a yes: the item stays open and NOT approved, and the line names the two keys that
-            # decide it. (An earlier form approved it: "done" on a question answered NO would have started the work.)
-            say(f"{e['ref']} stays open: it has no command, so nobody has done it yet. "
-                "a = yes, an agent does it; f = drop it.")
-            res.append({"id": e["ref"], "status": "kept-waiting", "brief": None, "plan_id": None, "ran": None, "rc": None})
-            continue
         if action == "d":
             with _journal("inbox-done", n):
                 ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
-            say(f"{e['ref']} done")
+            # G18.24: `d` is the owner's word that it is done, never a yes (a yes on a question answered NO would start
+            # the refused work). Where an agent could have done it, the line says how to hand it over instead.
+            say(f"{e['ref']} done" + (" by you: no agent will work on it. Meant \"yes, an agent does it\"? "
+                                      "Run fk undo, then press a." if either_hand(e["raw"]) else ""))
             res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
         if action == "a":

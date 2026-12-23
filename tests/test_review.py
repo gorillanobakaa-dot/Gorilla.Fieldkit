@@ -344,13 +344,33 @@ def test_the_same_question_in_other_words_is_found_but_never_stops_a_program(env
     assert inbox.add("Confirm your cloud account for the builder program", "w", kind="hardline", explain=LABELS)["n"] == n + 1
 
 
-def test_g18_24_d_on_agent_work_keeps_it_open_and_is_never_a_yes(env):
-    """L36: `d` closed an item with no command and no owner step, so nobody did the work. It now stays open; `d` (done)
-    never approves: on a question the owner means NO to, an approval would start the very work they refused."""
+def test_g18_24_an_item_with_no_command_offers_both_keys_and_d_is_never_a_yes(env):
+    """L36: the card of an item with no command offered only "d done", and `d` closed it with no job for anybody. The
+    card now shows both keys with what each does. `d` stays the owner's word that it is done (the screen tells them to
+    press it after doing a step by hand) and never approves: on a question the owner means NO to, an approval would
+    start the very work they refused. Its line says how to hand the work to an agent instead."""
+    from fieldkit import inboxmsg
     inbox.add("Let a job mend the guard", "a job may not edit it", kind="hardline", explain=LABELS)
+    it = inbox.items("open")[0]
+    assert review.either_hand(it)
+    keys = inboxmsg.pinned(it)[1]
+    assert "a yes, an agent does it" in keys and "d I did it myself" in keys and "d done" not in keys
+    key, said_first = inboxmsg.advice(it)
+    assert key == "a" and "an agent does it" in said_first and "Press d" in said_first
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     said = []
     res = review.apply([e], "d", "", env, say=said.append)
+    assert res[0]["status"] == "done" and inbox.items("open") == []
+    assert not any(review.with_agents(x) for x in inbox.items(None))         # closed, and no agent was given the work
+    assert "by you" in said[0] and "fk undo" in said[0] and "press a" in said[0]
+
+
+def test_g18_24_an_item_for_the_owner_s_own_hand_keeps_its_one_key(env):
+    from fieldkit import inboxmsg
+    inbox.add("Restart the laptop", "the update needs it", kind="hardline", explain=LABELS)
     it = inbox.items("open")[0]
-    assert res[0]["status"] == "kept-waiting" and not it.get("approved") and not review.with_agents(it)
-    assert "a = yes" in said[0] and "f = drop it" in said[0]
+    assert not review.either_hand(it) and "d done" in inboxmsg.pinned(it)[1]
+    e = next(x for x in review.entries(env) if x["type"] == "inbox")
+    said = []
+    review.apply([e], "d", "", env, say=said.append)
+    assert said[0].endswith(" done")                                         # nothing about agents: it was never theirs
