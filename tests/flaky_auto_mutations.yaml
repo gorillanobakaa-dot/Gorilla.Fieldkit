@@ -32,6 +32,6 @@
   why: no alarm before after_min
 - file: fieldkit/method/throughput.py
   swap:
-  - '    built = [(at, m) for at, m in built if at > merged]'
-  - '    built = [(at, m) for at, m in built]'
+  - '    return [(at, m) for at, m in built if at > merged]'
+  - '    return built'
   why: a batch built before the last merge is not waiting

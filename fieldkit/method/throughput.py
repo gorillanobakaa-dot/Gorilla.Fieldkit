@@ -42,14 +42,19 @@ def merge_age_min(slug, now=None, rows=()):
     return None if at is None else max(0, int(((now or time.time()) - at) // 60))
 
 
+def built_after(rows, merged):
+    """-> [(epoch seconds, pull request numbers)] of the batches the train built after the last merge."""
+    built = [(_stamp(r.get("at")), r.get("members") or []) for r in rows if r.get("kind") == "built"]
+    return [(at, m) for at, m in built if at > merged]
+
+
 def stall(slug, now, after_min=45, rows=(), green=()):
     """-> None, or {"id", "min", "queue"}. `rows` = the train journal, `green` = numbers of green pull requests that
     carry the train label. Work waits when a batch was built after the last merge or a green labelled PR is open.
     The clock starts at the last merge, or at the first batch built after it. The id names one stall: it changes only
     when main moves."""
     merged = last_merge(slug, rows) or 0
-    built = [(_stamp(r.get("at")), r.get("members") or []) for r in rows if r.get("kind") == "built"]
-    built = [(at, m) for at, m in built if at > merged]
+    built = built_after(rows, merged)
     queue = sorted({int(n) for n in green} | {int(n) for _, m in built for n in m})
     if not queue:
         return None

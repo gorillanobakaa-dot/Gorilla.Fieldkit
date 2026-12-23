@@ -734,7 +734,7 @@ fn idle_cause(live: &Json, batches: f64) -> String {
     if cap != 0.0 || pending != 0.0 {
         return format!("our concurrency ({} jobs held by max-parallel, {} runs held by a concurrency group)", numstr(&n(cap)), numstr(&n(pending)));
     }
-    format!("our budget: nothing is queued at GitHub ({} PRs wait, {} in the dispatcher queue)", numstr(live.get("prs_waiting")), numstr(&n(batches)))
+    format!("our budget: nothing is queued at GitHub ({} PRs wait, {} in the merge train, built and not merged)", numstr(live.get("prs_waiting")), numstr(&n(batches)))
 }
 
 type Val = (Json, String, Option<bool>);
