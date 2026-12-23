@@ -12,7 +12,7 @@ WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 # new door on the quota: add it here with its reason (and use the snapshot if it reads the open PRs).
 ALLOWED = {
     ("tests.yml", "selection"): "the one ci-durations fetch of the run, handed on as an artifact; and the nightly "
-                                "coverage map for the selection (one list call, one download)",
+                                "coverage map for the selection (one list call, one download, no loop)",
     ("tests.yml", "durations"): "fallback fetch only when selection handed none on",
     ("tests.yml", "shard-ubuntu-latest"): "FIELDKIT_CI_READ_TOKEN: reuse-CI evidence reads per shard (next to cut: hand them over in the selection artifact)",
     ("tests.yml", "shard-windows-latest"): "same as the Linux shard",

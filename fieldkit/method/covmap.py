@@ -22,7 +22,6 @@ from pathlib import Path
 
 SCHEMA = 1
 ARTIFACT = "ci-covmap-Linux"     # what covmap.yml uploads each night; the selection job that reads it runs on Linux
-TRIES = 3                        # downloads per fetch: an unusable newest map is skipped, never ten downloads per run
 
 
 def parse_context(ctx):
@@ -128,23 +127,26 @@ def usable(cm):
     return isinstance(cm, dict) and cm.get("schema") == SCHEMA and bool(cm.get("tests"))
 
 
-def fetch(out, repo=None, name=ARTIFACT, tries=TRIES):
-    """Download the newest `name` artifact GitHub still keeps whose map is usable; write OUT. -> its test count, 0 = none."""
+def fetch(out, repo=None, name=ARTIFACT):
+    """Download the newest `name` artifact GitHub still keeps: one list call, one download. Write OUT when its map is
+    usable. -> its test count, 0 = no map (none kept, the download failed, or the map is empty or foreign)."""
     api = ["gh", "api", f"repos/{repo or '{owner}/{repo}'}/actions/artifacts?name={name}&per_page=10"]
     items = json.loads(fkproc.check_output(api, text=True)).get("artifacts", [])
     kept = [i for i in items if not i.get("expired")]
-    for item in sorted(kept, key=lambda i: i.get("created_at") or "", reverse=True)[:tries]:
-        with tempfile.TemporaryDirectory(prefix="fieldkit-covmap-") as tmp:
-            try:
-                fkproc.check_call(["gh", "run", "download", str(item["workflow_run"]["id"]), "-n", name, "-D", tmp])
-                src = next(Path(tmp).rglob("covmap.json"), None)
-                cm = _load(src) if src else None
-            except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
-                continue
-            if usable(cm):
-                _save(out, cm)
-                return len(cm["tests"])
-    return 0
+    if not kept:
+        return 0
+    newest = max(kept, key=lambda i: i.get("created_at") or "")
+    with tempfile.TemporaryDirectory(prefix="fieldkit-covmap-") as tmp:
+        try:
+            fkproc.check_call(["gh", "run", "download", str(newest["workflow_run"]["id"]), "-n", name, "-D", tmp])
+            src = next(Path(tmp).rglob("covmap.json"), None)
+            cm = _load(src) if src else None
+        except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+            return 0
+    if not usable(cm):
+        return 0
+    _save(out, cm)
+    return len(cm["tests"])
 
 
 def main(argv=None):

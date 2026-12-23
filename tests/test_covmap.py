@@ -109,14 +109,12 @@ def test_fetch_takes_the_newest_map_that_is_kept_and_has_tests(tmp_path, monkeyp
     assert json.loads(out.read_text(encoding="utf-8")) == MAP and asked == ["3"]      # newest kept; expired never asked
 
 
-def test_fetch_skips_an_empty_map_a_foreign_one_and_a_failed_download(tmp_path, monkeypatch):
+def test_fetch_gives_no_map_for_an_empty_one_a_foreign_one_or_a_failed_download(tmp_path, monkeypatch):
     empty, foreign = {"schema": 1, "tests": {}}, {"schema": 2, "tests": MAP["tests"]}
-    asked = _github(monkeypatch, [_kept(5, 23), _kept(4, 22), _kept(3, 21), _kept(2, 20)],
-                    {"5": empty, "4": foreign, "3": None, "2": MAP})
     out = tmp_path / "covmap.json"
-    assert covmap.fetch(out, "o/n") == 0 and not out.exists()         # three downloads per fetch, then it gives up
-    assert asked == ["5", "4", "3"]
-    assert covmap.fetch(out, "o/n", tries=4) == 1 and json.loads(out.read_text(encoding="utf-8")) == MAP
+    for newest in (empty, foreign, None):                             # an older good map is never gone back to:
+        asked = _github(monkeypatch, [_kept(5, 23), _kept(2, 20)], {"5": newest, "2": MAP})      # one download a run
+        assert covmap.fetch(out, "o/n") == 0 and not out.exists() and asked == ["5"]
     assert not covmap.usable(empty) and not covmap.usable(foreign) and not covmap.usable(None) and covmap.usable(MAP)
 
 

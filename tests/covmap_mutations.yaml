@@ -22,18 +22,18 @@
   why: neighbouring lines must join into one range
 - file: fieldkit/method/covmap.py
   swap:
-  - '            if usable(cm):'
-  - '            if True:'
+  - '    if not usable(cm):'
+  - '    if False:'
   why: an empty or foreign map must never be handed to the selection
 - file: fieldkit/method/covmap.py
   swap:
   - '    kept = [i for i in items if not i.get("expired")]'
   - '    kept = list(items)'
-  why: an expired artifact cannot be downloaded and must not use up a try
+  why: an expired artifact cannot be downloaded and must never be the one asked for
 - file: fieldkit/method/covmap.py
   swap:
-  - 'key=lambda i: i.get("created_at") or "", reverse=True)[:tries]:'
-  - 'key=lambda i: i.get("created_at") or "", reverse=False)[:tries]:'
+  - '    newest = max(kept, key='
+  - '    newest = min(kept, key='
   why: the newest map is the one read
 - file: fieldkit/method/covmap.py
   swap:
