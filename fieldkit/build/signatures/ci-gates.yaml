@@ -1070,3 +1070,19 @@ signatures:
   source: "main red 2026-12-23 07:25, run 51275657293, Linux shard 14: tests/test_board.py::test_friction_lists_a_session_without_a_row. The test that left the open refusal defect in the worker's ledger is NOT found yet."
   cause: The Board lists open refusal defects beside its own rows. The tests of one worker share one refusal ledger (tests/conftest.py); an earlier test refused the same thing twice, which opens a defect, and the board test counted it as a row of its own.
   fix: "the board test's setup gives it a refusal ledger of its own (FIELDKIT_REFUSALS_DIR under tmp_path). A test that counts rows names every source of rows or gives each an empty one."
+
+- id: ci-flaky-who-child-not-in-process-table
+  pattern: "started\\.matches\\(child, table\\)\\[0\\]"
+  whole_log: true
+  gate: tests/test_who.py
+  source: "runs 51304699773 and 51311036562 (main red on 4f54e4eb, green on the same commit an hour before): Windows shards 15 and 10, IndexError: list index out of range"
+  cause: The fake server wrote its child's number to the file before the process table listed that process, and the test took the first match of an empty answer.
+  fix: "the test waits for the child to be listed, as it waits for the client, and says so when it never appears (test_a_live_fake_server_child_names_the_session_that_called_it)"
+
+- id: ci-flaky-zero-hook-bar-one-loaded-second
+  pattern: "assert 1\\d\\d\\.\\d+ < 100"
+  whole_log: true
+  gate: tests/test_zero_command.py
+  source: "runs 51304699773 and 51311036562 (main red on 4f54e4eb): Linux shard 3, best of 3 = 122 ms against 100 ms; a merge batch failed at 104 ms; the hook measured the same on three commits of that day on one computer"
+  cause: The three measured runs take about one second together, so one loaded second on a shared runner put all three over the 100 ms bar with no change in the code.
+  fix: "both bars stay (100 ms, 250 ms); the test measures up to 10 runs and ends at the first that brings the best under both (test_the_whole_hook_process_measured_and_loads_no_yaml)"
