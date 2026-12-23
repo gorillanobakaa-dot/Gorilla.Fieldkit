@@ -386,6 +386,32 @@ def test_a_member_the_push_gates_refuse_alone_leaves_and_the_rest_merges(world, 
     assert "alone on today's main" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
 
 
+def test_a_push_gate_that_ran_out_of_time_puts_nobody_out(world, monkeypatch):
+    """G18.130, 2026-12-23 20:01: a slow answer from GitHub put three good members out and the batch was built twice."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate("ab", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    slow = ["TimeoutExpired: Command 'python' timed out after 80 seconds"]
+    push, asked = _gated(w, monkeypatch, lambda work: bool(slow), slow[0])
+
+    def once_slow(work, base):
+        p = push(work, base)
+        slow.clear()
+        return p
+    r = batch.run(w["repo"], gh, pol=POL, push=once_slow, waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 2] and not r["dropped"] and asked == [], r
+
+
+def test_a_member_whose_own_ask_ran_out_of_time_stays(world, monkeypatch):
+    w = world
+    w["pr"](1, "feat/a", card="a.txt")
+    monkeypatch.setattr(batch, "_gate", lambda work, base: (False, "slow: TimeoutExpired: Command 'python' timed out"))
+    monkeypatch.setattr(batch, "merge_member", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(batch, "_ref", lambda m: "HEAD")
+    start = mp.rev(w["repo"], "HEAD")
+    assert batch.refused_alone(w["repo"], start, "night/x", [{"pr": 1}], POL, [], "main", "") == []
+
+
 def test_a_refusal_that_names_no_member_is_not_built_again_until_a_head_or_main_changes(world, monkeypatch):
     w, gh = world, world["gh"]
     for i, c in enumerate("ab", 1):
