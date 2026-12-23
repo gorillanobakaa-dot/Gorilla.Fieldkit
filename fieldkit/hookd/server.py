@@ -153,6 +153,7 @@ def serve_one(conn, secret, warmed):
 
 STATS_EVERY_S = 30
 SLOW_CALL_S = 0.1                                 # F3.4: a call the server answers in under 100 ms
+LIVES = 8                                         # past servers the figures remember: [calls answered, why it ended]
 
 
 def stats_path():
@@ -162,9 +163,17 @@ def stats_path():
 class Stats:
     """CPU the server itself spends (hookd.status shows it, so a regression is visible: 2,743 s in 11 h was found by hand)."""
 
-    def __init__(self, now=time.time):
+    def __init__(self, now=time.time, past=()):
         self.started, self.calls, self.cpu, self.by, self.wrote, self.now = now(), 0, 0.0, {}, 0.0, now
         self.wall_max, self.slow = 0.0, 0
+        self.past, self.ended = list(past)[-LIVES:], ""
+
+    def end(self, why, path=None):
+        """The server ends itself: the reason is written at once, so the next server and `hookd status` can see a
+        server that ends after every call (2026-12-23: 61 MB after the first call against a 50 MB budget, one call per
+        server for days, and the figures said GO)."""
+        self.ended = str(why)
+        return self.write(force=True, path=path)
 
     def add(self, module, cpu_s, wall_s=None):
         self.calls += 1
@@ -184,6 +193,7 @@ class Stats:
         data = {"proto": PROTO, "pid": os.getpid(), "started": self.started, "updated": t, "calls": self.calls,
                 "cpu_s": round(self.cpu, 3), "process_cpu_s": round(time.process_time(), 3),
                 "wall_max_s": round(self.wall_max, 3), "slow_calls": self.slow,
+                "ended": self.ended, "past": self.past,
                 "by_module": {m: {"calls": c, "cpu_s": round(s, 3)} for m, (c, s) in self.by.items()}}
         path = path or stats_path()
         try:
@@ -194,6 +204,16 @@ class Stats:
         except OSError:
             return False
         return True
+
+
+def past_lives(path=None):
+    """What the servers before this one left, newest last: [[calls answered, why it ended], ...]. Never raises."""
+    try:
+        with open(path or stats_path(), encoding="utf-8") as f:
+            d = json.load(f)
+        return (list(d.get("past") or []) + [[int(d.get("calls") or 0), str(d.get("ended") or "")]])[-LIVES:]
+    except (OSError, ValueError, TypeError):
+        return []
 
 
 def mtimes():
@@ -224,11 +244,12 @@ def main():
     preload(modules)
     baseline = set(sys.modules)
     source = mtimes()
-    stats = Stats()
+    stats = Stats(past=past_lives())
     while True:
         try:
             conn, _ = sock.accept()
         except socket.timeout:
+            stats.end("idle")
             return 0
         cpu0, wall0 = time.process_time(), time.monotonic()
         with conn:
@@ -244,8 +265,11 @@ def main():
         stats.add(LAST.get("module"), time.process_time() - cpu0, wall)
         stats.write()
         if mtimes() != source:
+            stats.end("its own code changed on disk")
             return 0                              # this file or the client changed on disk: the next call starts anew
-        if resident_mb() > CEILING_MB:
+        mb = resident_mb()
+        if mb > CEILING_MB:
+            stats.end(f"{mb:.0f} MB resident, over its {CEILING_MB} MB budget")
             return 0                              # over its listener budget: end; the next call starts a fresh, small server
 
 

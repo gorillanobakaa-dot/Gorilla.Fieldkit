@@ -1,0 +1,131 @@
+# G18.98: each row breaks one line; tests/test_hook_server_lives.py must fail for it.
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "        if net.is_open(net.load_net()):\n            return True"
+  - "        if False:\n            return True"
+  "why": "an open net no longer answers first: the folders are read on every hook call again"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "    if found and Path(found).stem in stems and os.path.exists(found):"
+  - "    if False:"
+  "why": "a found transcript is not remembered: every hook call walks every project folder"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "Path(found).stem in stems and "
+  - ""
+  "why": "a remembered file that is no longer listed still counts as a seat"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "os.path.exists(found):"
+  - "True:"
+  "why": "a remembered transcript that was deleted still counts as a seat"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "    if kept.get(\"none\") == key:"
+  - "    if False:"
+  "why": "a 'none' answer is not remembered: a computer with no seat walks every folder on every hook call"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "    key = [stems, os.stat(proj).st_mtime_ns]"
+  - "    key = [stems, 0]"
+  "why": "a new project folder no longer ends a remembered 'none': a seat that appears is never seen"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "    key = [stems, os.stat(proj).st_mtime_ns]"
+  - "    key = [0, os.stat(proj).st_mtime_ns]"
+  "why": "changed listed names no longer end a remembered 'none'"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "json.dumps({\"found\": found} if found else {\"none\": key})"
+  - "json.dumps({})"
+  "why": "nothing is remembered: the walk runs on every call"
+- "file": "fieldkit/zero/switch.py"
+  "swap":
+  - "    if not stems or not proj.is_dir():"
+  - "    if not proj.is_dir():"
+  "why": "with no listed names the folders are still walked"
+- "file": "fieldkit/zero/alive.py"
+  "swap":
+  - "        if restarted_since(rec.get(\"last\")):"
+  - "        if False:"
+  "why": "a restart no longer proves a station without a recorded process gone: its notes stay open for ever"
+- "file": "fieldkit/zero/alive.py"
+  "swap":
+  - "contain.psutil.boot_time() > float(when) + START_SLACK_S"
+  - "contain.psutil.boot_time() > float(when)"
+  "why": "a station that checked in while the computer was starting is called dead"
+- "file": "fieldkit/zero/alive.py"
+  "swap":
+  - "contain.psutil.boot_time() > float(when) + START_SLACK_S"
+  - "contain.psutil.boot_time() < float(when) + START_SLACK_S"
+  "why": "the comparison is turned round: a station that checked in after the restart is called dead"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "        return now - float(r.get(\"ts\") or now) < WINDOW_S"
+  - "        return now - float(r.get(\"ts\") or now) < KEEP_CLOSED_S"
+  "why": "a retired row is kept two days: the ledger stays big, read on every hook call"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "    if r[\"state\"] == RETIRED:\n"
+  - "    if False:\n"
+  "why": "a retired row follows the closed-row rule: 16,292 rows stay two more days"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "            stats.end(f\"{mb:.0f} MB resident, over its {CEILING_MB} MB budget\")"
+  - "            pass"
+  "why": "a server that ends over its budget leaves no reason: the pattern cannot be seen"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "        if mb > CEILING_MB:"
+  - "        if mb >= CEILING_MB:"
+  "why": "a server exactly at its budget ends"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "        return self.write(force=True, path=path)"
+  - "        return self.write(force=False, path=path)"
+  "why": "the end is not written inside the 30 s of the last write: a server that ends after one call leaves no reason"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "    stats = Stats(past=past_lives())"
+  - "    stats = Stats()"
+  "why": "a new server forgets the servers before it: no pattern is ever seen"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "\"ended\": self.ended, \"past\": self.past,"
+  - "\"ended\": self.ended, \"past\": [],"
+  "why": "the past lives are not written"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "str(d.get(\"ended\") or \"\")]])[-LIVES:]"
+  - "str(d.get(\"ended\") or \"\")]])"
+  "why": "the list of past lives grows without end"
+- "file": "fieldkit/hookd/switch.py"
+  "swap":
+  - "str(p[1]) not in (\"\", \"idle\")"
+  - "str(p[1]) not in (\"\",)"
+  "why": "a quiet computer (servers ending idle) is called NO-GO"
+- "file": "fieldkit/hookd/switch.py"
+  "swap":
+  - "int(p[0]) <= SHORT_CALLS and"
+  - "int(p[0]) <= SHORT_CALLS + 1 and"
+  "why": "a server that answered three calls counts as short-lived"
+- "file": "fieldkit/hookd/switch.py"
+  "swap":
+  - "list(json.load(f).get(\"past\") or [])[-SHORT_LIVES:]"
+  - "list(json.load(f).get(\"past\") or [])"
+  "why": "old short lives count after a server that lived: NO-GO for ever"
+- "file": "fieldkit/hookd/switch.py"
+  "swap":
+  - "        return 3 if short_lives()[0] else 0"
+  - "        return 0"
+  "why": "status ends with 0 while no server stays up"
+- "file": "fieldkit/hookd/switch.py"
+  "swap":
+  - "rules._f(\"hookd\", \"warn\","
+  - "rules._f(\"hookd\", \"ok\","
+  "why": "the hog reports the finding as fine"
+- "file": "fieldkit/hog/__init__.py"
+  "swap":
+  - "            found += hookd_switch.hog_findings()"
+  - "            found += []"
+  "why": "the hog's live pass no longer asks the hook server"

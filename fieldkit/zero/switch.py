@@ -41,20 +41,69 @@ def _write(**kv):
     return d
 
 
-def has_seat():
-    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade."""
+def seat_note():
+    return path().with_name("seat.json")
+
+
+def transcript_on_disk(stems, proj):
+    """-> the first listed transcript found under `proj`, or "". The one full walk: a stat per folder and name."""
     try:
-        from ..core.rulesroot import rules_root
-        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
-        stems = json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or []
-        proj = Path.home() / ".claude" / "projects"
-        if stems and proj.is_dir() and any((d / f"{s}.jsonl").exists() for d in proj.iterdir() if d.is_dir() for s in stems):
+        with os.scandir(proj) as it:
+            dirs = [e.path for e in it if e.is_dir()]
+    except OSError:
+        return ""
+    for d in dirs:
+        for s in stems:
+            f = os.path.join(d, f"{s}.jsonl")
+            if os.path.exists(f):
+                return f
+    return ""
+
+
+def seat_on_disk(walk=transcript_on_disk):
+    """True when a transcript listed in rules/permanent_zero.json is on this computer.
+
+    Every hook call asks this, so the folders are not walked every time (2026-12-23: 5,087 project folders were
+    stat-ed on every tool call of every session, two thirds of the hook's time). The answer is kept beside the switch
+    file: a found transcript holds until that file is gone; a "none" holds until the listed names change or a project
+    folder is added or removed (the projects folder's own modified time)."""
+    from ..core.rulesroot import rules_root
+    f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
+    stems = sorted(str(s) for s in json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or [])
+    proj = Path.home() / ".claude" / "projects"
+    if not stems or not proj.is_dir():
+        return False
+    key = [stems, os.stat(proj).st_mtime_ns]
+    note = seat_note()
+    try:
+        kept = json.loads(note.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    found = str(kept.get("found") or "")
+    if found and Path(found).stem in stems and os.path.exists(found):
+        return True
+    if kept.get("none") == key:
+        return False
+    found = walk(stems, proj)
+    try:
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(json.dumps({"found": found} if found else {"none": key}), encoding="utf-8")
+    except OSError:
+        pass                                          # nothing kept: the next call walks again, the answer is the same
+    return bool(found)
+
+
+def has_seat():
+    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade. The cheap
+    proof first (an open net is one small file), then the transcripts."""
+    try:
+        from . import net
+        if net.is_open(net.load_net()):
             return True
     except Exception:  # noqa: BLE001
         pass
     try:
-        from . import net
-        return bool(net.is_open(net.load_net()))
+        return seat_on_disk()
     except Exception:  # noqa: BLE001
         return False
 

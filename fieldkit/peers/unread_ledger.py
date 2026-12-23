@@ -288,9 +288,19 @@ def _retire_gone(d, now, proof=None):
     return n
 
 
+def _kept(r, now):
+    """An open row stays. A closed row is kept KEEP_CLOSED_S. A RETIRED row (its owner is gone: nobody will ever ack
+    it) is kept only while a sync could take the same note in again, WINDOW_S from the note's own time: 16,292 retired
+    rows kept two more days would hold the ledger at 10 MB, read on every hook call."""
+    if r["state"] == OPEN:
+        return True
+    if r["state"] == RETIRED:
+        return now - float(r.get("ts") or now) < WINDOW_S
+    return now - float(r.get("closed_at") or now) < KEEP_CLOSED_S
+
+
 def _prune(d, now):
-    d["notes"] = {k: r for k, r in d["notes"].items()
-                  if r["state"] == OPEN or now - float(r.get("closed_at") or now) < KEEP_CLOSED_S}
+    d["notes"] = {k: r for k, r in d["notes"].items() if _kept(r, now)}
 
 
 def sync(now=None, net_on=True, cable_on=True):
