@@ -1,0 +1,8 @@
+# G18.50 the output trimmer's keep-whole pattern: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/trim_exact_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_trim_keeps_exact_reads.py
+- file: fieldkit/tokens/trim.py
+  swap: ['r"|\b(?:fieldkit|fk)\s+(?:', 'r"|\b(?:fieldkit)\s+(?:']
+  why: a gate run by its short name is cut again
+- file: fieldkit/tokens/trim.py
+  swap: ['(?:ship\s+)?preflight', 'preflight']
+  why: the gate's full path, ship preflight, is cut again
