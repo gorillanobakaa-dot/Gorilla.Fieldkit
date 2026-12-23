@@ -302,6 +302,9 @@ MASTER = """# plan
 
 def _ports(tmp_path, monkeypatch, master):
     monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(master), ""))
+    # the gap rows of the computer the test runs on are not this test's rows (2026-12-23: two tests here failed in a
+    # work folder of a computer whose daily look had found gaps; green in CI, where there are none)
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda root=None: tmp_path)
     return keeper.Ports(tmp_path)
 
 

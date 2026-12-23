@@ -156,3 +156,28 @@
   - '"cwd": str(installed.updated_folder(default=repo)),'
   - '"cwd": str(repo),'
   why: the train stands in the folder that follows every merge, so a merged repair runs in the next batch
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return sorted(same - nobodys_tests(repo))'
+  - '    return []'
+  why: a batch red twice on the same test is split in halves, not left open to be built again
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if again is not None and r["ci"] in NOBODYS and (twice'
+  - 'if r["ci"] in NOBODYS and (twice'
+  why: a refused re-run is one run only and never starts a search
+- file: fieldkit/method/batch.py
+  swap:
+  - 'if rep["merged"]:           # the others passed that test'
+  - 'if True:           # the others passed that test'
+  why: with nothing merged the test is nobody's and no member is dropped for it
+- file: fieldkit/method/batch.py
+  swap:
+  - 'same = set(failing_files(first or [])[1]) & set('
+  - 'same = set(failing_files(first or [])[1]) | set('
+  why: two different accidents on two runs are not one test red twice
+- file: fieldkit/method/batch.py
+  swap:
+  - '            out |= set(x.get("tests") or [])'
+  - '            out = out'
+  why: a test red in every group is searched for once, not at every pass
