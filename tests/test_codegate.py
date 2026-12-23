@@ -89,3 +89,13 @@ def test_301_net_source_lines_need_a_removes_line(tmp_path):
     assert "Removes:" in codegate.refusal(repo, "main", "Lines: ...")
     assert codegate.refusal(repo, "main", "Removes: the old reader, replaced here") is None
     assert codegate.refusal(repo, "main", "Removes:") is not None
+
+
+def test_a_merge_batch_is_never_judged_only_a_jobs_own_push(tmp_path):
+    repo = _repo(tmp_path, {"fieldkit/a.py": _branchy(5)})
+    _write(repo, {"fieldkit/a.py": _branchy(12)})
+    _commit(repo)
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    assert "function f" in codegate.gate(repo)
+    _git(repo, "checkout", "-qb", "night/batch-20261223-2014")
+    assert codegate.gate(repo) is None

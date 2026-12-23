@@ -143,7 +143,10 @@ def refusal(repo, base="origin/main", body=""):
 
 
 def gate(root, base="main"):
-    """Preflight gate: None (pass) or the finding."""
+    """Preflight gate: None (pass) or the finding. A merge batch is not judged: each member was, at its own push; on
+    2026-12-23 this gate arrived inside a batch and refused 36 green pull requests at once."""
+    if (_git(root, "branch", "--show-current") or "").startswith("night/batch-"):
+        return None
     found = check(root, f"origin/{base}")
     return "; ".join(found[:5]) + (f" (+{len(found) - 5} more)" if len(found) > 5 else "") if found else None
 
