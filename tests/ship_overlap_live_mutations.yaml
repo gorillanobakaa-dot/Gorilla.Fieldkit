@@ -1,0 +1,30 @@
+- file: fieldkit/method/train.py
+  swap: ["    out.extend(folder_overlap(repo, base, mine, seen))", "    pass"]
+  why: other work folders are read by the overlap check
+- file: fieldkit/method/train.py
+  swap: ["        if os.path.normcase(os.path.realpath(path)) == here or branch in seen_branches:", "        if branch in seen_branches:"]
+  why: this folder is never reported against itself
+- file: fieldkit/method/train.py
+  swap: ["        if ahead not in (\"\", \"0\"):", "        if False:"]
+  why: a committed, unpushed change is seen
+- file: fieldkit/method/train.py
+  swap: ["        hit = sorted(mine & {f.strip() for f in files if f.strip()})\n        if hit:\n            out.append({\"who\": f\"work folder", "        hit = sorted({f.strip() for f in files if f.strip()})\n        if hit:\n            out.append({\"who\": f\"work folder"]
+  why: a folder that touches other files is not reported
+- file: fieldkit/method/train.py
+  swap: ["        if st is None:\n            continue", "        if st is None:\n            raise OSError(path)"]
+  why: a folder git cannot read is skipped, never an error
+- file: fieldkit/method/train.py
+  swap: ["    fresh = sorted((c for c in cands if c[0] and now - c[0] < RECENT_S), reverse=True)", "    fresh = sorted((c for c in cands if c[0]), reverse=True)"]
+  why: folders untouched for 24 h are not read
+- file: fieldkit/method/ship.py
+  swap: ["        return dict(rep, overlap=hits, overlap_lines=lines)", "        return dict(rep, overlap=hits)"]
+  why: the push prints one OVERLAP line per hit
+- file: fieldkit/method/ship.py
+  swap: ["            (say or room.append)(line)", "            pass"]
+  why: the other session sees the overlap in the room
+- file: fieldkit/method/ship.py
+  swap: ["    except Exception as e:  # noqa: BLE001 - the push stands", "    except ZeroDivisionError as e:  # noqa: BLE001 - the push stands"]
+  why: a failed check never changes the push result
+- file: fieldkit/autopilot/room.py
+  swap: ["\"approve\", \"ask\", \"done\", \"overlap\")", "\"approve\", \"ask\", \"done\")"]
+  why: the room accepts the overlap line the push writes

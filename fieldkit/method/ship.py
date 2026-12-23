@@ -246,7 +246,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
         if r.returncode == 0:
             if verdict == "allow":
                 _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
-            return pushed_report(repo, base, st, why if verdict == "allow" else "")
+            return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
         last = (r.stderr or r.stdout).strip()
         if refused_not_network(last):
             return dict(st, ok=False, pushed=False, error=last[-1500:],
@@ -579,6 +579,27 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             nxt += f". Keeper timer NOT on ({type(e).__name__}): run `fieldkit keeper install`"
     how = "waits for the merge train" if by_train else "auto-merge on"
     return dict(rep, ok=True, auto=True, train=by_train, said=f"{st.get('said', 'pushed')}; {pr['url']} {how}", next=nxt)
+
+
+def overlap_note(repo, base, rep, check=None, say=None):
+    """G17.90: after a push that worked, tell who else touches the same files (PRs, stations, other work folders).
+    It informs: the result of the push is never changed. -> rep with `overlap_lines` (OVERLAP ... lines)."""
+    try:
+        from . import train
+        from ..autopilot import room
+        hits = (check or (lambda: train.overlap(repo, train.GH(repo), base)))()
+        lines = [f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in hits]
+        if hits:
+            note = "; ".join(f"{', '.join(h['files'][:3])} also in {h['who']}" for h in hits)[:500]
+            line = room.line_for(None, str(repo), "overlap", rep.get("branch") or "?", note)
+            (say or room.append)(line)
+        return dict(rep, overlap=hits, overlap_lines=lines)
+    except Exception as e:  # noqa: BLE001 - the push stands
+        return dict(rep, overlap=[], overlap_lines=[f"OVERLAP check not run: {type(e).__name__}: {e}"[:300]])
+
+
+def _overlap_out(d):
+    return list(d.get("overlap_lines") or [])
 
 
 def pushed_report(repo, base, before, mandate_why=""):
@@ -1257,7 +1278,7 @@ def main(argv=None, prog="fieldkit ship"):
                  gh_release_add(a.repo, a.tag, a.add) if a.add else gh_release(a.repo, a.tag, extra, hotfix=a.hotfix))
         emit(r, a.json, lambda d: [f"{d.get('tag')}: {d.get('state')}"]
              + ([f"error: {d['error']}"] if d.get("error") else [])
-             + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []))
+             + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []) + _overlap_out(d))
         return 0 if r.get("ok") else 3
     if a.action == "push" and not a.push_tag:
         _doctor_later(a.repo)
@@ -1312,7 +1333,7 @@ def main(argv=None, prog="fieldkit ship"):
             else:
                 r = auto(a.repo, a.base, a.title, a.body_file)
             emit(r, a.json, lambda d: [d["said"] if d.get("auto") or d.get("state") == "held" else f"{d.get('branch', '?')}: {d.get('state')}"]
-                 + ([f"error: {d['error']}"] if d.get("error") else []))
+                 + ([f"error: {d['error']}"] if d.get("error") else []) + _overlap_out(d))
             return 0 if r.get("ok") else 1 if r.get("gh_failed") else 3
         r = {"status": status, "sync": sync, "push": push, "merge": merge}[a.action](a.repo, a.base)
     except RuntimeError as e:
