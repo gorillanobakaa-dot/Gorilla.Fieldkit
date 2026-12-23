@@ -276,3 +276,8 @@
   - '        if len(prs) == 1 and f not in skip:'
   - '        if f not in skip:'
   why: a file two members change names nobody
+- file: fieldkit/method/batch.py
+  swap:
+  - '    own = {f: prs for f, prs in owners_of(failed_files, member_tests).items() if prs}'
+  - '    own = owners_of(failed_files, member_tests)'
+  why: 'G18.112: a failed file nobody owns does not clear the one member that owns the real failure'

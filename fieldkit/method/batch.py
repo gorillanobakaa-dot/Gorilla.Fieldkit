@@ -635,9 +635,12 @@ def owners_of(failed_files, member_tests):
 
 
 def attribute(failed_files, member_tests):
-    """The deterministic part: -> ("culprit", PR) when exactly one member owns every failing test file;
-    ("candidates", [PRs]) to bisect among (the members that own any failing file; all members when none does)."""
-    own = owners_of(failed_files, member_tests)
+    """The deterministic part: -> ("culprit", PR) when exactly one member owns every failing test file that has an
+    owner; ("candidates", [PRs]) to bisect among (the members that own any failing file; all members when none does).
+    A failed file no member owns blames nobody and clears nobody: 2026-12-23, batch PR 2777, the name `tests/t.py` was
+    read from a source line a traceback printed, had no owner and emptied the common owners of the real failing test:
+    22 members went into halves for what one member's change broke."""
+    own = {f: prs for f, prs in owners_of(failed_files, member_tests).items() if prs}
     if own:
         common = set.intersection(*[set(v) for v in own.values()])
         if len(common) == 1:
