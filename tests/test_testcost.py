@@ -95,6 +95,16 @@ def test_the_plan_maps_a_module_to_the_tests_that_import_it(repo):
     assert [Path(t).name for t in pl["tests"]] == ["test_other.py"] and pl["unmapped"] == []
 
 
+def test_a_deleted_file_that_no_test_names_is_not_called_untested(repo):
+    # G18.57 (2026-12-23): `fieldkit/testsplit.py` was deleted together with its test and the push gate "unmapped"
+    # refused the push: a file that no longer exists was "covered by no test". A dead file could never be removed.
+    (repo / "fieldkit" / "lonely.py").unlink()
+    pl = testcost.plan(repo, paths=["fieldkit/lonely.py"])
+    assert pl["tests"] == [] and pl["unmapped"] == []
+    (repo / "fieldkit" / "lonely.py").write_text("Y = 2\n")               # the same file, present: still untested
+    assert testcost.plan(repo, paths=["fieldkit/lonely.py"])["unmapped"] == ["fieldkit/lonely.py"]
+
+
 def test_hook_computes_tree_key_only_for_local_suite_modes():
     hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
     guard = 'if [ -n "$FIELDKIT_LOCAL_TESTS" ] || [ -n "$FIELDKIT_FULL_SUITE" ]; then'
