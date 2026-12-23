@@ -316,3 +316,92 @@ def test_a_slot_asked_back_while_it_is_held_is_answered(tmp_path, monkeypatch):
         back.write_text("x", encoding="utf-8")
         _until(lambda: not back.exists(), "the waiter would wait for ever")
         assert [h["label"] for h in A.holders(tmp_path)] == ["job"]
+
+
+def _waiter(root, pid, t, who=None, seen=None):
+    """The marker of a queued job as `_mark_waiting` writes it. `who`: this live process unless given; "" = none."""
+    d = Path(root) / "waiting"
+    d.mkdir(exist_ok=True)
+    p = d / f"{pid}.json"
+    row = {"pid": pid, "kind": "test", "label": "earlier", "t": t, "who": A._me() if who is None else who}
+    p.write_text(json.dumps({k: v for k, v in row.items() if v != ""}), encoding="utf-8")
+    if seen is not None:
+        os.utime(p, (seen, seen))
+    return p
+
+
+def test_g17_88_a_job_that_came_later_never_takes_the_slot_before_one_that_waits(tmp_path):
+    """2026-12-23: one proof waited from 02:45 to 03:20 while three that came at 02:59, 03:00 and 03:19 ran before it."""
+    first = _waiter(tmp_path, 111, time.time() - 600)                     # queued ten minutes ago, still looking
+    assert A.take_in_turn(None, 1, "test", "late", tmp_path) is None      # a slot is free, and it is not the newcomer's
+    assert A.holders(tmp_path) == []
+    mine = _waiter(tmp_path, 222, time.time())
+    assert A.take_in_turn(mine, 1, "test", "late", tmp_path) is None      # queued now: still behind the first
+    assert [w["pid"] for w in A.ahead(mine, tmp_path)] == [111]
+    assert A.ahead(first, tmp_path) == []                                 # nobody is before the first in line
+    s = A.take_in_turn(first, 1, "test", "earlier", tmp_path)             # so it takes the slot though a later one waits
+    assert s
+    s.release()
+    first.unlink()                                                        # it left the queue: now the next one's turn
+    s = A.take_in_turn(mine, 1, "test", "late", tmp_path)
+    assert s
+    s.release()
+
+
+def test_g17_88_a_new_job_queues_behind_an_earlier_one_though_a_slot_is_free(tmp_path):
+    first = _waiter(tmp_path, 111, time.time() - 600)
+    said, sleeps = [], []
+
+    def sleep(s):
+        sleeps.append(s)
+        if len(sleeps) == 3:
+            first.unlink()                                                # the earlier job got its slot after three looks
+    with A.admitted("mutate", "m", root=tmp_path, say=said.append, sleep=sleep, temp_fn=lambda: None, local=ONE) as slot:
+        assert slot is not None
+    assert len(sleeps) == 3
+    assert said[0].startswith("ADMISSION  queued: mutate m waits for a slot") and "1 job(s) that came earlier go first" in said[0]
+    assert A.holders(tmp_path) == [] and A.waiting(tmp_path) == []
+
+
+@pytest.mark.parametrize("why, kw", [
+    ("its process is gone", {"who": "999999 1.000"}),
+    ("it has not looked for a long time: stopped or hung", {"seen": time.time() - 10 * A.SILENT_S}),
+    ("an older Fieldkit wrote it, with no start time, and takes whatever slot it finds", {"who": ""}),
+])
+def test_g17_88_a_waiter_that_is_not_there_never_holds_the_queue(tmp_path, why, kw):
+    """With 1,000 jobs in line for months, one marker left behind must not stop every heavy command for ever."""
+    _waiter(tmp_path, 111, time.time() - 600, **kw)
+    s = A.take_in_turn(None, 1, "test", "late", tmp_path)
+    assert s, why
+    s.release()
+
+
+def test_g17_88_each_look_shows_the_waiter_is_still_there(tmp_path):
+    old = time.time() - 10 * A.SILENT_S
+    mine = _waiter(tmp_path, 222, old, seen=old)
+    other = A.try_take(1, "test", "suite", tmp_path)
+    assert A.take_in_turn(mine, 1, "test", "m", tmp_path) is None         # no slot yet: it looked
+    assert time.time() - mine.stat().st_mtime < A.SILENT_S
+    assert [w["pid"] for w in A.ahead(None, tmp_path)] == [222]           # so a newcomer goes behind it
+    other.release()
+
+
+def test_g17_88_a_queued_job_writes_when_it_came_and_which_process_it_is(tmp_path):
+    w = json.loads(A._mark_waiting("test", "x", tmp_path).read_text(encoding="utf-8"))
+    assert A._lives(w["who"]) and abs(w["t"] - time.time()) < 60
+    assert [x["pid"] for x in A.ahead(None, tmp_path)] == [os.getpid()]
+
+
+def test_g17_88_a_job_that_rested_takes_its_slot_back_in_its_turn(tmp_path, monkeypatch):
+    monkeypatch.setattr(A, "POLL_S", 0.02)
+    quiet = {"say": lambda s: None}
+    with A.admitted("build", "waiter", root=tmp_path, local=ONE, temp_fn=lambda: None, **quiet):
+        with A.resting("CI", tmp_path, **quiet) as rests:
+            assert rests
+            other = _until(lambda: A.try_take(1, "test", "next", tmp_path), "the waiting job kept its slot")
+            first = _waiter(tmp_path, 111, time.time() - 600)             # queued while this job only waited
+            other.release()                                               # the slot is free: it is the first one's
+            threading.Timer(0.5, first.unlink).start()
+        assert not first.exists()                                         # held again only after the earlier one left
+        assert [h["label"] for h in A.holders(tmp_path)] == ["waiter"]
+    assert A.holders(tmp_path) == [] and A.waiting(tmp_path) == []
