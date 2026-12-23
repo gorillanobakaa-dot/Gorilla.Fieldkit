@@ -895,6 +895,22 @@ signatures:
   cause: "Code printed a NEXT or hint with a command that is not in the command tree (fk emerge instead of fieldkit emerge)."
   fix: "print the real command (fieldkit emerge run resvg); the scan names the file and line. Again on main 2026-12-22 (run 51095079382, PR 2401 printed the short name `master` after `fieldkit`): the PR had not run the gate, so tests/testmap.yaml now adds it to every code change"
 
+- id: ci-windows-both-port-ranges-clash
+  pattern: "second\\.bind\\(\\(bind, self\\.port\\)\\)[\\s\\S]{0,900}type=2, proto=0[\\s\\S]{0,900}WinError 10013"
+  whole_log: true
+  gate: tests/test_linkcheck.py
+  source: "main red 2026-12-23, run 51321760602, windows shard 9"
+  cause: "The port TCP picked was closed for UDP on that machine, 100 times in a row: each pick is the port next to the last one, so the picks never left the closed range. The test of the retry bound real ports, so the machine's own closed ranges decided it."
+  fix: "kits/linkcheck/linkcheck.py Server chooses a port itself on every third attempt (CHOSEN); the tests of the retry use a made-up network and bind no real port"
+
+- id: ci-windows-rescue-port-next-to-a-free-one
+  pattern: "link_rescue\\.py[\\s\\S]{0,120}s\\.bind\\(\\(me, port\\)\\)[\\s\\S]{0,200}WinError 10013"
+  whole_log: true
+  gate: tests/test_peers_link_heal.py
+  source: "batch batch-20261223-1125 red, run 51322278520, windows shard 3"
+  cause: "The test took a free port from the system and the rescue door opened the port after it, which nobody had checked: closed on that machine (WinError 10013)."
+  fix: "tests/test_peers_link.py free_port checks the port and the one after it, chosen below the range the systems hand ports out from"
+
 - id: ci-windows-reserved-port-range
   pattern: "test_linkcheck\\.py[\\s\\S]{0,200}WinError 10013"
   whole_log: true
@@ -1070,3 +1086,27 @@ signatures:
   source: "main red 2026-12-23 07:25, run 51275657293, Linux shard 14: tests/test_board.py::test_friction_lists_a_session_without_a_row. The test that left the open refusal defect in the worker's ledger is NOT found yet."
   cause: The Board lists open refusal defects beside its own rows. The tests of one worker share one refusal ledger (tests/conftest.py); an earlier test refused the same thing twice, which opens a defect, and the board test counted it as a row of its own.
   fix: "the board test's setup gives it a refusal ledger of its own (FIELDKIT_REFUSALS_DIR under tmp_path). A test that counts rows names every source of rows or gives each an empty one."
+
+- id: ci-flaky-who-child-not-in-process-table
+  pattern: "started\\.matches\\(child, table\\)\\[0\\]"
+  whole_log: true
+  gate: tests/test_who.py
+  source: "runs 51304699773 and 51311036562 (main red on 4f54e4eb, green on the same commit an hour before): Windows shards 15 and 10, IndexError: list index out of range"
+  cause: The fake server wrote its child's number to the file before the process table listed that process, and the test took the first match of an empty answer.
+  fix: "the test waits for the child to be listed, as it waits for the client, and says so when it never appears (test_a_live_fake_server_child_names_the_session_that_called_it)"
+
+- id: ci-flaky-zero-hook-bar-one-loaded-second
+  pattern: "assert 1\\d\\d\\.\\d+ < 100"
+  whole_log: true
+  gate: tests/test_zero_command.py
+  source: "runs 51304699773 and 51311036562 (main red on 4f54e4eb): Linux shard 3, best of 3 = 122 ms against 100 ms; a merge batch failed at 104 ms; the hook measured the same on three commits of that day on one computer"
+  cause: The three measured runs take about one second together, so one loaded second on a shared runner put all three over the 100 ms bar with no change in the code.
+  fix: "both bars stay (100 ms, 250 ms); the test measures up to 10 runs and ends at the first that brings the best under both (test_the_whole_hook_process_measured_and_loads_no_yaml)"
+
+- id: ci-e2e-portable-checkout-moved-mid-test
+  pattern: "PRINCIPLES\\.md is not what rules/principles\\.yaml generates"
+  whole_log: true
+  gate: .github/e2e/portable.py
+  source: "run 51315273834 (main red 3325e8e9): e2e-portable-linux and e2e-portable-windows, 11:15; the same job passed at 11:03 on a pull request and at 11:26 on the newer main commit"
+  cause: The test's `portable prove` ran the installed hooks; the hook started a real keeper pass in the background (keeper.hook_tick); the pass found the tested checkout behind GitHub's main and fast-forwarded it, so the source changed between the install and the check. Read from the code; no log line shows the move.
+  fix: "keeper.hook_off: on a CI runner a hook starts a pass only when the test sets FIELDKIT_KEEPER_HOOK=on (test_a_hook_on_a_ci_runner_starts_no_keeper_pass_unless_the_test_says_on)"

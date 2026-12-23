@@ -120,6 +120,17 @@ def test_free_slot_runs_here_and_sends_nothing(monkeypatch):
     assert (r["where"], r["how"]) == ("here", "free slot") and log["sent"] == [] and log["here"] == 1
 
 
+def test_a_free_slot_is_not_taken_past_jobs_queued_earlier(monkeypatch):
+    """G17.88: 'a slot is free here' only when nobody who queued earlier still waits; else it queues in turn."""
+    monkeypatch.setattr(A, "temperature", lambda: None)
+    log, kw = fakes()
+    said = []
+    kw["say"] = said.append
+    r = L.place(".", rows=[row("vaio", me=True)], seek_max=0, ahead_fn=lambda: [{"pid": 1, "t": 1.0}], **kw)
+    assert (r["where"], r["how"]) == ("here", "queued here") and "queued here earlier go first" in r["note"]
+    assert not any("a slot is free here" in s for s in said)
+
+
 def test_full_here_places_on_the_idle_device_and_records_its_os(full_here):
     log, kw = fakes()
     r = L.place(".", ["tests/test_a.py"], any_os=True, rows=[row("vaio", me=True), row("win", "WINDOWS")], **kw)
