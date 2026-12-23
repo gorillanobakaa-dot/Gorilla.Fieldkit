@@ -20,8 +20,8 @@ THE PROTOCOL
      state/liveness/runs/ with its owner process (PID + creation time), a heartbeat refreshed by a timer thread, and
      its open STEPS (label, started, wall deadline) with every container MEMBER seen (PID + creation time + step).
   2. Every step runs in a container (contain.py) with a wall deadline: on expiry the whole tree is stopped and the
-     step is TIMEOUT, not FAIL. The beacon's own thread is a second watchdog: a step past deadline + grace is stopped
-     from inside the owner process, so an ELEVATED supervisor reaps its own orphans and nobody else needs admin.
+     step is TIMEOUT, not FAIL. The beacon's own thread only reports a step past deadline + grace, once: a clock alone
+     never stops a slow step that still works (audit B026-01, B026-02).
   3. `liveness check` (on hog's 5-minute schedule, at supervisor start, in the ONE preflight before each job) reads
      every beacon:
         ORPHAN   a member alive whose owner is gone, or whose step already ended          -> --act stops it
@@ -157,7 +157,6 @@ class Beacon:
         self.path = state_dir() / "runs" / f"{kind}-{_safe(self.rid)}-{self.pid}.json"
         self._lock = threading.RLock()
         self._seq = 0
-        self._killers = {}
         self._stop = threading.Event()
         self.rec = {"kind": kind, "id": self.rid, "label": label, "pid": self.pid, "ctime": self.ct,
                     "host": socket.gethostname(), "started": now(), "heartbeat": now(), "every": every,
@@ -183,31 +182,28 @@ class Beacon:
                 pass
 
     def beat(self, note=None):
-        """Refresh the heartbeat; stop any step of THIS process that is past deadline + grace (the inside watchdog)."""
+        """Refresh the heartbeat; a step of THIS process past deadline + grace is reported once, never stopped: only
+        its own waiter (contain.run) gives up at the deadline; a slow step that still works is not dead (B026-02)."""
         with self._lock:
             if note is not None:
                 self.rec["note"] = note
             overdue = [sid for sid, s in self.rec["steps"].items()
-                       if s.get("deadline_at") and self.now() > s["deadline_at"] + self.grace]
+                       if s.get("deadline_at") and self.now() > s["deadline_at"] + self.grace and not s.get("overdue_said")]
+            for sid in overdue:
+                self.rec["steps"][sid]["overdue_said"] = True
         for sid in overdue:
-            kill = self._killers.get(sid)
-            if kill:
-                killed = kill("watchdog")
-                log_action({"kind": "watchdog", "run": self.rid, "step": sid, "pids": killed,
-                            "why": f"step {self.rec['steps'].get(sid, {}).get('label', sid)} passed its deadline "
-                                   f"+ {self.grace} s; stopped from inside its owner"})
-                self.clear_step(sid)
+            log_action({"kind": "overdue", "run": self.rid, "step": sid,
+                        "why": f"step {self.rec['steps'].get(sid, {}).get('label', sid)} is past its deadline "
+                               f"+ {self.grace} s: reported, left running"})
         self._write()
 
-    def set_step(self, label, deadline_s=None, killer=None):
+    def set_step(self, label, deadline_s=None):
         with self._lock:
             self._seq += 1
             sid = str(self._seq)
             t = self.now()
             self.rec["steps"][sid] = {"label": label, "started": t,
                                       "deadline_at": t + deadline_s if deadline_s else None}
-            if killer:
-                self._killers[sid] = killer
             self._write()
         return sid
 
@@ -216,7 +212,6 @@ class Beacon:
             if sid is None:
                 return
             self.rec["steps"].pop(str(sid), None)
-            self._killers.pop(str(sid), None)
             self._write()
 
     def progress(self, sid, at, idle_s):
@@ -343,11 +338,10 @@ def assess(rec, now=None, same=contain.same, load=owner_load):
     for sid, s in steps.items():
         d = s.get("deadline_at")
         if d and now > d + GRACE_S:
-            ks = [[p, m["ctime"]] for p, m in sorted(live.items()) if str(m.get("step")) == str(sid)]
+            # a deadline alone is no proof of death (B026-01): reported, never stopped; the step's own waiter gives up
             out.append({"state": "STALLED", "run": rec.get("id"),
-                        "line": f"STALLED {who}: step '{s.get('label')}' is {int(now - d)} s past its deadline"
-                                + (f"; {len(ks)} process(es) to stop" if ks else ""),
-                        "kill": ks})
+                        "line": f"STALLED {who}: step '{s.get('label')}' is {int(now - d)} s past its deadline: "
+                                "left running, only its owner's exit or a gone process is proof", "kill": []})
         idle, since = s.get("idle_s"), s.get("progress_at")
         if idle and since and now - since > idle + GRACE_S:
             # silence is not proof of death (docs/LONG-HORIZON-TIMERS.md): reported, never stopped; the deadline above is
