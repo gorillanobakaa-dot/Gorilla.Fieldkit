@@ -459,16 +459,42 @@ def numbers(slug, days=7, get=read_get, now=None, sample=3, open_cap=20):
                     break
         per_run.append(total)
     pushes = [len(heads[p["head"]["ref"]]) for p in merged if p["head"]["ref"] in heads]
-    open_prs = get(f"repos/{slug}/pulls?state=open&per_page=100")[:open_cap]
+    every_open = get(f"repos/{slug}/pulls?state=open&per_page=100")
+    open_prs = every_open[:open_cap]
     states = [get(f"repos/{slug}/pulls/{p['number']}").get("mergeable_state") for p in open_prs]
     known = [s for s in states if s and s != "unknown"]
+    still, looked = green_still_open(slug, every_open, runs, get, now, open_cap)
     med = statistics.median
     return {"slug": slug, "days": days, "merged": len(merged), "merges_per_day": round(len(merged) / days, 1),
             "green_to_merged_min": round(med(wait), 1) if wait else None, "green_to_merged_n": len(wait),
+            "green_to_merged_slow_min": round(sorted(wait)[int(round(0.9 * (len(wait) - 1)))]) if wait else None,
+            "oldest_green_open_min": round(still[0][0]) if still else None,
+            "oldest_green_open_pr": still[0][1] if still else None, "green_open": len(still), "green_open_checked": looked,
             "ci_job_min_per_pr": round(med(per_run) * med(pushes)) if per_run and pushes else None,
             "ci_job_min_per_run": round(med(per_run)) if per_run else None, "ci_sample": len(per_run),
             "conflicting_share": round(sum(s == "dirty" for s in known) / len(known), 2) if known else None,
             "open_checked": len(known)}
+
+
+DONE_GREEN = ("success", "skipped", "neutral")
+
+
+def green_still_open(slug, open_prs, runs, get, now, cap):
+    """-> ([(minutes green, number)] longest first, how many were looked at): open pull requests whose checks all passed.
+
+    G18.120: the median counts the pull requests that merged; one that went green and never merged is in no median. The
+    `cap` not updated for the longest are looked at, never a draft (a draft is parked on purpose). One whose runs left
+    the recent list costs one read; a head with a run still going or failed is not green."""
+    out, looked = [], 0
+    ready = [p for p in open_prs if not p.get("draft") and (p.get("head") or {}).get("sha")]
+    for p in sorted(ready, key=lambda p: p.get("updated_at") or "")[:cap]:
+        sha = p["head"]["sha"]
+        mine = [r for r in runs if r["head_sha"] == sha] or (
+            get(f"repos/{slug}/actions/runs?head_sha={sha}&per_page=30").get("workflow_runs") or [])
+        looked += 1
+        if mine and all(r.get("conclusion") in DONE_GREEN for r in mine):
+            out.append(((now - max(_t(r["updated_at"]) for r in mine)) / 60, p["number"]))
+    return sorted(out, reverse=True), looked
 
 
 def number_lines(n):
@@ -476,7 +502,11 @@ def number_lines(n):
         return "not measured" if x is None else x
     return [f"{n['slug']}, last {n['days']} days",
             f"  merges per day:            {n['merges_per_day']} ({n['merged']} merged)",
-            f"  minutes, green to merged:  {v(n['green_to_merged_min'])} (median of {n['green_to_merged_n']})",
+            f"  minutes, green to merged:  {v(n['green_to_merged_min'])} (median of {n['green_to_merged_n']}; "
+            f"the slowest 1 in 10 over {v(n['green_to_merged_slow_min'])})",
+            "  oldest green PR still open: " + (f"#{n['oldest_green_open_pr']}, green for {n['oldest_green_open_min']} min "
+                                                f"({n['green_open']} green of {n['green_open_checked']} looked at)"
+                                                if n["green_open"] else f"none ({n['green_open_checked']} looked at)"),
             f"  CI job minutes per PR:     {v(n['ci_job_min_per_pr'])} ({v(n['ci_job_min_per_run'])} per push, sample {n['ci_sample']})",
             f"  open PRs in conflict:      {v(n['conflicting_share'])} (share of {n['open_checked']})"]
 

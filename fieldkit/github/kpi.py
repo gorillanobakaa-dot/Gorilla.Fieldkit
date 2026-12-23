@@ -61,7 +61,21 @@ def read_live(gh, now):
     return {"busy": sum(r.get("busy", 0) for r in hosted), "waiting": sum(r.get("waiting", 0) for r in hosted),
             "prs_waiting": res["prs"].get("waiting", 0), "red_main": res["recent"]["red_main"], "owner": res["owner"],
             "held_by_our_cap": held_by_cap([j for r in seen for j in r["jobs"]]),
-            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]}))}
+            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]})),
+            "oldest_green": oldest_green(res["prs"]["items"], now)}
+
+
+def oldest_green(items, now):
+    """-> {"pr", "min"}: the green pull request, not a draft, whose last commit is the oldest, or None (G18.120).
+
+    A median of merged pull requests is made of the ones that got through; the one still waiting is in none of them.
+    A draft is how a green pull request is parked on purpose, so a draft is never named here."""
+    late = [(i["pushed"], f"{i['repo']}#{i['number']}") for i in items
+            if i.get("state") == "green" and not i.get("draft") and i.get("pushed")]
+    if not late:
+        return None
+    t, pr = min(late)
+    return {"pr": pr, "min": max(0, round((now - t) / 60))}
 
 
 def held_by_cap(jobs):
@@ -261,9 +275,19 @@ def values(facts, cfg, state, now):
                  if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
         if waits:
             m, repo = max(waits)
-            out["queue_time"] = (round(m), f"median {round(m)} min ({repo})", m > k["queue_time"]["max_min"])
+            slow = max((r.get("green_to_merge_p90_s") or 0) / 60 for r in sp["repos"]       # G18.120: the median hid
+                       if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3)   # a 2 h tail
+            text = f"median {round(m)} min ({repo})"
+            if round(slow) > round(m):
+                text += f", the slowest 1 in 10 over {round(slow)} min"
+            out["queue_time"] = (round(m), text, max(m, slow) > k["queue_time"]["max_min"])
         else:
             unknown("queue_time", "fewer than 3 merged PRs with a known green time")
+    og = None if _err(live) else live.get("oldest_green")
+    if og:                                     # the one still waiting: no number made of merged pull requests has it
+        value, text, bad = out["queue_time"]
+        out["queue_time"] = (value, f"{text}; oldest green PR still open: {og['pr']}, {og['min']} min since its last commit",
+                             True if og["min"] > k["queue_time"]["max_min"] else bad)
     absolute, working = limit(cfg)
     if _err(live) or not live:
         unknown("slots", _err(live) or "no live data")

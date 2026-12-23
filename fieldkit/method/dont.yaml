@@ -574,7 +574,7 @@ rules:
     dont: "Report a speed number computed only from the items that finished."
     cost: "2026-12-23: `ship numbers` said 0.8 min from green to merged (median of 52) while green PRs waited over 3 h for a batch that never merged."
     do: "Beside every median of finished items, print the oldest item still waiting."
-    proof: "open: ship numbers has no 'oldest green PR waiting' line"
+    proof: tests/test_queue_time_shows_the_long_wait.py
   - id: session.a-folder-in-use-is-not-recycled
     dont: "Recycle a work folder a background task of yours still reads, or cd into a folder whose creating command failed."
     cost: "2026-12-23: a work folder on a running measure's import path was recycled (no harm only because the modules were already loaded); a failed `git worktree add` chained with cd left read commands running in another session's folder."

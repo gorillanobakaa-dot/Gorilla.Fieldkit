@@ -1,0 +1,122 @@
+# Queue time shows the long wait (G18.120): each rule broken once, all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/queue_time_shows_the_long_wait_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_queue_time_shows_the_long_wait.py
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "\"oldest_green\": oldest_green(res[\"prs\"][\"items\"], now)}"
+  - "\"oldest_green\": None}"
+  "why": "the live read never names the green pull request that waits: the KPI is back to merged ones only"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "if i.get(\"state\") == \"green\" and not i.get(\"draft\") and i.get(\"pushed\")]"
+  - "if i.get(\"state\") == \"green\" and i.get(\"pushed\")]"
+  "why": "a draft, parked on purpose, is named as the oldest waiting one: an alarm nobody can end"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "if i.get(\"state\") == \"green\" and not i.get(\"draft\") and i.get(\"pushed\")]"
+  - "if not i.get(\"draft\") and i.get(\"pushed\")]"
+  "why": "a red or conflicting pull request is called green and waiting"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "    t, pr = min(late)"
+  - "    t, pr = max(late)"
+  "why": "the newest green pull request is named, the one that waits longest is hidden"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "return {\"pr\": pr, \"min\": max(0, round((now - t) / 60))}"
+  - "return {\"pr\": pr, \"min\": max(0, round((now - t) / 3600))}"
+  "why": "hours are printed as minutes: a 3 h wait reads as 3 min"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "r.get(\"green_known\", 0) >= 3)   # a 2 h tail"
+  - "True)   # a 2 h tail"
+  "why": "a repository with two merges lends its one slow merge as the tail of all"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "            if round(slow) > round(m):"
+  - "            if False:"
+  "why": "the slow tail is never said: median 1 min while one in ten waits two hours"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "out[\"queue_time\"] = (round(m), text, max(m, slow) > k[\"queue_time\"][\"max_min\"])"
+  - "out[\"queue_time\"] = (round(m), text, m > k[\"queue_time\"][\"max_min\"])"
+  "why": "the tail is said and raises no alarm: nobody is sent to act on it"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "out[\"queue_time\"] = (round(m), text, max(m, slow) > k[\"queue_time\"][\"max_min\"])"
+  - "out[\"queue_time\"] = (round(m), text, max(m, slow) >= k[\"queue_time\"][\"max_min\"])"
+  "why": "a tail exactly at the limit is an alarm: the limit is no longer the limit"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "og = None if _err(live) else live.get(\"oldest_green\")"
+  - "og = live.get(\"oldest_green\")"
+  "why": "a failed live read still names a pull request: a number from a read that failed"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else bad)"
+  - "bad)"
+  "why": "a green pull request open for three hours is said and raises no alarm"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else bad)"
+  - "True if og[\"min\"] >= k[\"queue_time\"][\"max_min\"] else bad)"
+  "why": "a pull request exactly at the limit is an alarm"
+- "file": "fieldkit/github/kpi.py"
+  "swap":
+  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else bad)"
+  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else False)"
+  "why": "a young green pull request silences the alarm of the slow tail"
+- "file": "fieldkit/github/ghnow.py"
+  "swap":
+  - "\"pushed\": ts(c.get(\"committedDate\"))})"
+  - "\"pushed\": None})"
+  "why": "the commit time is read and dropped: no green pull request can ever be the oldest"
+- "file": "fieldkit/github/ghnow.py"
+  "swap":
+  - "\"draft\": bool(p.get(\"draft\")), \"pushed\": p.get(\"pushed\")})"
+  - "\"draft\": False, \"pushed\": p.get(\"pushed\")})"
+  "why": "the draft mark is lost on the way: a parked pull request raises the alarm"
+- "file": "fieldkit/github/ghnow.py"
+  "swap":
+  - "commit{committedDate statusCheckRollup{state}}"
+  - "commit{statusCheckRollup{state}}"
+  "why": "GitHub is never asked for the commit time"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "ready = [p for p in open_prs if not p.get(\"draft\") and (p.get(\"head\") or {}).get(\"sha\")]"
+  - "ready = [p for p in open_prs if (p.get(\"head\") or {}).get(\"sha\")]"
+  "why": "ship numbers names a draft as the oldest green pull request"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "for p in sorted(ready, key=lambda p: p.get(\"updated_at\") or \"\")[:cap]:"
+  - "for p in ready[:cap]:"
+  "why": "the newest pull requests are looked at, the one untouched for the longest is not"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "        if mine and all(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
+  - "        if mine and any(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
+  "why": "a head with a failed run is called green"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "        if mine and all(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
+  - "        if all(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
+  "why": "a pull request with no run at all is called green"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "    return sorted(out, reverse=True), looked"
+  - "    return sorted(out), looked"
+  "why": "the youngest green pull request is printed as the oldest"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "get(f\"repos/{slug}/actions/runs?head_sha={sha}&per_page=30\").get(\"workflow_runs\") or [])"
+  - "[])"
+  "why": "a pull request green for so long that its runs left the recent list is never found: exactly the one meant"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "round(sorted(wait)[int(round(0.9 * (len(wait) - 1)))])"
+  - "round(sorted(wait)[int(round(0.5 * (len(wait) - 1)))])"
+  "why": "the slowest one in ten is the median again"
+- "file": "fieldkit/method/shipdoctor.py"
+  "swap":
+  - "if n[\"green_open\"] else f\"none ({n['green_open_checked']} looked at)\"),"
+  - "if not n[\"green_open\"] else f\"none ({n['green_open_checked']} looked at)\"),"
+  "why": "the line says none while a green pull request waits"
