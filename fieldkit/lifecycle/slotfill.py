@@ -1165,16 +1165,23 @@ class _Pending:
 
 
 def _part_note(p, row, n, text, pend=None):
-    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR."""
+    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR.
+    The file is the one of the repository the keeper works for (p.repo), read as origin/main has it, so the line is
+    shipped with the other plan changes. 2026-12-23: the path was built from this code's own folder; the line was
+    written into the installed copy, which then refused every update ("uncommitted changes") until a person looked."""
+    from .. import planrows
     m = PART_WORDS.search(text)
     line = f"- {m.group(0).lower() if m else 'part'} merged, PR {n}: the row stays open until the rest is done."
     f = getattr(p, "row_file", None)
-    path = Path(f(row)) if f else Path(__file__).resolve().parents[2] / "docs" / "plan" / "rows" / f"{row}.md"
-    if not path.is_file():
-        return
-    t = path.read_text(encoding="utf-8")
-    if pend is not None:
-        t = pend.read(path)
+    repo = Path(getattr(p, "repo", "") or ".")
+    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"
+    t = pend.held.get(str(path)) if pend is not None else None
+    if t is None and not f:
+        t = git_main_text(repo, path)                  # main's text: the local checkout may be behind or lack the row
+    if t is None:
+        if not path.is_file():
+            return
+        t = path.read_text(encoding="utf-8")
     if f"PR {n}:" not in t:
         new = t.rstrip("\n") + "\n" + line + "\n"
         pend.write(path, new, row) if pend is not None else path.write_text(new, encoding="utf-8")
