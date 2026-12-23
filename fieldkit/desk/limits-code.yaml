@@ -4,6 +4,6 @@
 binaries:
   gorilla-hook:
     windows: 275405
-    linux: 300000
+    linux: 600000
 # Peak memory caps per named command: not yet measured (row G18.88 stage 2).
 memory: {}

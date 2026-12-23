@@ -27,7 +27,7 @@ def check_size(name: str, binary: Path, table: Path = TABLE, system: str | None 
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 4 or argv[0] != "size":
+    if len(argv) != 3 or argv[0] != "size":
         print("usage: python -m fieldkit.method.codelimits size NAME FILE")
         return 2
     ok, line = check_size(argv[1], Path(argv[2]))

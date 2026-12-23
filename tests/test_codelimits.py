@@ -30,3 +30,11 @@ def test_unknown_binary_has_no_cap(tmp_path):
 
 def test_real_table_has_gorilla_hook():
     assert codelimits.cap_for("gorilla-hook", system="linux") and codelimits.cap_for("gorilla-hook", system="windows")
+
+
+def test_the_command_line_ci_types_answers(tmp_path, capsys):
+    """2026-12-23: the word count was one off, so the CI step printed its usage and failed a batch of 40."""
+    b = tmp_path / "b"
+    b.write_bytes(b"x")
+    assert codelimits.main(["size", "gorilla-hook", str(b)]) == 0 and "cap" in capsys.readouterr().out
+    assert codelimits.main(["size", "gorilla-hook"]) == 2
