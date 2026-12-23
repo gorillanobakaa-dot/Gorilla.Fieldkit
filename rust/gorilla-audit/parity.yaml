@@ -632,6 +632,13 @@ commands:
       wave: 1
       why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/)
         and never opens a connection
+    - id: cost:fn:cost_daily.kept
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::kept
+      status: keep-python
+      wave: 1
+      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/)
+        and never opens a connection
     - id: cost:fn:cost_daily.line
       kind: routine
       what: fieldkit/tokens/cost_daily.py::line
