@@ -127,6 +127,32 @@ def plan_row_problem(command, root=None):
             "would fail with 'no row'. Use a row id that exists (fk rows lists them).") if missing else ""
 
 
+REPO_FLAG = re.compile(r"(?:--repo|-R)[ =]+([\w.-]+/[\w.-]+)")
+
+
+def _repo_state(slug):
+    """-> "own", "found", "missing" or "unknown" (G17.80: inbox 648 named a repository that answers 404)."""
+    try:
+        out = subprocess.run(["git", "remote", "-v"], capture_output=True, text=True, timeout=10).stdout
+        if re.search(r"github\.com[:/]" + re.escape(slug) + r"(?:\.git)?\s", out, re.I):
+            return "own"
+        r = subprocess.run(["gh", "api", "repos/" + slug, "--jq", ".id"], capture_output=True, text=True, timeout=20)
+        if r.returncode == 0:
+            return "found"
+        return "missing" if "404" in (r.stderr + r.stdout) else "unknown"
+    except Exception:  # noqa: BLE001 - no network or no gh: a check, never a stop
+        return "unknown"
+
+
+def repo_problem(command, state=None):
+    """-> why `command` may not be filed (a `--repo OWNER/NAME` that is not this project's remote and answers 404), or ''."""
+    for slug in dict.fromkeys(REPO_FLAG.findall(str(command or ""))):
+        if (state or _repo_state)(slug) == "missing":
+            return (f"COMMAND names repository {slug}, which does not exist on GitHub (404), so approving it could only "
+                    "fail. Use this project's own remote (git remote -v) and file it again.")
+    return ""
+
+
 def command_unknown(command):
     """-> '' or what is wrong with the fieldkit commands in `command` (every verb, sub-verb and flag is looked up in the
     live command tree, fieldkit/core/cmdtree.json). A command that does not exist must never reach the owner."""
@@ -389,7 +415,7 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
     bad = read_only_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
-    bad = review_again_problem(command) or plan_row_problem(command)
+    bad = review_again_problem(command) or plan_row_problem(command) or repo_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     bad = command_unknown(command)
