@@ -9,7 +9,7 @@
 # test or gate that fails when someone does it again, or says "open: WHAT IS MISSING" (then the rule is a plan row).
 #
 # Add a rule the day a roadblock is understood: fk dont-add is not needed, this file is the door (one row, by PR).
-#   id     area.short-name (areas: guard hook loop ci gate data message rules tool port session owner)
+#   id     area.short-name (areas: guard hook loop ci gate data message rules tool port session owner code)
 #   dont   the thing not to build, in plain words
 #   cost   what it cost when someone built it (number, unit, date)
 #   do     what works instead, proven here
@@ -35,6 +35,7 @@ when_editing:
   port:    ["rust/", "Cargo.toml"]
   session: ["fieldkit/tokens/", "fieldkit/lifecycle/sessionmode", "fieldkit/lifecycle/tasks"]
   owner:   ["fieldkit/autopilot/inbox"]
+  code:    ["fieldkit/", "rust/", "hooks/"]
 # the words of a job's brief that call for an area (dont_brief)
 when_words:
   guard:   [guard, refus, "hard line"]
@@ -49,6 +50,7 @@ when_words:
   port:    [rust, "port "]
   session: [rotate, "hand-over", handover, compact]
   owner:   [inbox, "owner item", approve]
+  code:    [prune, "trim ", refactor, rewrite, simplif, "dead code", "clean code", dependency, crate]
 rules:
   # ---- guards: a guard that refuses the wrong thing teaches models to go around guards ---------------------------
   - id: guard.judge-the-action
@@ -223,6 +225,57 @@ rules:
     cost: "The next session writes it again, and pays for it again."
     do: "The same day it becomes a verb of an existing tool, with a test, or a row here that says why not."
     proof: "open: nothing checks scratch folders for kept scripts"
+  # ---- code: what clean code and pruning mean here (owner directive 2026-12-23; the page: docs/ENGINEERING.md) ------
+  - id: code.measure-before-and-after
+    dont: "Call a change faster, smaller or cleaner without a number read before and after."
+    cost: "2026-12-23: a day of trim and repair pull requests merged and the owner still read 200 merges a day; none had said which number it would move. The same week a selection rule sold as faster cost 45 % more machine time before anyone measured it."
+    do: "Name the number first (machine-minutes per merge, peak megabytes, lines, start-up milliseconds on 2 cores), change one thing, read it again, write both in the pull request."
+    proof: "open: no gate asks a trim or speed pull request for its two numbers"
+  - id: code.every-change-says-its-lines
+    dont: "Add code without saying how many lines the change adds and removes."
+    cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
+    do: "Every pull request body carries one line: source lines added, removed, net (tests apart). Over 300 net source lines it names what it removes, or it is split. Never a label a person sets: the harness runs unattended."
+    proof: "open: nothing prints or checks the line count of a pull request (plan row G18.87)"
+  - id: code.switched-off-code-leaves
+    dont: "Switch a part off and keep its code, its tests and its callers until it is proven."
+    cost: "2026-12-23: the merge dispatcher, off since 2026-12-11, was still 2,243 lines; six modules imported it, and the alarm for nothing merges read its empty queue, so it could not ring on a day when 14 of 15 batches closed unmerged."
+    do: "The change that switches a part off removes it, or opens a plan row with a date. A rewrite deletes what it replaces in the same pull request: rule port.parity-then-delete."
+    proof: "open: plan row G18.85 removes the dispatcher; no gate finds code that no command reaches"
+  - id: code.no-layer-for-one-user
+    dont: "Write a base class, registry, factory, wrapper or a chain of tiny helpers for one implementation or one caller."
+    cost: "2026-12-23, measured over fieldkit/: 1,841 of 3,885 private helper functions are named once in their own file. Each is a jump the reader makes and a call the old laptop pays."
+    do: "Write the direct code where it runs. A helper earns its name at the second caller, an interface at the second implementation."
+    proof: "open: the diff gate does not count single-use helpers yet (plan row G18.87)"
+  - id: code.a-function-fits-one-head
+    dont: "Let a function grow branch by branch, or switch a complexity limit on for the whole repository in one day."
+    cost: "2026-12-23, measured: 3,021 of 15,897 functions in fieldkit/ (19 %) hold more than 10 branches, 107 more than 50, the largest 811 (buildh/cli.py run). A whole-repository limit of 10 would refuse every push the day it lands."
+    do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first."
+    proof: "open: the diff gate is not built (plan row G18.87)"
+  - id: code.standard-library-first
+    dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
+    cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
+    do: "Standard library first. A new dependency comes with its card in the same pull request: what for, why 50 lines cannot do it, each feature switched on by name, who publishes it. A new outside party is one yes/no for the owner, once, never one per pull request."
+    proof: "open: no gate reads a changed Cargo.toml or pyproject.toml for a new name (plan row G18.89)"
+  - id: code.memory-has-a-stated-bound
+    dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
+    cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
+    do: "Stream line by line, read from the end, or cap the buffer and say the cap. A file that only grows gets a rotation with its test."
+    proof: "open: no gate measures the peak memory of a command (plan row G18.88)"
+  - id: code.a-gate-counts-it-does-not-time
+    dont: "Gate a merge on a timing taken on a shared CI machine (mean within 5 %), or on a tool that needs the network, a nightly compiler or one operating system."
+    cost: "2026-12-23: one red nobody caused already closes a whole batch (14 of 15 batches closed unmerged), and a merge costs 148 machine-minutes where one run of a small pull request costs 36 to 39: four runs are paid for one merge. A timing gate adds reds by chance; cargo-udeps needs a nightly compiler, memray does not run on Windows, the Rust builds here run --offline --locked."
+    do: "Gate on what repeats exactly: clippy lints, peak memory under a stated cap, allocation and call counts, binary size, the count of modules imported at start. Timings are reported before and after on the same machine, never a gate."
+    proof: "open: 0 of 7 Rust crates carry a lints table and no CI step runs clippy (plan row G18.88)"
+  - id: code.the-second-pass-is-part-of-the-job
+    dont: "Push the first version that works."
+    cost: "2026-12-23: one pull request of the audit session took three CI runs for two faults in its own test that one reading of its own diff shows (ci.a-test-patches-a-name-where-it-lives, ci.a-probe-runs-under-what-the-test-runner-sets)."
+    do: "Pass 1: the direct working code. Pass 2, before the push: read your own diff against `fk dont code`; fold single-use layers, drop copies and unused imports, delete what the change made dead, ask whether a shorter way exists. Then the gates."
+    proof: "open: the mechanical half is the diff gate (plan row G18.87); a model pass is paid only for a change over its line budget"
+  - id: code.tests-are-code-too
+    dont: "Prune the program and leave its tests: doubled tests, tests that cannot fail, proof rows that match nothing."
+    cost: "2026-12-23 (the command session's count): 266 of 3,548 proof rows match their file 0 times or more than once and prove nothing. CI minutes, not run-time milliseconds, hold the merges back."
+    do: "A deleted function takes its tests with it (`Weakens-tests: WHY` in the commit). A test earns its minutes: it fails when the rule it names is broken, and no other test already does."
+    proof: "open: the proof-row check is plan row G17.102"
   # ---- porting Python to Rust -------------------------------------------------------------------------------------
   - id: port.measure-first
     dont: "Port by taste, or port everything."
@@ -474,7 +527,7 @@ rules:
     proof: "tests/test_train_first.py"
   - id: ci.a-probe-runs-under-what-the-test-runner-sets
     dont: "Push a test after a hand probe that ran without what tests/conftest.py sets."
-    cost: "2026-12-23: the one-merger change went red in CI because the probe ran with the merge train switched on, while the test runner switches it off for every test (FIELDKIT_TRAIN=off). One whole CI run, about 150 machine-minutes."
+    cost: "2026-12-23: the one-merger change went red in CI because the probe ran with the merge train switched on, while the test runner switches it off for every test (FIELDKIT_TRAIN=off). One whole CI run lost: 39 machine-minutes, measured (this line first said about 150, a number nobody had read: code.measure-before-and-after)."
     do: "The probe sets what tests/conftest.py sets, then repeats the test's own patches and calls the same function. The test file itself is never loaded outside the runner."
     proof: "open: no check compares a probe's environment with tests/conftest.py"
   - id: ci.a-test-patches-a-name-where-it-lives
