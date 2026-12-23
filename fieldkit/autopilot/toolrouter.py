@@ -253,6 +253,37 @@ def read_only_spans(command):
     return spans
 
 
+def python_code_text(text):
+    """G18.14: -> the text of a Python file with its comments and docstrings removed, so a prose line that starts with
+    the words of a push is not judged as a shell line. A file it cannot parse (or any doubt) gives the whole text back:
+    the narrow reading says 'safe' only when it saw everything (DON'T guard.a-narrow-reading-falls-back-when-unsure)."""
+    import ast
+    import io
+    import tokenize
+    if re.search(r"\b(?:exec|eval|compile)\s*\(|__doc__|\bopen\s*\(\s*__file__", text):
+        return text   # the file may run its own text: the whole text decides
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError):
+        return text
+    lines = text.split("\n")
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                    and isinstance(first.value.value, str) and first.end_lineno):
+                for n in range(first.lineno - 1, first.end_lineno):
+                    lines[n] = ""
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO("\n".join(lines)).readline):
+            if tok.type == tokenize.COMMENT:
+                r, c = tok.start
+                lines[r - 1] = lines[r - 1][:c]
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return text
+    return "\n".join(lines)
+
+
 def script_push_folder(command, cwd=""):
     """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
     in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes.
@@ -271,6 +302,8 @@ def script_push_folder(command, cwd=""):
                 text = fh.read(SCRIPT_MAX)
         except OSError:
             continue
+        if f.lower().endswith(".py"):
+            text = python_code_text(text)
         if GIT_PUSH.search(text) or PY_PUSH.search(text):
             return _folder(command, ref.start(), where)
     return None
