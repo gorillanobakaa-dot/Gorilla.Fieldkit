@@ -39,6 +39,15 @@ parallel:
   # down from 6: six overloaded the laptop, pre-push checks timed out, 5 pushes of one PR failed). The check that timed
   # out then (hog churn) took 46 s alone; it takes 8 s now and the push gates run side by side (G18.96).
   multi: 8
+  # The number above is an upper bound, never a promise: the machine decides under it (routing.places). One place per
+  # logical core after `spare_cores`, one per `ram_gib_per_job` of memory: 2 cores or 4 GiB come out as one job, the
+  # laptop this was measured on (12 logical cores, 64 GiB) as eight. At the owner's pause line (thermal governor HOT,
+  # 90 C) or under `free_gib_floor` of free memory: one job at a time, never none, so a hot or full laptop still
+  # finishes its work. Measured 2026-12-23: one job is about one logical core (4 to 5 jobs, the train and the keeper
+  # used 37 % of 12) and its session 40 to 900 MB.
+  spare_cores: 1
+  ram_gib_per_job: 4
+  free_gib_floor: 1.5
   solo_allows_peer: false     # solo sends nothing --on another device
 # Risk score of a brief: each distinct high word +2, each distinct low word -1, +1 per 3000 characters, +1 per 8
 # distinct paths. Rung by score: <= haiku_max haiku, <= sonnet_max sonnet, <= opus_max opus, above that fable.
