@@ -281,8 +281,10 @@ def _hooked(w, monkeypatch):
     seed = w["tmp"] / "seed"
     (seed / "hooks").mkdir()
     (seed / "hooks" / "pre-commit").write_text(HOOK, encoding="utf-8", newline="\n")
+    (seed / "hooks" / "post-commit").write_text('#!/bin/sh\necho after >> "$FIELDKIT_TEST_HOOK_LOG.after"\n',
+                                                encoding="utf-8", newline="\n")
     git(seed, "add", "-A")
-    git(seed, "update-index", "--chmod=+x", "hooks/pre-commit")
+    git(seed, "update-index", "--chmod=+x", "hooks/pre-commit", "hooks/post-commit")
     git(seed, "commit", "-q", "-m", "the hook")
     git(seed, "push", "-q", "origin", "main")
     git(w["repo"], "config", "core.hooksPath", "hooks")
@@ -308,6 +310,8 @@ def test_the_commit_hook_runs_once_for_the_whole_batch(world, monkeypatch):
     b = _built(world, ["a", "b", "c"])
     assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 2, 3] and not b["left"], b
     assert runs() == 1                                                  # not once per member
+    after = Path(str(world["tmp"] / "hook.log") + ".after")                # G18.93: --no-verify left this one running
+    assert after.read_text(encoding="utf-8").split() == ["after"], "the hook after a commit: once, not once per member"
     assert _hook_rows(world) == [(3, True)]
     work = b["work"]
     assert git(work, "branch", "--show-current") == b["branch"] and git(work, "rev-parse", "HEAD") == b["head"]
@@ -341,6 +345,28 @@ def test_one_member_alone_runs_its_own_hook(world, monkeypatch):
     b = _built(world, ["a"])
     assert b["ok"] and [m["pr"] for m in b["members"]] == [1], b
     assert runs() == 1 and _hook_rows(world) == []
+
+
+def test_a_run_that_merged_starts_the_next_and_one_that_merged_nothing_ends_the_chain(monkeypatch, tmp_path):
+    """G18.93, 2026-12-23: a batch merged at 13:37, the next run started at 14:01 with the keeper's pass; five green
+    PRs waited. The run starts its successor (a new process: the code of that moment) only when it merged something."""
+    started = []
+
+    def start(repo):
+        started.append(str(repo))
+        return {"ok": True, "pid": 5}
+
+    assert batch.follow("work", {"merged": [1, 2]}, start=start) == {"ok": True, "pid": 5}
+    assert started == [os.path.abspath("work")], "named whole: the next run stands in another folder"
+    assert batch.follow("work", {"merged": [], "state": "nothing-to-batch"}, start=start) is None, "the chain ends"
+    assert batch.follow("work", {"state": "held"}, start=start) is None
+    assert batch.follow("work", {"merged": [1]}, only=[1], start=start) is None, "--only is one asked batch"
+    assert len(started) == 1
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: None)          # the command line asks it after every run
+    monkeypatch.setattr(batch, "run", lambda *a, **k: {"ok": True, "state": "merged", "merged": [7]})
+    monkeypatch.setattr(batchwatch, "start", start)
+    assert batch.main(["run", "--repo", str(tmp_path)]) == 0 and started[1:] == [str(tmp_path)]
+    assert batch.main(["run", "--repo", str(tmp_path), "--only", "7"]) == 0 and len(started) == 2
 
 
 def _asked(world, monkeypatch, pol):

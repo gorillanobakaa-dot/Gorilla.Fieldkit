@@ -412,6 +412,16 @@ rules:
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
     do: "Time the parts of one item before the loop ships. What does not depend on the item runs once for the whole batch; a refusal falls back to one item at a time, so the culprit is still named."
     proof: tests/test_batch.py
+  - id: hook.no-verify-leaves-the-after-hooks
+    dont: "Take --no-verify to mean that a commit runs no hook."
+    cost: "2026-12-23: the merge train joined its members with --no-verify, and the hook after each commit still rebuilt bytecode and generated files: 3 to 10 s a member on an idle laptop, 40 to 90 s on a busy one, against 0.2 s without; 12 members took 12 minutes before CI started."
+    do: "A commit the harness makes for itself in its own clone runs under an empty hooks folder for that one command; the hooks run once on the joined tree. Time the commit with and without before a hook is called off."
+    proof: tests/test_batch.py
+  - id: loop.a-one-round-worker-starts-the-next-round
+    dont: "Leave a worker that does one round and ends to be started again only by a slower loop."
+    cost: "2026-12-23: a batch merged at 13:37 and the next train run started at 14:01, when the keeper's pass came round; five green pull requests waited those 23 minutes."
+    do: "A round that did work starts the next round as a new process, so it loads the code of that moment; a round that did nothing ends the chain and the slower loop starts the next one. Never one long-lived process that loops."
+    proof: tests/test_batch.py
   - id: message.advice-to-nobody-needs-code
     dont: "End a failure of a program that runs alone with a line telling someone to do the next step."
     cost: "2026-12-23: 13 of the day's first 14 merge-train batches were closed unmerged and green PRs waited over 3 h. A red that no member's tests named was closed with advice to re-run it; nobody reads that line at night."

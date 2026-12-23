@@ -258,7 +258,7 @@ def _strangers(work, rng):
     return identity.check_range(work, rng)
 
 
-def _as_owner(work, before, member, label, who, quiet=()):
+def _as_owner(work, before, member, label, who):
     """A member whose commits carry a placeholder identity joins as ONE commit of the same tree under the owner's: the
     guard refuses such a commit for ever, and the branch is never rewritten (2026-12-20: 89 of 104 open PRs had one, so no
     batch holding them could be pushed). -> "" or why not."""
@@ -267,7 +267,7 @@ def _as_owner(work, before, member, label, who, quiet=()):
         mp._git(work, "reset", "--hard", "--quiet", before)
         return "changes nothing: the batch already has this tree"
     mp._git(work, "reset", "--soft", before)
-    c = mp._git(work, *who, "commit", *quiet, "-m", f"{member.get('title') or label}\n\nCarries {label} at {member['head'][:10]}: the "
+    c = mp._git(work, *who, "commit", "-m", f"{member.get('title') or label}\n\nCarries {label} at {member['head'][:10]}: the "
                 "same change as one commit, because its own commits have a placeholder identity.", check=False)
     if c.returncode:
         mp._git(work, "reset", "--hard", "--quiet", before)
@@ -275,11 +275,21 @@ def _as_owner(work, before, member, label, who, quiet=()):
     return ""
 
 
+def _no_hooks(work):
+    """git arguments under which a command runs NO hook. --no-verify skips only the checks before a commit: the hook
+    after it (bytecode and generated files rebuilt) still ran once per member. G18.93, measured 2026-12-23 on the
+    laptop: that commit took 3 to 10 s idle and 40 to 90 s under load, against 0.2 s without (12 members = 12 minutes
+    before the batch's CI started). hook_once runs every hook once on the joined tree."""
+    d = mp.common_dir(work) / "fieldkit-no-hooks"
+    d.mkdir(exist_ok=True)
+    return ("-c", f"core.hooksPath={d.as_posix()}")
+
+
 def merge_member(work, member, pol, who, verify=True):
     """Merge one PR head into the checked-out batch branch. -> {"ok": True, "regenerated": [...]} or
     {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort). verify=False: the commit
-    hook does not run for this member, because build runs it ONCE for all of them (hook_once)."""
-    quiet = () if verify else ("--no-verify",)
+    hooks do not run for this member, because build runs them ONCE for all of them (hook_once)."""
+    who = who if verify else (*who, *_no_hooks(work))
     g = {x["path"]: x for x in pol.get("generated") or []}
     ref = member.get("frozen_ref") or f"refs/remotes/origin/{member['branch']}"
     before = mp.rev(work, "HEAD")
@@ -307,12 +317,12 @@ def merge_member(work, member, pol, who, verify=True):
     for p in regen + [c for c in conflicted if c in g]:
         mp.add_path(work, p)
     label = f"PR #{member['pr']} ({member['branch']})" if "pr" in member else member["branch"]
-    c = mp._git(work, *who, "commit", *quiet, "-m", f"Merge {label} into the batch", check=False)
+    c = mp._git(work, *who, "commit", "-m", f"Merge {label} into the batch", check=False)
     if c.returncode:
         mp._git(work, "merge", "--abort", check=False)
         return {"ok": False, "files": [], "why": f"commit refused: {(c.stdout + c.stderr).strip()[-300:]}"}
     if _strangers(work, f"{before}..HEAD"):
-        why = _as_owner(work, before, member, label, who, quiet)
+        why = _as_owner(work, before, member, label, who)
         if why:
             return {"ok": False, "files": [], "why": why}
     return {"ok": True, "regenerated": sorted(set(regen) | {x for x in conflicted if x in g})}
@@ -963,6 +973,18 @@ def status_lines(d):
     return out
 
 
+def follow(repo, r, only=None, start=None):
+    """A run that merged a batch starts the next run itself: a new process, so it loads the code as it is then.
+    G18.93, measured 2026-12-23: the batch built at 13:21 merged at 13:37 and the next run started at 14:01, when the
+    keeper's pass came round; five green PRs waited those 23 minutes. It ends by itself: a run that merged nothing
+    starts nothing, and the keeper starts the next one as before. --only is one asked batch, never a chain.
+    -> the starter's answer, None when nothing was started."""
+    if only is not None or not r.get("merged"):
+        return None
+    from . import batchwatch
+    return (start or batchwatch.start)(os.path.abspath(repo))
+
+
 # -- command line ------------------------------------------------------------------------------------------------------
 def lines(d):
     out = []
@@ -1014,6 +1036,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             return 0 if r["ok"] else 3
         r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
         emit(r, a.json, lines)
+        follow(a.repo, r, a.only)
         return 0 if r["ok"] else 3
     except RuntimeError as e:
         emit({"ok": False, "error": str(e), "next": "nothing was forced"}, a.json, lambda d: [f"error: {d['error']}"])

@@ -201,3 +201,23 @@
   - '            out |= set(x.get("tests") or [])'
   - '            out = out'
   why: a test red in every group is searched for once, not at every pass
+- file: fieldkit/method/batch.py
+  swap:
+  - '    who = who if verify else (*who, *_no_hooks(work))'
+  - '    who = who'
+  why: the hook after a commit runs once for the batch, not once per member
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if only is not None or not r.get("merged"):'
+  - '    if only is not None:'
+  why: a run that merged nothing starts no next run, so the chain ends
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if only is not None or not r.get("merged"):'
+  - '    if not r.get("merged"):'
+  why: an asked --only batch is one batch and starts no chain
+- file: fieldkit/method/batch.py
+  swap:
+  - '        follow(a.repo, r, a.only)'
+  - '        pass'
+  why: the command line starts the next run after a run that merged
