@@ -38,6 +38,7 @@ from pathlib import Path
 KINDS = ("test", "mutate", "build", "go-test", "other")
 MAX_SLOTS = 16
 POLL_S = 2.0
+SILENT_S = 30 * POLL_S                        # a waiter that has not looked for this long is passed (it keeps its place)
 NESTED = "FIELDKIT_ADMITTED"                  # set while a slot is held; children inherit it
 
 
@@ -231,7 +232,8 @@ class _Keeper(threading.Thread):
                     return
             except OSError:
                 return                        # moved to .back this instant: seen on the next look
-        self.slot = self.take()               # wanted again, or the waiter died: this job works on, so it queues
+        self.slot = self.take(self.marker)    # wanted again, or the waiter died: this job works on, so it queues
+                                              # in its turn like any other job (take_in_turn)
         if self.slot:
             self._unmark()
             self.free.unlink(missing_ok=True)
@@ -300,9 +302,45 @@ def _mark_waiting(kind, label, root=None):
     d = _waiting_path(root)
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{os.getpid()}.json"
-    p.write_text(json.dumps({"pid": os.getpid(), "kind": kind, "label": label[:120],
+    p.write_text(json.dumps({"pid": os.getpid(), "kind": kind, "label": label[:120], "who": _me(), "t": time.time(),
                              "since": time.strftime("%Y-%m-%d %H:%M:%S")}), encoding="utf-8")
     return p
+
+
+def ahead(mine=None, root=None, now=time.time, lives=_lives):
+    """-> the queued jobs whose turn comes before this process's: first come, first served (G17.88, 2026-12-23: every
+    waiter looked every 2 s and whoever looked first after a job ended took the slot, so a job that had just arrived went
+    before one queued for 35 minutes, and with jobs arriving all day the first could wait without end). `mine`: this
+    process's own marker; None when it has not queued yet, and then every waiter is ahead of it.
+    Not waited for: a waiter whose process is gone (its start time is in the marker: a reused number is not it), one that
+    has not looked for SILENT_S (stopped or hung: it is passed and keeps its place for when it looks again), and a marker
+    with no start time, written by an older Fieldkit that takes whatever slot it finds."""
+    d = _waiting_path(root)
+    me, rows = None, []
+    for p in d.glob("*.json") if d.is_dir() else []:
+        try:
+            w = json.loads(p.read_text(encoding="utf-8"))
+            seen = p.stat().st_mtime
+            key = (float(w["t"]), int(w["pid"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if mine is not None and p.name == Path(mine).name:
+            me = key
+        elif now() - seen <= SILENT_S and lives(str(w.get("who") or "")):
+            rows.append((key, w))
+    return [w for key, w in sorted(rows, key=lambda r: r[0]) if me is None or key < me]
+
+
+def take_in_turn(marker, n, kind="other", label="", root=None):
+    """try_take, never past a job that queued earlier. Each look also shows this waiter is still there (its marker's time)."""
+    if marker is not None:
+        try:
+            os.utime(marker)
+        except OSError:
+            pass
+    if ahead(marker, root):
+        return None
+    return try_take(n, kind, label, root)
 
 
 def waiting(root=None, alive=None):
@@ -349,13 +387,15 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
     t0, marker, slot, keeper = now(), None, None, None
     try:
         while True:
-            slot = try_take(offered(base, temp_fn(), hot), kind, label, root)
+            slot = take_in_turn(marker, offered(base, temp_fn(), hot), kind, label, root)
             if slot:
                 break
             if marker is None:
                 marker = _mark_waiting(kind, label, root)
                 busy = ", ".join(f"{h.get('kind')} {h.get('label') or ''}".strip() for h in holders(root))
-                say(f"ADMISSION  queued: {kind} {label}".rstrip() + f" waits for a slot (held: {busy or 'hot CPU'})")
+                first = len(ahead(marker, root))
+                say(f"ADMISSION  queued: {kind} {label}".rstrip() + f" waits for a slot (held: {busy or 'hot CPU'})"
+                    + (f"; {first} job(s) that came earlier go first" if first else ""))
             if wait is not None and now() - t0 >= wait:
                 raise TimeoutError(f"no slot within {wait:g} s")
             sleep(POLL_S)
@@ -364,7 +404,7 @@ def admitted(kind="other", label="", wait=None, root=None, say=lambda s: print(s
             marker = None
             say(f"ADMISSION  admitted after {now() - t0:.0f} s in the queue")
         os.environ[NESTED] = f"{os.getpid()}:{slot.i}"
-        keeper = _Keeper(slot, lambda: try_take(offered(base, temp_fn(), hot), kind, label, root),
+        keeper = _Keeper(slot, lambda m: take_in_turn(m, offered(base, temp_fn(), hot), kind, label, root),
                          lambda: _mark_waiting(kind, label, root), root)
         keeper.start()
         yield slot
