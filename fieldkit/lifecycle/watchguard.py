@@ -104,37 +104,7 @@ def start_watcher(tid):
     return pid
 
 
-# --- G15.4 (zero.stuck-command-as-watcher): a stuck command is work, not a watcher ---------------------------------
-WAITERS = (r"fieldkit\s+task\s+watch", r"fieldkit\s+ship\s+ci-wait", r"fieldkit\s+wait\s", r"\bfk\s+wait\s",
-           r"fieldkit\s+(?:--\S+\s+)*wait\b", r"-m\s+fieldkit\s+(?:task\s+watch|ship\s+ci-wait|wait)\b")
-FRESH_SECONDS = 600
-
-
-def is_waiter(cmd):
-    """True for a real waiter (it gives up by itself and wakes the session), false for plain work."""
-    return any(re.search(w, cmd or "") for w in WAITERS)
-
-
-def counts_as_watcher(cmd, out_mtime, now):
-    """A background command is a watcher if it is a real waiter, or its output file changed in the last 10 minutes."""
-    if is_waiter(cmd):
-        return True
-    return out_mtime is not None and now - out_mtime <= FRESH_SECONDS
-
-
-def check_commands(entries, now=None):
-    """entries: [(command, output_file_mtime_or_None)] of background commands still running. -> [reason]: empty when
-    nothing runs, or any entry is a watcher; else the one NEXT line. Nothing is killed (rule LONG HORIZON)."""
-    import time
-    now = now if now is not None else time.time()
-    if not entries or any(counts_as_watcher(c, m, now) for c, m in entries):
-        return []
-    cmd = entries[0][0].strip().splitlines()[0][:60] if entries[0][0].strip() else "the command"
-    return [f"only plain work runs in the background ({cmd}), and its output has been still for 10 minutes: a stuck "
-            f"command never wakes this session. NEXT: python -m fieldkit wait --until \"<a check that the work "
-            f"finished>\" --timeout 900"]
-
-
+# --- G15.4: a background command still running is not refused for its silence (G18.32.19: idle is not dead; its end wakes the session)
 _FINISHED = re.compile(r"<task-id>(\w+)</task-id>.*?<status>(?:completed|failed|killed)")
 
 

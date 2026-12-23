@@ -1572,6 +1572,8 @@ def cmd_inbox(a):
             print(f"NOT closed: the command failed (exit {code}). {r['next_step']}")
         return 0
     its = inbox.items(None if a.all else "open")
+    if getattr(a, "x_project", None):                    # G15.50: list --project P keeps one project's items
+        its = inbox.for_project(its, a.x_project)
     if a.action == "show" and a.rest:
         its = [i for i in inbox.items(None) if i["n"] == int(a.rest[0])]
         if getattr(a, "json", False):

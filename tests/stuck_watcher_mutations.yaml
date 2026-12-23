@@ -1,24 +1,4 @@
 # G15.4: each mutation must make tests/test_stuck_watcher.py fail
-- file: fieldkit/lifecycle/watchguard.py
-  swap:
-  - "    if is_waiter(cmd):\n        return True"
-  - "    if False:\n        return True"
-  why: a real waiter no longer counts
-- file: fieldkit/lifecycle/watchguard.py
-  swap:
-  - "now - out_mtime <= FRESH_SECONDS"
-  - "True"
-  why: old output counts as a watcher
-- file: fieldkit/lifecycle/watchguard.py
-  swap:
-  - "out_mtime is not None and now - out_mtime"
-  - "out_mtime is None or now - out_mtime"
-  why: fresh output no longer counts
-- file: fieldkit/lifecycle/watchguard.py
-  swap:
-  - "NEXT: python -m fieldkit wait --until"
-  - "NEXT: wait"
-  why: the refusal loses its NEXT line
 - file: fieldkit/thermal/buildguard.py
   swap:
   - "while not stop.wait(every):"

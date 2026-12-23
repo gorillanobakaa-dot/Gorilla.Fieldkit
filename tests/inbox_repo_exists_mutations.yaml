@@ -1,0 +1,6 @@
+# fieldkit mutate --plan tests/inbox_repo_exists_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_repo_exists.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if (state or _repo_state)(slug) == "missing":'
+  - '        if False:'
+  why: a command naming a repository that does not exist is refused (G17.80)

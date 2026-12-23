@@ -1,0 +1,16 @@
+# The summary lines of `fk peers ear` in the five languages (G17.50). {fix} is a command and stays as it is.
+en:
+  ok: "EAR OK: every note on this computer is taken in and escalated"
+  down: "EAR DOWN: notes arrive but nobody takes them in or escalates them. FIX: {fix}"
+es:
+  ok: "OREJA OK: cada nota de este ordenador se recibe y se escala"
+  down: "OREJA APAGADA: las notas llegan pero nadie las recibe ni las escala. ARREGLO: {fix}"
+it:
+  ok: "ORECCHIO OK: ogni nota di questo computer viene presa e inoltrata"
+  down: "ORECCHIO SPENTO: le note arrivano ma nessuno le prende o le inoltra. RIMEDIO: {fix}"
+pt:
+  ok: "OUVIDO OK: cada nota deste computador é recebida e encaminhada"
+  down: "OUVIDO DESLIGADO: as notas chegam mas ninguém as recebe nem as encaminha. SOLUÇÃO: {fix}"
+ro:
+  ok: "URECHEA OK: fiecare notă de pe acest calculator este preluată și escaladată"
+  down: "URECHEA OPRITĂ: notele sosesc, dar nimeni nu le preia și nu le escaladează. REPARARE: {fix}"

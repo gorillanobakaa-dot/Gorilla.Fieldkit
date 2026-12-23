@@ -122,7 +122,8 @@ class BatchGH(train.GH):
                "labels,mergeable")
 
     def batch_prs(self):
-        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json", self.BFIELDS)
+        return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "1000", "--json",
+                                          self.BFIELDS + ",files"))
 
     def create_pr(self, branch, base, title, body):
         rc, out, err = self._gh("pr", "create", "-R", self.slug, "--head", branch, "--base", base, "--title", title,
@@ -647,6 +648,40 @@ def attribute(failed_files, member_tests):
     return "candidates", sorted(member_tests)
 
 
+SAID = re.compile(r"\bFAILED\s|\bE {3}\S")      # the lines where a failed test speaks
+PATHISH = re.compile(r"[\w./\\-]+")
+
+
+def named_members(log, member_files, skip=()):
+    """-> {pr: [files]}: the files only ONE member changes that the failed tests name in what they said. A test that
+    reads the whole tree (every row file loads, every card has its page) is green in each member's own CI and red on
+    the joined tree for the file one member brought, and it says which: that member is dropped, with no re-run and no
+    halves. `skip`: the failed test files themselves (who owns a test is `attribute`'s question). A bare file name
+    counts only with its extension; two members named = nobody is named here.
+    2026-12-23, batch PR 2731: 35 members, the reason named the proof file of PR 2711; the batch was re-run (12 min)
+    and split in halves (two more builds): 50 minutes for what the first log said."""
+    who = {}
+    for pr, files in member_files.items():
+        for f in files:
+            who.setdefault(str(f).replace("\\", "/"), set()).add(pr)
+    by_name = {}
+    for f, prs in who.items():
+        if len(prs) == 1 and f not in skip:
+            by_name.setdefault(f.rsplit("/", 1)[-1], []).append(f)
+    out = {}
+    for line in log or ():
+        if not SAID.search(str(line)):
+            continue
+        for tok in PATHISH.findall(str(line)):
+            tok = tok.replace("\\", "/").rstrip(".")
+            if "." not in tok.rsplit("/", 1)[-1]:
+                continue
+            for f in by_name.get(tok.rsplit("/", 1)[-1], ()):
+                if tok == f or f.endswith("/" + tok) or tok.endswith("/" + f):
+                    out.setdefault(next(iter(who[f])), set()).add(f)
+    return {pr: sorted(fs) for pr, fs in out.items()}
+
+
 def bisect(members, is_green):
     """Halves: -> (culprit PR, runs). `is_green(subset)` builds that subset and runs the failing tests. The culprit is in
     the first half when the first half is red, else in the second; ceil(log2 n) runs. One culprit per call: a second
@@ -675,6 +710,11 @@ def find_culprit(log, member_files, repo=".", is_green=None, pol=None, tests_of_
         return {"state": "unexplained", "why": "no failing test name in the log and no infrastructure signature",
                 "next": "a model explains this log: the cheapest capable rung (fieldkit counsel, haiku first); its "
                         "finding becomes a signature"}
+    named = named_members(log, member_files, files)
+    if len(named) == 1:
+        pr, said = next(iter(named.items()))
+        return {"state": "culprit", "pr": pr, "runs": 0, "failed": sorted(ids), "named": said,
+                "how": f"the failed test names {said[0]}, a file only this pull request changes"}
     tmap = {pr: (tests_of_(pr) if tests_of_ else tests_of(repo, fs)) for pr, fs in member_files.items()}
     kind, val = attribute(files, tmap)
     rep = {"failed": sorted(ids), "owners": owners_of(files, tmap)}
@@ -917,6 +957,9 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"])
         twice = []
+        if r["ci"] in NOBODYS and named_members(res.get("log"), {m["pr"]: gh.files(m["pr"]) for m in members},
+                                                failing_files(res.get("log") or [])[0]):
+            r["ci"] = "red"                            # the failed test names a member's file: somebody's, never re-run
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
             first = res.get("log")
             again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)

@@ -39,6 +39,15 @@ gates:
   source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
   timeout: 20
 
+- id: codegate
+  what: a function the change adds or edits stays at 10 branches or fewer (or does not grow), and a new import is used
+  fn: fieldkit.method.codegate:gate
+  when: ["fieldkit/*.py", "fieldkit/*/*.py", "fieldkit/*/*/*.py", "hooks/*.py"]
+  fix: "split the function by what it decides, or remove the unused import (fk dont code)"
+  source: "G18.87, owner 2026-12-23: 3,021 of 15,897 functions hold more than 10 branches; the gate looks only at what a change touches"
+  timeout: 20
+  reads: ["fieldkit/**/*.py", "hooks/*.py"]
+
 - id: weaken
   what: the branch does not quietly weaken its tests (asserts or test functions removed, skip/xfail/deselect added)
   fn: fieldkit.method.weaken:gate
@@ -84,6 +93,24 @@ gates:
   fix: "remove the duplicate line, or write `ID|English|Romanian` in fieldkit/desk/find_plain.txt for each new command"
   source: "PRs 985, 994, 998 (2026-12-09/10): duplicate find_plain line, new command without a sentence"
 
+- id: dont-list
+  what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)
+  fn: fieldkit.method.mistakes:dont_gate
+  when: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  reads: ["fieldkit/method/dont.yaml", "fieldkit/method/mistakes.py", "projects/*/project.yaml"]
+  fix: "repair the rule the finding names in fieldkit/method/dont.yaml (the areas are AREAS in fieldkit/method/mistakes.py)"
+  source: "PR 2689 and PR 2723 (2026-12-23): an edit of the don't list went red in CI, each time a whole run for one line"
+  timeout: 20
+
+- id: row-sets
+  what: every changed test map or proof-row file is a list of rows that loads, each row cut out once
+  fn: fieldkit.method.mergedriver:rowset_gate
+  when: ["tests/testmap.yaml", "tests/*mutations*.yaml", "fieldkit/method/mergedriver.py"]
+  reads: ["tests/testmap.yaml", "tests/*mutations*.yaml", "fieldkit/method/mergedriver.py"]
+  fix: "start every row of the named file with `- file:` (proof rows) or `- glob:` (test map), and make it load as YAML"
+  source: "PR 2711 (2026-12-23): a proof file green alone made a batch of 35 red twice; 2026-12-22: cmdtree_mutations.yaml"
+  timeout: 20
+
 - id: registry
   what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
   fn: fieldkit.method.shippreflight:registry_gate
@@ -101,6 +128,15 @@ gates:
   reads: ["*.py", "**/*.py", "*.rs", "**/*.rs", "*.go", "**/*.go", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
+
+- id: depgate
+  what: every package or crate a changed dependency file names has a row in fieldkit/desk/dependencies.yaml, and no Rust crate leaves default features on
+  cmd: [python, -m, fieldkit.method.depgate]
+  changed_arg: "--changed"   # a finding belongs to one file: the push reads the changed ones, CI reads them all
+  when: ["pyproject.toml", "requirements*.txt", "rust/*/Cargo.toml", "fieldkit/desk/dependencies.yaml", "fieldkit/method/depgate.py"]
+  reads: ["pyproject.toml", "requirements*.txt", "rust/*/Cargo.toml", "fieldkit/desk/dependencies.yaml"]
+  fix: "add the row (what for, publisher, why_not_stdlib, features) to fieldkit/desk/dependencies.yaml in the same change; a Rust crate gets default-features = false"
+  source: "G18.89 (owner directive 2026-12-23): no dependency file changes without a card; approval once per dependency, not once per change"
 
 - id: loop-gate
   what: no new loop starts a program per item
@@ -283,6 +319,7 @@ ci_steps:
 - {run: fieldkit plan master check, gate: plan-master}
 - {run: fieldkit testcost unmapped, gate: unmapped}
 - {run: fieldkit.loop_gate, gate: loop-gate}
+- {run: fieldkit.method.depgate, gate: depgate}
 - {run: fieldkit.limit_gate, gate: limit-gate}
 - {run: fieldkit hog consoles, gate: no-console}
 - {run: fieldkit hog churn, gate: churn}

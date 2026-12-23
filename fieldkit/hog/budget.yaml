@@ -11,15 +11,20 @@ kinds:
   loop:     {max_secs: 0,   resident_mb: 50, max_copies: 1, why: "a scheduled or watching loop, one per station"}
 total_background_mb: 300
 # match = a text found in the process command line (all words must appear); station = what "one copy" is counted per
+# Every hook also carries measured_ms (median wall time of one call, the way the agent settings start it) and port
+# (G18.20, finding L46: "rust" = already behind the Rust front gorilla-hook + hookd; "stays: WHY" = Python on
+# purpose). Measured 2026-12-23 on the L15 (Windows, 12 threads; bare python start 111 ms). Port rule: `fk dont port`
+# (measure first, one tool per change). The big costs found were file walks inside Python, not interpreter start:
+# zero/switch.has_seat checked 5,084 paths per call (1.1 s); fixed in Python in the same change.
 items:
-  - {name: room-hook,        kind: hook,     match: ["fieldkit.autopilot.room", "--hook"], starts: "Claude/Gemini/Codex hook events", ends: "after the event (hookd client)"}
-  - {name: toolrouter-hook,  kind: hook,     match: ["fieldkit.autopilot.toolrouter", "--hook"], starts: "PreToolUse", ends: "after the event"}
-  - {name: tokens-trim-hook, kind: hook,     match: ["fieldkit.tokens.trim", "--hook"], starts: "PostToolUse", ends: "after the event"}
-  - {name: tokens-rotate-hook, kind: hook,   match: ["fieldkit.tokens.rotate", "--stop-hook"], starts: "Stop", ends: "after the event"}
-  - {name: capture-hook,     kind: hook,     match: ["fieldkit", "capture", "hook"], starts: "UserPromptSubmit, Stop", ends: "after the event"}
-  - {name: voice-hook,       kind: hook,     match: ["fieldkit", "voice", "hook"], starts: "Notification, Stop", ends: "after the event"}
-  - {name: zero-anchor-hook, kind: hook,     match: ["fieldkit.zero.anchor", "--hook"], starts: "SessionStart, PreCompact", ends: "after the event"}
-  - {name: ownercmd-hook,    kind: hook,     match: ["fieldkit.autopilot.ownercmd", "--stop-hook"], starts: "Stop", ends: "after the event"}
+  - {name: room-hook,        kind: hook,     match: ["fieldkit.autopilot.room", "--hook"], starts: "Claude/Gemini/Codex hook events", ends: "after the event (hookd client)", measured_ms: 3071, port: "rust (front); once per prompt; fresh process 3,071 -> about 1,400 ms after the has_seat fix; still over 1 s, spread over the primer 0.5 s, the net line 0.4 s, alias YAML 0.28 s, the room hub 0.26 s: next stage of G18.20"}
+  - {name: toolrouter-hook,  kind: hook,     match: ["fieldkit.autopilot.toolrouter", "--hook"], starts: "PreToolUse", ends: "after the event", measured_ms: 1251, port: "rust (front); fresh process 1,800 -> 950 ms after the has_seat fix; the guard's rules stay Python until a port row for the guard alone (port.one-tool-one-change)"}
+  - {name: tokens-trim-hook, kind: hook,     match: ["fieldkit.tokens.trim", "--hook"], starts: "PostToolUse", ends: "after the event", measured_ms: 246, port: "stays: already a -S client of hookd; the cost is the bare interpreter start, under the 1 s budget"}
+  - {name: tokens-rotate-hook, kind: hook,   match: ["fieldkit.tokens.rotate", "--stop-hook"], starts: "Stop", ends: "after the event", measured_ms: 498, port: "stays: once per turn end, hookd client, under budget"}
+  - {name: capture-hook,     kind: hook,     match: ["fieldkit", "capture", "hook"], starts: "UserPromptSubmit, Stop", ends: "after the event", measured_ms: 302, port: "rust (front); under budget"}
+  - {name: voice-hook,       kind: hook,     match: ["fieldkit", "voice", "hook"], starts: "Notification, Stop", ends: "after the event", measured_ms: 249, port: "stays: import cost only, once per turn end; speech is the slow part and runs detached"}
+  - {name: zero-anchor-hook, kind: hook,     match: ["fieldkit.zero.anchor", "--hook"], starts: "SessionStart, PreCompact", ends: "after the event", measured_ms: 234, port: "stays: a few times per session"}
+  - {name: ownercmd-hook,    kind: hook,     match: ["fieldkit.autopilot.ownercmd", "--stop-hook"], starts: "Stop", ends: "after the event", measured_ms: 209, port: "stays: once per turn end, close to the bare interpreter start"}
   - {name: hookd,            kind: listener, match: ["fieldkit.hookd.server"], station: machine, starts: "first hook client", ends: "idle exit"}
   - {name: station-ear,      kind: listener, match: ["fieldkit", "peers", "ear", "run"], station: machine, starts: "service manager (systemd unit / scheduled task)", ends: "service stop; a second copy exits at once (pid + creation-time lock)"}
   - {name: session-ear,      kind: listener, match: ["peers", "link", "relay", "listen", "--as"], station: session, starts: "a session's background command", ends: "when its session ends (parent gone)"}
