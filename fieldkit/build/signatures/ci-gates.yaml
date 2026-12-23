@@ -880,12 +880,12 @@ signatures:
   fix: "the train now tests a lone PR again on the newest main when main moved in code, tests or docs (batch.needs_fresh_run); a red main with one named merge gets a revert PR from the keeper"
 
 - id: ci-reuse-stays-zero
-  pattern: "ci-tests: nothing reused from \\d+ earlier result file\\(s\\) of heads .* - (other runner image or packages|change since that run could not be mapped|old receipt|no earlier run of this pull request left results)"
+  pattern: "ci-tests: nothing reused from \\d+ earlier result file\\(s\\) of heads .* - (other runner image or packages|change since that run could not be mapped|old receipt)"
   whole_log: true
   gate: tests/test_cireuse.py
   source: "G12.4, 2026-12-21: a one-line fix re-ran all 94 check runs of PR 2270; the keeper alarm names this id when reuse is 0 on 3 re-pushed runs in a row"
   cause: A re-pushed PR run reused no green test file, for a reason that is not 'sources changed' (receipts missing or cancelled-run results not kept, other runner image, change map failed).
-  fix: "Read the reason on the shard line `ci-tests: nothing reused ...` and fix that cause (.github/ci_file_proof.py, fieldkit/method/cireuse.py); the keeper rule ci_reuse tells Zero once per reason."
+  fix: "G18.44: the first run of every pull request prints 'no earlier run of this pull request left results'; that reason is left out of the pattern (the keeper rule ci_reuse judges re-pushes from its own records). Read the reason on the shard line `ci-tests: nothing reused ...` and fix that cause (.github/ci_file_proof.py, fieldkit/method/cireuse.py); the keeper rule ci_reuse tells Zero once per reason."
 
 - id: ci-printed-command-unknown
   pattern: "a command printed by the code does not run"
@@ -1046,3 +1046,27 @@ signatures:
   source: "red run 51236858303 (ubuntu shard 1) of PR 2533: tests/test_timers.py::test_the_real_tree_passes named fieldkit/method/mainred.py:cancel_rest."
   cause: A function that cancels a CI run and also read the time (time.time() in the record it wrote) counts as a timer; it was not in the timers table.
   fix: "the function reads no clock: the caller passes the time in (record_failed(entries, now)). Cancelling goes through the one canceller ghact.supersede, on GitHub's own proof of a failed job, never on time."
+
+- id: ci-worker-down-without-stacks
+  pattern: "node down: Not properly terminated"
+  whole_log: true
+  gate: tests/test_cihang.py
+  source: "main red 2026-12-23 (f064def5, 4d3376fa), Windows career render tests; each worker ended about 223 s after its test started"
+  cause: A pytest-xdist worker ended with no stacks. The stall watchdog wrote its dump to the stderr pytest had captured, so a stalled test looked like a crash.
+  fix: "Compare the test's start time with the node-down line; a gap equal to --stall-idle is a stall, not a crash. The dump now goes to the real stderr: read it in the job log."
+
+- id: ci-reader-change-ran-without-the-summary-test
+  pattern: "assert \\[\\] == \\['ci-e2e-find'\\]"
+  whole_log: true
+  gate: tests/test_testcost.py
+  source: "main red 2026-12-23 06:44, runs 51268769032 and 51275657293, both systems, and 5 pull requests after them: tests/test_ghpr.py::test_a_job_that_only_sums_up_names_the_part_that_failed. PR 2504 changed fieldkit/build/triage.py; its own run chose 22 test files and not tests/test_ghpr.py."
+  cause: The failure reader no longer reads the echoed list of chosen jobs. The summary reader's test kept that list in its log as the line that names a lesson. The test picker follows only the imports a test file writes itself; the summary reader imports the failure reader inside a function, so the test was never chosen.
+  fix: "the test's log names the script on a line the reader keeps; tests/testmap.yaml sends fieldkit/build/triage.py and every lesson file to tests/test_ghpr.py; tests/test_testcost.py holds both rows."
+
+- id: ci-board-test-read-the-workers-refusal-ledger
+  pattern: "assert \\['board', 'refusal'\\] == \\['board'\\]"
+  whole_log: true
+  gate: tests/test_board.py
+  source: "main red 2026-12-23 07:25, run 51275657293, Linux shard 14: tests/test_board.py::test_friction_lists_a_session_without_a_row. The test that left the open refusal defect in the worker's ledger is NOT found yet."
+  cause: The Board lists open refusal defects beside its own rows. The tests of one worker share one refusal ledger (tests/conftest.py); an earlier test refused the same thing twice, which opens a defect, and the board test counted it as a row of its own.
+  fix: "the board test's setup gives it a refusal ledger of its own (FIELDKIT_REFUSALS_DIR under tmp_path). A test that counts rows names every source of rows or gives each an empty one."
