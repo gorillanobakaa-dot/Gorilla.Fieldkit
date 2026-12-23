@@ -2510,8 +2510,11 @@ def hook_tick(now=None, spawn=None, port=None):
             if spawn:
                 spawn(argv)
             else:
+                # stays inline, not keeper.detached: the churn gate reads this hook-path start by its name
+                kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+                kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
                 from ..core import procs
-                procs.record(detached(argv, updated_folder()), "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
+                procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
                 p = port or HookPorts()
                 dead = f"{int((now - last) / 60)} min"
