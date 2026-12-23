@@ -37,6 +37,7 @@ from fieldkit import proc as fkproc
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 TAG_RE = re.compile(r"^\[[A-Z0-9]{1,12}-[A-Z]{2,6}\]$")
 LEADING_TAG = re.compile(r"^\s*\[[A-Z0-9]{1,12}-[A-Z]{2,6}\]\s*")
@@ -84,7 +85,7 @@ def rules(path=None):
             cache.parent.mkdir(parents=True, exist_ok=True)
             tmp = cache.with_name(f"{cache.name}.{os.getpid()}.tmp")
             tmp.write_text(json.dumps({"key": key, "rules": d}), encoding="utf-8")
-            os.replace(tmp, cache)
+            heldfile.replace_quiet(tmp, cache)
         except (OSError, TypeError, ValueError, NameError):
             pass
     return d

@@ -282,3 +282,10 @@ def test_plan_starts_nothing(tmp_path, capsys, monkeypatch):
     assert many.main(["--files", str(files), "--plan", "--", PY, "x.py", "{}"]) == 0
     out = capsys.readouterr().out
     assert "1 calls" in out and "nothing was started" in out and "0 visible windows" in out
+
+
+def test_many_e2e_one_run_is_small():
+    """G19.58: the --one run started 300 programs on top of 600 commands."""
+    import pathlib
+    script = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "e2e" / "many.py").read_text(encoding="utf-8")
+    assert '"--files", few, "--one"' in script and '"--files", names, "--one"' not in script

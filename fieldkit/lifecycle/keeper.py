@@ -1243,6 +1243,19 @@ def rule_throughput(p, cfg, st, ctx):
     return out
 
 
+def _start_with_no_pr(p, t, st, ctx):
+    """A job that said done with no pull request and no passing acceptance is started again, once."""
+    from . import jobtruth
+    key = f"truth:{t['id']}:nopr"
+    if key in st["done"] or not t.get("brief"):
+        return []
+    st["done"][key] = ctx["stamp"]
+    if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
+        return []
+    why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
+    return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
+
+
 def rule_job_truth(p, cfg, st, ctx):
     """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
@@ -1265,12 +1278,7 @@ def rule_job_truth(p, cfg, st, ctx):
         if ok or kind in ("merged", "acceptance failed"):
             continue
         if kind == "no PR":
-            key = f"truth:{t['id']}:nopr"
-            if key in st["done"] or not t.get("brief"):
-                continue
-            st["done"][key] = ctx["stamp"]
-            why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
-            out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
+            out += _start_with_no_pr(p, t, st, ctx)
             continue
         for pr in prs:
             if pr["state"] != "OPEN":
@@ -1711,9 +1719,7 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
-def _plan_id(t):
-    """The plan row a job worked for: its `plan`, else the id that leads its `part_of` line; "" when it names none."""
-    return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
+_plan_id = watch.plan_id
 
 
 def rule_sent_back(p, cfg, st, ctx):
@@ -2242,6 +2248,7 @@ def cfg_rules(cfg):
 RULES = {
     "main_red": rule_main_red,
     "waiting_start": rule_waiting_start,
+    "batch_join": rule_batch_join,
     "plan_flip": rule_plan_flip,
     "job_truth": rule_job_truth,
     "master_copy": rule_master_copy,
@@ -2253,7 +2260,6 @@ RULES = {
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,
     "start_pending": rule_start_pending,
-    "batch_join": rule_batch_join,
     "train_run": rule_train_run,
     "behind_update": rule_behind_update,
     "combo_guard": rule_combo_guard,

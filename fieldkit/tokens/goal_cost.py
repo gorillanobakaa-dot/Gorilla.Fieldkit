@@ -34,6 +34,12 @@ ORIGINS = ("owner", "goal", "background", "system")
 BACKGROUND = re.compile(r"^\s*(<task-notification>|<system-reminder>|Another Claude session sent a message|<cross-session-message)")
 GOAL = re.compile(r"^\s*(Stop hook feedback:|Goal check-in:)")
 SYSTEM = re.compile(r"^\s*This session is being continued")
+#: a cheap superset of every `match` / `fallback_match` pattern of goal_cost.yaml: a prompt without these words cannot hit
+#: one, so hook_line never imports yaml for it (G19.21; test_the_prefilter_covers_every_pattern_of_the_yaml)
+MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
+#: a cheap superset of every `match` / `fallback_match` pattern of goal_cost.yaml: a prompt without these words cannot hit
+#: one, so hook_line never imports yaml for it (G19.21; test_the_prefilter_covers_every_pattern_of_the_yaml)
+MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
 
 
 def load(path=None):
@@ -172,6 +178,10 @@ def hook_line(call, event, agent=None, data=None, lang=None):
     try:
         if event not in ("UserPromptSubmit", "BeforeAgent", "PreInvocation"):
             return ""
+        if data is None and not MAYBE.search(str(call.get("prompt") or "")[:4000]):
+            return ""                                 # most prompts: no yaml import, no 40 ms parse
+        if data is None and not MAYBE.search(str(call.get("prompt") or "")[:4000]):
+            return ""                                 # most prompts: no yaml import, no 40 ms parse
         data = data or load()
         agent = agent or call.get("_agent_kind") or "claude"
         agent = agent if agent in data["agents"] else "claude"

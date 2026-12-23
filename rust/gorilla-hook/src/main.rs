@@ -102,6 +102,7 @@ fn warm(module: &str, data: &[u8]) -> Option<(i64, String, String)> {
 }
 
 fn command(program: &OsStr) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))] // only Windows sets a flag on it
     let mut cmd = Command::new(program);
     #[cfg(windows)]
     {

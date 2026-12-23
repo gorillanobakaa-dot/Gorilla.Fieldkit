@@ -106,7 +106,7 @@ def test_warm_drops_dont_write_bytecode(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
     monkeypatch.setattr(core.proc, "Popen", lambda cmd, env=None, **kw: seen.update(cmd=cmd, env=env))
     assert REAL_WARM(tmp_path) is True
-    assert "compileall" in seen["cmd"] and "PYTHONDONTWRITEBYTECODE" not in seen["env"]
+    assert "fieldkit.compileonce" in seen["cmd"] and "PYTHONDONTWRITEBYTECODE" not in seen["env"]
 
 
 def test_bytecode_pth_keeps_writing_on():
