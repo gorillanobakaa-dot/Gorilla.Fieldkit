@@ -82,7 +82,7 @@ def test_3_a_wake_reaches_zero_by_note_and_a_red_pr_is_started_by_the_keeper_whe
 
 def test_4_a_died_job_whose_checkpoint_says_done_is_never_restarted(env, tmp_path):
     brief, wt = tmp_path / "b.md", tmp_path / "wt"
-    brief.write_text("# job\nPLAN ITEM: P9\n", encoding="utf-8")
+    brief.write_text("# job\nPLAN ITEM: G15.4\n", encoding="utf-8")
     wt.mkdir()
     env.led = {"T-20261216-113824-3559e5": ledger_row("T-20261216-113824-3559e5", "died", brief, wt)}
     env.work = {"T-20261216-113824-3559e5": "uncommitted work in the worktree"}

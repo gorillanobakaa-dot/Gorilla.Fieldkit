@@ -108,7 +108,7 @@ def test_red_parked_or_not_own_starts_nothing(env):
 
 def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_path):
     brief, wt = tmp_path / "brief.md", tmp_path / "wt"
-    brief.write_text("# job\nPLAN ITEM: P9\n", encoding="utf-8")
+    brief.write_text("# job\nPLAN ITEM: G15.4\n", encoding="utf-8")
     wt.mkdir()
     env.led = {"T-a": ledger_row("T-a", "died", brief, wt)}
     env.work = {"T-a": "HANDOFF /h/HANDOFF.md"}
@@ -337,7 +337,7 @@ def test_all_jobs_nobody_asked_for_share_one_daily_limit_and_the_refusal_is_said
     cfg = dict(CFG, model_jobs_per_day=2)
     for i in range(5):
         b = tmp_path / f"b{i}.md"
-        b.write_text("# job\nPLAN ITEM: P9", encoding="utf-8")
+        b.write_text("# job\nPLAN ITEM: G15.4", encoding="utf-8")
         env.led[f"T-{i}"] = ledger_row(f"T-{i}", "died", b, tmp_path, hash=f"h{i}", title=f"job {i}")
         env.work[f"T-{i}"] = "1 commit"
     acts = _hours(env, cfg, 2)
