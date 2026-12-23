@@ -67,3 +67,13 @@
   - 'tests/*mutations*.yaml merge=fieldkit-generated'
   - 'tests/*mutations*.yaml text'
   why: git must send the mutation files to the driver
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '         "dont": ("rules", "id")}'
+  - '         "dont": ("rules", "dont")}'
+  why: the merged don't list must still hold every rule id once (2026-12-23, PR 2707 left out of the train)
+- file: .gitattributes
+  swap:
+  - 'fieldkit/method/dont.yaml merge=fieldkit-generated'
+  - 'fieldkit/method/dont.yaml text'
+  why: git must send the don't list to the driver, or two repairs that each add a rule conflict
