@@ -175,7 +175,7 @@ def delete(facts, run=fkproc.run, force=False):
                     os.rmdir(link)                    # removes the link only, never what it points to
                 except OSError as e:
                     return False, f"the folder link {link} could not be removed ({e.strerror})"
-    rc, why = _git(facts["main"], "worktree", "remove", *(["--force"] if force else []), str(p), run=run, timeout=3600)
+    rc, why = _git(facts["main"], "worktree", "remove", *(["--force"] if force else []), str(p), run=run, timeout=3600)  # waiter: this pass gives up; the folder stays
     if rc != 0:
         return False, f"git worktree remove refused: {why[:200]}"
     _git(facts["main"], "worktree", "prune", run=run)
