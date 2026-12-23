@@ -291,3 +291,18 @@ def test_week_table_compares_with_the_audited_week_and_names_a_class_that_grew()
     t = relapse.week_table(r)
     assert t["grew"] == ["refused by a guard"]
     assert [x for x in t["rows"] if x["what"] == "refused by a guard"][0]["per_1000"] == 36.0
+
+
+def test_week_says_when_the_last_result_is_the_audited_week_itself(tmp_path, monkeypatch, capsys):
+    """G17.23: `fk relapse week` showed the audited week against itself as 'No class grew.'; it proves nothing."""
+    from fieldkit.desk import relapse
+    r = {"calls": 11860, "ledger": {"outcomes": {"ok": 11104, "failed": 187, "refused by a guard": 407, "declined": 41,
+                                                  "timed out": 120}},
+         "same_command_again_after_it_failed": [{"times": 59}], "usage": {"usd_at_list_price": 693.63}}
+    monkeypatch.setattr(relapse, "result", lambda where: r)
+    assert relapse.week(tmp_path, []) == 1
+    out = capsys.readouterr().out
+    assert "audited week itself" in out and "No class grew" not in out
+    r["ledger"]["outcomes"]["refused by a guard"] = 30
+    assert relapse.week(tmp_path, []) == 0
+    assert "No class grew" in capsys.readouterr().out

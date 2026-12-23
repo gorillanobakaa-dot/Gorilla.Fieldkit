@@ -148,3 +148,25 @@ def test_the_call_log_does_not_grow_without_an_end(tmp_path, monkeypatch):
         ghpace.wait("read")
     rows = (tmp_path / "calls.jsonl").read_text().splitlines()
     assert 1 <= len(rows) <= 5 and all(json.loads(r)["kind"] == "read" for r in rows), "whole lines only, the newest kept"
+
+
+def test_live_holder_lock_is_never_taken_by_age(tmp_path):
+    lock = tmp_path / "pace.lock"
+    lock.write_text(str(os.getpid()))
+    old = time.time() - 3600
+    os.utime(lock, (old, old))
+    assert not ghpace._holder_gone(lock, time.time)
+
+
+def test_dead_holder_lock_is_taken(tmp_path):
+    lock = tmp_path / "pace.lock"
+    lock.write_text("2147483000")
+    assert ghpace._holder_gone(lock, time.time)
+
+
+def test_broken_pace_is_logged_unpaced(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GH_PACE_DIR", str(tmp_path))
+    monkeypatch.delenv("FIELDKIT_GH_PACE", raising=False)
+    monkeypatch.setattr(ghpace, "_lock", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert ghpace.wait("read") == 0.0
+    assert ghpace.per_minute()["unpaced"] == 1

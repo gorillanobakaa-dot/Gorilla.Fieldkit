@@ -39,3 +39,21 @@ def test_capture_with_time_left_asks_nothing(monkeypatch):
     monkeypatch.setattr(switch, "read", lambda: _state(100))
     monkeypatch.setattr(switch, "is_on", lambda *a, **k: True)
     assert switch.ask_extension(now=T0, add=lambda *a, **k: items.append(1)) == "" and not items
+
+
+def test_a_failed_inbox_add_is_written_to_the_capture_ledger_not_lost(monkeypatch):
+    d, logged = _state(5), []
+
+    class Ledger:
+        def log_error(self, where, exc, extra=None):
+            logged.append((where, str(exc)))
+
+    def broken(*a, **k):
+        raise OSError("inbox is locked")
+
+    monkeypatch.setattr(switch, "read", lambda: d)
+    monkeypatch.setattr(switch, "_write", lambda x: d.update(x))
+    monkeypatch.setattr(switch, "is_on", lambda *a, **k: True)
+    monkeypatch.setattr(switch.st, "Store", Ledger)
+    assert switch.ask_extension(now=T0, add=broken) == ""          # the hook still gets an empty line
+    assert logged == [("switch.ask_extension", "inbox is locked")]

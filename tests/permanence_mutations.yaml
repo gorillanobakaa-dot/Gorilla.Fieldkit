@@ -11,3 +11,12 @@
   swap: ["        if merged:\n            return out", "        if False:\n            return out"]
 - file: fieldkit/lifecycle/permanence.py
   swap: ["if _common(r) == common)", "if True)"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["last is not None and ctx[\"now\"] - last <", "ctx[\"now\"] - (last or 0) <"]
+  why: the first pass, with no scan remembered, scans
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["< float(cfg.get(\"every_min\", 30)) * 60:", "< 0:"]
+  why: inside the beat no second scan starts
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        ctx[\"wake\"].extend(dict(w) for w in st.get(\"permanence_wake\") or [])\n        return []", "        return []"]
+  why: between scans the entries of the last scan are said again, none dropped

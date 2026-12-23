@@ -1,0 +1,7 @@
+# G17.9 owner test 2: the screen path of fk sitrep broken once; must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/sitrep_owner_test2_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sitrep_owner_test2.py
+- file: fieldkit/sitrep/gather.py
+  swap:
+  - '            from ..aliases import person_at_console'
+  - '            from ..cli import person_at_console'
+  why: G17.9 the asks with keys never reach a person's screen (the import that hid it until 2026-12-23)

@@ -19,7 +19,7 @@
   swap: ['if rec.get("born") is not None and jobpid', 'if False and jobpid']
   why: a reused PID holds a worktree forever
 - file: fieldkit/method/mainred.py
-  swap: ['if r["state"] != "red" or (r.get("pending") and r.get("fix_landed")):', 'if r["state"] != "red":']
+  swap: ["    if r[\"state\"] != \"red\" or (r.get(\"pending\") and (r.get(\"fix_landed\") or (r.get(\"newer_head\") and not later_red(r)))):", "    if r[\"state\"] != \"red\":"]
   why: a slot is spent on a red that is already fixed
 - file: fieldkit/lifecycle/tasks.py
   swap: ["    if t.get(\"on\") not in (None, \"\", \"here\"):", "    if False:"]
