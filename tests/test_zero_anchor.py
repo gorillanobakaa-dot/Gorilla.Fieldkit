@@ -200,3 +200,13 @@ def test_the_seat_title_guard_speaks_when_the_title_is_lost(tmp_path, monkeypatc
     tp.write_text(json.dumps({"type": "custom-title", "customTitle": "[L15-WIN] Zero.Control.Session"}) + "\n",
                   encoding="utf-8")
     assert "SEAT TITLE LOST" not in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=3000)
+
+
+def test_a_room_hook_event_writes_the_anchor_once(monkeypatch):
+    """G19.28: write() reads the net and the inbox; the hook that wrote it hands the text on."""
+    calls = []
+    real = anchor.write
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
+    monkeypatch.setattr(anchor, "write", lambda *a, **k: calls.append(1) or real(*a, **k))
+    assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "UserPromptSubmit", now=1000)
+    assert len(calls) == 1

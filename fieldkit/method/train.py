@@ -322,14 +322,29 @@ class GH:
                          f"gh api --allow-escape-sequences repos/{self.slug}/actions/jobs/ID/logs)")
         return "\n".join(parts)
 
+    RED_RUN = ("failure", "timed_out", "cancelled")
+
+    def red_runs(self, sha):
+        """-> (rc, error, [(run id, conclusion)]): the newest run of each workflow of `sha` that ended red, three at most.
+        Why (2026-12-23, run 51398499851, a batch of 31): one job reached its own time limit, GitHub called the whole run
+        "cancelled", and the two readers below asked only for "failure": no log ("no failed test id could be read"), no
+        re-run ("no failed run to re-run"), 31 pull requests not merged. Only the newest run of a workflow counts: one
+        that a later run replaced is cancelled too, and is nobody's red."""
+        rc, out, err = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}&per_page=100", "--jq",
+                                "[.workflow_runs[] | {id, workflow_id, run_number, conclusion}]")
+        newest = {}
+        for run in (json.loads(out or "[]") if rc == 0 else []):
+            if run["run_number"] >= newest.get(run["workflow_id"], run)["run_number"]:
+                newest[run["workflow_id"]] = run
+        return rc, err, [(r["id"], r["conclusion"]) for r in newest.values() if r["conclusion"] in self.RED_RUN][:3]
+
     def failed_log(self, sha, lines=30):
         """Keep failing pytest IDs alongside the tail, even when aggregate jobs log last."""
-        rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
-                              "[.workflow_runs[] | select(.conclusion == \"failure\") | .id]")
         out_lines = []
-        for rid in (json.loads(out or "[]") if rc == 0 else [])[:3]:
+        for rid, how in self.red_runs(sha)[2]:
             rc2, log, _ = self._gh("run", "view", str(rid), "-R", self.slug, "--log-failed", timeout=300)
-            out_lines.append(f"-- run {rid}")
+            out_lines.append(f"-- run {rid}" + ("" if how == "failure" else
+                                                f" (GitHub says {how}: a job stopped by its time limit ends a run so)"))
             if rc2 or not log.strip():
                 log = self.failed_job_logs(rid)
             if not log.strip():
@@ -348,11 +363,10 @@ class GH:
     def rerun_failed(self, sha):
         """Plan P9: re-run the failed jobs of each failed workflow run of `sha` (gh run rerun ID --failed).
         -> (ok, [run ids], message)."""
-        rc, out, err = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
-                                "[.workflow_runs[] | select(.conclusion == \"failure\") | .id]")
+        rc, err, runs = self.red_runs(sha)
         if rc:
             return False, [], f"failed runs unreadable (gh): {err.strip()[:160]}"
-        ids, bad = json.loads(out or "[]")[:3], []
+        ids, bad = [rid for rid, _ in runs], []
         for rid in ids:
             rc2, _, err2 = self._gh("run", "rerun", str(rid), "-R", self.slug, "--failed")
             if rc2:

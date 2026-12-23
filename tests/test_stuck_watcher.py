@@ -10,23 +10,11 @@ from fieldkit.thermal import buildguard
 NOW = 100000.0
 
 
-def test_a_waiter_counts_even_with_old_output():
-    for c in ("fieldkit task watch T-1", "fieldkit ship ci-wait", 'python -m fieldkit wait --until "x" --timeout 9'):
-        assert w.check_commands([(c, NOW - 5000)], now=NOW) == []
-
-
-def test_fresh_output_work_command_counts():
-    assert w.check_commands([("git commit -m x", NOW - 60)], now=NOW) == []
-
-
-def test_old_output_work_command_does_not_and_prints_next():
-    why = w.check_commands([("git commit -m x", NOW - 700)], now=NOW)
-    assert why and "NEXT: python -m fieldkit wait --until" in why[0] and "--timeout 900" in why[0]
-    assert w.check_commands([("git merge origin/main", None)], now=NOW)
-
-
-def test_nothing_running_is_no_refusal():
-    assert w.check_commands([], now=NOW) == []
+def test_a_silent_background_command_is_never_refused_for_its_silence():
+    # G18.32.19: idle is not dead; the end of a background command wakes the session, so no turn is blocked for silence
+    assert not hasattr(w, "check_commands") and not hasattr(w, "FRESH_SECONDS")
+    src = (w.__file__ and open(w.__file__, encoding="utf-8").read())
+    assert "still for 10 minutes" not in src
 
 
 def test_transcript_finished_command_is_ignored(tmp_path):

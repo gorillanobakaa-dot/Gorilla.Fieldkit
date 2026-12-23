@@ -54,6 +54,7 @@ import time
 from pathlib import Path
 
 from . import peers as local_peers
+from ..core import heldfile
 
 PORT = 47077
 MAX_REQUEST = 64 * 1024
@@ -264,7 +265,7 @@ def save_household(h):
     home().mkdir(parents=True, exist_ok=True)
     tmp = household_path().with_suffix(".tmp")
     tmp.write_text(json.dumps(h, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, household_path())
+    heldfile.replace_quiet(tmp, household_path())
     return h
 
 
