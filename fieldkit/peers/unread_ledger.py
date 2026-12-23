@@ -70,7 +70,7 @@ def store_path():
 
 
 class _Lock:
-    """One writer at a time across processes (the hook, the ear, a CLI call): an O_EXCL file, stale after 10 s."""
+    """One writer at a time across processes (the hook, the ear, a CLI call): an O_EXCL file holding the PID of its holder, broken only when that process is gone."""
 
     def __init__(self, path):
         self.path = Path(str(path) + ".lock")
@@ -79,11 +79,14 @@ class _Lock:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         for _ in range(200):
             try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
                 return self
             except FileExistsError:
                 try:
-                    if time.time() - self.path.stat().st_mtime > 10:
+                    from ..lifecycle.jobpid import lock_left
+                    if lock_left(self.path):          # G18.32.5: broken only when its holder process is gone
                         self.path.unlink()
                         continue
                 except OSError:

@@ -279,3 +279,18 @@ def test_list_shows_each_note_once_not_once_per_owner(capsys):
     ul.main(["list"])
     out = capsys.readouterr().out
     assert out.count("M-bc") == 1 and "+2 more owners" in out
+
+
+def test_the_ledger_lock_is_never_broken_by_age_only_by_a_gone_holder(tmp_path, monkeypatch):
+    import os
+    import time as _t
+    monkeypatch.setattr(ul.time, "sleep", lambda s: None)
+    lock = ul._Lock(tmp_path / "ledger.json")
+    lock.path.write_text(str(os.getpid()), encoding="ascii")
+    old = _t.time() - 3600
+    os.utime(lock.path, (old, old))
+    with pytest.raises(TimeoutError):
+        lock.__enter__()                                      # a live holder keeps it however old the file is
+    lock.path.write_text("2147483000", encoding="ascii")      # no such process
+    with ul._Lock(tmp_path / "ledger.json"):
+        assert lock.path.read_text(encoding="ascii") == str(os.getpid())
