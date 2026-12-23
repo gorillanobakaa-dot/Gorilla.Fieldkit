@@ -301,7 +301,7 @@ pub fn run(args: &[String]) -> Result<u8, Fail> {
                 why = why.iter().map(|w| w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line").replace(": WARN, not a rotation", "")).collect();
                 why.push("this session holds the Zero seat: compact, never rotate".into());
             }
-            if unpriced > 0 { why.push(format!("{unpriced} call(s) on models with no published price add no dollars")); }
+            if unpriced > 0 { why.push(format!("{unpriced} call(s) on models with no published price: counted at most ${usd:.2}, not ${usd:.2}")); }
             if json {
                 let o = Json::Obj(vec![
                     ("level".into(), jstr(&level)),

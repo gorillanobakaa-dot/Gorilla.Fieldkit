@@ -77,6 +77,16 @@ def test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warn
 
 
 @needs_exe
+def test_usd_at_most_is_the_same_to_the_cent_for_a_model_with_no_price(env):
+    """G17.74: the fixture holds internal-model-x (no price row): both readers count it at the dearest row of the table."""
+    got = dict(same(env, "session-cost --", 5))["session-cost --list 5 --json"]
+    rows = proof.lines(got)
+    assert any(r["usd_at_most"] > r["usd"] for r in rows), "the fixture has no unpriced call"
+    for r in rows:
+        assert r["usd_at_most"] >= r["usd"]
+
+
+@needs_exe
 def test_session_cost_text_is_the_same_bytes(env):
     same(env, "session-cost text", 3)
 
