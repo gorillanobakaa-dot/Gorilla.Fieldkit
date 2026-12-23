@@ -903,6 +903,14 @@ signatures:
   cause: "The port TCP picked was closed for UDP on that machine, 100 times in a row: each pick is the port next to the last one, so the picks never left the closed range. The test of the retry bound real ports, so the machine's own closed ranges decided it."
   fix: "kits/linkcheck/linkcheck.py Server chooses a port itself on every third attempt (CHOSEN); the tests of the retry use a made-up network and bind no real port"
 
+- id: ci-windows-rescue-port-next-to-a-free-one
+  pattern: "link_rescue\\.py[\\s\\S]{0,120}s\\.bind\\(\\(me, port\\)\\)[\\s\\S]{0,200}WinError 10013"
+  whole_log: true
+  gate: tests/test_peers_link_heal.py
+  source: "batch batch-20261223-1125 red, run 51322278520, windows shard 3"
+  cause: "The test took a free port from the system and the rescue door opened the port after it, which nobody had checked: closed on that machine (WinError 10013)."
+  fix: "tests/test_peers_link.py free_port checks the port and the one after it, chosen below the range the systems hand ports out from"
+
 - id: ci-windows-reserved-port-range
   pattern: "test_linkcheck\\.py[\\s\\S]{0,200}WinError 10013"
   whole_log: true

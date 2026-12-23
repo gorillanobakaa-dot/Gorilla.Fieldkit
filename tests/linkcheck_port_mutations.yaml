@@ -14,3 +14,8 @@
   - '        tries = 200 if port == 0 else 1'
   - '        tries = 200'
   why: a port the caller named is asked for 200 times
+- file: tests/test_peers_link.py
+  swap:
+  - '            for q in (p, p + 1):'
+  - '            for q in (p,):'
+  why: the port after the free one is not checked; the rescue door opens it and finds it closed (batch red, 2026-12-23)
