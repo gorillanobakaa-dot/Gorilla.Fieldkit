@@ -37,7 +37,7 @@ def by_design():
 def _ok(kind, word, bd):
     """Is `word` named by design for `kind`? (a '*' entry covers the whole kind)"""
     table = bd.get(kind) or {}
-    return "*" in table or any(k.lower() in word.lower() for k in table)
+    return "*" in table or any(re.search(rf"(?<![\w-]){re.escape(str(k))}(?![\w-])", word, re.I) for k in table)
 
 
 def _gap(kind, key, what, fix):
@@ -207,10 +207,12 @@ def _tasks():
 
 def scan_tasks(bd):
     from ..hog import install as hog
-    fresh = (hog.TASK.lower(), hog.UNIT, hog.LABEL)          # what `fieldkit portable apply --machine` puts in
+    from ..lifecycle.keeper import JOB as keeper
+    fresh = (hog.TASK.lower(), hog.UNIT, hog.LABEL,          # what `fieldkit portable apply --machine` puts in
+             keeper["task"].lower(), keeper["unit"], keeper["label"])
     out = []
     for t in sorted(set(_tasks())):
-        if re.search(r"fieldkit|gorilla", t, re.I) and not re.search(r"keeper", t, re.I) \
+        if re.search(r"fieldkit|gorilla", t, re.I) \
                 and not any(f in t.lower() for f in fresh) and not _ok("task", t, bd):
             out.append(_gap("task", t, f"scheduled task `{t}` exists here; a fresh install only gets the keeper timer",
                             "make `fieldkit keeper` start what it does (a rule), or name it in gaps.yaml by_design"))

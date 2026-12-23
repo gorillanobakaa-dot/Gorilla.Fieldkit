@@ -94,6 +94,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-sent-back-job-is-followed
+    dont: "Leave a job the reviewer sent back with nobody to do the second round."
+    cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
+    do: "The keeper gives it one second round by itself, the finding written into the brief (rule sent_back). A later job on the same plan row carries the finding instead. A second send-back is said once."
+    proof: "tests/test_keeper_sent_back.py"
   - id: loop.read-the-whole-reason
     dont: "Keep the first word of what a job wrote and judge the row by it."
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
@@ -290,7 +295,7 @@ rules:
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
     do: "Standard library first. A new dependency comes with its card in the same pull request: what for, why 50 lines cannot do it, each feature switched on by name, who publishes it. A new outside party is one yes/no for the owner, once, never one per pull request."
-    proof: "open: no gate reads a changed Cargo.toml or pyproject.toml for a new name (plan row G18.89)"
+    proof: tests/test_depgate.py
   - id: code.memory-has-a-stated-bound
     dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
     cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
@@ -500,6 +505,11 @@ rules:
     cost: "2026-12-23: one finished row got seven jobs in two and a half hours. The slot filler gave it a fresh look while its pull request waited for the merge, and the job-truth rule started three older jobs of the row again, one by one. 42 of that day's 146 jobs named a pull request another job had already named."
     do: "Right before the act, ask again on the state of that moment: does a job run on it, does its pull request wait. One function answers, every road to a start calls it, and the idle line says why a row was left out. Only the newest claim about a piece of work is checked again."
     proof: tests/test_row_rechecked_before_start.py
+  - id: loop.a-run-leaves-no-folder-the-next-run-trips-on
+    dont: "Give a loop's working folder one fixed name and leave it behind, or report a child's refusal from one output only."
+    cost: "2026-12-15 to 2026-12-23: the keeper judged rows done on 44 passes and ticked none on main. The first run's folder was still there; the refusal (job plan-flip already exists) was on the standard output and the journal said: no scratch folder, with no reason."
+    do: "The folder carries the run's own name and is removed when the run ends, pushed or refused. A refusal is read from both outputs. An action that fails twice with an empty reason is a finding the same day: run the child by hand and read what it answers."
+    proof: tests/test_plan_flip_ships.py
   - id: loop.time-one-item-before-the-loop-ships
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
@@ -670,3 +680,8 @@ rules:
     cost: "2026-12-23: 'a blocked Haiku job restarts on Opus, skipping Sonnet' was reported as a defect; the line above it says it is the owner's order of 2026-12-14."
     do: "Read the comment and the dated order first; an owner decision is named as one and left as it is."
     proof: "open: no check links a status line about a rule to the rule's dated comment"
+  - id: loop.a-lock-file-is-never-read-to-be-deleted
+    dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
+    cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
+    do: "Use fieldkit/core/oslock.py: the operating system holds the lock and frees it when the process ends."
+    proof: "tests/test_oslock.py"

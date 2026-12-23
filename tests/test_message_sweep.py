@@ -164,7 +164,9 @@ def test_the_parts_of_the_sweep_cover_every_command_once():
     for f in sorted(Path(__file__).parent.glob("test_command_sweep_*.py")):
         asked += [tuple(int(x) for x in m) for m in re.findall(r"\((\d+), (\d+)\)", f.read_text(encoding="utf-8"))]
     ran = [n for shard in asked for n in tester_path.names(shard)[0]]
-    assert len(asked) == 8 and sorted(ran) == sorted(tester_path.names()[0])
+    assert len(asked) == 16 and sorted(ran) == sorted(tester_path.names()[0])
+    assert all(len(tester_path.names(shard)[0]) * 16 <= len(ran) + 16 for shard in asked)      # no part grows back: a part
+                                                                # of 8 hit the 5 minute limit of one test (2026-12-23)
 
 
 @pytest.mark.parametrize("changed", ["fieldkit/cli.py", "fieldkit/aliases.py", "fieldkit/__main__.py",
