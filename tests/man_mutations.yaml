@@ -1,0 +1,17 @@
+# fk man, the recorder: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/man_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_man.py
+- file: fieldkit/man.py
+  swap:
+  - '        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", FIELDKIT_BUDGET="off")'
+  - '        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")'
+  why: the recorder stores the whole output, never a page cut for an agent
+- file: fieldkit/man.py
+  swap:
+  - '        if names and name not in names:'
+  - '        if False:'
+  why: recording one page runs only that page's examples
+- file: fieldkit/man.py
+  swap:
+  - '    if unknown:'
+  - '    if False:'
+  why: an unknown page name writes nothing and says so

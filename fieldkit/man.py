@@ -193,7 +193,9 @@ def run_example(args):
     try:
         for name, text in FIXTURES.items():
             Path(folder, name).write_text(text, encoding="utf-8", newline="\n")
-        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")
+        # FIELDKIT_BUDGET=off: the whole output. Run by an agent, the child cut its text to one page and the recorder
+        # stored "... 8 more lines. Next page:" as the page's example (2026-12-22).
+        env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8", FIELDKIT_BUDGET="off")
         done = fkproc.run([sys.executable, "-m", "fieldkit.aliases", *args], cwd=folder, env=env, timeout=120,
                           capture_output=True, text=True, encoding="utf-8")
         text = (done.stdout + done.stderr).replace("\r", "")
@@ -204,9 +206,19 @@ def run_example(args):
         shutil.rmtree(folder, ignore_errors=True)         # our own temp folder of fixtures
 
 
-def record(path=DATA):
+def record(path=DATA, names=None):
+    """Run every example and store what it printed; `names`: only those pages (one new command is one page, not 424
+    programs started)."""
     data = load(path)
-    for own in (data.get("pages") or {}).values():
+    pages = data.get("pages") or {}
+    unknown = [n for n in names or [] if n not in pages]
+    if unknown:
+        print(f"fk man: no page '{unknown[0]}' in {Path(path).name}. Nothing was written. Add the page first, or record "
+              "every page:\n  python -m fieldkit.man --record")
+        return 2
+    for name, own in pages.items():
+        if names and name not in names:
+            continue
         for ex in own.get("examples") or []:
             ex["out"] = run_example(ex["args"])
     head = "".join(x for x in Path(path).read_text(encoding="utf-8").splitlines(True) if x.startswith("#"))
@@ -290,8 +302,8 @@ def help_screen(aliases, args=()):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv == ["--record"]:
-        return record()
+    if argv[:1] == ["--record"]:
+        return record(names=argv[1:] or None)
     aliases = A.load_all()[0]
     as_json = "--json" in argv
     argv = [a for a in argv if a not in ("--json", "--plain")]

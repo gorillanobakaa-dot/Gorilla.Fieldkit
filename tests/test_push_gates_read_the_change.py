@@ -95,6 +95,15 @@ def test_the_runner_gives_the_change_to_a_gate_that_asks_for_it(tmp_path):
     assert seen["narrow"] == (["tool", "narrow"], None)
 
 
+def test_a_rust_or_go_change_wakes_the_console_gate():
+    """The console scan reads Python, Rust and Go; until 2026-12-22 only a Python change woke it before a push."""
+    gate = next(g for g in sp.load() if g["id"] == "no-console")
+    for changed in ("rust/gorilla-audit/src/main.rs", "go/cmd/tool/main.go", "fieldkit/x.py", "fieldkit/proc_allow.yaml"):
+        assert sp.wakes(gate, [changed]), changed
+    assert not sp.wakes(gate, ["docs/METHODS.md"])
+    assert gate["reads"] == gate["when"]
+
+
 def test_the_two_gates_ask_for_the_change_and_their_programs_take_it(tmp_path, capsys):
     gates = {g["id"]: g for g in yaml.safe_load((ROOT / "fieldkit/method/preflight.yaml").read_text(encoding="utf-8"))["gates"]}
     assert gates["no-console"].get("changed_arg") == "--changed" and gates["loop-gate"].get("changed_arg") == "--changed"
