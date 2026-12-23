@@ -79,7 +79,7 @@
   swap: ["                calls[-1][\"sub\"] = f != path", "                calls[-1][\"sub\"] = False"]
   why: "subagent calls are marked so the session's own context is known"
 - file: fieldkit/autopilot/room.py
-  swap: ["        ctx = _rotate(call, event, ctx)", "        pass"]
+  swap: ["    ctx = _rotate(call, event, ctx)", "    pass"]
   why: "the room hook carries the rotation line"
 - file: fieldkit/autopilot/budget.py
   swap: ["        if row and row[\"level\"] == \"ROTATE\":", "        if row and row[\"level\"] == \"never\":"]
@@ -109,7 +109,7 @@
   swap: ["            if HANDOVER_CMD.search(ti.get(\"command\") or \"\"):\n                return None", "            if False:\n                return None"]
   why: "R1: the handover commands still run past ROTATE"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["    stop = _rotate_stop(call)\n    if stop:", "    stop = _rotate_stop(call)\n    if False:"]
+  swap: ["(\"rotate-stop\", _rotate_stop), (\"breaker\", _breaker))", "(\"breaker\", _breaker))"]
   why: "R1: the PreToolUse hook enforces the stop"
 - file: fieldkit/tokens/rotate_stop.py
   swap: ["        if permanent_zero(Path(tp).stem):", "        if False:"]

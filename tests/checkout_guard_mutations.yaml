@@ -34,7 +34,7 @@
   swap: ['        out.append((verb, here))', '        out.append((verb, where))']
   why: git -C DIR acts in DIR, not in the session's folder
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['deny = _claims(call) or _checkout(call)', 'deny = _claims(call)']
+  swap: ["(\"claims\", _claims), (\"primary-checkout\", _checkout), (\"job-lease\", _joblease)):", "(\"claims\", _claims), (\"job-lease\", _joblease)):"]
   why: the guard is wired into the PreToolUse hook
 - file: fieldkit/emerge/runner.py
   swap: ['if x["action"] not in SKIPS and (why := moved(base, snapshot(watch))):', 'if False:']

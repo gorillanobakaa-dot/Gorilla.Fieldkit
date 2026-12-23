@@ -28,7 +28,7 @@
   swap: ["        return now - float(claim.get(\"at\") or 0) < PENDING_TTL_S", "        return False"]
   why: "a station tasked before it checked in holds its ground"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["    if deny:\n        print(json.dumps(deny))", "    if False:\n        print(json.dumps(deny))"]
+  swap: ["    if deny:\n        from . import say", "    if False:\n        from . import say"]
   why: "the PreToolUse hook prints the claims' deny"
 - file: fieldkit/zero/command.py
   swap: ["                    if claims.overlap(a, b):", "                    if False:"]

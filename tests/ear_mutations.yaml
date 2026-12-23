@@ -10,7 +10,7 @@
   swap: ["    if other_listener(alive):\n        return False\n    try:", "    if False:\n        return False\n    try:"]
   why: "the ear takes the relay's duty only while no relay runs"
 - file: fieldkit/autopilot/room.py
-  swap: ["    return \"\\n\".join(x for x in (rows, only_new(call.get(\"session_id\"), ctx), _ear(call, event)) if x)", "    return \"\\n\".join(x for x in (rows, only_new(call.get(\"session_id\"), ctx + _ear(call, event))) if x)"]
+  swap: ["only_new(call.get(\"session_id\"), ctx), _ear(call, event), _link(call, event),", "only_new(call.get(\"session_id\"), ctx + _ear(call, event)), _link(call, event),"]
   why: "the ear line must not be deduped: an ended ear is restarted every time"
 - file: fieldkit/autopilot/room.py
   swap: ["    if \"relay listen\" in str(", "    if \"relay listen-never\" in str("]
