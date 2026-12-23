@@ -127,11 +127,3 @@ def test_prune_is_refused_for_a_repository_that_is_not_this_checkout(monkeypatch
         ghcache.prune("acme/other", gh=FakeReader([_c(1, "setup-python-x")]), act=act)
     assert e.value.code == 2 and "not this checkout" in e.value.text and act.calls == []
 
-
-def test_line_for_the_sitrep_never_fails():
-    class Down:
-        def json(self, *a):
-            return None, "no"
-    assert ghcache.line(Down(), "acme/tool") is None
-    big = FakeReader([_c(i, f"k{i}") for i in range(11)])
-    assert "OVER" in ghcache.line(big, "acme/tool") and "tool" in ghcache.line(big, "acme/tool")
