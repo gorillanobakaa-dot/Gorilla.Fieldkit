@@ -493,16 +493,107 @@ def pr_waits(p, n):
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
-    live, jobs = False, []
-    for t in led.values():                          # one pass over the ledger, not two (G14.47)
+    return ledger_look(led, row, since)[:3]
+
+
+def ledger_look(led, row, since=0, job=""):
+    """ledger_says, and the newest ENDED job of the row (a row brief, or the job the keeper recorded for it) with its id
+    -> (live, tries, done_without_pr, (id, task) or None). Still one pass over the ledger (G14.47)."""
+    live, jobs, ended = False, [], None
+    for i, t in led.items():
         named = row in _row_ids_cached(str(t.get("brief") or ""))
         if named or (t.get("plan") or "") == row:
             live = live or t.get("status") == "started"
         if named and not died_before_model(t) and _epoch(t.get("at")) > since:   # G15.21: reset_at and gate deaths do not count
             jobs.append(t)
+        if (named or (job and i == job)) and t.get("status") in ("done", "failed", "died", "blocked", "stopped") \
+                and (ended is None or (t.get("at") or "") >= (ended[1].get("at") or "")):
+            ended = (i, t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr")))
-    return live, len(jobs), done_no_pr
+    return live, len(jobs), done_no_pr, ended
+
+
+def said_blocked(ended, row):
+    """-> what blocks the row, in the words of its newest ended job (`ROWS: row=blocked:WHY`); '' when it said no such thing."""
+    from . import batchrows
+    if not ended:
+        return ""
+    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))
+    return (detail or "no reason given") if word == "blocked" else ""
+
+
+def earlier_work(led, row, keep=3):
+    """What ended jobs left for `row`, newest first -> [{job, status, verdict, pr, url, branch, report}]: the pull request
+    a job named for THIS row (`ROWS: row=partly:N`, or the job's own when the row was its only one), the reviewer's
+    verdict and the file of the whole report. A job counts when its brief names the row or it was started for the row
+    (`--plan`): a round started by hand is work on the row too. (G17.83, 2026-12-23: row G17.71 had an open pull request
+    and a three-point review; the next job got neither, wrote the same function again and opened a second one.)"""
+    from . import batchrows
+    out = []
+    for i, t in led.items():
+        if t.get("status") not in ("done", "failed", "died", "blocked", "stopped"):
+            continue
+        ids = _row_ids_cached(str(t.get("brief") or ""))
+        if not (row in ids or (t.get("plan") or "") == row):
+            continue
+        word, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+        n = int(detail.lstrip("#")) if re.fullmatch(r"#?\d+", detail or "") else 0
+        if not n and len(ids) <= 1 and word != "blocked":
+            n = pr_number(t.get("pr"))                # the row was the job's only one: its pull request is the row's
+        own = bool(n) and pr_number(t.get("pr")) == n
+        verdict = t.get("verdict") if t.get("verdict") in ("send_back", "fix_itself") else ""
+        report = str(t.get("note_file") or "")
+        if n or verdict or report:
+            out.append({"job": i, "status": t.get("status") or "", "verdict": verdict, "pr": n, "report": report,
+                        "url": str(t.get("pr") or "") if own else "", "branch": str(t.get("branch") or "") if own else "",
+                        "at": t.get("at") or ""})
+    return sorted(out, key=lambda w: w["at"], reverse=True)[:keep]
+
+
+CONTINUE_HEAD = """
+
+## Continue this work: do not start over
+
+Earlier jobs worked on these rows. What they left is your starting point. A second pull request for the same row is
+wasted work, and the two collide when they merge.
+
+"""
+
+
+def continue_text(p, led, ids):
+    """-> (the brief section that names each earlier job's pull request, its state, its branch and its whole review,
+    the open pull request numbers). '' when no earlier job left anything."""
+    lines, open_prs, asked = [], [], {}
+    for row in ids:
+        for w in earlier_work(led, row):
+            line = f"- {row}: job {w['job']} ended `{w['status']}`"
+            if w["verdict"]:
+                line += ", and the reviewer sent it back"
+            if w["report"]:
+                line += f". Its whole report, read all of it first: {w['report']}"
+            if w["pr"]:
+                if w["pr"] not in asked:
+                    state = ""
+                    ask = getattr(p, "pr_merged", None)
+                    if ask:
+                        with contextlib.suppress(Exception):
+                            state = str((ask(w["pr"]) or {}).get("state") or "")
+                    asked[w["pr"]] = state
+                state, name = asked[w["pr"]], w["url"] or f"pull request {w['pr']}"
+                branch = f" (branch {w['branch']})" if w["branch"] else ""
+                if state == "MERGED":
+                    line += f". {name} is merged: that part is on main, do only what is left"
+                elif state == "CLOSED":
+                    line += f". {name} was closed without a merge: read on it why before you take the same road"
+                else:
+                    if state == "OPEN" and w["pr"] not in open_prs:
+                        open_prs.append(w["pr"])
+                    line += (f". {name}{branch} is {'open' if state == 'OPEN' else 'there (its state could not be read: look first)'}: "
+                             "work on THAT branch and push to THAT pull request (git fetch origin, git switch to the branch), "
+                             "repair what the review names, open no second one")
+            lines.append(line + ".")
+    return (CONTINUE_HEAD + "\n".join(lines) + "\n") if lines else "", open_prs
 
 
 VERIFY_TEXT = """
@@ -593,6 +684,48 @@ def _git_main_text(repo, path):
     return out if isinstance(out, str) else out.decode("utf-8", "replace")   # a stand-in for git may already hand back text
 
 
+def main_file_rows(repo, rel=None):
+    return _once(("rowfiles", str(repo), rel or ROWS_REL), lambda: _main_file_rows(repo, rel or ROWS_REL))
+
+
+def _main_file_rows(repo, rel):
+    """The row files as origin/main has them -> rows, or None when origin/main cannot be read (no remote, no git): then
+    the caller falls back to the files of the checkout. Two git calls whatever the number of rows: the list of files,
+    then every text through one `git cat-file --batch`. Read from the checkout, a row merged DONE an hour ago was
+    still OPEN there and went to a new job (2026-12-22: four jobs on rows that were done, dropped or in work)."""
+    import subprocess
+    from fieldkit import proc as fkproc
+    try:
+        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
+                        capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
+        if ls.returncode != 0:
+            return None
+        want = []
+        for line in ls.stdout.splitlines():
+            meta, _, name = line.partition("\t")
+            kind, stem = meta.split(), Path(name).stem
+            if len(kind) == 3 and kind[1] == "blob" and name.endswith(".md") and (ROW_ID.match(stem) or GAP_ROW_ID.match(stem)):
+                want.append((stem, kind[2]))
+        if not want:
+            return []
+        r = fkproc.run(["git", "-C", str(repo), "cat-file", "--batch"], input="".join(f"{sha}\n" for _, sha in want).encode(),
+                       capture_output=True)
+        if r.returncode != 0:
+            return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out, data, at = [], r.stdout, 0
+    for stem, _ in want:                                 # each answer: "SHA blob SIZE", a line end, SIZE bytes, a line end
+        end = data.find(b"\n", at)
+        head = data[at:end].split() if end >= 0 else []
+        if len(head) != 3 or head[1] != b"blob" or not head[2].isdigit():
+            return None                                  # half an answer is no answer: never a plan with rows missing
+        size = int(head[2])
+        out.append(row_of_text(stem, data[end + 1:end + 1 + size].decode("utf-8", "replace")))
+        at = end + 1 + size + 1
+    return out
+
+
 def recheck_closed(mine, now):
     """G15.20: drop the keeper's `closed` mark on a row the plan still calls open. A row closed for "done with no PR"
     gets ONE verify job (the job flips it DONE with evidence, or reopens it); the rest simply start again."""
@@ -675,10 +808,29 @@ def rule_slot_fill(p, cfg, st, ctx):
     open_rows_now = startable(p.plan_rows())
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
-        live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"], mine.get("reset_at", 0))
+        live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
+        why_blocked = "" if live else said_blocked(ended, r["row"])
+        if why_blocked:
+            # 2026-12-22: row G17.55 waits for a command only the owner types. Four jobs in two hours got it, three
+            # answered "blocked: owner" again and one filed the same inbox item twice. The job said what blocks the row:
+            # a new job is paid to say it again. Proof, not time: the row is given out again when its text changes.
+            mark = row_mark(p, r)
+            if mine.get("blocked_job") != ended[0]:
+                mine = rows[r["row"]] = {**mine, "blocked_job": ended[0], "blocked_mark": mark, "blocked_why": why_blocked}
+                wake = getattr(p, "wake_zero", None)
+                if wake:
+                    with contextlib.suppress(Exception):
+                        wake(f"slot_fill: row {r['row']} waits. Job {ended[0]} says it is blocked: {why_blocked}. No new job "
+                             "gets it until the row's text changes: write into the row what unblocks it, or what is wrong "
+                             "with the job's reason.")
+            if mine.get("blocked_mark") == mark:
+                continue
+            done_no_pr = False                       # it ended with no PR because it was blocked, not because main has the work
+            if mine.get("job") == ended[0]:
+                mine = rows[r["row"]] = {**mine, "job": ""}   # the row changed: it starts as a new try, never as "verify it is on main"
         if mine.get("closed") and ctx["now"] - mine["closed"] >= mine.get("closed_for", CLOSED_RECHECK_S):
             mine = rows[r["row"]] = recheck_closed(mine, ctx["now"])   # G15.20: the plan says open: the keeper's word loses
         if done_no_pr and not mine.get("closed") and not mine.get("verify"):
@@ -773,10 +925,15 @@ def rule_slot_fill(p, cfg, st, ctx):
             last = max((rows.get(i) or {}).get("reset_at", 0) for i in reset)
             text += (f"\n\n## Started again by `fk queue retry` ({_stamp_of(last)})\n\n"
                      f"{(rows.get(reset[0]) or {}).get('reset_why', '')}. Read the earlier reports first, then finish the rows.\n")
+        more, open_prs = continue_text(p, ctx["led"], ids)
+        text += more                                 # the pull request and the review an earlier job left, by name
         bp = p.write_brief(name, text)
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
         again = {"again": f"try {tries[head['row']] + 1}: an earlier job left row(s) {', '.join(ids)} open"} if tries[head["row"]] else {}
+        if open_prs:
+            again = {"again": (again.get("again") or "an earlier job left work open")
+                     + f"; continue pull request {', '.join(map(str, open_prs))}, do not open a second one"}
         if reset and not again:
             again = {"again": f"fk queue retry: {(rows.get(reset[0]) or {}).get('reset_why', 'tries given back')}"[:200]}
         model, effort, why_model = picked[head["row"]]
@@ -1008,16 +1165,23 @@ class _Pending:
 
 
 def _part_note(p, row, n, text, pend=None):
-    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR."""
+    """G15.21: one plain line in the row's file: which part is merged. Never twice for the same PR.
+    The file is the one of the repository the keeper works for (p.repo), read as origin/main has it, so the line is
+    shipped with the other plan changes. 2026-12-23: the path was built from this code's own folder; the line was
+    written into the installed copy, which then refused every update ("uncommitted changes") until a person looked."""
+    from .. import planrows
     m = PART_WORDS.search(text)
     line = f"- {m.group(0).lower() if m else 'part'} merged, PR {n}: the row stays open until the rest is done."
     f = getattr(p, "row_file", None)
-    path = Path(f(row)) if f else Path(__file__).resolve().parents[2] / "docs" / "plan" / "rows" / f"{row}.md"
-    if not path.is_file():
-        return
-    t = path.read_text(encoding="utf-8")
-    if pend is not None:
-        t = pend.read(path)
+    repo = Path(getattr(p, "repo", "") or ".")
+    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"
+    t = pend.held.get(str(path)) if pend is not None else None
+    if t is None and not f:
+        t = git_main_text(repo, path)                  # main's text: the local checkout may be behind or lack the row
+    if t is None:
+        if not path.is_file():
+            return
+        t = path.read_text(encoding="utf-8")
     if f"PR {n}:" not in t:
         new = t.rstrip("\n") + "\n" + line + "\n"
         pend.write(path, new, row) if pend is not None else path.write_text(new, encoding="utf-8")
@@ -1049,6 +1213,88 @@ def _mark_done(p, pend, row, master, cell):
     return ch
 
 
+PR_NAMED = re.compile(r"/pull/(\d+)|\bPR\s*#?(\d+)", re.I)
+FILE_NAMED = re.compile(r"[\w./-]+\.(?:py|yml|yaml|md|rs|json)\b|\btests?/[\w./-]+")
+COMMIT_NAMED = re.compile(r"\b[0-9a-f]{7,40}\b", re.I)
+
+
+def on_main(repo, commit="", paths=(), run=None):
+    """Does origin/main of this project have the commit, or every one of the files? Local git only, no clock.
+    -> "yes", "no", "later" (origin/main cannot be read now) or "elsewhere" (a commit this project does not have)."""
+    import subprocess
+    from fieldkit import proc as fkproc
+
+    def git(*a):
+        try:
+            r = (run or fkproc.run)(["git", "-C", str(repo), *a], capture_output=True, text=True, encoding="utf-8",
+                                    errors="replace", stdin=subprocess.DEVNULL)      # no clock: a slow disk only takes longer
+        except (OSError, subprocess.SubprocessError):
+            return 99, ""
+        return r.returncode, r.stdout or ""
+    if git("rev-parse", "--verify", "-q", "origin/main^{commit}")[0] != 0:
+        return "later"
+    if commit:
+        if git("cat-file", "-e", commit + "^{commit}")[0] != 0:
+            return "elsewhere"
+        rc = git("merge-base", "--is-ancestor", commit, "origin/main")[0]
+        return "yes" if rc == 0 else "no" if rc == 1 else "later"
+    rc, out = git("ls-tree", "-r", "-z", "--name-only", "origin/main")
+    if rc != 0:
+        return "later"
+    have = set(filter(None, out.split("\0")))
+    names = {h.rsplit("/", 1)[-1] for h in have}
+    for raw in paths:
+        x = raw.replace("\\", "/").strip().rstrip(".-/")
+        x = x[2:] if x.startswith("./") else x
+        if not (x in have or ("/" not in x and x in names) or any(h.startswith(x + "/") for h in have)):
+            return "no"
+    return "yes" if paths else "no"
+
+
+def evidence_holds(p, ev):
+    """The note of a job NAMES a proof; this asks whether main has it -> (answer, why). Until 2026-12-22 the row was
+    written "verified already on main" on the note alone (16 rows; all 16 held when asked, by luck, not by a check).
+    "yes": asked, main has it. "no": asked, main does not. "later": could not be asked now, asked again next round.
+    "elsewhere": a commit this project does not have (another project's), so it cannot be asked here."""
+    m = PR_NAMED.search(ev or "")
+    if m:
+        n = int(m.group(1) or m.group(2))
+        r = p.pr_merged(n) or {}
+        if r.get("merged"):
+            return "yes", f"PR {n} is merged"
+        state = str(r.get("state") or "").lower()
+        return ("no", f"PR {n} is {state}, not merged") if state else ("later", f"PR {n} could not be read")
+    ask = getattr(p, "on_main", None)
+    if ask is None:
+        return "later", "this keeper cannot ask main"
+    paths = FILE_NAMED.findall(ev or "")
+    if paths:
+        got = ask(paths=paths)
+        return got, {"yes": "main has ", "no": "main does not have "}.get(got, "main could not be read for ") + ", ".join(paths)
+    m = COMMIT_NAMED.search(ev or "")
+    if not m:
+        return "no", "it names no pull request, commit or file"
+    got = ask(commit=m.group(0))
+    if got == "elsewhere" and (m.group(0).isdigit() or m.group(0).isalpha()):
+        return "no", f"{m.group(0)} is a plain number or word, and no commit of this project"
+    return got, {"yes": f"commit {m.group(0)} is on main", "no": f"commit {m.group(0)} is not on main",
+                 "elsewhere": f"this project does not have commit {m.group(0)}"}.get(got, "main could not be read")
+
+
+def _proved_cell(holds, how, ev, job):
+    """The words of the row: "verified" only when main was asked and has it."""
+    if holds == "yes":
+        return f"DONE: verified already on main ({ev[:80]}) by job {job}"
+    return f"DONE: named by job {job} ({ev[:80]}), NOT checked: {how}"
+
+
+def _tell_unchecked(p, row, ev, how, job):
+    wake = getattr(p, "wake_zero", None)
+    if wake:
+        wake(f"plan_flip: row {row} is closed on a proof that could not be checked here ({ev[:80]}): {how}. "
+             f"Job {job} named it. Check it in the project it belongs to; open the row again if it is wrong.")
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
@@ -1064,38 +1310,55 @@ def rule_plan_flip(p, cfg, st, ctx):
         if t.get("status") == "done" and not n:        # G15.2: "ROWS: X=done", no PR: done only with evidence named
             mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]] or [row]
             ev = done_evidence(t.get("note") or "", row, mates)
+            holds, how = evidence_holds(p, ev) if ev else ("no", "")       # the proof is asked of main, not believed
+            if holds == "later":
+                continue                               # main could not be asked now: nothing written, asked again next round
             rec["evidence_checked"] = ctx["now"]
-            if not ev:
+            if not ev or holds == "no":
                 if row_done_in_note(t.get("note") or "", row, mates):
                     rec.update(closed=ctx["now"], kind="noevidence", closed_for=NO_EVIDENCE_S)
-                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} says done with NO evidence; "
+                    said = "with NO evidence" if not ev else f"and names {ev[:60]}, but {how}"
+                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} says done {said}; "
                                            "row stays open, skipped 24 h", False))
                     wake = getattr(p, "wake_zero", None)
                     if wake:
-                        wake(f"plan_flip: job {rec['job']} calls row {row} done but names no merge commit, PR or file+test.")
+                        wake(f"plan_flip: job {rec['job']} calls row {row} done but names no merge commit, PR or file+test."
+                             if not ev else f"plan_flip: job {rec['job']} calls row {row} done and names {ev[:80]}, but {how}.")
                 continue
             master, status = p.plan_files()
             if (master and Path(master).is_file()) or hasattr(p, "ship_flips"):
-                if _mark_done(p, pend, row, master, f"DONE: verified already on main ({ev[:80]}) by job {rec['job']}"):
+                if _mark_done(p, pend, row, master, _proved_cell(holds, how, ev, rec["job"])):
                     if status and Path(status).is_file():
                         pend.write(status, refresh_counts(pend.read(status), (row,)), row)
                     rec["closed"] = ctx["now"]
                     rec["kind"] = "done"
-                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, already on main ({ev[:60]}), job {rec['job']}", True))
+                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, {how} ({ev[:60]}), job {rec['job']}", True))
+                    if holds != "yes":
+                        _tell_unchecked(p, row, ev, how, rec["job"])
             continue
         if t.get("status") != "done" or not n:
             continue
         # a batch job reports one PR, and rows it found finished on main are not in it: each closes on its own proof
         # (2026-12-22: 14 finished rows stayed open and were given out again, job after job)
         ev = row_evidence(t.get("note") or "", row)
-        if ev and pr_number(ev) != n:
-            master, status = p.plan_files()
-            if _mark_done(p, pend, row, master, f"DONE: verified already on main ({ev[:80]}) by job {rec['job']}"):
-                if status and Path(status).is_file():
-                    pend.write(status, refresh_counts(pend.read(status), (row,)), row)
-                rec.update(closed=ctx["now"], kind="done")
-                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, already on main ({ev[:60]}), job {rec['job']}", True))
-                continue
+        if ev and pr_number(ev) != n and rec.get("proof_no") != ev:
+            holds, how = evidence_holds(p, ev)                 # the proof is asked of main, not believed
+            if holds == "later":
+                continue                               # main could not be asked now: asked again next round
+            if holds == "no":                          # said once; the row then goes the way of the job's own PR, below
+                rec["proof_no"] = ev
+                out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: job {rec['job']} names {ev[:60]}, but {how}; "
+                                       "not closed on that", False))
+            else:
+                master, status = p.plan_files()
+                if _mark_done(p, pend, row, master, _proved_cell(holds, how, ev, rec["job"])):
+                    if status and Path(status).is_file():
+                        pend.write(status, refresh_counts(pend.read(status), (row,)), row)
+                    rec.update(closed=ctx["now"], kind="done")
+                    out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, {how} ({ev[:60]}), job {rec['job']}", True))
+                    if holds != "yes":
+                        _tell_unchecked(p, row, ev, how, rec["job"])
+                    continue
         m = p.pr_merged(n) or {}
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick

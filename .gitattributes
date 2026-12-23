@@ -21,3 +21,5 @@ launchers/*.sh text eol=lf
 launchers/*.command text eol=lf
 # the ready-made search programs (fieldkit/desk/findbin.py)
 fieldkit/desk/find_bin/*/* binary
+# the ready-made audit programs (fieldkit/desk/auditbin.py)
+fieldkit/desk/audit_bin/*/* binary

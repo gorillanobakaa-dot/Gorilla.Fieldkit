@@ -42,7 +42,7 @@ fn n(v: f64) -> Json { Json::Num(v) }
 pub fn fresh_meter() -> Json {
     let o = |k: &str, v: Json| (k.to_string(), v);
     Json::Obj(vec![
-        o("read", Json::Obj(vec![])), o("facts_off", n(0.0)), o("usd", n(0.0)), o("calls", n(0.0)), o("unpriced", n(0.0)),
+        o("read", Json::Obj(vec![])), o("facts_off", n(0.0)), o("usd", n(0.0)), o("usd_at_most", n(0.0)), o("calls", n(0.0)), o("unpriced", n(0.0)),
         o("context_last", n(0.0)), o("context_peak", n(0.0)), o("first_ts", Json::Null), o("last_ts", Json::Null),
         o("cwd", Json::Null), o("branch", Json::Null), o("entrypoint", Json::Null), o("stop_reason", Json::Null),
         o("prs", Json::Arr(vec![])), o("pushed_prs", Json::Arr(vec![])), o("task", Json::Null), o("size", n(0.0)),
