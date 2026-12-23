@@ -494,8 +494,18 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         row["parked"] = parked
     elif row["verdict"] in ("NOT-FOUND", "ERROR", "DIVERGED"):
         return _fail(row, "refused: " + row["why"])
+    carried = []
     if row["verdict"] == "DIRTY" or row.get("dirty"):
-        return _fail(row, "refused: uncommitted changes in the installed tree (left alone)")
+        # An uncommitted file stops the update only when the update also changes it; git carries the others across
+        # (the main checkout has the same rule, G18.23). 2026-12-23: one line the keeper wrote into a plan row held
+        # the installed copy on old code, and the repairs merged that night did not run.
+        dirty = _dirty_files(tree)
+        from . import sync as _sync
+        hit = _sync.dirty_in_the_way(str(tree), row.get("main") or "", dirty) if row["verdict"] == "BEHIND" else dirty
+        if hit or not dirty:
+            return _fail(row, "refused: uncommitted changes in the installed tree (left alone)"
+                         + (": " + ", ".join(hit[:5]) + (f" and {len(hit) - 5} more" if len(hit) > 5 else "") if hit else ""))
+        carried = dirty
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
@@ -548,6 +558,10 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         _join_hook_server(tree)
         sib += _hook_program(tree)
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
+    if carried:
+        row["carried"] = carried
+        sib += (f"; {len(carried)} uncommitted file(s) the update does not change were kept as they are: "
+                + ", ".join(carried[:5]) + (f" and {len(carried) - 5} more" if len(carried) > 5 else ""))
     return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}{pyc}{sib}; {ver}"
                  if ok else f"moved to {new[:10]} but fieldkit does not load: {ver}")
 
@@ -571,6 +585,16 @@ def _hook_program(tree):
                                      for r in hookprogram.PROGRAMS for t in trees))
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return f"; hook program not checked ({str(e)[:80]})"
+
+
+def _dirty_files(tree):
+    """-> the tracked files with uncommitted changes, as git names them (a rename: its new name)."""
+    out = []
+    for ln in _git(tree, "status", "--porcelain", "--untracked-files=no")[1].splitlines():
+        parts = ln.strip().split(None, 1)
+        if len(parts) == 2:
+            out.append(parts[1].split(" -> ")[-1].strip().strip('"'))
+    return out
 
 
 def _fail(row, why):

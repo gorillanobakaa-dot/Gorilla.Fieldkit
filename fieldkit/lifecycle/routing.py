@@ -299,7 +299,7 @@ def _window_usd(hours, now):
     total = 0.0
     for ad, path in sc.touched_since(sc.adapters_for("all"), since):
         calls, _ = sc.measure(ad, path, None, since, None)
-        total += sum(float(c.get("usd") or 0) for c in calls)
+        total += sum(float(c.get("usd_at_most", c.get("usd")) or 0) for c in calls)
     return total
 
 
@@ -424,6 +424,12 @@ def main(argv=None):
         print("route status | choose --mode solo|multi [--agent AGENT] --model MODEL [--thinking LEVEL] | "
               "assess BRIEF.md | window [--refresh]")
         return 0
+    if cmd == "choose" and ("-h" in argv or "--help" in argv):                    # L05: help, never an error
+        print("route choose --mode solo|multi [--agent AGENT] --model MODEL [--thinking LEVEL]   the model ceiling\n"
+              "route choose --session-mode 1|2|3|4a|4b|4c|5a|5b|5c --session ID [--second-search] [--search-spent USD]\n"
+              "route choose --session-agent AGENT --session-model MODEL                         one session's agent\n"
+              "NEXT: only the owner picks a mode; --session is the session id the refusal names")
+        return 0
     d = load()
     if cmd == "window":
         w = refresh_window(d, force="--refresh" in argv) if "--refresh" in argv else window_state(d)
@@ -448,6 +454,10 @@ def main(argv=None):
                 sid = next(it, None)
         from . import session_choice, sessionmode
         sid = sid or sessionmode.session_id({})
+        if sid == "unknown":                         # L01: a file named unknown.json is a mode no session reads
+            print("ERROR  this session's id is not known here, so no mode file was written")
+            print("NEXT: fieldkit route choose --session-mode CODE --session SESSION_ID")
+            return 2
         try:
             rec = session_choice.write(sid, ag or "", mod or "", th or "", provider=prov)
         except ValueError as e:
@@ -472,6 +482,10 @@ def main(argv=None):
                 sid = next(it, None)
         from . import sessionmode
         sid = sid or sessionmode.session_id({})
+        if sid == "unknown":                         # L01: a file named unknown.json is a mode no session reads
+            print("ERROR  this session's id is not known here, so no mode file was written")
+            print("NEXT: fieldkit route choose --session-mode CODE --session SESSION_ID")
+            return 2
         try:
             rec = set_session_mode(code or "", sid, d, **kw)
         except ValueError as e:

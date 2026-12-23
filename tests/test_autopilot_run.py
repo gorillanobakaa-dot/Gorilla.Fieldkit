@@ -57,6 +57,58 @@ def test_the_settings_block_on_hook_failure_and_carry_deny_rules(state):
     assert ws["env"]["GH_TOKEN"] == "" and ws["env"]["FIELDKIT_AUTOPILOT"] == "1"
 
 
+def test_the_guard_of_a_job_starts_from_this_copy_and_a_broken_work_folder_cannot_stop_it(state, tmp_path, monkeypatch):
+    """2026-12-23: the hook was `python -m fieldkit.autopilot.claude_hook`, so it took the code of the job's own work
+    folder; conflict marks in one file there and every tool call of the job was blocked."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    cmd = json.loads(run.settings().read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    words = [w for w in cmd.split('"') if w.strip()]   # "python" "the hook file": two quoted words, nothing else
+    assert words == [sys.executable, str(Path(run.__file__).resolve().parent / "claude_hook.py")]
+    work = tmp_path / "work"                           # a work folder whose own fieldkit does not even load
+    (work / "fieldkit" / "autopilot").mkdir(parents=True)
+    (work / "fieldkit" / "__init__.py").write_text("<<<<<<< HEAD\n", encoding="utf-8")
+    (work / "fieldkit" / "autopilot" / "__init__.py").write_text("", encoding="utf-8")
+    (work / "fieldkit" / "autopilot" / "claude_hook.py").write_text("raise SystemExit(7)\n", encoding="utf-8")
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(state))
+    monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    call = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "notes.txt"}, "cwd": str(work)})
+    r = subprocess.run(words, input=call, capture_output=True, text=True, cwd=str(work))
+    assert r.returncode == 0 and "SyntaxError" not in r.stderr and "hook error" not in r.stdout, (r.stdout, r.stderr)
+    release = "gh " + "release create v1"
+    deny = json.dumps({"tool_name": "Bash", "tool_input": {"command": release}, "cwd": str(work)})
+    r = subprocess.run(words, input=deny, capture_output=True, text=True, cwd=str(work))
+    assert json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny" and "HARD LINE 1" in r.stdout
+
+
+def test_the_guard_started_by_its_path_takes_the_code_of_its_own_copy(tmp_path):
+    """The hook file of a copy must load THAT copy's hard lines, not whichever fieldkit Python finds first (an
+    installed wheel, the folder the session stands in). A small copy with its own hard lines proves which was read."""
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+    pkg = tmp_path / "copy" / "fieldkit"
+    (pkg / "autopilot").mkdir(parents=True)
+    shutil.copy2(Path(claude_hook.__file__), pkg / "autopilot" / "claude_hook.py")
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "autopilot" / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "refusals.py").write_text("def record(*a, **k):\n    return None\n", encoding="utf-8")
+    (pkg / "autopilot" / "toolrouter.py").write_text("def verdict(payload):\n    return None\n", encoding="utf-8")
+    (pkg / "autopilot" / "hardlines.py").write_text(
+        "from pathlib import Path\n"
+        f"STATE = Path({str(tmp_path / 'log')!r})\n"
+        "READ_TOOLS = set()\n"
+        "def decide(tool, args, cwd=None, transcript=None):\n"
+        "    return 'deny', 'said by the hard lines of this copy'\n", encoding="utf-8")
+    call = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "notes.txt"}})
+    r = subprocess.run([sys.executable, str(pkg / "autopilot" / "claude_hook.py")], input=call, capture_output=True,
+                       text=True, cwd=str(tmp_path))
+    assert "said by the hard lines of this copy" in r.stdout, (r.stdout, r.stderr)
+
+
 def test_switch_stop_and_resume(state):
     assert run.switch(True)["autopilot"] and not run.switch(False)["autopilot"]
     assert run.stop("no more tests")["stopped"] and "no more tests" in run.status()["stop_reason"]
