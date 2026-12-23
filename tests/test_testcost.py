@@ -434,6 +434,15 @@ def test_a_code_change_runs_the_printed_command_check():
     assert "tests/test_command_strings.py" in picked
 
 
+def test_a_code_change_runs_the_scan_of_what_the_hook_starts():
+    """main red 2026-12-23 01:11 (run 51215873853): PR 2522 took a program start out of core/heldfile.py; its line in
+    fieldkit/hog/churn_allow.yaml became stale. The scan walks every module the hook reaches (hog/churn.py, no rglob in
+    the test), so the list of scan tests never named it and the pull request did not run it."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/core/heldfile.py", g) for t in ts}
+    assert "tests/test_hog_churn.py" in picked
+
+
 def test_a_search_source_change_checks_the_ready_programs():
     """main red 2026-12-22 (run 51101815917): the Rust source changed, the shipped programs did not."""
     root = Path(__file__).resolve().parents[1]

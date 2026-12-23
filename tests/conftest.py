@@ -802,3 +802,17 @@ def _home_skills_leave_no_trace():
     before = home_skill_files()
     yield
     take_out_new_home_skill_files(before)
+
+# G18.41 (2026-12-22): a test that wrote skills or agent files into the worker's real home folder made the next
+# test's room line show 44 skills (tests/test_plan.py failed in every whole run on Windows). Every test gets a home
+# folder of its own: HOME and USERPROFILE point at an empty temp folder for that test only.
+@pytest.fixture(autouse=True)
+def _own_home_folder(monkeypatch, tmp_path_factory):
+    # The Rust tools live under the real home: without these, rustup in a child finds no toolchain
+    # (tests/test_tidy_proof.py builds with cargo).
+    for var, folder in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
+        monkeypatch.setenv(var, os.environ.get(var) or os.path.join(os.path.expanduser("~"), folder))
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    yield home
