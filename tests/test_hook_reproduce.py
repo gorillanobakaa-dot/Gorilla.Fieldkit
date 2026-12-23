@@ -141,6 +141,21 @@ def test_the_hook_runs_no_tests_by_default_and_ci_runs_them(tmp_path):
 
 
 @pytest.mark.skipif(not SH, reason="no sh")
+def test_the_hook_names_each_covering_test_once(tmp_path):
+    """G18.51: the line that says what CI will run printed its list of test files twice, on every commit with a list
+    (measured 2026-12-23: 23 file names, about 700 characters, printed twice). With no list it names none."""
+    r, env = _repo(tmp_path, "def test_ok():\n    pass\n")
+    env.pop("FIELDKIT_FULL_SUITE")
+    rc, out = _run(r, env)
+    line = next(ln for ln in out.splitlines() if "no tests run here" in ln)
+    assert line.rstrip().endswith("runs whatever the change selects"), line
+    subprocess.run(["git", "add", "tests/test_x.py"], cwd=r, check=True, env=env)
+    rc, out = _run(r, env)
+    line = next(ln for ln in out.splitlines() if "no tests run here" in ln)
+    assert line.count("tests/test_x.py") == 1 and "whatever the change selects" not in line, line
+
+
+@pytest.mark.skipif(not SH, reason="no sh")
 def test_a_privacy_refusal_scans_once_and_prints_that_result(tmp_path):
     """Audit 2026-12-17: the hook ran the privacy scan a second time only to print the failure."""
     r, env = _repo(tmp_path, "def test_ok():\n    pass\n")

@@ -1,0 +1,11 @@
+# Proof that tests/test_autopilot_run.py can fail (2026-12-23: a job's guard loaded from the job's own work folder).
+- file: fieldkit/autopilot/run.py
+  swap:
+  - '    hook = hook_command()'
+  - '    hook = f''"{sys.executable}" -m fieldkit.autopilot.claude_hook'''
+  why: the guard takes the code of the job's work folder; one broken file there blocks every tool call of the job
+- file: fieldkit/autopilot/claude_hook.py
+  swap:
+  - 'if not __package__:                                    # started by its path (run.hook_command): this copy''s code first,'
+  - 'if False:'
+  why: started by its path the hook finds another copy of fieldkit (or none) instead of the one it belongs to
