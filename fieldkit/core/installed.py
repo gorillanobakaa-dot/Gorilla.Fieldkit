@@ -454,6 +454,7 @@ def _sync_sibling_installed(tree, target_sha):
         return f"; Fieldkit-installed skipped ({srow['verdict']})"
     if srow.get("head") == target_sha:
         return ""
+    _new_files_aside(sib, target_sha)
     code, _, err = _git(sib, "checkout", "--detach", "--quiet", target_sha)
     if code:
         return f"; Fieldkit-installed checkout failed ({err[:80]})"
@@ -539,6 +540,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if held:
         return _fail(row, f"refused: {held}; the build reads it, sync again when it ends")
     old, new = row["head"], row["main"]
+    moved = _new_files_aside(tree, new)
     code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
@@ -564,7 +566,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)
-    sib = _sync_sibling_installed(tree, head)
+    sib = _sync_sibling_installed(tree, head) + moved
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
@@ -615,6 +617,20 @@ def _put_aside(tree, files, head):
     if not kept or _git(tree, "apply", "--check", "--reverse", str(patch))[0]:
         return ""
     return "" if _git(tree, "checkout", "HEAD", "--", *files)[0] else str(patch)
+
+
+def _new_files_aside(tree, new):
+    """Files git does not track here but `new` brings: moved whole into a folder beside the tree. -> the words that
+    say where, '' for none. 2026-12-23: a plan row written into this copy an hour before the same row reached main refused every update,
+    twice in one evening."""
+    ours = set(_git(tree, "ls-files", "--others", "--exclude-standard", "-z")[1].split("\0")) - {""}
+    ours &= set(_git(tree, "ls-tree", "-r", "-z", "--name-only", new)[1].split("\0")) if ours else set()
+    folder = Path(str(tree) + ".stray") / f"{time.strftime('%Y%m%d-%H%M%S')}-new"
+    for rel in sorted(ours):
+        with contextlib.suppress(OSError):            # held open: the checkout then refuses and names it, as before
+            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+            os.replace(Path(tree) / rel, folder / rel)
+    return f"; {len(ours)} file(s) the update brings itself were here already: the old ones are in {folder}" if ours else ""
 
 
 def _dirty_files(tree):
