@@ -8,3 +8,6 @@
 - file: .github/e2e/gorilla_audit.py
   swap: ['parity_check.proof_files(', 'list(']
   why: the job that builds the program goes back to a hand-made list
+- file: .github/e2e/gorilla_audit.py
+  swap: ['timeout=STDERR_SILENCE_S', 'timeout=None']
+  why: a silent hang at stage 1 to 3 blocks the job until the platform ends it
