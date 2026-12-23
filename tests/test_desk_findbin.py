@@ -103,3 +103,14 @@ def test_a_wheel_without_the_rust_sources_still_uses_the_program_that_came_with_
     assert findbin.packaged(folder, tmp_path, name) == (folder / name, "")
     (folder / name).write_bytes(b"something else")                              # the hash still guards it
     assert findbin.packaged(folder, tmp_path, name)[0] is None
+
+
+def test_a_gh_that_is_not_signed_in_is_not_reported_as_no_run(tmp_path, monkeypatch):
+    """G17.29 try 7 (2026-12-23): a job session had no GitHub sign-in; the fetch said "push the branch" for a pushed branch."""
+    def run(cmd, input="", **_):
+        return SimpleNamespace(returncode=1, stdout="", stderr="You are not logged into any GitHub hosts.\n")
+
+    monkeypatch.setattr(findbin.fkproc, "run", run)
+    assert findbin.matching_run(tmp_path).startswith("!You are not logged")
+    got = findbin.fetch(src=str(tmp_path))
+    assert got["ok"] is False and "gh auth status" in got["detail"] and "push the branch" not in got["detail"]
