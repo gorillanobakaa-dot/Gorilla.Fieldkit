@@ -523,13 +523,36 @@ def may_remove(root, found=None, live=None):
     return True, "work on origin, clean, no live process inside"
 
 
-def write_unshipped(found, path=None):
-    """Write the list for Zero (state/coordination/unshipped-folders.json); -> the path. Deletes nothing."""
+def leftovers(repo, porcelain=None):
+    """G18.3 stage 3: -> what no worktree listing covers. ORPHAN: a wt-* folder beside the linked worktrees that git
+    no longer lists (its work may never have reached GitHub: shown, never deleted). RECORD: a worktree record git calls
+    prunable, its folder gone (`git worktree prune` clears it). Reads only."""
+    text = _git(repo, "worktree", "list", "--porcelain") if porcelain is None else porcelain
+    listed, rows, cur = set(), [], None
+    for ln in (text or "").splitlines():
+        if ln.startswith("worktree "):
+            cur = Path(ln[9:])
+            listed.add(os.path.normcase(str(cur)))
+        elif ln.startswith("prunable") and cur is not None:
+            rows.append({"folder": str(cur), "kind": "RECORD", "detail": "record with no folder",
+                         "next": f"git -C {repo} worktree prune"})
+    parents = {Path(x).parent for x in listed} - {Path(repo).parent}
+    for par in sorted(parents):
+        for d in sorted(par.glob("wt-*")) if par.is_dir() else ():
+            if d.is_dir() and os.path.normcase(str(d)) not in listed:
+                rows.append({"folder": str(d), "kind": "ORPHAN", "detail": "folder git no longer lists",
+                             "next": f"fieldkit permanence may-remove {d}"})
+    return rows
+
+
+def write_unshipped(found, path=None, extra=()):
+    """Write the list for Zero (state/coordination/unshipped-folders.json); -> the path. Deletes nothing.
+    extra = leftovers() rows (folders git no longer lists, records with no folder)."""
     from ..tokens.rotate import coordination_dir
     path = Path(path) if path else coordination_dir() / "unshipped-folders.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "folders": unshipped_list(found)},
-                               indent=1, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "folders": unshipped_list(found),
+                                "leftovers": list(extra)}, indent=1, ensure_ascii=False), encoding="utf-8")
     return path
 
 
@@ -565,7 +588,10 @@ def main(argv=None):
         found = stale(found, a.stale_hours)
     bad = [f for f in found if f["kind"] in ("UNCOMMITTED", "UNPUSHED", "UNMERGED")]
     if a.write_list:
-        print(f"unshipped list: {len(unshipped_list(found))} folder(s) in {write_unshipped(found)}")
+        from ..core import sync
+        extra = [r for repo in sync.repos(extra=a.repo or ()) for r in leftovers(repo)]
+        out = write_unshipped(found, extra=extra)
+        print(f"unshipped list: {len(unshipped_list(found))} folder(s), {len(extra)} leftover(s) in {out}")
     tidy_line = tidy_status_quiet(a.repo[0] if a.repo else None)
     if a.json:
         print(json.dumps({"findings": found, "ok": not bad, "tidy": tidy_line}, indent=1, ensure_ascii=False))

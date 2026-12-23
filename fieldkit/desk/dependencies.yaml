@@ -1,0 +1,189 @@
+# Every outside package and crate the repository depends on (plan row G18.89, rule code.standard-library-first).
+# A change that adds a name to pyproject.toml, a requirements*.txt or a rust/*/Cargo.toml adds its row here in the same pull request:
+# `python -m fieldkit.method.depgate` (a preflight gate and a CI step) refuses a name without a row, a row without all four
+# fields, and a Rust crate with default features on unless the row says why (default_features_on: WHY).
+# A publisher that no other row names is a new outside party: the job files ONE inbox yes/no (fieldkit inbox add) and goes on.
+# Names are written as PyPI shows them, lower case. Count 2026-12-23: 30 (28 Python, 2 Rust; 6 of the 7 Rust crates use none).
+packages:
+  pyyaml:
+    kind: python
+    for: "every data table of the harness (YAML)"
+    publisher: "PyYAML project (yaml org)"
+    why_not_stdlib: "the standard library has no YAML reader; a correct one is thousands of lines"
+    features: "none (base package)"
+  lxml:
+    kind: python
+    for: "reading and writing XML and HTML (office files, build data)"
+    publisher: "lxml project (Stefan Behnel)"
+    why_not_stdlib: "the standard xml module has no XPath 1.0 or HTML parser"
+    features: "none (base package)"
+  python-docx:
+    kind: python
+    for: "reading and writing Word files"
+    publisher: "python-openxml (Steve Canny)"
+    why_not_stdlib: "a .docx is a zipped XML tree with styles and relations; far over 50 lines"
+    features: "none (base package)"
+  openpyxl:
+    kind: python
+    for: "reading and writing Excel files"
+    publisher: "openpyxl project (Charlie Clark)"
+    why_not_stdlib: "a .xlsx needs shared strings, styles and formulas; far over 50 lines"
+    features: "none (base package)"
+  python-pptx:
+    kind: python
+    for: "reading and writing PowerPoint files"
+    publisher: "python-openxml (Steve Canny)"
+    why_not_stdlib: "a .pptx is a zipped XML tree of slides and layouts; far over 50 lines"
+    features: "none (base package)"
+  reportlab:
+    kind: python
+    for: "making PDF files"
+    publisher: "ReportLab Inc."
+    why_not_stdlib: "a PDF writer with fonts and layout is thousands of lines"
+    features: "none (base package)"
+  pypdf:
+    kind: python
+    for: "reading PDF text and pages"
+    publisher: "py-pdf project"
+    why_not_stdlib: "a PDF reader (xref, filters, encodings) is thousands of lines"
+    features: "none (base package)"
+  pypdfium2:
+    kind: python
+    for: "drawing PDF pages to pictures"
+    publisher: "pypdfium2-team"
+    why_not_stdlib: "rendering needs the PDFium engine"
+    features: "none (base package)"
+  pdfplumber:
+    kind: python
+    for: "study materials, page by page (academic/read_sources.py)"
+    publisher: "Jeremy Singer-Vine (jsvine)"
+    why_not_stdlib: "text with positions from a PDF is far over 50 lines"
+    features: "none (base package)"
+  fluent.syntax:
+    kind: python
+    for: "Mozilla's Fluent parser: .ftl files of a port must parse (buildh/fluent.py)"
+    publisher: "Mozilla Foundation"
+    why_not_stdlib: "the Fluent grammar is the format's own reference parser"
+    features: "none (base package)"
+  psutil:
+    kind: python
+    for: "per-process CPU and memory of a program under test and of the harness"
+    publisher: "Giampaolo Rodola"
+    why_not_stdlib: "the standard library has no per-process memory or CPU on Windows"
+    features: "none (base package)"
+  h2:
+    kind: python
+    for: "the local HTTP/2 test server netbench measures against"
+    publisher: "python-hyper project"
+    why_not_stdlib: "the HTTP/2 framing and HPACK are thousands of lines"
+    features: "none (base package)"
+  aioquic:
+    kind: python
+    for: "the local HTTP/3 test server netbench measures against"
+    publisher: "aiortc project (Jeremy Laine)"
+    why_not_stdlib: "QUIC and HTTP/3 are not in the standard library"
+    features: "none (base package)"
+  cryptography:
+    kind: python
+    for: "local test certificates (netbench, leakgate)"
+    publisher: "Python Cryptographic Authority (pyca)"
+    why_not_stdlib: "the standard library cannot make X.509 certificates"
+    features: "none (base package)"
+  dpkt:
+    kind: python
+    for: "reading packet captures (buildh/capture.py, leakgate)"
+    publisher: "Dug Song and contributors (kbandla/dpkt)"
+    why_not_stdlib: "pcap and protocol decoding is far over 50 lines"
+    features: "none (base package)"
+  pefile:
+    kind: python
+    for: "reading Windows executables (leakgate/audit.py)"
+    publisher: "Ero Carrera"
+    why_not_stdlib: "the PE format with its tables is far over 50 lines"
+    features: "none (base package)"
+  pillow:
+    kind: python
+    for: "image checks and icons (buildh/decisions.py, icons)"
+    publisher: "Python Pillow project"
+    why_not_stdlib: "the standard library cannot decode or resize pictures"
+    features: "none (base package)"
+  numpy:
+    kind: python
+    for: "recolouring the master picture (icons/iconkit.py)"
+    publisher: "NumPy project"
+    why_not_stdlib: "array maths on pixels; plain lists are too slow on old hardware"
+    features: "none (base package)"
+  tiktoken:
+    kind: python
+    for: "exact token counts (kits/prompt_tokens.py); without it a chars/4 guess"
+    publisher: "OpenAI"
+    why_not_stdlib: "the byte-pair vocabularies are the vendor's data and code"
+    features: "none (base package)"
+  pytest:
+    kind: python
+    for: "the test runner (extra: test)"
+    publisher: "pytest-dev"
+    why_not_stdlib: "unittest lacks fixtures, parametrising and the plugins used here"
+    features: "extra test"
+  pytest-timeout:
+    kind: python
+    for: "a test that hangs fails instead of holding CI (extra: test)"
+    publisher: "pytest-dev"
+    why_not_stdlib: "a per-test watchdog across threads and platforms is over 50 lines"
+    features: "extra test"
+  pytest-xdist:
+    kind: python
+    for: "tests in parallel on the CI machine (extra: test)"
+    publisher: "pytest-dev"
+    why_not_stdlib: "a process pool with collection and result merging is over 50 lines"
+    features: "extra test"
+  coverage:
+    kind: python
+    for: "the nightly coverage map that selects tests (extra: test)"
+    publisher: "Ned Batchelder (coveragepy)"
+    why_not_stdlib: "line tracing and data files; far over 50 lines"
+    features: "extra test"
+  pytest-cov:
+    kind: python
+    for: "coverage inside pytest runs (extra: test)"
+    publisher: "pytest-dev"
+    why_not_stdlib: "glue between pytest and coverage with xdist support"
+    features: "extra test"
+  markitdown:
+    kind: python
+    for: "reading office and web files as text (extra: readers)"
+    publisher: "Microsoft"
+    why_not_stdlib: "many file formats; far over 50 lines"
+    features: "extra readers"
+  docling:
+    kind: python
+    for: "reading layout-rich documents (extra: readers)"
+    publisher: "docling-project (IBM Research)"
+    why_not_stdlib: "layout models; not a few lines"
+    features: "extra readers"
+  pytesseract:
+    kind: python
+    for: "scanned study materials, needs Tesseract (extra: ocr)"
+    publisher: "madmaze/pytesseract"
+    why_not_stdlib: "only a wrapper over the Tesseract program, yet that wrapper handles its output formats"
+    features: "extra ocr"
+  pdf2image:
+    kind: python
+    for: "turning scanned PDF pages into pictures (extra: ocr)"
+    publisher: "Belval/pdf2image"
+    why_not_stdlib: "only a wrapper over poppler, with its path and format handling"
+    features: "extra ocr"
+  windows:
+    kind: rust
+    for: "the Windows 11 first right-click menu (rust/gorilla-trash-menu); Windows only"
+    publisher: "Microsoft (windows-rs)"
+    why_not_stdlib: "IExplorerCommand needs the COM bindings; raw bindings are thousands of lines"
+    features: "Win32_Foundation, Win32_System_Com, Win32_UI_Shell, Win32_UI_WindowsAndMessaging"
+    default_features_on: "the lock file was made with them; changing them needs a Windows build to prove it"
+  windows-core:
+    kind: rust
+    for: "the COM support types the windows crate needs (rust/gorilla-trash-menu)"
+    publisher: "Microsoft (windows-rs)"
+    why_not_stdlib: "the implement macro and interface types of the windows crate"
+    features: "default (std), kept on: the lock file was made with it"
+    default_features_on: "the lock file was made with them; changing them needs a Windows build to prove it"

@@ -11,7 +11,7 @@ rules:
   why: heavy builds and tests run under the guard, one at a time (rules/CORE.md TESTS ONCE, BUILDS)
   instead: fieldkit guard -- COMMAND (builds - fieldkit emerge run RECIPE)
 - id: raw-push
-  pattern: '^git\s+pu[s]h\b'
+  pattern: '^git\s+(-[Cc]\s+\S+\s+|--?[\w-]+(=\S+)?\s+)*pu[s]h\b'
   why: pushes go only through ship (rules/CORE.md HARD LINES)
   instead: fieldkit ship push --auto
 - id: raw-merge-or-release
