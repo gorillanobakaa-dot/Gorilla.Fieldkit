@@ -489,6 +489,12 @@ def _inner_script(m):
     return code
 
 
+#: a statement that is ONLY the text check of the proof plans: `--check-plans` is the first word after `mutate` (the
+#: tool then never reaches its test runner) and nothing in the statement starts another program ($( ... ) or backticks)
+PLANS_CHECK = re.compile(r"\s*(?:\w+=\S*\s+)*(?:[\"']?[^\s\"';&|]*[\\/])?(?:fieldkit(?:\.exe)?|" + _PY +
+                         r"fieldkit)\s+mutate\s+--check-plans\b(?![^\n]*(?:\$\(|`))", re.I)
+
+
 def heavy_refusal(command, cwd="", platform=None):
     """-> HEAVY_GUARD when, on Windows, the command runs heavy work outside `fieldkit guard` and not on the other
     computer; else None. Heavy: a pytest suite (no path, a folder, more than 3 files, -n), fieldkit mutate, fieldkit
@@ -505,7 +511,9 @@ def heavy_refusal(command, cwd="", platform=None):
     # 2026-10-27 (#108 fix 5): the words of a search are its pattern, not a command (`grep -n -- pytest f`); a
     # search statement is dropped whole, the statements around it are still judged (`grep x f; pytest` is heavy)
     # relapse audit 2026-12-21: asking a heavy tool for its help (`fieldkit mutate --help | grep plan`) runs nothing
-    command = "".join("" if SEARCH.match(p) or HELP.search(p) else p
+    # G17.102 (2026-12-23): `fieldkit mutate --check-plans [BASE]` reads the proof plans as text and runs nothing (about
+    # a second); refused as heavy, the check of 266 dead proof rows would have waited for a place behind real test runs
+    command = "".join("" if SEARCH.match(p) or HELP.search(p) or PLANS_CHECK.match(p) else p
                       for p in re.split(r"(;|&&|\|\||\||\n)", command))
     if any(p.search(command) for _, p in HEAVY):
         return HEAVY_GUARD

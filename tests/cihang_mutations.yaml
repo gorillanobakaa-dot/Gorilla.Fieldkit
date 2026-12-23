@@ -10,7 +10,7 @@
   swap: ["        if now - self._since >= self.idle:", "        if False:"]
   why: "a deadlocked test is never ended"
 - file: fieldkit/method/cistall.py
-  swap: ["    faulthandler.dump_traceback(file=sys.stderr, all_threads=True)\n", "    pass\n"]
+  swap: ["    faulthandler.dump_traceback(file=out, all_threads=True)\n", "    pass\n"]
   why: "a hang leaves no stack to diagnose"
 - file: fieldkit/method/cihang.py
   swap: ["        return int(h[\"cap\"])", "        return int(h[\"default\"] // 3)"]

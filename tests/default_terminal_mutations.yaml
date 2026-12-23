@@ -11,9 +11,7 @@
   - '    if False:'
   why: a write that did not take is reported, not claimed
 - file: fieldkit/method/default_terminal.py
-  swap:
-  - '    if not before.exists():'
-  - '    if False:'
+  swap: ["    if not before.exists():\n        before.parent.mkdir(", "    if False:\n        before.parent.mkdir("]
   why: the old values are saved before the first change, so undo can put them back
 - file: fieldkit/method/default_terminal.py
   swap:

@@ -1596,6 +1596,21 @@ pages:
       next: do what its FIX line says, commit, then fk preflight again
     see:
     - fk push
+  proofs:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - proofs
+      - --show
+      out: 'proofs = which proof rows can no longer run because the code moved on? (fk proofs origin/main: only
+        the ones your branch killed) (full command: fieldkit mutate --check-plans)'
+    errors:
+    - when: a row can no longer run (the text it swaps is not in the file exactly once)
+      next: give the row its new text (the same rule broken), then prove the plan with fieldkit mutate --plan PLAN
+        -- TEST
+    see:
+    - fk preflight
+    - fk man mutate
   weaken:
     folder: the worktree of the branch you want to send
     examples:
@@ -1755,8 +1770,8 @@ pages:
     - args:
       - dont
       - --show
-      out: 'dont = what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost (full
-        command: fieldkit lessons dont)'
+      out: 'dont = what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost
+        (full command: fieldkit lessons dont)'
     errors:
     - when: no rule holds your words
       next: fk dont (every rule, one line each), then fk dont AREA
@@ -4647,8 +4662,8 @@ pages:
     - args:
       - session.flow
       - --show
-      out: 'session.flow = audit the whole week end to end, by itself, with resume (full command: fieldkit flow run
-        audit-week)'
+      out: 'session.flow = audit the whole week end to end, by itself, with resume (full command: fieldkit flow
+        run audit-week)'
     errors:
     - when: a step failed
       next: 'fk flow run NAME again: it resumes at the failed step'

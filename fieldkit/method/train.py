@@ -120,6 +120,7 @@ def _now():
 
 
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
+FILES_PAGE = 100                        # files GitHub sends per PR in a list
 SNAPSHOT_ENV = "FIELDKIT_GH_SNAPSHOT"   # a folder: read-only gh answers kept once per CI run, shared between jobs
 
 
@@ -152,6 +153,22 @@ def _snapshot_write(args, out):
             f.write_text(out, encoding="utf-8")
         except OSError:
             pass                                      # a snapshot that cannot be written only costs the next call
+
+
+REASON = re.compile(r"\bE {3}(\S.*)")          # pytest's own line for what a failed test said
+REASONS = 40
+
+
+def reasons(log_lines, most=REASONS):
+    """-> the distinct `E   ...` lines of a failed log, each once, at most `most`, each cut at 300 characters: what the
+    failed tests SAID. The tail of a log holds the names of the failed tests; the file a test blames is in these lines
+    (2026-12-23, batch PR 2731: the reason named the one bad file of 35 members; `batch.named_members` reads it)."""
+    seen = {}
+    for x in log_lines or ():
+        m = REASON.search(str(x))
+        if m:
+            seen.setdefault(m.group(1).strip()[:300], None)
+    return [f"E   {t}" for t in list(seen)[:most]]
 
 
 class GH:
@@ -191,7 +208,16 @@ class GH:
         return json.loads(out or "null")
 
     def prs(self):
-        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "100", "--json", self.FIELDS)
+        return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "100", "--json",
+                                          self.FIELDS + ",files"))
+
+    def keep_files(self, rows):
+        """Remember the files of every listed PR: the list call brings them, so files(n) starts no program. 2026-12-23:
+        `ship overlap` asked `gh pr view N` once per open PR, 46 calls and 28 s of every push, against 1.1 s for one
+        list. A list of 100 files may be cut short by GitHub: that PR is asked alone."""
+        self.listed = {p["number"]: [f["path"] for f in p["files"] or []] for p in rows or []
+                       if "files" in p and len(p["files"] or []) < FILES_PAGE}
+        return rows
 
     def pr(self, n):
         return self._json("pr", "view", str(n), "-R", self.slug, "--json", self.FIELDS)
@@ -253,7 +279,7 @@ class GH:
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
-                                f".{key}[] | {{name,status,conclusion}}")
+                                f".{key}[] | {{name,status,conclusion,completed_at}}")
         if rc:
             raise RuntimeError(err.strip())
         return [json.loads(line) for line in out.splitlines() if line]
@@ -294,14 +320,29 @@ class GH:
                          f"gh api --allow-escape-sequences repos/{self.slug}/actions/jobs/ID/logs)")
         return "\n".join(parts)
 
+    RED_RUN = ("failure", "timed_out", "cancelled")
+
+    def red_runs(self, sha):
+        """-> (rc, error, [(run id, conclusion)]): the newest run of each workflow of `sha` that ended red, three at most.
+        Why (2026-12-23, run 51398499851, a batch of 31): one job reached its own time limit, GitHub called the whole run
+        "cancelled", and the two readers below asked only for "failure": no log ("no failed test id could be read"), no
+        re-run ("no failed run to re-run"), 31 pull requests not merged. Only the newest run of a workflow counts: one
+        that a later run replaced is cancelled too, and is nobody's red."""
+        rc, out, err = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}&per_page=100", "--jq",
+                                "[.workflow_runs[] | {id, workflow_id, run_number, conclusion}]")
+        newest = {}
+        for run in (json.loads(out or "[]") if rc == 0 else []):
+            if run["run_number"] >= newest.get(run["workflow_id"], run)["run_number"]:
+                newest[run["workflow_id"]] = run
+        return rc, err, [(r["id"], r["conclusion"]) for r in newest.values() if r["conclusion"] in self.RED_RUN][:3]
+
     def failed_log(self, sha, lines=30):
         """Keep failing pytest IDs alongside the tail, even when aggregate jobs log last."""
-        rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
-                              "[.workflow_runs[] | select(.conclusion == \"failure\") | .id]")
         out_lines = []
-        for rid in (json.loads(out or "[]") if rc == 0 else [])[:3]:
+        for rid, how in self.red_runs(sha)[2]:
             rc2, log, _ = self._gh("run", "view", str(rid), "-R", self.slug, "--log-failed", timeout=300)
-            out_lines.append(f"-- run {rid}")
+            out_lines.append(f"-- run {rid}" + ("" if how == "failure" else
+                                                f" (GitHub says {how}: a job stopped by its time limit ends a run so)"))
             if rc2 or not log.strip():
                 log = self.failed_job_logs(rid)
             if not log.strip():
@@ -313,17 +354,17 @@ class GH:
             out_lines.extend(f"FAILED {test_id}" for test_id in sorted(omitted))
             packed = strikes.failed_e2e(log_lines) - strikes.failed_e2e(tail)      # a red script of an e2e pack, by name
             out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))
+            out_lines.extend(reasons(log_lines[:-lines]))                          # what the failed tests said, cut away with the rest
             out_lines.extend(tail)
         return out_lines
 
     def rerun_failed(self, sha):
         """Plan P9: re-run the failed jobs of each failed workflow run of `sha` (gh run rerun ID --failed).
         -> (ok, [run ids], message)."""
-        rc, out, err = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
-                                "[.workflow_runs[] | select(.conclusion == \"failure\") | .id]")
+        rc, err, runs = self.red_runs(sha)
         if rc:
             return False, [], f"failed runs unreadable (gh): {err.strip()[:160]}"
-        ids, bad = json.loads(out or "[]")[:3], []
+        ids, bad = [rid for rid, _ in runs], []
         for rid in ids:
             rc2, _, err2 = self._gh("run", "rerun", str(rid), "-R", self.slug, "--failed")
             if rc2:
@@ -362,7 +403,8 @@ class GH:
         return set(required_contexts(*got))
 
     def check_runs(self, sha):
-        """-> [{name, status, conclusion}] of the check runs GitHub has registered for exactly `sha`."""
+        """-> [{name, status, conclusion, completed_at}] of the check runs GitHub has registered for exactly `sha`.
+        `completed_at` is what `train_takes` counts the wait from: without it the waiter never gave up (G18.100)."""
         try:
             return self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs")
         except (RuntimeError, ValueError):
@@ -391,6 +433,8 @@ class GH:
         return rc == 0, (out + err).strip()[-300:]
 
     def files(self, n):
+        if n in getattr(self, "listed", {}):
+            return list(self.listed[n])
         return [f["path"] for f in (self._json("pr", "view", str(n), "-R", self.slug, "--json", "files")
                                     or {}).get("files") or []]
 
@@ -1017,6 +1061,27 @@ def _mains_failure(gh, head, log, base):
         return strikes.mains_failure(log, gh.failed_log(base_sha), gh.failed_checks(head), gh.failed_checks(base_sha))
     except Exception:  # noqa: BLE001 - a fake or partial GH: the strike counts
         return ""
+
+
+def red_stays(gh, head, base):
+    """-> why no branch update is bought for `head`, "" when it may be updated. G17.110, read from train.json on
+    2026-12-23: of 8 branch updates in one run (a whole PR run each, 36 to 39 machine-minutes), 5 went to PRs whose
+    head was red before the update and read red after it, and each moved the head under that PR's repair job.
+    A red head is its repair's: a fix pushed to the branch starts CI by itself. The one red an update does repair is
+    main's own, since fixed: every failure of the head is also a failure of main at the merge base and main's head
+    is green now. Anything unread leaves the PR as it is (nothing is closed, stopped or lost: it only waits)."""
+    state, why = gh.ci_state(head)
+    if state != "red":
+        return ""
+    try:
+        mb, now = gh.merge_base(base, head), gh.base_head(base)
+        if mb and now and mb != head and gh.ci_state(now)[0] == "green" and strikes.mains_failure(
+                gh.failed_log(head), gh.failed_log(mb), gh.failed_checks(head), gh.failed_checks(mb)):
+            return ""
+    except Exception:  # noqa: BLE001 - a fake or partial GH, or GitHub unread: the red stays the repair's
+        pass
+    return (f"its CI is red at {head[:10]} ({why}): no branch update, a new run of a red head repairs nothing; "
+            "the fix is pushed to the branch and starts CI by itself")
 
 
 def _plan_only_red(gh, n, head):
@@ -1743,6 +1808,9 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
         _log(repo, st, n, "skip-update", head=head[:10], why="main changed nothing this PR touches")
         need = "up-to-date"
     if need in ("update-api", "update-local"):
+        if stays := red_stays(gh, head, base):
+            _log(repo, st, n, "red-left", head=head[:10])
+            return {"pr": n, "why": stays}
         ok, why = may_update(repo, branch)
         if not ok:
             _log(repo, st, n, "refused", why=why)
@@ -1983,3 +2051,28 @@ def main(argv=None, prog="fieldkit ship"):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def rollup_runs(rollup):
+    """GitHub's statusCheckRollup of a pull request head (one `gh pr list` answer) in the shape of check runs."""
+    out = []
+    for x in rollup or ():
+        if x.get("__typename") == "StatusContext":
+            st = str(x.get("state") or "").upper()
+            done = st not in ("PENDING", "EXPECTED")
+            out.append({"name": x.get("context") or "status", "status": "completed" if done else "in_progress",
+                        "conclusion": "success" if st == "SUCCESS" else ("failure" if done else None)})
+        else:
+            out.append({"name": x.get("name") or x.get("workflowName") or "check", "status": str(x.get("status") or "").lower(),
+                        "conclusion": str(x.get("conclusion") or "").lower() or None})
+    return out
+
+
+def rollup_verdict(rollup, sha, slug=""):
+    """The verdict the list answer proves alone, or None when only the two per-commit questions can say. Only 'pending'
+    and 'red' are taken from here: 'green' decides a merge and a re-run in progress is seen only by the workflow runs."""
+    runs = rollup_runs(rollup)
+    if not runs:
+        return None
+    state, why = ci_verdict(runs, sha, slug=slug)
+    return (state, why) if state in ("pending", "red") else None

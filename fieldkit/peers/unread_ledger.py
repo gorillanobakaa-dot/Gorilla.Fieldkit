@@ -33,8 +33,8 @@ import argparse
 import json
 import os
 import time
-from pathlib import Path
 
+from ..core import oslock
 from . import link
 
 ZERO_AFTER_MIN = 15
@@ -70,32 +70,18 @@ def store_path():
 
 
 class _Lock:
-    """One writer at a time across processes (the hook, the ear, a CLI call): an O_EXCL file, stale after 10 s."""
+    """One writer at a time across processes (the hook, the ear, a CLI call), held by the system for the writer: a slow
+    writer keeps it, one that ended has lost it (G18.32.5, G18.122)."""
 
     def __init__(self, path):
-        self.path = Path(str(path) + ".lock")
+        self.held = oslock.held(str(path) + ".oslock", 10)
 
     def __enter__(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        for _ in range(200):
-            try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                return self
-            except FileExistsError:
-                try:
-                    if time.time() - self.path.stat().st_mtime > 10:
-                        self.path.unlink()
-                        continue
-                except OSError:
-                    pass
-                time.sleep(0.05)
-        raise TimeoutError(f"unread ledger lock held: {self.path}")
+        self.held.__enter__()
+        return self
 
     def __exit__(self, *a):
-        try:
-            self.path.unlink()
-        except OSError:
-            pass
+        return self.held.__exit__(*a)
 
 
 def load(shared=False):
@@ -572,6 +558,19 @@ def archive_refusal(call, records=None):
 
 # ---------------------------------------------------------------- CLI
 
+def _w(key, **kw):
+    """One line of the screen in the person's language (unread_words.yaml, G17.50); English where one is missing."""
+    import yaml
+    from pathlib import Path
+    from ..core import uilang
+    try:
+        d = yaml.safe_load(Path(__file__).with_name("unread_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        d = {}
+    text = (d.get(uilang.pick()) or {}).get(key) or (d.get("en") or {}).get(key) or key
+    return text.format(**kw)
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
     ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "escalate"])
@@ -590,8 +589,8 @@ def main(argv=None, out=print):
         d = load()
         unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
         out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
-            f"{n} row(s) marked {'acked' if a.action == 'ack' else 'answered'}"
-            + (f"; NO NOTE with id {', '.join(unknown)} (fieldkit peers unread lists the ids)" if unknown else ""))
+            _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
+            + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
         if not a.json:
             out("NEXT: fieldkit peers unread check")
         return 3 if unknown else (0 if n else 1)
@@ -599,11 +598,11 @@ def main(argv=None, out=print):
         sync()
         s = escalate()
         res = {k: [r["id"] for r in v] for k, v in s.items()}
-        out(json.dumps(res) if a.json else f"told Zero about {len(res['zero'])}, the owner about {len(res['owner'])}")
+        out(json.dumps(res) if a.json else _w("told", zero=len(res["zero"]), owner=len(res["owner"])))
         return 3 if res["zero"] or res["owner"] else 0
     rows_open = sync()
     if a.action == "sync":
-        out(json.dumps({"open": len(rows_open)}) if a.json else f"{len(rows_open)} note(s) unread")
+        out(json.dumps({"open": len(rows_open)}) if a.json else _w("unread_n", n=len(rows_open)))
         return 0
     d = load()
     if a.mine:
@@ -614,7 +613,7 @@ def main(argv=None, out=print):
         else:
             for r in rows:
                 out(row_line(r))
-            out(f"UNREAD {len(rows)} for this session" if rows else "UNREAD 0 for this session")
+            out(_w("mine_n", n=len(rows)))
             if rows:
                 out(f"NEXT: {ack_line(rows)}")
         return 3 if rows and a.action == "check" else 0
@@ -626,8 +625,8 @@ def main(argv=None, out=print):
             out(("" if r["state"] == OPEN else f"[{r['state']}] ") + row_line(r)
                 + (f"  (+{len(owners) - 1} more owners)" if len(owners) > 1 else ""))
         late = [r for r in rows if r["state"] == OPEN and time.time() - r["ts"] >= zero_after_s()]
-        out(f"UNREAD {len([r for r in rows if r['state'] == OPEN])} open, {len(late)} past the Zero deadline"
-            if rows else "UNREAD 0: every note was acked or answered")
+        out(_w("open_late", n=len([r for r in rows if r["state"] == OPEN]), late=len(late))
+            if rows else _w("all_read"))
         if rows:
             out(f"NEXT: {ACK_HOW}")
     if a.action == "check":

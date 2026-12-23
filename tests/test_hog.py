@@ -333,7 +333,7 @@ def test_reused_pid_is_never_a_candidate(cfg):
     assert rules.orphans(facts(alive=[[50, NOW - 30]]), [_entry()], cfg, NOW) == []
 
 
-def test_only_a_cap_that_was_given_stops_a_process(cfg):
+def test_age_alone_never_stops_a_process_a_cap_only_reports(cfg):
     """2026-12-22: with a default of four hours the watcher would have stopped the ear (9.8 h) and the merge train."""
     months = 90 * 24 * 3600
     for source in ("tree", "register", "spawn", "printed"):
@@ -341,7 +341,7 @@ def test_only_a_cap_that_was_given_stops_a_process(cfg):
         assert rules.orphans(facts(alive=[[50, NOW - months]]), [old], cfg, NOW) == []
     alive = [[50, NOW - 5 * 3600], [40, NOW - 7200]]
     f = rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, cap_s=4 * 3600)], cfg, NOW)
-    assert f and "past its cap" in f[0]["line"]
+    assert f and "past its cap" in f[0]["line"] and f[0]["action"] is None      # reported, never stopped (B006-01)
     assert rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, cap_s=6 * 3600)], cfg, NOW) == []
 
 
