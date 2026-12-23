@@ -295,7 +295,7 @@ rules:
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
     do: "Standard library first. A new dependency comes with its card in the same pull request: what for, why 50 lines cannot do it, each feature switched on by name, who publishes it. A new outside party is one yes/no for the owner, once, never one per pull request."
-    proof: "open: no gate reads a changed Cargo.toml or pyproject.toml for a new name (plan row G18.89)"
+    proof: tests/test_depgate.py
   - id: code.memory-has-a-stated-bound
     dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
     cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
