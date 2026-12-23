@@ -56,3 +56,10 @@ def test_a_branch_that_names_a_row_and_leaves_it_is_told_what_to_type(tmp_path):
 def test_a_branch_that_began_before_the_rule_is_never_turned_red(tmp_path):
     repo(tmp_path, with_rule=False)
     assert planrows.check("main", tmp_path)[0] == 0
+
+
+def test_a_gap_row_id_keeps_its_suffix_so_the_row_file_it_changes_counts():
+    assert planrows.named_rows("G11.45-skill-trash-9a96cb: fk gaps skips dot-folders") == ["G11.45-skill-trash-9a96cb"]
+    assert planrows.named_rows("G17.84, G17.93: y") == ["G17.84", "G17.93"]
+    assert planrows.named_unchanged(["G11.45-skill-trash-9a96cb: x"],
+                                    {"docs/plan/rows/G11.45-skill-trash-9a96cb.md"}, lambda r: True) == []
