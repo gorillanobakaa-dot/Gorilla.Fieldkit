@@ -43,5 +43,22 @@ def test_the_push_gate_names_the_line_before_ci_does(tmp_path):
     assert cmdtree.signature_gate(ROOT) is None
 
 
+def test_the_push_gate_reads_the_commands_a_plan_row_names(tmp_path):
+    # 2026-12-23: two rows named commands that do not exist; CI found each a run later, one of them on main
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (rows / "X1.md").write_text("---\nstate: OPEN\nplan: p\n---\nRun `fieldkit cmd check --file F` first.\n", encoding="utf-8")
+    assert cmdtree.plan_rows_gate(tmp_path) is None
+    (rows / "X2.md").write_text("---\nstate: OPEN\nplan: p\n---\nText.\nThen `fieldkit nosuchverbzz place` does it.\n",
+                                encoding="utf-8")
+    said = cmdtree.plan_rows_gate(tmp_path)
+    assert said.startswith("docs/plan/rows/X2.md:6:") and "`nosuchverbzz`" in said
+    assert cmdtree.plan_rows_gate(ROOT) is None                  # the rows of this repository pass their own gate
+    import yaml as _yaml
+    gates = {g["id"]: g for g in _yaml.safe_load((ROOT / "fieldkit" / "method" / "preflight.yaml").read_text(encoding="utf-8"))["gates"]}
+    assert gates["plan-row-commands"]["fn"] == "fieldkit.core.cmdtree:plan_rows_gate"
+    assert gates["plan-row-commands"]["when"] == ["docs/plan/rows/*.md"]
+
+
 def test_the_check_can_fail():
     assert "desk" not in TREE and CMD.search("run `fieldkit desk` now").group(1) == "desk"
