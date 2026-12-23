@@ -40,8 +40,8 @@
   why: a child's help text reaches the terminal during a build
 - file: fieldkit/lifecycle/keeper.yaml
   swap:
-  - 'plan: R7 '
-  - 'plan: G11.44 '
+  - 'plan: G12.6 '
+  - 'plan: G99.99 '
   why: the red-main fix job names no plan row, so it is refused and never starts
 - file: fieldkit/method/mainred.py
   swap: ["    if act[\"ok\"]:\n        seen[key] = {\"at\"", "    if False:\n        seen[key] = {\"at\""]
