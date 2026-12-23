@@ -743,11 +743,43 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
     return res, state
 
 
+def nobodys_tests(repo):
+    """The tests the last search left with nobody: red twice in every group of one batch, and nothing merged since.
+    A red on one of them is main's or the test's own, so the train does not split for it again (a search costs a
+    whole-suite run per group; without this line every pass would pay it for the same answer)."""
+    out = set()
+    for x in read_journal(repo):
+        if x["kind"] == "merged":
+            out = set()
+        elif x["kind"] == "nobodys-test":
+            out |= set(x.get("tests") or [])
+    return out
+
+
+def red_twice(repo, first, second):
+    """-> the tests that failed on BOTH runs of one batch head and are not already known as nobody's. Not empty = the
+    red is no accident of the runner: the group is searched like any red. Empty = two different accidents, or a test
+    already searched for: the batch stays open as before."""
+    same = set(failing_files(first or [])[1]) & set(failing_files(second or [])[1])
+    return sorted(same - nobodys_tests(repo))
+
+
+def drop_member(repo, gh, rep, bad, n, found, log):
+    """One member leaves the train at this head: brief, comment on its PR, journal. It joins again after a new commit."""
+    brief = mp.state_dir(repo) / f"batch-brief-{bad['pr']}.md"
+    brief.write_text(brief_for(bad["pr"], bad["branch"], found, log), encoding="utf-8", newline="\n")
+    gh.comment(bad["pr"], f"Dropped from batch PR #{n}: it fails joined with the others ({found.get('how')}). Push a fix "
+                          f"and it joins a later batch. Brief: {brief}\n\n```\n" + "\n".join(log[-25:]) + "\n```")
+    rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
+    journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0))
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
     several, the group is split in halves and each half runs on CI. Every red either drops a PR or makes a smaller
-    group, so it ends without a round limit, and one bad PR never blocks the others."""
+    group, so it ends without a round limit, and one bad PR never blocks the others. A red nobody is blamed for is
+    re-run once; red again on the SAME test, it is searched like any red (G18.84)."""
     from ..lifecycle import brevity
     if held := brevity.hold_text():                      # fk hold: the keeper and every agent stop merging too
         return {"ok": False, "state": "held", "collected": [], "left": [], "rounds": [], "next": held}
@@ -821,9 +853,16 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"])
+        twice = []
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
+            first = res.get("log")
             again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)
             res = again or res
+            if again is not None and r["ci"] in NOBODYS and (twice := red_twice(repo, first, res.get("log"))):
+                # G18.84 (2026-12-23, batch PR 2662): one test red on both runs. The batch stayed open, the next pass
+                # closed it and built the same members again: 13 of 15 batches of the day ended that way.
+                journal(repo, "red-twice", pr=n, branch=b["branch"], was=r["ci"], tests=twice)
+                r["ci"] = "red"
         if res.get("ok"):
             if gh.pr(n).get("state") != "MERGED":
                 gh.merge(n, b["head"])
@@ -852,22 +891,25 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 queue[0:0] = [(members[:half], splits + 1), (members[half:], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
-                                "log": log[-30:]})
+                                "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
                 journal(repo, "unattributed", pr=members[0]["pr"], why=found.get("why", found["state"]))
             continue
         bad = next(m for m in members if m["pr"] == found["pr"])
         how, runs = ("bisect", splits) if splits else (found.get("how"), found.get("runs", 0))
         found = dict(found, how=how, runs=runs)
-        brief = mp.state_dir(repo) / f"batch-brief-{bad['pr']}.md"
-        brief.write_text(brief_for(bad["pr"], bad["branch"], found, log), encoding="utf-8", newline="\n")
-        gh.comment(bad["pr"], f"Dropped from batch PR #{n}: it fails joined with the others ({how}). Push a fix and it "
-                              f"joins a later batch. Brief: {brief}\n\n```\n" + "\n".join(log[-25:]) + "\n```")
+        drop_member(repo, gh, rep, bad, n, found, log)
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
-        rep["dropped"].append({"pr": bad["pr"], "how": how, "runs": runs, "brief": str(brief)})
-        journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=how, runs=runs)
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
             queue.insert(0, (rest, splits))
+    for s in [s for s in stopped if s.get("twice")]:
+        if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
+            stopped.remove(s)
+            drop_member(repo, gh, rep, s["member"], s["batch"], {
+                "failed": s["twice"], "runs": 0, "how": "alone on main, the same test red on two runs"}, s["log"])
+    if left_twice := sorted({t for s in stopped for t in s.get("twice") or []}):
+        journal(repo, "nobodys-test", tests=left_twice)     # red in every group, nothing merged: not searched for again
+    stopped = [{k: v for k, v in s.items() if k not in ("twice", "member", "batch")} for s in stopped]
     ok = bool(rep["merged"]) and not stopped
     nxt = f"{len(rep['merged'])} PR(s) merged, {len(rep['dropped'])} dropped"
     if stopped:

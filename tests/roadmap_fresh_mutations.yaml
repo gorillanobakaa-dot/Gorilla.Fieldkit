@@ -49,3 +49,118 @@
   - "if \"plan_rows\" not in src and"
   - "if False and"
   why: "a repo with plan rows shows no whole-plan line unless the file names the source"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    return got, sorted(n for n in numbers if n not in got)"
+  - "    return got, []"
+  why: "a pull request that could not be read is reported as nothing wrong"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    if nums and all(n in prs for n in nums):"
+  - "    if nums and any(n in prs for n in nums):"
+  why: "done is derived from only some of the pull requests a stage names"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    if names and all(r in rows for r in names):"
+  - "    if names and names[0] in rows:"
+  why: "a stage is derived from a part of the rows it names"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "(?<!not )(?<!n't )\\b(merged|closed)"
+  - "(?<!not )(?<!n't )\\b(mergedX|closedX)"
+  why: "a row that already says merged is called false"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "if STALE_MARK in old or not f or not STAMP.search(old):"
+  - "if not f or not STAMP.search(old):"
+  why: "a failed page is served from the shortcut"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "keep = [r for r in old if r.get(\"id\") in u[\"rows\"] and r[\"id\"] not in have]"
+  - "keep = []"
+  why: "an unreadable source empties the keeper's list"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  - "bits = [0, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  why: "another definition keeps the old page"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  - "bits = [cfg, shown, 0, reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  why: "a job that starts on a row keeps the old page"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), 0, sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  why: "changed plan rows or parity keep the old page"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], 0, sorted(jobs.items()), words(lang),"
+  why: "a changed pull request of a row or stage keeps the old page"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), sorted(jobs.items()), words(lang),"
+  - "bits = [cfg, shown, sorted(reads[\"live_rows\"] or ()), reads[\"keys\"], sorted(prs.items()), 0, words(lang),"
+  why: "a job a row names ends and the old page stays"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "for n, (got, why, _) in reads[\"src\"].items()}"
+  - "for n, (got, why, _) in reads[\"src\"].items() if n != \"git\"}"
+  why: "the git source is left out of the fingerprint"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "for n, (got, why, _) in reads[\"src\"].items()}"
+  - "for n, (got, why, _) in reads[\"src\"].items() if n != \"github\"}"
+  why: "the github source is left out of the fingerprint"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "for n, (got, why, _) in reads[\"src\"].items()}"
+  - "for n, (got, why, _) in reads[\"src\"].items() if n != \"jobs\"}"
+  why: "the jobs source is left out of the fingerprint"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "for n, (got, why, _) in reads[\"src\"].items()}"
+  - "for n, (got, why, _) in reads[\"src\"].items() if n != \"running\"}"
+  why: "the running source is left out of the fingerprint"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "time.strftime(\"%Y-%m-%d\", time.localtime(now or time.time()))]"
+  - "0]"
+  why: "a new day keeps the old closed-today number"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "keys[\"files\"] = [(Path"
+  - "keys[\"files\"] = [0 and (Path"
+  why: "a done_when file appears and the old page stays"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "hashlib.sha1((Path(repo) / str(p.get(\"file\"))).read_bytes()).hexdigest()"
+  - "\"x\""
+  why: "a local parity file changes and the old page stays"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "for f in files for st in [f.stat()]]"
+  - "for f in [] for st in [f.stat()]]"
+  why: "plan rows read from the folder change and the old page stays"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "any(err or why == \"gh_unread\" for"
+  - "any(err for"
+  why: "a page made while GitHub was down is kept when it is back"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "any(r in (facts.get(\"live_rows\") or ()) for r, g"
+  - "any(False for r, g"
+  why: "an open row with a live job says not started"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "(?!\\w|-[a-z0-9]|\\.\\w)"
+  - ""
+  why: "a job on G17.34 is taken for one on G17.3"
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "_list(s.get(\"row\")) and facts[\"live_rows\"] is None"
+  - "False"
+  why: "not started looks sure while the ledger was not read"

@@ -40,6 +40,28 @@ def merged_tree_already_tested(head="HEAD"):
     return bool(a) and a == b
 
 
+BATCH_MERGE = re.compile(r"^Merge pull request #\d+ from [^/\s]+/night/batch-[\w.-]+$")
+
+
+def batch_merge_already_proven(head="HEAD", full=None):
+    """True when HEAD is the merge commit of a merge-train batch (git's own subject names the night/batch- branch)
+    whose tree equals the batch head's tree, and batches run the whole suite (batch.yaml select.full_suite). The train
+    merges a batch only green, so the same suite on main proves nothing new. Main moved under the batch (the trees
+    differ), any other merge, a selected batch, an unreadable policy: False, the whole suite runs.
+    Measured 2026-12-23 (every job of the day's runs): a whole-suite run on main costs 231 machine minutes, 27 of
+    them ran in 12 h, and main took 7,931 of about 16,700 machine minutes for 113 merges."""
+    r = subprocess.run(["git", "log", "-1", "--format=%s", head], capture_output=True, text=True)
+    if r.returncode != 0 or not BATCH_MERGE.match(r.stdout.strip()):
+        return False
+    if full is None:
+        try:
+            from fieldkit.method import batch
+            full = batch.full_suite()
+        except Exception:  # noqa: BLE001 - an unreadable policy never skips a test
+            return False
+    return full is True and merged_tree_already_tested(head)
+
+
 BATCH_MARK = re.compile(r"<!-- fieldkit-batch (\{.*?\}) -->", re.S)
 
 
@@ -102,6 +124,8 @@ def selection(base, merged=False):
     if merged and merged_tree_already_tested():
         return [], "the merged tree equals the pull request's tree, already green: nothing new to test"
     if base == "full":
+        if os.environ.get("GITHUB_EVENT_NAME") == "push" and batch_merge_already_proven():
+            return [], "the merge train's batch ran the whole suite green on exactly this tree: nothing new to test"
         return None, "the whole suite (asked for)"
     if not base or set(base) == {"0"}:                              # all zeros: a new branch has no "before"
         return REFUSED, "no base commit to compare with: nothing is selected and the whole suite is never the default"

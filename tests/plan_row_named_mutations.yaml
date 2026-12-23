@@ -1,0 +1,31 @@
+# proof for G17.98 (tests/test_plan_row_named_is_changed.py, tests/test_main_red_waits_for_pending_head.py)
+- file: fieldkit/planrows.py
+  swap:
+  - '    named = check_named(mb, root, run)'
+  - '    named = (0, [])'
+  why: a change that names a row and leaves it as it was passes again
+- file: fieldkit/planrows.py
+  swap:
+  - '            if row not in seen and has_row(row) and f"{FOLDER}/{row}.md" not in changed:'
+  - '            if row not in seen and has_row(row):'
+  why: a change that did update its row is refused all the same
+- file: fieldkit/planrows.py
+  swap:
+  - '    if rc or not own.split() or _git(root, "cat-file", "-e", f"{own.split()[0]}^:{NAMED_MARK}", run=run)[0]:'
+  - '    if rc or not own.split():'
+  why: a branch that began before the rule turns red
+- file: fieldkit/method/mainred.py
+  swap:
+  - '(r.get("newer_head") and not later_red(r))'
+  - 'r.get("newer_head")'
+  why: a red main waits for newer runs for ever while merges keep coming (2026-12-23, 77 minutes, no fix job)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            end = now if (live is None or i in live) else 0'
+  - '            end = now'
+  why: the older jobs the ledger still calls started count as work; the share reads 100 % on an idle computer
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        used += max(0.0, min(end, now) - max(start, since))'
+  - '        used += max(0.0, min(end, now) - start)'
+  why: work done before the window is counted into it

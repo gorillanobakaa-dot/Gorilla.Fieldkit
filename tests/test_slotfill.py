@@ -229,7 +229,24 @@ def test_fk_queue_adds_lists_and_removes(tmp_path, capsys):
     capsys.readouterr()
     slotfill.main(["list"], repo=tmp_path)
     out = capsys.readouterr().out
-    assert "1. b.md" in out and "a.md" not in out
+    assert "1. [waits] b.md" in out and "a.md" not in out      # G17.95: every brief says its state
+    assert "1 brief(s) wait, 0 already started or refused" in out
+    slotfill.main(["remove", "b.md"], repo=tmp_path)
+    capsys.readouterr()
+    slotfill.main(["list"], repo=tmp_path)
+    out = capsys.readouterr().out
+    assert "queue is empty" in out and "brief(s) wait" not in out
+
+
+def test_fk_queue_takes_every_brief_it_is_given(tmp_path, capsys):
+    """2026-12-23: four briefs were given in one command; the queue kept the first and said "queue: 1 brief(s)"."""
+    assert slotfill.main(["add", "a.md", "b.md", "c.md"], repo=tmp_path) == 0
+    assert "queue: 3 brief(s)" in capsys.readouterr().out
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["a.md", "b.md", "c.md"]
+    slotfill.main(["add", "--first", "x.md", "y.md"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["x.md", "y.md", "a.md", "b.md", "c.md"], "in the order given"
+    slotfill.main(["remove", "a.md", "y.md"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["x.md", "b.md", "c.md"]
 
 
 def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
@@ -296,6 +313,9 @@ MASTER = """# plan
 
 def _ports(tmp_path, monkeypatch, master):
     monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(master), ""))
+    # the gap rows of the computer the test runs on are not this test's rows (2026-12-23: two tests here failed in a
+    # work folder of a computer whose daily look had found gaps; green in CI, where there are none)
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda root=None: tmp_path)
     return keeper.Ports(tmp_path)
 
 

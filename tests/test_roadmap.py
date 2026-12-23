@@ -82,6 +82,7 @@ def test_never_refreshed_says_never(toy):
 def test_a_crash_in_the_build_keeps_the_old_page_under_one_warning_line(toy, monkeypatch):
     out = toy / "R.md"
     core.write(CFG, toy, out)
+    git(toy, "commit", "-q", "--allow-empty", "-m", "something new")      # a real input changed: a rebuild is due
     monkeypatch.setattr(core, "model", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
     bad = core.write(CFG, toy, out)
     assert bad.startswith("NOT REFRESHED since ") and "boom" in bad.splitlines()[0] and "# ROADMAP: Toy" in bad

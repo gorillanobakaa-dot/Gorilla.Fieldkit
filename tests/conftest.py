@@ -104,6 +104,13 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
+# The STOP file fieldkit works with when nothing is replaced: the one a test meets when another test left it behind
+# (2026-12-23, run 51215873853: a guard test answered "STOPPED by the owner"). Read here, before any test changes
+# the home folder. The state folder itself is NOT moved for every test: many tests keep apart by their home folder,
+# and one shared folder joined their inboxes (the first try of this repair turned three Windows tests red).
+_HOME_AT_START = _os.path.expanduser("~")          # the machine's own home: every test gets another one (_own_home_folder)
+_STOP_LEFT = _os.path.join(_os.environ.get("FIELDKIT_AUTOPILOT_STATE")
+                           or _os.path.join(_HOME_AT_START, ".fieldkit", "autopilot"), "STOP")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
@@ -208,6 +215,40 @@ def _no_leaked_state_root():
     if len(_sys.modules) != len(before):
         import _patchleak
         _patchleak.rebind(before, _real_state_root)
+
+
+def _stop_file_left(was_there, path=None):
+    """-> True when the STOP file appeared during a test; it is removed, so the next test never meets it. A file that
+    was there BEFORE the test is a person's own stop and is never touched."""
+    path = path or _STOP_LEFT
+    if was_there or not _os.path.exists(path):
+        return False
+    _os.remove(path)
+    return True
+
+
+def _stop_text(was_there, path=None):
+    """-> what a STOP file that appeared during the test says: its time and its reason name the writer. '' otherwise."""
+    if was_there:
+        return ""
+    try:
+        with open(path or _STOP_LEFT, encoding="utf-8", errors="replace") as f:
+            return f.read(300).strip()
+    except OSError:
+        return ""
+
+
+@pytest.fixture(autouse=True)
+def _no_stop_file_left():
+    """A test that leaves the owner's STOP file behind fails by name (two looks at one file per test). A test of the
+    stop gives the guard a STOP file of its own under tmp_path."""
+    was_there = _os.path.exists(_STOP_LEFT)
+    yield
+    said = _stop_text(was_there)
+    if _stop_file_left(was_there):
+        pytest.fail("the owner's STOP file appeared while this test ran (`fieldkit autopilot stop` with no resume), "
+                    "written by it or by a test running beside it: monkeypatch hardlines.STOP_FILE to a file under "
+                    f"tmp_path, or resume before the test ends. The file is {_STOP_LEFT} and says: {said!r}")
 
 
 @pytest.fixture(autouse=True)
