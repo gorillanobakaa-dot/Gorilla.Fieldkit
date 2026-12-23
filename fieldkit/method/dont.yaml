@@ -112,6 +112,11 @@ rules:
     cost: "The harness became a second operating system on top of the first: 2 minutes of gates per push, a hook per command, refusals stacked on refusals (audit 2026-12)."
     do: "Fix or remove the piece that is wrong. A new always-on piece names what it REPLACES and its measured cost; if it replaces nothing, it does not go in."
     proof: "open: no check counts always-on pieces yet"
+  - id: hook.work-the-same-answer-out-once
+    dont: "Let a hook work out again, on every commit or command, an answer that depends only on files that did not change."
+    cost: "2026-12-23: the commit hook parsed all 1,098 test files on every commit to print one list, 2.7-5.5 s of a 31 s commit, 302 commits a day by the jobs alone."
+    do: "Keep the answer by the hash of the file's content plus the version of the code that made it; parse only what was never seen. Measured: 2.39 s, then 0.13 s."
+    proof: tests/test_testcost_scan_once.py
   # ---- CI -------------------------------------------------------------------------------------------------------
   - id: ci.test-what-changed
     dont: "Run the whole test suite again after every merge, or run tests whose code did not change."
