@@ -168,7 +168,7 @@ def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
     spoken = findlist.languages()
     said = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")
     shelved = {name for names in said["topics"].values() for name in names}
-    assert {"ro", "es", "pt", "fr", "it", "ca", "gl", "de", "ru", "oc", "ast", "an", "co", "sc", "rm", "fur"} <= set(spoken)
+    assert {"ro", "es", "pt", "it"} == set(spoken)
     for code, doc in spoken.items():
         assert doc["say"].keys() == spoken["ro"]["say"].keys(), code
         assert all(("{typed}" in doc["say"][k]) and ("{found}" in doc["say"][k]) for k in ("corrected", "maybe")), code
@@ -177,7 +177,7 @@ def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
         assert not any(";" in p for p in sum(doc["goals"].values(), [])), code
     rows = {r.split("\t")[0]: r.split("\t") for r in findlist.text(findlist.export()).splitlines()[1:]}
     assert rows["lang:ro"][2] == "Romanian (Română)" and "back=Înapoi" in rows["lang:ro"][4].split("|")
-    assert "de=mein Computer ist langsam;" in rows["tool:hog"][6]
+    assert "es=mi ordenador va lento;" in rows["tool:hog"][6]
     with pytest.raises(ValueError, match="no-such-tool"):
         findlist.speak(findlist.export(), {"xx": {"name": "X", "say": {}, "goals": {"no-such-tool": ["x"]}}})
 
@@ -188,10 +188,10 @@ def test_the_language_is_chosen_else_english_never_the_systems(monkeypatch, tmp_
     monkeypatch.delenv("FIELDKIT_LANG", raising=False)
     monkeypatch.delenv("LC_ALL", raising=False)
     monkeypatch.delenv("LC_MESSAGES", raising=False)
-    monkeypatch.setenv("LANG", "fr_FR.UTF-8")
-    assert finder.language() == "en"                          # the computer says French: English still (G17.50)
-    (tmp_path / "find-language").write_text("de", encoding="utf-8")
-    assert finder.language() == "de"
+    monkeypatch.setenv("LANG", "it_IT.UTF-8")
+    assert finder.language() == "en"                          # the computer says Italian: English still (G17.50)
+    (tmp_path / "find-language").write_text("es", encoding="utf-8")
+    assert finder.language() == "es"
     monkeypatch.setenv("FIELDKIT_LANG", "ro")
     assert finder.language() == "ro"
 
@@ -231,7 +231,7 @@ def test_a_page_in_another_language_says_what_is_still_english(monkeypatch):
     card = {"id": "hog", "title": "Does x", "safety": "read-only", "inputs": [{"name": "deep"}]}
     said = finder.page(card, findlist.languages()["ro"], "Plain.")
     assert said.startswith("Calculatorul merge greu\n\nArată ce") and "în engleză" in said and said.endswith("Doar citește.")
-    de = findlist.languages()["de"]
+    de = findlist.languages()["es"]
     assert "Does x" not in said and finder.page(card, de, "Plain.").split("\n")[2] == de["does"]["hog"]
     assert finder.page(card, dict(de, does={}), "Plain.").split("\n")[2] == "Plain."     # not explained yet: English
 

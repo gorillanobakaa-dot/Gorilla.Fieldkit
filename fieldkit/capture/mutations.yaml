@@ -114,10 +114,10 @@
 - {file: fieldkit/capture/store.py, swap: ['            if b"\n" in body or pos == 0:', '            if pos == 0:'], why: "the cache check finds the last line however long it is (no 20 s journal replay per hook)"}
 - {file: fieldkit/capture/store.py, swap: ['if base is not None and 0 <= st.get("offset", 0) - base < SAVE_EVERY and self.cache.is_file():', 'if False:'], why: "a hook does not rewrite the whole cache"}
 - {file: fieldkit/capture/hookguard.py, swap: ['    if t.is_alive():', '    if False:'], why: "a slow capture hook is parked after its time limit"}
-- {file: fieldkit/capture/hookguard.py, swap: ['while rows and (limit is None or done < limit):', 'while rows:'], why: "one hook drains a bounded number of parked events"}
+- {file: fieldkit/capture/admit.py, swap: ['if limit is None else min(chunk, limit - out["handled"] - out["bad"])', ''], why: "one hook drains a bounded number of parked events"}
 - {file: fieldkit/capture/admit.py, swap: ['    return size > limit', '    return False'], why: "a large store is never filed inside the hook"}
 - {file: fieldkit/capture/admit.py, swap: ['        if not mine:', '        if False:'], why: "one worker at a time"}
-- {file: fieldkit/capture/admit.py, swap: ['                                    b.write(line)', '                                    pass'], why: "an unreadable row is kept, never dropped"}
+- {file: fieldkit/capture/admit.py, swap: ['b.write(line if line.endswith(b"\n") else line + b"\n")', 'pass'], why: "an unreadable row is kept, never dropped"}
 - {file: fieldkit/capture/store.py, swap: ['if not size or (size < int(budget()["segment_bytes"]) and not force):', 'if not size or force is None:'], why: "the active journal is cut into a segment at the budget"}
 - {file: fieldkit/capture/store.py, swap: ['        if first <= last_sealed:', '        if False:'], why: "a crash between sealing and emptying never leaves the same lines twice"}
 - {file: fieldkit/capture/store.py, swap: ['        self._cache_offset = None                           # the cache must be rewritten now', '        pass                           # the cache must be rewritten now'], why: "the index is rewritten after a rotation"}

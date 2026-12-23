@@ -64,7 +64,10 @@ def refusals(entry, sp):
     return out
 
 
-CASES = [(e["id"], sp) for e in modelnames.entries() if e["agent"] == "claude" for sp in modelnames.spellings(e)]
+# A family word ('opus') names the family's FIRST entry by design (G18.15: 5.6 sits after 5.5 until the owner's yes),
+# so it is a spelling of that entry only, never of a newer id of the same family.
+CASES = [(e["id"], sp) for e in modelnames.entries() if e["agent"] == "claude" for sp in modelnames.spellings(e)
+         if sp != e["family"] or modelnames.resolve(sp)["id"] == e["id"]]
 
 
 @pytest.mark.parametrize("mid,sp", CASES)

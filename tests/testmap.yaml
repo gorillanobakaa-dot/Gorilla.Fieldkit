@@ -7,6 +7,10 @@
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
 - {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
+# the selection job, the gate and the nightly map are read as text by these two (2026-12-23: neither was chosen)
+- {glob: ".github/workflows/tests.yml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
+- {glob: ".github/workflows/covmap.yml", tests: [tests/test_covmap.py], also: true}
+- {glob: ".github/ci.yaml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
 - {glob: ".github/ci_e2e*.py", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
@@ -56,7 +60,7 @@
 - {glob: "fieldkit/autopilot/inbox.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/ui/message.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/core/settings.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
-- {glob: "fieldkit/method/tester_path.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/method/tester_path.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py, tests/test_stop_file_isolation.py], also: true}
 # repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
 # fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
 # (2026-12-22: a second `gh release create` line reached main the same way; tests/test_testcost.py now refuses a test that

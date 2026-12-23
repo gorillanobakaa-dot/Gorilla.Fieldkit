@@ -1,4 +1,4 @@
-use crate::git::{git, invoke, oid, rev, Result};
+use crate::git::{git, invoke, oid, Result};
 use std::path::Path;
 
 #[derive(Debug)]
@@ -18,12 +18,6 @@ impl Proof {
             state: String::new(),
         }
     }
-}
-
-pub fn classify(dir: &Path, tip: &str, release: &str) -> Result<Proof> {
-    let common = git(dir, &["rev-parse", "--path-format=absolute", "--git-common-dir"])?;
-    let release_tree = rev(dir, &format!("{release}^{{tree}}"))?;
-    classify_with_context(dir, Path::new(common.trim()), tip, release, &release_tree)
 }
 
 pub fn classify_with_context(

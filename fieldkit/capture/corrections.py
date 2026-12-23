@@ -24,6 +24,16 @@ def _ignore(path=_DATA):
 _IGN = _ignore()
 
 
+def _reviewed(path=_DATA):
+    with open(path, encoding="utf-8") as f:
+        items = yaml.safe_load(f).get("reviewed") or []
+    return tuple(str(i).lower() for i in items)
+
+
+_REV = _reviewed()
+REVIEWED = "reviewed-one-off"
+
+
 def classify(text, table=None):
     """(is_correction, kind or None, gate or None) for one request line."""
     marker, kinds = table or load()
@@ -32,6 +42,8 @@ def classify(text, table=None):
     for name, pat, gate in kinds:
         if pat.search(text):
             return True, name, gate
+    if text.strip().lower().startswith(_REV):
+        return True, REVIEWED, "none: a one-off order or agent step, reviewed (reviewed list in corrections.yaml)"
     return True, None, None
 
 
