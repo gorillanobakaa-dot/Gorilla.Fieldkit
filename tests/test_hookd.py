@@ -117,7 +117,20 @@ def test_the_switch_changes_only_the_two_hooks_and_undoes_itself(tmp_path):
     assert "client.py" in now()[0] and "fieldkit.autopilot.room" in now()[1] and now()[2] == cmds[2]
     assert switch.apply(f, True) == 0
     assert switch.apply(f, False) == 2
-    assert now() == cmds
+    back = now()            # G17.86: off goes back to this copy's launcher, never `-m` from the session's folder
+    assert back[0] == f'"C:\\p\\pythonw.exe" "{switch.LAUNCH}" fieldkit.autopilot.toolrouter --hook'
+    assert "-m fieldkit.autopilot" not in back[1] and back[2] == cmds[2]
+    assert switch.apply(f, True) == 2 and "client.py" in now()[0]      # the launcher form converts again
+
+
+def test_room_doctor_wires_no_hook_by_module_name(tmp_path):
+    """G17.86: `-m` takes the code of the folder the session stands in (a job's work folder with conflict marks
+    stops its guard). Every hook room doctor writes starts from this copy's hook_launch.py."""
+    from fieldkit.autopilot import room
+    r = room.doctor(tmp_path / "none.json", python="py")
+    cmds = [h["command"] for groups in list(r["snippet"].values()) + list(r["extra"].values())
+            for g in groups for h in g["hooks"]]
+    assert cmds and all(" -m " not in c and "hook_launch.py" in c for c in cmds), cmds
 
 
 def test_hookd_ceiling_equals_the_listener_budget_and_drops_strangers():
