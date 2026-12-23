@@ -397,8 +397,8 @@ def main(argv=None):
 
         return covmap.main(argv[1:])
     if argv and argv[0] == "steps":
-        from . import cisteps
-        return cisteps.main(argv[1:])
+        from . import cilocal
+        return cilocal.steps_main(argv[1:])
     if argv and argv[0] == "audit":
         from . import ciaudit
         return ciaudit.main(argv[1:])

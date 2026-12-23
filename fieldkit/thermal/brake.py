@@ -35,6 +35,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .governor import _powercfg
+
 BOOST_OFF = 0
 LEASE_S = 15.0           # the machine governor rewrites its lease every 3 s
 
@@ -61,11 +63,6 @@ def fan_flag(on, label=""):
         return True
     except OSError:
         return False
-
-
-def _powercfg(*args):
-    r = fkproc.run(["powercfg", *args], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), text=True, errors="replace")
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
 def _linux_boost(root="/sys/devices/system/cpu"):

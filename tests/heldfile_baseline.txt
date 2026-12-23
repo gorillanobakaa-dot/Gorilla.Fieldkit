@@ -8,7 +8,6 @@ fieldkit/autopilot/goal.py 1
 fieldkit/autopilot/override.py 4
 fieldkit/brain/brain.py 2
 fieldkit/capture/admit.py 1
-fieldkit/capture/hookguard.py 1
 fieldkit/capture/session_history.py 1
 fieldkit/capture/store.py 2
 fieldkit/capture/workflows.py 1
@@ -69,7 +68,6 @@ fieldkit/session_review.py 1
 fieldkit/skills/sets.py 1
 fieldkit/thermal/brake.py 1
 fieldkit/thermal/budget.py 1
-fieldkit/tidy/ports.py 1
 fieldkit/tokens/agent_models.py 2
 fieldkit/tokens/budget.py 1
 fieldkit/tokens/rotate_stop.py 1
