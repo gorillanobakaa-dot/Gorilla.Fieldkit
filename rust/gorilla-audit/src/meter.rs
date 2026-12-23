@@ -245,6 +245,48 @@ pub fn rate(prices: &Json, provider: &str, model: &str, day: Option<&str>, promp
     Ok(r)
 }
 
+/// The dearest row (highest output price) of the provider's own table, or of the whole file when the provider has none.
+/// A missing cache price is the row's input price. Same rule as session_cost.dearest_rate.
+fn dearest_rate(prices: &Json, provider: &str, prompt: i64) -> [f64; 5] {
+    let all = prices.get("providers");
+    let own = all.get(provider);
+    let tables: Vec<&Json> = if own.is_null() { match all { Json::Obj(v) => v.iter().map(|(_, t)| t).collect(), _ => vec![] } } else { vec![own] };
+    let mut best: Option<&Json> = None;
+    for t in tables {
+        if let Json::Obj(ms) = t.get("models") {
+            for (_, rows) in ms {
+                for e in rows.arr() {
+                    if best.is_none_or(|b| e.get("output").num().unwrap_or(0.0) > b.get("output").num().unwrap_or(0.0)) { best = Some(e); }
+                }
+            }
+        }
+    }
+    let Some(c) = best else { return [0.0; 5] };
+    let f = |e: &Json, k: &str| e.get(k).num();
+    let inp = f(c, "input").unwrap_or(0.0);
+    let mut r = [inp, f(c, "output").unwrap_or(0.0), f(c, "cache_read").unwrap_or(0.0), f(c, "cache_write_5m").unwrap_or(inp), f(c, "cache_write_1h").unwrap_or(inp)];
+    let over = c.get("over");
+    if !over.is_null() && prompt as f64 > f(over, "prompt_tokens").unwrap_or(f64::INFINITY) {
+        let oi = f(over, "input").unwrap_or(0.0);
+        for (i, key) in RK.iter().enumerate() {
+            r[i] = f(over, key).unwrap_or(if key.starts_with("cache_write") { oi } else { r[i] });
+        }
+    }
+    r
+}
+
+/// The most a call with no price could cost (session_cost.upper_bound).
+fn upper_bound(c: &Call, prices: &Json) -> f64 {
+    let share = if c.aggregate { if c.n > 0 { c.n_unpriced as f64 / c.n as f64 } else { 0.0 } } else { 1.0 };
+    if share <= 0.0 { return 0.0; }
+    let ctx = c.tok[0] + c.tok[1] + c.tok[2] + c.tok[3];
+    let provider = prov(c).to_string();
+    let r = dearest_rate(prices, &provider, ctx);
+    let usd = c.tok[0] as f64 * r[0] + c.tok[1] as f64 * r[3] + c.tok[2] as f64 * r[4] + c.tok[3] as f64 * r[2] + c.tok[4] as f64 * r[1];
+    let mult = if c.geo.as_deref() == Some("us") { prices.get("providers").get(&provider).get("us_geo_multiplier").num().unwrap_or(1.0) } else { 1.0 };
+    usd * mult * share / 1e6
+}
+
 // ---------- one call ----------
 
 #[derive(Clone, Debug, Default)]
@@ -262,6 +304,8 @@ pub struct Call {
     pub context: i64,
     pub usd: f64,
     pub usd_reread: f64,
+    /// What a decider compares: usd, plus the most the unpriced tokens could cost (the dearest row of the provider's table).
+    pub usd_at_most: f64,
     pub priced: bool,
     pub reason: String,
     // a session whose totals the product itself priced (Gorilla OpenCode): no per-call tokens
@@ -287,6 +331,7 @@ pub fn price_call(c: &mut Call, prices: &Json, assume: &BTreeMap<String, String>
         c.context = c.tok[0];
         c.priced = !none;
         c.reason = if none { format!("{} recorded no priced call", src(c)) } else { format!("priced by {}'s own price table", src(c)) };
+        c.usd_at_most = c.usd + if c.n_unpriced != 0 { upper_bound(c, prices) } else { 0.0 };
         return;
     }
     let model = canonical_model(&c.model, prices);
@@ -297,7 +342,7 @@ pub fn price_call(c: &mut Call, prices: &Json, assume: &BTreeMap<String, String>
     let day = c.ts.as_deref().map(|t| t.get(..10).unwrap_or(t));
     let provider = prov(c).to_string();
     match rate(prices, &provider, &model, day, c.context, c.speed.as_deref().filter(|s| !s.is_empty()).unwrap_or("standard")) {
-        Err(why) => { c.usd = 0.0; c.usd_reread = 0.0; c.priced = false; c.reason = why; }
+        Err(why) => { c.usd = 0.0; c.usd_reread = 0.0; c.priced = false; c.reason = why; c.usd_at_most = upper_bound(c, prices); }
         Ok(r) => {
             let mult = if c.geo.as_deref() == Some("us") { prices.get("providers").get(&provider).get("us_geo_multiplier").num().unwrap_or(1.0) } else { 1.0 };
             let reread = read as f64 * r[2];
@@ -305,6 +350,7 @@ pub fn price_call(c: &mut Call, prices: &Json, assume: &BTreeMap<String, String>
             c.usd = usd * mult / 1e6;
             c.usd_reread = reread * mult / 1e6;
             c.priced = true;
+            c.usd_at_most = c.usd;
             c.reason.clear();
         }
     }
@@ -323,12 +369,12 @@ fn call_json(c: &Call) -> Json {
             ("models_used", Json::Arr(c.models_used.iter().map(|m| st(m)).collect())), ("aggregate", Json::Bool(true)),
             ("n", n(c.n)), ("n_unpriced", n(c.n_unpriced)), ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)),
             ("usd_last", Json::Num(c.usd_last)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
-            ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
+            ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason)), ("usd_at_most", Json::Num(c.usd_at_most))]);
     }
     let mut o = obj(vec![("source", st(src(c))), ("session", st(&c.session)), ("ts", opt(&c.ts)), ("model", st(&c.model)), ("provider", st(prov(c))),
         ("input", n(c.tok[0])), ("cache_write_5m", n(c.tok[1])), ("cache_write_1h", n(c.tok[2])), ("cache_read", n(c.tok[3])), ("output", n(c.tok[4])),
         ("geo", opt(&c.geo)), ("speed", opt(&c.speed)), ("sub", Json::Bool(c.sub)), ("priced_as", st(&c.priced_as)), ("context", n(c.context)),
-        ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)), ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason))]);
+        ("usd", Json::Num(c.usd)), ("usd_reread", Json::Num(c.usd_reread)), ("priced", Json::Bool(c.priced)), ("reason", st(&c.reason)), ("usd_at_most", Json::Num(c.usd_at_most))]);
     if c.no_sub { if let Json::Obj(v) = &mut o { v.retain(|(k, _)| k != "sub"); } }
     o
 }
@@ -487,7 +533,7 @@ pub fn summarize(calls: &[Call], ad: &Ad, path: Option<&Path>, prices: &Json) ->
         ("source", st(ad.name())), ("session", st(&session)), ("title", st(&path.map(|p| ad.title(p)).unwrap_or_default())),
         ("first", first.map_or(Json::Null, st)), ("last", last.map_or(Json::Null, st)), ("hours", Json::Num(rnd(hours, 2))),
         ("calls", n(n_calls)), ("priced_calls", n(np)),
-        ("usd", Json::Num(rnd(total, 4))), ("usd_reread", Json::Num(rnd(reread, 4))),
+        ("usd", Json::Num(rnd(total, 4))), ("usd_at_most", Json::Num(rnd(psum(calls.iter().map(|c| c.usd_at_most)).max(total), 4))), ("usd_reread", Json::Num(rnd(reread, 4))),
         ("reread_share", Json::Num(if total != 0.0 { rnd(reread / total, 4) } else { 0.0 })),
         ("usd_per_call", Json::Num(if np > 0 { rnd(total / np as f64, 4) } else { 0.0 })),
         ("last_call_usd", Json::Num(priced.last().map_or(0.0, |c| rnd(if c.aggregate { c.usd_last } else { c.usd }, 4)))),
@@ -514,8 +560,8 @@ fn report(s: &Json, calls: &[Call], show_calls: bool, warn: Option<f64>, w: &mut
     }
     *w += &format!("{head}{when}\n");
     let nc = if i(s, "priced_calls") == i(s, "calls") { format!("{} calls", i(s, "calls")) } else { format!("{} calls ({} priced)", i(s, "calls"), i(s, "priced_calls")) };
-    *w += &format!("  {nc}, cost ${:.2}, on average ${:.3} per priced call; the last call cost ${:.3} and sent {} tokens\n",
-        f(s, "usd"), f(s, "usd_per_call"), f(s, "last_call_usd"), k(i(s, "context_last")));
+    *w += &format!("  {nc}, cost ${}, on average ${:.3} per priced call; the last call cost ${:.3} and sent {} tokens\n",
+        cost_words(s), f(s, "usd_per_call"), f(s, "last_call_usd"), k(i(s, "context_last")));
     if f(s, "usd") != 0.0 {
         *w += &format!("  re-reading old context (cache reads): ${:.2} = {}% of the cost\n", f(s, "usd_reread"), (100.0 * f(s, "reread_share")).round_ties_even() as i64);
     }
@@ -553,7 +599,19 @@ fn report(s: &Json, calls: &[Call], show_calls: bool, warn: Option<f64>, w: &mut
                 cut(&c.model, 26), k(c.context), k(c.tok[4]), cost, run, share);
         }
     }
-    if let Some(t) = warn { if f(s, "usd") >= t { warning(s, t, w); } }
+    if let Some(t) = warn { if f(s, "usd_at_most") >= t { warning(s, t, w); } }
+}
+
+/// 305.98, or when models have no price yet: 305.98 (at most $612.40 with 2,522 calls of models that have no price yet: x).
+fn cost_words(s: &Json) -> String {
+    let (usd, most) = (f(s, "usd"), f(s, "usd_at_most"));
+    let names: Vec<(&String, &Json)> = match s.get("unpriced") { Json::Obj(v) => { let mut v: Vec<_> = v.iter().map(|(a, b)| (a, b)).collect(); v.sort_by(|a, b| a.0.cmp(b.0)); v } _ => vec![] };
+    if most <= usd || names.is_empty() { return format!("{usd:.2}"); }
+    let calls: i64 = names.iter().map(|(_, u)| i(u, "calls")).sum();
+    let digits = calls.to_string();
+    let mut grouped = String::new();
+    for (j, ch) in digits.chars().enumerate() { if j > 0 && (digits.len() - j) % 3 == 0 { grouped.push(','); } grouped.push(ch); }
+    format!("{usd:.2} (at most ${most:.2} with {grouped} calls of models that have no price yet: {})", names.iter().map(|(m, _)| m.as_str()).collect::<Vec<_>>().join(", "))
 }
 
 fn warning(s: &Json, t: f64, w: &mut String) {

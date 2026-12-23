@@ -330,3 +330,19 @@ def test_the_import_lines_of_a_script_are_read_in_every_shape(monkeypatch, tmp_p
     a, b = ".github/e2e/a.py", ".github/e2e/b.py"
     assert e2e.readers() == {"fieldkit/one.py": {a}, "fieldkit/__init__.py": {a}, "fieldkit/pack/two.py": {a, b},
                              "fieldkit/pack/three.py": {a}, "fieldkit/deep/four.py": {a}}
+
+
+def test_g18_5_a_script_that_runs_a_verb_is_selected_by_the_verbs_file(tmp_path, monkeypatch):
+    """A script that only runs `fieldkit VERB` imports no file; the verb's file (named by cli.py's dispatch) selects it."""
+    (tmp_path / "fieldkit" / "lifecycle").mkdir(parents=True)
+    (tmp_path / "fieldkit" / "lifecycle" / "permanence.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "fieldkit" / "cli.py").write_text(
+        'def main(args):\n    if args[:1] == ["permanence"]:      # a verb\n        from .lifecycle import permanence\n'
+        '        return permanence.main(args[1:])\n', encoding="utf-8")
+    (tmp_path / ".github" / "e2e").mkdir(parents=True)
+    (tmp_path / ".github" / "e2e" / "uses_verb.py").write_text('run(["python", "-m", "fieldkit", "permanence", "check"])\n'
+                                                                'run("fieldkit permanence check")\n', encoding="utf-8")
+    (tmp_path / ".github" / "e2e" / "other.py").write_text('run("fieldkit sync")\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert e2e.verb_files() == {"permanence": "fieldkit/lifecycle/permanence.py"}
+    assert e2e.verb_readers() == {"fieldkit/lifecycle/permanence.py": {".github/e2e/uses_verb.py"}}

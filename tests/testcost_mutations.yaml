@@ -81,3 +81,15 @@
 - file: tests/testmap.yaml
   swap: ["- {glob: \"fieldkit/lifecycle/*.py\", tests: [tests/test_jobmodel.py], also: true}\n", ""]
   why: "a test that reads a whole folder runs for a change in that folder (main red 2026-12-22, lifecycle/tune.py)"
+
+# G17.81: a changed test file also runs the checks that read every test file
+- file: fieldkit/testcost.py
+  swap:
+  - "counted = {str(repo / q)} | {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}"
+  - "counted = {str(repo / q)}"
+  why: a new test file runs alone; the checks that count every test file meet it only on main (red twice, 2026-12-22 and 23)
+- file: tests/testmap.yaml
+  swap:
+  - "    - tests/test_slow_first_sign.py\n    - tests/test_start_waits.py\n    - tests/test_testcost.py\n"
+  - "    - tests/test_start_waits.py\n    - tests/test_testcost.py\n"
+  why: the list of short waits is not run for a changed test file, so a file over its allowance reaches main
