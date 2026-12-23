@@ -855,17 +855,18 @@ def set_name(session_id, name):
     return names
 
 
+LAUNCH = str(Path(__file__).resolve().parent / "hook_launch.py")   # G17.86: guards start from this copy
 HOOK_CMD = '"{py}" -m fieldkit.autopilot.room --hook'
-STOP_CMD = '"{py}" -m fieldkit.tokens.rotate --stop-hook'
+STOP_CMD = '"{py}" "{launch}" fieldkit.tokens.rotate --stop-hook'
 ROUTER_CMD = '"{py}" -m fieldkit.autopilot.toolrouter --hook'
 #: the Zero anchor is put back around every compaction (fieldkit/zero/anchor.py; silent for any other session)
-ANCHOR_CMD = '"{py}" -m fieldkit.zero.anchor --hook'
+ANCHOR_CMD = '"{py}" "{launch}" fieldkit.zero.anchor --hook'
 ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 #: the tools the one tool-call hook must see: the router's checks and the room's lines (SendMessage: ask / approve;
 #: archive_session: Zero retires only into a new Zero, fieldkit/zero/retire.py; start_session: no own_initiative card)
 #: hooks wired besides the router/room/rotate/anchor ones (G11.32a/b): key -> (event, module text, command, matcher, timeout)
 EXTRA_HOOKS = {
-    "Stop:ownercmd": ("Stop", "fieldkit.autopilot.ownercmd", '"{py}" -m fieldkit.autopilot.ownercmd --stop-hook', None, 30),
+    "Stop:ownercmd": ("Stop", "fieldkit.autopilot.ownercmd", '"{py}" "{launch}" fieldkit.autopilot.ownercmd --stop-hook', None, 30),
     "PostToolUse:trim": ("PostToolUse", "fieldkit.tokens.trim", '"{py}" -m fieldkit.tokens.trim --hook', "Bash", 30)}
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
               "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
@@ -922,12 +923,12 @@ def doctor(settings=None, python=None):
                                                                  "timeout": 15}]}],
                "UserPromptSubmit": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_CMD.format(py=py),
                                                                 "timeout": 10}]}],
-               "Stop": [{"hooks": [{"type": "command", "command": STOP_CMD.format(py=py), "timeout": 30}]}]}
-    snippet.update({ev: [{"matcher": m, "hooks": [{"type": "command", "command": ANCHOR_CMD.format(py=py),
+               "Stop": [{"hooks": [{"type": "command", "command": STOP_CMD.format(py=py, launch=LAUNCH), "timeout": 30}]}]}
+    snippet.update({ev: [{"matcher": m, "hooks": [{"type": "command", "command": ANCHOR_CMD.format(py=py, launch=LAUNCH),
                                                    "timeout": 20}]}] for ev, m in ANCHOR_EVENTS.items()})
     extra = {}
     for k, (ev, mod, cmd, match, tmo) in EXTRA_HOOKS.items():
-        grp = {"hooks": [{"type": "command", "command": cmd.format(py=py), "timeout": tmo}]}
+        grp = {"hooks": [{"type": "command", "command": cmd.format(py=py, launch=LAUNCH), "timeout": tmo}]}
         extra[k] = [dict(grp, matcher=match)] if match else [grp]
     snippet = {ev: snippet[ev] for ev in missing if ev in snippet}
     for k, (ev, *_r) in EXTRA_HOOKS.items():
