@@ -1,0 +1,9 @@
+# Counted limits for built binaries (plan row G18.88, rule code.a-gate-counts-it-does-not-time).
+# bytes: size cap = size measured 2026-12-23 plus 10 %. Never a timing. CI: python -m fieldkit.method.codelimits size NAME FILE
+# linux is a loose first cap (not yet read from a Linux build); tighten it to size + 10 % after the first CI log.
+binaries:
+  gorilla-hook:
+    windows: 275405
+    linux: 300000
+# Peak memory caps per named command: not yet measured (row G18.88 stage 2).
+memory: {}
