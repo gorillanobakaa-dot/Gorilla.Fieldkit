@@ -1,7 +1,7 @@
 # Each mutation must make tests/test_ci_tests.py fail
 #   fieldkit mutate --plan tests/ci_reuse_green_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_tests.py
 - file: .github/ci_file_proof.py
-  swap: ['reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted and n not in delta)', 'reuse.update(n for n in proof["passed"] if isinstance(n, str) and n in wanted)']
+  swap: ["        got = {n for n in passed if n in wanted and n not in delta}", "        got = {n for n in passed if n in wanted}"]
   why: a green file whose sources changed would be reused (a change goes untested)
 - file: .github/ci_file_proof.py
   swap: ['            pending = [name for name in pending if name not in same]', '            pass']

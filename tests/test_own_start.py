@@ -71,6 +71,18 @@ def test_the_check_of_an_ended_job_stands_in_the_updated_tree(tree, started, tmp
     assert [kw["cwd"] for _, kw in started] == [str(tree)]
 
 
+def test_every_detached_start_of_the_keeper_stands_in_the_updated_tree(tree, started, monkeypatch):
+    """G17.57: the train, the merge waiter and the reaper share keeper.detached (five copies had drifted)."""
+    monkeypatch.setattr("fieldkit.core.procs.record", lambda *a, **k: None)
+    p = keeper.Ports.__new__(keeper.Ports)
+    p.repo = tree.parent / "Fieldkit"
+    p.train_start()
+    p.merge_start(7)
+    p.folders_clean()
+    assert [kw["cwd"] for _, kw in started] == [str(tree)] * 3
+    assert started[0][1]["env"]["FIELDKIT_BUDGET"] == "off" and all(kw["stdin"] is not None for _, kw in started)
+
+
 def test_one_plain_copy_keeps_its_own_folder(monkeypatch, tmp_path):
     monkeypatch.setattr(installed, "_sibling_installed", lambda env: None)
     monkeypatch.delenv("FIELDKIT_INSTALLED_DIR", raising=False)

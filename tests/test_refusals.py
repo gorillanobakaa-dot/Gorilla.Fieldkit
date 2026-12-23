@@ -223,6 +223,12 @@ def test_a_refusal_that_cannot_be_written_is_not_called_recorded(tmp_path):
     assert refusals.record("guard", "no", root=tmp_path) == 0
 
 
+def test_find_is_not_a_read_only_command():
+    assert not refusals.is_readonly("find . -name x -delete")
+    assert not refusals.is_readonly("find . -exec cat {} +")
+    assert refusals.is_readonly("ls -l")
+
+
 def test_hours_lost_per_cause(tmp_path, me, capsys):
     refusals.record("ci", "CI red: a (b)", root=tmp_path)
     refusals.record("guard", "no", root=tmp_path)

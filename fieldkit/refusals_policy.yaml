@@ -7,7 +7,7 @@ readonly:
   - 'fieldkit\s+(ship\s+(release-ready|status|ci-status)|\S+\s+(status|list|show|plan|check|find|scan|verify))(?![\w-])'
   - 'fieldkit\s+(status|plan\s+next|tools|friction|zero|sync(?!\s+--apply)|refusals\s+list|overhead|honesty\s+check|rotate\s+check)(?![\w-])'
   - 'git\s+(status|log|diff|show|branch|rev-parse|ls-files|remote)(?![\w-])'
-  - '(ls|cat|head|tail|grep|rg|find|wc|stat|pwd|which|echo)(?![\w-])'
+  - '(ls|cat|head|tail|grep|rg|wc|stat|pwd|which|echo)(?![\w-])'      # not find: -delete and -exec write (G18.32.22)
   - 'gh\s+(pr|run|issue)\s+(view|list|checks|status)(?![\w-])'
 
 # stops: the harness's OWN deliberate stops (fieldkit/autopilot/budget.py): past the ROTATE line, the budget spent, a
