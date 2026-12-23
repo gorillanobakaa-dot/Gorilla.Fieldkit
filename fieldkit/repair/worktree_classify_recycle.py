@@ -67,7 +67,7 @@ def older_prs(repo, wts, prs, run=fkproc.run):
     heads, slug, out = {p.get("headRefOid") for p in prs}, repo_slug(repo), []
 
     def gh(args):
-        r = run(["gh", *args], capture_output=True, text=True, timeout=120, cwd=str(repo))
+        r = run(["gh", *args], capture_output=True, text=True, cwd=str(repo))
         return (r.stdout, "") if r.returncode == 0 else (None, r.stderr)
     for w in wts:
         name = w["branch"].removeprefix("refs/heads/")
