@@ -370,6 +370,12 @@ def _gate(work, base):
     return bool(pf.get("ok")), "" if pf.get("ok") else shippreflight.refusal(pf)
 
 
+def _out_of_time(p):
+    """True when every gate that refused this push only ran out of its own time: it judged nothing."""
+    failed = (p.get("preflight") or {}).get("failed") or []
+    return not p.get("ok") and bool(failed) and all("TimeoutExpired" in (f.get("said") or "") for f in failed)
+
+
 def refused_alone(work, start, branch, joined, pol, who, base, said):
     """The push gates refused the joined tree: which member do they refuse ALONE on the base? Only the members whose
     files the refusal names are asked; when it names none, every member. -> [(member, the gates' words)].
@@ -382,7 +388,7 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
         mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
         if merge_member(work, m, pol, who, verify=False)["ok"]:
             ok, why = _gate(work, base)
-            if not ok:
+            if not ok and "TimeoutExpired" not in why:    # a busy machine is not the member's fault
                 bad.append((m, why))
     return bad
 
@@ -463,7 +469,9 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         from .ship import push as push_
         push = push_
     p = push(work, base)
-    if not p.get("ok") and p.get("state") == "preflight":
+    if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
+        p = push(work, base)
+    if not p.get("ok") and p.get("state") == "preflight" and not _out_of_time(p):
         said = " ".join([str(p.get("error") or "")] + [f.get("said") or "" for f in p.get("preflight", {}).get("failed", [])])
         bad = refused_alone(work, start, branch, joined, pol, who, base, said)
         if bad:                                          # they leave at their heads; the rest is built again and pushed
