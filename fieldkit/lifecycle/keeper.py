@@ -148,6 +148,35 @@ def _free_if_owner_gone(p, now, alive=None):
             mark.unlink()
 
 
+def lock_holder():
+    """-> "process N, since HH:MM" of the pass that holds the lock now, '' when nobody does."""
+    p = state_dir() / "keeper.lock"
+    try:
+        return f"process {int(p.read_text(encoding='utf-8').strip() or 0)}, since {time.strftime('%H:%M', time.localtime(p.stat().st_mtime))}"
+    except (OSError, ValueError):
+        return ""
+
+
+def busy_pass_line(r):
+    """What a pass run by hand says when another pass was at work: it looked at nothing, so it claims nothing
+    (2026-12-23: it said "open work, nothing to move on" and a reader took that for the keeper's answer)."""
+    who = f" ({r['holder']})" if r.get("holder") else ""
+    return f"keeper: another pass is running now{who}: this one looked at nothing and changed nothing. Ask again when it ends."
+
+
+def places_line(led, cap=None, live=None):
+    """What `keeper status` says about running jobs: the places that are busy, counted as the starter counts them, and
+    apart from that the older jobs the ledger still calls started (2026-12-23: "38 task(s) running" with 4 of 4 at work)."""
+    from . import routing
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    live = len(routing.running(led)) if live is None else live
+    marked = sum(1 for t in led.values() if t.get("status") == "started")
+    more = f"; {marked - live} older job(s) are still marked started in the ledger and hold no place" if marked > live else ""
+    return f"{live} of {cap} job place(s) busy{more}"
+
+
 @contextlib.contextmanager
 def lock(now=None):
     """One tick at a time (the timer and a hand-run tick must not both start a fix job). Yields True when held."""
@@ -2127,6 +2156,40 @@ STARTS_FIRST = ("main_red", "waiting_start")      # these run before anything th
 REFILL_EVERY_S = 60                               # how often a long pass looks again for a place that came free
 
 
+TURN_WITH = UNASKED + ("red_fix",)                  # the rules that start a repair nobody ordered
+
+
+def queue_waits(p, cfg, st):
+    """True when the queue file holds a brief the keeper has never started."""
+    rc = cfg["rules"].get("queue_start") or {}
+    if not rc.get("enabled"):
+        return False
+    from . import slotfill
+    try:
+        briefs = slotfill.norm_queue(p.queue(rc.get("file", "state/coordination/QUEUE.yaml")))
+    except Exception:  # noqa: BLE001 - an unreadable queue file changes no order; rule_queue_start says why
+        return False
+    return any(f"queue:{it['brief']}" not in st["done"] and f"queue:{it['brief']}" not in st["queue"] for it in briefs)
+
+
+def turn_order(names, own, waits):
+    """-> the order of the rules for this pass. The queue of ordered work stands behind the repair rules, so while red
+    pull requests kept coming every free place went to a repair (2026-12-23: 15 queued briefs, none started in 45
+    minutes, each pass said "no free slot"). They take turns: when a queued brief waits and the newest job the keeper
+    started did not come from the queue, the queue is asked before the repairs in this pass. Nothing is dropped: the
+    repair takes the place after that one."""
+    names = list(names)
+    if not waits or "queue_start" not in names:
+        return names
+    newest = max((own or {}).values(), key=lambda r: r.get("at", 0), default={})
+    at = names.index("queue_start")
+    before = [i for i, r in enumerate(names) if r in TURN_WITH and i < at]
+    if newest.get("rule") == "queue_start" or not before:
+        return names
+    names.insert(before[0], names.pop(at))
+    return names
+
+
 def read_ci(cache, prs, ask):
     """Fill `cache` with the CI state of every open PR, a few at a time (one per processor, 4 at most)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -2177,7 +2240,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
     now = time.time() if now is None else now
     with lock(now) as held:
         if not held:
-            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running"}
+            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running",
+                    "holder": lock_holder()}
         st = load_state()
         from . import slotfill as _sf
         if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
@@ -2222,7 +2286,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
                     "findings": found, "gh": gh_err}
         alarmed, looked = False, time.monotonic()
-        for name, fn in RULES.items():
+        for name in turn_order(RULES, st["own"], queue_waits(p, cfg, st)):
+            fn = RULES[name]
             if not alarmed and name not in STARTS_FIRST:
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
@@ -2395,7 +2460,7 @@ def main(argv=None):
         d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
              "last": last_actions(5)}
         print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {len(d['running'])} task(s) running\n" +
+              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     try:
@@ -2414,6 +2479,9 @@ def main(argv=None):
         return 0
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
+    elif r.get("held") is False:
+        print(busy_pass_line(r))
+        print("NEXT: fieldkit keeper status")
     elif r["actions"] or not a.scheduled:
         print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
                         + [f"keeper why: {x}" for x in r.get("why") or []]) or
