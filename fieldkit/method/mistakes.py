@@ -145,6 +145,16 @@ def dont_check(rules=None, root=None, projects=None):
     return out
 
 
+def dont_gate(root):
+    """Push gate: the don't list of THIS branch is sound. -> "" or the findings. 2026-12-23, PR 2723: a rule in an area
+    that does not exist (`limit.`) went red in CI after 7 minutes; this answers before the push, in 0.2 s."""
+    root = Path(root)
+    f = root / DONT_REF
+    if not f.is_file():
+        return ""
+    return "; ".join(f"{x['id']}: {x['why']}" for x in dont_check(dont_load(f), root=root))
+
+
 def _dont_head(path=None):
     """The small first block of the list (when_editing, when_words), without parsing the rules: the hook's fast path."""
     import yaml
