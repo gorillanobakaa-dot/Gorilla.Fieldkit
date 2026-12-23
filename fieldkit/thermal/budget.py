@@ -18,14 +18,30 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 CFG = Path(__file__).with_name("budget.yaml")
 GO, WAIT = "GO", "WAIT"
 
 
-def config(path=None, local=None):
+_YAML = {}   # path -> (mtime_ns, size, parsed): budget.yaml is parsed once until the file changes (G19.43)
+
+
+def _read_yaml(path):
     import yaml
-    cfg = yaml.safe_load(Path(path or CFG).read_text(encoding="utf-8")) or {}
+    path = Path(path)
+    st = path.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _YAML.get(str(path))
+    if hit and hit[0] == key:
+        return hit[1]
+    cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    _YAML[str(path)] = (key, cfg)
+    return cfg
+
+
+def config(path=None, local=None):
+    cfg = _read_yaml(path or CFG)
     try:
         from ..core import settings
         extra = local if local is not None else (settings.local_settings() or {}).get("heat_budget") or {}
@@ -86,7 +102,7 @@ def load_pct(window_s=60, now=None, folder=None, sample=None):
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(rows), encoding="utf-8")
-        os.replace(tmp, f)
+        heldfile.replace_quiet(tmp, f)
     except OSError:
         pass
     return sum(r[1] for r in rows) / len(rows)

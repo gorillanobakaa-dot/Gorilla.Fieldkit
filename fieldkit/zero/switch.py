@@ -41,15 +41,72 @@ def _write(**kv):
     return d
 
 
-def _seat_cache():
-    return path().with_name("seat-transcript.txt")
+def seat_note():
+    return path().with_name("seat.json")
+
+
+def transcript_on_disk(stems, proj):
+    """-> the first listed transcript found under `proj`, or "". The one full walk: a stat per folder and name."""
+    try:
+        with os.scandir(proj) as it:
+            dirs = [e.path for e in it if e.is_dir()]
+    except OSError:
+        return ""
+    for d in dirs:
+        for s in stems:
+            f = os.path.join(d, f"{s}.jsonl")
+            if os.path.exists(f):
+                return f
+    return ""
+
+
+def _read_note(note):
+    try:
+        return json.loads(note.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_note(note, said):
+    try:
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(json.dumps(said), encoding="utf-8")
+    except OSError:
+        pass                                          # nothing kept: the next call walks again, the answer is the same
+
+
+def _still_there(found, stems):
+    return bool(found) and Path(found).stem in stems and os.path.exists(found)
+
+
+def seat_on_disk(walk=transcript_on_disk):
+    """True when a transcript listed in rules/permanent_zero.json is on this computer.
+
+    Every hook call asks this, so the folders are not walked every time (2026-12-23: 5,087 project folders were
+    stat-ed on every tool call of every session, two thirds of the hook's time). The answer is kept beside the switch
+    file: a found transcript holds until that file is gone; a "none" holds until the listed names change or a project
+    folder is added or removed (the projects folder's own modified time)."""
+    from ..core.rulesroot import rules_root
+    f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
+    stems = sorted(str(s) for s in json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or [])
+    proj = Path.home() / ".claude" / "projects"
+    if not stems or not proj.is_dir():
+        return False
+    key = [stems, os.stat(proj).st_mtime_ns]
+    note = seat_note()
+    kept = _read_note(note)
+    if _still_there(str(kept.get("found") or ""), stems):
+        return True
+    if kept.get("none") == key:
+        return False
+    found = walk(stems, proj)
+    _write_note(note, {"found": found} if found else {"none": key})
+    return bool(found)
 
 
 def has_seat():
-    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade.
-    Runs at every hook call (G18.20, measured 2026-12-23 on the L15: 1.1 s of the 1.9 s guard, 5,084 file checks
-    across 1,754 Claude project folders, growing with every work folder). So: the open net first (one file); then
-    the transcript remembered last time (one file); only then the folder scan, which remembers what it found."""
+    """True when this machine already runs a Zero: the owner's own setup keeps working after the upgrade. The cheap
+    proof first (an open net is one small file), then the transcripts."""
     try:
         from . import net
         if net.is_open(net.load_net()):
@@ -57,34 +114,7 @@ def has_seat():
     except Exception:  # noqa: BLE001
         pass
     try:
-        from ..core.rulesroot import rules_root
-        f = os.environ.get("FIELDKIT_PERMANENT_ZERO") or (rules_root() / "rules" / "permanent_zero.json")
-        stems = json.loads(Path(f).read_text(encoding="utf-8")).get("transcripts") or []
-        if not stems:
-            return False
-        cache = _seat_cache()
-        try:
-            hit = Path(cache.read_text(encoding="utf-8").strip())
-            if hit.stem in stems and hit.is_file():
-                return True
-        except OSError:
-            pass
-        proj = Path.home() / ".claude" / "projects"
-        if not proj.is_dir():
-            return False
-        names = {f"{s}.jsonl" for s in stems}
-        for d in os.scandir(proj):
-            if not d.is_dir():
-                continue
-            for n in names:
-                t = Path(d.path) / n
-                if t.is_file():
-                    try:
-                        cache.parent.mkdir(parents=True, exist_ok=True)
-                        cache.write_text(str(t), encoding="utf-8")
-                    except OSError:
-                        pass
-                    return True
+        return seat_on_disk()
     except Exception:  # noqa: BLE001
         pass
     return False

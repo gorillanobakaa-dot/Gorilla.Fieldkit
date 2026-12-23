@@ -44,6 +44,14 @@ def test_a_stale_lease_counts_as_down(tmp_path):
     assert keeper.state(tmp_path, now=1000.0 + brake.LEASE_S + 1, alive=lambda pid: True)["up"] is False
 
 
+def test_a_computer_proven_to_have_no_sensor_starts_no_new_governor_and_stays_down(tmp_path):
+    from fieldkit.thermal import watch
+    watch.mark_no_sensor(tmp_path, now=1000.0)
+    started = []
+    r = keeper.ensure(tmp_path, start=lambda: started.append(1), now=lambda: 1001.0, alive=lambda pid: False)
+    assert not started and r["ok"] is False and "no CPU temperature sensor" in r["error"]
+
+
 def test_a_governor_that_never_takes_its_lease_is_down_not_up(tmp_path):
     c = Clock()
     r = keeper.ensure(tmp_path, start=lambda: 1, sleep=c.sleep, now=c, alive=lambda pid: True, wait_s=5)

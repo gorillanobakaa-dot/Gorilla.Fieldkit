@@ -67,8 +67,13 @@ def save_full(raw: str, keep: int = KEEP) -> str:
     folder = log_dir()
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        slots = [folder / f"{n:03d}.log" for n in range(keep)]
-        slot = min(slots, key=lambda p: p.stat().st_mtime_ns if p.exists() else -1)
+        counter = folder / "next"
+        try:
+            n = int(counter.read_text().strip()) % keep
+        except (OSError, ValueError):
+            n = 0
+        slot = folder / f"{n:03d}.log"
+        counter.write_text(str((n + 1) % keep))
         slot.write_text(raw, encoding="utf-8", errors="replace")
         return str(slot)
     except OSError as e:

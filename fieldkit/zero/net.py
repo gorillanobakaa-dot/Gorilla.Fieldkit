@@ -78,6 +78,7 @@ from pathlib import Path
 from . import alive
 from . import channels as ch
 from ..core.settings import state_root as _state_root
+from ..core import heldfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STATES = ("WORKING", "BLOCKED", "WAITING", "DONE", "IDLE")
@@ -210,7 +211,7 @@ def _atomic(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8", newline="\n")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)
 
 
 def load_net():
@@ -332,6 +333,34 @@ def gone_proof(sid, rec):
     if pid and alive.running(pid, rec.get("pid_start")):
         return False, ""
     return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
+
+
+THIN_AFTER_S = 7 * 24 * 3600      # the same week after which an unread note is closed (peers/unread_ledger.py)
+
+
+def thin(st, leads, now):
+    """Take out the record of every station that ended over a week ago. -> the names taken out.
+
+    Every hook call and every roll reads the registry, and nothing ever took a record out (2026-12-23: 3,212
+    stations, 1.9 MB, 1,800 of them not heard for over a week). Out goes a station that said OFF, or that the one
+    rule calls ended (is_ended), when its last check-in is over a week old and it holds no open order. Zero, the
+    2IC, a station heard this week and a station that checks in by hand and is not proven gone (its MISSING alarm
+    stands) all stay. Nothing is stopped: a station that calls again is registered anew by that check-in and hears
+    traffic from then on; what was sent to it meanwhile is in the unread ledger."""
+    out = []
+    for s, rec in list(st["stations"].items()):
+        if s in leads or now - float(rec.get("last") or rec.get("first") or 0) < THIN_AFTER_S:
+            continue
+        if rec.get("order") and not rec["order"].get("closed"):
+            continue
+        if rec.get("off") or is_ended(rec, s, leads, now):
+            del st["stations"][s]
+            out.append(s)
+    return out
+
+
+def thinned_line(names):
+    return [f"{len(names)} station record(s) taken out: ended over {THIN_AFTER_S // 86400} days ago"] if names else []
 
 
 def renew(stations, sid, net, now, **info):
@@ -1466,7 +1495,9 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 for k in ("logged_miss", "inbox_lease", "gone"):
                     if k in rec:
                         cur["stations"][s][k] = rec[k]
+        thinned = thinned_line(thin(cur, leads, now))
         save_stations(cur)
+    events += thinned
     retried, undelivered = [], []
     for u in unacked(net, now):
         if u["attempts"] > int(cfg(net, "retries")):

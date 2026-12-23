@@ -1,0 +1,11 @@
+# P41b: the write door must write nothing unsound, copied, unproven or personal, and must keep the file.
+#   fieldkit mutate --plan tests/cookbook_door_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_door.py
+- {file: fieldkit/cookbook/door.py, swap: ["    bad = schema.problems(doc, project, commands=True)", "    bad = []"], why: "a command that does not exist must be refused"}
+- {file: fieldkit/cookbook/door.py, swap: ["if p.startswith(project + \"/\")]", "if False]"], why: "an enforcement that does not exist must be refused"}
+- {file: fieldkit/cookbook/door.py, swap: ["            if k not in twins(before)]", "            if False]"], why: "a copy of a step that exists must be refused"}
+- {file: fieldkit/cookbook/door.py, swap: ["for x in privacy.scan_text(text)]", "for x in ()]"], why: "personal data must be refused"}
+- {file: fieldkit/cookbook/door.py, swap: ["    if not EVIDENCE.match(e or \"\"):", "    if not e:"], why: "words are not evidence"}
+- {file: fieldkit/cookbook/door.py, swap: ["    if not gone or node.flow_style:", "    if True:"], why: "a value nothing uses goes with the wording that used it"}
+- {file: fieldkit/cookbook/door.py, swap: ["_set(prev, {\"next\": step[\"id\"]}, text) + ", ""], why: "the step before must lead to the new one"}
+- {file: fieldkit/cookbook/door.py, swap: ["if not p.get(\"deprecated\") and (age", "if (age"], why: "a retired procedure is not stale"}
+- {file: fieldkit/cookbook/steps.py, swap: ["    if proc.get(\"deprecated\"):", "    if False:"], why: "the walk refuses a retired procedure"}
