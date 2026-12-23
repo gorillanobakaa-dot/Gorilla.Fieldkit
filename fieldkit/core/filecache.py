@@ -10,6 +10,17 @@ _CACHE = {}
 MAX_ENTRIES = 64
 
 
+RACY_NS = 100_000_000      # G18.27: a write this young may share its clock tick (Windows ~16 ms) with the next one
+
+
+def settled(info):
+    """True when the file's stat can tell a later write from this one: its modified time is older than a clock tick
+    (git's 'racily clean' rule). A cache keeps an entry only for a settled file, so two writes of the same size in one
+    tick are never mistaken for one."""
+    import time
+    return time.time_ns() - info.st_mtime_ns > RACY_NS
+
+
 def load(path, parse, shared=False):
     """parse(text) -> value, cached while `path` is unchanged. Raises what open/parse raise (the caller handles it).
     shared=True returns the cached object itself, for a caller that only reads it: a deep copy of a 60,000-note ledger
@@ -24,7 +35,8 @@ def load(path, parse, shared=False):
         value = parse(f.read())
     if len(_CACHE) >= MAX_ENTRIES:
         _CACHE.clear()
-    _CACHE[key] = (stamp, value)
+    if settled(info):
+        _CACHE[key] = (stamp, value)
     return value if shared else copy.deepcopy(value)
 
 
