@@ -505,7 +505,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         row["parked"] = parked
     elif row["verdict"] in ("NOT-FOUND", "ERROR", "DIVERGED"):
         return _fail(row, "refused: " + row["why"])
-    carried = []
+    carried, aside = [], ""
     if row["verdict"] == "DIRTY" or row.get("dirty"):
         # An uncommitted file stops the update only when the update also changes it; git carries the others across
         # (the main checkout has the same rule, G18.23). 2026-12-23: one line the keeper wrote into a plan row held
