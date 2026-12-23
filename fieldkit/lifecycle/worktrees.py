@@ -249,6 +249,57 @@ def _note_removed(facts, sha, task, log=None):
         pass
 
 
+def keep_work(path, main, task, run=fkproc.run, dest=None, base=None):
+    """Keep the WORK of a job folder, not the folder (G17.71): its commits that origin does not have go into a git
+    bundle, its uncommitted and untracked files into a patch, with RESTORE.txt, under state/kept-work/TASK.
+    Nothing is pushed. -> the folder written, or None when anything could not be written or checked (the folder
+    then stays). A temporary copy of the index is used: the folder's own index is never touched."""
+    import shutil
+    import tempfile
+    try:
+        out = Path(dest or _state_file("kept-work")) / SAFE.sub("_", task)
+        out.mkdir(parents=True, exist_ok=True)
+        p = Path(path)
+        rc, head = _git(p, "rev-parse", "HEAD", run=run)
+        if rc != 0:
+            return None
+        lines = [f"Work kept from the job folder {p} (job {task}, HEAD {head}).", ""]
+        notin = [base] if base else ["--remotes=origin"]            # the default branch: what it lacks is the work
+        rc, ahead = _git(p, "rev-list", "--count", "HEAD", "--not", *notin, run=run)
+        if rc != 0:
+            return None
+        if int(ahead or 0) > 0:
+            b = out / "work.bundle"
+            if _git(p, "bundle", "create", str(b), "HEAD", "--not", *notin, run=run)[0] != 0 \
+                    or _git(p, "bundle", "verify", str(b), run=run)[0] != 0:
+                return None
+            lines += [f"{ahead} commit(s) not on origin: the bundle holds them.",
+                      f'Restore: git fetch "{b}" HEAD:refs/heads/kept-{SAFE.sub("_", task)}', ""]
+        rc, dirty = _git(p, "status", "--porcelain", "--untracked-files=all", run=run)
+        if rc != 0:
+            return None
+        if dirty:
+            gd = _git(p, "rev-parse", "--path-format=absolute", "--git-dir", run=run)[1]
+            with tempfile.TemporaryDirectory(prefix="fk-keep-") as tmp:
+                env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+                if (Path(gd) / "index").is_file():
+                    shutil.copy2(Path(gd) / "index", Path(tmp) / "index")
+                a = subprocess.run(["git", "-C", str(p), "add", "-A"], capture_output=True, env=env, timeout=600)
+                d = subprocess.run(["git", "-C", str(p), "diff", "--cached", "--binary", head],
+                                   capture_output=True, env=env, timeout=600)
+                if a.returncode != 0 or d.returncode != 0:
+                    return None
+                (out / "work.patch").write_bytes(d.stdout)
+            lines += [f"{len(dirty.splitlines())} uncommitted or untracked path(s): the patch holds them.",
+                      f'Restore: git -C "{main}" worktree add NEWDIR {head}  then  git -C NEWDIR apply "{out / "work.patch"}"',
+                      ""]
+        lines += [f'Whole folder at that commit (when it is on origin): git -C "{main}" worktree add NEWDIR {head}']
+        (out / "RESTORE.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return out
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _from_mark(rows, mark):
     """`rows` turned so the pass begins after the folder the last pass stopped at (its name is in the file `mark`)."""
     try:
@@ -364,7 +415,7 @@ def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, loc
 
 
 def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER_ROUND, look=LOOK_PER_ROUND,
-         log=None, mark=None):
+         log=None, mark=None, keep_dest=None):
     """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}.
     A folder goes only when its job is over (the process recorded beside it is gone, or the ledger says the job
     ended), no lease or ledger row calls it live, and desk/saferemove.py approves it. Never on age."""
@@ -418,18 +469,28 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
             out["kept"].append((str(path), "its job stopped and the default branch of the project cannot be told (no "
                                            "origin/HEAD, no origin/main), so nothing says its commits are merged"))
             continue
-        if said == "stopped" and _git(main, "merge-base", "--is-ancestor", sha, ref, run=run)[0] != 0:
-            out["kept"].append((str(path), "its job stopped with commits that are not in main: a repair may need it"))
-            continue
-        facts, why = saferemove.assess(path, run=run, fetch=False)     # the one set of conditions for a direct delete
+        unmerged = said == "stopped" and _git(main, "merge-base", "--is-ancestor", sha, ref, run=run)[0] != 0
+        facts, why = None, None
+        if not unmerged:
+            facts, why = saferemove.assess(path, run=run, fetch=False)     # the one set of conditions for a direct delete
+        kept_at = None
+        if unmerged or (facts is None and why and (why.startswith("it has uncommitted")
+                                                   or " is not on origin yet" in why)):
+            # G17.71: keep the WORK (bundle of the commits, patch of the changes), then the folder may go
+            kept_at = keep_work(path, main, task, run=run, dest=keep_dest, base=ref or None)
+            if kept_at is None:
+                out["kept"].append((str(path), why or "its job stopped with commits that are not in main, and its work "
+                                                        "could not be written to a bundle: a repair may need it"))
+                continue
+            facts, why = saferemove.assess(path, run=run, fetch=False, unsaved_ok=True)
         if facts is None:
             out["kept"].append((str(path), why or "not a git worktree"))
             continue
         with saferemove.one_at_a_time(str(path)):
-            ok, line = saferemove.delete(facts, run=run)
+            ok, line = saferemove.delete(facts, run=run, force=kept_at is not None)
         if ok:
             out["removed"].append(str(path))
-            out["told"].append(line)
+            out["told"].append(line + (f" Its work is kept in {kept_at} (RESTORE.txt there)." if kept_at else ""))
             _note_removed(facts, sha, task, log)
         else:
             out["kept"].append((str(path), line))
