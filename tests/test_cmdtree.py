@@ -179,3 +179,11 @@ def test_cmd_check_reads_a_short_name_line_the_way_the_launcher_does(monkeypatch
     assert cmdtree.find("fk profile show") == []                        # a document scan reads fk lines only when asked
     assert cmdtree.main(["check", "fk profil show"]) == 3               # before: "none found: nothing was judged"
     assert "unknown short name" in capsys.readouterr().out
+
+
+def test_a_blanked_quote_is_a_plain_word_not_a_quote_mark():
+    # relapse audit 2026-12-21: `grep -rn "x" fieldkit tests` read as `grep -rn "" fieldkit tests` made the folder
+    # name look like a call that follows a quote; the blank must carry no quote mark
+    out = cmdtree._unquoted('grep -rn "x" fieldkit tests')
+    assert '"' not in out and "'" not in out
+    assert out == "grep -rn __ fieldkit tests"
