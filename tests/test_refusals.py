@@ -52,7 +52,8 @@ def test_list_and_hook_line(tmp_path):
 def test_record_never_raises(tmp_path):
     blocker = tmp_path / "state"
     blocker.write_text("a file where the folder should be", encoding="utf-8")
-    assert refusals.record("train", "x", root=tmp_path) == 0
+    assert refusals.record("train", "x", root=tmp_path) is None      # no raise; None says it was NOT written
+    assert refusals.last_error
 
 
 def test_train_log_records_refusals(tmp_path, monkeypatch):
@@ -213,6 +214,14 @@ def test_readonly_policy():
     assert refusals.is_readonly("git status")
     assert not refusals.is_readonly("fieldkit ship push --tag v1")
     assert not refusals.is_readonly("git push origin main")
+
+
+def test_a_refusal_that_cannot_be_written_is_not_called_recorded(tmp_path, me):
+    blocked = tmp_path / "afile"
+    blocked.write_text("x", encoding="utf-8")
+    assert refusals.record("guard", "no", root=blocked) is None
+    assert refusals.last_error
+    assert refusals.record("guard", "no", root=tmp_path) == 0
 
 
 def test_find_is_not_a_read_only_command():

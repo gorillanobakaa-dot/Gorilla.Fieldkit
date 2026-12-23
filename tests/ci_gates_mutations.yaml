@@ -57,3 +57,6 @@
 - file: fieldkit/method/ciwatch.py
   swap: ['        mine = lock.take()', '        mine = True']
   why: G18.96 - every waiter asks GitHub at once although one of them already does
+- file: fieldkit/method/shippreflight.py
+  swap: ['        ok = ok or bool(g.get("advisory"))', '        ok = bool(ok)']
+  why: G18.130 - a gate that only warns refuses a push because GitHub answered slowly

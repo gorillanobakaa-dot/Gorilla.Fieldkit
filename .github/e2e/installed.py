@@ -37,10 +37,13 @@ def main():
         env = dict(os.environ, FIELDKIT_INSTALLED_DIR=str(inst), FIELDKIT_NO_RUNTIME_CHECK="1")
         code, out = fk(env, "check"); assert code == 3 and "FAIL BEHIND" in out, out
         (inst / "a.txt").write_text("dirty")
+        stray = Path(str(inst) + ".stray")
+        stray.write_text("")                              # a file stands there: the change cannot be kept, so nothing moves
         code, out = fk(env, "sync"); assert code == 3 and "FAIL" in out and (inst / "a.txt").read_text() == "dirty", out
-        git(inst, "checkout", "--", "a.txt")
+        stray.unlink()                                    # G18.116: now it is kept as a patch and the copy moves
         # the smoke test loads the interpreter's own fieldkit, which is the repo under test
         code, out = fk(env, "sync"); assert code == 0 and "PASS" in out, out
+        assert [p for p in stray.glob("*.patch") if "+dirty" in p.read_text()], "the stray change was thrown away"
         assert git(inst, "rev-parse", "HEAD") == git(origin, "rev-parse", "main")
         code, out = fk(env, "check"); assert code == 0 and "PASS" in out, out
         (inst / "b.txt").write_text("x"); git(inst, "add", "."); git(inst, "commit", "-qm", "local")

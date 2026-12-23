@@ -1,0 +1,5 @@
+# G19.114: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/mandate_health_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mandate_boss.py
+- file: fieldkit/mandate/health.py
+  swap: ["    clk = clock(run)                                  # one program start; read again only after the clock was repaired\n", "    clk = clock(run)\n    clock(run)\n"]
+  why: the clock program starts once per job, not twice

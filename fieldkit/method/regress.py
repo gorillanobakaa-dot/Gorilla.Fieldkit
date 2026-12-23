@@ -65,8 +65,10 @@ def record(label, cmd, cwd=None, timeout=7200):
     try:
         r = fkproc.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout)
         out, code = r.stdout + r.stderr, r.returncode
-    except subprocess.TimeoutExpired:
-        out, code = "", None
+    except subprocess.TimeoutExpired as e:
+        # a run stopped at the limit keeps the output it had written: its test names still count
+        out, code = "".join(x.decode("utf-8", "replace") if isinstance(x, bytes) else x or ""
+                            for x in (e.stdout, e.stderr)), None
     tests = parse(out)
     rec = {"label": label, "command": cmd, "exit": code, "seconds": round(time.time() - t0, 1),
            "when": time.strftime("%Y-%m-%d %H:%M:%S"), "tests": tests,
@@ -76,6 +78,8 @@ def record(label, cmd, cwd=None, timeout=7200):
         # names read; exit 1" and the real error stayed hidden. Now its last lines travel with the record.
         rec["tail"] = out.strip().splitlines()[-12:] if out.strip() else ["(no output)" if code is not None
                                                                          else f"(stopped at {timeout} s)"]
+        if code is None and out.strip():
+            rec["tail"].append(f"(stopped at {timeout} s)")
     STORE.mkdir(parents=True, exist_ok=True)
     (STORE / f"{label}.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return rec
