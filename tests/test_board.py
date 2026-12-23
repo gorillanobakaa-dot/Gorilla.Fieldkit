@@ -35,6 +35,8 @@ def _transcript(root, sid, first, last_ago_min=60, title=None, branch="feat/x"):
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rotate"))
+    # friction rows include open refusal defects: another test in the same worker leaves some in the shared folder
+    monkeypatch.setenv("FIELDKIT_REFUSALS_DIR", str(tmp_path / "refusals"))
     root = tmp_path / "projects"
     plan = tmp_path / "PLAN.md"
     plan.write_text("# Plan\n\n| Session | Verdict | Done | Next | NOT verified | Note |\n|---|---|---|---|---|---|\n"
