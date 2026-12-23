@@ -112,8 +112,8 @@ def failed_shas():
 
 
 def record_failed(entries, now=None):
-    """Write the failed job names of each run BEFORE it is cancelled, so the red outlives the cancel. -> True when saved."""
-    import time
+    """Write the failed job names of each run BEFORE it is cancelled, so the red outlives the cancel. -> True when saved.
+    `now`: the caller's time (stored when given; this function reads no clock)."""
     path = _failed_path()
     try:
         saved = json.loads(path.read_text(encoding="utf-8"))
@@ -121,7 +121,7 @@ def record_failed(entries, now=None):
         saved = {}
     saved = saved if isinstance(saved, dict) else {}
     for e in entries:
-        saved[e["sha"]] = {"failed": e["failed"], "run": e["id"], "at": now or time.time()}
+        saved[e["sha"]] = {"failed": e["failed"], "run": e["id"], "at": now}
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(dict(list(saved.items())[-200:]), indent=1), encoding="utf-8")
@@ -130,9 +130,11 @@ def record_failed(entries, now=None):
     return all(e["sha"] in failed_shas() for e in entries)
 
 
-def cancel_rest(gh, runs=None, run=None):
-    """G18.11: record, then cancel, the live main runs rest_to_cancel names. -> [run ids cancelled]. A failure to record
-    cancels nothing. `run`: (args) -> bool, for tests."""
+def cancel_rest(gh, runs=None, supersede=None, now=None):
+    """G18.11 round 2: record, then hand each run rest_to_cancel names to the ONE canceller, ghact.supersede (it checks
+    its own proof again). -> [run ids cancelled]. A record that cannot be written cancels nothing; a `refused` result is
+    not an error: the run goes on and ends red by itself (its failed job stays recorded either way).
+    `supersede`: (run id, repo) -> result row, for tests."""
     runs = runs if runs is not None else gh._json(
         "run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "30", "--json",
         "databaseId,status,conclusion,headSha,event") or []
@@ -142,12 +144,18 @@ def cancel_rest(gh, runs=None, run=None):
             jobs = (gh._json("run", "view", str(r["databaseId"]), "-R", gh.slug, "--json", "jobs") or {}).get("jobs") or []
             failed[r["databaseId"]] = [j.get("name", "") for j in jobs if j.get("conclusion") in RED]
     todo = rest_to_cancel(runs, failed)
-    if not todo or not record_failed(todo):
+    if not todo or not record_failed(todo, now):
         return []
+    if supersede is None:
+        from ..github import ghact
+        supersede = ghact.supersede
     done = []
     for e in todo:
-        ok = run(e["id"]) if run else gh._gh("run", "cancel", str(e["id"]), "-R", gh.slug)[0] == 0
-        if ok:
+        try:
+            res = supersede(e["id"], gh.slug)
+        except Exception:  # noqa: BLE001 - ghact.Stop: unreadable run; it ends red by itself
+            continue
+        if (res or {}).get("result") == "done":
             done.append(e["id"])
     return done
 
@@ -452,6 +460,11 @@ def rule_main_red(p, cfg, st, ctx):
     seen = st.setdefault("mainred", {})
     _said_red(r, cfg, seen, ctx)
     _remember_failures(p, r, st)
+    if hasattr(p, "gh") and cfg.get("cancel_rest", True):      # G18.11: a failed run's queued rest never holds the good run back
+        try:
+            cancel_rest(p.gh(), now=ctx["now"])
+        except Exception:  # noqa: BLE001 - gh missing or signed out: the next pass tries again
+            pass
     if cfg.get("revert_one", True) and r["state"] == "red" and not r["pending"]:
         got = rule_main_revert(p, r, ctx, seen)
         if got:

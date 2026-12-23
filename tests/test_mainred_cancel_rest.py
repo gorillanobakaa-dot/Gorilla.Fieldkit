@@ -26,22 +26,41 @@ def test_a_cancelled_run_with_a_recorded_failure_is_still_red():
     assert mainred.judge(runs[1:])["state"] == "green"                              # without the record it would
 
 
-def test_the_failure_is_recorded_before_the_cancel_and_a_failed_record_cancels_nothing(tmp_path, monkeypatch):
+class GH:
+    slug = "o/r"
+
+    def __init__(self, bad=True):
+        self.bad = bad
+
+    def _json(self, *a):
+        if a[0] == "run" and a[1] == "view":
+            return {"jobs": [{"name": "shard 1", "conclusion": "failure" if self.bad else "success"}]}
+        return None
+
+
+RUNS = [row(3, "queued", "c"), row(2, "in_progress", "b")]
+
+
+def test_the_failure_is_recorded_before_supersede_and_a_failed_record_cancels_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(mainred, "_failed_path", lambda: tmp_path / "f.json")
-    runs = [row(3, "queued", "c"), row(2, "in_progress", "b")]
-
-    class GH:
-        slug = "o/r"
-
-        def _json(self, *a):
-            return {"jobs": [{"name": "shard 1", "conclusion": "failure"}]} if a[0] == "run" and a[1] == "view" else None
-
     seen = []
 
-    def cancel(run_id):
-        seen.append((run_id, "b" in mainred.failed_shas()))      # recorded already at the moment of the cancel
-        return True
+    def sup(run_id, repo):
+        seen.append((run_id, repo, "b" in mainred.failed_shas()))      # recorded already at the moment of the call
+        return {"result": "done"}
 
-    assert mainred.cancel_rest(GH(), runs=runs, run=cancel) == [2] and seen == [(2, True)]
+    assert mainred.cancel_rest(GH(), runs=RUNS, supersede=sup, now=5) == [2] and seen == [(2, "o/r", True)]
     monkeypatch.setattr(mainred, "record_failed", lambda *a, **k: False)
-    assert mainred.cancel_rest(GH(), runs=runs, run=cancel) == [] and len(seen) == 1
+    assert mainred.cancel_rest(GH(), runs=RUNS, supersede=sup) == [] and len(seen) == 1
+
+
+def test_a_refused_result_is_not_counted_and_the_record_stays(tmp_path, monkeypatch):
+    monkeypatch.setattr(mainred, "_failed_path", lambda: tmp_path / "f.json")
+    assert mainred.cancel_rest(GH(), runs=RUNS, supersede=lambda i, r: {"result": "refused"}) == []
+    assert "b" in mainred.failed_shas()
+
+
+def test_a_run_with_no_failed_job_never_reaches_supersede(tmp_path, monkeypatch):
+    monkeypatch.setattr(mainred, "_failed_path", lambda: tmp_path / "f.json")
+    called = []
+    assert mainred.cancel_rest(GH(bad=False), runs=RUNS, supersede=lambda i, r: called.append(i)) == [] and not called
