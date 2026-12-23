@@ -56,8 +56,14 @@ def start(job_dir, budget, now=None):
     d.mkdir(parents=True, exist_ok=True)
     now = now or time.time()
     (d / "budget.json").write_text(json.dumps({**budget, "started": now}, indent=1), encoding="utf-8")
-    (d / "meter.json").write_text(json.dumps({"calls": 0, "usd": None, "said": [], "mark80": None,
+    (d / "meter.json").write_text(json.dumps({"calls": 0, "usd": None, "usd_at_most": None, "said": [], "mark80": None,
                                               "exhausted": None}, indent=1), encoding="utf-8")
+
+
+def spent(meter):
+    """Dollars at the upper bound (a model with no price never counts as 0 dollars); None when nothing was measured."""
+    known = [meter[k] for k in ("usd", "usd_at_most") if meter.get(k) is not None]
+    return max(known) if known else None
 
 
 def shares(budget, meter, now=None):
@@ -66,8 +72,8 @@ def shares(budget, meter, now=None):
     out = {"turns": meter.get("calls", 0) / max(1, budget["turns"]),
            "wall": (now - budget.get("started", now)) / 60 / budget["wall_minutes"] if budget["wall_minutes"] else 0.0,
            "cost": None}
-    if budget.get("cost_usd") and meter.get("usd") is not None:
-        out["cost"] = meter["usd"] / budget["cost_usd"]
+    if budget.get("cost_usd") and spent(meter) is not None:
+        out["cost"] = spent(meter) / budget["cost_usd"]
     return out
 
 
@@ -81,7 +87,8 @@ def used(budget, meter, now=None):
 def describe(budget, meter, now=None):
     now = now or time.time()
     mins = (now - budget.get("started", now)) / 60
-    cost = f"${meter['usd']:.2f}" if meter.get("usd") is not None else "$ unknown"
+    usd = spent(meter)
+    cost = "$ unknown" if usd is None else f"{'at most ' if usd > (meter.get('usd') or 0) else ''}${usd:.2f}"
     cap = f" of ${budget['cost_usd']:.2f}" if budget.get("cost_usd") else ""
     wall = f"{int(mins)} of {int(budget['wall_minutes'])} min" if budget["wall_minutes"] else f"{int(mins)} min (no limit)"
     return f"turns {meter.get('calls', 0)} of {budget['turns']}, wall {wall}, cost {cost}{cap}"
@@ -111,9 +118,10 @@ def rotate_verdict(transcript_path):
         return None
 
 
-def transcript_usd(transcript_path):
+def transcript_dollars(transcript_path):
+    """-> {usd, usd_at_most} of the transcript, or {} when it cannot be read."""
     s = transcript_summary(transcript_path)
-    return s["usd"] if s else None
+    return {"usd": s["usd"], "usd_at_most": s.get("usd_at_most", s["usd"])} if s else {}
 
 
 def checkpointed_since(job_dir, t):
@@ -142,8 +150,7 @@ def hook_pre(job_dir, tool, args, transcript=None, now=None, read_tool=False):
     now = now or time.time()
     m["calls"] = m.get("calls", 0) + 1
     if transcript and (m["calls"] % COST_EVERY == 1 or m.get("usd") is None) and b.get("cost_usd"):
-        usd = transcript_usd(transcript)
-        m["usd"] = usd if usd is not None else m.get("usd")
+        m.update(transcript_dollars(transcript))          # unreadable: the last reading stays
     # R19: every 10th call, and every call once the last reading was WARN: a session near the line must not run up to
     # nine more calls past it (Zero 21 ran at 364k per call against ROTATE 350k)
     if transcript and m.get("exhausted") != "rotate" and (m["calls"] % COST_EVERY == 1 or m.get("rotate_level") == "WARN"):

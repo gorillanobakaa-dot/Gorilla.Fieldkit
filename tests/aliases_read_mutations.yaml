@@ -1,0 +1,11 @@
+# The short names are parsed once per process while the files are the same (G18.75). Every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/aliases_read_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_aliases.py
+- file: fieldkit/aliases.py
+  swap: ["    if hit is None or hit[0] != key:", "    if True:"]
+  why: the names are parsed again on every call
+- file: fieldkit/aliases.py
+  swap: ["    if hit is None or hit[0] != key:", "    if hit is None:"]
+  why: a changed file is never read again
+- file: fieldkit/aliases.py
+  swap: ["    return copy.deepcopy(hit[1])", "    return hit[1]"]
+  why: an entry one caller changed reaches the next reader
