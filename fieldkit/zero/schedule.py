@@ -210,6 +210,12 @@ def move_timers(old, new, platform=None, run=fkproc.run, home=None, scratch=None
     return done
 
 
+#: 0x800710E0: Windows refused a start because the last round still runs (a slow round, not a fault; G18.43).
+#: Shown as an unsigned or a signed number. A timer that is really dead has no round in progress and none finished
+#: lately: the keeper's own watchdog reads that, never this code.
+BUSY = (0x800710E0, 0x800710E0 - 2**32)
+
+
 def failing(platform=None, run=fkproc.run):
     """The Fieldkit timers whose last start failed -> [(name, code)]. 2026-12-18 to 22 every Windows timer ended with
     code 1 in its first second and nobody was told. Running, not started yet and findings (3) are not failures,
@@ -230,7 +236,8 @@ def failing(platform=None, run=fkproc.run):
     else:
         rows = [(r[0], "1") for r in map(str.split, lines("systemctl", "--user", "list-units", "--failed", "--plain",
                                                            "--no-legend", "fieldkit-*")) if r]
-    bad = {(n, c) for n, c in rows if c.lstrip("-").isdigit() and int(c) not in (0, 3) and not 267008 <= int(c) <= 267014}
+    bad = {(n, c) for n, c in rows if c.lstrip("-").isdigit() and int(c) not in (0, 3) and not 267008 <= int(c) <= 267014
+           and int(c) not in BUSY}
     if platform == "win32":
         off = re.compile(r"<Settings>(?:(?!</Settings>).)*<Enabled>false</Enabled>", re.S)
         bad = {(n, c) for n, c in bad if not off.search("\n".join(lines("schtasks", "/Query", "/TN", n, "/XML")))}
