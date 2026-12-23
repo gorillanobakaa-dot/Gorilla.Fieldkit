@@ -176,6 +176,25 @@ def test_supersede_needs_a_newer_same_workflow_run_that_contains_the_commit():
     assert not a.did
 
 
+def test_a_main_run_with_a_failed_job_is_cancelled_only_on_that_proof():
+    """G18.11 (L62): a failed main run keeps ~60 queued jobs ahead of the good run. A running run is cancelled only when
+    GitHub reports a failed job in it; a slow run, or one with no failed job, is never touched."""
+    nw = [main_run(101, "in_progress", "b2", "2026-12-13T06:00:00Z")]
+
+    def run_with(jobs):
+        r = sup(main_run(100, "in_progress"), nw)
+        r.answers = {"repos/acme/App/actions/runs/100/jobs": {"jobs": jobs}, **r.answers}
+        return r
+    a = Actor()
+    r = ghact.supersede(100, "acme/App", gh=run_with([{"name": "lint", "conclusion": "failure"}]), act=a)
+    assert r["result"] == "done" and "already failed" in r["why"]
+    assert a.did == [("gh", "run", "cancel", "100", "-R", "acme/App")]
+    b = Actor()
+    for jobs in ([], [{"name": "t", "conclusion": None}], [{"name": "t", "conclusion": "success"}]):
+        assert ghact.supersede(100, "acme/App", gh=run_with(jobs), act=b)["result"] == "refused"
+    assert not b.did
+
+
 def test_supersede_dry_run_changes_nothing():
     a = Actor()
     g = sup(main_run(100), [main_run(101, "queued", "b2", "2026-12-13T06:00:00Z")])
