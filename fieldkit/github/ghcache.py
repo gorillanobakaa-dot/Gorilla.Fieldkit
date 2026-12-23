@@ -163,12 +163,3 @@ def main(argv=None):
         print("NEXT: " + ("fk gh cache prune --dry-run" if res["over"] else "fk gh"))
     return {"done": 0, "dry-run": 0, "read": 0, "failed": 1}[res["result"]]
 
-
-def line(gh, repo):
-    """One line for the `fk gh` sitrep (None when it cannot be read: the sitrep never fails on it)."""
-    try:
-        s = summary(read(gh, repo))
-    except Exception:  # noqa: BLE001
-        return None
-    return (f"Actions cache {repo.split('/')[-1]}: {gb(s['bytes'])} of {gb(s['limit_bytes'])}"
-            + (" - OVER, GitHub evicts: fk gh cache" if s["over"] else ""))

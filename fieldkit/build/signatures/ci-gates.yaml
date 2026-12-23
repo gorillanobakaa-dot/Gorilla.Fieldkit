@@ -193,7 +193,7 @@ signatures:
   pattern: "BUSY: every Windows runner is in use"
   whole_log: true
   gate: tests/test_main_red_causes.py
-  source: "main red 2026-12-13, .github/e2e/ci_now.py expected BUSY after fk gh began to answer FULL; fix PR 1278"
+  source: "main red 2026-12-13, .github/e2e/gh_pr.py expected BUSY after fk gh began to answer FULL; fix PR 1278"
   cause: A command's verdict words changed (BUSY became FULL for the account total) and the end-to-end script still quoted the old words.
   fix: "tests/test_main_red_causes.py checks every verdict word an e2e script quotes against the source that prints it; update the script to the words the command prints now"
 
@@ -538,7 +538,7 @@ signatures:
   fix: "the guard lists with rotation=False (server facts only) and refuses when the list cannot be read, naming the error"
 
 - id: ci-e2e-batch-run-met-live-batch
-  pattern: "ship_batch_run\\.py\", line \\d+.*\\n.*assert rc == 3"
+  pattern: "ship_batch_select\\.py\", line \\d+.*\\n.*assert rc == 3, f\"ship batch run"
   whole_log: true
   gate: tests/test_train_mode.py
   source: "run 49418899536 (main red e8bfe162): e2e-ship-batch-run on Linux and Windows while batch PR 1577 was open"
