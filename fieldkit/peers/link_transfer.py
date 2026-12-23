@@ -43,7 +43,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..core import longpath
+from ..core import heldfile, longpath
 
 BLOCK = 1024 * 1024                 # read, hash and send in 1 MiB blocks: memory stays flat at any size
 MAX_MANIFEST = 256 * 1024 * 1024    # about 2.5 million files
@@ -242,7 +242,7 @@ def landing(tid, man, req, link):
 def _save_done(part, done):
     tmp = part / "done.json.tmp"
     tmp.write_text(json.dumps(done), encoding="utf-8")
-    os.replace(tmp, part / "done.json")
+    heldfile.replace_quiet(tmp, part / "done.json")
 
 
 def receive_stream(sock, req, pre=b"", windows=None, case_insensitive=None, dirs=None):

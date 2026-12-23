@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import psutil
+from ..core import heldfile
 
 SESSION_NAMES = ("claude", "claude.exe", "opencode", "opencode.exe", "gemini", "gemini.exe", "antigravity.exe")
 PID_IN_TEXT = re.compile(r"(?:\bpid\s*[=:]?\s*|\bProcessId\s*[=:]?\s*|\bId\s*:\s*)(\d{2,7})\b", re.I)
@@ -61,7 +62,7 @@ def load():
 def save(entries):
     tmp = path().with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(e) + "\n" for e in entries), encoding="utf-8")
-    os.replace(tmp, path())
+    heldfile.replace_quiet(tmp, path())
 
 
 def add(entries):

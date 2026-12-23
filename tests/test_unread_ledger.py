@@ -2,6 +2,7 @@
 or answered; past a deadline it escalates to Zero, then the owner; the hook, sitrep check and archive/stop gate see
 it. Windows and Linux alike (no system call)."""
 import json
+import time
 
 import pytest
 
@@ -272,9 +273,10 @@ def test_zero_backlog_never_blocks_an_archive():
 
 
 def test_list_shows_each_note_once_not_once_per_owner(capsys):
+    today = time.time()             # the list verb syncs on the real clock, and a note unread for a week is closed
     for o in ("claude:a@L15", "claude:b@L15", "claude:c@L15"):
-        ul.register("net", "M-bc", o, ME, "all", now=NOW)
-    ul.register("net", "M-2", "claude:a@L15", ME, "one", now=NOW)
+        ul.register("net", "M-bc", o, ME, "all", now=today)
+    ul.register("net", "M-2", "claude:a@L15", ME, "one", now=today)
     assert len(ul.collapse(ul.open_rows())) == 2
     ul.main(["list"])
     out = capsys.readouterr().out

@@ -4,9 +4,10 @@ A lease renews only on a session's own hook events, so a session that waits betw
 On 2026-12-11 that was read as death and the seat moved to a cold session. The seat now moves only on proof:
 
     the process recorded at check-in is gone from this computer (or its number was reused), or
+    no process was recorded and the computer was restarted after the station's last check-in, or
     the agent's app reports the session archived.
 
-Anything else (another computer, no process recorded, no psutil) is "unknown", and unknown is never death.
+Anything else (another computer, no process recorded and no restart, no psutil) is "unknown", and unknown is never death.
 Windows and Linux; the agents are data (hosts.yaml).
 """
 import contextlib
@@ -62,6 +63,15 @@ def running(pid, start):
     """True when PID is alive and is the process that was recorded (a reused number is not)."""
     ct = contain.ctime(pid)
     return ct is not None and (not start or abs(ct - float(start)) <= contain.CT_TOL)
+
+
+def restarted_since(when):
+    """True when this computer started after `when` (epoch seconds): every process from before that start is gone, so
+    it is proof of death that needs no recorded process. False when the start time cannot be read."""
+    try:
+        return bool(when) and contain.psutil.boot_time() > float(when) + START_SLACK_S
+    except Exception:  # noqa: BLE001 - an unreadable start time proves nothing
+        return False
 
 
 def registered(kind, session, home=None):
@@ -131,6 +141,8 @@ def proof(station, rec, here):
     if pid:
         return False, f"its process {pid} is running"
     if not rec.get("pid"):
+        if restarted_since(rec.get("last")):          # 515 old stations held 16,292 notes open for ever (2026-12-23)
+            return True, "the computer was restarted after its last check-in: its process is gone"
         return None, "no process was recorded at its check-in"
     if running(rec["pid"], rec.get("pid_start")):
         return False, f"its process {rec['pid']} is running"

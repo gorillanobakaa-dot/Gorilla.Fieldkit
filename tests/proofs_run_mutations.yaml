@@ -8,3 +8,12 @@
 - file: .github/e2e/gorilla_audit.py
   swap: ['parity_check.proof_files(', 'list(']
   why: the job that builds the program goes back to a hand-made list
+- file: .github/e2e/gorilla_audit.py
+  swap: ['timeout=STDERR_SILENCE_S', 'timeout=None']
+  why: a silent hang at stage 1 to 3 blocks the job until the platform ends it
+- file: .github/e2e/hookd.py
+  swap: ['for _ in range(150):', 'time.sleep(5)\n    for _ in range(1):']
+  why: the e2e waits a fixed five seconds for the warm server again
+- file: .github/e2e/many.py
+  swap: ['"--files", few, "--one"', '"--files", names, "--one"']
+  why: the --one run goes back to one program per file for all 300 files

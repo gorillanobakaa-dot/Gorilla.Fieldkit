@@ -126,7 +126,10 @@ def test_a_program_with_a_wall_clock_and_a_checked_call_are_covered_too(tmp_path
     monkeypatch.setattr(proc, "_deadline", time.monotonic() + 0.3)
     t = time.time()
     for start in (proc.run, proc.check_output, proc.call, proc.check_call):
-        start(["gh", "api", "y"])
+        try:
+            start(["gh", "api", "y"])
+        except subprocess.TimeoutExpired:
+            pass                                               # its deadline passed in the hold: it is not started
     assert time.time() - t < 3, "a program with a wall clock waited the hold out"
 
 
