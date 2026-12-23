@@ -1,0 +1,6 @@
+# G19.26: each mutation must make tests/test_tokens_session_cost.py fail
+- file: fieldkit/tokens/session_cost.py
+  swap:
+  - "        elif adapter is None or time.monotonic() - looked >= LIVE_LOOK_S:"
+  - "        elif True:"
+  why: every poll walks every session folder again
