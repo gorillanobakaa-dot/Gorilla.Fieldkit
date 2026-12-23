@@ -1022,13 +1022,19 @@ def honesty_of(task, note):
     return [f"{x['kind']}: {x['detail']}"[:200] for x in found]
 
 
+ATTACH_NEWEST = 30       # G18.25/L30: the status counts owner actions for the newest jobs only (measured below)
+
+
 def attach_owner_actions(tasks, jobs=None):
     """Each task whose job ran on this computer gets `owner_actions` (its count) and `owner_causes` (HARNESS-PLAN I9;
-    owner_actions.py). In place; a task that ran elsewhere is counted there and keeps no number here."""
+    owner_actions.py). In place; a task that ran elsewhere is counted there and keeps no number here.
+    G18.25/L30: the count reads every session record since the OLDEST job's day; with months of jobs in the ledger
+    `fieldkit task status` took 115 s (measured 2026-12-22, 0.1 s of it the ledger). It now reads since the day of
+    the ATTACH_NEWEST-th newest job; older jobs show no number here (`fieldkit friction jobs` counts them all)."""
     if jobs is None:
         try:
             from . import owner_actions
-            starts = [t.get("at") for t in tasks.values() if t.get("at")]
+            starts = sorted((t.get("at") for t in tasks.values() if t.get("at")), reverse=True)[:ATTACH_NEWEST]
             jobs = owner_actions.count(min(starts)[:10]) if starts else []
         except Exception:  # noqa: BLE001 - the count is a courtesy on the status; `friction jobs` says why
             return tasks
@@ -1214,6 +1220,18 @@ def pr_is_merged(url):
     except (OSError, subprocess.SubprocessError):
         return False
     return r.returncode == 0 and r.stdout.strip() == "MERGED"
+
+
+def budgeted_merged(seconds=20, check=None, clock=None):
+    """G18.25 (finding L30): `task status` asked GitHub once per dead job (30 s each) and did not answer in 120 s.
+    -> a merged-check that stops asking after `seconds` in total; later PRs read as not merged (fail closed, the
+    keeper judges them with no time limit). Looking is not acting: the list answers at once."""
+    check, clock = check or pr_is_merged, clock or time.monotonic
+    start = clock()
+
+    def one(url):
+        return clock() - start < seconds and check(url)
+    return one
 
 
 def merged_pr(log, merged=None, read=None):

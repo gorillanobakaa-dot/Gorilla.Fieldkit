@@ -1,0 +1,11 @@
+# Proof that the installed-copy tests can fail (2026-12-23: a keeper note held the installed copy on old code).
+- file: fieldkit/core/installed.py
+  swap:
+  - '        hit = _sync.dirty_in_the_way(str(tree), row.get("main") or "", dirty) if row["verdict"] == "BEHIND" else dirty'
+  - '        hit = dirty'
+  why: any uncommitted file stops every update, also one the update never touches
+- file: fieldkit/core/installed.py
+  swap:
+  - '        hit = _sync.dirty_in_the_way(str(tree), row.get("main") or "", dirty) if row["verdict"] == "BEHIND" else dirty'
+  - '        hit = []'
+  why: a file the update also changes is not named and the update is tried over it
