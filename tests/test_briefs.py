@@ -407,6 +407,6 @@ def test_a_master_plan_row_is_a_plan_id_and_a_made_up_one_is_not(tmp_path, monke
     master.write_text("| G12.6 | main never stays red | owner |\n", encoding="utf-8")
     monkeypatch.setattr(brieflint, "master_plans", lambda: [master])
     assert brieflint.plan_id_of("PLAN ITEM: G12.6", tmp_path) == "G12.6"
-    assert brieflint.plan_id_of("see C4.4", tmp_path) == "C4"
+    assert brieflint.plan_id_of("see C4.4", tmp_path) == ""            # G18.26: a row of the retired plan is no plan id
     assert brieflint.plan_id_of("PLAN ITEM: G99.1", tmp_path) == ""
     assert brieflint.lint("work", tmp_path, plan="G12.6") == []

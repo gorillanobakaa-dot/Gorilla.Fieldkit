@@ -4,7 +4,7 @@ A web check of agent harnesses, local agent apps and neurodivergent AI add-ons i
 from the front page, no network, and says plainly when the check is due. If a similar product appears, the claim text
 changes the same day (the person or model doing the check edits README.md and the date together).
 
-    python -m fieldkit.github.claimdate     exit 0 fine, 3 when the check is due or the date is missing
+    python -m fieldkit.github.claimdate     exit 0 fine or DUE (time alone never fails a run), 3 when the date is missing
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def status(text, now=None):
 def main(argv=None):
     ok, why = status(README.read_text(encoding="utf-8"))
     print(("ok: " if ok else "DUE: ") + why)
-    return 0 if ok else 3
+    return 0 if ok or checked_on(README.read_text(encoding="utf-8")) else 3   # an old date is DUE, never red
 
 
 if __name__ == "__main__":

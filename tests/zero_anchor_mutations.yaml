@@ -27,7 +27,7 @@
 - file: fieldkit/zero/anchor.py
   swap: ['        return born is None or (h.get("born") is not None and abs(born - h["born"]) > 2)', '        return False']
 - file: fieldkit/zero/anchor.py
-  swap: ['                if time.monotonic() >= end:', '                if False:']
+  swap: ['                if time.monotonic() >= end:', '                if time.monotonic() >= end + 6:']
 - file: fieldkit/zero/anchor.py
   swap: ['        os._exit(0 if hook else 1)', '        pass']
 - file: fieldkit/zero/anchor.py

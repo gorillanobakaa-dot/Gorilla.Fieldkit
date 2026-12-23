@@ -108,3 +108,15 @@
 - file: tests/testmap.yaml
   swap: ["- {glob: \"fieldkit/build/signatures/*.yaml\", tests: [tests/test_ghpr.py], also: true}\n", ""]
   why: "a changed lesson does not run the summary reader's test, whose logs are read with the real lessons"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: ["    for cmd in project_commands(repo, paths):", "    for cmd in ():"]
+  why: "a change in a Go or Rust project is told no test command, though its record names one"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: [" and any(p.startswith(tuple(t[\"paths\"])) for p in paths)]", "]"]
+  why: "every change runs every command of the project"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: ["\"fieldkit testcost\" not in t[\"cmd\"] and ", ""]
+  why: "Fieldkit's own record names this command: it would tell a person to run itself"
