@@ -67,7 +67,7 @@ def false_row_ids():
     """The ids `fk roadmap rows --write` left in state/roadmap/false_rows.json; a missing or unreadable file is no ids.
     A list only orders and names the job: it never writes DONE (a merged pull request proves the merge, not the row)."""
     try:
-        from ..roadmap import cli as roadmap
+        from ..roadmap import core as roadmap
         d = json.loads(roadmap.false_rows_file().read_text(encoding="utf-8"))
         return {str(x["id"]) for x in d.get("rows") or []}
     except (OSError, ValueError, KeyError, TypeError, ImportError):
@@ -1500,6 +1500,28 @@ def retry(a, repo=None):
     return 0
 
 
+def queue_state_of(brief, qstate, led):
+    """G17.95: -> 'waits', 'started JOB' or 'refused WHY' for one queued brief (read only)."""
+    v = (qstate or {}).get(f"queue:{brief}")
+    if v is None:
+        return "waits"
+    if str(v).startswith("refused"):
+        return str(v)
+    name = Path(str(brief)).name
+    ran = [t for t in (led or {}).values() if Path(str(t.get("brief") or "")).name == name]
+    return f"started {ran[-1].get('id')}" if ran else f"started {v}"
+
+
+def queue_lines(cur):
+    """-> [(brief, state)] from the keeper's saved state and the job ledger; unreadable state means all wait."""
+    try:
+        from . import keeper
+        q, led = keeper.load_state().get("queue", {}), keeper.Ports().ledger()
+    except Exception:  # noqa: BLE001
+        q, led = {}, {}
+    return [(b, queue_state_of(b, q, led)) for b in cur]
+
+
 def main(argv=None, repo=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if any(x in ("-h", "--help") for x in a):
@@ -1521,8 +1543,12 @@ def main(argv=None, repo=None):
     if verb == "list":
         if not cur:
             print("queue is empty: the keeper takes the oldest open row of the master plan.")
-        for i, b in enumerate(cur, 1):
-            print(f"{i}. {b}")
+        lines = queue_lines(cur)
+        waiting = sum(1 for _, s in lines if s == "waits")
+        if cur:                                    # an empty queue has nothing to count
+            print(f"{waiting} brief(s) wait, {len(cur) - waiting} already started or refused")
+        for i, (b, s) in enumerate(lines, 1):
+            print(f"{i}. [{s}] {b}")
         print("NEXT: fk queue add BRIEF.md   (the keeper starts the first one when a slot is free)")
         return 0
     if not a:

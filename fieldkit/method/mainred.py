@@ -310,8 +310,11 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
     -> the key, or ''. Due: a new streak; the streak's job ended (proof) and fewer than max_jobs ran; again_h passed.
     Never while a run is pending on code that already holds a merged fix/main-* PR: that run says whether it is fixed
     (2026-12-22: a job took one of four slots for a red whose fix had merged 15 minutes before). G18.47: nor while a
-    newer head of main is pending: a red of a finished run that a newer commit may already cover waits for that run."""
-    if r["state"] != "red" or (r.get("pending") and (r.get("fix_landed") or r.get("newer_head"))):
+    newer head of main is pending: a red of a finished run that a newer commit may already cover waits for that run.
+    G17.98: that wait ends on proof, a SECOND commit whose run finished red (later_red): the newer code did not cover
+    it. 2026-12-23: with a merge every few minutes a newer head was always pending; main stood red from 10:03 to 11:20
+    over two finished red runs on two commits and no fix job started. A merged fix (fix_landed) still holds the job."""
+    if r["state"] != "red" or (r.get("pending") and (r.get("fix_landed") or (r.get("newer_head") and not later_red(r)))):
         return ""
     key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
     rec = seen.get(key)

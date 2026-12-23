@@ -155,11 +155,24 @@ def full(repo, reference=None, claims=None):
     data["audit"] = audit["rows"]
     report = proof(repo, reference, claims)
     data.update(proof=report)
-    data["counts"] = {}
-    for ref, tip in data["branches"].items():
-        data["counts"][ref] = list(map(int, call(repo, ["git", "rev-list", "--left-right", "--count",
-                                                          f"{tip}...refs/remotes/origin/main"]).split()))
+    data["counts"] = counts(repo, data["branches"])
     return data
+
+
+def counts(repo, branches):
+    """{ref: [ahead, behind]} against origin/main in ONE git process (git 2.41+ %(ahead-behind)); an older git
+    falls back to one rev-list per branch."""
+    try:
+        out = call(repo, ["git", "for-each-ref", "--format=%(refname) %(ahead-behind:refs/remotes/origin/main)",
+                          "refs/heads", "refs/remotes/origin"])
+        got = {ref: [int(a), int(b)] for ref, a, b in (line.split() for line in out.splitlines() if line.strip())}
+        if set(branches) <= set(got):
+            return {ref: got[ref] for ref in branches}
+    except (Unverified, ValueError):
+        pass
+    return {ref: list(map(int, call(repo, ["git", "rev-list", "--left-right", "--count",
+                                           f"{tip}...refs/remotes/origin/main"]).split()))
+            for ref, tip in branches.items()}
 
 
 def record_port(repo, slug, run_id, release, build_job, test_job):
