@@ -269,6 +269,20 @@ REACH_TTL = 30          # seconds a listing of reachable repositories is reused 
 
 
 def reachable(gh, owner=None, repos=None, pages=10):
+    """Cached door of `_listing`: one paged listing per client per REACH_TTL, so snapshot and speed share it (G19.94)."""
+    if repos:
+        return _listing(gh, owner, repos, pages)
+    key, mem = (owner, pages), getattr(gh, "_reach", None) or {}
+    if key not in mem or time.time() - mem[key][0] >= REACH_TTL:
+        mem = {**mem, key: (time.time(), _listing(gh, owner, repos, pages))}
+        try:
+            gh._reach = mem
+        except AttributeError:
+            return mem[key][1]
+    return mem[key][1]
+
+
+def _listing(gh, owner=None, repos=None, pages=10):
     """-> (login, [{nameWithOwner, pushedAt}], search scope words).
 
     Default: every non-archived repository the user can push to (owned, collaborator, organisation). `owner` narrows to
@@ -277,9 +291,6 @@ def reachable(gh, owner=None, repos=None, pages=10):
     if repos:
         return (repos[0].split("/")[0], [{"nameWithOwner": x, "pushedAt": None} for x in repos],
                 " ".join(f"repo:{x}" for x in repos))
-    key, mem = (owner, pages), getattr(gh, "_reach", None)
-    if mem and key in mem and time.time() - mem[key][0] < REACH_TTL:
-        return mem[key][1]                       # one listing per pass: snapshot and speed share it (G19.94)
     rows, after, login, kinds = [], None, None, {}
     for _ in range(pages):
         args = ["api", "graphql", "-f", f"query={REPOS_QUERY}"] + (["-f", f"after={after}"] if after else [])
@@ -307,9 +318,4 @@ def reachable(gh, owner=None, repos=None, pages=10):
     if owner and not rows:
         kinds = {owner: "User"}
     scope = " ".join(f"{'org' if t == 'Organization' else 'user'}:{k}" for k, t in sorted(kinds.items()) if k)
-    res = (login, rows, scope or f"user:{login}")
-    try:
-        gh._reach = {**(mem or {}), key: (time.time(), res)}
-    except AttributeError:
-        pass
-    return res
+    return login, rows, scope or f"user:{login}"
