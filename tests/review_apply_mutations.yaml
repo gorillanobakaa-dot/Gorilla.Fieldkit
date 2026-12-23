@@ -19,3 +19,9 @@
   - '    if action == "a" and len([e for e in chosen if e["type"] == "inbox"]) > 1:'
   - '    if False:'
   why: approve-all ends with one summary
+- file: fieldkit/review.py
+  swap: ["            res.append({\"id\": e[\"ref\"], \"status\": \"kept-waiting\", \"brief\": None, \"plan_id\": None, \"ran\": None, \"rc\": None})\n            continue\n", "            ib.keep_approved(n, answer=typed)\n            res.append({\"id\": e[\"ref\"], \"status\": \"kept-waiting\", \"brief\": None, \"plan_id\": None, \"ran\": None, \"rc\": None})\n            continue\n"]
+  why: the owner's key d (done) becomes a yes and an agent starts work nobody approved
+- file: fieldkit/review.py
+  swap: ["        if action == \"d\" and _agent_work(e[\"raw\"]):", "        if False:"]
+  why: d closes an item whose work is an agent's, and nobody does it

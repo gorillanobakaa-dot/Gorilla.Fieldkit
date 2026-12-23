@@ -723,12 +723,12 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         typed = ib.option_answer(e["raw"], words)   # "2" on a decision = option 2's words (owner, 2026-12-11)
         ran = None
         if action == "d" and _agent_work(e["raw"]):
-            # G18.24/L36: two keys, one fate. An item with no command whose work is an agent's was closed by `d` with
-            # no job for anybody; now `d` keeps it open for an agent exactly as `a` does (the keeper gives it a job).
-            with _journal("inbox-keep", n):
-                ib.keep_approved(n, answer=typed)
-            say(f"{e['ref']} kept open: nobody has done it yet. An agent does it and closes it.")
-            res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
+            # G18.24/L36: an item with no command whose work is an agent's was closed by `d` with no job for anybody.
+            # `d` (done) is not a yes: the item stays open and NOT approved, and the line names the two keys that
+            # decide it. (An earlier form approved it: "done" on a question answered NO would have started the work.)
+            say(f"{e['ref']} stays open: it has no command, so nobody has done it yet. "
+                "a = yes, an agent does it; f = drop it.")
+            res.append({"id": e["ref"], "status": "kept-waiting", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
         if action == "d":
             with _journal("inbox-done", n):
