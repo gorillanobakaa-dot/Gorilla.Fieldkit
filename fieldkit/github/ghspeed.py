@@ -240,6 +240,7 @@ def repo_report(repo, days, runs, merged, jobs, branch, now):
             "green_to_merge_median_s": median(waited) if waited else None, "green_to_merge_p90_s": pct(waited, 0.9),
             "green_known": len(waited), "events": by_event,
             "main_red_minutes": round(sum(b - max(a, since) for a, b in red_min if b > since) / 60),
+            "main_red_open_min": max((int((now - a) // 60) for a, b, _wf, _id in spells if b is None), default=0),
             "slots": slots(intervals(mine), since, now, settings()["free_slots"], settings()["pro_slots"])}
 
 

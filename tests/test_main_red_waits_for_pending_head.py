@@ -22,3 +22,11 @@ def test_the_reader_marks_a_newer_head_while_its_run_is_pending():
             return {}
     r = mainred.read(GH())
     assert r["pending"] and r["newer_head"] is True and mainred.due(r, {}, 0, 24) == ""
+
+
+def test_a_second_commit_that_finished_red_ends_the_wait_for_newer_runs():
+    # G17.98, 2026-12-23: merges kept coming, a newer head was always pending, main stood red 77 minutes with no fix job
+    red = {"state": "red", "last_green": "a" * 40, "first_red": "b" * 40, "newest_red": "c" * 40, "pending": True, "newer_head": True}
+    assert mainred.due(red, {}, 0, 24), "two commits finished red: the newer code did not cover the first red"
+    assert mainred.due(dict(red, newest_red="b" * 40), {}, 0, 24) == "", "one red only: the newer run may cover it"
+    assert mainred.due(dict(red, fix_landed=1), {}, 0, 24) == "", "a fix merged after the newest red: its run answers first"

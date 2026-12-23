@@ -268,3 +268,16 @@ def test_the_owners_copy_lists_only_the_rows_left(tmp_path):
     assert f"{mp.counts(tmp_path)['done']} done" in text
     planrows.put("G1.3", state="DROPPED: duplicate", root=tmp_path)
     assert "| G1.3 |" not in mp.render(tmp_path)
+
+
+def test_p135_the_copy_titles_sections_in_plain_words_not_stage_letters(tmp_path):
+    out = mp.render(make(tmp_path))
+    assert "## Stage G" not in out
+    assert "## Owner orders since 2026-12-09 (G)" in out
+    assert mp.section_title("Q") == "Older rows, letter Q (Q)"
+
+
+def test_p135_labels_file_loads_and_names_g_and_p():
+    import yaml
+    words = yaml.safe_load(mp.LABELS.read_text(encoding="utf-8"))
+    assert words["G"] and words["P"]
