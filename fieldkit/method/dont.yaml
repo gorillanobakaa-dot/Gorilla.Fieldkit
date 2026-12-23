@@ -270,7 +270,7 @@ rules:
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
     do: "Every pull request body carries one line: source lines added, removed, net (tests apart). Over 300 net source lines it names what it removes, or it is split. Never a label a person sets: the harness runs unattended."
-    proof: "open: nothing prints or checks the line count of a pull request (plan row G18.87)"
+    proof: "tests/test_codegate.py"
   - id: code.switched-off-code-leaves
     dont: "Switch a part off and keep its code, its tests and its callers until it is proven."
     cost: "2026-12-23: the merge dispatcher, off since 2026-12-11, was still 2,243 lines; six modules imported it, and the alarm for nothing merges read its empty queue, so it could not ring on a day when 14 of 15 batches closed unmerged."
@@ -280,12 +280,12 @@ rules:
     dont: "Write a base class, registry, factory, wrapper or a chain of tiny helpers for one implementation or one caller."
     cost: "2026-12-23, measured over fieldkit/: 1,841 of 3,885 private helper functions are named once in their own file. Each is a jump the reader makes and a call the old laptop pays."
     do: "Write the direct code where it runs. A helper earns its name at the second caller, an interface at the second implementation."
-    proof: "open: the diff gate does not count single-use helpers yet (plan row G18.87)"
+    proof: "open: no gate on purpose: most helpers named once are there to give a step a name, a count would refuse good code"
   - id: code.a-function-fits-one-head
     dont: "Let a function grow branch by branch, or switch a complexity limit on for the whole repository in one day."
     cost: "2026-12-23, measured: 3,021 of 15,897 functions in fieldkit/ (19 %) hold more than 10 branches, 107 more than 50, the largest 811 (buildh/cli.py run). A whole-repository limit of 10 would refuse every push the day it lands."
     do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first."
-    proof: "open: the diff gate is not built (plan row G18.87)"
+    proof: "tests/test_codegate.py"
   - id: code.standard-library-first
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."

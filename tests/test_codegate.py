@@ -79,16 +79,19 @@ def test_a_file_outside_the_roots_is_not_read(tmp_path):
     assert codegate.check(repo, "main") == []
 
 
-def test_301_net_source_lines_need_a_removes_line(tmp_path):
+def test_a_new_request_says_its_lines_and_what_a_large_one_removes(tmp_path):
     repo = _repo(tmp_path, {"fieldkit/a.py": "X = 1\n"})
     _write(repo, {"fieldkit/a.py": "X = 1\n" + "Y = 2\n" * 301, "tests/test_a.py": "A = 1\n" * 5})
     _commit(repo)
     assert codegate.lines(repo, "main") == {"added": 301, "removed": 0, "net": 301, "tests_added": 5,
                                             "tests_removed": 0}
     assert codegate.line(repo, "main") == "Lines: +301 -0 (net 301) source; +5 -0 tests"
-    assert "Removes:" in codegate.refusal(repo, "main", "Lines: ...")
-    assert codegate.refusal(repo, "main", "Removes: the old reader, replaced here") is None
-    assert codegate.refusal(repo, "main", "Removes:") is not None
+    count = codegate.line(repo, "main")
+    assert count in codegate.body(repo, "main") and "names what this removes" in codegate.body(repo, "main")
+    _git(repo, "commit", "-q", "--amend", "-m", "one reader", "-m", "Removes: the old reader, replaced here")
+    said = codegate.body(repo, "main")
+    assert said.startswith("one reader") and said.endswith(count)
+    assert codegate.body(repo, "main", "a" * 40) == ""          # a commit git does not know: gh fills the text itself
 
 
 def test_a_merge_batch_is_never_judged_only_a_jobs_own_push(tmp_path):
