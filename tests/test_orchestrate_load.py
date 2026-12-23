@@ -2,6 +2,7 @@
 idle/capable rule, and a suite placed here, on an idle device, or here after the queue when the cable fails."""
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -118,6 +119,16 @@ def test_free_slot_runs_here_and_sends_nothing(monkeypatch):
     log, kw = fakes()
     r = L.place(".", rows=[row("vaio", me=True), row("win", "WINDOWS", free=2)], any_os=True, **kw)
     assert (r["where"], r["how"]) == ("here", "free slot") and log["sent"] == [] and log["here"] == 1
+
+
+def test_free_slot_is_not_free_while_earlier_jobs_wait(monkeypatch):
+    """G17.88: place never says 'a slot is free here' past a job that queued earlier; it seeks a device instead."""
+    monkeypatch.setattr(A, "temperature", lambda: None)
+    monkeypatch.setattr(A, "ahead", lambda *a, **k: [{"pid": 1}])
+    monkeypatch.setattr(L, "export_tree", lambda repo: (Path("."), "ee" * 20))
+    log, kw = fakes()
+    r = L.place(".", rows=[row("vaio", me=True), row("win", "WINDOWS", free=2)], any_os=True, **kw)
+    assert r["where"] == "win" and log["here"] == 0
 
 
 def test_full_here_places_on_the_idle_device_and_records_its_os(full_here):
