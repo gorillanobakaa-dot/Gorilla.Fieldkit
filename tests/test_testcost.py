@@ -657,3 +657,20 @@ def test_a_plan_row_runs_the_test_of_command_names():
     # document that no test names, so its pull request ran nothing; tests/test_cmdtree.py then failed for everybody else.
     pl = testcost.plan(ROOT, paths=["docs/plan/rows/G18.1.md"], diff_lines=lambda q: [])
     assert "test_cmdtree.py" in {Path(t).name for t in pl["tests"]}
+
+
+def test_a_project_with_its_own_test_command_is_told_that_command(repo, capsys, monkeypatch):
+    """P41f: a Go change listed no test at all, though the project's record names `go test ./...` for internal/."""
+    go = repo.parent / "Gorilla.Opencode"
+    (go / "internal").mkdir(parents=True)
+    git(go, "init", "-q")
+    (go / "internal" / "a.go").write_text("package a\n")
+    git(go, "add", "internal/a.go")
+    assert testcost.main(["staged", "--repo", str(go)]) == 0
+    assert "tests the staged files with: go test ./..." in capsys.readouterr().err
+    assert testcost.project_commands(go, ["README.md"]) == []           # the record does not name it: nothing is said
+    assert testcost.project_commands(repo, ["internal/a.go"]) == []     # no record claims this folder
+    from fieldkit.cookbook import registry
+    own = {"tests": [{"cmd": "fieldkit testcost staged", "paths": ["fieldkit/"]}, {"cmd": "cargo test", "paths": ["fieldkit/"]}]}
+    monkeypatch.setattr(registry, "by_cwd", lambda _: own)
+    assert testcost.project_commands(repo, ["fieldkit/x.py"]) == ["cargo test"], "a record that names this command itself"
