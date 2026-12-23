@@ -80,10 +80,11 @@ def read_pending(gh, repos):
 
 
 def read_batches(repo):
-    """-> pull requests in the dispatcher's queue: work that waits although GitHub may show no job for it."""
-    from ..method import dispatch
-    from ..method.train import GH
-    return len(dispatch.load_queue(GH(repo).slug)["prs"])
+    """-> batches the merge train built that no merge followed: work that waits although GitHub may show no job for it."""
+    from ..method import batch
+    rows = batch.read_journal(repo)
+    after = max((i for i, r in enumerate(rows) if r.get("kind") == "merged"), default=-1)
+    return sum(1 for r in rows[after + 1:] if r.get("kind") == "built")
 
 
 def read_main_red(gh, repos, now):
@@ -323,7 +324,7 @@ def idle_cause(live, batches):
         return f"stall at GitHub ({free_to_start} queued jobs that no cap of ours holds)"
     if cap or pending:
         return f"our concurrency ({cap} jobs held by max-parallel, {pending} runs held by a concurrency group)"
-    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the dispatcher queue)"
+    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the merge train, built and not merged)"
 
 
 def judge(facts, cfg, state, now):
