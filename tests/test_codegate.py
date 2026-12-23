@@ -91,7 +91,8 @@ def test_a_new_request_says_its_lines_and_what_a_large_one_removes(tmp_path):
     _git(repo, "commit", "-q", "--amend", "-m", "one reader", "-m", "Removes: the old reader, replaced here")
     said = codegate.body(repo, "main")
     assert said.startswith("one reader") and said.endswith(count)
-    assert codegate.body(repo, "main", "a" * 40) == ""          # a commit git does not know: gh fills the text itself
+    assert codegate.fill(repo, "main", "HEAD") == ["--fill", "--body", said]
+    assert codegate.fill(repo, "main", "a" * 40) == ["--fill"]          # a commit git does not know: gh fills the text itself
 
 
 def test_a_merge_batch_is_never_judged_only_a_jobs_own_push(tmp_path):

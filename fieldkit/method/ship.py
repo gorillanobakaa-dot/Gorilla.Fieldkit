@@ -431,8 +431,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
             from . import codegate
-            text = codegate.body(repo, f"origin/{base}", sha)
-            cmd += ["--fill", *(["--body", text] if text else [])]       # --body wins over the text --fill would take
+            cmd += codegate.fill(repo, f"origin/{base}", sha)
         from . import shipjournal as sj
 
         def _find():

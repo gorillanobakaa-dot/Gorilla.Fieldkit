@@ -146,6 +146,12 @@ def body(repo, base="origin/main", head="HEAD"):
     return f"{said.strip()}\n\n{count}"
 
 
+def fill(repo, base, head):
+    """The arguments that give `gh pr create` its text: --body wins over the text --fill would take."""
+    text = body(repo, base, head)
+    return ["--fill", "--body", text] if text else ["--fill"]
+
+
 def gate(root, base="main"):
     """Preflight gate: None (pass) or the finding. A merge batch is not judged: each member was, at its own push; on
     2026-12-23 this gate arrived inside a batch and refused 36 green pull requests at once."""
