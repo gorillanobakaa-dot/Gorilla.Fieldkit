@@ -72,9 +72,36 @@ strip:
   - file: skills/skill-creator/assets/eval_review.html
     delete_lines: 'fonts\.(googleapis|gstatic)\.com'
     why: "Google Fonts on every page view; the CSS falls back to the system fonts"
+  - file: skills/skill-creator/eval-viewer/generate_review.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
   - file: skills/skill-creator/scripts/generate_report.py
-    delete_lines: 'fonts\.(googleapis|gstatic)\.com'
-    why: "Google Fonts in every generated report; the CSS falls back to the system fonts"
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/skill-creator/scripts/improve_description.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/skill-creator/scripts/package_skill.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/skill-creator/scripts/quick_validate.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/skill-creator/scripts/run_loop.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/webapp-testing/examples/console_logging.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/webapp-testing/examples/element_discovery.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/webapp-testing/examples/static_html_automation.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
+  - file: skills/webapp-testing/scripts/with_server.py
+    remove: true
+    why: "trim G18.56: nothing in Fieldkit runs it (fieldkit skills package/webtest replace it)"
 
 # Doors that stay, each with its reason (fieldkit skills doors fails on any other door in code).
 accepted:
@@ -82,4 +109,3 @@ accepted:
   - {file: skills/skill-creator/, what: net-api, match: "webbrowser.open", why: "opens a local report file or the loopback review server in the browser"}
   - {file: skills/mcp-builder/scripts/evaluation.py, what: vendor-api, match: "anthropic", why: "explicit opt-in only: fieldkit mcp-eval refuses without --api-base (no default endpoint) and a key in the environment"}
   - {file: skills/mcp-builder/scripts/evaluation.py, what: url, match: "https://example.com/mcp", why: "usage example in the help text"}
-  - {file: skills/webapp-testing/scripts/with_server.py, what: net-api, match: "socket.create_connection", why: "waits for the local server under test on localhost"}

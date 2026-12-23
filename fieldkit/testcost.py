@@ -637,8 +637,14 @@ def plan_selected(repo=".", base=None, covmap=None, gate=None, **kw):
                     return _git(repo, "show", f"{mb}:{q}")
                 except RuntimeError:
                     return None
+            def new_source_of(q):                                    # hunks_of refuses a dirty file: the tree is HEAD
+                try:
+                    return (Path(repo) / q).read_text(encoding="utf-8")
+                except (OSError, ValueError):
+                    return None
             cov = covsel.coverage_plan(imp["changed"], cmap, hunks_of, old_source_of,
-                                       lambda files: plan(repo, base, paths=files, diff_lines=kw.get("diff_lines")))
+                                       lambda files: plan(repo, base, paths=files, diff_lines=kw.get("diff_lines")),
+                                       new_source_of)
             for q in list(cov["unmapped"]):                           # same mutation-plan carve-out as ci_tests.py
                 if MUTATION_PLAN.match(q):
                     cov["unmapped"].remove(q)

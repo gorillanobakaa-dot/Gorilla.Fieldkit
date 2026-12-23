@@ -367,6 +367,13 @@ def test_the_real_map_sends_every_card_change_to_the_card_rules():
                for g, ts in also)
 
 
+def test_the_real_map_sends_the_failure_reader_to_the_summary_readers_test():
+    """Main red 2026-12-23: tests/test_ghpr.py reads logs through the failure reader and names no module of it."""
+    also = testcost.testmap_also(Path(__file__).resolve().parents[1])
+    for changed in ("fieldkit/build/triage.py", "fieldkit/build/signatures/ci-gates.yaml"):
+        assert any(testcost._glob_match(changed, g) and "tests/test_ghpr.py" in ts for g, ts in also), changed
+
+
 def test_the_real_map_runs_the_repository_wide_lints_for_any_new_module():
     root = Path(__file__).resolve().parents[1]
     picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/zero/brand_new.py", g) for t in ts}

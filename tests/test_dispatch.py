@@ -30,6 +30,19 @@ def test_more_tests_predict_longer_and_same_input_same_answer():
     assert dur.predict(every[:300], every, H) == big
 
 
+def test_the_history_is_read_once_and_only_for_a_pr_with_no_stored_prediction(monkeypatch):
+    """G18.61: every tick parsed the whole GitHub cache (30,249 files, 109 s) though each PR was already predicted."""
+    from types import SimpleNamespace
+    reads = []
+    monkeypatch.setattr(dur, "history", lambda: reads.append(1) or H)
+    monkeypatch.setattr(dur, "for_files", lambda repo, files, h: {"wall_s": 60 if h is H else 0})
+    gh = SimpleNamespace(files=lambda n: ["a.py"])
+    st, rows = {"files": {}}, [{"pr": 1, "head": "h1"}, {"pr": 2, "head": "h2"}]
+    assert [r["pred_s"] for r in d._predict_rows(".", gh, st, rows, None)] == [60, 60] and len(reads) == 1
+    d._predict_rows(".", gh, st, rows, None)               # the next tick: both are stored
+    assert len(reads) == 1
+
+
 def test_shards_follow_the_work_and_stop_at_the_cap():
     every = [f"tests/test_{i}.py" for i in range(400)]
     assert dur.predict(every, every, dict(H, target_shard_s=10))["shards"]["windows"] == H["shard_cap"]
