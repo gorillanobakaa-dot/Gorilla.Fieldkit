@@ -7,6 +7,8 @@ from pathlib import Path
 from fieldkit import proc as fkproc
 from fieldkit.lifecycle import worktrees
 
+real_reap = worktrees.reap                                           # conftest stubs reap for every test
+
 
 def _g(d, *a):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false",
@@ -175,7 +177,7 @@ def _reap(co, tmp_path, wt, **kw):
     named = root / "wt-job-T-1-a"
     if not named.exists():
         _g(co, "worktree", "move", str(wt), str(named))
-    return named, worktrees.reap(co, root=root, alive=lambda pid: False, state=lambda t, a, p: "stopped",
+    return named, real_reap(co, root=root, alive=lambda pid: False, state=lambda t, a, p: "stopped",
                                  log=tmp_path / "log.jsonl", mark=tmp_path / "mark", keep_dest=tmp_path / "kept", **kw)
 
 
