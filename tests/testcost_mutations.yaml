@@ -1,5 +1,8 @@
 # no code, no tests (R7): every rule broken once; all CAUGHT.
 #   python -m fieldkit mutate --plan tests/testcost_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_testcost.py
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"docs/plan/rows/*.md\", tests: [tests/test_cmdtree.py], also: true}\n", ""]
+  why: "a plan row naming a command that does not exist reaches main again: nothing checks it (main red 2026-12-23)"
 - file: fieldkit/testcost.py
   swap: ["    return path in VERSION_FILES and bool(lines) and", "    return bool(lines) and"]
   why: "only the version files may be version-only"
