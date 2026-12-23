@@ -131,9 +131,11 @@ pub fn measure_day(ad: &Ad, prices: &Json, day: &str, machine: &str, plan: Optio
     }
     let usd = rnd(psum(rows.iter().map(|r| f(&r.1, "usd"))), 2);
     let unpriced: i64 = rows.iter().map(|r| match r.1.get("unpriced") { Json::Obj(u) => u.iter().map(|(_, v)| i(v, "calls")).sum::<i64>(), _ => 0 }).sum();
+    let at_most = rnd(psum(rows.iter().map(|r| f(&r.1, "usd_at_most"))).max(usd), 2);
+    let models: std::collections::BTreeSet<String> = rows.iter().flat_map(|r| unpriced_names(&r.1)).collect();
     let mut top = Json::Null;
     let mut best: Option<usize> = None;
-    for (ix, r) in rows.iter().enumerate() { if best.is_none_or(|b| f(&r.1, "usd") > f(&rows[b].1, "usd")) { best = Some(ix); } }
+    for (ix, r) in rows.iter().enumerate() { if best.is_none_or(|b| f(&r.1, "usd_at_most") > f(&rows[b].1, "usd_at_most")) { best = Some(ix); } }
     if let Some(b) = best {
         let (path, s) = &rows[b];
         let session = s.get("session").s().to_string();
@@ -142,20 +144,28 @@ pub fn measure_day(ad: &Ad, prices: &Json, day: &str, machine: &str, plan: Optio
         if what.is_empty() { what = first_prompt(path); src = "first prompt"; }
         let cutw = if what.is_empty() { String::new() } else { cut_text(&what, 110) };
         top = obj(vec![("session", st(&session)), ("source", st(SOURCE)), ("title", st(&title)), ("usd", Json::Num(rnd(f(s, "usd"), 2))),
+            ("usd_at_most", Json::Num(rnd(f(s, "usd_at_most"), 2))),
             ("calls", n(i(s, "calls"))), ("what", st(&cutw)), ("what_from", st(if what.is_empty() { "" } else { src }))]);
     }
     Some(obj(vec![("date", st(&name)), ("machine", st(machine)), ("since", st(&iso(since))), ("until", st(&iso(until))), ("usd", Json::Num(usd)),
-        ("sessions", n(rows.len() as i64)), ("calls", n(rows.iter().map(|r| i(&r.1, "calls")).sum())), ("unpriced_calls", n(unpriced)), ("top", top)]))
+        ("sessions", n(rows.len() as i64)), ("calls", n(rows.iter().map(|r| i(&r.1, "calls")).sum())),
+        ("usd_at_most", Json::Num(at_most)), ("unpriced_models", names_json(&models)), ("unpriced_calls", n(unpriced)), ("top", top)]))
 }
 
 pub fn line_of(r: &Json) -> String {
     let tag = Some(r.get("machine").s()).filter(|s| !s.is_empty()).unwrap_or("this machine");
     let mut head = format!("cost {} {}: ${:.2} in {} session(s)", r.get("date").s(), tag, f(r, "usd"), i(r, "sessions"));
-    if i(r, "unpriced_calls") > 0 { head += &format!(" (+{} unpriced call(s))", i(r, "unpriced_calls")); }
+    if i(r, "unpriced_calls") > 0 {
+        head += &format!(" (+{} unpriced call(s)", i(r, "unpriced_calls"));
+        if f(r, "usd_at_most") > f(r, "usd") {
+            head += &format!("; at most ${:.2} counting models with no price yet: {}", f(r, "usd_at_most"), r.get("unpriced_models").arr().iter().map(|m| m.s()).collect::<Vec<_>>().join(", "));
+        }
+        head.push(')');
+    }
     let t = r.get("top");
     if !t.is_null() {
         let title = Some(t.get("title").s()).filter(|s| !s.is_empty()).unwrap_or("untitled");
-        head += &format!("; most expensive: \"{}\" ${:.2} ({} {})", cut_text(title, 70), f(t, "usd"), t.get("source").s(), cut(t.get("session").s(), 8));
+        head += &format!("; most expensive: \"{}\" {} ({} {})", cut_text(title, 70), dollars(t), t.get("source").s(), cut(t.get("session").s(), 8));
         if !t.get("what").s().is_empty() { head += &format!(", did: {}", t.get("what").s()); }
     }
     let p = r.get("peer");
