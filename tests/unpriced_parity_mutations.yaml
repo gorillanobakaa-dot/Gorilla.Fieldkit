@@ -1,0 +1,21 @@
+# Each change to the Python reader must make its Rust parity test fail, so a drift between the two is seen
+# (fieldkit mutate; needs the built gorilla-audit, else the tests skip and nothing is proven):
+#   python -m fieldkit mutate --plan tests/unpriced_parity_mutations.yaml -- python -m pytest -q -x tests/test_session_parity_w1b.py tests/test_session_parity_w4.py tests/test_session_parity_w4n.py -k unpriced
+- file: fieldkit/tokens/session_cost.py
+  swap: ["(a.warn_usd is not None and s.get(\"usd_at_most\", s[\"usd\"]) >= a.warn_usd)", "(a.warn_usd is not None and s[\"usd\"] >= a.warn_usd)"]
+  why: "one reader exits 0 for an unpriced session over the warning line"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["if warn_usd and s.get(\"usd_at_most\", s[\"usd\"]) >= warn_usd * (warned + 1):", "if warn_usd and s[\"usd\"] >= warn_usd * (warned + 1):"]
+  why: "one live line stays silent for an unpriced session"
+- file: fieldkit/tokens/cost_daily.py
+  swap: ["           \"unpriced_models\": sorted({m for _, _, s in rows for m in s[\"unpriced\"]}),\n", ""]
+  why: "one daily report drops a field"
+- file: fieldkit/tokens/cost_report.py
+  swap: ["; counted at most, this machine is", "; at most, this machine is"]
+  why: "the two cost reports word the upper bound differently"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    spend = facts.get(\"usd_at_most\", facts[\"usd\"])", "    spend = facts[\"usd\"]"]
+  why: "one verdict reads the priced figure"
+- file: fieldkit/tokens/budget.py
+  swap: ["    return float(row.get(\"usd_at_most\") or row.get(\"usd\") or 0.0)", "    return float(row.get(\"usd\") or 0.0)"]
+  why: "one budget table reads the priced figure"
