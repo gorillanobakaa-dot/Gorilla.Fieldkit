@@ -1330,8 +1330,10 @@ def _tell_unchecked(p, row, ev, how, job):
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     from . import keeper
+    from . import batchrows
     out = []
     pend = _Pending(p)
+    was = {row: dict(rec) for row, rec in (st.get("rows") or {}).items()}   # a refused shipment puts these back
     for row, rec in list((st.get("rows") or {}).items()):
         if not rec.get("job") or (rec.get("closed") and rec.get("kind") != "nopr") or rec.get("evidence_checked"):
             continue
@@ -1398,6 +1400,14 @@ def rule_plan_flip(p, cfg, st, ctx):
             rec["job"] = ""                            # G15.19: the PR never names this row: it stays open, tried again
             out.append(keeper_act_skip(row, n))
             continue
+        # G17.113: the job's own word about the row counts before its pull request's. 2026-12-23: "row P76: DONE,
+        # PR 2649" was decided while the job that made PR 2649 reported P76=partly:2649.
+        own = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))[0]
+        if own in ("partly", "blocked"):
+            _part_note(p, row, n, "part", pend)
+            rec["job"] = ""
+            out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: its job says {own}; PR {n} noted, row stays open", True))
+            continue
         if says_part(m.get("text") or ""):             # G15.21: a part of the row is merged: say so, keep the row open
             _part_note(p, row, n, m.get("text") or "", pend)
             rec["job"] = ""
@@ -1418,6 +1428,12 @@ def rule_plan_flip(p, cfg, st, ctx):
     last = pend.flush()
     if last:
         out.append(last)
+        if not last.get("ok"):
+            # G17.113: the rows were marked closed above, before the shipment. Refused, they stayed closed here and open
+            # on main, were never shipped again, and after the recheck time a new job was paid for a finished row.
+            for row in pend.rows:
+                if row in was:
+                    st["rows"][row] = was[row]
     return out
 
 
