@@ -276,3 +276,13 @@
   - '        if len(prs) == 1 and f not in skip:'
   - '        if f not in skip:'
   why: a file two members change names nobody
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return [p for p in paths if hardlines.ENFORCING.search(p)]'
+  - '    return []'
+  why: a member that changes a file only the owner may change is left out and named (2026-12-23, batch PR 2851)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if not done and gh.pr(n).get("state") != "MERGED":'
+  - '        if False:'
+  why: a merge GitHub refuses closes no member as merged (its change would be lost)

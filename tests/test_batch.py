@@ -469,6 +469,34 @@ def test_run_green_merges_one_pr_and_closes_the_members(world, monkeypatch):
     assert all(f"#{i}" in body for i in (1, 2, 3)) and "fieldkit-batch" in body
 
 
+def test_a_merge_github_refuses_closes_no_member_as_merged(world, monkeypatch):
+    gh = world["gh"]
+    for i, c in enumerate("abc", 1):
+        world["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    monkeypatch.setattr(gh, "merge", lambda n, head: (False, "Pull request is in draft state"))
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=lambda n: {"ok": True})
+    assert r["state"] == "not-merged" and "draft" in r["error"] and r["merged"] == []
+    assert gh.closed == [] and all(gh.prs_[n]["state"] == "OPEN" for n in (1, 2, 3))
+
+
+@pytest.mark.parametrize("path, held", [("fieldkit/autopilot/hardlines.py", True), ("fieldkit/method/mutate.py", True),
+                                        ("fieldkit/autopilot/toolrouter.py", False)])
+def test_a_file_only_the_owner_may_change_never_rides_in_a_batch(world, path, held):
+    gh = world["gh"]
+    for i, c in enumerate("abc", 1):
+        world["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    d = world["tmp"] / "s2"
+    (d / path).parent.mkdir(parents=True, exist_ok=True)
+    (d / path).write_text("x = 1\n", encoding="utf-8")
+    git(d, "add", "-A")
+    git(d, "commit", "-q", "-m", "touches a guard file")
+    git(d, "push", "-q", "origin", "HEAD")
+    b = batch.build(world["repo"], _collect(gh)["take"], pol=POL, push=world["push"])
+    assert [m["pr"] for m in b["members"]] == ([1, 3] if held else [1, 2, 3])
+    assert [x["pr"] for x in b["left"] if "only the owner" in x["why"]] == ([2] if held else [])
+
+
 def test_unmapped_file_refuses_the_batch_and_names_it_like_ci_tests(world, monkeypatch):
     """F2.6: batch and .github/ci_tests.py share one rule: an unmapped file fails closed and is named."""
     w, gh = world, world["gh"]
