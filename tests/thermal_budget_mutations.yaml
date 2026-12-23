@@ -16,3 +16,9 @@
   swap: ['        waits = heat.gate(plain)', '        waits = ""']
 - file: fieldkit/lifecycle/keeper.py
   swap: ['        if "starts when it cools" in str(e):', '        if False:']
+- file: fieldkit/core/lowprio.py
+  swap: ["        return budget.heat_gate", "        return budget.gate"]
+  why: "a running scan never waits for a busy processor, only for a measured temperature"
+- file: fieldkit/thermal/budget.py
+  swap: ["    return gate(label, **kw) if known else \"\"", "    return \"\""]
+  why: "a running scan still pauses while the computer is measured hot"
