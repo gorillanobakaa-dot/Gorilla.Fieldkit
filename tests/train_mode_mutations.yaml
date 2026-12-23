@@ -4,7 +4,7 @@
   swap: ["        return False\n    repos = ", "        pass\n    repos = "]
   why: the off switch really switches the train off
 - file: fieldkit/method/batch.py
-  swap: ['elif not (pr.get("autoMergeRequest") or in_train(pr, pol)):', 'elif not pr.get("autoMergeRequest"):']
+  swap: ['    if not (pr.get("autoMergeRequest") or in_train(pr, pol)):', '    if not pr.get("autoMergeRequest"):']
   why: a labelled PR is taken although auto-merge is off
 - file: fieldkit/method/batch.py
   swap: ["if len(take) == 1 and not fresh and not take[0].get(\"auto\", True):", "if False:"]

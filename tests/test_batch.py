@@ -203,6 +203,21 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
 
+def test_collect_reads_the_answers_side_by_side_and_keeps_the_oldest_first(world):
+    """2026-12-23: 66 requests read one after another took 5 minutes of every batch."""
+    import threading
+    w, gh = world, world["gh"]
+    for n in (1, 2, 3):
+        w["pr"](n, f"feat/p{n}", card=f"p{n}.txt")
+    together, real = threading.Barrier(3), gh.required_ok
+
+    def ask(head, need):
+        together.wait(60)                       # passes only when all three are asked at once
+        return real(head, need)
+    gh.required_ok = ask
+    assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked)["take"]] == [1, 2, 3]
+
+
 def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget(world):
     """2026-12-10: e2e-ship-batch-collect read every open PR's CI on two runners and drained the CI token."""
     w, gh = world, world["gh"]
