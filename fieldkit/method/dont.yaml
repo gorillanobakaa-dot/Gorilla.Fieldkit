@@ -515,6 +515,11 @@ rules:
     cost: "2026-12-23: the unread ledger held 20,536 open notes (10.7 MB), 4,226 of them over a week old and 4,091 addressed to a computer switched off since November. Nothing could close them: a note waited for proof that its station was gone, and another computer can never be proven gone. The owner had told session after session to delete them; each cleaned by hand or not at all, and the hook server died on the file after every call."
     do: "The store carries its own age rule, run by the pass that already writes it: a row nobody acted on after a week is closed with the reason on the row, and leaves. One verb runs the same pass on demand and prints how many it closed. A new store ships with that rule and a test that an old row leaves."
     proof: tests/test_hook_server_lives.py
+  - id: loop.a-choice-is-checked-again-when-it-is-used
+    dont: "Choose what to start when a pass begins and start it minutes later without a second look; or judge each job by itself when a later job of the same work already answers for it."
+    cost: "2026-12-23: one finished row got seven jobs in two and a half hours. The slot filler gave it a fresh look while its pull request waited for the merge, and the job-truth rule started three older jobs of the row again, one by one. 42 of that day's 146 jobs named a pull request another job had already named."
+    do: "Right before the act, ask again on the state of that moment: does a job run on it, does its pull request wait. One function answers, every road to a start calls it, and the idle line says why a row was left out. Only the newest claim about a piece of work is checked again."
+    proof: tests/test_row_rechecked_before_start.py
   - id: loop.time-one-item-before-the-loop-ships
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
