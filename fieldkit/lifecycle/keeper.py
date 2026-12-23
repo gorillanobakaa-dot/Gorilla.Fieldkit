@@ -177,6 +177,38 @@ def places_line(led, cap=None, live=None):
     return f"{live} of {cap} job place(s) busy{more}"
 
 
+def place_use(led, now, cap, hours=2.0, live=None):
+    """Pure: -> (used, offered) place-minutes of the last `hours`. A job counts from its start to its report; a job
+    still marked started counts to `now` only when it holds a place (`live`: its ids), so the older jobs the ledger
+    still calls started add nothing. 2026-12-23: this number was worked out by hand from the ledger (286 of 480, 60 %)
+    and nothing in the program said it; `keeper status` says it now, so the next reader does not count."""
+    since, used = now - hours * 3600, 0.0
+    for i, t in led.items():
+        start = watch._t(t.get("at"))
+        if not start:
+            continue
+        if t.get("status") == "started":
+            end = now if (live is None or i in live) else 0
+        else:
+            end = watch._t(t.get("reported"))
+        used += max(0.0, min(end, now) - max(start, since))
+    offered = cap * hours * 60
+    return min(round(used / 60), round(offered)), round(offered)
+
+
+def place_use_line(led, now=None, cap=None, hours=2.0):
+    """One line for `keeper status`: the share of the offered job places that did work in the last two hours."""
+    from . import routing
+    now = time.time() if now is None else now
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    held = [id(t) for t in routing.running(led)]
+    live = {i for i, t in led.items() if id(t) in held}
+    used, offered = place_use(led, now, cap, hours, live)
+    return f"job places used in the last {hours:g} h: {round(100 * used / offered) if offered else 0} % ({used} of {offered} place-minutes)"
+
+
 @contextlib.contextmanager
 def lock(now=None):
     """One tick at a time (the timer and a hand-run tick must not both start a fix job). Yields True when held."""
@@ -550,8 +582,8 @@ class Ports(HookPorts):
         from ..method import train
         return train.ready(self.repo, n, self.gh(), remote=True)
 
-    def merge_start(self, n):                            # rule clean_merge
-        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
+    def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
+        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]
         try:
             kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
             if os.name == "nt":
@@ -1245,6 +1277,8 @@ def rule_job_truth(p, cfg, st, ctx):
             key = f"truth:{pr['url']}:{pr.get('head') or ''}"
             if key in st["done"]:
                 continue
+            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):
+                continue                                 # G18.83: the merge train's; `ship train` takes it after the limit
             st["done"][key] = ctx["stamp"]
             green = ctx["ci"](pr.get("head") or "")[0] == "green"
             if green and getattr(p, "merge_start", None):
@@ -1309,6 +1343,18 @@ def rule_combo_guard(p, cfg, st, ctx):
     return out
 
 
+def train_wait_s(pr):
+    """G18.83: the seconds a pull request that carries the train label is left to the merge train before the keeper
+    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":
+        return 0.0
+    from ..method import batch
+    limit = batch.train_cfg().get("direct_after_min")
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr or {}):
+        return 0.0
+    return float(limit) * 60
+
+
 def rule_clean_merge(p, cfg, st, ctx):
     """P59 merge sweeper: a PR that is CLEAN, has auto-merge on and green CI, and is STILL open after after_min minutes (GitHub
     did not re-fire its auto-merge, e.g. after a ruleset was restored) is merged by `fieldkit ship ci-wait N --merge` (inside
@@ -1322,7 +1368,7 @@ def rule_clean_merge(p, cfg, st, ctx):
         key = f"clean:{n}:{head}"
         live.add(key)
         first = seen.setdefault(key, ctx["now"])
-        if ctx["now"] - first < after or key in st["done"] or ctx["ci"](head)[0] != "green":
+        if ctx["now"] - first < max(after, train_wait_s(pr)) or key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
         start = getattr(p, "merge_start", None)
         r = start(n) if start else None
@@ -1709,6 +1755,16 @@ def _brief_rewritten(p, brief, stamp):
         return False
 
 
+def _leave_queue(p, cfg, brief):
+    from . import slotfill
+    path = Path(getattr(p, "repo", ".")) / cfg.get("file", "state/coordination/QUEUE.yaml")
+    try:
+        keep = [x for x in slotfill.read_lines(path) if x != str(brief)]
+        path.write_text("".join(f"- {x}\n" for x in keep), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def rule_queue_start(p, cfg, st, ctx):
     from . import slotfill
     why = ctx.setdefault("why", [])
@@ -1723,6 +1779,10 @@ def rule_queue_start(p, cfg, st, ctx):
             if ran and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], st["queue"][key]):
                 st["queue"].pop(key)                      # queued again with a new round written in it, and no job of it runs: start again
                 why.append(f"queued {it['brief']}: file is newer than its last start, started again")
+            elif ran and all(t.get("status") == "done" for t in ran):
+                _leave_queue(p, cfg, it["brief"])         # G17.95: its job ended well: the brief leaves the file
+                why.append(f"queued {it['brief']}: job done, taken out of the queue")
+                continue
             elif ran:                                     # a job of this brief is in the ledger: died_restart owns it
                 why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
                 continue
@@ -2352,7 +2412,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 continue
             cpu0, wall0 = time.process_time(), time.monotonic()
             try:
-                ctx["actions"] += fn(p, rc, st, ctx)
+                new = fn(p, rc, st, ctx)
+                ctx["actions"] += new
+                if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
+                    save_state(st)                       # G17.94: a pass cut off later still remembers this start
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
             used = time.process_time() - cpu0
@@ -2424,15 +2487,25 @@ DUE_S = 300          # a tick is due when the last one is this old
 DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
 
 
+def hook_off(env):
+    """True when a hook starts no keeper pass here: switched off, inside a job, or on a computer that only tests (pytest,
+    a CI runner) unless the test says FIELDKIT_KEEPER_HOOK=on. 2026-12-23, main red (run 51315273834): the end-to-end
+    install test ran the installed hooks on a CI runner; the hook started a real pass in the background; that pass saw
+    the tested checkout behind GitHub's main and moved it forward in the middle of the test, so the file installed a few
+    seconds before no longer matched the source. A runner is nobody's computer: no pass looks after it."""
+    flag = env.get("FIELDKIT_KEEPER_HOOK")
+    testing = env.get("PYTEST_CURRENT_TEST") or env.get("GITHUB_ACTIONS") == "true" or str(env.get("CI") or "").lower() in ("true", "1")
+    return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
        so the loop runs with no timer and no agent deciding.
     2. WATCHDOG: last tick >= DEAD_S ago while the last tick saw open work: the timer is restarted (install) once per
        DEAD_S, and the returned line is loud. -> a line for the session, or ''. Never raises."""
-    flag = os.environ.get("FIELDKIT_KEEPER_HOOK")
-    if flag == "off" or os.environ.get("FIELDKIT_JOB_DIR") or (os.environ.get("PYTEST_CURRENT_TEST") and flag != "on"):
-        return ""                                        # inside pytest only a test that sets FIELDKIT_KEEPER_HOOK=on runs it
+    if hook_off(os.environ):
+        return ""
     try:
         now = time.time() if now is None else now
         st = load_state()
@@ -2514,7 +2587,7 @@ def main(argv=None):
         d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
              "last": last_actions(5)}
         print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n" +
+              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     try:
