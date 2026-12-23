@@ -547,7 +547,7 @@ def doctor(say=print):
     except Exception as e:
         rows.append(("fieldkit size", False, str(e)))
     ex = exclusion(r)
-    rows.append(("defender exclusion", ex["present"] is not False,
+    rows.append(("defender exclusion", ex["present"] is True or os.name != "nt",   # UNKNOWN on Windows is no pass
                  {True: "PRESENT", False: "NOT PRESENT", None: "UNKNOWN"}[ex["present"]] + f" ({ex['how']}: "
                  f"{ex['detail']})" + ("" if ex["present"] or os.name != "nt" else
                                         "; the owner's script: fieldkit scratch owner-script")))

@@ -400,10 +400,17 @@ def _edited_since(brief, t):
         return False
 
 
-def finished_twin(h, brief, plan="", tasks=None, root=None):
+def _is_repair(title):
+    """A repair job names itself so ("Repair red pull request N"): another subject than the row's own work."""
+    return bool(re.search(r"\brepair\b", title or "", re.I))
+
+
+def finished_twin(h, brief, plan="", tasks=None, root=None, title=""):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
-    The same plan row counts only while the row is not known to be open: a stage of an open row is new work."""
+    The same plan row counts only while the row is not known to be open: a stage of an open row is new work, and a REPAIR
+    job with another title (a repair of a pull request that carries the row's id) is another subject; any other
+    job of a done row is refused (L09, G18.31)."""
     tasks = ledger() if tasks is None else tasks
     want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
     row_counts = bool(plan and ROW_ID.match(plan)) and not row_still_open(plan, root)
@@ -412,7 +419,7 @@ def finished_twin(h, brief, plan="", tasks=None, root=None):
             continue
         same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
             and not _edited_since(brief, t)
-        same_row = row_counts and t.get("plan") == plan
+        same_row = row_counts and t.get("plan") == plan and (not _is_repair(title) or t.get("title") == title)
         if t.get("hash") == h or same_file or same_row:
             return t
     return None
@@ -517,7 +524,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
                              "--again WHY starts it anyway")
     why_again = again_why(again)
     row = plan or (re.search(r"PLAN ITEM:\s*(\S+)", text) or [None, ""])[1]
-    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd)
+    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd, title=title)
     if done:                                           # I-59: a finished job is never run twice by accident
         raise AlreadyDone(f"already done: {done['id']} at {done.get('at')} ({done.get('title', '')[:60]})"
                           + (f", branch {done['branch']}" if done.get("branch") else "")
