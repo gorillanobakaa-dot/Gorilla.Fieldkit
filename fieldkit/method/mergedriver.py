@@ -52,9 +52,12 @@ FILES = {
     # by two or more, the test map 10 times; each collision stopped a pull request until its session came back)
     "tests/testmap.yaml": "testmap",
     "tests/*mutations*.yaml": "mutations",
+    # every repair adds a rule to this one file (2026-12-23 14:48: the train left PR 2707 out, "a real conflict in
+    # fieldkit/method/dont.yaml"; that PR then waits a whole further batch)
+    "fieldkit/method/dont.yaml": "dont",
 }
 STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
-          "signatures": re.compile(r"^- id:\s*(\S+)"),
+          "signatures": re.compile(r"^- id:\s*(\S+)"), "dont": re.compile(r"^  - id:\s*(\S+)"),
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
@@ -65,7 +68,8 @@ ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
 # share it), so a merge can tell "two new entries" from "one entry changed on both sides"
 SETS = {"testmap": re.compile(r'^- \{?glob:\s*"?([^",}\s]+)'), "mutations": re.compile(r'^- \{?file:\s*"?([^",}\s]+)')}
 # the top-level key that holds a file's list of entries, and the field that names one entry
-LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id")}
+LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
+         "dont": ("rules", "id")}
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 

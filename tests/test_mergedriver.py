@@ -212,6 +212,72 @@ def test_one_lesson_changed_two_ways_still_conflicts(repo):
     assert "<<<<<<<" in f.read_text("utf-8")
 
 
+def dont_repo(repo):
+    """The real don't list, committed on main of the test clone."""
+    rel = "fieldkit/method/dont.yaml"
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / rel, repo / rel)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the don't list")
+    return repo / rel
+
+
+def dont_rule(rid, before):
+    """One more rule on the don't list, put just above the rule `before`: where two repairs of one area both write."""
+    def edit(w):
+        p = w / "fieldkit/method/dont.yaml"
+        t = p.read_text("utf-8")
+        at = t.index(f"  - id: {before}\n")
+        new = f'  - id: {rid}\n    dont: "Repeat {rid}."\n    cost: "a test"\n    do: "The other way."\n'
+        p.write_bytes((t[:at] + new + t[at:]).encode("utf-8"))
+    return edit
+
+
+def test_two_repairs_that_each_add_a_dont_rule_at_the_same_place_merge(repo):
+    """2026-12-23 14:48: the train left PR 2707 out, "a real conflict in fieldkit/method/dont.yaml"; every repair adds a
+    rule to that one file, most of them in the same block."""
+    f = dont_repo(repo)
+    ids = [r["id"] for r in yaml.safe_load(f.read_text("utf-8"))["rules"]]
+    spot = ids[len(ids) // 2]
+    branch(repo, "a", dont_rule("zz.first-repair", spot))
+    branch(repo, "b", dont_rule("zz.second-repair", spot))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at that place
+    text = f.read_text("utf-8")
+    after = [r["id"] for r in yaml.safe_load(text)["rules"]]
+    assert "<<<<<<<" not in text and sorted(after) == sorted(ids + ["zz.first-repair", "zz.second-repair"])
+    at = after.index(spot)
+    assert set(after[at - 2:at]) == {"zz.first-repair", "zz.second-repair"}    # both where their authors put them
+    assert [i for i in after if not i.startswith("zz.")] == ids                # no rule of main moved
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_dont_rule_changed_two_ways_still_conflicts(repo):
+    f = dont_repo(repo)
+    first = yaml.safe_load(f.read_text("utf-8"))["rules"][0]["id"]
+
+    def change(words):
+        def edit(w):
+            p = w / "fieldkit/method/dont.yaml"
+            t = p.read_text("utf-8")
+            at = t.index("\n", t.index(f"  - id: {first}\n")) + 1
+            p.write_bytes((t[:at] + f'    note: "{words}"\n' + t[at:]).encode("utf-8"))
+        return edit
+    branch(repo, "a", change("one reading"))
+    branch(repo, "b", change("another reading"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in f.read_text("utf-8")
+
+
+def test_the_real_dont_list_is_cut_into_every_rule_it_has():
+    text = (ROOT / "fieldkit/method/dont.yaml").read_text("utf-8")
+    assert md.kind_of("fieldkit/method/dont.yaml") == "dont" and md._parses(text, "dont")
+    pre, cut, epi = md.blocks(text, md.STARTS["dont"])
+    assert pre + "".join(t for _, t in cut) + epi == text and len(cut) == len(yaml.safe_load(text)["rules"])
+
+
 def test_a_pattern_row_names_the_rule_of_every_lesson_file():
     assert md.kind_of("fieldkit/build/signatures/ci-gates.yaml") == "signatures"
     assert md.kind_of("fieldkit\\build\\signatures\\captured.yaml") == "signatures"
