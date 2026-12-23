@@ -284,9 +284,8 @@ def keep_work(path, main, task, run=fkproc.run, dest=None, base=None):
                 env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
                 if (Path(gd) / "index").is_file():
                     shutil.copy2(Path(gd) / "index", Path(tmp) / "index")
-                a = subprocess.run(["git", "-C", str(p), "add", "-A"], capture_output=True, env=env, timeout=600)
-                d = subprocess.run(["git", "-C", str(p), "diff", "--cached", "--binary", head],
-                                   capture_output=True, env=env, timeout=600)
+                a = run(["git", "-C", str(p), "add", "-A"], capture_output=True, env=env)
+                d = run(["git", "-C", str(p), "diff", "--cached", "--binary", head], capture_output=True, env=env)
                 if a.returncode != 0 or d.returncode != 0:
                     return None
                 (out / "work.patch").write_bytes(d.stdout)
