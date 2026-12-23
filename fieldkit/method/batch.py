@@ -671,6 +671,13 @@ def _selection(gh, members, repo, pol):
     try:
         files = {m["pr"]: gh.files(m["pr"]) for m in members}
         regen = sorted({f for m in members for f in (m.get("regenerated") or [])})
+        if full_suite(pol):
+            # the whole suite runs, so the list is not read by CI: one question is left (is a file covered by no test?) and
+            # it is asked ONCE for every member's files together (2026-12-23: one ask per member, 6 to 11 s each)
+            every = sorted({f for fs in files.values() for f in fs} | set(regen))
+            if every:
+                tests_of(repo, every)
+            return None
         return select(repo, files, regen, pol)["tests"]
     except Unmapped:
         raise
