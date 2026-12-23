@@ -996,8 +996,13 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
             if len(members) > 1:
+                # G18.117: the members that own a failed test go apart; the others, most of the batch, merge in one run.
+                # Halves put some of both in each half: 2026-12-23, 3 owners among 22 members made both halves suspect.
+                own = set(found.get("candidates") or ()) if found["state"] == "candidates" else set()
+                named = [m for m in members if m["pr"] in own]
                 half = len(members) // 2
-                queue[0:0] = [(members[:half], splits + 1), (members[half:], splits + 1)]
+                parts = ([m for m in members if m["pr"] not in own], named) if 0 < len(named) < len(members) else (members[:half], members[half:])
+                queue[0:0] = [(parts[0], splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
