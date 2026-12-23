@@ -208,6 +208,14 @@ def manager_status(platform=sys.platform, run=fkproc.run):
     return False, f"not-this-platform: {platform}"
 
 
+def _w(key, **kw):
+    """One summary line in the person's language (ear_words.yaml, G17.50); English where one is missing."""
+    import yaml
+    from ..core import uilang
+    d = yaml.safe_load(Path(__file__).with_name("ear_words.yaml").read_text(encoding="utf-8")) or {}
+    return ((d.get(uilang.pick()) or {}).get(key) or d["en"][key]).format(**kw)
+
+
 def status_report(now=None, platform=sys.platform, run=fkproc.run, alive=None):
     """-> (code, lines). 3 when the ear is down OR no service manager keeps it alive."""
     st = state(now, alive)
@@ -215,9 +223,8 @@ def status_report(now=None, platform=sys.platform, run=fkproc.run, alive=None):
     lines = [f"ear      {'UP' if st['up'] else 'DOWN'}: {st['why']}" + (f" (pid {st['pid']})" if st["pid"] else ""),
              f"keeper   {detail}"]
     if st["up"] and inst:
-        return 0, lines + ["EAR OK: every note on this computer is taken in and escalated"]
-    fix = f"{sys.executable} -m fieldkit peers ear install"
-    return 3, lines + [f"EAR DOWN: notes arrive but nobody takes them in or escalates them. FIX: {fix}"]
+        return 0, lines + [_w("ok")]
+    return 3, lines + [_w("down", fix=f"{sys.executable} -m fieldkit peers ear install")]
 
 
 def uninstall(platform=sys.platform, run=fkproc.run, home=None):
