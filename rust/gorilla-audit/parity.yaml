@@ -6973,6 +6973,13 @@ commands:
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
         and judges facts it is given
+    - id: kpi:fn:kpi.queue_time
+      kind: routine
+      what: fieldkit/github/kpi.py::queue_time
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_batches
       kind: routine
       what: fieldkit/github/kpi.py::read_batches
@@ -7123,6 +7130,13 @@ commands:
       flag: --working
       proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
       proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+    - id: kpi:fn:kpi.with_oldest_green
+      kind: routine
+      what: fieldkit/github/kpi.py::with_oldest_green
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:output:state.json + kpi.json
       kind: output
       what: state.json + kpi.json

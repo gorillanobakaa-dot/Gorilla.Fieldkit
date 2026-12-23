@@ -27,23 +27,23 @@
   "why": "hours are printed as minutes: a 3 h wait reads as 3 min"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "r.get(\"green_known\", 0) >= 3)   # a 2 h tail"
-  - "True)   # a 2 h tail"
+  - "r.get(\"green_known\", 0) >= 3]"
+  - "True]"
   "why": "a repository with two merges lends its one slow merge as the tail of all"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "            if round(slow) > round(m):"
-  - "            if False:"
+  - "    if round(slow) > round(m):"
+  - "    if False:"
   "why": "the slow tail is never said: median 1 min while one in ten waits two hours"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "out[\"queue_time\"] = (round(m), text, max(m, slow) > k[\"queue_time\"][\"max_min\"])"
-  - "out[\"queue_time\"] = (round(m), text, m > k[\"queue_time\"][\"max_min\"])"
+  - "return round(m), text, max(m, slow) > max_min"
+  - "return round(m), text, m > max_min"
   "why": "the tail is said and raises no alarm: nobody is sent to act on it"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "out[\"queue_time\"] = (round(m), text, max(m, slow) > k[\"queue_time\"][\"max_min\"])"
-  - "out[\"queue_time\"] = (round(m), text, max(m, slow) >= k[\"queue_time\"][\"max_min\"])"
+  - "return round(m), text, max(m, slow) > max_min"
+  - "return round(m), text, max(m, slow) >= max_min"
   "why": "a tail exactly at the limit is an alarm: the limit is no longer the limit"
 - "file": "fieldkit/github/kpi.py"
   "swap":
@@ -52,18 +52,18 @@
   "why": "a failed live read still names a pull request: a number from a read that failed"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else bad)"
+  - "True if og[\"min\"] > max_min else bad)"
   - "bad)"
   "why": "a green pull request open for three hours is said and raises no alarm"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else bad)"
-  - "True if og[\"min\"] >= k[\"queue_time\"][\"max_min\"] else bad)"
+  - "True if og[\"min\"] > max_min else bad)"
+  - "True if og[\"min\"] >= max_min else bad)"
   "why": "a pull request exactly at the limit is an alarm"
 - "file": "fieldkit/github/kpi.py"
   "swap":
-  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else bad)"
-  - "True if og[\"min\"] > k[\"queue_time\"][\"max_min\"] else False)"
+  - "True if og[\"min\"] > max_min else bad)"
+  - "True if og[\"min\"] > max_min else False)"
   "why": "a young green pull request silences the alarm of the slow tail"
 - "file": "fieldkit/github/ghnow.py"
   "swap":
@@ -92,13 +92,13 @@
   "why": "the newest pull requests are looked at, the one untouched for the longest is not"
 - "file": "fieldkit/method/shipdoctor.py"
   "swap":
-  - "        if mine and all(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
-  - "        if mine and any(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
+  - "    if not mine or any(r.get(\"conclusion\") not in DONE_GREEN for r in mine):"
+  - "    if not mine or all(r.get(\"conclusion\") not in DONE_GREEN for r in mine):"
   "why": "a head with a failed run is called green"
 - "file": "fieldkit/method/shipdoctor.py"
   "swap":
-  - "        if mine and all(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
-  - "        if all(r.get(\"conclusion\") in DONE_GREEN for r in mine):"
+  - "    if not mine or any(r.get(\"conclusion\") not in DONE_GREEN for r in mine):"
+  - "    if any(r.get(\"conclusion\") not in DONE_GREEN for r in mine):"
   "why": "a pull request with no run at all is called green"
 - "file": "fieldkit/method/shipdoctor.py"
   "swap":

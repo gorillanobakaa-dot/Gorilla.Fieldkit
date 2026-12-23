@@ -467,9 +467,7 @@ def numbers(slug, days=7, get=read_get, now=None, sample=3, open_cap=20):
     med = statistics.median
     return {"slug": slug, "days": days, "merged": len(merged), "merges_per_day": round(len(merged) / days, 1),
             "green_to_merged_min": round(med(wait), 1) if wait else None, "green_to_merged_n": len(wait),
-            "green_to_merged_slow_min": round(sorted(wait)[int(round(0.9 * (len(wait) - 1)))]) if wait else None,
-            "oldest_green_open_min": round(still[0][0]) if still else None,
-            "oldest_green_open_pr": still[0][1] if still else None, "green_open": len(still), "green_open_checked": looked,
+            **waiting_numbers(wait, still, looked),
             "ci_job_min_per_pr": round(med(per_run) * med(pushes)) if per_run and pushes else None,
             "ci_job_min_per_run": round(med(per_run)) if per_run else None, "ci_sample": len(per_run),
             "conflicting_share": round(sum(s == "dirty" for s in known) / len(known), 2) if known else None,
@@ -477,6 +475,23 @@ def numbers(slug, days=7, get=read_get, now=None, sample=3, open_cap=20):
 
 
 DONE_GREEN = ("success", "skipped", "neutral")
+
+
+def waiting_numbers(wait, still, looked):
+    """-> the numbers a median hides: the slowest 1 in 10 that merged, and the oldest green one that did not."""
+    slow = round(sorted(wait)[int(round(0.9 * (len(wait) - 1)))]) if wait else None
+    minutes, pr = still[0] if still else (None, None)
+    return {"green_to_merged_slow_min": slow, "oldest_green_open_min": None if minutes is None else round(minutes),
+            "oldest_green_open_pr": pr, "green_open": len(still), "green_open_checked": looked}
+
+
+def green_since(slug, sha, runs, get):
+    """-> when the last check of this commit passed, or None while one is going, failed or missing."""
+    mine = [r for r in runs if r["head_sha"] == sha] or (
+        get(f"repos/{slug}/actions/runs?head_sha={sha}&per_page=30").get("workflow_runs") or [])
+    if not mine or any(r.get("conclusion") not in DONE_GREEN for r in mine):
+        return None
+    return max(_t(r["updated_at"]) for r in mine)
 
 
 def green_still_open(slug, open_prs, runs, get, now, cap):
@@ -488,12 +503,10 @@ def green_still_open(slug, open_prs, runs, get, now, cap):
     out, looked = [], 0
     ready = [p for p in open_prs if not p.get("draft") and (p.get("head") or {}).get("sha")]
     for p in sorted(ready, key=lambda p: p.get("updated_at") or "")[:cap]:
-        sha = p["head"]["sha"]
-        mine = [r for r in runs if r["head_sha"] == sha] or (
-            get(f"repos/{slug}/actions/runs?head_sha={sha}&per_page=30").get("workflow_runs") or [])
+        since = green_since(slug, p["head"]["sha"], runs, get)
         looked += 1
-        if mine and all(r.get("conclusion") in DONE_GREEN for r in mine):
-            out.append(((now - max(_t(r["updated_at"]) for r in mine)) / 60, p["number"]))
+        if since is not None:
+            out.append(((now - since) / 60, p["number"]))
     return sorted(out, reverse=True), looked
 
 

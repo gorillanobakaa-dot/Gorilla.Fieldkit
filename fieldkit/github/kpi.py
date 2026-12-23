@@ -236,6 +236,29 @@ def _err(v):
 
 
 # ---- judging (pure) -----------------------------------------------------------------------------------------------
+def queue_time(sp, max_min):
+    """-> (value, text, bad): green to merged. G18.120: the median hid a 2 h tail, so the slowest 1 in 10 is judged too."""
+    known = [r for r in sp["repos"] if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
+    if not known:
+        return None, "NOT MEASURED: fewer than 3 merged PRs with a known green time", None
+    m, repo = max((r["green_to_merge_median_s"] / 60, r["repo"]) for r in known)
+    slow = max((r.get("green_to_merge_p90_s") or 0) / 60 for r in known)
+    text = f"median {round(m)} min ({repo})"
+    if round(slow) > round(m):
+        text += f", the slowest 1 in 10 over {round(slow)} min"
+    return round(m), text, max(m, slow) > max_min
+
+
+def with_oldest_green(got, live, max_min):
+    """-> `got` with the green pull request still waiting: no number made of merged pull requests has it."""
+    og = None if _err(live) else live.get("oldest_green")
+    if not og:
+        return got
+    value, text, bad = got
+    return (value, f"{text}; oldest green PR still open: {og['pr']}, {og['min']} min since its last commit",
+            True if og["min"] > max_min else bad)
+
+
 def values(facts, cfg, state, now):
     """-> {id: (value, text, bad or None when unknown)}. `state` keeps what needs memory (slots full since)."""
     k, out = cfg["kpis"], {}
@@ -271,23 +294,8 @@ def values(facts, cfg, state, now):
                                 red / runs > k["red_share"]["max_share"])
         else:
             unknown("red_share", "no PR runs in the window")
-        waits = [(r["green_to_merge_median_s"] / 60, r["repo"]) for r in sp["repos"]
-                 if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
-        if waits:
-            m, repo = max(waits)
-            slow = max((r.get("green_to_merge_p90_s") or 0) / 60 for r in sp["repos"]       # G18.120: the median hid
-                       if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3)   # a 2 h tail
-            text = f"median {round(m)} min ({repo})"
-            if round(slow) > round(m):
-                text += f", the slowest 1 in 10 over {round(slow)} min"
-            out["queue_time"] = (round(m), text, max(m, slow) > k["queue_time"]["max_min"])
-        else:
-            unknown("queue_time", "fewer than 3 merged PRs with a known green time")
-    og = None if _err(live) else live.get("oldest_green")
-    if og:                                     # the one still waiting: no number made of merged pull requests has it
-        value, text, bad = out["queue_time"]
-        out["queue_time"] = (value, f"{text}; oldest green PR still open: {og['pr']}, {og['min']} min since its last commit",
-                             True if og["min"] > k["queue_time"]["max_min"] else bad)
+        out["queue_time"] = queue_time(sp, k["queue_time"]["max_min"])
+    out["queue_time"] = with_oldest_green(out["queue_time"], live, k["queue_time"]["max_min"])
     absolute, working = limit(cfg)
     if _err(live) or not live:
         unknown("slots", _err(live) or "no live data")
