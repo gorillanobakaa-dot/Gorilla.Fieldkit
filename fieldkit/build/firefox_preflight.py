@@ -119,6 +119,8 @@ def _c_branding_icons(ctx):
     if not want:
         return True, "no --with-branding set (upstream icons)"
     d = Path(ctx.src) / want
+    if not d.is_dir():
+        return True, f"{want} missing: the branding check reports it"
     icons = sorted(p for p in d.glob("*") if p.suffix.lower() == ".ico"
                    or (p.suffix.lower() == ".png" and p.stem.startswith("default")))
     if not icons:
