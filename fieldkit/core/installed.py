@@ -513,10 +513,13 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         dirty = _dirty_files(tree)
         from . import sync as _sync
         hit = _sync.dirty_in_the_way(str(tree), row.get("main") or "", dirty) if row["verdict"] == "BEHIND" else dirty
-        if hit or not dirty:
+        # G18.116: a change in a file the update also changes held this copy on old code until a person looked. Nobody
+        # works here: the change is kept as a patch beside the tree, proven whole, and only then the file is put back.
+        aside = _put_aside(tree, hit, row["head"]) if hit and row["verdict"] == "BEHIND" else ""
+        if (hit and not aside) or not dirty:
             return _fail(row, "refused: uncommitted changes in the installed tree (left alone)"
                          + (": " + ", ".join(hit[:5]) + (f" and {len(hit) - 5} more" if len(hit) > 5 else "") if hit else ""))
-        carried = dirty
+        carried = [f for f in dirty if f not in hit]
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
@@ -569,6 +572,9 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         _join_hook_server(tree)
         sib += _hook_program(tree)
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
+    if aside:
+        row["aside"] = aside
+        sib += f"; {len(hit)} changed file(s) the update also changes were put aside, nothing thrown away: {aside} (put back: git apply FILE)"
     if carried:
         row["carried"] = carried
         sib += (f"; {len(carried)} uncommitted file(s) the update does not change were kept as they are: "
@@ -596,6 +602,19 @@ def _hook_program(tree):
                                      for r in hookprogram.PROGRAMS for t in trees))
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return f"; hook program not checked ({str(e)[:80]})"
+
+
+def _put_aside(tree, files, head):
+    """The uncommitted change of `files` written as a patch beside the tree, proven to be that whole change (it comes off
+    again cleanly), and only then the files put back to HEAD. -> the patch's path; '' when a step failed: nothing lost,
+    the caller refuses as before."""
+    patch = Path(str(tree) + ".stray") / f"{time.strftime('%Y%m%d-%H%M%S')}-{head[:10]}.patch"
+    with contextlib.suppress(OSError):
+        patch.parent.mkdir(parents=True, exist_ok=True)
+    kept = not _git(tree, "diff", "--binary", f"--output={patch}", "HEAD", "--", *files)[0] and patch.is_file() and patch.stat().st_size
+    if not kept or _git(tree, "apply", "--check", "--reverse", str(patch))[0]:
+        return ""
+    return "" if _git(tree, "checkout", "HEAD", "--", *files)[0] else str(patch)
 
 
 def _dirty_files(tree):
