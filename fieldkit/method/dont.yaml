@@ -500,6 +500,16 @@ rules:
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
     do: "Every detached start takes its folder from installed.updated_folder(); the repository is passed by --repo. When one starter is repaired, search every other detached start the same hour."
     proof: tests/test_batch.py
+  - id: loop.a-resident-helper-that-ends-itself-says-so
+    dont: "Let a resident helper end itself on a limit, be started again by its next caller, and report GO; or read a file that only grows, or walk a folder that only grows, on every hook call."
+    cost: "2026-12-23: the hook server ended after EVERY call (61 MB after the first call, budget 50 MB), so every tool call of every session paid a cold start (0.6 to 1.5 s per hook, three hooks per shell command) and started one more server; status said GO. It was fat and slow because each call read an unread ledger of 20,536 notes (10.7 MB) that nothing could retire, and stat-ed 5,087 project folders. Of 40 job-hours that day the model worked 3.6; 65 % went inside tool calls."
+    do: "A helper that ends itself writes why and how many calls it answered; its status is NO-GO and the hog warns when the last three each ended after a call or two. What a hook asks on every call is answered from a remembered result, not a walk. A row nobody can ever close has a proof that closes it (a restart is proof that a process is gone)."
+    proof: tests/test_hook_server_lives.py
+  - id: data.a-store-a-hook-reads-has-a-rule-that-empties-it
+    dont: "Ship a store that every hook call reads (notes, stations, a log) with no rule in the code that takes old rows out; or leave the cleaning to a person, a session or a one-off script."
+    cost: "2026-12-23: the unread ledger held 20,536 open notes (10.7 MB), 4,226 of them over a week old and 4,091 addressed to a computer switched off since November. Nothing could close them: a note waited for proof that its station was gone, and another computer can never be proven gone. The owner had told session after session to delete them; each cleaned by hand or not at all, and the hook server died on the file after every call."
+    do: "The store carries its own age rule, run by the pass that already writes it: a row nobody acted on after a week is closed with the reason on the row, and leaves. One verb runs the same pass on demand and prints how many it closed. A new store ships with that rule and a test that an old row leaves."
+    proof: tests/test_hook_server_lives.py
   - id: loop.a-run-leaves-no-folder-the-next-run-trips-on
     dont: "Give a loop's working folder one fixed name and leave it behind, or report a child's refusal from one output only."
     cost: "2026-12-15 to 2026-12-23: the keeper judged rows done on 44 passes and ticked none on main. The first run's folder was still there; the refusal (job plan-flip already exists) was on the standard output and the journal said: no scratch folder, with no reason."
