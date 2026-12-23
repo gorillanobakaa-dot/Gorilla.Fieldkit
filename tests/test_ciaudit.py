@@ -73,3 +73,38 @@ def test_gate_costs_scales_to_a_thousand_merges_and_counts_first_attempt_catches
     shard = rows["shard (windows-latest)"]
     assert shard["runs"] == 3 and shard["caught"] == 1, "only the first attempt's red counts as a catch"
     assert shard["per_day_min"] == 15000 and rows["sweep"]["caught"] == 0
+
+
+def test_gates_reads_github_through_the_shared_reader_not_bare_gh():
+    """G17.27: `ciaudit gates` called the bare `gh` program, which is not signed in for a job session; it reads
+    through the one cached reader (ghcore) and needs the repository spelled out."""
+    import pytest
+    from fieldkit.method import ciaudit
+
+    class Fake:
+        def __init__(self):
+            self.asked = []
+
+        def json(self, *args):
+            self.asked.append(args[1])
+            if args[1].endswith("/jobs?per_page=100"):
+                return {"jobs": [{"name": "tests (ubuntu, 1/4)", "conclusion": "success"}]}, ""
+            return {"workflow_runs": [{"id": 7, "event": "pull_request"}, {"id": 8, "event": "push"}]}, ""
+    fake = Fake()
+    runs = ciaudit.fetch_runs("o/n", "tests.yml", 1, gh=fake)
+    assert runs == [{"id": 7, "event": "pull_request", "jobs": [{"name": "tests (ubuntu, 1/4)", "conclusion": "success"}]}]
+    assert fake.asked == ["repos/o/n/actions/workflows/tests.yml/runs?per_page=1", "repos/o/n/actions/runs/7/jobs?per_page=100"]
+    with pytest.raises(RuntimeError):
+        ciaudit.fetch_runs("", "tests.yml", 1, gh=fake)
+
+
+def test_gates_skip_jobs_that_ran_nothing():
+    """G17.27: a skipped job (completed before its start stamp) counted as a run with negative minutes, so every
+    skipped e2e job showed -555 min/day and 'CATCHES NOTHING'."""
+    from fieldkit.method import ciaudit
+    runs = [{"id": 1, "event": "pull_request", "jobs": [
+        {"name": "e2e", "conclusion": "skipped", "started_at": "2026-12-23T10:05:00Z", "completed_at": "2026-12-23T10:00:00Z"},
+        {"name": "shard (ubuntu-latest)", "conclusion": "success", "run_attempt": 1,
+         "started_at": "2026-12-23T10:00:00Z", "completed_at": "2026-12-23T10:03:00Z"}]}]
+    rows = ciaudit.gate_costs(runs)
+    assert [r["check"] for r in rows] == ["shard (ubuntu-latest)"] and rows[0]["minutes"] == 3.0

@@ -174,3 +174,9 @@ def test_it_fails_on_any_command_row_that_is_still_a_gap():
     e = d["commands"]["cost"]["entries"][0]
     e.update(status="gap", wave=next(iter(d.get("waves") or {1: 1})))   # a gap with a listed wave must still fail
     assert any(e["id"] in p and "still a gap" in p for p in chk.problems(d))
+
+
+def test_the_audit_proof_never_waits_for_stderr_without_a_deadline():
+    """G19.56: a bare readline() loop blocked the e2e job until the platform ended it."""
+    script = (CRATE.parents[1] / ".github" / "e2e" / "gorilla_audit.py").read_text(encoding="utf-8")
+    assert "p.stderr.readline()" not in script and "timeout=STDERR_SILENCE_S" in script

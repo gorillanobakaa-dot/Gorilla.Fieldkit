@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from .core.settings import state_root
+from .core import heldfile
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = "refusals.jsonl"
@@ -208,7 +209,7 @@ def _save(root, name, data):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / (name + ".tmp")
     tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, d / name)
+    heldfile.replace_quiet(tmp, d / name)
 
 
 def defects(root=None):
@@ -247,9 +248,13 @@ def _evaluate(root, key):
     return new
 
 
+last_error = ""        # why the last record() returned None
+
+
 def record(tool, text, session=None, root=None, command=None, job=None, machine_tag=None, lost_min=None, readonly=None):
     """Write one refusal; open the defect when its key has now been seen REPEAT times (on either computer), or at once
-    when a job was refused a read-only `command`. -> the open-problems row number opened (0 when none). Never raises."""
+    when a job was refused a read-only `command`. -> the open-problems row number opened (0 when none), or None when the refusal could not be written
+    (the reason is in `last_error`). Never raises."""
     try:
         key = key_of(tool, text)
         job = job or (JOB_ID.search(os.environ.get("FIELDKIT_JOB_DIR", "")) or [None])[0]
@@ -277,9 +282,10 @@ def record(tool, text, session=None, root=None, command=None, job=None, machine_
         before = _open_rows(root)
         _evaluate(root, key)
         return 0 if key in before else _open_rows(root).get(key, 0)
-    except Exception:
-        pass
-    return 0
+    except Exception as e:  # noqa: BLE001
+        global last_error
+        last_error = f"{type(e).__name__}: {e}"
+    return None
 
 
 def _open_rows(root):
@@ -570,6 +576,9 @@ def main(argv=None):
             return 0
     if a.cmd == "record":
         num = record(a.tool, a.text, command=a.command)
+        if num is None:
+            print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
+            return 1
         print(f"recorded; defect row {num} opened" if num else "recorded")
         return 0
     if a.cmd == "sync":

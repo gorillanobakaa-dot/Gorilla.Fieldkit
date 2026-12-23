@@ -169,23 +169,27 @@ def _public_check_runs(slug, sha, timeout=15):
         page += 1
 
 
-def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
-    """-> (ok, evidence): every check run of `sha` completed with success, and NEED_OS each had one. Read with gh;
-    when gh cannot (no login, not installed), from the public API without a credential; neither -> not green."""
+def read_check_runs(slug, sha, run=fkproc.run, public=_public_check_runs):
+    """-> (check runs, why-not): each {name, status, conclusion, url}. Read with gh; when gh cannot (no login, not
+    installed), from the public API without a credential; neither -> None and both reasons."""
     try:
-        r = run(check_runs_cmd(slug, sha, "name, status, conclusion"), capture_output=True, text=True)
-        gh_err = (r.stderr or "").strip()[:160] if r.returncode else ""
+        r = run(check_runs_cmd(slug, sha, "name, status, conclusion, url: .html_url"), capture_output=True, text=True)
+        if not r.returncode:
+            return check_runs(r.stdout), ""
+        err = (r.stderr or "").strip()[:160]
     except OSError as e:
-        r, gh_err = None, str(e)[:160]
-    if gh_err:
-        gh_err = ghhidden.explain(gh_err)
-    if gh_err:
-        try:
-            runs = public(slug, sha)
-        except Exception as e:  # noqa: BLE001 - fail closed, say both
-            return False, f"CI unreadable (gh: {gh_err}; public API: {str(e)[:120]})"
-    else:
-        runs = check_runs(r.stdout)
+        err = str(e)[:160]
+    try:
+        return public(slug, sha), ""
+    except Exception as e:  # noqa: BLE001 - fail closed, say both
+        return None, f"gh: {ghhidden.explain(err)}; public API: {str(e)[:120]}"
+
+
+def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
+    """-> (ok, evidence): every check run of `sha` completed with success, and NEED_OS each had one."""
+    runs, why = read_check_runs(slug, sha, run, public)
+    if runs is None:
+        return False, f"CI unreadable ({why})"
     if not runs:
         return False, f"no CI run for {sha[:10]}"
     bad = [x["name"] for x in runs if x["status"] != "completed" or x["conclusion"] not in ("success", "skipped")]

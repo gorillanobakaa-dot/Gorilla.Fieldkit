@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 
 from . import distill as D
+from ..core import heldfile
 WORKFLOWS = Path(__file__).resolve().parent.parent / "method" / "workflows"
 
 
@@ -44,7 +45,7 @@ def _cached(folder):
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps({"stamp": stamp, "recipes": recipes}), encoding="utf-8")
-        os.replace(tmp, f)
+        heldfile.replace_quiet(tmp, f)
     except (OSError, TypeError, ValueError):
         pass                                          # no cache: the next prompt parses again
     return recipes

@@ -24,6 +24,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 DATA = Path(__file__).resolve().parent / "profiles.yaml"
 PRICES = Path(__file__).resolve().parents[1] / "tokens" / "prices.json"
@@ -58,7 +59,7 @@ def _write_active(rec):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, indent=1), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def default_mode(data=None):

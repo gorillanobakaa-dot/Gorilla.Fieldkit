@@ -664,3 +664,10 @@ def test_the_timed_pass_ends_with_findings_never_with_error(monkeypatch, sev, co
     monkeypatch.setattr(hog, "act", lambda *a, **k: [])
     monkeypatch.setattr(hog, "_liveness", lambda *a: "")
     assert hog.main(["watch"]) == code
+
+
+def test_the_hog_watch_is_never_stopped_by_the_clock(tmp_path):
+    """G19.39: LONG HORIZON: no fixed 4-minute limit on the scheduled watch (Windows: PT0S = none; systemd oneshot: none)."""
+    w = install.task_xml(r"C:\py\python.exe", r"C:\fk")
+    assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in w and "PT4M" not in w
+    assert "TimeoutStartSec" not in install.systemd_units("/usr/bin/python3", "/fk")[0]
