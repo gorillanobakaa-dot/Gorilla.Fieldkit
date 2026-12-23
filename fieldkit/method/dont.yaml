@@ -432,11 +432,16 @@ rules:
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
     do: "A sent-back PR loses its train label until a new head; batch collect reads the last verdict."
     proof: "open: batch collect does not read the review verdict"
-  - id: loop.free-slots-are-filled-by-the-loop
-    dont: "Leave the filling of free job slots to a session that has to notice them."
-    cost: "2026-12-23 10:10: four free slots stood empty for 60 min with 92 startable rows."
-    do: "The keeper's round fills free slots from the oldest startable rows and writes one line when it cannot, with the reason."
-    proof: "open: the slot filler reported SLOTS EMPTY for 60 min and started nothing"
+  - id: loop.a-free-place-is-filled-within-the-pass
+    dont: "Fill a free job place once per pass when jobs end faster than a pass."
+    cost: "2026-12-23 08:30-10:30 (the command session's count from the job ledger): 286 of 480 place-minutes used, 60%; the median job took 6.5 min and a place was refilled once per pass of about 15 min."
+    do: "A freed place is filled inside the pass, from the oldest startable rows; one line with the reason when it cannot."
+    proof: "open: the repair of the keeper's refill is in proof (branch fix/free-place-filled-within-a-minute)"
+  - id: message.read-the-ledger-before-relaying-an-alarm
+    dont: "Pass an alarm line on to a peer or the owner as a fact."
+    cost: "2026-12-23 10:10: 'SLOTS EMPTY 60 min, 4 free slots, 92 startable rows' was relayed unchecked; the job ledger shows 15 jobs started in that hour. The alarm was asked before the starters of its own pass, so it never began to count again."
+    do: "Read the ledger the alarm is about first (one count), then relay the count with the alarm. An alarm counts from the last start it can see."
+    proof: "open: the slots alarm is still asked before the starters of its own pass"
   - id: message.read-the-peer-note-at-every-push
     dont: "Leave a peer session's note unread while a long turn runs, or send a note only through a queue that waits for the turn's end."
     cost: "2026-12-23: three notes from the command session waited hours; files were not declared, two sessions worked the same area blind, and the owner carried the message himself."
