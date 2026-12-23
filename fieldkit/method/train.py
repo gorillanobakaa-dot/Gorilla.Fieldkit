@@ -704,7 +704,7 @@ def _index_mtime(folder):
 
 def _run(path, *args):
     try:
-        r = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = fkproc.run(["git", "-C", path, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError:
         return None
     return r.stdout if r.returncode == 0 else None
