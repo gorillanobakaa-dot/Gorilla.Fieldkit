@@ -16,7 +16,7 @@ proven CPU sensor), the admission gate (fieldkit/admission.py) and the process t
 verb `load`, read-only like hello and manifest (so not one of link.JOB_VERBS: it travels on the LAN as well).
 
 PLACEMENT, in this order:
-  1. a slot is free here now: the suite runs here;
+  1. a slot is free here now and no job queued here earlier still waits (G17.88): the suite runs here;
   2. else a device is IDLE and CAPABLE: it answered `load`, has a free slot, CPU under 50 %, below its hot line, has
      python, pytest and git, and runs the same OS (unless --any-os: a suite that does not depend on the OS). The one
      with the most free slots, then the lowest CPU, gets it. The tree is the exact commit `git archive` writes for
@@ -185,7 +185,7 @@ def export_tree(repo, out_dir=None):
 
 def place(repo=".", paths=(), any_os=False, wait=3600.0, project="Gorilla.Fieldkit", rows=None, send=None,
           wait_fn=None, result_fn=None, run_here=None, record=None, say=None, load_fn=None, sleep=time.sleep,
-          now=time.monotonic, seek_s=SEEK_S, seek_max=None):
+          now=time.monotonic, seek_s=SEEK_S, seek_max=None, ahead_fn=None):
     """-> {where, how, status, rc, note}. The rules are in this module's docstring. While nothing is free, the load
     is read again every `seek_s` seconds and whichever frees first takes the suite, a slot here or an idle device
     (`seek_max` seconds at most, None: until one does; then the local queue)."""
@@ -197,9 +197,14 @@ def place(repo=".", paths=(), any_os=False, wait=3600.0, project="Gorilla.Fieldk
     me = link.os_tag()
     t0, said_seek = now(), False
     while True:
+<<<<<<< HEAD
         # first come, first served (G17.88): a free slot is not free for a newcomer while earlier jobs wait for it
         slot = None if admission.ahead() else admission.try_take(admission.state()["offered"], "test",
                                                                   f"place {name_here}")
+=======
+        earlier = (ahead_fn or admission.ahead)()      # G17.88: a free slot here belongs to whoever queued first
+        slot = None if earlier else admission.try_take(admission.state()["offered"], "test", f"place {name_here}")
+>>>>>>> origin/main
         if slot:                                      # rule 1: room here now
             slot.release()
             say("PLACE  a slot is free here: the suite runs on this computer")
@@ -222,6 +227,8 @@ def place(repo=".", paths=(), any_os=False, wait=3600.0, project="Gorilla.Fieldk
             said_seek = True
         sleep(seek_s)
         rows = None
+    if (ahead_fn or admission.ahead)():
+        note += f"; {len((ahead_fn or admission.ahead)())} job(s) queued here earlier go first"
     say(f"PLACE  {note}: the suite runs here after the queue")
     rc = run_here()
     return {"where": "here", "how": "queued here", "status": "pass" if rc == 0 else "fail", "rc": rc, "note": note}

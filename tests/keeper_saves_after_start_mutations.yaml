@@ -1,0 +1,16 @@
+# proof for G17.94 and G17.95 (tests/test_keeper_saves_after_start.py, tests/test_slotfill.py): each line changed on purpose must be caught
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '                    save_state(st)                       # G17.94: a pass cut off later still remembers this start'
+  - '                    pass'
+  why: a pass cut off after a start forgets it; the next pass starts a second job for the same repair (2026-12-23, 07:46 and 07:51)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        return "waits"'
+  - '        return "started"'
+  why: a brief that still waits is listed as started
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        if cur:                                    # an empty queue has nothing to count'
+  - '        if True:'
+  why: an empty queue prints a count of nothing

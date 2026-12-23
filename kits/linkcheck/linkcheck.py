@@ -34,6 +34,7 @@ import argparse
 import ipaddress
 import json
 import os
+import random
 import shutil
 import socket
 import statistics
@@ -371,6 +372,9 @@ def check_bind(bind: str) -> str | None:
     return None
 
 
+CHOSEN = (20000, 49152)        # port 0, third attempt: below the range both systems hand ports out from
+
+
 class Server:
     """TCP sink/source + UDP echo on one address. Only `allow` is answered (None = anyone reaching that address)."""
 
@@ -380,14 +384,17 @@ class Server:
         self.stop = threading.Event()
         # port 0: each protocol has its own excluded ranges (WinError 10013), the one that picks the port honours only
         # its own, and ports are handed out in order, so 20 UDP picks in a row sat in one TCP range (main,
-        # 2026-12-22): take turns, so TCP picks every second attempt.
+        # 2026-12-22): take turns, so TCP picks on the second attempt of three. 2026-12-23 (main, windows shard 9): the
+        # ports TCP picked sat in a UDP range as well, 100 times in a row, because each pick is the port next to the
+        # last one; the third attempt of three chooses a port itself, far from the last, and binds both to it.
         tries = 200 if port == 0 else 1
         for attempt in range(tries):
             self.tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            first, second = (self.tcp, self.udp) if attempt % 2 else (self.udp, self.tcp)
+            first, second = (self.tcp, self.udp) if attempt % 3 == 1 else (self.udp, self.tcp)
+            want = random.randrange(*CHOSEN) if port == 0 and attempt % 3 == 2 else port
             try:
-                first.bind((bind, port))
+                first.bind((bind, want))
                 self.port = first.getsockname()[1]
                 second.bind((bind, self.port))
                 break
