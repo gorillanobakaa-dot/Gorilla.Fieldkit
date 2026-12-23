@@ -148,6 +148,35 @@ def _free_if_owner_gone(p, now, alive=None):
             mark.unlink()
 
 
+def lock_holder():
+    """-> "process N, since HH:MM" of the pass that holds the lock now, '' when nobody does."""
+    p = state_dir() / "keeper.lock"
+    try:
+        return f"process {int(p.read_text(encoding='utf-8').strip() or 0)}, since {time.strftime('%H:%M', time.localtime(p.stat().st_mtime))}"
+    except (OSError, ValueError):
+        return ""
+
+
+def busy_pass_line(r):
+    """What a pass run by hand says when another pass was at work: it looked at nothing, so it claims nothing
+    (2026-12-23: it said "open work, nothing to move on" and a reader took that for the keeper's answer)."""
+    who = f" ({r['holder']})" if r.get("holder") else ""
+    return f"keeper: another pass is running now{who}: this one looked at nothing and changed nothing. Ask again when it ends."
+
+
+def places_line(led, cap=None, live=None):
+    """What `keeper status` says about running jobs: the places that are busy, counted as the starter counts them, and
+    apart from that the older jobs the ledger still calls started (2026-12-23: "38 task(s) running" with 4 of 4 at work)."""
+    from . import routing
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    live = len(routing.running(led)) if live is None else live
+    marked = sum(1 for t in led.values() if t.get("status") == "started")
+    more = f"; {marked - live} older job(s) are still marked started in the ledger and hold no place" if marked > live else ""
+    return f"{live} of {cap} job place(s) busy{more}"
+
+
 @contextlib.contextmanager
 def lock(now=None):
     """One tick at a time (the timer and a hand-run tick must not both start a fix job). Yields True when held."""
@@ -305,6 +334,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
+        self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
@@ -374,29 +404,46 @@ class Ports(HookPorts):
         return mainred.read(self.gh())
 
     # the batch (rule batch_join)
+    RUNS_MAX = 1000                # runs in progress at one moment: the runners bound it far below this
+    _runs_now = None
+
+    def runs_in_progress(self):
+        """-> every run GitHub lists as in progress: ONE question for all the PRs of a pass (G18.70: it was one question
+        per waiting PR, 0.8 s each on a quiet line, so 1,000 queued PRs made every pass 13 minutes longer). Kept while
+        this object lives, which is one pass (`_tick` makes its own Ports); `prs()` forgets it."""
+        if self._runs_now is None:
+            g = self.gh()
+            self._runs_now = g._json("run", "list", "-R", g.slug, "--status", "in_progress", "--limit", str(self.RUNS_MAX),
+                                     "--json", "databaseId,status,createdAt,headSha") or []
+        return self._runs_now
+
+    @staticmethod
+    def _run_start(r):
+        """-> the epoch a run was created at, or None when GitHub's row has no readable time (then nothing is skipped)."""
+        import datetime as _dt
+        try:
+            return _dt.datetime.fromisoformat(str(r.get("createdAt")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+
     def stuck_runs(self, pr, after_min=None, now=None):
         """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
         Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
-        (an in-progress run turns stuck only at its start + after_min), or None when every run of the head has ended (no wait
-        can be kept: a re-run or a later workflow may open one on the same commit)."""
+        (an in-progress run turns stuck only at its start + after_min), or None when the head has no run in progress
+        (queued, not started or ended: no wait can be kept, a run may open before the next pass, and looking again
+        asks GitHub nothing more). Reads the pass's one list (`runs_in_progress`), never GitHub per PR."""
         from ..method import batchwatch
-        g = self.gh()
         now = time.time() if now is None else now
         after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
-        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
-                       "databaseId,status,createdAt,headSha") or []
-        mine = [r for r in runs if r.get("headSha") == pr["headRefOid"]]
+        mine = [r for r in self.runs_in_progress()
+                if r.get("headSha") == pr["headRefOid"] and r.get("status") == "in_progress"]
         ids = batchwatch.stuck(mine, now=now, after_min=after)
-        wait, open_runs = None, [r for r in mine if r.get("status") != "completed"]
-        for r in open_runs:
-            if r.get("status") == "in_progress" and (r["databaseId"] not in ids):
+        wait = None
+        for r in mine:
+            if r["databaseId"] not in ids:
                 with contextlib.suppress(ValueError):
                     t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
                     wait = min(wait, t + after * 60) if wait is not None else t + after * 60
-            elif r.get("status") != "in_progress":
-                wait = now                                    # queued: it may start before the next tick: ask again then
-        if not mine:
-            wait = now                                        # no run yet for this head
         self.stuck_recheck = getattr(self, "stuck_recheck", {})
         self.stuck_recheck[(pr["number"], pr["headRefOid"])] = wait
         return ids
@@ -419,13 +466,17 @@ class Ports(HookPorts):
 
     def ghost_runs(self, pr, limit_min=360):
         """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
-        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted.
+        A run younger than the limit is not asked for its jobs: no job runs longer than its run exists (G18.70)."""
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
-                       "databaseId,headSha") or []
-        out = []
+                       "databaseId,headSha,createdAt") or []
+        out, now = [], time.time()
         for r in runs:
             if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                born = self._run_start(r)
+                if born is not None and now - born < limit_min * 60:
+                    continue
                 jobs = self.ghost_jobs(r["databaseId"], limit_min)
                 if jobs:
                     out.append((r["databaseId"], jobs))
@@ -1914,7 +1965,15 @@ def rule_price_check(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
     from ..tokens import session_cost
-    for name in session_cost.unpriced_models_since(24):      # a new model name runs under its upper bound until a row exists
+    said = st.setdefault("done", {}).setdefault("unpriced_said", {})        # said once per name; forgotten only when a price row exists
+    now_unpriced = session_cost.unpriced_models_since(24)
+    # a row in another provider's table, or for another date or speed, does not price this name: still unpriced = still said
+    for name in [n for n in said if n not in now_unpriced and session_cost.has_price_row(n)]:
+        del said[name]
+    for name in now_unpriced:                                # a new model name runs under its upper bound until a row exists
+        if name in said:
+            continue
+        said[name] = ctx["now"]
         ctx["wake"].append({"key": f"unpriced:{name}", "state": "STALE",
                             "line": f"model {name} has no price yet: its calls count at the dearest row of the provider's table",
                             "next": "re-read the provider's price page, add the row to fieldkit/tokens/prices.json"})
@@ -2127,6 +2186,40 @@ STARTS_FIRST = ("main_red", "waiting_start")      # these run before anything th
 REFILL_EVERY_S = 60                               # how often a long pass looks again for a place that came free
 
 
+TURN_WITH = UNASKED + ("red_fix",)                  # the rules that start a repair nobody ordered
+
+
+def queue_waits(p, cfg, st):
+    """True when the queue file holds a brief the keeper has never started."""
+    rc = cfg["rules"].get("queue_start") or {}
+    if not rc.get("enabled"):
+        return False
+    from . import slotfill
+    try:
+        briefs = slotfill.norm_queue(p.queue(rc.get("file", "state/coordination/QUEUE.yaml")))
+    except Exception:  # noqa: BLE001 - an unreadable queue file changes no order; rule_queue_start says why
+        return False
+    return any(f"queue:{it['brief']}" not in st["done"] and f"queue:{it['brief']}" not in st["queue"] for it in briefs)
+
+
+def turn_order(names, own, waits):
+    """-> the order of the rules for this pass. The queue of ordered work stands behind the repair rules, so while red
+    pull requests kept coming every free place went to a repair (2026-12-23: 15 queued briefs, none started in 45
+    minutes, each pass said "no free slot"). They take turns: when a queued brief waits and the newest job the keeper
+    started did not come from the queue, the queue is asked before the repairs in this pass. Nothing is dropped: the
+    repair takes the place after that one."""
+    names = list(names)
+    if not waits or "queue_start" not in names:
+        return names
+    newest = max((own or {}).values(), key=lambda r: r.get("at", 0), default={})
+    at = names.index("queue_start")
+    before = [i for i, r in enumerate(names) if r in TURN_WITH and i < at]
+    if newest.get("rule") == "queue_start" or not before:
+        return names
+    names.insert(before[0], names.pop(at))
+    return names
+
+
 def read_ci(cache, prs, ask):
     """Fill `cache` with the CI state of every open PR, a few at a time (one per processor, 4 at most)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -2177,7 +2270,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
     now = time.time() if now is None else now
     with lock(now) as held:
         if not held:
-            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running"}
+            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running",
+                    "holder": lock_holder()}
         st = load_state()
         from . import slotfill as _sf
         if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
@@ -2222,7 +2316,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
                     "findings": found, "gh": gh_err}
         alarmed, looked = False, time.monotonic()
-        for name, fn in RULES.items():
+        for name in turn_order(RULES, st["own"], queue_waits(p, cfg, st)):
+            fn = RULES[name]
             if not alarmed and name not in STARTS_FIRST:
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
@@ -2395,7 +2490,7 @@ def main(argv=None):
         d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
              "last": last_actions(5)}
         print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {len(d['running'])} task(s) running\n" +
+              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     try:
@@ -2414,6 +2509,9 @@ def main(argv=None):
         return 0
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
+    elif r.get("held") is False:
+        print(busy_pass_line(r))
+        print("NEXT: fieldkit keeper status")
     elif r["actions"] or not a.scheduled:
         print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
                         + [f"keeper why: {x}" for x in r.get("why") or []]) or

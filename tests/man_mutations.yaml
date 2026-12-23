@@ -15,3 +15,8 @@
   - '    if unknown:'
   - '    if False:'
   why: an unknown page name writes nothing and says so
+- file: fieldkit/man.py
+  swap:
+  - '    if cli.build_parser not in _PARSER:'
+  - '    if True:'
+  why: every page builds the whole command parser again

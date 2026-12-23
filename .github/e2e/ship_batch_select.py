@@ -1,5 +1,6 @@
-"""e2e: the real `fieldkit ship batch select` entry point on this OS: the open PRs are collected through gh (read
-only) and `--only 0` keeps none of them, so the test selection is empty (no test to run, none proven)."""
+"""e2e: the real `fieldkit ship batch select|build|run` entry points on this OS, each with `--only 0` (no PR is a
+member). select: empty selection, exit 0. build: stops at "empty" (exit 3), pushes nothing. run: stops at
+"nothing-to-batch" (exit 3) before any branch, PR or merge."""
 import json
 import os
 import subprocess
@@ -30,4 +31,13 @@ rc, out = fk("ship", "batch", "select", "--only", "0", "--json")
 assert rc == 0, rc
 res = last_json(out)
 assert res["ok"] and res["tests"] == [] and res["proven"] == [], res
-print("E2E OK: ship batch select on", sys.platform)
+rc, out = fk("ship", "batch", "build", "--only", "0", "--json")
+assert rc == 3, rc
+res = last_json(out)
+assert res["ok"] is False and res["state"] == "empty" and res["members"] == [], res
+assert "nothing was pushed" in res["next"], res
+rc, out = fk("ship", "batch", "run", "--only", "0", "--json")
+assert rc == 3, f"ship batch run: exit {rc}"
+res = last_json(out)
+assert res["ok"] is False and res["state"] == "nothing-to-batch" and res["collected"] == [], res
+print("E2E OK: ship batch select, build, run on", sys.platform)
