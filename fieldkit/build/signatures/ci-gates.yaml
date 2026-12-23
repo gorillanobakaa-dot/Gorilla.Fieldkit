@@ -1046,3 +1046,11 @@ signatures:
   source: "red run 51236858303 (ubuntu shard 1) of PR 2533: tests/test_timers.py::test_the_real_tree_passes named fieldkit/method/mainred.py:cancel_rest."
   cause: A function that cancels a CI run and also read the time (time.time() in the record it wrote) counts as a timer; it was not in the timers table.
   fix: "the function reads no clock: the caller passes the time in (record_failed(entries, now)). Cancelling goes through the one canceller ghact.supersede, on GitHub's own proof of a failed job, never on time."
+
+- id: ci-reader-change-ran-without-the-summary-test
+  pattern: "assert \\[\\] == \\['ci-e2e-find'\\]"
+  whole_log: true
+  gate: tests/test_testcost.py
+  source: "main red 2026-12-23 06:44, runs 51268769032 and 51275657293, both systems, and 5 pull requests after them: tests/test_ghpr.py::test_a_job_that_only_sums_up_names_the_part_that_failed. PR 2504 changed fieldkit/build/triage.py; its own run chose 22 test files and not tests/test_ghpr.py."
+  cause: The failure reader no longer reads the echoed list of chosen jobs. The summary reader's test kept that list in its log as the line that names a lesson. The test picker follows only the imports a test file writes itself; the summary reader imports the failure reader inside a function, so the test was never chosen.
+  fix: "the test's log names the script on a line the reader keeps; tests/testmap.yaml sends fieldkit/build/triage.py and every lesson file to tests/test_ghpr.py; tests/test_testcost.py holds both rows."
