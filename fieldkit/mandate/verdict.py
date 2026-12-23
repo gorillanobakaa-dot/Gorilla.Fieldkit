@@ -123,8 +123,12 @@ def verdict(repo_path, commit, name=None, branches=None, run=None, local=None, c
     out = lambda status, ev, concerns=(): {"status": status, "evidence": ev, "concerns": list(concerns)}
     if not SHA.fullmatch(commit or ""):
         return out("not-run", "a job names a full 40-character sha")
-    _git(repo_path, "fetch", "--quiet", "origin")
-    on = [b.strip() for b in _git(repo_path, "branch", "-r", "--contains", commit).stdout.splitlines() if b.strip()]
+    def known():
+        return [b.strip() for b in _git(repo_path, "branch", "-r", "--contains", commit).stdout.splitlines() if b.strip()]
+    on = known()
+    if not on:                                            # fetch only for a commit origin's branches do not hold yet
+        _git(repo_path, "fetch", "--quiet", "origin")
+        on = known()
     if not on:
         return out("not-run", f"{commit[:10]} is on no branch of origin: only pushed work is run here")
     pats = list(branches or [])

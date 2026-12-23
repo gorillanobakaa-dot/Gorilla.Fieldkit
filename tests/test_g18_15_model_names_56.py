@@ -1,4 +1,4 @@
-"""G18.15: the name tables know the 5.6 ids; the family word still resolves to the 5.5 entry (owner's ladder)."""
+"""G18.15: the name tables know the 5.6 ids; the word `opus` resolves to 5.6 like the profiles (G17.108); sonnet stays 5.5."""
 from pathlib import Path
 
 import yaml
@@ -19,5 +19,5 @@ def test_names_and_profiles_know_56():
 
 def test_family_word_keeps_first_entry():
     names = list(_load("modelnames.yaml"))
-    assert names.index("claude-opus-5-5") < names.index("claude-opus-5-6")
+    assert names.index("claude-opus-5-6") < names.index("claude-opus-5-5")
     assert names.index("claude-sonnet-5-5") < names.index("claude-sonnet-5-6")

@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 from . import modelnames
+from ..core import heldfile
 
 
 
@@ -57,7 +58,7 @@ def _save(data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def key_of(model):
