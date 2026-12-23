@@ -142,3 +142,21 @@ def test_pdf_read_via_poppler(tmp_path):
     f = tmp_path / "p.pdf"
     create.create(PDF, f)
     assert "Summary" in read.read(f)
+
+
+def test_a_pdftotext_that_stops_moving_leaves_the_pdf_to_the_built_in_reader(tmp_path, monkeypatch):
+    """main, 2026-12-23: a CV render waited on a child with no CPU until the CI stall watchdog ended the worker."""
+    import subprocess
+    from reportlab.pdfgen import canvas
+    from fieldkit.office import read
+    path = tmp_path / "a.pdf"
+    c = canvas.Canvas(str(path))
+    c.drawString(100, 700, "Still readable")
+    c.save()
+
+    def stuck(args, **kw):
+        assert kw["stdin"] == subprocess.DEVNULL
+        raise subprocess.TimeoutExpired(args, 120, output="no progress")
+    monkeypatch.setattr(read, "find_tool", lambda name: "pdftotext")
+    monkeypatch.setattr(read.fkproc, "run_idle", stuck)
+    assert "Still readable" in read.read(path)

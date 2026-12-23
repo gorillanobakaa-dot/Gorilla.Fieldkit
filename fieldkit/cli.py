@@ -2042,7 +2042,7 @@ METHODS = {
     "i18n": ("i18n", "translation tables: complete, unique per language, every used string covered; disjoint word lists"),
     "ship": ("ship", "the git side of shipping: status, sync a squash-merged branch (merge -s ours), push, "
                      "merge into main only under a project mandate; never forces"),
-    "ci-steps": ("cisteps", "the CI workflow's job for this OS, run in this tree: the step runner `fieldkit ship "
+    "ci-steps": ("cilocal", "the CI workflow's job for this OS, run in this tree: the step runner `fieldkit ship "
                             "ci-local` sends over the cable when GitHub's runner is down (--os --base --report)"),
     "lessons": ("lessons", "the lesson loop: CI failure signatures counted per commit; seen twice needs a gate "
                            "(record --log F | check | rate | causes | fixcheck)"),
@@ -4769,6 +4769,9 @@ def _main(argv=None):
     if args[:1] == ["recyclebin"]:                    # Windows Recycle Bin viewer (fieldkit/desk/recyclebin.py)
         from .desk import recyclebin
         return recyclebin.main(args[1:])
+    if args[:1] == ["ci-steps"]:                      # the step runner lives in cilocal (no module of its own)
+        from .method import cilocal
+        return cilocal.steps_main(args[1:])
     if args[:1] and args[0] in METHODS:              # methods as tools (docs/METHODS.md): each has its own parser
         import importlib
         mod = importlib.import_module(f".method.{METHODS[args[0]][0]}", __package__)

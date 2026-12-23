@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from fieldkit.capture import hookguard, store as st
+from fieldkit.capture import admit, hook, hookguard, store as st
 
 
 def _store(tmp_path, monkeypatch, rows=200, big=100_000):
@@ -79,15 +79,48 @@ def test_slow_hook_is_parked_not_blocked(tmp_path, monkeypatch):
     assert "over its" in hookguard.log_path().read_text(encoding="utf-8")
 
 
-def test_spool_is_drained_and_remainder_kept(tmp_path, monkeypatch):
+@pytest.fixture
+def filed(tmp_path, monkeypatch):
+    """The numbers of the events the drainer filed, in order."""
     monkeypatch.setenv("FIELDKIT_CAPTURE_DIR", str(tmp_path / "capture"))
+    got = []
+    monkeypatch.setattr(hook, "handle", lambda agent, text, **kw: got.append(json.loads(text)["i"]))
+    return got
+
+
+@pytest.mark.parametrize("chunk", [1, admit.CHUNK])
+def test_spool_is_drained_and_remainder_kept(filed, chunk):
     for i in range(3):
         hookguard.park("claude", json.dumps({"i": i}), datetime.now(timezone.utc), "test")
-    got = []
-    assert hookguard.drain(lambda a, t, o: got.append(json.loads(t)["i"]), limit=2) == 2
-    assert got == [0, 1]
-    assert len(hookguard.spool_path().read_text(encoding="utf-8").splitlines()) == 1
-    assert hookguard.drain(lambda a, t, o: got.append(json.loads(t)["i"])) == 1 and got == [0, 1, 2]
+    assert admit.drain_all(chunk=chunk, limit=2)["handled"] == 2 and filed == [0, 1]
+    assert admit.drain_all(chunk=chunk, limit=2)["handled"] == 1 and filed == [0, 1, 2]
+    assert not list(st.capture_dir().glob("hook-spool.jsonl*"))
+
+
+@pytest.mark.parametrize("bad", ['{"agent": "cl', '{"agent": "claude"}'])
+def test_a_bad_row_is_kept_aside_and_the_next_row_is_filed(filed, bad):
+    st.capture_dir().mkdir(parents=True)
+    hookguard.spool_path().write_text(bad + "\n", encoding="utf-8", newline="\n")
+    hookguard.park("claude", '{"i": 7}', datetime.now(timezone.utc), "test")
+    assert admit.drain_all(limit=1) == {"handled": 0, "bad": 1, "busy": False}
+    assert admit.drain_all(limit=1)["handled"] == 1 and filed == [7]
+    assert (st.capture_dir() / "spool.bad").read_text(encoding="utf-8") == bad + "\n"
+
+
+def test_a_hook_cut_off_in_the_middle_never_files_a_row_twice(filed, monkeypatch):
+    for i in range(3):
+        hookguard.park("claude", json.dumps({"i": i}), datetime.now(timezone.utc), "test")
+    take = hook.handle
+
+    def cut_off(agent, text, **kw):
+        if json.loads(text)["i"] == 1:
+            raise SystemExit
+        take(agent, text, **kw)
+    with monkeypatch.context() as m:
+        m.setattr(hook, "handle", cut_off)
+        with pytest.raises(SystemExit):
+            admit.drain_all(chunk=1, limit=3)
+    assert admit.drain_all(chunk=1, limit=3)["handled"] == 2 and filed == [0, 1, 2]
 
 
 @pytest.mark.parametrize("agent", ["claude", "gemini", "opencode", "agy"])

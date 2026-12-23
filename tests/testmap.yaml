@@ -7,6 +7,10 @@
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
 - {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
+# the selection job, the gate and the nightly map are read as text by these two (2026-12-23: neither was chosen)
+- {glob: ".github/workflows/tests.yml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
+- {glob: ".github/workflows/covmap.yml", tests: [tests/test_covmap.py], also: true}
+- {glob: ".github/ci.yaml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
 - {glob: ".github/ci_e2e*.py", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
@@ -24,6 +28,11 @@
 - {glob: "fieldkit/peers/*.py", tests: [tests/test_procs.py], also: true}
 # every command a signature's fix names must exist (main red 2026-12-22, run 51113479403: the PR ran 7 other files)
 - {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_signature_commands.py], also: true}
+# 2026-12-23 (main red, run 51268769032): the failure reader stopped reading the echoed list of chosen jobs. The
+# summary reader (fieldkit/github/ghpr.py) imports the failure reader inside a function and tests/test_ghpr.py
+# names only ghpr, so the pull request ran 22 other test files and not the one whose log held that list.
+- {glob: "fieldkit/build/triage.py", tests: [tests/test_ghpr.py], also: true}
+- {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_ghpr.py], also: true}
 # a card completed in tools.yaml must leave the debt list (main red twice: 2026-12-14 a7726766 and after G8.1 safety
 # classes, because only the registry tests ran)
 - {glob: "fieldkit/desk/tools.yaml", tests: [tests/test_card_debt.py], also: true}
@@ -31,6 +40,9 @@
 # was not run for lifecycle/tune.py; tests/test_testcost.py now refuses such a test with no row here)
 - {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_jobmodel.py], also: true}
 - {glob: "fieldkit/github/*.py", tests: [tests/test_main_red_causes.py], also: true}
+# the overlap check reads other work folders and runs after every push (G17.90)
+- {glob: "fieldkit/method/train.py", tests: [tests/test_ship_overlap_live.py], also: true}
+- {glob: "fieldkit/method/ship.py", tests: [tests/test_ship_overlap_live.py], also: true}
 - {glob: ".github/e2e/*.py", tests: [tests/test_main_red_causes.py], also: true}
 - {glob: "fieldkit/leakgate/*.py", tests: [tests/test_leakgate.py], also: true}
 - {glob: "fieldkit/web/*.py", tests: [tests/test_web_fetch.py], also: true}
