@@ -138,6 +138,11 @@ rules:
     cost: "Every red on main turned every open change red and started paid repair jobs for a fault that was not theirs."
     do: "Failing set inside main's failing set: hold, no model. Main green again: update the branch ONCE. Red after that is its own."
     proof: "open: tests/test_red_only_by_main.py arrives with its repair"
+  - id: ci.no-branch-update-for-a-red-head
+    dont: "Bring main into a change whose own checks are red, to see if it turns green."
+    cost: "2026-12-23, train.json: 8 branch updates in one run of the one-at-a-time train, 5 on changes red before and red after. Each bought a whole run (36 to 39 machine-minutes) and moved the head under that change's repair job. The keeper also started a train every 30 minutes for changes the merge train was about to take."
+    do: "Red is its repair's: the fix is pushed and starts CI by itself. Update a red head only when main failed the same test at the merge base and main is green now (train.red_stays). The keeper starts the one-at-a-time train only for a change past the merge train's window."
+    proof: "tests/test_train_leaves_red.py"
   - id: ci.no-clock-in-tests
     dont: "Write a test that waits by the wall clock, or a cache keyed on file size and time."
     cost: "A 20 s wait went red on a busy Windows machine; two writes inside one clock tick made a cache serve the old value: one whole CI run per red, nobody's fault."

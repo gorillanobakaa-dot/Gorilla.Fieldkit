@@ -1019,6 +1019,27 @@ def _mains_failure(gh, head, log, base):
         return ""
 
 
+def red_stays(gh, head, base):
+    """-> why no branch update is bought for `head`, "" when it may be updated. G17.110, read from train.json on
+    2026-12-23: of 8 branch updates in one run (a whole PR run each, 36 to 39 machine-minutes), 5 went to PRs whose
+    head was red before the update and read red after it, and each moved the head under that PR's repair job.
+    A red head is its repair's: a fix pushed to the branch starts CI by itself. The one red an update does repair is
+    main's own, since fixed: every failure of the head is also a failure of main at the merge base and main's head
+    is green now. Anything unread leaves the PR as it is (nothing is closed, stopped or lost: it only waits)."""
+    state, why = gh.ci_state(head)
+    if state != "red":
+        return ""
+    try:
+        mb, now = gh.merge_base(base, head), gh.base_head(base)
+        if mb and now and mb != head and gh.ci_state(now)[0] == "green" and strikes.mains_failure(
+                gh.failed_log(head), gh.failed_log(mb), gh.failed_checks(head), gh.failed_checks(mb)):
+            return ""
+    except Exception:  # noqa: BLE001 - a fake or partial GH, or GitHub unread: the red stays the repair's
+        pass
+    return (f"its CI is red at {head[:10]} ({why}): no branch update, a new run of a red head repairs nothing; "
+            "the fix is pushed to the branch and starts CI by itself")
+
+
 def _plan_only_red(gh, n, head):
     """W8: True when every changed path is plan bookkeeping and only test/shard/e2e checks are red (never `coverage`)."""
     try:
@@ -1743,6 +1764,9 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
         _log(repo, st, n, "skip-update", head=head[:10], why="main changed nothing this PR touches")
         need = "up-to-date"
     if need in ("update-api", "update-local"):
+        if stays := red_stays(gh, head, base):
+            _log(repo, st, n, "red-left", head=head[:10])
+            return {"pr": n, "why": stays}
         ok, why = may_update(repo, branch)
         if not ok:
             _log(repo, st, n, "refused", why=why)

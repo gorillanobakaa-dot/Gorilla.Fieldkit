@@ -1071,6 +1071,13 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for pr in ctx["prs"] if not pr.get("isDraft") and not p.parked(pr.get("headRefName") or "")
              and any((x or {}).get("name") == _train.LABEL for x in pr.get("labels") or [])
              and ctx["ci"](pr["headRefOid"])[0] == "green"]
+    # G17.110: a green PR inside the merge train's window is the merge train's (train.train_takes leaves it), so a
+    # run started for it found nothing and ended, every again_after_min. Counted from the pass that first saw it green.
+    first = st.setdefault("train_green", {})
+    keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
+    for k in [k for k in first if k not in keys]:
+        del first[k]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
     if not ready:
         return []
     if p.train_running():
