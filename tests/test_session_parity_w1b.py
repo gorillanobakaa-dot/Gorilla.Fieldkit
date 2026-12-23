@@ -122,7 +122,7 @@ def test_cost_report_of_an_unpriced_day_is_the_same(unpriced):
     ga = [str(EXE), "cost-report", "--prices", str(proof.PRICES), "--machine", machine(env), "--peer-name", peer, *rep]
     (pc, po, pe), (rc, ro, re_) = proof.run(py, env), proof.run(ga, env)
     assert pc == rc == 0, (pe[-400:], re_[-400:])
-    assert po == ro and "counted at most, this machine is $" in po and "(internal-model-x)" in po
+    assert po == ro and "counted at most, this machine is $" in po and ", internal-model-x)" in po
     (pc, po, _), (rc, ro, _) = proof.run(py + ["--json"], env), proof.run(ga + ["--json"], env)
     assert pc == rc == 0 and proof.diff(proof.lines(po), proof.lines(ro)) == []
 
