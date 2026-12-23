@@ -83,6 +83,7 @@ def test_a_merged_pr_is_asked_of_github_once_across_checks(tmp_path, monkeypatch
     calls = []
 
     def fake_gh(slug, n):
+        n = int(n)  # parse() hands over the PR number as text
         calls.append(n)
         return ("a" * 40, "") if n == 77 else (None, "not merged")
 
