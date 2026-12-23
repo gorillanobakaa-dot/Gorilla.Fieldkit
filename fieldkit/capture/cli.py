@@ -87,9 +87,10 @@ def cmd_hook(a):
                 state = switch.read()
                 if switch.is_on(state):
                     hook.handle(a.agent, text, scope=state.get("scope"), observed=observed)
-                    hookguard.drain(lambda ag, tx, ob: hook.handle(ag, tx, scope=state.get("scope"), observed=ob),
-                                    limit=hookguard.DRAIN_MAX)
                     switch.ensure_schedule()               # heal the timer while this switch still owns it
+                    # chunk=1: the offset moves after every row, so a hook cut off by its time limit never starts over
+                    admit.drain_all(scope=state.get("scope"), chunk=1, limit=hookguard.DRAIN_MAX,
+                                    lock=contextlib.nullcontext)
         if not hookguard.run_limited(work, a.agent, text, observed):
             sys.stdout.flush()
             if a.agent == "agy":

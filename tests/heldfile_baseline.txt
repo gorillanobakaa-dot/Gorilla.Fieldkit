@@ -8,7 +8,6 @@ fieldkit/autopilot/goal.py 1
 fieldkit/autopilot/override.py 4
 fieldkit/brain/brain.py 2
 fieldkit/capture/admit.py 1
-fieldkit/capture/hookguard.py 1
 fieldkit/capture/session_history.py 1
 fieldkit/capture/store.py 2
 fieldkit/capture/workflows.py 1
