@@ -2031,8 +2031,8 @@ commands:
       what: fieldkit/tokens/rotate.py::budget_spent
       status: keep-python
       wave: 4
-      why: 'it only READS (the larger dollar figure of one row), but its callers are rotate.check (appends verdicts.jsonl), rotate._hook_line_core and rotate.ask_ceiling, which WRITE;
-        the Rust readers apply the same rule themselves in rotate verdict (--usd-at-most) and rotate table'
+      why: it only READS (the larger dollar figure of one row), but its callers are rotate.check (appends verdicts.jsonl), rotate._hook_line_core
+        and rotate.ask_ceiling, which WRITE; the Rust readers apply the same rule themselves in rotate verdict (--usd-at-most) and rotate table
     - id: rotate:fn:rotate.caller
       kind: routine
       what: fieldkit/tokens/rotate.py::caller
@@ -2226,7 +2226,8 @@ commands:
       what: fieldkit/tokens/rotate.py::paused_line
       status: keep-python
       wave: 4
-      why: its only caller is rotate._hook_line_core, which WRITES (see rotate:fn:rotate.ask_ceiling); it only words the pause text for the paused brain
+      why: its only caller is rotate._hook_line_core, which WRITES (see rotate:fn:rotate.ask_ceiling); it only words the pause text for the paused
+        brain
     - id: rotate:fn:rotate.permanence_reasons
       kind: routine
       what: fieldkit/tokens/rotate.py::permanence_reasons
@@ -5012,6 +5013,7 @@ commands:
     - docs/METHODS.md
     - docs/P18-DISTILL.md
     - docs/P53-ACTION-PLAN.md
+    - docs/plan/rows/G18.54.md
     - docs/plan/rows/P18.md
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
@@ -6946,6 +6948,13 @@ commands:
     - id: kpi:fn:kpi.main_red
       kind: routine
       what: fieldkit/github/kpi.py::main_red
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
+    - id: kpi:fn:kpi.main_red_from_speed
+      kind: routine
+      what: fieldkit/github/kpi.py::main_red_from_speed
       status: keep-python
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved

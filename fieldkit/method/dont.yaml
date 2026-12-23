@@ -452,6 +452,21 @@ rules:
     cost: "2026-12-23: a model switched the coverage selection gate to union under the audit mandate; the owner read it about 90 minutes later in a status table."
     do: "Flip it only with the measured proof in the PR, and tell the owner in the same turn's report, first line."
     proof: "open: no check reads a 'never by a model' comment beside a changed line"
+  - id: loop.one-door-merges-a-pull-request
+    dont: "Start a second merger for pull requests another merger already holds."
+    cost: "2026-12-23: the keeper started the merge train and the older one-at-a-time train for the same green pull requests, and ci-wait --merge for finished jobs. 101 of 112 merges went in alone; each moved main under the batch in flight and asked main for the whole suite again: 148 machine minutes a merge."
+    do: "One function says who merges a pull request (train.train_takes); every merger asks it. The others take the pull request only after the stated wait."
+    proof: "tests/test_train_first.py"
+  - id: ci.a-probe-runs-under-what-the-test-runner-sets
+    dont: "Push a test after a hand probe that ran without what tests/conftest.py sets."
+    cost: "2026-12-23: the one-merger change went red in CI because the probe ran with the merge train switched on, while the test runner switches it off for every test (FIELDKIT_TRAIN=off). One whole CI run, about 150 machine-minutes."
+    do: "The probe sets what tests/conftest.py sets, then repeats the test's own patches and calls the same function. The test file itself is never loaded outside the runner."
+    proof: "open: no check compares a probe's environment with tests/conftest.py"
+  - id: ci.a-test-patches-a-name-where-it-lives
+    dont: "Patch `module.name` in a test when the module only imports that name inside a function."
+    cost: "2026-12-23: a test patched train.ci_wake; train imports ci_wake inside the ci-wait branch, so the name is no attribute of train. AttributeError on both systems: a second whole CI run lost on the same pull request."
+    do: "Patch the module the name lives in (fieldkit.method.ci_wake). Before the push, ask hasattr(module, name) for every name the test patches."
+    proof: "tests/test_train_first.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
