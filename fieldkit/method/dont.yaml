@@ -397,6 +397,11 @@ rules:
     cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
     do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
     proof: "tests/test_batch.py"
+  - id: loop.a-started-program-leaves-what-it-said
+    dont: "Start a background program with its output sent to the null device."
+    cost: "2026-12-23: the merge-train run the keeper started at 12:20 for 12 green pull requests was gone with no journal row; its output had gone nowhere, so nobody could say why, and no batch was built for 100 minutes."
+    do: "The starter gives the run one log file (the run before is kept once, never more); the status command shows the end of it, read from the end, never whole. A log that cannot be opened never stops the start."
+    proof: tests/test_batch.py
   - id: loop.a-starter-stands-in-the-updated-folder
     dont: "Start a detached Fieldkit program with the working checkout as its standing folder."
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
@@ -411,6 +416,21 @@ rules:
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
     do: "Time the parts of one item before the loop ships. What does not depend on the item runs once for the whole batch; a refusal falls back to one item at a time, so the culprit is still named."
+    proof: tests/test_batch.py
+  - id: hook.no-verify-leaves-the-after-hooks
+    dont: "Take --no-verify to mean that a commit runs no hook."
+    cost: "2026-12-23: the merge train joined its members with --no-verify, and the hook after each commit still rebuilt bytecode and generated files: 3 to 10 s a member on an idle laptop, 40 to 90 s on a busy one, against 0.2 s without; 12 members took 12 minutes before CI started."
+    do: "A commit the harness makes for itself in its own clone runs under an empty hooks folder for that one command; the hooks run once on the joined tree. Time the commit with and without before a hook is called off."
+    proof: tests/test_batch.py
+  - id: loop.a-one-round-worker-starts-the-next-round
+    dont: "Leave a worker that does one round and ends to be started again only by a slower loop."
+    cost: "2026-12-23: a batch merged at 13:37 and the next train run started at 14:01, when the keeper's pass came round; five green pull requests waited those 23 minutes."
+    do: "A round that did work starts the next round as a new process, so it loads the code of that moment; a round that did nothing ends the chain and the slower loop starts the next one. Never one long-lived process that loops."
+    proof: tests/test_batch.py
+  - id: loop.a-refusal-names-a-member-or-is-not-repeated
+    dont: "Let a refusal of the whole group end the round with nobody named, so the next round builds the same group."
+    cost: "2026-12-23 14:26: a batch of 13 was refused at its push for the proof rows of two members. The train stopped the batch, named nobody and built the same 13 again: 25 minutes a round with nothing merged, until a person read the journal."
+    do: "Ask each member alone (first those whose files the refusal names): the one refused alone leaves at its head and is told on its own pull request with the gate's words; the rest is built again. A refusal that fits no member is not repeated until a head or main changes. A comment on GitHub never carries a path of this computer."
     proof: tests/test_batch.py
   - id: message.advice-to-nobody-needs-code
     dont: "End a failure of a program that runs alone with a line telling someone to do the next step."
@@ -467,6 +487,11 @@ rules:
     cost: "2026-12-23: a test patched train.ci_wake; train imports ci_wake inside the ci-wait branch, so the name is no attribute of train. AttributeError on both systems: a second whole CI run lost on the same pull request."
     do: "Patch the module the name lives in (fieldkit.method.ci_wake). Before the push, ask hasattr(module, name) for every name the test patches."
     proof: "tests/test_train_first.py"
+  - id: ci.a-package-wide-scan-reads-my-new-line
+    dont: "Push new code after probing only its own test: a package-wide scan reads every file of the package."
+    cost: "2026-12-23: the train-log change moved a file with a bare os.replace. tests/test_package_wide_scans.py refuses a new one, because a file a person holds open stops it on Windows. My probe repeated only my own test: one whole CI run red on both systems (36 to 39 machine-minutes measured for such a run the same day)."
+    do: "Before the push, repeat the patterns of tests/test_package_wide_scans.py on the changed files: a bare os.replace against tests/heldfile_baseline.txt, a function defined twice in one module, a first-page read of check runs. A file that is moved or replaced goes through fieldkit.core.heldfile."
+    proof: "tests/test_package_wide_scans.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
