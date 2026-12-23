@@ -52,7 +52,7 @@ def single_merges(repo, since):
     """The times of merges on main that were no batch: a batch counts by its members, from the journal."""
     from fieldkit import proc as fkproc
     r = fkproc.run(["git", "-C", str(repo), "log", "--first-parent", "--merges", f"--since=@{int(since)}",
-                    "--format=%ct %s", "origin/main"], capture_output=True, text=True, timeout=60)
+                    "--format=%ct %s", "origin/main"], capture_output=True, text=True)
     out = []
     for line in (r.stdout or "").splitlines():
         when, _, subject = line.partition(" ")
@@ -103,11 +103,14 @@ def batch_numbers(rows, a, b):
     """What the merge train did in the window, and how many requests stood at its last look."""
     seen = [r for r in rows if a <= r["t"] < b]
     members = sum(len(r.get("members") or []) for r in seen if r["kind"] == "merged")
-    built = {r["branch"]: r["t"] for r in rows if r["kind"] == "built" and r.get("branch")}
-    ci = [(r["t"] - built[r["branch"]]) / 60 for r in seen if r["kind"] == "ci" and r.get("branch") in built]
     return {"batches_merged": sum(r["kind"] == "merged" for r in seen), "members_merged": members,
-            "batches_lost": sum(r["kind"] in ("closed-batch", "stopped") for r in seen), "batch_ci_minutes": _median(ci),
+            "batches_lost": sum(r["kind"] in ("closed-batch", "stopped") for r in seen), "batch_ci_minutes": _median(ci_minutes(rows, seen)),
             "waiting": waiting([r for r in rows if r["t"] < b])}
+
+
+def ci_minutes(rows, seen):
+    built = {r["branch"]: r["t"] for r in rows if r["kind"] == "built" and r.get("branch")}
+    return [(r["t"] - built[r["branch"]]) / 60 for r in seen if r["kind"] == "ci" and r.get("branch") in built]
 
 
 def waiting(rows):
@@ -171,34 +174,40 @@ def table(windows):
     return out
 
 
-def batch_steps(rows, branch=""):
-    """The journal of one batch in order -> (branch, [(minutes since the step before, text)], how many joined)."""
-    def many(r, key):
+def step_text(r):
+    """One journal row of a batch in words."""
+    def many(key):
         return len(r.get(key) or [])
 
-    if not branch:
-        branch = next((r["branch"] for r in reversed(rows) if r["kind"] == "built" and r.get("branch")), "")
+    if r["kind"] == "left-out":
+        return f"#{r.get('pr')} left out: {r.get('why')}"
+    if r["kind"] == "built":
+        return f"built: {many('members')} in, {many('left')} left out"
+    if r["kind"] == "ci":
+        return f"tests ended: {r.get('state')}"
+    if r["kind"] == "merged":
+        return f"merged: {many('members')}"
+    return f"{r['kind']}: {r.get('why') or 'fine'}"
+
+
+def batch_rows(rows, branch):
+    """The rows of one batch: by its branch, and its end by the pull request number of its tests."""
     mine = [r for r in rows if r.get("branch") == branch]
     prs = {r["pr"] for r in mine if r["kind"] == "ci" and r.get("pr")}
     mine += [r for r in rows if r.get("branch") != branch and r["kind"] in ENDS and r.get("pr") in prs]
-    out, before, joined = [], None, 0
-    for r in sorted(mine, key=lambda r: r["t"]):
-        if r["kind"] == "joined":
-            joined += 1
-            before = r["t"] if before is None else before
-            continue
-        what = f"{r['kind']}: {r.get('why') or 'fine'}"
-        if r["kind"] == "left-out":
-            what = f"#{r.get('pr')} left out: {r.get('why')}"
-        elif r["kind"] == "built":
-            what = f"built: {many(r, 'members')} in, {many(r, 'left')} left out"
-        elif r["kind"] == "ci":
-            what = f"tests ended: {r.get('state')}"
-        elif r["kind"] == "merged":
-            what = f"merged: {many(r, 'members')}"
-        out.append((round((r["t"] - (r["t"] if before is None else before)) / 60, 1), what[:200]))
-        before = r["t"]
-    return branch, out, joined
+    return sorted(mine, key=lambda r: r["t"])
+
+
+def batch_steps(rows, branch=""):
+    """The journal of one batch in order -> (branch, [(minutes since the step before, text)], how many joined)."""
+    branch = branch or next((r["branch"] for r in reversed(rows) if r["kind"] == "built" and r.get("branch")), "")
+    mine = batch_rows(rows, branch) if branch else []
+    before, out = (mine[0]["t"] if mine else 0), []
+    for r in mine:
+        if r["kind"] != "joined":
+            out.append((round((r["t"] - before) / 60, 1), step_text(r)[:200]))
+            before = r["t"]
+    return branch, out, sum(r["kind"] == "joined" for r in mine)
 
 
 def main(argv):
