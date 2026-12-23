@@ -2151,6 +2151,7 @@ tools:
 - id: admit
   title: "One machine-wide gate for heavy jobs (the full suite, mutate, builds, go test): at most N at once on this computer, the rest queue and never ask anyone; a hot CPU is offered one slot fewer"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it is one gate that queues heavy jobs and never asks anyone; a person sees the queue with `fk admit` status lines, nothing to choose"}
   entry: [python, -m, fieldkit, admit]
   path: ${FIELDKIT}/fieldkit/admission.py
   inputs:
@@ -2803,6 +2804,7 @@ tools:
 - id: code-review-doctor
   title: "Which code analysers are installed for a project's languages, what is missing and how to install it"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it lists which code analysers are installed for each language and the line that installs the missing ones; a plain report, no choice"}
   entry: [python, "${FIELDKIT}/toolbox/code-review-toolkit/code_review.py", --doctor]
   path: ${FIELDKIT}/toolbox/code-review-toolkit/code_review.py
   repo: gorillanobakaa-dot/code-review-toolkit
@@ -4076,6 +4078,7 @@ tools:
 - id: clean-slate-audit
   title: "fk audit slate: One read-only clean-slate audit of the configured scratch folders"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it is a read-only audit of the scratch folders that prints what it found; it deletes nothing and needs no choice on screen"}
   entry: [python, -m, fieldkit, capture, audit]
   path: ${FIELDKIT}/fieldkit/capture/audit.py
   inputs:
@@ -4590,6 +4593,7 @@ tools:
 - id: analytics
   title: Gorilla.Analytics - every failed CI run of every repository, paced and ETag-cached, classified into clusters on all cores (Rust, same rules in Python); only NEW clusters go to a model, whose fix becomes a gate verified in CI
   harness: fieldkit
+  doors: {tui: null, tui_why: "it scans every failed CI run in paced batches and prints clusters; no choice is made on screen, a model reads only the new clusters"}
   entry: [python, -m, fieldkit, analytics]
   path: ${FIELDKIT}/fieldkit/analytics/cli.py
   inputs:
@@ -5075,6 +5079,7 @@ tools:
 - id: cost-firstcall
   title: "What a Claude Code session's first call carries on this machine, in tokens, measured by a real headless call (input + cache creation + cache read), the tools, skills and MCP servers it loaded, and with --parts the split by switching MCP, skills and tools off one at a time; the rules files by their size"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it makes one measured headless call and prints the token counts; a single measurement with no choice to make"}
   entry: [python, -m, fieldkit, cost, firstcall]
   path: ${FIELDKIT}/fieldkit/tokens/first_call.py
   inputs:
@@ -5660,6 +5665,7 @@ tools:
 - id: cp1252-stdout-fix
   title: "Windows cp1252 UnicodeEncodeError in a Python script: find text-mode open()/read_text()/write_text() calls with no encoding and the missing stdout UTF-8 setting; --apply adds exactly those arguments"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it finds encoding calls that break on Windows cp1252 and adds the missing lines only with --apply; a fixed batch, no choice on screen"}
   entry: [python, -m, fieldkit, repair, cp1252-stdout-fix]
   path: ${FIELDKIT}/fieldkit/repair/cp1252_stdout_fix.py
   inputs:
@@ -6040,6 +6046,7 @@ tools:
 - id: compileonce
   title: "Pre-compile every Python file in fieldkit/ and kits/ into validated .pyc bytecode ahead of time on Windows and Linux so tools never recompile on the fly on every start; check verifies zero missing, stale or syntax-broken bytecode files"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it precompiles the Python files ahead of time and checks the result; a build step with no choice, the check line says pass or fail"}
   entry: [python, -m, fieldkit, compileonce]
   path: ${FIELDKIT}/fieldkit/compileonce.py
   inputs:
@@ -6821,6 +6828,7 @@ tools:
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
   harness: fieldkit
+  doors: {tui: null, tui_why: "it is the merge dispatcher that runs unattended on the machine, stacking and merging green batches; its state is read with plain status lines"}
   entry: [python, -m, fieldkit, dispatch]
   path: ${FIELDKIT}/fieldkit/method/dispatch.py
   inputs:
@@ -6939,6 +6947,7 @@ tools:
 - id: citation-fixer
   title: Make every Microsoft citation a reader sees a real learn.microsoft.com address
   harness: fieldkit
+  doors: {tui: null, tui_why: "it rewrites Microsoft citations in a document in one batch and prints each change; there is no choice to make on screen"}
   entry: [python, -m, fieldkit, kit, citation-fixer]
   path: ${FIELDKIT}/fieldkit/kits/citation_fixer.py
   inputs:
@@ -7120,6 +7129,7 @@ tools:
 - id: black-gorilla-theme
   title: A pure black, high-contrast GTK desktop theme (--check, --revert)
   harness: fieldkit
+  doors: {tui: null, tui_why: "it writes one GTK desktop theme file and undoes it with --revert; it runs once, a person checks it with --check"}
   entry: [python, -m, fieldkit, kit, black-gorilla-theme]
   path: ${FIELDKIT}/fieldkit/kits/black_gorilla_theme/__main__.py
   inputs: []
