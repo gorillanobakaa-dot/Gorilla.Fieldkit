@@ -493,16 +493,34 @@ def pr_waits(p, n):
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
-    live, jobs = False, []
-    for t in led.values():                          # one pass over the ledger, not two (G14.47)
+    return ledger_look(led, row, since)[:3]
+
+
+def ledger_look(led, row, since=0, job=""):
+    """ledger_says, and the newest ENDED job of the row (a row brief, or the job the keeper recorded for it) with its id
+    -> (live, tries, done_without_pr, (id, task) or None). Still one pass over the ledger (G14.47)."""
+    live, jobs, ended = False, [], None
+    for i, t in led.items():
         named = row in _row_ids_cached(str(t.get("brief") or ""))
         if named or (t.get("plan") or "") == row:
             live = live or t.get("status") == "started"
         if named and not died_before_model(t) and _epoch(t.get("at")) > since:   # G15.21: reset_at and gate deaths do not count
             jobs.append(t)
+        if (named or (job and i == job)) and t.get("status") in ("done", "failed", "died", "blocked", "stopped") \
+                and (ended is None or (t.get("at") or "") >= (ended[1].get("at") or "")):
+            ended = (i, t)
     last = max(jobs, key=lambda t: t.get("at") or "", default=None)
     done_no_pr = bool(last and last.get("status") == "done" and not pr_number(last.get("pr")))
-    return live, len(jobs), done_no_pr
+    return live, len(jobs), done_no_pr, ended
+
+
+def said_blocked(ended, row):
+    """-> what blocks the row, in the words of its newest ended job (`ROWS: row=blocked:WHY`); '' when it said no such thing."""
+    from . import batchrows
+    if not ended:
+        return ""
+    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))
+    return (detail or "no reason given") if word == "blocked" else ""
 
 
 VERIFY_TEXT = """
@@ -717,10 +735,29 @@ def rule_slot_fill(p, cfg, st, ctx):
     open_rows_now = startable(p.plan_rows())
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
-        live, ltries, done_no_pr = ledger_says(ctx["led"], r["row"], mine.get("reset_at", 0))
+        live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
+        why_blocked = "" if live else said_blocked(ended, r["row"])
+        if why_blocked:
+            # 2026-12-22: row G17.55 waits for a command only the owner types. Four jobs in two hours got it, three
+            # answered "blocked: owner" again and one filed the same inbox item twice. The job said what blocks the row:
+            # a new job is paid to say it again. Proof, not time: the row is given out again when its text changes.
+            mark = row_mark(p, r)
+            if mine.get("blocked_job") != ended[0]:
+                mine = rows[r["row"]] = {**mine, "blocked_job": ended[0], "blocked_mark": mark, "blocked_why": why_blocked}
+                wake = getattr(p, "wake_zero", None)
+                if wake:
+                    with contextlib.suppress(Exception):
+                        wake(f"slot_fill: row {r['row']} waits. Job {ended[0]} says it is blocked: {why_blocked}. No new job "
+                             "gets it until the row's text changes: write into the row what unblocks it, or what is wrong "
+                             "with the job's reason.")
+            if mine.get("blocked_mark") == mark:
+                continue
+            done_no_pr = False                       # it ended with no PR because it was blocked, not because main has the work
+            if mine.get("job") == ended[0]:
+                mine = rows[r["row"]] = {**mine, "job": ""}   # the row changed: it starts as a new try, never as "verify it is on main"
         if mine.get("closed") and ctx["now"] - mine["closed"] >= mine.get("closed_for", CLOSED_RECHECK_S):
             mine = rows[r["row"]] = recheck_closed(mine, ctx["now"])   # G15.20: the plan says open: the keeper's word loses
         if done_no_pr and not mine.get("closed") and not mine.get("verify"):
