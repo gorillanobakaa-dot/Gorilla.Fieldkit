@@ -107,7 +107,7 @@
   why: a refused start gives the try back
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    os.replace(tmp, p)'
+  - '    heldfile.replace_quiet(tmp, p)'
   - '    p.write_text(tmp.read_text(encoding="utf-8"), encoding="utf-8")'
   why: the state file is replaced whole, never left half written
 - file: fieldkit/lifecycle/keeper.py
