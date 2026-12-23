@@ -164,8 +164,10 @@ def local_clones(scan=roots):
     return found
 
 
-def finder():
-    """-> a slug -> folder lookup over ONE scan of the roots."""
+def finder(given=None):
+    """-> `given`, or a slug -> folder lookup over ONE scan of the roots."""
+    if given:
+        return given
     clones = local_clones()
     return lambda slug: clones.get(slug.lower())
 
@@ -196,7 +198,7 @@ def snapshot(repo, base, gh):
 def run_all(action, gh=sr._gh, repos=owner_repos, find=None, clone=scratch_clone):
     """action: prune | audit | tags -> {"ok", "table": [{repo, before, after, ...}], "rows"}; one repo failing never stops the rest."""
     table, scratch = [], []
-    find = find or finder()
+    find = finder(find)
     try:
         listed = repos(gh)
     except RuntimeError as e:                                        # gh signed out or hidden: say so, no traceback
