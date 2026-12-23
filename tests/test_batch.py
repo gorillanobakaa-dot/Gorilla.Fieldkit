@@ -266,6 +266,83 @@ def test_a_generator_that_fails_leaves_the_pr_out_not_a_hand_edit(world):
     assert [m["pr"] for m in b["members"]] == [1] and b["left"][0]["pr"] == 2 and "generator" in b["left"][0]["why"]
 
 
+# -- 2b. the commit hook runs once per batch (G18.79) --------------------------------------------------------------------
+HOOK = """#!/bin/sh
+echo run >> "$FIELDKIT_TEST_HOOK_LOG"
+if git diff --cached --name-only | grep -q '^cards/bad'; then echo "refused: a bad card"; exit 1; fi
+if git diff --cached --name-only | grep -q '^cards/fix' && [ ! -f fixed.txt ]; then echo fixed > fixed.txt; git add fixed.txt; fi
+exit 0
+"""
+
+
+def _hooked(w, monkeypatch):
+    """A commit hook for the fake repository: counts its runs, refuses cards/bad*, writes fixed.txt for cards/fix*.
+    -> a function that says how often it ran."""
+    seed = w["tmp"] / "seed"
+    (seed / "hooks").mkdir()
+    (seed / "hooks" / "pre-commit").write_text(HOOK, encoding="utf-8", newline="\n")
+    git(seed, "add", "-A")
+    git(seed, "update-index", "--chmod=+x", "hooks/pre-commit")
+    git(seed, "commit", "-q", "-m", "the hook")
+    git(seed, "push", "-q", "origin", "main")
+    git(w["repo"], "config", "core.hooksPath", "hooks")
+    log = w["tmp"] / "hook.log"
+    monkeypatch.setenv("FIELDKIT_TEST_HOOK_LOG", log.as_posix())
+    return lambda: len(log.read_text(encoding="utf-8").split()) if log.is_file() else 0
+
+
+def _built(w, cards):
+    for i, card in enumerate(cards, 1):
+        w["pr"](i, f"feat/{card}", card=f"{card}.txt")
+    take = batch.collect(w["gh"], POL, parked=no_parked)["take"]
+    return batch.build(w["repo"], take, "main", POL, publish=False)
+
+
+def _hook_rows(w):
+    return [(r["members"], r["ok"]) for r in batch.read_journal(w["repo"]) if r["kind"] == "hook-once"]
+
+
+def test_the_commit_hook_runs_once_for_the_whole_batch(world, monkeypatch):
+    """2026-12-23, measured: 53 of the 57 s a member took to join were its commit hook (12 members = 11 minutes)."""
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a", "b", "c"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 2, 3] and not b["left"], b
+    assert runs() == 1                                                  # not once per member
+    assert _hook_rows(world) == [(3, True)]
+    work = b["work"]
+    assert git(work, "branch", "--show-current") == b["branch"] and git(work, "rev-parse", "HEAD") == b["head"]
+    assert "hook once" not in git(work, "log", "--format=%s", "origin/main..HEAD")   # the check commit is thrown away
+    assert json.loads(git(work, "show", "HEAD:index.json"))["cards"] == ["a.txt", "b.txt", "c.txt", "m.txt"]
+    assert not git(work, "status", "--porcelain")
+
+
+def test_a_member_the_hook_refuses_is_still_left_out_by_name(world, monkeypatch):
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a", "bad", "c"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 3], b
+    assert [x["pr"] for x in b["left"]] == [2] and "refused: a bad card" in b["left"][0]["why"], b["left"]
+    assert runs() == 4                                                  # once for all three, then one each
+    assert _hook_rows(world) == [(3, False)]
+    assert "refused the joined tree" in [r["why"] for r in batch.read_journal(world["repo"]) if r["kind"] == "hook-once"][0]
+    assert "bad.txt" not in git(b["work"], "ls-tree", "-r", "--name-only", "HEAD")
+
+
+def test_a_file_the_hook_writes_itself_is_kept(world, monkeypatch):
+    """The hook may stage a file of its own (the documentation map): the thrown-away check commit must not lose it."""
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a", "fix"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1, 2], b
+    assert git(b["work"], "show", "HEAD:fixed.txt") == "fixed"
+    assert runs() == 3 and _hook_rows(world) == [(2, False)]
+
+
+def test_one_member_alone_runs_its_own_hook(world, monkeypatch):
+    runs = _hooked(world, monkeypatch)
+    b = _built(world, ["a"])
+    assert b["ok"] and [m["pr"] for m in b["members"]] == [1], b
+    assert runs() == 1 and _hook_rows(world) == []
+
+
 # -- 3. run: green ---------------------------------------------------------------------------------------------------------
 def test_run_green_merges_one_pr_and_closes_the_members(world, monkeypatch):
     w, gh = world, world["gh"]
