@@ -55,7 +55,6 @@ from . import goal_fresh
 from . import goal_peer
 from . import hardlines
 from ..core.settings import state_root as _state_root
-from ..core import heldfile
 
 ROOT = Path(__file__).resolve().parents[2]
 GOALS = Path(os.environ.get("FIELDKIT_GOALS") or (_state_root(ROOT) / "state" / "goals"))
@@ -97,7 +96,7 @@ def _wj(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    heldfile.replace_quiet(tmp, p)
+    os.replace(tmp, p)
 
 
 def load(gid):

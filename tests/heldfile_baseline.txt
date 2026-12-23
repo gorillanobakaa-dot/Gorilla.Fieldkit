@@ -2,7 +2,9 @@
 fieldkit/academic/local.py 1
 fieldkit/admission.py 1
 fieldkit/analytics/ghclient.py 1
-fieldkit/autopilot/override.py 1
+fieldkit/autopilot/checkpoint.py 1
+fieldkit/autopilot/goal.py 1
+fieldkit/autopilot/override.py 4
 fieldkit/brain/brain.py 2
 fieldkit/capture/admit.py 1
 fieldkit/capture/session_history.py 1
