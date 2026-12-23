@@ -601,6 +601,14 @@ def left_to_owner(it):
     return "" if needs_words(it) else "there is no command to run"
 
 
+def either_hand(it):
+    """G18.24: True when the item has no command, no yes yet and nothing in it says the owner's own hand: either the
+    owner did it already (key d) or an agent should (key a). The item cannot tell which, so the screen offers both
+    keys and says what each does (it offered only "d done", and `d` closed it with no job for anybody: finding L36)."""
+    return (not str(it.get("command") or "").strip() and not owner_hand(it) and not it.get("approved")
+            and not needs_words(it))
+
+
 def with_agents(it):
     """True when the owner already said yes and nothing is left for the owner's own hand: an agent does the step and
     closes it (keeper rule approved_stale gives it to Zero). 2026-12-22: 14 of 14 open items were approved and were
@@ -719,7 +727,10 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         if action == "d":
             with _journal("inbox-done", n):
                 ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
-            say(f"{e['ref']} done")
+            # G18.24: `d` is the owner's word that it is done, never a yes (a yes on a question answered NO would start
+            # the refused work). Where an agent could have done it, the line says how to hand it over instead.
+            say(f"{e['ref']} done" + (" by you: no agent will work on it. Meant \"yes, an agent does it\"? "
+                                      "Run fk undo, then press a." if either_hand(e["raw"]) else ""))
             res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
         if action == "a":

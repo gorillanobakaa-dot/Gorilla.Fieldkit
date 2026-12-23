@@ -25,7 +25,9 @@ def test_it_runs_in_the_fixed_order_with_every_term_answered():
 
 
 def test_the_advice_follows_the_item():
-    assert inboxmsg.advice(_item())[0] == "d"
+    key, said = inboxmsg.advice(_item())                      # "needs your yes", no command: an agent does it (G18.24)
+    assert key == "a" and "an agent does it" in said and "Press d" in said
+    assert inboxmsg.advice(_item(at_laptop=True))[0] == "d"   # the owner's own hand: still "do it, then press d"
     assert inboxmsg.advice(_item(approved=True))[0] == "d"
     assert "failed" in inboxmsg.advice(_item(approved=True, failed_rc=3))[1]
     assert inboxmsg.advice(_item(options=[{"key": "1"}]))[0] == "Enter"

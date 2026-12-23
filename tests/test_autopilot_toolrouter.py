@@ -725,3 +725,28 @@ def test_a_python_file_is_read_as_python_not_as_shell_lines(tmp_path):
     assert tr.push_repo("python doc.py", str(tmp_path)) is None
     for name in ("run.py", "sh.py", "bad.py", "self.py"):
         assert tr.push_repo(f"python {name}", str(tmp_path)) is not None, name
+
+
+def test_the_python_reader_removes_nothing_it_did_not_see_whole(tmp_path):
+    """G18.49: code on the same line as a docstring was removed with it, and a file that reads its own docstring another
+    way than __doc__ was judged without it. Either way the whole text decides. The text of a permission rule is no
+    shipment: `push:` is not the verb."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    (tmp_path / "one.py").write_text(f'"""x"""; import os; os.system("git {w} origin x")\n')
+    (tmp_path / "fn.py").write_text(f'def f():\n    """x"""; import os; os.system("git {w} origin x")\nf()\n')
+    (tmp_path / "head.py").write_text(f'import os\ndef f(a=os.system("git {w} origin x")): """x"""\n')
+    (tmp_path / "getdoc.py").write_text(f'"""\ngit {w} origin x\n"""\nimport inspect, os, sys\n'
+                                        f'os.system(inspect.getdoc(sys.modules[__name__]))\n')
+    (tmp_path / "self.py").write_text(f'# git {w} origin x\nimport os, sys\n'
+                                      f'os.system(open(sys.argv[0]).readline()[2:])\n')
+    for name in ("one.py", "fn.py", "head.py", "getdoc.py"):
+        assert tr.push_repo(f"python {name}", str(tmp_path)) is not None, name
+    assert tr.python_code_text((tmp_path / "self.py").read_text()).startswith("# git"), "a self-reading file is kept whole"
+    (tmp_path / "note.py").write_text(f'"""Notes."""  # why\nx = 1\n# git {w} origin y\n')
+    (tmp_path / "rules.py").write_text(f'DENY = ["Bash(git {w}:*)", "PowerShell(git {w}:*)"]\nprint(DENY)\n')
+    for name in ("note.py", "rules.py"):
+        assert tr.push_repo(f"python {name}", str(tmp_path)) is None, name
+    assert tr.push_repo(f"(git {w} origin x)", str(tmp_path)) is not None
+    assert tr.push_repo(f"(git {w} :old-branch)", str(tmp_path)) is not None
+    assert tr.push_repo(f"echo Bash(git {w}:*)", str(tmp_path)) is None

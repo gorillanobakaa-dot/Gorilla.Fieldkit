@@ -434,6 +434,15 @@ def test_a_code_change_runs_the_printed_command_check():
     assert "tests/test_command_strings.py" in picked
 
 
+def test_a_code_change_runs_the_scan_of_what_the_hook_starts():
+    """main red 2026-12-23 01:11 (run 51215873853): PR 2522 took a program start out of core/heldfile.py; its line in
+    fieldkit/hog/churn_allow.yaml became stale. The scan walks every module the hook reaches (hog/churn.py, no rglob in
+    the test), so the list of scan tests never named it and the pull request did not run it."""
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/core/heldfile.py", g) for t in ts}
+    assert "tests/test_hog_churn.py" in picked
+
+
 def test_a_search_source_change_checks_the_ready_programs():
     """main red 2026-12-22 (run 51101815917): the Rust source changed, the shipped programs did not."""
     root = Path(__file__).resolve().parents[1]
@@ -624,3 +633,10 @@ def test_staged_says_what_ci_will_run_and_runs_nothing_without_local(repo, capsy
     assert "GitHub CI (Linux and Windows) will run" in capsys.readouterr().err and not ran
     assert testcost.main(["staged", "--local", "--repo", str(repo)]) == 0
     assert ran and "pytest" in ran[0][0]
+
+
+def test_a_plan_row_runs_the_test_of_command_names():
+    # main red 2026-12-23: docs/plan/rows/G17.88.md merged with a `fieldkit ...` line naming no command. A row file is a
+    # document that no test names, so its pull request ran nothing; tests/test_cmdtree.py then failed for everybody else.
+    pl = testcost.plan(ROOT, paths=["docs/plan/rows/G18.1.md"], diff_lines=lambda q: [])
+    assert "test_cmdtree.py" in {Path(t).name for t in pl["tests"]}

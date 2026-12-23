@@ -76,8 +76,9 @@ _LOADED = {}          # file -> (size, mtime_ns, parsed): a report asks for the 
 def _load(name):
     import copy
     path = os.path.join(HERE, name)
-    st = os.stat(path)
-    key = (st.st_size, st.st_mtime_ns)
+    os.stat(path)
+    from .. import filesig
+    key = filesig.sig(path)                           # G18.27
     hit = _LOADED.get(path)
     if hit and hit[0] == key:
         return copy.deepcopy(hit[1])
