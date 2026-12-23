@@ -1,17 +1,14 @@
 # Cards with no text-screen door and no doors.tui_why (G17.33, condition 7). This list only shrinks:
 # give the card `doors: {tui: COMMAND}` (a real screen) or `doors: {tui_why: PLAIN REASON}`, then delete its line.
 # Grouped by harness; one plan row per group (docs/plan/rows/G17.35..). Session tools first (G17.29 TUI wave).
-# --- fieldkit (178)
+# --- fieldkit (168)
 accept
-admit
 agent-sandbox
 agents
-analytics
 app
 appcapture
 autoaccept
 autopilot
-black-gorilla-theme
 brevity
 bugreport
 build-harness
@@ -20,17 +17,10 @@ capture-clean
 capture-slate
 cards-distill
 ci
-citation-fixer
-clean-slate-audit
 cmd
 code-review
-code-review-doctor
-compileonce
 cost
-cost-firstcall
-cp1252-stdout-fix
 default-terminal
-dispatch
 doctor
 drift
 duplicate-report

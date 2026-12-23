@@ -9,7 +9,7 @@ second between content-creating calls). Each call is also appended to calls.json
 When GitHub does refuse one caller for its burst limit, `refused` writes ONE hold that every caller waits through: before,
 each process found out by itself, and every new refused call made GitHub's own block longer.
 
-Never kills anything: a lock is taken over only when the PID written in it no longer runs.
+Never kills anything, never takes a lock over: the system frees it when its holder ends (fieldkit/core/oslock.py).
 FIELDKIT_GH_PACE=off turns it off; FIELDKIT_GH_PACE_DIR moves the folder.
 """
 from __future__ import annotations
@@ -22,7 +22,6 @@ from pathlib import Path
 
 READ_GAP_S = 0.25
 WRITE_GAP_S = 1.5
-STALE_S = 30.0
 HOLD_S = 60.0                  # GitHub asks for at least a minute; doubled when the next refusal comes soon after
 HOLD_MOST_S = 900.0
 LOG_MOST = 2_000_000           # bytes of calls.jsonl; the log grew 2 MB a day without an end
@@ -95,37 +94,13 @@ def refused(text, retry_after=None, clock=time.time) -> bool:
     return True
 
 
-def _holder_gone(path: Path, clock) -> bool:
-    """Proof the lock's holder is gone: its PID no longer runs. A lock with no PID yet (the holder died between create
-    and write) is taken over only after STALE_S; a held lock with a live PID never is."""
-    try:
-        pid = int(path.read_text(encoding="utf-8").strip() or 0)
-    except (OSError, ValueError):
-        pid = 0
-    if pid <= 0:
-        return clock() - path.stat().st_mtime > STALE_S
-    from fieldkit.peers.peers import pid_alive
-    return not pid_alive(pid)
-
-
-def _lock(d: Path, clock, sleep):
-    path = d / "pace.lock"
-    while True:
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            return path
-        except FileExistsError:
-            try:
-                if _holder_gone(path, clock):
-                    path.unlink()
-                    continue
-            except OSError:
-                continue
-            sleep(0.02)
-        except OSError:
-            sleep(0.05)
+def _lock(d: Path, sleep):
+    """The one lock of the pace, held by the system for this process: it is free again however the holder ends."""
+    from fieldkit.core.oslock import FileLock
+    lock = FileLock(d / "pace.oslock")
+    while not lock.take():
+        sleep(0.02)
+    return lock
 
 
 def _trim(log: Path) -> None:
@@ -158,7 +133,7 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> fl
             if room <= 0:
                 break
             sleep(min(room, 5.0))
-        lock = _lock(d, clock, sleep)
+        lock = _lock(d, sleep)
         try:
             stamp = d / "last.json"
             try:
@@ -181,10 +156,7 @@ def wait(what: str = "read", clock=time.time, sleep=time.sleep, most=None) -> fl
             with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"t": round(now, 3), "kind": what, "pid": os.getpid()}) + "\n")
         finally:
-            try:
-                lock.unlink()
-            except OSError:
-                pass
+            lock.release()
         return max(0.0, clock() - t0)
     except Exception as e:  # noqa: BLE001 - never raises, but says so in the log
         _unpaced(e)
