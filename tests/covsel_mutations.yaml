@@ -6,12 +6,9 @@
   - '            elif not hunks or not any(inside_function(h, spans) for h in hunks):'
   why: one hunk outside every function must send the whole file to the import fallback
 - file: fieldkit/method/covsel.py
-  swap:
-  - '                if hit:
-                    covered[q] = sorted(hit)
-                else:
-                    unmapped.append(q)'
-  - '                covered[q] = sorted(hit)'
+  swap:        # one line: the four-line text that stood here was folded by YAML and occurred 0 times since 2026-11-23
+  - '                if hit:'
+  - '                if True:'
   why: a change no test ran must be refused, never silently unselected
 - file: fieldkit/method/covsel.py
   swap:
@@ -28,3 +25,13 @@
   - '            row["missed"] = [t for t in red if t not in cov["tests"]]'
   - '            row["missed"] = []'
   why: the replay must count a red test the coverage selection did not include
+- file: fieldkit/method/covsel.py
+  swap:
+  - '                whole = ran(cmap, q)                    # beside the import fallback, never instead of it'
+  - '                whole = set()'
+  why: a change at the top of a file runs only the tests that name the file (main red 2026-12-23)
+- file: fieldkit/method/covsel.py
+  swap:
+  - '    return {node.split("::", 1)[0] for node, files in (cmap.get("tests") or {}).items() if files.get(path)}'
+  - '    return {node.split("::", 1)[0] for node, files in (cmap.get("tests") or {}).items()}'
+  why: a test that never ran the file is chosen for it, and every top-level change runs the whole map

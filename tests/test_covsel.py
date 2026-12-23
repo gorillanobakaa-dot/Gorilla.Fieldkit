@@ -30,14 +30,27 @@ def test_change_inside_a_function_selects_only_the_tests_that_ran_it():
     assert r["tests"] == ["tests/test_a.py"] and r["unmapped"] == [] and r["fallback"] == {}
 
 
-def test_top_level_change_goes_to_the_import_fallback():
+EVERY = ["fb:fieldkit/m.py", "tests/test_a.py", "tests/test_b.py"]    # the import fallback and every test that ran the file
+
+
+def test_top_level_change_runs_the_import_fallback_and_every_test_that_ran_the_file():
+    """Main red 2026-12-23: a new constant at the top of the failure reader; the summary reader's test reaches that file
+    through another module, names it nowhere, and was not chosen. The map knew it had run the file."""
     r = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(2, 2)]})
-    assert r["tests"] == ["fb:fieldkit/m.py"] and r["fallback"] == {"fieldkit/m.py": "change outside any function"}
+    assert r["tests"] == EVERY and r["fallback"] == {"fieldkit/m.py": "change outside any function"}
+    assert r["covered"] == {"fieldkit/m.py": ["tests/test_a.py", "tests/test_b.py"]} and r["unmapped"] == []
 
 
 def test_one_hunk_outside_a_function_sends_the_whole_file_to_the_fallback():
     r = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(6, 6), (2, 2)]})
-    assert r["tests"] == ["fb:fieldkit/m.py"]
+    assert r["tests"] == EVERY
+
+
+def test_the_union_gate_adds_the_tests_that_ran_a_file_changed_at_its_top():
+    cov = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(2, 2)]}, fallback=lambda files: {"tests": ["tests/test_a.py"], "unmapped": []})
+    imp = {"tests": ["tests/test_a.py"], "unmapped": []}
+    assert covsel.combine("union", imp, cov) == (["tests/test_a.py", "tests/test_b.py"], [])
+    assert covsel.combine("import", imp, cov) == (["tests/test_a.py"], [])
 
 
 def test_new_file_goes_to_the_fallback():

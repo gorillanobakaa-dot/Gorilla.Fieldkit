@@ -85,13 +85,14 @@ def _live():
 
 
 def spend(hours=24, now=None, adapters=None):
-    """-> {provider: usd} of calls in the last `hours`, from the session transcripts on disk. {} when unreadable."""
+    """-> ({provider: usd}, {provider: usd at most}) of calls in the last `hours`, from the session transcripts on disk;
+    the second counts a model with no price at its upper bound. ({}, {}) when unreadable."""
     try:
         from datetime import datetime, timedelta, timezone
         from ..tokens import session_cost as sc
         base = datetime.fromtimestamp(now, timezone.utc) if now else datetime.now(timezone.utc)
         since = base - timedelta(hours=hours)
-        out = {}
+        out, most = {}, {}
         for ad, path in sc.touched_since(adapters or sc.adapters_for("all"), since):
             try:
                 _calls, s = sc.measure(ad, path, since=since)
@@ -99,12 +100,14 @@ def spend(hours=24, now=None, adapters=None):
                 continue
             prov = SOURCE_PROVIDER.get(ad.name, ad.name)
             out[prov] = round(out.get(prov, 0.0) + s.get("usd", 0.0), 2)
-        return out
+            most[prov] = round(most.get(prov, 0.0) + s.get("usd_at_most", s.get("usd", 0.0)), 2)
+        return out, most
     except Exception:  # noqa: BLE001
-        return {}
+        return {}, {}
 
 
-def render(rows, cost, hours):
+def render(rows, cost, hours, most=None):
+    from ..tokens.session_cost import dollars
     if not rows:
         return ["No AI agent process runs here (or psutil is missing: pip install psutil)."]
     L = [f"{len(rows)} AI agent process(es) here; spend in the last {hours} h from transcripts on disk:"]
@@ -115,7 +118,7 @@ def render(rows, cost, hours):
         kinds = {k: sum(1 for r in rs if r["kind"] == k) for k in ("headless", "background", "visible")}
         usd = cost.get(prov)
         L.append(f"  {prov}: {len(rs)} running ({kinds['headless']} headless, {kinds['background']} background, "
-                 f"{kinds['visible']} visible), spend " + (f"${usd:.2f}" if usd is not None else "not known"))
+                 f"{kinds['visible']} visible), spend " + (dollars({"usd": usd, "usd_at_most": (most or {}).get(prov)}) if usd is not None else "not known"))
         for r in rs:
             L.append(f"    pid {r['pid']:<7} {r['agent']:<16} {r['kind']:<10} started by {r['started_by']:<14} "
                      f"{r['age_s'] // 3600}h{r['age_s'] % 3600 // 60:02d}m  {r['rss_mb']} MB")
@@ -130,9 +133,9 @@ def main(argv=None):
     ap.add_argument("--hours", type=int, default=24, help="spend window (default 24)")
     a = ap.parse_args(argv)
     rows = scan()
-    cost = spend(a.hours)
+    cost, most = spend(a.hours)
     if a.json:
-        print(json.dumps({"processes": rows, "spend_usd": cost, "hours": a.hours}, indent=1))
+        print(json.dumps({"processes": rows, "spend_usd": cost, "spend_usd_at_most": most, "hours": a.hours}, indent=1))
     else:
         print("\n".join(render(rows, cost, a.hours)))
     return 0

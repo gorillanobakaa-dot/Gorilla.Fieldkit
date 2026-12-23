@@ -84,7 +84,7 @@ def test_a_log_with_no_failing_test_keeps_the_cause_found_anywhere_in_it():
     assert d["failed_tests"] == [] and d["signature"] == "ci-reuse-stays-zero" and d["also"] == []
 
 
-SUM_JOB = ('  MAIN_SELECTED: [".github/e2e/fieldkit_find.py"]\ncoverage: success\nE2E: success, L15 E2E: success\n'
+SUM_JOB = ('  FIND_SCRIPT: .github/e2e/fieldkit_find.py\ncoverage: success\nE2E: success, L15 E2E: success\n'
            "E2E packs: success\nshards of windows-latest: failure\n##[error]Process completed with exit code 1.\n")
 
 
@@ -103,6 +103,9 @@ def test_a_job_that_only_sums_up_names_the_part_that_failed():
     assert ghpr.digest('echo "coverage: failure"\n')["signature"] == "UNRECOGNIZED"   # the script's text is no result
     named = ghpr.digest(SUM_JOB + "FAILED tests/test_x.py::test_y - AssertionError\n")
     assert named["signature"] == "UNRECOGNIZED"            # a named failing test is the failure, not the sum
+    echo = ghpr.digest(SUM_JOB.replace("FIND_SCRIPT: .github/e2e/fieldkit_find.py",
+                                       'MAIN_SELECTED: [".github/e2e/fieldkit_find.py"]'))
+    assert echo["signature"] == "sum-of-jobs" and echo["also"] == []   # the echoed list of chosen jobs: what ran
 
 
 def test_the_lesson_of_the_failing_line_comes_before_one_found_elsewhere():

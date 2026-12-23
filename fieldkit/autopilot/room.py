@@ -44,7 +44,7 @@ MAX_CHARS = 400                                           # rows per injection (
 ROW_CHARS = 160
 
 #: the only verbs a room line may carry (the worker's review, 2026-10-19: a reader must be able to grep them)
-VERBS = ("commit", "rebase", "ff", "edit", "start", "stop", "net", "heavy", "approve", "ask", "done")
+VERBS = ("commit", "rebase", "ff", "edit", "start", "stop", "net", "heavy", "approve", "ask", "done", "overlap")
 
 #: shared ground: a write under one of these is logged (lower case, forward slashes)
 SHARED_PATHS = re.compile(r"documents/scripts/fieldkit/|documents/gorilla\.firefox/|/\.claude/settings|/\.claude/hooks|"

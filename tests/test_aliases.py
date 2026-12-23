@@ -45,6 +45,28 @@ def test_a_local_name_wins_and_brings_defaults(tmp_path):
     assert names["ready"]["does"] == "mine" and "mine" in names and defaults == {"mac": "air"}
 
 
+def test_the_names_are_parsed_once_while_the_files_are_the_same(tmp_path, monkeypatch):
+    """Every command parsed 159 KB of names; one build of the command tree parsed them 85 times (2026-12-23)."""
+    import yaml
+    pub, gen = tmp_path / "a.yaml", tmp_path / "g.yaml"
+    pub.write_text("aliases:\n  one: {run: 'size find', does: 'x'}\n", encoding="utf-8")
+    gen.write_text("aliases:\n  two: {run: 'size hash', does: 'y'}\n", encoding="utf-8")
+    real, parsed = yaml.load, []
+
+    def counted(stream, Loader):
+        parsed.append(1)
+        return real(stream, Loader=Loader)
+
+    monkeypatch.setattr(yaml, "load", counted)
+    first = A.load_all(pub, tmp_path / "none.yaml", gen)[0]
+    first["one"]["run"] = "changed by a caller"
+    again = A.load_all(pub, tmp_path / "none.yaml", gen)[0]
+    assert sorted(again) == ["one", "two"] and again["one"]["run"] == "size find" and len(parsed) == 2
+    # the same length, written at once: the content decides, not the clock
+    pub.write_text("aliases:\n  six: {run: 'size find', does: 'x'}\n", encoding="utf-8")
+    assert sorted(A.load_all(pub, tmp_path / "none.yaml", gen)[0]) == ["six", "two"] and len(parsed) == 3
+
+
 def test_fk_prints_the_full_command_before_running_it(monkeypatch, capsys, env_restored):
     env_restored("FIELDKIT_PLAIN_USAGE")                 # A.main sets it for the command it runs
     monkeypatch.setattr(A, "load", lambda *a: ({"ready": {"run": "doctor --lean", "does": "d"}}, {}))
