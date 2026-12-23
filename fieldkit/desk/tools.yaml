@@ -45,6 +45,7 @@ tools:
 - id: sync
   title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
   harness: devices
+  doors: {tui: null, tui_why: "it fast-forwards this machine to what CI proved and prints the result; nothing to pick"}
   entry: [python, -m, fieldkit, sync]
   safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/core/sync.py
@@ -1804,6 +1805,7 @@ tools:
 - id: peers-send
   title: "Send one short text message to another AI session on this computer (same account only; it cannot be unsent)"
   harness: devices
+  doors: {tui: null, tui_why: "it sends one given text to one session; the text is the whole input"}
   entry: [python, -m, fieldkit, peers, send]
   path: ${FIELDKIT}/fieldkit/peers/peers.py
   inputs:
@@ -1873,6 +1875,7 @@ tools:
 - id: peers-link-find
   title: "Where is the other computer? Cable counters, the cable peer (IPv6 all-nodes ping, maker from its MAC), the home network read passively, the cable peer and named hosts probed once on 22 (SSH banner) and 47077; --explain says each roadblock in plain words and writes the text to paste to the other computer's Claude"
   harness: devices
+  doors: {tui: null, tui_why: "it probes for the other computer once and prints what answered; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, find]
   path: ${FIELDKIT}/fieldkit/peers/link_find.py
   inputs:
@@ -1891,6 +1894,7 @@ tools:
 - id: peers-link-agents
   title: "Which AI agents this computer has: claude, codex, opencode, gorilla-opencode, antigravity/agy - installed (path, version), running (PIDs), messageable sessions"
   harness: devices
+  doors: {tui: null, tui_why: "it lists the AI agents found on this computer and prints them; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, agents]
   path: ${FIELDKIT}/fieldkit/peers/link.py
   inputs:
@@ -1923,6 +1927,7 @@ tools:
 - id: peers-link-setup
   title: "The whole agent link in ONE command per computer: finds the cable port (never the internet one), sets 10.77.0.1/.2 (one UAC click / pkexec), pairs, opens the firewall for the peer only, writes the USB kit (code bundle + key + setup-linux.sh + SHA256SUMS), listens, says hello"
   harness: devices
+  doors: {tui: null, tui_why: "it sets up the whole link in one run per computer; the only click is the system's own permission prompt"}
   entry: [python, -m, fieldkit, peers, link, setup]
   path: ${FIELDKIT}/fieldkit/peers/link_setup.py
   inputs:
@@ -2070,6 +2075,7 @@ tools:
 - id: orchestrate-load
   title: "Each device's load in one line: CPU, RAM, temperature against its hot line, the admission gate's slots, heavy jobs running, what it can run; IDLE or BUSY by a fixed rule"
   harness: devices
+  doors: {tui: null, tui_why: "it prints each device's load as one line; nothing to pick"}
   entry: [python, -m, fieldkit, orchestrate, load]
   path: ${FIELDKIT}/fieldkit/orchestrate_load.py
   inputs:
@@ -2166,6 +2172,7 @@ tools:
 - id: peers-link-heal
   title: "Why a device of the household does not answer, rung by rung with evidence (this computer's cable address, its own listener, ARP/ip neigh, ping count/loss/rtt, TCP to the link port telling REFUSED / TIMEOUT / UNREACHABLE apart, the signed hello, link.log and the peer's logs through its rescue door), one VERDICT naming the broken layer and NEXT; --revive tries each DECLARED path (rescue door, key-only ssh with a forced command, Wake-on-LAN on the cable) and else puts ONE inbox item naming the machine and the exact command"
   harness: devices
+  doors: {tui: null, tui_why: "it checks one device rung by rung and prints each rung's evidence; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, heal]
   path: ${FIELDKIT}/fieldkit/peers/link_heal.py
   inputs:
@@ -2347,6 +2354,7 @@ tools:
 - id: peers-link-connect
   title: "Joins two computers end to end by itself: pairing, listeners, keep-alive and a test note both ways, one evidence line (CONNECTED ...)"
   harness: devices
+  doors: {tui: null, tui_why: "it joins two computers in one run by itself and prints one evidence line; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, connect]
   path: ${FIELDKIT}/fieldkit/peers/link_connect.py
   inputs:
@@ -2385,6 +2393,7 @@ tools:
 - id: peers-link-toolset
   title: "This computer's tools for the cable link (python, pytest, PyYAML, psutil, git, claude, the link's commit) and, with --peer, the other computer's and each gap with the line that closes it"
   harness: devices
+  doors: {tui: null, tui_why: "it prints which link tools are present and the line that closes each gap; nothing to pick"}
   entry: [python, -m, fieldkit, peers, link, toolset]
   path: ${FIELDKIT}/fieldkit/peers/link_ops.py
   inputs:
@@ -5386,6 +5395,7 @@ tools:
 - id: sessions-tag
   title: "Session-title check - every live session, on this computer and on each peer over the link, whose title does not start with its machine's tag ([VAIO-LNX]); a peer that cannot be asked is NOT CHECKED, never a pass"
   harness: devices
+  doors: {tui: null, tui_why: "it checks every live session title once and prints the ones without a machine tag; nothing to pick"}
   entry: [python, -m, fieldkit, sessions, tag]
   path: ${FIELDKIT}/fieldkit/peers/machine.py
   inputs:
