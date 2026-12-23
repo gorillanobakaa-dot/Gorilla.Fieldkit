@@ -10,6 +10,7 @@ the parent or the usage is missing). Tokens of text are estimated as characters 
 as good as the parent's own is NOT measured: SAVES is a cost estimate, not proof of equal quality.
 No model call, no network, nothing leaves the computer; only figures are printed.
 """
+import functools
 import json
 import time
 from pathlib import Path
@@ -66,23 +67,33 @@ def _child(path):
     return results // CHARS_PER_TOKEN, handback // CHARS_PER_TOKEN, len(ids)
 
 
-def _parent(path, use_id):
-    """-> (parent model, prompt tokens, parent calls after the start) or None when the start is not in the file."""
-    model, prompt, later, seen = None, None, 0, set()
+@functools.lru_cache(maxsize=8)
+def _index(path, mtime_ns, size):
+    """One read of a parent transcript -> ({tool-use id: (model, prompt tokens, new message count at its start)}, total
+    new messages). report() asks for every Explore run of a parent: the file is read once, not once per run."""
+    found, total, seen = {}, 0, set()
     for d in _lines(path):
         if d.get("type") != "assistant" or d.get("isSidechain"):
             continue
         msg = d.get("message") or {}
-        new = msg.get("id") not in seen
-        seen.add(msg.get("id"))
-        if model is not None:
-            later += 1 if new else 0
-            continue
+        if msg.get("id") not in seen:
+            seen.add(msg.get("id"))
+            total += 1
         for b in _blocks(d, "tool_use"):
-            if b.get("id") == use_id:
-                model = msg.get("model")
-                prompt = len(str((b.get("input") or {}).get("prompt") or "")) // CHARS_PER_TOKEN
-    return None if model is None else (model, prompt, later)
+            found.setdefault(b.get("id"), (msg.get("model"), len(str((b.get("input") or {}).get("prompt") or ""))
+                                           // CHARS_PER_TOKEN, total))
+    return found, total
+
+
+def _parent(path, use_id):
+    """-> (parent model, prompt tokens, parent calls after the start) or None when the start is not in the file."""
+    try:
+        st = Path(path).stat()
+    except OSError:
+        return None
+    found, total = _index(str(path), st.st_mtime_ns, st.st_size)
+    hit = found.get(use_id)
+    return None if hit is None or hit[0] is None else (hit[0], hit[1], total - hit[2])
 
 
 def _calls(parent, jsonl):
