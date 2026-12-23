@@ -484,6 +484,17 @@ def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     return "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
 
 
+def _dirty_in_the_way(tree, row):
+    """The uncommitted files that the commits HEAD..origin/main also change; None when that cannot be read (fail closed)."""
+    code, porc, _ = _git(tree, "status", "--porcelain", "--untracked-files=no")
+    code2, touched, _ = _git(tree, "diff", "--name-only", f"HEAD..origin/{BRANCH}")
+    if code or code2:
+        return None
+    dirty = [ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2]
+    touched = {t.replace("\\", "/") for t in touched.splitlines() if t}
+    return [f for f in dirty if f.replace("\\", "/") in touched]
+
+
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
