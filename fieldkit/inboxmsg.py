@@ -47,6 +47,8 @@ def advice(it, here=True):
         return "d", "You approved it. Do it, then press d to close it."
     if it.get("options"):
         return "Enter", "Press Enter for the recommended answer, or the number of another."
+    if review.either_hand(it):
+        return "a", "Nothing to run. Press a for yes: an agent does it and closes it. Did it yourself already? Press d."
     why = review.left_to_owner(it)
     if why:
         return "d", f"Only you can do it ({why}). Do it, then press d."
@@ -79,7 +81,10 @@ NOT_VERIFIED = "Not stated by the filer: not verified."
 def pinned(it, here=True):
     """The two lines that stay at the top of the card while it scrolls (G15.50): where I am, and the keys."""
     from . import review
-    keys = ("d done" if review.left_to_owner(it) else "a approve") + " · f drop · q back"
+    if review.either_hand(it):
+        keys = "a yes, an agent does it · d I did it myself · f drop · q back"
+    else:
+        keys = ("d done" if review.left_to_owner(it) else "a approve") + " · f drop · q back"
     return [PIN + f"Item {it['n']}: {' '.join(str(it['title']).split())}", PIN + keys]
 
 def first_screen(it, here=True):
