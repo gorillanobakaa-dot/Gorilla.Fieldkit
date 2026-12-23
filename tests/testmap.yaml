@@ -11,6 +11,10 @@
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# 2026-12-23 (main red): docs/plan/rows/G17.88.md reached main naming a command that does not exist. A row file
+# is a document, no test has its name, so nothing ran; tests/test_cmdtree.py reads every row and failed in every
+# later pull request that selected it.
+- {glob: "docs/plan/rows/*.md", tests: [tests/test_cmdtree.py], also: true}
 # tests/test_procs.py reads every file of these folders for a background start with no record (main red 2026-12-22:
 # lifecycle/tune.py got one, and its pull request ran other tests only)
 - {glob: "fieldkit/autopilot/*.py", tests: [tests/test_procs.py], also: true}

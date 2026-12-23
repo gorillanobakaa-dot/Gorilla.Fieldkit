@@ -215,13 +215,7 @@ sessions-tag
 sync
 task
 task-adapters
-# --- academic (6)
-academic
-docs
-evidence-search
-evidence-sources-find
-web-fetch
-web-search
+# --- academic (0)
 # --- thermal (0)
 # --- network (0)
 # --- github (0)
