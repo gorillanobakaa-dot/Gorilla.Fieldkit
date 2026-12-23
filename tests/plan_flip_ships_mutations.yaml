@@ -1,0 +1,31 @@
+# G17.113: each row must make tests/test_plan_flip_ships.py fail
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "scratch.new(\"plan-flip-\" + stamp, "
+  - "scratch.new(\"plan-flip\", "
+  "why": "the folder has this run's name: one left by an earlier run refuses nothing"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "        run(\"git\", \"worktree\", \"remove\", \"--force\", wt)\n        with contextlib.suppress(Exception):\n            scratch.clean([str(base)], claim=True, r=root)"
+  - "        run(\"git\", \"worktree\", \"remove\", \"--force\", wt)"
+  "why": "the folder is removed when the run ends, pushed or refused"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "    finally:\n        run(\"git\", \"worktree\", \"remove\", \"--force\", wt)\n"
+  - "    finally:\n"
+  "why": "git forgets the worktree: no dead entry per run in its list"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "return \" \".join(((r.stderr or \"\") + \" \" + (r.stdout or \"\")).split())[-200:]"
+  - "return \" \".join((r.stderr or \"\").split())[-200:]"
+  "why": "a refusal printed on the standard output is said, not an empty reason"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "        return False, f\"no scratch folder: {e}\"[:220]"
+  - "        return False, \"no scratch folder: \""
+  "why": "a scratch folder that cannot be made is said with its reason"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "            if dest.is_file():\n                dest.write_text(text, encoding=\"utf-8\")\n        title = f\"Plan: "
+  - "            if False:\n                dest.write_text(text, encoding=\"utf-8\")\n        title = f\"Plan: "
+  "why": "the plan text is written into the worktree before the commit"
