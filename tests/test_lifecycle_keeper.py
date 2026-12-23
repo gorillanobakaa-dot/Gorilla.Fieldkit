@@ -12,7 +12,7 @@ NOW = time.mktime(time.strptime("2026-11-12 12:00:00", "%Y-%m-%d %H:%M:%S"))
 CFG = {"every_min": 5, "hours": 24, "rules": {
     "behind_update": {"enabled": True}, "red_fix": {"enabled": True}, "died_restart": {"enabled": True, "max_restarts": 1},
     "queue_start": {"enabled": True, "file": "queue.yaml"},
-    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 3, "plan": "P9", "model": "sonnet"}}}
+    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 3, "plan": "G15.4", "model": "sonnet"}}}
 
 
 class Fake:
@@ -63,7 +63,7 @@ def pr(n, head="abc12345", branch="feat/x", state="CLEAN", auto=True, draft=Fals
 
 def ledger_row(tid, status, brief, wt, **kw):
     return dict({"id": tid, "title": "T " + tid, "status": status, "on": "here", "hash": "h-" + tid[:3], "brief": str(brief),
-                 "worktree": str(wt), "at": "2026-11-12 10:00:00", "reported": "2026-11-12 11:00:00", "plan": "P9"}, **kw)
+                 "worktree": str(wt), "at": "2026-11-12 10:00:00", "reported": "2026-11-12 11:00:00", "plan": "G15.4"}, **kw)
 
 
 def test_behind_green_automerge_gets_update_branch_once(env):

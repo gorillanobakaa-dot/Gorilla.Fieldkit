@@ -178,7 +178,7 @@ def test_task_start_refuses_a_brief_whose_run_hit_a_readonly_defect(tmp_path, mo
     want = tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing\nPLAN ITEM: P23")
     monkeypatch.setattr(refusals, "blocking_defect", lambda h, t, root=None: {"key": "guard: x"} if h == want else None)
     with pytest.raises(tasks.DefectOpen):
-        tasks.start(brief, plan="P23", call=lambda *a, **k: {}, launch=lambda *a: {}, worktree=lambda *a: (None, ""))
+        tasks.start(brief, plan="G15.4", call=lambda *a, **k: {}, launch=lambda *a: {}, worktree=lambda *a: (None, ""))
 
 
 def test_false_positive_closes_only_with_a_passing_test(tmp_path, me, monkeypatch):

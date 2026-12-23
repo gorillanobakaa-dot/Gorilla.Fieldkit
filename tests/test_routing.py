@@ -111,7 +111,7 @@ def brief(tmp_path, text):
 
 
 def fake_start(tmp_path, text, **kw):
-    return tasks.start(brief(tmp_path, text), plan="R1", launch=lambda a: {"pid": 99999, "log": "x"},
+    return tasks.start(brief(tmp_path, text), plan="G15.4", launch=lambda a: {"pid": 99999, "log": "x"},
                        worktree=lambda repo, tid: (None, "test"), **kw)
 
 

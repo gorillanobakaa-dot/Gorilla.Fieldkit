@@ -12,7 +12,7 @@ from fieldkit.lifecycle import costguard, keeper, slotfill
 CFG = {"every_min": 5, "hours": 24, "model_jobs_per_day": 4, "rules": {
     "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True, "rows_per_job": 1},
     "red_fix": {"enabled": True}, "died_restart": {"enabled": True, "max_restarts": 1},
-    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 4, "plan": "P9", "model": "sonnet",
+    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 4, "plan": "G15.4", "model": "sonnet",
              "states": ["RED", "STALLED"]}}}
 
 
