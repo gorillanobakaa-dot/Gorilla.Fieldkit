@@ -21,6 +21,7 @@ concurrency:                 # C3: a new push to a pull request cancels its old 
 
 jobs:
   snapshot:                    # the run's ONE read of GitHub for the ship-batch jobs (fieldkit/method/train.py FIELDKIT_GH_SNAPSHOT)
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'snapshot')
     name: snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 10

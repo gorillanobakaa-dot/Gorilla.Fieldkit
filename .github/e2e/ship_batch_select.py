@@ -37,7 +37,7 @@ res = last_json(out)
 assert res["ok"] is False and res["state"] == "empty" and res["members"] == [], res
 assert "nothing was pushed" in res["next"], res
 rc, out = fk("ship", "batch", "run", "--only", "0", "--json")
-assert rc == 3, rc
+assert rc == 3, f"ship batch run: exit {rc}"
 res = last_json(out)
 assert res["ok"] is False and res["state"] == "nothing-to-batch" and res["collected"] == [], res
 print("E2E OK: ship batch select, build, run on", sys.platform)
