@@ -16,6 +16,8 @@ import json
 import os
 import re
 import sys
+import time
+from pathlib import Path
 
 FK = "python -m fieldkit"                       # examples for a model; no personal path is published
 
@@ -1702,13 +1704,37 @@ GH_READ = re.compile(r"(?:^|[;&|(`\s]|\$\()gh(?:\.exe)?\s+(?:api\b(?![^;&|\n]*-X
                      r"run\s+(?:view|list)\b|pr\s+(?:view|list|checks|status)\b)", re.I | re.M)
 
 
+def hint_once(call, key, text, now=time.time, seen_dir=None, again=6 * 3600):
+    """-> `text` the first time this session sees `key`, again only after `again` seconds (a compacted session forgot);
+    "" in between. G18.92: the same hint on every call was 456 repeats of one line in one day's record. Never raises."""
+    if not text or not call.get("session_id"):          # no session to remember: show it
+        return text
+    try:
+        d = Path(seen_dir or (Path(os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot"))
+                              / "hint-seen"))
+        f = d / (re.sub(r"[^\w.-]", "_", str(call.get("session_id") or "no-session"))[:80] + ".json")
+        try:
+            seen = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            seen = {}
+        t = now()
+        if t - float(seen.get(key) or 0) <= again:
+            return ""
+        seen[key] = t
+        d.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(seen), encoding="utf-8")
+    except Exception:  # noqa: BLE001 - a hint never stops a command
+        pass
+    return text
+
+
 def gh_state_hint(call):
     """-> one plain line pointing at `fk gh` when a shell command reads GitHub state by hand; "" otherwise."""
     ti = call.get("tool_input") or {}
     if (call.get("tool_name") or "").lower() not in ("bash", "powershell") or not GH_READ.search(ti.get("command", "")):
         return ""
-    return ("TOOL ROUTER HINT: GitHub state: fk gh (never a hand-made script). One cached read answers every session: "
-            f"{FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
+    return hint_once(call, "gh", "TOOL ROUTER HINT: GitHub state: fk gh (never a hand-made script). One cached read answers "
+                     f"every session: {FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
 
 
 #: a scripted file write that changes line endings on Windows (memory windows-file-writes-keep-line-endings): hint only
@@ -1728,8 +1754,8 @@ def eol_hint(call):
     """-> one plain line when a shell command rewrites files by script (line endings may flip on Windows); else ""."""
     if not EOL_WRITE.search(_shell_command(call)):
         return ""
-    return ("TOOL ROUTER HINT: a scripted file write can flip LF to CRLF on Windows (a two-line edit became a whole-file "
-            "rewrite). Prefer the Edit/Write tools, or read_bytes/write_bytes; then check `git diff --stat` is small.")
+    return hint_once(call, "eol", "TOOL ROUTER HINT: a scripted file write can flip LF to CRLF on Windows (a two-line edit became "
+                     "a whole-file rewrite). Prefer the Edit/Write tools, or read_bytes/write_bytes; then check `git diff --stat` is small.")
 
 
 def keyboard_hint(call):
