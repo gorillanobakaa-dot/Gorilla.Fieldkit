@@ -301,7 +301,7 @@ def _open_rows(root):
     return out
 
 
-def blocking_defect(brief_hash, tasks, root=None):
+def blocking_defect(brief_hash, tasks, root=None, run=None):
     """-> the open read-only defect that a task with this brief hash hit, else None: the task runner does not start the
     brief again until the cause is known and the defect is closed with a test."""
     rows = None
@@ -312,6 +312,8 @@ def blocking_defect(brief_hash, tasks, root=None):
                 if not any(r.get("key") == dfx["key"] and r.get("job") in dfx.get("jobs", []) and is_readonly(r.get("command"))
                            for r in rows):
                     continue                     # opened before 2026-12-14 for a command that was never a read
+                if dfx.get("readonly") and dfx.get("fix_test") and close(dfx["key"], dfx["fix_test"], root, run)[0]:
+                    continue                     # the test named in the defect passes now: the read works, it closes itself
                 return dfx
     return None
 
