@@ -31,10 +31,13 @@ impl Repo {
         self.g(&["commit", "-qm", msg]);
     }
     fn proof(&self, branch: &str, release: &str) -> Proof {
-        classify(
+        let release = self.g(&["rev-parse", release]);
+        classify_with_context(
             &self.0,
+            Path::new(&self.g(&["rev-parse", "--path-format=absolute", "--git-common-dir"])),
             &self.g(&["rev-parse", branch]),
-            &self.g(&["rev-parse", release]),
+            &release,
+            &self.g(&["rev-parse", &format!("{release}^{{tree}}")]),
         )
         .unwrap()
     }
