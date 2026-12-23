@@ -307,10 +307,6 @@ def detached(argv, cwd, out=None, env=None):
     kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
     return fkproc.Popen(argv, **kw).pid
 
-def commit_words(commits):
-    return [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in commits or [] if isinstance(c, dict)]
-
-
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -422,7 +418,6 @@ class Ports(HookPorts):
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
-        self._listed_open = {r["number"] for r in rows or []}
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
 
@@ -793,30 +788,14 @@ class Ports(HookPorts):
         (d / name).write_text(text, encoding="utf-8")
         return d / name
 
-    _listed_open = frozenset()
-    _pr_ended = None
-
-    def pr_listed_open(self, n):
-        """True when this pass's list of open PRs holds n: enough to wait on it, never proof that it is not merged by now.
-        2026-12-23: every look for a free place asked again about each finished job's PR: 669 calls in 26 minutes."""
-        return n in self._listed_open
-
     def pr_merged(self, n):
-        """What GitHub says of one PR. Merged and closed are kept for the pass; an open one is asked again."""
-        kept = self._pr_ended = self._pr_ended or {}
-        if n in kept:
-            return kept[n]
-        said = self._ask_pr(n)
-        if said["state"] in ("MERGED", "CLOSED"):
-            kept[n] = said
-        return said
-
-    def _ask_pr(self, n):
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
-        text = [str(r.get(k) or "") for k in ("title", "body", "headRefName")] + commit_words(r.get("commits"))
+        text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
+                         + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
+                            for c in (r.get("commits") or []) if isinstance(c, dict)])
         return {"merged": r.get("state") == "MERGED", "state": r.get("state") or "", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
-                "text": "\n".join(text)}
+                "text": text}
 
     def wake_zero(self, text):
         from . import prwake
@@ -1279,20 +1258,6 @@ def rule_throughput(p, cfg, st, ctx):
     return out
 
 
-def _truth_answers(p, cfg, st, ctx):
-    """-> [(job, its PRs)] for each job whose word is still open, GitHub asked a few at a time. A job already started
-    again for having no PR is not asked about: the newer job answers for it (40 jobs asked one by one took 153 s)."""
-    from concurrent.futures import ThreadPoolExecutor
-    from . import jobtruth
-    after = float(cfg.get("after_min", 60)) * 60
-    jobs = [t for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
-            if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
-            and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]
-            and f"truth:{t['id']}:nopr" not in st["done"]]
-    with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub, not on the processor
-        return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
-
-
 def rule_job_truth(p, cfg, st, ctx):
     """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
@@ -1338,6 +1303,21 @@ def rule_job_truth(p, cfg, st, ctx):
                 out.append(_start(p, "job_truth", key, bp, f"repair job for {pr['url']} ({t['id']} said done)", ctx,
                                   again=f"repair of the PR of {t['id']}"))
     return out
+
+
+def _truth_answers(p, cfg, st, ctx):
+    """-> [(job, its PRs)] for each job whose word is still open, GitHub asked a few at a time. A job already started
+    again for having no PR is not asked about: the newer job answers for it (40 jobs asked one by one took 153 s)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import jobtruth
+    after = float(cfg.get("after_min", 60)) * 60
+    jobs = [t for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
+            if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
+            and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]
+            and f"truth:{t['id']}:nopr" not in st["done"]]
+    with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub, not on the processor
+        return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
+
 
 def rule_retire_idle(p, cfg, st, ctx):
     """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""

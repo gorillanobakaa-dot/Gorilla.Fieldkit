@@ -13,9 +13,3 @@
 - file: fieldkit/method/train.py
   swap: ['return max(seen, key', 'return min(seen, key']
   why: the green names a run that did not test the code
-- file: fieldkit/lifecycle/slotfill.py
-  swap: ['if not look or listed_open(p, n):', 'if not look:']
-  why: every look for a free place asks GitHub again about each open request (669 calls in 26 minutes)
-- file: fieldkit/lifecycle/keeper.py
-  swap: ['            kept[n] = said', '            pass']
-  why: a merged or closed request is asked about again in the same pass
