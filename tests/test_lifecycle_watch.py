@@ -85,6 +85,7 @@ def test_act_writes_inbox_pings_once_and_hook_shows_it(tmp_path, monkeypatch):
     assert rooms and len(done) == 2
     watch.act(found, **{**kw, "now": NOW + 60})            # the next run: no second ping, no second room line
     assert pings == [("vaio", "T-2")] and len(rooms) == 1
+    assert len(inbox) == 1                                 # G17.53: an item filed last pass is not added again
     monkeypatch.setattr(watch, "slots_line_safe", lambda now=None: "")
     lines = watch.hook_lines(now=NOW + 120)
     assert len(lines) == 2 and lines[0].startswith("TASK WATCH") and "T-1" in lines[0]

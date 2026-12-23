@@ -16,6 +16,11 @@
   why: a free place stays empty until the next pass
 - file: fieldkit/lifecycle/keeper.py
   swap:
+  - '                refill(p, cfg, st, ctx)                  # a free place is taken before the slow rules'
+  - '                pass                                     # a free place is taken before the slow rules'
+  why: a free place waits behind the slow rules of every pass (4 min 43 s on 2026-12-23)
+- file: fieldkit/lifecycle/keeper.py
+  swap:
   - '        if p.free_slots(ctx["led"]) > 0:'
   - '        if True:'
   why: a full computer is asked for a start at every look

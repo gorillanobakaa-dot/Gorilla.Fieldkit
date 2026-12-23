@@ -62,6 +62,9 @@ jobs:
       - name: No new loop starts a program per item
         if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit.loop_gate
+      - name: Every dependency has a card, no Rust crate leaves default features on (G18.89)
+        if: steps.planonly.outputs.plan_only != 'true'
+        run: python -m fieldkit.method.depgate
       - name: No new fixed time limit gives up on working code (old laptops, slow networks; rules LONG HORIZON)
         if: github.event_name == 'pull_request' && steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit.limit_gate --base "${{ github.event.pull_request.base.sha }}"

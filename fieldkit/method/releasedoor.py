@@ -128,7 +128,7 @@ def refusal_for_command(command, cwd=""):
 
 
 def quick(repo, tag, base="main"):
-    """-> [(check, say)] for each cheap precondition of a tag-and-release that fails now. Local reads only."""
+    """-> [(check, say)] for each cheap precondition of a tag-and-release that fails now. Local reads, after one fetch of the base."""
     from . import releasecandidate
     from . import shiprelease as sr
     bad = []
@@ -137,6 +137,7 @@ def quick(repo, tag, base="main"):
     git = sr.git
     branch = git(repo, "branch", "--show-current").stdout.strip()
     dirty = [x for x in git(repo, "status", "--porcelain").stdout.splitlines() if x and not x.startswith("??")]
+    git(repo, "fetch", "--quiet", "origin", base)        # G18.32.21: a stale origin/<base> must not read as equal
     if branch not in (base, "") or dirty or sr._rev(repo, "HEAD") != sr._rev(repo, f"origin/{base}"):
         bad.append(("checkout", f"not a clean {base} equal to origin/{base}"))
     notes = Path(repo) / "releases" / "notes" / tag
