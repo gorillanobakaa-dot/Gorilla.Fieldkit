@@ -1477,6 +1477,8 @@ def train_takes(gh, n, now=None, pol=None):
     another repository, no label, a `fix/main-` branch (main's repair never waits), no `train.direct_after_min`, and
     a PR whose checks all ended `direct_after_min` minutes ago or more: the WAITER gives up on a train that did not
     come, nothing is stopped."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":        # asked before batch loads: it builds a class on train.GH then
+        return None
     from . import batch
     if not batch.train_on(getattr(gh, "slug", ""), pol):
         return None

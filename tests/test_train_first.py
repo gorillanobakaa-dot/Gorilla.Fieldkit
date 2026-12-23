@@ -1,11 +1,17 @@
 """G18.83: in a train repository `ship ci-wait N --merge` leaves a labelled green PR to the merge train."""
 import pytest
 
-from fieldkit.method import train
+from fieldkit.method import batch, train       # batch first: it builds BatchGH on train.GH when it loads
 
 SLUG = "o/r"
 POL = {"train": {"label": "train", "repos": [SLUG], "direct_after_min": 45}}
 NOW = 1_800_000_000.0                      # 2027-01-15T08:00:00Z
+
+
+@pytest.fixture(autouse=True)
+def train_is_on(monkeypatch):
+    """tests/conftest.py switches the train off for every test; these are the tests of the train being on."""
+    monkeypatch.delenv("FIELDKIT_TRAIN", raising=False)
 
 
 def _ago(minutes):
@@ -52,7 +58,6 @@ def test_merged_here_as_before(name, gh, pol):
 
 
 def test_the_shipped_policy_has_the_limit_and_the_off_switch_works(monkeypatch):
-    from fieldkit.method import batch
     assert isinstance(batch.train_cfg().get("direct_after_min"), int)
     monkeypatch.setenv("FIELDKIT_TRAIN", "off")
     assert train.train_takes(Gh(), 7, now=NOW, pol=POL) is None
@@ -107,3 +112,66 @@ def test_the_one_at_a_time_train_leaves_what_the_merge_train_takes(monkeypatch):
     r = train._train_run(".", object(), "main", rows, {}, 60, None, None, None, None, None, None)
     assert started == [8] and [x["pr"] for x in r["merged"]] == [8]
     assert r["left"] == [{"pr": 7, "why": "the merge train merges #7"}] and r["state"] == "left"
+
+
+# -- the keeper's own merges (the command session's condition, 2026-12-23 12:45) -----------------------------------------
+class _Ports:
+    def __init__(self):
+        self.merged = []
+
+    def merge_start(self, n):
+        self.merged.append(n)
+        return {"ok": True, "pid": 1}
+
+
+def _open_pr(labels):
+    return {"number": 7, "headRefOid": "h1", "mergeStateStatus": "CLEAN", "autoMergeRequest": {"x": 1},
+            "labels": [{"name": x} for x in labels]}
+
+
+def _keeper_ctx(pr, now):
+    return {"prs": [pr], "now": now, "stamp": "s", "ci": lambda sha: ("green", "")}
+
+
+def test_the_keeper_merges_a_train_pr_alone_only_after_the_trains_limit(monkeypatch):
+    from fieldkit.lifecycle import keeper
+    from fieldkit.method import batch
+    monkeypatch.delenv("FIELDKIT_TRAIN", raising=False)
+    limit = batch.train_cfg()["direct_after_min"]
+    assert keeper.train_wait_s(_open_pr(["train"])) == limit * 60 and keeper.train_wait_s(_open_pr(["other"])) == 0
+    p, st, pr = _Ports(), {"done": {}}, _open_pr(["train"])
+    assert keeper.rule_clean_merge(p, {"after_min": 10}, st, _keeper_ctx(pr, 0.0)) == []          # first seen
+    assert keeper.rule_clean_merge(p, {"after_min": 10}, st, _keeper_ctx(pr, 11 * 60.0)) == [] and p.merged == []
+    got = keeper.rule_clean_merge(p, {"after_min": 10}, st, _keeper_ctx(pr, limit * 60.0))
+    assert p.merged == [7] and got[0]["ok"]                                         # the door at the limit has a caller
+    q, st2, plain = _Ports(), {"done": {}}, _open_pr(["other"])
+    keeper.rule_clean_merge(q, {"after_min": 10}, st2, _keeper_ctx(plain, 0.0))
+    keeper.rule_clean_merge(q, {"after_min": 10}, st2, _keeper_ctx(plain, 11 * 60.0))
+    assert q.merged == [7]                                                          # no label: 10 minutes, as before
+    monkeypatch.setenv("FIELDKIT_TRAIN", "off")
+    assert keeper.train_wait_s(_open_pr(["train"])) == 0
+
+
+def test_the_keepers_merge_command_is_the_direct_one(monkeypatch):
+    from fieldkit.lifecycle import keeper
+    seen = []
+    monkeypatch.setattr(keeper.fkproc, "Popen", lambda argv, **kw: (seen.append(argv), type("X", (), {"pid": 5})())[1])
+    ports = keeper.Ports.__new__(keeper.Ports)
+    ports.repo = "."
+    monkeypatch.setattr(keeper, "updated_folder", lambda repo: repo)
+    assert ports.merge_start(7) == {"ok": True, "pid": 5}
+    assert seen[0][-4:] == ["ci-wait", "7", "--merge", "--direct"]
+
+
+def test_job_truth_leaves_a_train_pr_to_the_trains(monkeypatch):
+    from fieldkit.lifecycle import keeper
+    monkeypatch.delenv("FIELDKIT_TRAIN", raising=False)
+    p, st = _Ports(), {"done": {}}
+    p.truth_lookup = lambda t: [{"state": "OPEN", "number": 7, "url": "u/7", "head": "h1"}]
+    led = {"o": {"id": "o", "status": "done", "reported": "2026-12-20 01:00:00", "at": "2026-12-20 00:30:00",
+                 "branch": "fix/o", "brief": "b.md"}}
+    c = dict(_keeper_ctx(_open_pr(["train"]), 1_797_750_000.0), led=led, retry=[], own=None)
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == [] and p.merged == [] and st["done"] == {}
+    c["prs"] = [_open_pr(["other"])]
+    keeper.rule_job_truth(p, {"after_min": 60}, st, c)
+    assert p.merged == [7]                                                          # no label: merged as before

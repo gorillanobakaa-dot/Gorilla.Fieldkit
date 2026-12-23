@@ -21,3 +21,12 @@
 - file: fieldkit/method/train.py
   swap: ["        if takes := train_takes(gh, n):", "        if takes := None:"]
   why: the one-at-a-time train leaves a PR the merge train takes
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['"ci-wait", str(n), "--merge", "--direct"]', '"ci-wait", str(n), "--merge"]']
+  why: the keeper's merge has already waited, so it is the direct one
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if ctx["now"] - first < max(after, train_wait_s(pr)) or', 'if ctx["now"] - first < after or']
+  why: a train pull request is the merge train's until the train's limit
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):', '            if False:']
+  why: a finished job's train pull request is not merged alone by the keeper
