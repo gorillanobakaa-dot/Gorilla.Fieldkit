@@ -367,3 +367,8 @@ rules:
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
     do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
     proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
+  - id: ci.no-desk-script-before-a-push
+    dont: "Write a hand-run script that checks a change before the push (a desk check), or run one that writes into the real job ledger or any real state."
+    cost: "2026-12-22 (finding L70): the same hand-run script was written four times in one day, and one run wrote test rows into the real job ledger. Tests run in GitHub CI, so the script found nothing CI would not, and it touched state the owner keeps."
+    do: "The pre-commit hook already prints the covering tests (fieldkit testcost staged) and CI runs them. A check worth having is a test or a gate in the repository that refuses to run outside the test runner (own home folder, own ledger), never a loose script. Row G18.12 closed by removal: no desk-check tool is added."
+    proof: "tests/test_dont.py loads every rule of this file; the ledger half is open, see ci.a-test-cleans-only-its-own-folders"
