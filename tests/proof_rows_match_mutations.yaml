@@ -1,0 +1,71 @@
+# G17.102: each mutation must make tests/test_proof_rows_match.py fail.
+# Written by a script (yaml dump): every text is one YAML string, line breaks are \n inside double quotes.
+- file: fieldkit/method/mutate.py
+  swap:
+  - '    if n == count:
+
+    '
+  - '    if n >= count:
+
+    '
+  why: 'a text that occurs twice would count as a row that can run: the tool refuses it, the check would not'
+- file: fieldkit/method/mutate.py
+  swap:
+  - folded = n == 0 and
+  - folded = n == 1 and
+  why: a quoted text that lost its line breaks would no longer be named as that
+- file: fieldkit/method/mutate.py
+  swap:
+  - '        if found is None:'
+  - '        if found is False:'
+  why: a plan the tool cannot read would crash the check instead of being a finding
+- file: fieldkit/method/mutate.py
+  swap:
+  - '        if changed is not None and plan not in changed and not any(f in text for f in changed):'
+  - '        if False:'
+  why: a push would read every plan of the tree, not the ones the branch touches
+- file: fieldkit/method/mutate.py
+  swap:
+  - '    for args in (("diff", "--name-only", mb, "HEAD"), ("diff", "--name-only", "HEAD")):'
+  - '    for args in (("diff", "--name-only", mb, "HEAD"),):'
+  why: a row killed by an edit not committed yet would be found only after the commit
+- file: fieldkit/method/mutate.py
+  swap:
+  - '            if rows_then is None:'
+  - '            if False:'
+  why: a plan that was unreadable before the branch would be the branch's red
+- file: fieldkit/method/mutate.py
+  swap:
+  - '        elif not any((f, old, count) =='
+  - '        elif False and not any((f, old, count) =='
+  why: a row that arrives dead (never matched) would pass as dead before the branch
+- file: fieldkit/method/mutate.py
+  swap:
+  - '        elif row_refusal(d["old"], d["count"], at_base(d["file"])):'
+  - '        elif False:'
+  why: a row another change killed would be this branch's red
+- file: fieldkit/method/mutate.py
+  swap:
+  - '    bad = newly_dead("origin/main", root)'
+  - '    bad = []'
+  why: the push gate would let a branch that kills a proof row through
+- file: fieldkit/method/mutate.py
+  swap:
+  - '    if argv[:1] == ["--check-plans"]:'
+  - '    if False:'
+  why: the command would ask for a test command instead of checking the plans
+- file: fieldkit/method/mutate.py
+  swap:
+  - '        for plan, rs in most if a.all else most[:SHOWN]:'
+  - '        for plan, rs in most:'
+  why: '135 plans would fill the screen: the list would not stop at the worst ones'
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - ' or PLANS_CHECK.match(p) else p'
+  - ' else p'
+  why: the text check would be refused as heavy work and wait for a place behind real test runs
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - --check-plans\b(?![^\n]*(?:\$\(|`))
+  - --check-plans\b
+  why: a test run hidden in $( ) behind the text check would get past the guard
