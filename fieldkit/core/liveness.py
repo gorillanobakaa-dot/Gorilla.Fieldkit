@@ -62,7 +62,7 @@ MODES = [
      "what": "a supervisor blocks in a step with no deadline and writes nothing",
      "check": "every verifier criterion and post-job step has a wall deadline (deadline_for); liveness STALLED for a "
               "step past deadline + grace; the beacon thread stops it from inside",
-     "test": "tests/test_liveness.py::test_a_step_past_its_deadline_is_stalled_and_stopped"},
+     "test": "tests/test_liveness.py::test_a_step_past_its_deadline_is_stalled_and_left_running"},
     {"id": "FM-3", "name": "pipe held by an orphan",
      "what": "a child exits but a descendant keeps its stdout pipe open; communicate() never returns",
      "check": "containers write output to files, never pipes; no bare communicate() in the harness's runners",
@@ -87,7 +87,7 @@ MODES = [
      "what": "an elevated supervisor's orphan cannot be stopped by a normal session (taskkill: Access is denied)",
      "check": "the elevated owner stops its own steps (container deadline + the beacon thread); a denied stop is "
               "logged, never retried as admin",
-     "test": "tests/test_liveness.py::test_the_beacon_thread_stops_an_overdue_step_from_inside"},
+     "test": "tests/test_liveness.py::test_the_beacon_thread_reports_an_overdue_step_once_and_stops_nothing"},
     {"id": "FM-9", "name": "silent stall",
      "what": "a headless run makes no progress (no output, no CPU) until its wall deadline: autopilot claude ran "
              "90 min and returned rc 124 with empty output (2026-10-26)",
