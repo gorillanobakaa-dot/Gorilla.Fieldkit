@@ -650,6 +650,18 @@ def test_eol_and_keyboard_hints_teach_and_never_deny():
     assert tr.keyboard_hint(sh("ls")) == ""
 
 
+def test_hint_once_shows_a_session_its_hint_once_then_again_after_the_window(tmp_path):
+    """G18.92: one line repeated 456 times in a day's record; now once per session, again after 6 h."""
+    c = {"session_id": "s1"}
+    kw = {"seen_dir": tmp_path}
+    assert tr.hint_once(c, "gh", "H", now=lambda: 100, **kw) == "H"
+    assert tr.hint_once(c, "gh", "H", now=lambda: 200, **kw) == ""
+    assert tr.hint_once(c, "eol", "E", now=lambda: 200, **kw) == "E"
+    assert tr.hint_once({"session_id": "s2"}, "gh", "H", now=lambda: 200, **kw) == "H"
+    assert tr.hint_once(c, "gh", "H", now=lambda: 100 + 6 * 3600 + 1, **kw) == "H"
+    assert tr.hint_once({}, "gh", "H", **kw) == "H" and tr.hint_once({}, "gh", "H", **kw) == "H"
+
+
 def test_guard_accepts_the_model_its_degrade_line_names(monkeypatch, tmp_path):
     """G14.77: the standing worker choice is never refused while the DEGRADE line names it."""
     from fieldkit.lifecycle import modelpolicy
