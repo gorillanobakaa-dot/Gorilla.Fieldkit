@@ -287,7 +287,8 @@ def act(found, ping=None, inbox_add=None, led=None, now=None, room=None):
     except (OSError, ValueError):
         prev = {}
     pinged = dict(prev.get("pinged") or {})
-    for f in found:
+    filed = set(prev.get("key") or ())                   # G17.53: the keeper calls this every pass with every finding;
+    for f in found:                                      # an item already filed is not added (and parsed) again
         t = (led or {}).get(f["id"]) or {}
         if f["state"] == "STALLED" and t.get("on") not in (None, "here") and now - pinged.get(f["id"], 0) > PING_EVERY_S:
             try:
@@ -296,7 +297,7 @@ def act(found, ping=None, inbox_add=None, led=None, now=None, room=None):
             except Exception as e:  # noqa: BLE001 - a dead cable is itself the finding
                 done.append(f"ping of {t['on']} for {f['id']} failed: {str(e)[:80]}")
             pinged[f["id"]] = now
-        if f["state"] in ("UNHANDLED", "DIED"):
+        if f["state"] in ("UNHANDLED", "DIED") and f["id"] + f["state"] not in filed:
             inbox_add(f"{f['state']} task {f['id']}", f["line"], command=f["next"], kind="task-watch")
             done.append(f"inbox: {f['state']} {f['id']}")
     tasks_key = sorted(f["id"] + f["state"] for f in found)
