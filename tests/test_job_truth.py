@@ -105,3 +105,29 @@ def test_a_repair_job_is_judged_by_the_pull_request_it_repaired(tmp_path, monkey
     assert jobtruth.lookup({"id": "T-1", "brief": str(brief)}) is None
     brief.write_text("# Another job\nRepair PR 7 (see below)\n", encoding="utf-8")
     assert jobtruth.repaired({"brief": str(brief)}) is None
+
+
+def test_jobs_are_asked_about_together_and_a_restarted_one_not_at_all():
+    import threading
+    p, asked = P(), []
+    together = threading.Barrier(3, timeout=20)              # passes only when three questions are open at the same time
+
+    def look(t):
+        asked.append(t["id"])
+        together.wait()
+        return [PR("MERGED", 7)]
+    p.truth_lookup = look
+    st = {"done": {"truth:d:nopr": "s"}}
+    c = ctx({i: T(i) for i in "abcd"}, at("2026-12-20 08:00:00"))
+    assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == []
+    assert sorted(asked) == ["a", "b", "c"] and sorted(st["truth_settled"]) == ["a", "b", "c"]
+
+
+def test_merged_answers_of_two_threads_are_both_kept(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    monkeypatch.setattr(jobtruth, "_merged_path", lambda: tmp_path / "m" / "merged.json")
+    monkeypatch.setattr(jobtruth, "_gh", lambda argv: {"url": argv[2], "state": "MERGED"})
+    urls = [f"https://github.com/acme/App/pull/{i}" for i in range(12)]
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(jobtruth._view, urls))
+    assert sorted(jobtruth._kept()) == sorted(urls)

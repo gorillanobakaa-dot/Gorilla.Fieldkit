@@ -27,6 +27,7 @@ from pathlib import Path
 
 from . import rotate
 from . import session_cost as sc
+from ..core import heldfile
 
 HALF, STOP = 0.5, 0.9
 HALF_TEXT = "you are at half the budget"
@@ -93,7 +94,7 @@ def numbered_title(job, now=None, tag=None, state=None):
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps({"n": n}), encoding="utf-8")
-    os.replace(tmp, f)
+    heldfile.replace_quiet(tmp, f)
     tag = machine.current() if tag is None else tag
     head = f"{tag} " if tag else ""
     return f"{head}#{n:02d} {time.strftime('%H:%M', time.localtime(now))} {job}".strip()

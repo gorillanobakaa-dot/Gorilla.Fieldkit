@@ -356,3 +356,18 @@ def test_hook_riders_are_capped_and_the_injected_bytes_recorded(monkeypatch, cap
     assert "later" in ctx and len(ctx.encode()) <= 600                # NET was said once: only_new keeps it out
     rec = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
     assert rec[-1]["event"] == "UserPromptSubmit" and rec[-1]["bytes"] == len(ctx.encode("utf-8"))
+
+
+def test_riders_import_nothing_outside_their_events(monkeypatch):
+    import fieldkit.core.installed as installed
+    import fieldkit.tokens.agent_models as agent_models
+    import fieldkit.tokens.goal_cost as goal_cost
+    from fieldkit.autopilot import room
+    seen = []
+    for mod in (installed, agent_models, goal_cost):
+        monkeypatch.setattr(mod, "hook_line", lambda *a, **k: seen.append(1) or "LINE")
+    assert room._installed({}, "PreToolUse", "c") == "c"
+    assert room._agentmodels({}, "PreToolUse", "c") == "c"
+    assert room._goalcost({}, "PreToolUse") == ""
+    assert not seen
+    assert "LINE" in room._installed({}, "SessionStart", "")

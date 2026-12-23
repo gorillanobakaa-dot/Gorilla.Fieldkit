@@ -20,6 +20,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 HERE = Path(__file__).parent
 QUEUED = ("queued", "waiting", "pending", "requested")
@@ -433,7 +434,7 @@ def run(ports, cfg=None, now=None, send=send_zero):
     for name, data in (("state.json", state), ("kpi.json", res)):
         tmp = d / (name + ".tmp")
         tmp.write_text(json.dumps(data, default=str), encoding="utf-8", newline="\n")
-        os.replace(tmp, d / name)
+        heldfile.replace_quiet(tmp, d / name)
     with open(d / f"{time.strftime('%Y-%m-%d', time.gmtime(now))}.jsonl", "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps({"at": now, **{r["id"]: [r["value"], r["status"]] for r in res["kpis"]}}, default=str) + "\n")
     return res

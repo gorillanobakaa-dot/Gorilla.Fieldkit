@@ -111,3 +111,15 @@
 - file: fieldkit/testcost.py
   swap: ['"tests/test_tools_find.py", "tests/test_methods.py"),', '"tests/test_tools_find.py"),']
   why: a changed card runs the test that compares it with its command (kpi, 2026-12-23)
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: ["    for cmd in project_commands(repo, paths):", "    for cmd in ():"]
+  why: "a change in a Go or Rust project is told no test command, though its record names one"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: [" and any(p.startswith(tuple(t[\"paths\"])) for p in paths)]", "]"]
+  why: "every change runs every command of the project"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: ["\"fieldkit testcost\" not in t[\"cmd\"] and ", ""]
+  why: "Fieldkit's own record names this command: it would tell a person to run itself"

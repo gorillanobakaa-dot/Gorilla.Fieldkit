@@ -18,6 +18,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 
 def home():
@@ -121,7 +122,7 @@ def compute(gh=None, repo=None, now=None):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / "days.json.tmp"
     tmp.write_text(json.dumps(out), encoding="utf-8", newline="\n")
-    os.replace(tmp, d / "days.json")
+    heldfile.replace_quiet(tmp, d / "days.json")
     return out, err
 
 
