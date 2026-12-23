@@ -275,7 +275,7 @@ rules:
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
     do: "Every pull request body carries one line: source lines added, removed, net (tests apart). Over 300 net source lines it names what it removes, or it is split. Never a label a person sets: the harness runs unattended."
-    proof: "open: nothing prints or checks the line count of a pull request (plan row G18.87)"
+    proof: "tests/test_codegate.py"
   - id: code.switched-off-code-leaves
     dont: "Switch a part off and keep its code, its tests and its callers until it is proven."
     cost: "2026-12-23: the merge dispatcher, off since 2026-12-11, was still 2,243 lines; six modules imported it, and the alarm for nothing merges read its empty queue, so it could not ring on a day when 14 of 15 batches closed unmerged."
@@ -285,17 +285,17 @@ rules:
     dont: "Write a base class, registry, factory, wrapper or a chain of tiny helpers for one implementation or one caller."
     cost: "2026-12-23, measured over fieldkit/: 1,841 of 3,885 private helper functions are named once in their own file. Each is a jump the reader makes and a call the old laptop pays."
     do: "Write the direct code where it runs. A helper earns its name at the second caller, an interface at the second implementation."
-    proof: "open: the diff gate does not count single-use helpers yet (plan row G18.87)"
+    proof: "open: no gate on purpose: most helpers named once are there to give a step a name, a count would refuse good code"
   - id: code.a-function-fits-one-head
     dont: "Let a function grow branch by branch, or switch a complexity limit on for the whole repository in one day."
     cost: "2026-12-23, measured: 3,021 of 15,897 functions in fieldkit/ (19 %) hold more than 10 branches, 107 more than 50, the largest 811 (buildh/cli.py run). A whole-repository limit of 10 would refuse every push the day it lands."
     do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first."
-    proof: "open: the diff gate is not built (plan row G18.87)"
+    proof: "tests/test_codegate.py"
   - id: code.standard-library-first
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."
     do: "Standard library first. A new dependency comes with its card in the same pull request: what for, why 50 lines cannot do it, each feature switched on by name, who publishes it. A new outside party is one yes/no for the owner, once, never one per pull request."
-    proof: "open: no gate reads a changed Cargo.toml or pyproject.toml for a new name (plan row G18.89)"
+    proof: tests/test_depgate.py
   - id: code.memory-has-a-stated-bound
     dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
     cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
@@ -305,7 +305,7 @@ rules:
     dont: "Gate a merge on a timing taken on a shared CI machine (mean within 5 %), or on a tool that needs the network, a nightly compiler or one operating system."
     cost: "2026-12-23: one red nobody caused already closes a whole batch (14 of 15 batches closed unmerged), and a merge costs 148 machine-minutes where one run of a small pull request costs 36 to 39: four runs are paid for one merge. A timing gate adds reds by chance; cargo-udeps needs a nightly compiler, memray does not run on Windows, the Rust builds here run --offline --locked."
     do: "Gate on what repeats exactly: clippy lints, peak memory under a stated cap, allocation and call counts, binary size, the count of modules imported at start. Timings are reported before and after on the same machine, never a gate."
-    proof: "open: 0 of 7 Rust crates carry a lints table and no CI step runs clippy (plan row G18.88)"
+    proof: tests/test_codelimits.py
   - id: code.the-second-pass-is-part-of-the-job
     dont: "Push the first version that works."
     cost: "2026-12-23: one pull request of the audit session took three CI runs for two faults in its own test that one reading of its own diff shows (ci.a-test-patches-a-name-where-it-lives, ci.a-probe-runs-under-what-the-test-runner-sets)."
@@ -500,6 +500,26 @@ rules:
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
     do: "Every detached start takes its folder from installed.updated_folder(); the repository is passed by --repo. When one starter is repaired, search every other detached start the same hour."
     proof: tests/test_batch.py
+  - id: loop.a-resident-helper-that-ends-itself-says-so
+    dont: "Let a resident helper end itself on a limit, be started again by its next caller, and report GO; or read a file that only grows, or walk a folder that only grows, on every hook call."
+    cost: "2026-12-23: the hook server ended after EVERY call (61 MB after the first call, budget 50 MB), so every tool call of every session paid a cold start (0.6 to 1.5 s per hook, three hooks per shell command) and started one more server; status said GO. It was fat and slow because each call read an unread ledger of 20,536 notes (10.7 MB) that nothing could retire, and stat-ed 5,087 project folders. Of 40 job-hours that day the model worked 3.6; 65 % went inside tool calls."
+    do: "A helper that ends itself writes why and how many calls it answered; its status is NO-GO and the hog warns when the last three each ended after a call or two. What a hook asks on every call is answered from a remembered result, not a walk. A row nobody can ever close has a proof that closes it (a restart is proof that a process is gone)."
+    proof: tests/test_hook_server_lives.py
+  - id: data.a-store-a-hook-reads-has-a-rule-that-empties-it
+    dont: "Ship a store that every hook call reads (notes, stations, a log) with no rule in the code that takes old rows out; or leave the cleaning to a person, a session or a one-off script."
+    cost: "2026-12-23: the unread ledger held 20,536 open notes (10.7 MB), 4,226 of them over a week old and 4,091 addressed to a computer switched off since November. Nothing could close them: a note waited for proof that its station was gone, and another computer can never be proven gone. The owner had told session after session to delete them; each cleaned by hand or not at all, and the hook server died on the file after every call."
+    do: "The store carries its own age rule, run by the pass that already writes it: a row nobody acted on after a week is closed with the reason on the row, and leaves. One verb runs the same pass on demand and prints how many it closed. A new store ships with that rule and a test that an old row leaves."
+    proof: tests/test_hook_server_lives.py
+  - id: loop.a-choice-is-checked-again-when-it-is-used
+    dont: "Choose what to start when a pass begins and start it minutes later without a second look; or judge each job by itself when a later job of the same work already answers for it."
+    cost: "2026-12-23: one finished row got seven jobs in two and a half hours. The slot filler gave it a fresh look while its pull request waited for the merge, and the job-truth rule started three older jobs of the row again, one by one. 42 of that day's 146 jobs named a pull request another job had already named."
+    do: "Right before the act, ask again on the state of that moment: does a job run on it, does its pull request wait. One function answers, every road to a start calls it, and the idle line says why a row was left out. Only the newest claim about a piece of work is checked again."
+    proof: tests/test_row_rechecked_before_start.py
+  - id: loop.a-run-leaves-no-folder-the-next-run-trips-on
+    dont: "Give a loop's working folder one fixed name and leave it behind, or report a child's refusal from one output only."
+    cost: "2026-12-15 to 2026-12-23: the keeper judged rows done on 44 passes and ticked none on main. The first run's folder was still there; the refusal (job plan-flip already exists) was on the standard output and the journal said: no scratch folder, with no reason."
+    do: "The folder carries the run's own name and is removed when the run ends, pushed or refused. A refusal is read from both outputs. An action that fails twice with an empty reason is a finding the same day: run the child by hand and read what it answers."
+    proof: tests/test_plan_flip_ships.py
   - id: loop.time-one-item-before-the-loop-ships
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
@@ -621,10 +641,10 @@ rules:
     do: "Read the ledger the alarm is about first (one count), then relay the count with the alarm. An alarm counts from the last start it can see."
     proof: "open: the slots alarm is still asked before the starters of its own pass"
   - id: message.read-the-peer-note-at-every-push
-    dont: "Leave a peer session's note unread while a long turn runs, or send a note only through a queue that waits for the turn's end."
+    dont: "Leave a peer session's note unread while a long turn runs, or send a note only through a queue that waits for the turn's end (the desktop app's own session message is one)."
     cost: "2026-12-23: three notes from the command session waited hours; files were not declared, two sessions worked the same area blind, and the owner carried the message himself."
     do: "Read the peer's note file at every push and every merge. Send through the fast channel (`fieldkit send`) and write the same words in the shared note file."
-    proof: "open: no hook shows an unread peer note inside a running turn"
+    proof: "tests/test_zero_net.py"
   - id: gate.overlap-names-only-real-overlaps
     dont: "Report an overlap from a folder's branch name, an old detached folder or the asker's own check-in."
     cost: "2026-12-23: the overlap check named a work folder whose only changed file was a different one, a detached old folder, and the asking session itself; each alarm cost a read of that folder."
@@ -670,3 +690,48 @@ rules:
     cost: "2026-12-23: 'a blocked Haiku job restarts on Opus, skipping Sonnet' was reported as a defect; the line above it says it is the owner's order of 2026-12-14."
     do: "Read the comment and the dated order first; an owner decision is named as one and left as it is."
     proof: "open: no check links a status line about a rule to the rule's dated comment"
+  - id: loop.a-lock-file-is-never-read-to-be-deleted
+    dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
+    cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
+    do: "Use fieldkit/core/oslock.py: the operating system holds the lock and frees it when the process ends."
+    proof: "tests/test_oslock.py"
+  - id: loop.a-starter-never-stands-behind-a-slow-rule
+    dont: "Put the step that gives out work behind steps that only look, count or tidy in the same pass."
+    cost: "2026-12-23 17:05: four job places were free and 40 rows could start; the keeper's pass ran a 193 s bookkeeping rule and read the CI of every open pull request first, so the first job started 4 min 43 s into the pass. Over four hours the next start came 2.7 minutes after a job's end (median) while a job lasted 9."
+    do: "In every pass the starters run first and again after each slow step (`keeper.refill`); a rule that takes over 20 s is named in the state file (`slow_walls`) and gets its own repair row."
+    proof: tests/test_keeper_starts_first.py
+  - id: loop.a-jammed-merge-is-a-production-stop
+    dont: "Measure a merge jam only by the merges it delays."
+    cost: "2026-12-23 15:42-17:09: one red batch went in circles for 50 minutes; every open plan row was either waiting for that merge or blocked, so the keeper started no job for 85 minutes ('82 plan row(s) are open and nothing could be started') while GitHub's machines answered in 7 s."
+    do: "Read job places used (`fieldkit keeper status`) next to merges per hour; when places stand empty with rows open, the cause is on the merge path or in the supply of rows, not in the number of places."
+    proof: "open: no gate; the keeper says SLOTS IDLE with the count of rows that wait for a merge"
+  - id: loop.read-the-doors-condition-before-acting-by-hand
+    dont: "Stop or restart a waiting run by hand to make it do something its code does only on another condition."
+    cost: "2026-12-23 17:33: a train run that waited on a doomed batch was stopped and the next started so it would close the batch; `_open_batch` closes only on a red CI or a conflict and the re-run was pending, so the new run waited too. Seven minutes, nothing gained."
+    do: "Read the function that decides (it is a dozen lines) and act on the condition it reads; a waiting run is left alone unless the proof it waits for cannot come."
+    proof: "open: a habit, not a gate"
+  - id: ci.a-time-limit-is-twice-the-slowest-honest-run
+    dont: "Set a test's or a job's time limit at the size of the work it guards, or let the work grow under a limit nobody measures again."
+    cost: "2026-12-23 18:11: a batch of 31 pull requests went red with nothing wrong in it. One test (215 of 1,714 fk commands, each a new process) reached its 5 minute limit on a busy Windows machine and passed in 91 s alone; one end-to-end job (two Rust compiles of 5 minutes) reached its 20 minute limit. Both limits were set when the work was half as large."
+    do: "A limit is at least twice the slowest honest run on the slowest system; the test that owns the work refuses growth past half the limit (the sweep's parts: `test_the_parts_of_the_sweep_cover_every_command_once`). A limit that is reached gets the work cut or the limit raised the same day, with the measured times in the row."
+    proof: tests/test_message_sweep.py
+  - id: ci.a-cancelled-run-is-read-like-a-failed-one
+    dont: "Ask GitHub only for runs it calls failed when a reader looks for what went red."
+    cost: "2026-12-23 18:12: one job stopped by its time limit made GitHub call the whole run cancelled. The merge train read no log ('no failed test id could be read from the log') and re-ran nothing ('no failed run to re-run'); 31 pull requests stayed unmerged until the failed jobs were re-run by hand."
+    do: "One reader for red runs (`train.GH.red_runs`): the newest run of each workflow of the commit that ended failure, timed_out or cancelled. A run that a later run replaced is not counted."
+    proof: tests/test_ci_e2e_pack.py
+  - id: loop.nothing-writes-into-the-folder-the-code-runs-from
+    dont: "Let a job, a rule or a report write a tracked file in the checkout that the scheduled programs run their code from."
+    cost: "2026-12-23 17:19: a plan row's state was written into the installed copy as an uncommitted change. From then on `fieldkit installed sync` refused ('uncommitted changes in the installed tree'), so a batch of 31 merged at 18:35 and the keeper and the train would have kept running the old code. Third way that day for 'merged but not running'."
+    do: "A row's state is written in the job's own work folder and reaches main by its pull request. The copy the programs run from is moved only by `fieldkit installed sync`; when sync refuses, the status line of the keeper says so with the file."
+    proof: "tests/test_plan_row_named_is_changed.py"
+  - id: loop.the-foreman-never-runs-below-its-workers
+    dont: "Run the program that hands out the work (starts jobs, joins the merge train) at a lower processor, disk or memory priority than the jobs it starts."
+    cost: "2026-12-23: the Windows timer started the keeper below normal with LOW disk priority (task priority 7) and the keeper was on the polite list as well; its jobs ran at normal. A pass took 19-35 minutes with under a minute of processor time, a job start 35-68 s instead of 8, and of eight job places one to four were busy. The more jobs ran, the slower the next one started."
+    do: "Polite priority is for scans and background chores. A foreman is listed under `foreman` in fieldkit/core/lowprio.yaml and puts itself at normal priority at start. Before blaming the code of a slow loop, read the priority its process runs at next to the priority of what it competes with."
+    proof: "tests/test_lowprio_heat.py"
+  - id: ci.a-changed-answer-is-searched-in-every-fake-on-main
+    dont: "Change what a function or an outside call answers and search for its fakes only in your own branch."
+    cost: "2026-12-23: a pull request changed the shape the GitHub runs call must answer and repaired four fakes in its own branch. A fifth fake had reached main with a batch after the branch was cut. Green alone, red joined: a batch of 22 was red twice and split in halves, 26 minutes before the first half was built."
+    do: "Before the push, merge main (`fieldkit ship update`) and search the tests again for every caller and fake of the changed call; also the test files of your own open pull requests."
+    proof: "open: no check"

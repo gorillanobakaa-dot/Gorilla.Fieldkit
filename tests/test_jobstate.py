@@ -75,8 +75,13 @@ def test_write_then_fresh_then_stale(tmp_path, monkeypatch):
     (d / "work.txt").write_text("new", encoding="utf-8")
     os.utime(d / "work.txt", (later, later))
     assert "work.txt changed" in jobstate.staleness(d, now=later)
-    assert "JOB STATE STALE" in jobstate.refusal("s1", now=later)
     assert jobstate.refusal("s2", now=later) is None              # another session's folder does not block
+    real = jobstate.write
+    monkeypatch.setattr(jobstate, "write", lambda *a, **k: (_ for _ in ()).throw(OSError("held")))
+    assert "JOB STATE STALE" in jobstate.refusal("s1", now=later)   # the refresh failed: the refusal stays
+    monkeypatch.setattr(jobstate, "write", real)
+    assert jobstate.refusal("s1", now=later) is None              # G18.32.23: the gate refreshes the state itself
+    assert jobstate.staleness(d, now=later) is None
 
 
 def test_items_change_and_age_make_it_stale(tmp_path, monkeypatch):
@@ -181,3 +186,24 @@ def test_g14_93_a_foreign_readme_md_is_left_alone(tmp_path, monkeypatch):
     except FileNotFoundError:
         pass
     assert (d / "README.md").is_file()
+
+
+def test_a_folder_over_the_walk_cap_is_not_called_fresh(tmp_path, monkeypatch):
+    _reg(monkeypatch, tmp_path)
+    d = _job(tmp_path, [{"title": "A", "claim": "done"}])
+    assert jobstate.write(d, session="s1")["ok"]
+    for i in range(3):
+        (d / f"f{i}.txt").write_text("x", encoding="utf-8")
+        old = time.time() - 100
+        os.utime(d / f"f{i}.txt", (old, old))
+    monkeypatch.setattr(jobstate, "cfg", lambda: {"walk_max_entries": 1, "max_age_hours": 24})
+    why = jobstate.staleness(d)
+    assert why and jobstate.TOO_LARGE in why
+    assert jobstate.refusal("s1") is None                          # shown by `check`, never a stop on its own
+
+
+def test_a_gh_timeout_is_its_own_answer_not_a_failed_check():
+    def run(cmd):
+        return None, jobstate.TIMED_OUT
+    ok, words = jobstate.check_evidence({"pr": "o/r#5"}, run)
+    assert ok is None and "timed out" in words and "next write" in words

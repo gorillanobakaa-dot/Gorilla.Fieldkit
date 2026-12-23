@@ -28,8 +28,8 @@
   swap: ['        if d and now > d + GRACE_S:', '        if False:']
   why: FM-2/FM-4 a step past deadline + grace is STALLED even with a fresh heartbeat
 - file: fieldkit/core/liveness.py
-  swap: ['            ks = [[p, m["ctime"]] for p, m in sorted(live.items()) if str(m.get("step")) == str(sid)]', '            ks = []']
-  why: the overdue step's processes are stopped
+  swap: ["\"left running, only its owner's exit or a gone process is proof\", \"kill\": []})", "\"left running, only its owner's exit or a gone process is proof\", \"kill\": [[p, m[\"ctime\"]] for p, m in sorted(live.items()) if str(m.get(\"step\")) == str(sid)]})"]
+  why: "an overdue step is reported, its processes are not stopped (B026-01)"
 - file: fieldkit/core/liveness.py
   swap: ['    ended = [(p, m) for p, m in sorted(live.items()) if m.get("step") is not None and str(m["step"]) not in steps]', '    ended = []']
   why: a member that outlived its step is ORPHAN
@@ -43,8 +43,8 @@
   swap: ['        if not act:', '        if False:']
   why: check without --act stops nothing
 - file: fieldkit/core/liveness.py
-  swap: ['                       if s.get("deadline_at") and self.now() > s["deadline_at"] + self.grace]', '                       if False]']
-  why: FM-8 the beacon thread stops its own overdue step
+  swap: ["                       if s.get(\"deadline_at\") and self.now() > s[\"deadline_at\"] + self.grace and not s.get(\"overdue_said\")]", "                       if False]"]
+  why: "FM-8: the beacon thread reports its overdue step once and stops nothing (B026-02)"
 - file: fieldkit/core/liveness.py
   swap: ['    return float(max(floor, min(cap, factor * max(hist))))', '    return float(cap)']
   why: a deadline is derived from measured history

@@ -86,6 +86,9 @@ def ensure(folder=None, start=None, sleep=time.sleep, now=time.time, alive=None,
     st = state(folder, now(), alive)
     if st["up"]:
         return dict(st, ok=True, state="up")
+    from . import watch
+    if watch.no_sensor_recent(folder, now()):          # a new process would only read this and end: once in 6 h it proves again
+        return dict(st, ok=False, state="down", error="no CPU temperature sensor on this computer (proven in the last 6 h)")
     start = start or (lambda: spawn(command()))
     pid = start()
     end = now() + wait_s

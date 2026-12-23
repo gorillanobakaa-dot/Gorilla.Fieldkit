@@ -4,7 +4,9 @@
 - file: fieldkit/lifecycle/watch.py
   swap: ["if now - ended > hours * 3600 or _followed(t, led):", "if now - ended > hours * 3600:"]
 - file: fieldkit/lifecycle/watch.py
-  swap: ["if f[\"state\"] in (\"UNHANDLED\", \"DIED\"):", "if f[\"state\"] in (\"DIED\",):"]
+  swap: ["if f[\"state\"] in (\"UNHANDLED\", \"DIED\") and", "if f[\"state\"] in (\"DIED\",) and"]
+- file: fieldkit/lifecycle/watch.py
+  swap: [" and f[\"id\"] + f[\"state\"] not in filed:", ":"]
 - file: fieldkit/lifecycle/watch.py
   swap: ["and now - pinged.get(f[\"id\"], 0) > PING_EVERY_S", "and True"]
 - file: fieldkit/lifecycle/watch.py

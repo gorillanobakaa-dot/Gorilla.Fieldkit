@@ -1,0 +1,4 @@
+# fieldkit mutate --plan tests/network_cli_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_network.py -k e2e_help
+- file: .github/e2e/network_cli.py
+  swap: ['HELP_ONCE = """', 'sh(["show", "--help"])\nHELP_ONCE = """']
+  why: the e2e starts a program for help text again

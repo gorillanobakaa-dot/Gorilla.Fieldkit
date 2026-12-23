@@ -113,6 +113,14 @@ def test_title_from_the_desktop_custom_title_line(tmp_path):
     assert rotate.measure(sc.ClaudeCode(tmp_path / "projects"), p)["title"] == "Job 1"
 
 
+def test_a_session_that_cannot_be_measured_is_unknown_not_ok(tmp_path, monkeypatch):
+    monster(tmp_path, read=10_000, name="small")
+    monkeypatch.setattr(rotate, "measure", lambda a, p: (_ for _ in ()).throw(ValueError("torn line")))
+    rows = rotate.check(hours=1, adapters=[sc.ClaudeCode(tmp_path / "projects")], cfg=CFG)
+    assert [(r["session"], r["level"]) for r in rows] == [("small", "UNKNOWN")]
+    assert rotate.EXIT["UNKNOWN"] == 1 and "torn line" in rows[0]["error"]
+
+
 def test_check_lists_recent_sessions_worst_first_and_logs(tmp_path):
     monster(tmp_path, read=10_000, name="small")
     monster(tmp_path, read=400_000, name="big")
