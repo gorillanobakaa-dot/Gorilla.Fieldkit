@@ -694,4 +694,14 @@ rules:
     dont: "Let a job, a rule or a report write a tracked file in the checkout that the scheduled programs run their code from."
     cost: "2026-12-23 17:19: a plan row's state was written into the installed copy as an uncommitted change. From then on `fieldkit installed sync` refused ('uncommitted changes in the installed tree'), so a batch of 31 merged at 18:35 and the keeper and the train would have kept running the old code. Third way that day for 'merged but not running'."
     do: "A row's state is written in the job's own work folder and reaches main by its pull request. The copy the programs run from is moved only by `fieldkit installed sync`; when sync refuses, the status line of the keeper says so with the file."
-    proof: "open: no check; the writer is not found yet (finding L181)"
+    proof: "tests/test_plan_row_named_is_changed.py"
+  - id: loop.the-foreman-never-runs-below-its-workers
+    dont: "Run the program that hands out the work (starts jobs, joins the merge train) at a lower processor, disk or memory priority than the jobs it starts."
+    cost: "2026-12-23: the Windows timer started the keeper below normal with LOW disk priority (task priority 7) and the keeper was on the polite list as well; its jobs ran at normal. A pass took 19-35 minutes with under a minute of processor time, a job start 35-68 s instead of 8, and of eight job places one to four were busy. The more jobs ran, the slower the next one started."
+    do: "Polite priority is for scans and background chores. A foreman is listed under `foreman` in fieldkit/core/lowprio.yaml and puts itself at normal priority at start. Before blaming the code of a slow loop, read the priority its process runs at next to the priority of what it competes with."
+    proof: "tests/test_lowprio_heat.py"
+  - id: ci.a-changed-answer-is-searched-in-every-fake-on-main
+    dont: "Change what a function or an outside call answers and search for its fakes only in your own branch."
+    cost: "2026-12-23: a pull request changed the shape the GitHub runs call must answer and repaired four fakes in its own branch. A fifth fake had reached main with a batch after the branch was cut. Green alone, red joined: a batch of 22 was red twice and split in halves, 26 minutes before the first half was built."
+    do: "Before the push, merge main (`fieldkit ship update`) and search the tests again for every caller and fake of the changed call; also the test files of your own open pull requests."
+    proof: "open: no check"
