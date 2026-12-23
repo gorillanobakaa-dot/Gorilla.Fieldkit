@@ -119,3 +119,19 @@ def test_short_title_never_ends_on_a_comma():
          "every number in the first line, no cut words, no reading noise")
     out = short(t)
     assert not out.endswith((",", ";", ":", "-")), out
+
+
+def test_at_a_screen_the_asks_come_first_with_their_keys(monkeypatch, capsys):      # the screen path of show()
+    import types
+    from fieldkit import aliases
+    monkeypatch.setattr(aliases, "person_at_console", lambda: True)
+    asked = []
+    monkeypatch.setattr(asks, "answer", lambda items, **kw: asked.append([i["n"] for i in items]) or [])
+    monkeypatch.setattr(pager, "expect", lambda lines: None)
+    f = facts()
+    text = gather.build_text(f)
+    gather.show(f, text, types.SimpleNamespace(lang="en"))
+    out = capsys.readouterr().out
+    assert asked == [[550, 583]]
+    assert out.index(asks.word("keys")) < out.index(sitrep.heading("Where we started", "en"))
+    assert "fk inbox show 550" not in out                 # the keys answer it; no command list under a screen
