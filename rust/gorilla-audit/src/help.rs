@@ -185,7 +185,7 @@ EXAMPLES
   JSON:     ga cost-report --since 2026-12-20 --mine --json
 NEXT: ga cost-report --since DAY --bill USD
 ",
-        "rotate" => "ga rotate verdict --context N --usd X [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
+        "rotate" => "ga rotate verdict --context N --usd X [--usd-at-most X] [--source S] [--model M] [--entrypoint E] [--path P] [--compactions N] [--unpriced N] [--zero] [--no-compact] [--surfaces FILE] [--json]
   rotate compact-act|compact-line|warn-line (row JSON on stdin) | owner-turn PROMPT | rule-present FILE | lifecycle-rule FILE
   rotate meter-file STATE_DIR PATH | fresh-meter | load-meter FILE
   rotate title-of FILE | worktree-branch FOLDER | worktree-head FOLDER

@@ -497,6 +497,9 @@ def _day(ts):
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
 
 
+#: version of the rule that made a cached entry; 2 = an unpriced call counts at its upper bound (G17.74)
+SPEND_RULE = 2
+
 def read_spend(now=None, adapters=None):
     """-> {provider: {day: usd}} for this month and the last week. Only changed transcripts are read again."""
     from ..tokens import session_cost as sc
@@ -517,7 +520,7 @@ def read_spend(now=None, adapters=None):
             if max(s[2] for s in stamp) < since:
                 continue
             hit = cache.get(str(p))
-            if not hit or hit["stamp"] != stamp:
+            if not hit or hit["stamp"] != stamp or hit.get("rule") != SPEND_RULE:
                 days = {}
                 try:
                     for c in a.read(p, {}):
@@ -527,7 +530,7 @@ def read_spend(now=None, adapters=None):
                         slot[d] = slot.get(d, 0.0) + c.get("usd_at_most", c.get("usd", 0.0))
                 except Exception:  # noqa: BLE001 - one unreadable session never blinds the brake to the rest
                     continue
-                hit = {"stamp": stamp, "days": days}
+                hit = {"stamp": stamp, "days": days, "rule": SPEND_RULE}
             keep[str(p)] = hit
             for prov, days in hit["days"].items():
                 for d, v in days.items():

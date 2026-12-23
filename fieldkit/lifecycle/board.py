@@ -154,10 +154,11 @@ def cost_rows(day=None, call=None, now=None, measure=None):
     (this computer measured here, the other one asked over the cable with the read-only link verb `cost`; the
     answer kept for a day). -> [(machine, usd or None, text)]; no answer = no dollars, never a guess."""
     from ..tokens import cost_daily
+    from ..tokens.session_cost import dollars
     day = day or date.today()
     mine = (measure or cost_daily.measure_day)(day)
     rows = [(mine.get("machine") or "L15", mine["usd"],
-             f"${mine['usd']:.2f} in {mine['sessions']} session(s), {mine['calls']} calls (measured here)")]
+             f"{dollars(mine)} in {mine['sessions']} session(s), {mine['calls']} calls (measured here)")]
     other = cost_daily.peer_name() or "VAIO"
     f, at = cost_daily.from_cable({"kind": "daily", "date": day.isoformat()}, call=call, now=now)
     d = None
@@ -168,7 +169,7 @@ def cost_rows(day=None, call=None, now=None, measure=None):
             d = None
     if d and isinstance(d.get("usd"), (int, float)):
         rows.append((d.get("machine") or other, round(float(d["usd"]), 2),
-                     f"${float(d['usd']):.2f} in {d.get('sessions', '?')} session(s), {d.get('calls', '?')} calls "
+                     f"{dollars(d)} in {d.get('sessions', '?')} session(s), {d.get('calls', '?')} calls "
                      f"(asked over the cable, measured {cost_daily.when_text(at)})"))
     else:
         rows.append((other, None, "NOT COUNTED: no answer over the cable and no copy fresher than a day"))
@@ -195,12 +196,13 @@ def cost_note(day=None, plan=None, **kw):
 def row(facts, tag=None):
     """The Board row, from the transcript only (6 cells, the shape of the handover tables)."""
     from ..peers import machine
+    from ..tokens.session_cost import dollars
     title = machine.prefix(_title(facts) or "untitled", tag)
     prs = facts.get("prs") or []
     where = f"branch {facts.get('branch') or '?'}" + (f", PR {' '.join(prs[-3:])}" if prs else ", no PR named")
     return (f"| {_cell(title, 110)} (session {facts['session'][:8]}) | ENDED, no report of its own: row by "
             f"`fieldkit board add` from the transcript | {_cell(where)} | - | everything: this row is not the "
-            f"session's report | ${facts.get('usd', 0):.2f}, {facts.get('calls', 0)} calls, last {_cell(facts.get('last'))}"
+            f"session's report | {dollars(facts)}, {facts.get('calls', 0)} calls, last {_cell(facts.get('last'))}"
             f", {_cell(facts.get('cwd'))} |")
 
 
@@ -295,12 +297,13 @@ def main(argv=None):
     if a.action == "check":
         r = check(since, until, plan)
         if a.json:
-            print(json.dumps({**r, "missing": [{k: f.get(k) for k in ("session", "title", "usd", "calls", "last",
+            print(json.dumps({**r, "missing": [{k: f.get(k) for k in ("session", "title", "usd", "usd_at_most", "calls", "last",
                                                                         "branch", "path")} for f in r["missing"]]},
                              indent=1, ensure_ascii=False))
         else:
+            from ..tokens.session_cost import dollars
             for f in r["missing"]:
-                print(f"NO ROW  {f['session'][:8]}  ${f.get('usd', 0):>7.2f}  "
+                print(f"NO ROW  {f['session'][:8]}  {dollars(f):>8}  "
                       f"{_cell(_title(f), 70)}")
             print(r["line"])
             for x in refusal_rows():
