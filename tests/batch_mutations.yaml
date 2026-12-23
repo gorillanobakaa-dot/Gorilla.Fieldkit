@@ -151,3 +151,8 @@
   - '                tests_of(repo, every)'
   - '                pass'
   why: a file no test covers still refuses its member when the whole suite runs
+- file: fieldkit/method/batchwatch.py
+  swap:
+  - '"cwd": str(installed.updated_folder(default=repo)),'
+  - '"cwd": str(repo),'
+  why: the train stands in the folder that follows every merge, so a merged repair runs in the next batch
