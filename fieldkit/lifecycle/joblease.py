@@ -28,6 +28,7 @@ import os
 import socket
 import time
 from pathlib import Path
+from ..core import heldfile
 
 STALE_MIN = 30                  # no heartbeat for this long: a lease from another computer may be taken over
 SLACK_MIN = 30                  # past wall + this a live pid on this computer is no longer this job's runner
@@ -271,7 +272,7 @@ def take(job, pid, worktree="", brief_hash="", log_file="", session="", wall=0, 
            "took_over": [o.get("job") for o in stale if o.get("job") != job]}
     tmp = _path(job).with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, _path(job))
+    heldfile.replace_quiet(tmp, _path(job))
     log("take", rec, f"held by pid {pid}", now)
     _prune(now)
     return rec
@@ -286,7 +287,7 @@ def beat(job, now=None, **more):
     rec.update({k: v for k, v in more.items() if v})
     tmp = _path(job).with_suffix(".tmp")
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, _path(job))
+    heldfile.replace_quiet(tmp, _path(job))
     return rec
 
 

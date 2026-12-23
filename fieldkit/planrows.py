@@ -157,6 +157,19 @@ def plan_text(rel, root=None):
     return overlay(text, rel, load(root)) if rel in PLANS else text
 
 
+def standing_in(cwd=None):
+    """-> the Fieldkit checkout the caller stands in (the nearest folder above with docs/plan/rows and .git), or None.
+    Why (2026-12-23 17:19): a job in its own work folder typed `fieldkit plan row G17.104 --state ...` with no --repo.
+    The row was written into the folder of the running code, the installed copy; when the job's pull request merged and
+    changed the same row, the copy refused its update ("uncommitted changes in the installed tree") and the keeper
+    and the merge train would have kept running old code."""
+    here = Path(cwd or Path.cwd()).resolve()
+    for folder in (here, *here.parents):
+        if (folder / FOLDER).is_dir() and (folder / ".git").exists():
+            return folder
+    return None
+
+
 def put(ident, state=None, text=None, plan=None, root=None):
     """Write one row file. -> (path, row). A row already in a table needs only --state."""
     p = path_of(ident, root)

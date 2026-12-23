@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from fieldkit import proc
+from ..core import heldfile
 
 try:
     import yaml
@@ -99,7 +100,7 @@ class Progress:
         doc = {"step": step, "bytes_done": done, "bytes_left": left, "eta_seconds": eta, "updated": time.time()}
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(doc), encoding="utf-8")
-        os.replace(tmp, self.path)
+        heldfile.replace_quiet(tmp, self.path)
         self.writes += 1
         return True
 
@@ -128,7 +129,7 @@ class Run:
     def _save(self):
         tmp = self.checkpoint_file.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.checkpoint, indent=1), encoding="utf-8")
-        os.replace(tmp, self.checkpoint_file)
+        heldfile.replace_quiet(tmp, self.checkpoint_file)
 
     def event(self, step, what, **kw):
         row = {"ts": time.time(), "workflow": self.wf["name"], "step": step, "event": what} | kw

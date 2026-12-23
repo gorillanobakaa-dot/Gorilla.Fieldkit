@@ -1,0 +1,62 @@
+# One turn at the heavy slot is one test or proof run (G18.121); each rule broken once, all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/admission_turns_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_admission_turns.py
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "        yield from _unit(kind, root, say, sleep)\n"
+  - "        yield None\n"
+  "why": "a script of 77 proofs under one guard holds the slot for hours again"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "        if done.exists() and waiting(root) and"
+  - "        if waiting(root) and"
+  "why": "the first run gives away the slot that was just taken for it"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "        if done.exists() and waiting(root) and"
+  - "        if done.exists() and"
+  "why": "the slot is given back though nobody waits: every run loses seconds"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - " and not _beside(mine, holder, root):"
+  - ":"
+  "why": "a run gives the slot away while another run of the same slot still works: two heavy jobs at once"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "    if kind not in TURN_KINDS or os.environ.get(UNIT) or not holder.isdigit():"
+  - "    if os.environ.get(UNIT) or not holder.isdigit():"
+  "why": "another job runs between two stages of one build"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "    if kind not in TURN_KINDS or os.environ.get(UNIT) or not holder.isdigit():"
+  - "    if kind not in TURN_KINDS or not holder.isdigit():"
+  "why": "a test run inside a proof gives the proof's slot away while the proof goes on"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "    if kind in TURN_KINDS:\n        os.environ[UNIT] = \"1\""
+  - "    if False:\n        os.environ[UNIT] = \"1\""
+  "why": "a holder that is itself one proof gives its slot away from inside"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "    if kind in TURN_KINDS:\n        os.environ.pop(UNIT, None)"
+  - "    if False:\n        os.environ.pop(UNIT, None)"
+  "why": "the mark stays after the slot ended: the next script of this process never takes turns"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "    _clear_turns(root)\n    if kind in TURN_KINDS:"
+  - "    if kind in TURN_KINDS:"
+  "why": "files of a dead process with the same number make the first run give way"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "        os.environ.pop(UNIT, None)\n    _clear_turns(root)\n"
+  - "        os.environ.pop(UNIT, None)\n"
+  "why": "turn files pile up in the slot folder for ever"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "                if _lives(p.read_text(encoding=\"utf-8\")):\n                    return True"
+  - "                if p.exists():\n                    return True"
+  "why": "a run that died keeps every later run from giving way"
+- "file": "fieldkit/admission.py"
+  "swap":
+  - "        for _ in range(GIVE_LOOKS if asked else 0):"
+  - "        for _ in range(GIVE_LOOKS * 40 if asked else 0):"
+  "why": "a holder that never answers holds the run far longer than the few looks it was given"

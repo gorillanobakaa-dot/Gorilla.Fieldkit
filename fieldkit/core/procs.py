@@ -129,7 +129,7 @@ def _roots(records=None, entries=None):
         own = (e.get("owner_pid"), e.get("owner_ctime")) if e.get("owner_pid") is not None else None
         out.append({"kind": e.get("cls") or "registered", "id": str(e.get("pid")), "pid": e.get("pid"),
                     "ct": e.get("ctime"), "label": e.get("name") or "", "source": "registry", "members": {},
-                    "service": (e.get("cls") in svc), "owner": own, "cap_s": e.get("cap_s")})
+                    "service": (e.get("cls") in svc), "owner": own})
     return out
 
 
@@ -156,12 +156,9 @@ def assess(root, tab, load=_load):
         verdict, kill = ORPHAN, sorted(members.items())
         why = f"its owner (PID {pid}) is gone, {len(members)} member(s) still run"
     elif root["source"] == "registry" and live and not root["service"]:
-        own = root.get("owner")
-        cap = root.get("cap_s")
+        own = root.get("owner")      # age alone is no proof of death: a cap is never a reason to stop (B027-01)
         if own and own[0] is not None and not _alive(tab, own[0], own[1]):
             verdict, kill, why = ORPHAN, [(pid, ct)], "the session that started it ended"
-        elif cap and age > cap:
-            verdict, kill, why = ORPHAN, [(pid, ct)], f"older than its cap ({age / 3600:.1f} h)"
     if verdict == OK and live and len(zomb) > ZOMBIE_LIMIT:
         verdict = HOG
         why = f"{len(zomb)} zombie children (limit {ZOMBIE_LIMIT}): it does not collect its exited children"

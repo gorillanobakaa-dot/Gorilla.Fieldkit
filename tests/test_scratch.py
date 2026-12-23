@@ -398,3 +398,21 @@ def test_a_name_clash_with_a_foreign_folder_falls_back_and_says_so(root, tmp_pat
     lk = _Link(tmp_path / "lh")
     dest, _ = lt.landing("0123456789abcdef", {"name": "x"}, {}, lk)
     assert dest == tmp_path / "lh" / "received" and "scratch root not used" in lk.logged[0]
+
+
+def _doctor_exclusion_row(monkeypatch, present):
+    monkeypatch.setattr(scratch, "exclusion", lambda r=None, run=None: {"present": present, "how": "t", "detail": "d"})
+    lines = []
+    scratch.doctor(say=lines.append)
+    return next(x for x in lines if "defender exclusion" in x)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the Defender exclusion row only judges Windows")
+def test_an_unknown_defender_exclusion_is_a_warning_on_windows(monkeypatch):
+    assert "WARN" in _doctor_exclusion_row(monkeypatch, None)
+    assert "OK" in _doctor_exclusion_row(monkeypatch, True)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no Defender off Windows")
+def test_the_exclusion_row_passes_off_windows(monkeypatch):
+    assert "OK" in _doctor_exclusion_row(monkeypatch, None)

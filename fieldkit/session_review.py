@@ -15,6 +15,7 @@ import zipfile
 
 from .capture.store import redact, redact_text
 from .capture.session_history import codex_id
+from .core import heldfile
 
 SOURCES = ("antigravity", "agy", "codex", "gorilla-opencode", "chatgpt")
 # Agents only the one reader (fieldkit agent-sessions) knows; session-review find/export hand them over, so the old
@@ -320,7 +321,7 @@ def autoexport(source, sid, transcript, home):
     out = folder / f"{source}-{safe}.md"
     temp = folder / f".{safe}.tmp"
     temp.write_bytes(text.encode("utf-8"))
-    os.replace(temp, out)
+    heldfile.replace_quiet(temp, out)
     return out
 
 

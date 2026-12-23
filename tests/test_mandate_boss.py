@@ -310,3 +310,15 @@ def test_the_flags_reach_every_command(tmp_path, linkhome, monkeypatch, capsys):
                         or {"status": "pass", "evidence": "ok"})
     assert M.main(["job", "run", "test-1", str(tmp_path), "a" * 40, str(tmp_path / "m.yaml"), "--lock", str(lock)]) == 0
     assert ran == [("test-1", str(tmp_path), "a" * 40, str(tmp_path / "m.yaml"))] and not lock.exists()
+
+
+def test_health_check_starts_the_clock_program_once_when_the_clock_is_fine(tmp_path, monkeypatch):
+    """G19.114: the clock was read twice per job (once to decide on a repair, once for the report)."""
+    import subprocess
+    from fieldkit.mandate import health
+    starts = []
+    monkeypatch.setattr(health, "repair_temp", lambda gb: [])
+    run = lambda cmd, **k: (starts.append(cmd[0]) if cmd[0] in ("timedatectl", "w32tm") else None) or \
+        subprocess.CompletedProcess(cmd, 0, "yes\n" if cmd[0] == "timedatectl" else "Leap Indicator: 0\nSource: x\n", "")
+    health.check(tmp_path, run=run, sleep=lambda s: None)
+    assert len(starts) <= 1

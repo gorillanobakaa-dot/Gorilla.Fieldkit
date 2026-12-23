@@ -117,12 +117,25 @@ def _gh_last(slug):
     return _gh_recent(slug) or None
 
 
+def _until_old(rows, now, span, run=3):
+    """The (tag, time) rows of a newest-first listing, ending after `run` in a row older than `span` seconds."""
+    old = 0
+    for tag, published in rows:
+        old = old + 1 if now - published > span else 0
+        yield tag, published
+        if old >= run:
+            return
+
+
 def _gh_published(slug):
-    """All published releases, including history needed to classify the earliest hotfix in the window."""
+    """Published releases newest first, read page by page only as far as the window and its predecessors reach:
+    a release counts as a hotfix when the one before it on its platform lies inside the window, so history older
+    than two windows never changes a count."""
     from .releasecandidate import GitHub
 
-    return [(row["tag_name"], calendar.timegm(time.strptime(row["published_at"], "%Y-%m-%dT%H:%M:%SZ")))
-            for row in GitHub(slug).releases() if not row["draft"] and row["published_at"]]
+    rows = ((row["tag_name"], calendar.timegm(time.strptime(row["published_at"], "%Y-%m-%dT%H:%M:%SZ")))
+            for row in GitHub(slug).releases() if not row["draft"] and row["published_at"])
+    return list(_until_old(rows, time.time(), 2 * min_hours() * 3600))
 
 
 def _published_hotfix_quota(rows, systems, aliases, matrix, now, hours):
