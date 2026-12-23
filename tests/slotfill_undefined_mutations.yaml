@@ -1,6 +1,6 @@
 # 2026-12-14: each mutation must make tests/test_slotfill.py fail
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["r[\"state\"] in STARTABLE and not UNDEFINED.search(", "r[\"state\"] in STARTABLE or not UNDEFINED.search("]
+  swap: ["_open(r[\"state\"]) and not UNDEFINED.search(r.get(\"what\") or \"\")]", "_open(r[\"state\"]) or not UNDEFINED.search(r.get(\"what\") or \"\")]"]
   why: a row with no definition is never started
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["   A large row is never skipped: do its first stage", "   A large row: do its first stage"]
