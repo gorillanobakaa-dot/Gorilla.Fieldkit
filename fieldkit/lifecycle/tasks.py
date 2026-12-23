@@ -1215,6 +1215,18 @@ def pr_is_merged(url):
     return r.returncode == 0 and r.stdout.strip() == "MERGED"
 
 
+def budgeted_merged(seconds=20, check=None, clock=None):
+    """G18.25 (finding L30): `task status` asked GitHub once per dead job (30 s each) and did not answer in 120 s.
+    -> a merged-check that stops asking after `seconds` in total; later PRs read as not merged (fail closed, the
+    keeper judges them with no time limit). Looking is not acting: the list answers at once."""
+    check, clock = check or pr_is_merged, clock or time.monotonic
+    start = clock()
+
+    def one(url):
+        return clock() - start < seconds and check(url)
+    return one
+
+
 def merged_pr(log, merged=None, read=None):
     """P120: the newest PR URL in a dead job's log whose PR is merged, else ''. A merged PR is proof the work landed."""
     if not log:
