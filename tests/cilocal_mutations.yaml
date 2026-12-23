@@ -14,7 +14,7 @@
   swap:
   - '    if status != "completed":'
   - '    if status != "completed":\n        return "infra", "queued"'
-  why: a job still queued is waiting, never dead: no local run takes it over on the clock
+  why: a job still queued is waiting and never dead, so no local run takes it over on the clock
 - file: fieldkit/method/cilocal.py
   swap:
   - '    return bool(SHA.fullmatch(a)) and a == b'
