@@ -133,10 +133,10 @@ REPO_FLAG = re.compile(r"(?:--repo|-R)[ =]+([\w.-]+/[\w.-]+)")
 def _repo_state(slug):
     """-> "own", "found", "missing" or "unknown" (G17.80: inbox 648 named a repository that answers 404)."""
     try:
-        out = subprocess.run(["git", "remote", "-v"], capture_output=True, text=True, timeout=10).stdout
+        out = fkproc.run(["git", "remote", "-v"], capture_output=True, text=True).stdout
         if re.search(r"github\.com[:/]" + re.escape(slug) + r"(?:\.git)?\s", out, re.I):
             return "own"
-        r = subprocess.run(["gh", "api", "repos/" + slug, "--jq", ".id"], capture_output=True, text=True, timeout=20)
+        r = fkproc.run(["gh", "api", "repos/" + slug, "--jq", ".id"], capture_output=True, text=True)
         if r.returncode == 0:
             return "found"
         return "missing" if "404" in (r.stderr + r.stdout) else "unknown"
