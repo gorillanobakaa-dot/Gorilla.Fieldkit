@@ -122,3 +122,23 @@ def test_measured_ci_minutes(monkeypatch):
 
 def test_speed_yaml_parses():
     assert yaml.safe_load(open(engine.HERE / "speed.yaml", encoding="utf-8"))["settings"]
+
+
+def test_signed_in_user_is_asked_once_per_run():
+    calls = []
+
+    def fake(method, path, body=None):
+        calls.append(path)
+        return {"login": "me", "plan": {"name": "pro"}}
+    shared = {}
+    import pytest
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(engine, "_try", lambda m, p, b=None: fake(m, p, b))
+        for repo in ("me/a", "me/b"):
+            rd = audit.Reader.__new__(audit.Reader)
+            rd.owner, rd.shared = "me", shared
+            assert "pro" in rd.concurrency({"free": 1, "pro": 3})[1]
+    finally:
+        mp.undo()
+    assert calls == ["user"]

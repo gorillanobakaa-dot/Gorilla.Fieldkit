@@ -27,3 +27,15 @@
 - file: .github/ci_tests.py
   swap: ["        return REFUSED, \"no base commit", "        return None, \"no base commit"]
   why: "no base is refused, never the whole suite"
+- file: .github/ci_tests.py
+  swap: ["    return full is True and merged_tree_already_tested(head)", "    return full is True"]
+  why: "a batch merged after main moved is tested on main: the trees differ"
+- file: .github/ci_tests.py
+  swap: ["    if r.returncode != 0 or not BATCH_MERGE.match(r.stdout.strip()):", "    if r.returncode != 0:"]
+  why: "only the merge of a batch branch skips; one pull request merged alone ran selected tests, main runs them all"
+- file: .github/ci_tests.py
+  swap: ["    return full is True and merged_tree_already_tested(head)", "    return merged_tree_already_tested(head)"]
+  why: "a batch that ran selected tests did not prove the whole suite"
+- file: .github/ci_tests.py
+  swap: ["        if os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" and batch_merge_already_proven():", "        if batch_merge_already_proven():"]
+  why: "the nightly run and a run by hand ask for the whole suite, whatever the last merge was"

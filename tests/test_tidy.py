@@ -98,3 +98,30 @@ def test_the_report_is_short_however_long_the_proof_is():
     assert sum("NEXT:" in x for x in out) == 1
     assert out[1] == "items: MERGED 10, REAL-WORK 10"
     assert [x for x in out if x.startswith("open: ")] == ["open: REAL-WORK worktree 1", "open: NOT VERIFIED: x"]
+
+
+def test_counts_use_one_git_process_and_fall_back_on_old_git(monkeypatch):
+    """G18.64: ahead/behind for every branch comes from ONE for-each-ref; an old git without
+    %(ahead-behind) falls back to one rev-list per branch."""
+    seen = []
+    branches = {"refs/heads/a": "1" * 40, "refs/heads/b": "2" * 40}
+
+    def new_git(repo, args, **kw):
+        seen.append(args[1])
+        return "refs/heads/a 0 3\nrefs/heads/b 2 1\nrefs/remotes/origin/main 0 0\n"
+
+    monkeypatch.setattr(inventory, "call", new_git)
+    assert inventory.counts("r", branches) == {"refs/heads/a": [0, 3], "refs/heads/b": [2, 1]}
+    assert seen == ["for-each-ref"]
+
+    seen.clear()
+
+    def old_git(repo, args, **kw):
+        seen.append(args[1])
+        if args[1] == "for-each-ref":
+            raise inventory.Unverified("git for-each-ref: exit 128")
+        return "4 5\n"
+
+    monkeypatch.setattr(inventory, "call", old_git)
+    assert inventory.counts("r", branches) == {"refs/heads/a": [4, 5], "refs/heads/b": [4, 5]}
+    assert seen == ["for-each-ref", "rev-list", "rev-list"]

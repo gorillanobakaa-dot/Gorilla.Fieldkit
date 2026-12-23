@@ -84,12 +84,18 @@ def test_a_live_fake_server_child_names_the_session_that_called_it(tmp_path):
                "servers": [{"name": "Fake", "names": [], "match_cmd": "who_fake.server", "port": int(portfile.read_text()),
                             "log": str(log), "request": started.config()["servers"][0]["request"],
                             "model": started.config()["servers"][0]["model"]}]}
+        r = None
         for _ in range(300):    # the agent connects after the child file appears: wait for the client, not a lucky timing
             table = started.live_table()
-            r = started.explain(started.matches(child, table)[0], table, cfg)
-            if any((c["session"] or {}).get("title") == "Test session" for c in r["clients"]):
-                break
+            hits = started.matches(child, table)
+            # 2026-12-23 (main red twice, Windows, "IndexError: list index out of range"): the child's number was in the
+            # file before the process table listed it; not listed yet is "wait", like a client that has not connected
+            if hits:
+                r = started.explain(hits[0], table, cfg)
+                if any((c["session"] or {}).get("title") == "Test session" for c in r["clients"]):
+                    break
             time.sleep(0.1)
+        assert r is not None, f"the fake server's child (process {child}) never appeared in the process table"
         assert r["api_call"]["model"] == "fake-35b", r
         assert any((c["session"] or {}).get("title") == "Test session" for c in r["clients"]), r
         assert "Test session" in r["line"]

@@ -83,6 +83,7 @@ For all; scope: fieldkit; enforced by: fieldkit/core/platform_gate.py, CI on bot
 
 Any approval, prompt or halt is a defect to remove. A person is never asked to find, copy and run a command to keep
 the system alive. A command shown to a person is checked against the CLI first and goes through the inbox, not chat.
+What you can do on the computer yourself, you do: install a release and take its screenshots, never ask for them.
 
 > Owner, 2026-11-30: "any bottleneck, halt or request for approval is a big no and must be eliminated"
 
@@ -246,7 +247,9 @@ For all; scope: every project; enforced by: fieldkit ship push --auto.
 ## test-commands-first: Test a command before you show it
 
 Check every command you give a person against the real command tree first, and fix a name mismatch between
-commands in the code. Nobody should have to retype or debug what you handed them.
+commands in the code. Nobody should have to retype or debug what you handed them. Run it yourself first, from the
+home folder, the way a new user would, and read the output as an anxious reader: every message says what happened,
+why, whether anything is lost, and the one next step.
 
 > Owner, 2026-11-15: "the owner should not have to type; test the commands before showing them"
 
@@ -269,3 +272,60 @@ At every milestone write a checked report of what each session did, without bein
 > Owner, 2026-12-16: "at each milestone write an AAR of every session's work, unprompted"
 
 For all; scope: every project; enforced by: fieldkit sitrep check.
+
+## evidence-first: Read the evidence on disk and the web before your training prior
+
+A model's training is months old. On models, vendors, prices and news, read the test files and price tables on disk
+and search the web first; answer from what they say, with the date. A guess from the prior while the proof sits on
+disk is a reasoning fault, not a cutoff problem.
+
+> Owner, 2026-12-19: "I answered from my prior while my own test and the prices page were on disk (owner correction)"
+
+For all; scope: every project; enforced by: advice.
+
+## unclear-is-not-stop: Loose words never stop work already started
+
+"That's all for tonight" or "only X and Y" means add nothing new. It never means stop, park or defer a job already
+started or queued. When words are unclear, ask; never guess toward stopping.
+
+> Owner, 2026-12-21: "stopping started or queued work on my reading of 'only X tonight' is sabotage"
+
+For all; scope: every project; enforced by: advice.
+
+## no-sweeps-on-real-computers: Never run every command on a real computer
+
+A sweep that runs all commands changes the machine even with a fresh home folder (it opened windows, rejoined the
+Wi-Fi, removed a timer). Sweeps run only on a throwaway CI machine; on a real computer read the list and test the
+one suspect.
+
+> Owner, 2026-12-22: "windows opened by themselves; who did it?"
+
+For all; scope: every project; enforced by: advice.
+
+## left-open-is-normal: Everything left open is normal
+
+People with ADHD or autism, and most others, never close anything. A file held open by a reader or editor must
+not stop work, and the message never blames the person: the program writes in place, saves, or closes only that
+window politely, by itself.
+
+> Owner, 2026-12-22: "the roadmap was left open in a reader on purpose, as a test"
+
+For all; scope: every project; enforced by: advice.
+
+## check-the-coordinator: Check the coordinator's logic; do not repeat its claims
+
+The coordinating session (Zero) can repeat the same mistake. A worker verifies its claims against the live state
+and the code, says plainly where they are wrong, and helps fix the code instead of following in a circle.
+
+> Owner, 2026-12-22: "he keeps on making the same mistakes, spinning in the same circle; help him out, fix his problems"
+
+For workers; scope: every project; enforced by: advice.
+
+## person-judges-fit: The person it is for judges the fit
+
+Whether a screen works for a reader with ADHD, dyslexia or autism is judged by the person the tool is for, who
+asked for it. Send them the finished screen or screenshot for the verdict; do not plan to recruit outside testers.
+
+> Owner, 2026-12-19: "I am the tester; never propose outside testers (said twice)"
+
+For all; scope: every project; enforced by: advice.

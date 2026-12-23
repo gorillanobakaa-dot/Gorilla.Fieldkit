@@ -215,18 +215,58 @@ def test_echo_and_throughput(server):
         assert t["bytes"] > 0 and t["mbit_s"] > 0 and t["op"] == op
 
 
-def test_port_0_survives_a_reserved_tcp_range_over_the_udp_ports(monkeypatch):
-    class Reserved(socket.socket):
-        def bind(self, address):
-            if self.type == socket.SOCK_STREAM and address[1]:   # every port UDP picked is excluded for TCP
-                raise PermissionError(10013, "forbidden by its access permissions")
-            super().bind(address)
+def made_up_network(monkeypatch, closed_tcp, closed_udp):
+    """No real port is bound (2026-12-23: the real ports of a CI machine were closed for UDP and the test of the
+    retry failed for that, not for the code). Each protocol hands out the port after its last one, as Windows does,
+    never one of its own closed ports; a port closed for a protocol answers WinError 10013 to it."""
+    closed = {socket.SOCK_STREAM: closed_tcp, socket.SOCK_DGRAM: closed_udp}
+    last = {socket.SOCK_STREAM: 59999, socket.SOCK_DGRAM: 49999}
+    asked = []
 
-    monkeypatch.setattr(L.socket, "socket", Reserved)
+    class Made:
+        def __init__(self, family, kind):
+            self.kind, self.port = kind, 0
+
+        def bind(self, address):
+            port = address[1]
+            asked.append((self.kind, port))
+            while not port:
+                last[self.kind] += 1
+                port = 0 if last[self.kind] in closed[self.kind] else last[self.kind]
+            if port in closed[self.kind]:
+                raise PermissionError(10013, "forbidden by its access permissions")
+            self.port = port
+
+        def getsockname(self):
+            return ("127.0.0.1", self.port)
+
+        def close(self):
+            pass
+
+        listen = settimeout = lambda self, n: None
+
+    monkeypatch.setattr(L.socket, "socket", Made)
+    return asked
+
+
+def test_port_0_survives_a_reserved_tcp_range_over_the_udp_ports(monkeypatch):
+    made_up_network(monkeypatch, closed_tcp=range(50000, 51000), closed_udp=())
     s = L.Server("127.0.0.1", 0, say=lambda *a: None)
+    assert s.tcp.getsockname()[1] == s.udp.getsockname()[1] == s.port == 60000      # TCP picked it, UDP followed
+
+
+def test_port_0_survives_when_each_protocol_closes_the_ports_the_other_picks(monkeypatch):
+    made_up_network(monkeypatch, closed_tcp=range(50000, 51000), closed_udp=range(60000, 61000))
+    s = L.Server("127.0.0.1", 0, say=lambda *a: None)                               # main, 2026-12-23, windows shard 9
     assert s.tcp.getsockname()[1] == s.udp.getsockname()[1] == s.port
-    s.tcp.close()
-    s.udp.close()
+    assert L.CHOSEN[0] <= s.port < L.CHOSEN[1]                                      # the server chose it itself
+
+
+def test_a_port_the_caller_named_is_never_replaced(monkeypatch):
+    asked = made_up_network(monkeypatch, closed_tcp=(), closed_udp=[5201])
+    with pytest.raises(PermissionError):
+        L.Server("127.0.0.1", 5201, say=lambda *a: None)
+    assert asked == [(socket.SOCK_DGRAM, 5201)]                                     # asked once, for that port only
 
 
 def test_echo_same_size_only(server):
