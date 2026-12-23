@@ -1,0 +1,155 @@
+"""The code gate (G18.87; docs/ENGINEERING.md section 6, `fk dont code`): it judges only what a change touches.
+
+    fieldkit ship preflight            gate `codegate` calls gate(root)
+    python -m fieldkit.method.codegate [REPO] [BASE]    the same check on its own, plus the lines line
+
+A whole-repository limit would refuse every push (3,021 of 15,897 functions hold more than 10 branches). So:
+- a function the change adds or edits may not have more than 10 branches AND more branches than it had at the merge
+  base; an old large function that did not grow passes;
+- a module-level import the change adds and the file never uses is a finding;
+- `lines()` counts source lines added and removed (tests apart); over 300 net source lines a PR body needs a
+  line starting `Removes:` (`refusal`). Standard library only: `ast` and `git`.
+"""
+import ast
+import re
+import subprocess
+import sys
+
+LIMIT = 10
+NET_LIMIT = 300
+ROOTS = ("fieldkit/", "hooks/")
+CODE = (".py", ".rs", ".sh", ".ps1", ".js")
+
+
+def branches(fn):
+    """Branches of one function (its nested defs count for themselves): if/for/while/except/with, a conditional
+    expression, each comprehension `for`, each extra operand of and/or; plus 1."""
+    n, todo = 1, list(ast.iter_child_nodes(fn))
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        n += isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.With,
+                               ast.AsyncWith, ast.IfExp, ast.comprehension))
+        n += len(node.values) - 1 if isinstance(node, ast.BoolOp) else 0
+        todo.extend(ast.iter_child_nodes(node))
+    return n
+
+
+def functions(tree):
+    """{qualified name: (node, branches)} of every function in the module."""
+    found = {}
+
+    def walk(node, prefix):
+        for ch in ast.iter_child_nodes(node):
+            if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                name = prefix + ch.name
+                found[name] = (ch, branches(ch))
+                walk(ch, name + ".")
+            else:
+                walk(ch, prefix + (ch.name + "." if isinstance(ch, ast.ClassDef) else ""))
+    walk(tree, "")
+    return found
+
+
+def _imports(tree):
+    out = {}
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "module", None) != "__future__":
+            for a in node.names:
+                if a.name != "*":
+                    out[(a.asname or a.name).split(".")[0]] = node.lineno
+    return out
+
+
+def review(path, old_src, new_src):
+    """Findings (strings) for one file: old_src is None for a new file."""
+    try:
+        new = ast.parse(new_src)
+        old = ast.parse(old_src) if old_src else None
+    except SyntaxError:
+        return []
+    before = functions(old) if old else {}
+    out = []
+    for name, (node, n) in functions(new).items():
+        was = before.get(name)
+        if n > LIMIT and (was is None or (ast.dump(was[0]) != ast.dump(node) and n > was[1])):
+            out.append(f"{path}: function {name} has {n} branches (limit {LIMIT}"
+                       + (f", was {was[1]}" if was else ", new") + "): split it by what it decides")
+    seen = {n.id for n in ast.walk(new) if isinstance(n, ast.Name)} | {
+        n.value.id for n in ast.walk(new) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
+    seen |= set(re.findall(r"[\"']([A-Za-z_]\w*)[\"']", new_src if "__all__" in new_src else ""))
+    lines = new_src.splitlines()
+    if not path.endswith("__init__.py"):
+        for name, line in _imports(new).items():
+            if name not in seen and name not in (_imports(old) if old else {}) and "noqa" not in lines[line - 1]:
+                out.append(f"{path}:{line}: import {name} is new and used nowhere in the file: remove it")
+    return out
+
+
+def _git(repo, *args):
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    return r.stdout if r.returncode == 0 else None
+
+
+def check(repo, base="origin/main"):
+    """Findings for every changed .py file under fieldkit/ or hooks/ (diff BASE...HEAD)."""
+    names = _git(repo, "diff", "--name-only", "--diff-filter=AM", f"{base}...HEAD") or ""
+    mb = (_git(repo, "merge-base", base, "HEAD") or base).strip()
+    out = []
+    for path in names.split():
+        if path.endswith(".py") and path.startswith(ROOTS):
+            new = _git(repo, "show", f"HEAD:{path}")
+            if new:
+                out += review(path, _git(repo, "show", f"{mb}:{path}"), new)
+    return out
+
+
+def lines(repo, base="origin/main"):
+    """{"added", "removed", "net"} of source lines (tests apart), plus "tests_added"/"tests_removed"."""
+    got = {"added": 0, "removed": 0, "tests_added": 0, "tests_removed": 0}
+    for row in (_git(repo, "diff", "--numstat", f"{base}...HEAD") or "").splitlines():
+        a, r, path = (row.split("\t") + ["", "", ""])[:3]
+        if not (a.isdigit() and r.isdigit()) or not path.endswith(CODE):
+            continue
+        key = "tests_" if path.startswith("tests/") else ""
+        got[key + "added"] += int(a)
+        got[key + "removed"] += int(r)
+    got["net"] = got["added"] - got["removed"]
+    return got
+
+
+def line(repo, base="origin/main"):
+    """The one line for the PR body."""
+    n = lines(repo, base)
+    return (f"Lines: +{n['added']} -{n['removed']} (net {n['net']}) source; "
+            f"+{n['tests_added']} -{n['tests_removed']} tests")
+
+
+def refusal(repo, base="origin/main", body=""):
+    """None, or why the push is refused: over 300 net source lines and no `Removes:` line in the body."""
+    n = lines(repo, base)["net"]
+    if n > NET_LIMIT and not re.search(r"^Removes:\s*\S", body or "", re.M):
+        return (f"net {n} source lines (limit {NET_LIMIT}) and the PR body has no line starting `Removes:` that "
+                f"names what the change deletes or replaces: add it, or split the change")
+
+
+def gate(root, base="main"):
+    """Preflight gate: None (pass) or the finding."""
+    found = check(root, f"origin/{base}")
+    return "; ".join(found[:5]) + (f" (+{len(found) - 5} more)" if len(found) > 5 else "") if found else None
+
+
+def main(argv=None):
+    argv = argv or []
+    repo, base = (argv + [".", "origin/main"][len(argv):])[:2]
+    found = check(repo, base)
+    print(line(repo, base))
+    for f in found:
+        print("FAIL:", f)
+    return 3 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
