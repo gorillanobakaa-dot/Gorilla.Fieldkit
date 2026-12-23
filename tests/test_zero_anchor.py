@@ -172,6 +172,24 @@ def test_the_comms_check_finds_a_late_report_and_a_job_zero_does_not_name():
     assert command.report_findings(stations, now, anchor_check=lambda: {"missing": []}) == []
 
 
+def test_the_seat_title_notice_goes_only_to_the_session_the_net_names_as_zero(tmp_path, monkeypatch):
+    """2026-12-22: a session listed in rules/permanent_zero.json only so that it is never rotated was told at every
+    prompt to rename itself to the seat's title, while the net named another session as Zero."""
+    from fieldkit.zero import net as zero_net
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
+    tp = tmp_path / "t.jsonl"
+    tp.write_text(json.dumps({"type": "custom-title", "customTitle": "Audit repairs"}) + "\n", encoding="utf-8")
+    call = {"transcript_path": str(tp)}
+    net = {"net": "open", "zero": {"station": f"claude:{ZERO[:8]}@{HOST}"}}
+    monkeypatch.setattr(zero_net, "load_net", lambda: net)
+    assert "SEAT TITLE LOST" not in anchor.on_zero_event(OTHER, call, "UserPromptSubmit", now=1000)
+    assert "SEAT TITLE LOST" in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=1000)
+    assert anchor.holds_seat(ZERO, net) and not anchor.holds_seat(OTHER, net)
+    assert anchor.holds_seat(OTHER, {}) and anchor.holds_seat(OTHER, {"net": "closed", "zero": net["zero"]})
+    monkeypatch.setattr(zero_net, "load_net", lambda: {})          # no net names anyone else: the listed session
+    assert "SEAT TITLE LOST" in anchor.on_zero_event(OTHER, call, "UserPromptSubmit", now=2000)
+
+
 def test_the_seat_title_guard_speaks_when_the_title_is_lost(tmp_path, monkeypatch):
     monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
     tp = tmp_path / "t.jsonl"
