@@ -124,3 +124,40 @@ def test_stage6_accept_compileonce_deadend_highlight_next():
     for name in ("accept.py", "compileonce.py", "deadend.py"):
         text = (root / name).read_text(encoding="utf-8")
         assert 'print("NEXT:' not in text and 'print(f"NEXT:' not in text, name
+
+
+def _at_a_terminal(monkeypatch):
+    import sys
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm")
+    monkeypatch.setenv("FIELDKIT_BUDGET", "on")
+    monkeypatch.setattr(pager, "is_terminal", lambda stream: True)
+    t = Tty()
+    monkeypatch.setattr(sys, "stdout", t)
+    return t
+
+
+def test_a_raw_next_line_of_any_command_stands_out_at_a_terminal(monkeypatch):
+    """G15.34, every command family at once: whatever a command prints passes the one screen wrapper of cli.main."""
+    from fieldkit import cli
+    t = _at_a_terminal(monkeypatch)
+    monkeypatch.setattr(cli, "_main", lambda argv: print("done\nNEXT: fk ship") or 0)
+    assert cli.main(["any-family"]) == 0
+    assert "NEXT: fk ship" in t.getvalue() and readable.unhighlighted_next(t.getvalue()) == []
+
+
+def test_the_short_name_leaves_the_screen_to_the_command_it_runs(monkeypatch):
+    """`fk NAME` must not switch the wrapper off for its child (FIELDKIT_BUDGET=off), or every NEXT line is grey again."""
+    import os
+    from types import SimpleNamespace
+    from fieldkit import aliases
+    _at_a_terminal(monkeypatch)
+    monkeypatch.setattr(aliases, "person_at_console", lambda: False)
+    seen = []
+    aliases.main(["weaken"], run=lambda argv, **k: seen.append((k.get("env") or os.environ).get("FIELDKIT_BUDGET"))
+                 or SimpleNamespace(returncode=0))
+    assert seen == ["on"]
