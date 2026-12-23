@@ -40,10 +40,28 @@ FRONT = ("what", "primer")                         # the front door (fieldkit/fr
 SLOT = re.compile(r"\{(\w+)(?:=([^}]*))?\}")
 
 
+_READ = {}                                          # file -> (digest of its bytes, parsed)
+
+
+def _yaml(path):
+    """One file of names, parsed once per process while its bytes are the same, with libyaml where it is built in.
+    Every `fieldkit NAME` call parsed 159 KB of names in pure Python (0.25 s on a fast laptop), and one build of the
+    command tree parsed them 85 times, 60 of its 70 s (2026-12-23). The key is the content, never the file's time: two
+    writes in one clock tick are two contents. The caller gets a copy, so a changed entry never reaches the next reader."""
+    import copy
+    import hashlib
+    raw = Path(path).read_bytes()
+    key = hashlib.blake2b(raw, digest_size=16).digest()
+    hit = _READ.get(str(path))
+    if hit is None or hit[0] != key:
+        hit = _READ[str(path)] = (key, yaml.load(raw, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {})
+    return copy.deepcopy(hit[1])
+
+
 def load(public=PUBLIC, local=LOCAL):
     """-> (aliases, defaults). A local alias of the same name wins."""
-    pub = yaml.safe_load(Path(public).read_text(encoding="utf-8")) or {}
-    loc = (yaml.safe_load(Path(local).read_text(encoding="utf-8")) or {}) if Path(local).is_file() else {}
+    pub = _yaml(public)
+    loc = _yaml(local) if Path(local).is_file() else {}
     aliases = dict(pub.get("aliases") or {})
     aliases.update(loc.get("aliases") or {})
     return aliases, dict(loc.get("defaults") or {})
@@ -58,7 +76,7 @@ def load_all(public=PUBLIC, local=LOCAL, generated=GENERATED):
     aliases, defaults = load(public, local)
     gen = {}
     if Path(generated).is_file():
-        gen = (yaml.safe_load(Path(generated).read_text(encoding="utf-8")) or {}).get("aliases") or {}
+        gen = _yaml(generated).get("aliases") or {}
     return {**gen, **aliases}, defaults
 
 

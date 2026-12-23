@@ -489,8 +489,16 @@ def judged(facts, cfg=None, compact=None):
     return {**facts, "level": level, "why": why}
 
 
+def budget_spent(row):
+    """Dollars at the upper bound: a model with no price row never counts as 0 dollars."""
+    return float(row.get("usd_at_most") or row["usd"])
+
+def paused_line(row):
+    """What the paused brain is told: the dollars at their upper bound, worded 'at most' when a model has no price."""
+    return brain.paused_text(budget_spent(row), row["ceiling"], at_most=budget_spent(row) > row["usd"] + 1e-9)
+
 def log(row, by):
-    keep = ("session", "source", "title", "level", "why", "context_last", "usd", "calls")
+    keep = ("session", "source", "title", "level", "why", "context_last", "usd", "usd_at_most", "calls")
     with open(state_dir() / "verdicts.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "by": by,
                             **{k: row.get(k) for k in keep}}) + "\n")
@@ -657,7 +665,7 @@ def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="a
             rotate_stop.repair_mark(p.stem, r["level"], surface(r)["how"])      # asked by name: a missing or damaged mark is written again
         if newest:
             break
-    return sorted(rows, key=lambda r: (-EXIT[r["level"]], -r["usd"]))
+    return sorted(rows, key=lambda r: (-EXIT[r["level"]], -budget_spent(r)))
 
 
 #: the variable with which each agent tells the commands it runs which session they belong to
@@ -827,13 +835,13 @@ def _hook_line_core(call, event, now=None):
             log(row, "hook")
         paused = row.get("ceiling") is not None and row["level"] == "ROTATE"
         rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner, "how": surface(row)["how"],
-                                      **({"ceiling": row["ceiling"], "usd": round(row["usd"], 2)} if paused else {})})
+                                      **({"ceiling": row["ceiling"], "usd": round(budget_spent(row), 2)} if paused else {})})
         from . import budget                              # the half-budget and 90% lines (once each per session)
         bud = budget.lines(row, tp, cfg, now, owner)
         text = ""
         if paused:                                        # the brain at the owner's ceiling: it waits, the owner is asked once
             if prompt or changed:
-                text = brain.paused_text(row["usd"], row["ceiling"]) + ". " + ask_ceiling(row)
+                text = paused_line(row) + ". " + ask_ceiling(row)
         elif row["level"] == "ROTATE" and (prompt or changed):
             text = rotation_done_line(row, owner) if budget.handed_over(sid) else next_step(row, tp, owner)
         elif row["level"] == "WARN" and changed:
@@ -860,7 +868,9 @@ def ask_ceiling(row, add=None):
     question is not filed twice and a raised ceiling asks anew). -> the sentence the brain reads. Never raises."""
     line = row["ceiling"]
     title = f"Extreme fable reached its ceiling of ${line:g}: raise it?"
-    why = (f"The brain session ({row.get('title') or row.get('session')}) spent ${row['usd']:.2f}. It is paused and "
+    spent = budget_spent(row)                             # the same figure and words as paused_line, which the brain reads
+    why = (f"The brain session ({row.get('title') or row.get('session')}) spent "
+           f"{'at most ' if spent > row['usd'] + 1e-9 else ''}${spent:.2f}. It is paused and "
            "waits: nothing is handed over and no other model takes its place. Raising the ceiling lets it go on; "
            "leaving it stops the spending here. To end the mode instead: fk profile use economy.")
     try:
@@ -1135,7 +1145,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         f"# Session rotated: {title}\n\n"
         f"- when: {stamp} (local)\n- session: {row['session']} ({row['source']}, {row.get('entrypoint') or '?'})\n"
         f"- transcript: {row['path']}\n- verdict: {row['level']} - {'; '.join(row['why']) or '-'}\n"
-        f"- measured: {row['calls']} calls, ${row['usd']:.2f}, last call sent {round(row['context_last'] / 1000)}k "
+        f"- measured: {row['calls']} calls, {sc.dollars(row)}, last call sent {round(row['context_last'] / 1000)}k "
         f"tokens (peak {round(row['context_peak'] / 1000)}k)\n- working folder: {where}\n- branch: {branch}\n"
         f"- commit: {head or 'unknown'}\n"
         f"- PRs it mentioned: {', '.join(row['prs']) or 'none'}\n"
@@ -1849,7 +1859,7 @@ def main(argv=None):
             return 0
         print(f"{len(done)} finished session(s), ready to archive (archive them in the app; this tool deletes nothing):")
         for r in done:
-            print(f"  {r['session'][:8]}  idle {r['idle_minutes']} min  ${r['usd']:.2f}  {(r.get('title') or '')[:50]}"
+            print(f"  {r['session'][:8]}  idle {r['idle_minutes']} min  {sc.dollars(r)}  {(r.get('title') or '')[:50]}"
                   f"  {r.get('cwd') or ''}")
         print(f"{len(held)} held (still working, an open PR, or a PR not checked)")
         return 0
