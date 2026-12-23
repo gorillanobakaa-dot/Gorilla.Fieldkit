@@ -252,9 +252,12 @@ def test_one_failure_hides_nothing(tmp_path):
     assert "3 ok, 2 not ok" in text and "exit 1" in text
 
 
+SLOW_START = 25   # the one allowance (tests/test_start_waits.py)
+
+
 def test_timeout_is_per_command(tmp_path):
-    rep = many.run([[PY, "-c", "import time; time.sleep(60)"], [PY, "-c", "print(1)"]], timeout=3, out=tmp_path / "o")
-    assert [r["status"] for r in rep["failed"]] == ["timeout"] and rep["seconds"] < 40
+    rep = many.run([[PY, "-c", "import time; time.sleep(60)"], [PY, "-c", "print(1)"]], timeout=SLOW_START, out=tmp_path / "o")
+    assert [r["status"] for r in rep["failed"]] == ["timeout"] and rep["seconds"] < 55
 
 
 def test_interrupt_stops_everything_started(tmp_path):

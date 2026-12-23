@@ -185,7 +185,8 @@ def writers(owner_root):
     pol = Path(owner_root) / "config" / "patch_policy.json"
     if not pol.is_file():
         return {}
-    key = (str(pol), pol.stat().st_mtime_ns)
+    from .. import filesig
+    key = (str(pol), filesig.sig(pol))                # G18.27
     if key in _WRITERS:
         return _WRITERS[key]
     out = {}
