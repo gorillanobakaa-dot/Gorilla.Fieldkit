@@ -77,7 +77,8 @@ def save(d, p=None):
         raise StoreError(f"{p.parent} does not exist; this is not a Fieldkit checkout's state folder")
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, p)
+    from ..core import heldfile    # G17.51: another program may be reading it (WinError 5)
+    heldfile.replace_quiet(tmp, p)
 
 
 def _now():

@@ -115,7 +115,8 @@ def save_state(d):
     p = _state_path()
     tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, p)
+    from ..core import heldfile    # G17.51: another program may be reading it (WinError 5)
+    heldfile.replace_quiet(tmp, p)
 
 
 def _stamp(now):
