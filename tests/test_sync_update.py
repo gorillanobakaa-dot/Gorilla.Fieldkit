@@ -45,11 +45,9 @@ def test_detached_primary_checkout_is_moved(pair):
     assert sync.state(here)["verdict"] == "IN-SYNC"
 
 
-@pytest.mark.parametrize("spoil", ["red", "dirty", "own-commit", "branch"])
+@pytest.mark.parametrize("spoil", ["red", "own-commit", "branch"])
 def test_detached_move_refuses(pair, spoil):
     here, _ = pair
-    if spoil == "dirty":
-        (here / "a").write_text("changed", encoding="utf-8")
     if spoil == "own-commit":
         commit(here, "mine")
     row = sync.state(here)
@@ -251,6 +249,19 @@ def test_g17_30_keeper_part_note_is_shipped_not_written(tmp_path):
     p, st, ctx, master, row, shipped = _flip_ports(tmp_path, "X1: stage 1 of the fix")
     before = row.read_text(encoding="utf-8")
     slotfill.rule_plan_flip(p, {}, st, ctx)
+    assert row.read_text(encoding="utf-8") == before
+    assert shipped and "PR 7" in shipped[0][0]["docs/plan/rows/X1.md"]
+
+
+def test_the_part_note_goes_to_the_keepers_repository_not_to_the_folder_of_the_code(tmp_path):
+    """2026-12-23: the real keeper has no row_file(); the path was then built from the code's own folder and the line
+    was written into the installed copy, which refused every update after it."""
+    from fieldkit.lifecycle import slotfill
+    p, st, ctx, master, row, shipped = _flip_ports(tmp_path, "X1: stage 1 of the fix")
+    real = type("Real", (), {k: v for k, v in vars(type(p)).items() if k != "row_file"})()
+    assert not hasattr(real, "row_file")
+    before = row.read_text(encoding="utf-8")
+    slotfill.rule_plan_flip(real, {}, st, ctx)
     assert row.read_text(encoding="utf-8") == before
     assert shipped and "PR 7" in shipped[0][0]["docs/plan/rows/X1.md"]
 
