@@ -210,3 +210,11 @@ def test_an_empty_request_closes_with_a_reason_alone_and_a_full_one_never():
         with pytest.raises(Stop):
             ghact.close(5, "acme/App", "equals main", None, gh=Reader({"repos/acme/App/pulls/5": facts}), act=a)
         assert not a.did
+
+
+def test_done_before_skips_other_heads_and_bad_lines(state):
+    (state / "actions.jsonl").write_text(
+        json.dumps({"action": "rerun", "repo": "a/b", "head": "h1", "result": "done"}) + "\nnot json h2\n"
+        + json.dumps({"action": "rerun", "repo": "a/b", "head": "h2", "result": "refused"}) + "\n", encoding="utf-8")
+    assert ghact.done_before("rerun", "a/b", "h1")["head"] == "h1"
+    assert ghact.done_before("rerun", "a/b", "h2") is None

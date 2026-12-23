@@ -468,7 +468,9 @@ def example_add():
     """ONE complete `inbox add` command with every required flag filled in, plus the allowed values (P54)."""
     return ("fieldkit inbox add \"TITLE in plain words\" \"WHY in one sentence\" --kind hardline --project Fieldkit "
             "--touches program --plain \"what this is, plain words\" --approve-effect \"what yes changes\" "
-            "--leave-effect \"what no leaves as is\" --recommend \"yes, because ...\" "
+            "--drop-effect \"what f (drop) does\" --leave-effect \"what no leaves as is\" "
+            "--ties-to \"what it ties you to\" --worst-case \"the worst that can happen\" "
+            "--undo \"how to take it back\" --story \"why it came up\" --recommend \"yes, because ...\" "
             "--owner-only-because \"only the owner can sign this\"\n"
             f"  allowed --touches: {', '.join(TOUCHES)} (comma between); allowed --kind: hardline, roadblock")
 

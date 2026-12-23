@@ -11,9 +11,12 @@ hook and an OpenCode plugin both treat as "block"). Anything else exits 0. A cra
   python -m fieldkit.autopilot.shell_hook --print kiro|opencode  the config that installs it
 """
 import json
+import shlex
 import sys
 
-SHELL_TOOLS = {"bash", "execute_bash", "shell", "run_command", "powershell", "execute_powershell", "terminal"}
+#: P44: run_shell_command is Gemini CLI's shell, local_shell Codex's; Codex sends the command as a list of words.
+SHELL_TOOLS = {"bash", "execute_bash", "shell", "run_command", "powershell", "execute_powershell", "terminal",
+               "run_shell_command", "local_shell"}
 
 
 #: P44: the tool router's search routes, enforced at this boundary too (its other routes stay Claude Code's teaching),
@@ -53,7 +56,8 @@ def native_refusal(tool):
 
 def config(agent, python="python"):
     """The hook configuration for `agent` ('kiro' or 'opencode'), as text to put in its config."""
-    cmd = f"{python} -m fieldkit.autopilot.shell_hook"
+    from fieldkit.autopilot.run import module_hook_command    # G17.86: this copy's file, not the work folder's code
+    cmd = module_hook_command("fieldkit.autopilot.shell_hook", python=python)
     if agent == "kiro":     # .kiro/agents/<name>.json "hooks"
         matchers = ["execute_bash", *sorted(NATIVE_SEARCH)]
         return json.dumps({"hooks": {"preToolUse": [{"matcher": m, "command": cmd} for m in matchers]}}, indent=2)
@@ -97,6 +101,14 @@ def main(argv=None, stdin=sys.stdin, stderr=sys.stderr):
                 return 0
             ti = payload.get("tool_input") or {}
             command, cwd = ti.get("command") or ti.get("cmd") or "", payload.get("cwd")
+            if isinstance(command, list):        # Codex: ["bash", "-lc", "rg x"] is judged as the line it runs
+                words = [str(w) for w in command]
+                shells = {"bash", "sh", "zsh", "pwsh", "powershell", "cmd"}
+                if len(words) == 3 and words[0].rsplit("/", 1)[-1].lower() in shells \
+                        and words[1].lower() in {"-c", "-lc", "-command", "/c"}:
+                    command = words[2]          # the script the shell runs is what is judged
+                else:
+                    command = shlex.join(words)
             session = str(payload.get("session_id") or payload.get("sessionId") or "") or None
         decision, why = verdict(command, cwd, session=session)
     except Exception as e:  # noqa: BLE001 - a broken hook must not open the door

@@ -11,7 +11,7 @@ mod reverse;
 
 use git::{git, oid, read, rev, Result};
 use json::Json;
-use proof::{classify, classify_with_context, Proof};
+use proof::{classify_with_context, Proof};
 use std::{
     collections::{BTreeMap, BTreeSet},
     env,
