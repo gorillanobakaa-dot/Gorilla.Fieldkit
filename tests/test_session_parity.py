@@ -183,7 +183,7 @@ def test_a_push_that_changes_a_listed_reader_wakes_the_parity_gate():
 
     import yaml
     root = Path(__file__).resolve().parents[1]
-    gate = next(g for g in yaml.safe_load((root / "fieldkit/method/preflight.yaml").read_text(encoding="utf-8"))["gates"]
-                if g["id"] == "parity-map")
+    gates = {g["id"]: g for g in yaml.safe_load((root / "fieldkit/method/preflight.yaml").read_text(encoding="utf-8"))["gates"]}
     read = [f for files, *_ in gen.COMMANDS.values() for f in files]
-    assert read and not [f for f in read if not any(fnmatch.fnmatch(f, w) for w in gate["when"])]
+    for name in ("parity-map", "parity-settled"):        # listed, and settled: a listed gap is red in CI too
+        assert read and not [f for f in read if not any(fnmatch.fnmatch(f, w) for w in gates[name]["when"])], name

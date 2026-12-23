@@ -178,6 +178,14 @@ gates:
   fix: "python rust/gorilla-audit/parity_gen.py --add, then commit rust/gorilla-audit/parity.yaml"
   source: "PR 2828, 2026-12-23: one new function in kpi.py, found after a whole CI run; the check takes 2.4 s here"
 
+- id: parity-settled
+  what: every routine of the session readers is settled in parity.yaml (rust with a proof, or keep-python with the reason)
+  cmd: [python, rust/gorilla-audit/parity_check.py]
+  when: ["fieldkit/agentsessions/**", "fieldkit/capture/**", "fieldkit/desk/relapse*.py", "fieldkit/github/kpi.py", "fieldkit/handoff.py", "fieldkit/harvest/**", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/teach/**", "fieldkit/tokens/**", "rust/gorilla-audit/**"]
+  timeout: 60
+  fix: "in rust/gorilla-audit/parity.yaml give the row named: status rust with its verb and proof, or status keep-python with a why"
+  source: "PR 2828, 2026-12-23: parity_gen --add wrote the row as a gap, parity-map passed, CI went red on the gap"
+
 - id: unmapped
   what: every changed file is covered by some test (else CI runs the whole suite for it)
   cmd: [python, -m, fieldkit, testcost, unmapped]
