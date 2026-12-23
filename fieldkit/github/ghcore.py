@@ -268,21 +268,24 @@ REPOS_QUERY = ("query($after:String){viewer{login repositories(first:100,after:$
 REACH_TTL = 30          # seconds a listing of reachable repositories is reused (as ghnow.cached)
 
 
-def reachable(gh, owner=None, repos=None, pages=10):
-    """Cached door of `_listing`: one paged listing per client per REACH_TTL, so snapshot and speed share it (G19.94)."""
-    if repos:
-        return _listing(gh, owner, repos, pages)
-    key, mem = (owner, pages), getattr(gh, "_reach", None) or {}
-    if key not in mem or time.time() - mem[key][0] >= REACH_TTL:
-        mem = {**mem, key: (time.time(), _listing(gh, owner, repos, pages))}
+def _shared_per_client(fn):
+    """One paged listing per client per REACH_TTL, so snapshot and speed share it (G19.94). An explicit repository list
+    is not a listing and is never kept."""
+    def door(gh, owner=None, repos=None, pages=10):
+        mem, key = getattr(gh, "_reach", None) or {}, (owner, pages)
+        if repos or (key in mem and time.time() - mem[key][0] < REACH_TTL):
+            return fn(gh, owner, repos, pages) if repos else mem[key][1]
+        res = fn(gh, owner, repos, pages)
         try:
-            gh._reach = mem
+            gh._reach = {**mem, key: (time.time(), res)}
         except AttributeError:
-            return mem[key][1]
-    return mem[key][1]
+            pass
+        return res
+    return door
 
 
-def _listing(gh, owner=None, repos=None, pages=10):
+@_shared_per_client
+def reachable(gh, owner=None, repos=None, pages=10):
     """-> (login, [{nameWithOwner, pushedAt}], search scope words).
 
     Default: every non-archived repository the user can push to (owned, collaborator, organisation). `owner` narrows to
