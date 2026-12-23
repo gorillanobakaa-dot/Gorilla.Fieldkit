@@ -209,6 +209,10 @@ def lives_line(path=None):
             "hook call pays a cold start and starts one more server; what the hooks read is too big")
 
 
+def lives_exit(path=None):
+    return 3 if short_lives(path)[0] else 0
+
+
 def hog_findings(path=None):
     """The hog's row (fieldkit hog check calls this on its live pass): one small file read."""
     from ..hog import rules
@@ -242,7 +246,7 @@ def main(argv=None):
               f"the Rust client, in {settings}")
         print(cpu_line())
         print(lives_line())
-        return 3 if short_lives()[0] else 0
+        return lives_exit()
     if argv in (["rust"], ["proof"]):
         from . import rustproof
         binary = binary or rustproof.binary_path()

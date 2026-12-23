@@ -97,6 +97,15 @@ def save_sample(facts, hist, cfg):
     os.replace(tmp, p)
 
 
+def _hook_server_lives():
+    """G18.98: a hook server that ends after every call (every hook pays a cold start)."""
+    try:
+        from ..hookd import switch as hookd_switch
+        return hookd_switch.hog_findings()
+    except Exception:  # noqa: BLE001 - one look that fails never hides the others
+        return []
+
+
 def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=None):
     from . import probe, registry
     cfg = cfg or config()
@@ -119,11 +128,7 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
             found += sweep.hog_findings()
         except Exception:
             pass
-        try:                        # G18.98: a hook server that ends after every call (every hook pays a cold start)
-            from ..hookd import switch as hookd_switch
-            found += hookd_switch.hog_findings()
-        except Exception:
-            pass
+        found += _hook_server_lives()
         try:                        # process leaks (P28): console hosts, duplicate singletons, orphans, zombies
             from . import leaks
             result = leaks.sweep(act=False, cfg=cfg)

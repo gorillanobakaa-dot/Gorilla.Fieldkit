@@ -60,6 +60,25 @@ def transcript_on_disk(stems, proj):
     return ""
 
 
+def _read_note(note):
+    try:
+        return json.loads(note.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_note(note, said):
+    try:
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(json.dumps(said), encoding="utf-8")
+    except OSError:
+        pass                                          # nothing kept: the next call walks again, the answer is the same
+
+
+def _still_there(found, stems):
+    return bool(found) and Path(found).stem in stems and os.path.exists(found)
+
+
 def seat_on_disk(walk=transcript_on_disk):
     """True when a transcript listed in rules/permanent_zero.json is on this computer.
 
@@ -75,21 +94,13 @@ def seat_on_disk(walk=transcript_on_disk):
         return False
     key = [stems, os.stat(proj).st_mtime_ns]
     note = seat_note()
-    try:
-        kept = json.loads(note.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        kept = {}
-    found = str(kept.get("found") or "")
-    if found and Path(found).stem in stems and os.path.exists(found):
+    kept = _read_note(note)
+    if _still_there(str(kept.get("found") or ""), stems):
         return True
     if kept.get("none") == key:
         return False
     found = walk(stems, proj)
-    try:
-        note.parent.mkdir(parents=True, exist_ok=True)
-        note.write_text(json.dumps({"found": found} if found else {"none": key}), encoding="utf-8")
-    except OSError:
-        pass                                          # nothing kept: the next call walks again, the answer is the same
+    _write_note(note, {"found": found} if found else {"none": key})
     return bool(found)
 
 

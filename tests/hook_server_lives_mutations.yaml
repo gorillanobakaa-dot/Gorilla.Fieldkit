@@ -6,8 +6,8 @@
   "why": "an open net no longer answers first: the folders are read on every hook call again"
 - "file": "fieldkit/zero/switch.py"
   "swap":
-  - "    if found and Path(found).stem in stems and os.path.exists(found):"
-  - "    if False:"
+  - "    return bool(found) and Path(found).stem in stems and os.path.exists(found)"
+  - "    return False"
   "why": "a found transcript is not remembered: every hook call walks every project folder"
 - "file": "fieldkit/zero/switch.py"
   "swap":
@@ -16,8 +16,8 @@
   "why": "a remembered file that is no longer listed still counts as a seat"
 - "file": "fieldkit/zero/switch.py"
   "swap":
-  - "os.path.exists(found):"
-  - "True:"
+  - " in stems and os.path.exists(found)"
+  - " in stems"
   "why": "a remembered transcript that was deleted still counts as a seat"
 - "file": "fieldkit/zero/switch.py"
   "swap":
@@ -36,8 +36,8 @@
   "why": "changed listed names no longer end a remembered 'none'"
 - "file": "fieldkit/zero/switch.py"
   "swap":
-  - "json.dumps({\"found\": found} if found else {\"none\": key})"
-  - "json.dumps({})"
+  - "    _write_note(note, {\"found\": found} if found else {\"none\": key})\n"
+  - "    _write_note(note, {})\n"
   "why": "nothing is remembered: the walk runs on every call"
 - "file": "fieldkit/zero/switch.py"
   "swap":
@@ -116,8 +116,8 @@
   "why": "old short lives count after a server that lived: NO-GO for ever"
 - "file": "fieldkit/hookd/switch.py"
   "swap":
-  - "        return 3 if short_lives()[0] else 0"
-  - "        return 0"
+  - "    return 3 if short_lives(path)[0] else 0"
+  - "    return 0"
   "why": "status ends with 0 while no server stays up"
 - "file": "fieldkit/hookd/switch.py"
   "swap":
@@ -126,8 +126,8 @@
   "why": "the hog reports the finding as fine"
 - "file": "fieldkit/hog/__init__.py"
   "swap":
-  - "            found += hookd_switch.hog_findings()"
-  - "            found += []"
+  - "        found += _hook_server_lives()\n"
+  - ""
   "why": "the hog's live pass no longer asks the hook server"
 - "file": "fieldkit/hookd/server.py"
   "swap":

@@ -604,6 +604,18 @@ def _w(key, **kw):
     return text.format(**kw)
 
 
+def _sync_said(n_open, always, as_json):
+    """-> what a sync answers. `always`: the clean verb says what it closed, even nothing."""
+    m = load(True)["meta"]
+    gone, old = int(m.get("retired_last") or 0), int(m.get("expired_last") or 0)
+    if as_json:
+        return json.dumps({"open": n_open, "closed_gone": gone, "closed_old": old})
+    line = _w("unread_n", n=n_open)
+    if always or gone or old:
+        line += "; " + _w("closed", old=old, days=STALE_S // 86400, gone=gone)
+    return line
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
     ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "clean", "escalate"])
@@ -635,12 +647,7 @@ def main(argv=None, out=print):
         return 3 if res["zero"] or res["owner"] else 0
     rows_open = sync()
     if a.action in ("sync", "clean"):
-        m = load(True)["meta"]
-        gone, old = int(m.get("retired_last") or 0), int(m.get("expired_last") or 0)
-        line = _w("unread_n", n=len(rows_open))
-        if a.action == "clean" or gone or old:        # the clean verb always says what it closed, even nothing
-            line += "; " + _w("closed", old=old, days=STALE_S // 86400, gone=gone)
-        out(json.dumps({"open": len(rows_open), "closed_gone": gone, "closed_old": old}) if a.json else line)
+        out(_sync_said(len(rows_open), a.action == "clean", a.json))
         return 0
     d = load()
     if a.mine:
