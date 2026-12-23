@@ -54,6 +54,7 @@ class SlotFake(Fake):
         return p
 
     def pr_merged(self, n): return self.merged.get(n, {"merged": False, "sha": ""})
+    def on_main(self, commit="", paths=()): return getattr(self, "main_says", "yes")     # G17.78: the proof is asked of main
     def wake_zero(self, text): self.woken.append(text)
 
 
@@ -997,6 +998,25 @@ def test_g15_2_done_with_evidence_and_no_pr_flips_the_row(env, tmp_path):
     _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
     plan = env.master.read_text(encoding="utf-8")
     assert "DONE: verified already on main (" in plan and "by job T-new1" in plan
+
+
+def test_g17_78_done_with_a_commit_main_does_not_have_stays_open_and_wakes_zero_once(env, tmp_path):
+    env.main_says = "no"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    assert env.master.read_text(encoding="utf-8") == PLAN, "the row is not closed on a commit main does not have"
+    assert sum("abcdef1234 is not on main" in w for w in env.woken) == 1
+    keeper.tick(env, CFG, NOW + 600)
+    assert sum("abcdef1234 is not on main" in w for w in env.woken) == 1
+    assert [b.name for b, _ in env.started].count("row-F4.md") == 1, "skipped for 24 h, not restarted"
+
+
+def test_g17_78_done_while_main_cannot_be_asked_waits_and_then_closes(env, tmp_path):
+    env.main_says = "later"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    assert env.master.read_text(encoding="utf-8") == PLAN and not any("abcdef1234" in w for w in env.woken)
+    env.main_says = "yes"
+    keeper.tick(env, CFG, NOW + 600)
+    assert "DONE: verified already on main (" in env.master.read_text(encoding="utf-8")
 
 
 def test_g15_2_done_without_evidence_stays_open_and_wakes_zero_once(env, tmp_path):

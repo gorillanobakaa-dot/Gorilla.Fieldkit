@@ -667,6 +667,12 @@ class Ports(HookPorts):
             fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
                        stdin=subprocess.DEVNULL, timeout=300)
 
+    def on_main(self, commit="", paths=()):
+        """Is a proof a job names on origin/main of this project (slotfill.on_main)? Asked after the round's one fetch."""
+        from . import slotfill
+        self.fetch_main()
+        return slotfill.on_main(self.repo, commit, paths)
+
     def row_hits(self, row):
         """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
         from . import slotfill
