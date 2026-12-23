@@ -65,3 +65,23 @@
   - '        warm_background(self.path)               # P9'
   - '        pass                                     # P9'
   why: the verifier's fresh tree is warmed like every job worktree
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '                   env=dict(os.environ, FIELDKIT_COMPILE_LATER="1"))'
+  - '                   env=dict(os.environ))'
+  why: a new job worktree tells the checkout hook that the one compile comes from the warm (G18.107)
+- file: hooks/post-merge
+  swap:
+  - '    [ -n "$FIELDKIT_COMPILE_LATER" ] && exit 0'
+  - '    [ -n "$FIELDKIT_COMPILE_LATER" ] && true'
+  why: the hook leaves the compile to a caller that says it compiles later
+- file: fieldkit/pycache/core.py
+  swap:
+  - '            compileonce.prepare_pfind(finder)        # the file finder'
+  - '            pass                                     # the file finder'
+  why: the file finder's checked bytecode is there before the job starts
+- file: fieldkit/pycache/core.py
+  swap:
+  - '        proc.Popen([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(p)], env=env,'
+  - '        proc.Popen([sys.executable, "-m", "compileall", "-q", str(p / "fieldkit")], env=env,'
+  why: the one detached compile is the checkout hook's own build (kits and the file finder too)

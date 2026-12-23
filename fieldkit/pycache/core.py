@@ -155,11 +155,16 @@ def warm_background(path):
         p = Path(path)
         if not (p / "fieldkit" / "__init__.py").is_file():
             return False
+        from .. import compileonce
+        finder = p / compileonce.PFIND_FILE
+        if finder.is_file():
+            compileonce.prepare_pfind(finder)        # the file finder runs only its checked bytecode: never left to the race
         env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
-        kw = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
-        proc.Popen([sys.executable, "-m", "compileall", "-q", "-j", "0", str(p / "fieldkit")], env=env,
+        # no window, own group, below normal: the one compile of the tree (the checkout hook's own), behind the jobs
+        kw = {"creationflags": 0x08000000 | 0x00000200 | 0x00004000} if os.name == "nt" else {"start_new_session": True}
+        proc.Popen([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(p)], env=env,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         cwd=str(p), **kw)
+                         cwd=str(REPO), **kw)
         return True
     except Exception:  # noqa: BLE001 - a warm is an optimization, never a reason to fail a job
         return False

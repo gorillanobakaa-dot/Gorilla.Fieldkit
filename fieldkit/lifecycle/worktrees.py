@@ -29,11 +29,11 @@ class Refused(ValueError):
 SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
-def _git(repo, *a, run=fkproc.run, timeout=None):
+def _git(repo, *a, run=fkproc.run, timeout=None, **kw):
     """No time limit on local git (rules/CORE.md LONG HORIZON): on a busy disk `worktree add` takes minutes, and a job
     that stopped at 120 s was lost (2026-12-13 01:09). Only the network fetch may give up; its failure is harmless."""
     try:
-        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout)
+        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout, **kw)
     except (OSError, subprocess.SubprocessError) as e:
         return 1, str(e)
     return r.returncode, (r.stdout if r.returncode == 0 else (r.stderr or r.stdout)).strip()
@@ -95,7 +95,10 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
         _fetch_origin(main, run)
     base = "origin/main" if _git(main, "rev-parse", "--verify", "-q", "origin/main", run=run)[0] == 0 else "HEAD"
     root.mkdir(parents=True, exist_ok=True)
-    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run)
+    # G18.107: the checkout hook compiled the whole tree while the keeper waited (3 s a job, 25 s on a busy disk), then
+    # warm_background compiled it again. The hook now leaves the compile to that one detached process.
+    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run,
+                   env=dict(os.environ, FIELDKIT_COMPILE_LATER="1"))
     if rc != 0:
         raise Refused(f"git worktree add {path} failed: {out[:200]}")
     from ..pycache.core import warm_background
