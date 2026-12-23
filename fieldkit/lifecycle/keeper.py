@@ -32,6 +32,8 @@ of each one:
                                                                             generated from the failing test names
     died_restart    task died/blocked with work in its worktree          -> restart once (--again, RESUME note naming
                                                                             the worktree and its HANDOFF); second death: parked
+    sent_back       a job the reviewer sent back, with no later job on its row -> ONE second round, the finding in its
+                                                                            brief (G17.111); a second send-back: said once
     queue_start     first unstarted brief of the queue file + a free slot -> task start
     silent_child    a worker with an open order from Zero that is silent past silent_after_min (no report, no room
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
@@ -1710,6 +1712,78 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
+def _plan_id(t):
+    """The plan row a job worked for: its `plan`, else the id that leads its `part_of` line; "" when it names none."""
+    return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
+
+
+def rule_sent_back(p, cfg, st, ctx):
+    """G17.111: a job the reviewer sent back (status failed, verdict send_back) gets ONE more round by itself, with the
+    reviewer's finding written into its brief. Read from the ledger on 2026-12-23: 12 jobs ended that way in 21 hours
+    and no rule followed them (died_restart takes a failed job only when its acceptance command failed, and only with
+    work left in its folder; these folders were gone, their work was on GitHub). Three had no later job at all, one for
+    17 hours. Not followed here: a job whose plan row got a later job that runs or ended done (the row filler gives an
+    open row out again and names the reviewer's finding), a keeper wake job (one try), a second send-back of the same
+    root (said once: Zero reads the finding). It is ordered work that is not finished, so the daily limit of jobs
+    nobody asked for does not count it; a full computer makes it wait for the next pass, nothing is dropped."""
+    out, limit = [], int(cfg.get("max_rounds", 1))
+    for t in list(ctx["led"].values()):
+        if t.get("status") != "failed" or t.get("verdict") != "send_back" or t.get("accept_failed") \
+                or t.get("on") != "here" or watch.closed(t):
+            continue
+        ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
+        if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
+            continue
+        if OWN_TITLE in (t.get("title") or "") or (st.get("own") or {}).get(t["id"], {}).get("rule") == "wake":
+            continue
+        key = f"sentback:{t['id']}"
+        if key in st["done"]:
+            continue
+        pid = _plan_id(t)
+        if pid and any(o["id"] != t["id"] and _plan_id(o) == pid and o.get("status") in ("started", "done")
+                       and watch._t(o.get("at")) >= watch._t(t.get("at")) for o in ctx["led"].values()):
+            st["done"][key] = ctx["stamp"]                # a later job took the row: it carries the finding
+            continue
+        why = str(t.get("verdict_why") or "").strip() or "the reviewer gave no reason; read the report"
+        root = _root(st, t)
+        if limit <= st["restarts"].get(root, 0):           # the rounds this job's first brief already had
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("sent_back", key, f"{t['id']} was sent back again after its second round: no third by itself, "
+                            f"Zero reads the finding ({why[:120]})", False))
+            continue
+        try:
+            text = Path(t["brief"]).read_text(encoding="utf-8").strip()
+        except (OSError, KeyError):
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("sent_back", key, f"{t['id']} was sent back and its brief is gone ({t.get('brief')}): "
+                            f"no second round by itself, Zero reads the finding ({why[:120]})", False))
+            continue
+        where = ", ".join(x for x in (f"pull request {t['pr']}" if t.get("pr") else "",
+                                      f"branch {t['branch']}" if t.get("branch") else "") if x)
+        note = (f"\n\nROUND 2 (keeper, {ctx['stamp']}): the reviewer sent task {t['id']} back. This is NOT a new job: the "
+                "work above was done once and judged unfinished. The first job's folder is gone; its work is on GitHub"
+                + (f" ({where})" if where else "") + ". Start from the newest main, read what was merged or pushed, and "
+                "repair exactly what the reviewer found. Do not start over, do not widen the job.\n"
+                f"THE REVIEWER FOUND:\n{why}\n"
+                + (f"THE WHOLE REPORT: {t['note_file']}\n" if t.get("note_file") else "")
+                + "Done means: the finding is repaired, proven the way the brief asks, and named in your report.")
+        if pid and "PLAN ITEM" not in text:
+            note += f"\nPLAN ITEM: {pid}"
+        bp = _brief_dir() / f"round2-{t['id']}.md"
+        bp.write_text(text + note + "\n", encoding="utf-8")
+        st["done"][key] = ctx["stamp"]
+        title = jobcard.plain_title(text, t.get("title"))[0] or f"Second round of the job {t['id']} the reviewer sent back"
+        a = _start(p, "sent_back", key, bp, f"second round for {t['id']} (the reviewer sent it back: {why[:80]})", ctx,
+                   again=f"the reviewer sent {t['id']} back", title=title)
+        if a["ok"]:
+            st["restarts"][root] = st["restarts"].get(root, 0) + 1
+            m = re.search(r"task (T-\S+) ", a["what"])
+            if m:
+                st["roots"][m.group(1)] = root
+        out.append(a)                                     # no free place: _start asks again at the next pass; a named
+    return out                                            # refusal is said once (never retried blind)
+
+
 def rule_waiting_start(p, cfg, st, ctx):
     """Start the jobs that `task start` saved, oldest first, as many as there are free slots in one pass; a job that is still refused never holds up the next. It leaves the list only when it runs,
     or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
@@ -2156,7 +2230,7 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart, "sent_back": rule_sent_back,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}

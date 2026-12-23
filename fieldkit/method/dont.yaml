@@ -92,6 +92,11 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-sent-back-job-is-followed
+    dont: "Leave a job the reviewer sent back with nobody to do the second round."
+    cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
+    do: "The keeper gives it one second round by itself, the finding written into the brief (rule sent_back). A later job on the same plan row carries the finding instead. A second send-back is said once."
+    proof: "tests/test_keeper_sent_back.py"
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
