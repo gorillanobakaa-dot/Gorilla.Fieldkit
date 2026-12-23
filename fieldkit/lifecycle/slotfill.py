@@ -290,7 +290,7 @@ def opus_allowed():
     """-> True when a worker may run on opus now: the owner's `models allow` or a signed mandate names it."""
     try:
         from . import modelexception, models
-        return bool(modelexception.active("opus")) or models.mandate_allows("claude-opus-5-5")[0]
+        return bool(modelexception.active("opus")) or any(models.mandate_allows(m)[0] for m in ("claude-opus-5-6", "claude-opus-5-5"))
     except Exception:  # noqa: BLE001 - unreadable = not allowed (fail closed): the row starts on sonnet
         return False
 
