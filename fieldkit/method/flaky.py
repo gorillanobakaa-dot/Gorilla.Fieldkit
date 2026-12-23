@@ -29,6 +29,7 @@ from fieldkit import proc as fkproc
 import sys
 import tempfile
 from pathlib import Path
+from ..core.heldfile import replace_quiet
 from ..core.settings import state_root as _state_root
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -220,7 +221,7 @@ def _write(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
-    os.replace(tmp, p)
+    replace_quiet(tmp, p)
 
 
 def _pending_path(slug):
