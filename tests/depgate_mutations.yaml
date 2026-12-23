@@ -1,0 +1,22 @@
+# Dependency gate mutations, every one must be CAUGHT:
+#   fieldkit mutate --plan tests/depgate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_depgate.py
+- file: fieldkit/method/depgate.py
+  swap:
+  - "            if row is None:"
+  - "            if False:"
+  why: a name without a row would pass
+- file: fieldkit/method/depgate.py
+  swap:
+  - "            if defaults_on and not row.get(\"default_features_on\"):"
+  - "            if False:"
+  why: a Rust crate with default features on would pass
+- file: fieldkit/method/depgate.py
+  swap:
+  - "            if miss:"
+  - "            if False:"
+  why: a row with no publisher would pass
+- file: fieldkit/method/depgate.py
+  swap:
+  - "    for tgt in data.get(\"target\", {}).values():"
+  - "    for tgt in []:"
+  why: a crate under [target.*] would go unread
