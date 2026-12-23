@@ -103,12 +103,24 @@ COMMON_FLAGS = {"--json": "print the answer as JSON, for a script or an agent", 
                 "--all": "show everything, not only the first part", "--show": "only print the full command, do not run it",
                 "--repo": "the repository folder to use (default: this folder)", "--yes": "answer yes to the question"}
 
+_PARSER = {}
+
+
+def _parser():
+    """The whole command parser, built once per process. Each page with options built it anew: 283 builds, and all
+    425 pages took 6.5 s; with one build they take 1.3 s (2026-12-23). A replaced builder (a test) is built again."""
+    from . import cli
+    if cli.build_parser not in _PARSER:
+        _PARSER.clear()
+        _PARSER[cli.build_parser] = cli.build_parser()
+    return _PARSER[cli.build_parser]
+
+
 def flag_help(words):
     """-> {option: its help text} from the command's own parser (empty when it has none): the plain meaning of each option."""
     import argparse
     try:
-        from . import cli
-        parser = cli.build_parser()
+        parser = _parser()
         for w in words:
             sub = next((a for a in parser._actions if isinstance(a, argparse._SubParsersAction) and w in a.choices), None)
             if sub is None:
