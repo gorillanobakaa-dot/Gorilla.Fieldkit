@@ -253,6 +253,19 @@ def test_g17_30_keeper_part_note_is_shipped_not_written(tmp_path):
     assert shipped and "PR 7" in shipped[0][0]["docs/plan/rows/X1.md"]
 
 
+def test_the_part_note_goes_to_the_keepers_repository_not_to_the_folder_of_the_code(tmp_path):
+    """2026-12-23: the real keeper has no row_file(); the path was then built from the code's own folder and the line
+    was written into the installed copy, which refused every update after it."""
+    from fieldkit.lifecycle import slotfill
+    p, st, ctx, master, row, shipped = _flip_ports(tmp_path, "X1: stage 1 of the fix")
+    real = type("Real", (), {k: v for k, v in vars(type(p)).items() if k != "row_file"})()
+    assert not hasattr(real, "row_file")
+    before = row.read_text(encoding="utf-8")
+    slotfill.rule_plan_flip(real, {}, st, ctx)
+    assert row.read_text(encoding="utf-8") == before
+    assert shipped and "PR 7" in shipped[0][0]["docs/plan/rows/X1.md"]
+
+
 def test_a_row_with_its_own_file_is_marked_there_and_the_generated_copy_is_left_alone(tmp_path):
     """2026-12-22: the mark went into the owner's generated copy; adopt() took it for an edit by hand and wrote it into
     the main checkout, which then stayed dirty and behind main."""
