@@ -375,7 +375,7 @@ def scan_plans(root=".", changed=None):
 
 def _git(root, *args, run=None):
     r = (run or fkproc.run)(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True,
-                            text=True, encoding="utf-8", timeout=60)
+                            text=True, encoding="utf-8")       # no time limit: a slow disk is slow, not dead
     return r.returncode, r.stdout or ""
 
 
