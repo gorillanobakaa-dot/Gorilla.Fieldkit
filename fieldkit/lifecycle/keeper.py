@@ -368,12 +368,16 @@ class Ports(HookPorts):
         g = self.gh()
         self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
+                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
+        self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
 
     def ci_state(self, sha):
-        return self.gh().ci_state(sha)
+        from ..method import train
+        g = self.gh()
+        known = train.rollup_verdict((getattr(self, "_rollups", None) or {}).get(sha), sha, g.slug)
+        return known or g.ci_state(sha)            # the list answer settles red and pending; green asks the two questions
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
@@ -1071,6 +1075,13 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for pr in ctx["prs"] if not pr.get("isDraft") and not p.parked(pr.get("headRefName") or "")
              and any((x or {}).get("name") == _train.LABEL for x in pr.get("labels") or [])
              and ctx["ci"](pr["headRefOid"])[0] == "green"]
+    # G17.110: a green PR inside the merge train's window is the merge train's (train.train_takes leaves it), so a
+    # run started for it found nothing and ended, every again_after_min. Counted from the pass that first saw it green.
+    first = st.setdefault("train_green", {})
+    keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
+    for k in [k for k in first if k not in keys]:
+        del first[k]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
     if not ready:
         return []
     if p.train_running():
@@ -1968,12 +1979,22 @@ def rule_permanence(p, cfg, st, ctx):
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
     from . import permanence
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
+    # G18.71: the scan took 28-74 s and found nothing new in 11 of 12 passes: it runs every every_min minutes; between
+    # scans the entries of the last one are said again from the state file, so no finding is dropped.
+    last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
+    if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
+        ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+        return []
     scan = getattr(p, "permanence", None)
     findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+    wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
-        ctx["wake"].append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
-                            "next": f["next"]})
+        wake.append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
+                     "next": f["next"]})
+    st["permanence_scanned_at"] = ctx["now"]
+    st["permanence_wake"] = wake
+    ctx["wake"].extend(dict(w) for w in wake)
     return []
 
 

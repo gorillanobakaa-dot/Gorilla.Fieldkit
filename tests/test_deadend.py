@@ -25,3 +25,15 @@ def test_walk_flags_a_broken_screen():
 def test_real_screens_have_a_way_on():
     bad = [r["screen"] for r in deadend.walk() if not r["ok"]]
     assert not bad, bad
+
+
+def test_walk_runs_when_a_screen_changes():
+    """The proof follows the code: a change behind a first-run screen selects this walk-through in CI."""
+    from pathlib import Path
+    from fieldkit import testcost
+    repo = Path(__file__).resolve().parent.parent
+    also = testcost.testmap_also(repo)
+    for path in ["fieldkit/aliases.py", "fieldkit/man.py", "fieldkit/review.py", "fieldkit/ui/theme.py",
+                 "fieldkit/autopilot/inbox.py", "fieldkit/inboxmsg.py"]:
+        hits = {t for g, ts in also if testcost._glob_match(path, g) for t in ts}
+        assert "tests/test_deadend.py" in hits, path
