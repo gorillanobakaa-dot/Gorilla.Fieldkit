@@ -34,7 +34,7 @@
   swap: ['    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))', '    pass']
   why: a test that reaches getpass fails at once instead of hanging the shard (ci-prompt-hang)
 - file: fieldkit/method/ciwatch.py
-  swap: ['states.get(p.get("headRefOid"), "unknown")', 'states.get(p.get("headRefOid"), "pending")']
+  swap: ['states.get(p.get("headRefOid"), "open")', 'states.get(p.get("headRefOid"), "pending")']
   why: G18.96 - a pull request whose runs are not in the list is waited for and never looked at
 - file: fieldkit/method/ciwatch.py
   swap: ['    if cur and now() - cur.get("at", 0) < ttl:', '    if cur:']

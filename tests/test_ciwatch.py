@@ -17,7 +17,7 @@ def test_head_states_trust_only_what_the_runs_say():
         return {"headSha": sha, "status": status, "conclusion": conclusion}
     got = cw.head_states([row("a", "completed", "success"), row("a", "in_progress"), row("b", "completed", "failure"),
                           row("b", "completed", "success"), row("c", "completed", "skipped"), row("d", "completed", "cancelled")])
-    assert got == {"a": "pending", "b": "red", "c": "green", "d": "unknown"} and cw.head_states(None) == {}
+    assert got == {"a": "pending", "b": "red", "c": "green", "d": "open"} and cw.head_states(None) == {}
 
 
 def test_the_board_never_asks_for_every_check_of_every_pull_request():
@@ -33,8 +33,8 @@ def test_the_board_never_asks_for_every_check_of_every_pull_request():
         return SimpleNamespace(returncode=0, stdout=json.dumps(prs if cmd[1] == "pr" else rows), stderr="")
     b = cw.fetch("o/r", run)
     assert not any("statusCheckRollup" in c for c in asked)
-    assert (b["prs"]["5"]["state"], b["prs"]["6"]["state"]) == ("pending", "unknown")
-    assert cw.pr_hint(dict(b, fresh=True), 6, "old") == "", "an unknown state is looked at exactly"
+    assert (b["prs"]["5"]["state"], b["prs"]["6"]["state"]) == ("pending", "open")
+    assert cw.pr_hint(dict(b, fresh=True), 6, "old") == "", "a state that is not known is looked at exactly"
 
 
 def test_the_push_gate_asks_about_main_only_and_uses_a_fresh_board():

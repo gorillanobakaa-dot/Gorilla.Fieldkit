@@ -44,7 +44,7 @@ def _file(slug):
 
 
 def head_states(runs):
-    """-> {head commit: pending | red | green | unknown} from rows of `gh run list`. Only "pending" is trusted without a
+    """-> {head commit: pending | red | green | open (not known)} from rows of `gh run list`. Only "pending" is trusted without a
     second look (pr_hint); a head with no run in the list has no entry."""
     by = {}
     for r in runs or []:
@@ -57,7 +57,7 @@ def head_states(runs):
         elif ends & MAIN_RED:
             out[sha] = "red"
         else:
-            out[sha] = "green" if ends <= GREEN else "unknown"
+            out[sha] = "green" if ends <= GREEN else "open"
     return out
 
 
@@ -176,7 +176,7 @@ def fetch(slug, run=fkproc.run):
         board["prs"][str(p["number"])] = {"head": p.get("headRefOid"), "branch": p.get("headRefName"),
                                           "merge": p.get("mergeStateStatus"), "auto": bool(p.get("autoMergeRequest")),
                                           "draft": bool(p.get("isDraft")),
-                                          "state": states.get(p.get("headRefOid"), "unknown")}
+                                          "state": states.get(p.get("headRefOid"), "open")}
     return board
 
 
