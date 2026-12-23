@@ -153,10 +153,10 @@ def roots():
     return [p for p in (home / "Documents" / "Scripts", home / "Documents", home / "source", home / "repos") if p.is_dir()]
 
 
-def local_clones(scan=roots):
+def local_clones(scan=None):
     """-> {lower-case slug: folder} of every clone under the usual roots (depth 2); one scan, one git start per clone."""
     found = {}
-    for root in scan():
+    for root in (scan or roots)():
         for d in [root, *[c for c in root.iterdir() if c.is_dir()]]:
             slug = (sr.repo_slug(d) or "").lower() if (d / ".git").is_dir() else ""
             if slug:
@@ -172,7 +172,7 @@ def finder(given=None):
     return lambda slug: clones.get(slug.lower())
 
 
-def find_local(slug, scan=roots):
+def find_local(slug, scan=None):
     """A clone of slug under the usual roots (depth 2), else None."""
     return local_clones(scan).get(slug.lower())
 
