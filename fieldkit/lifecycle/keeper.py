@@ -657,13 +657,24 @@ class Ports(HookPorts):
         return costguard.sweep()
 
     # strikes
-    def parked(self, branch):
+    def _strikes(self):
+        """G17.53: the strikes file is read once per round (and again when its size or time changed: count_red wrote it);
+        red_fix, clean_merge and the rest ask it once per open PR."""
         from ..method import strikes
-        return strikes.parked_for(branch)
+        from . import slotfill
+        p = strikes.path()
+        try:
+            st = p.stat()
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        return slotfill._once(("strikes", str(p), stamp), strikes.load)
+
+    def parked(self, branch):
+        return self._strikes()["parked"].get(branch)
 
     def own_red_heads(self, branch):
-        from ..method import strikes
-        return [r["head"] for r in strikes.load()["strikes"].get(branch, {}).get("rounds", [])]
+        return [r["head"] for r in self._strikes()["strikes"].get(branch, {}).get("rounds", [])]
 
     def count_red(self, branch):
         from ..method import strikes

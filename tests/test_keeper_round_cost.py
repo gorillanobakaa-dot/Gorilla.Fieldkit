@@ -174,3 +174,23 @@ def test_last_merge_rereads_the_journal_only_when_it_changed(monkeypatch, tmp_pa
     with open(j, "a", encoding="utf-8") as f:
         f.write(json.dumps({"kind": "merged", "at": "2026-12-22T11:00:00Z"}) + "\n")
     assert ports.last_merge("r") > a and len(reads) == 2
+
+
+def test_strikes_file_is_read_once_per_round_and_again_after_a_write(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import slotfill
+    from fieldkit.method import strikes
+    monkeypatch.setenv(strikes.ENV, str(tmp_path / "parked.json"))
+    strikes.save({"strikes": {}, "parked": {"b1": {"x": 1}}})
+    reads, orig = [], strikes.load
+    monkeypatch.setattr(strikes, "load", lambda p=None: reads.append(1) or orig(p))
+    ports = keeper.Ports()
+    slotfill.round_begin()
+    try:
+        for _ in range(20):
+            assert ports.parked("b1") and ports.parked("b2") is None and ports.own_red_heads("b1") == []
+        assert len(reads) == 1
+        strikes.save({"strikes": {"b1": {"rounds": [{"head": "h" * 40}]}}, "parked": {}})
+        assert ports.own_red_heads("b1") == ["h" * 40] and ports.parked("b1") is None
+        assert len(reads) == 2
+    finally:
+        slotfill.round_end()
