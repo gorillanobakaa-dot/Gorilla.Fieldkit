@@ -108,7 +108,30 @@ def test_a_stuck_sensor_under_load_kills_but_idle_flatness_does_not():
 
 def test_no_reading_for_too_long_holds_the_floor_and_never_kills():
     gov, caps, events, killed = _run([70] + [None] * 12, interval=3.0)
-    assert killed == [] and "no temperature reading" in gov.verdict
+    assert killed == [] and gov.verdict is None                 # verdict means "killed": its callers report a stop
+    assert "no temperature reading" in gov.held and governor.FLOOR in caps
+    assert len([e for e in events if "HOLD" in e]) == 1         # said once, not every 3 s
+
+
+def test_when_readings_return_the_hold_ends_and_the_cap_climbs():
+    gov, caps, events, killed = _run([60] + [None] * 14 + [60] * 40)
+    assert killed == [] and gov.verdict is None and gov.held is None
+    after = caps[caps.index(governor.FLOOR):]
+    assert after[1] == governor.FLOOR + governor.STEP_UP and gov.cap > after[1]
+
+
+def test_a_command_that_succeeds_after_a_sensor_gap_is_not_reported_as_stopped(monkeypatch):
+    import sys
+    from contextlib import nullcontext
+    from fieldkit.thermal import buildguard
+
+    def guarded(temps):
+        gov, said = _run(temps)[0], []
+        monkeypatch.setattr(buildguard, "guard", lambda *a, **k: nullcontext(gov))
+        return buildguard.run([sys.executable, "-c", "pass"], say=said.append), any("STOPPED" in s for s in said)
+    assert guarded([70] + [None] * 14 + [70] * 3) == (0, False)
+    assert guarded([70] + [None] * 14) == (0, False)             # still silent when the command ends
+    assert guarded([70, 96]) == (3, True)                       # a real kill is still reported
 
 
 def test_status_file_source_reads_cpu_and_rejects_stale(tmp_path):

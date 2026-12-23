@@ -32,9 +32,10 @@ from fieldkit import proc as fkproc
 import sys
 import threading
 import time
-from .governor import _powercfg
 from contextlib import contextmanager
 from pathlib import Path
+
+from .governor import _powercfg
 
 BOOST_OFF = 0
 LEASE_S = 15.0           # the machine governor rewrites its lease every 3 s
