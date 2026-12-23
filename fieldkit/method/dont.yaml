@@ -87,6 +87,11 @@ rules:
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
     do: "Reading commands only read. Work starts in ONE loop that owns it, once per job, and writes down that it did."
     proof: tests/test_subcommand_help.py
+  - id: loop.a-row-never-reached-is-not-blocked
+    dont: "Hold a row because its job wrote 'blocked' for a row it never worked on; charge the row a try for that job."
+    cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
+    do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
+    proof: tests/test_row_never_reached.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
@@ -113,6 +118,11 @@ rules:
     cost: "About 426 machine-minutes per merge; with 40 machines that alone caps the day far under 1,000 merges (2026-12-21)."
     do: "Tests are chosen by the code they cover (fieldkit testcost); a pass recorded for the same content is reused."
     proof: tests/test_testcost.py
+  - id: ci.a-retry-is-tested-on-a-made-up-network
+    dont: "Test a retry over ports, files or processes against the real ones of the test machine; walk to the next free port one by one."
+    cost: "Main red twice (2026-12-22, 2026-12-23): the CI machine's own closed port ranges failed the test of the very retry written against them; every merge behind it waited."
+    do: "The test builds the condition itself (a made-up network) and binds nothing real; the code that retries jumps far from the last try."
+    proof: tests/test_linkcheck.py
   - id: ci.proof-follows-the-code
     dont: "Start an end-to-end proof only when the proof's own file changes."
     cost: "39 of 50 merged changes ran no proof at all; main then stayed red for hours and every change on top of it was red too (2026-12-22)."
@@ -203,6 +213,11 @@ rules:
     cost: "About 1,700 tools, many in near-copies; the audit lists 976 rows to merge and 41 files plus 161 parts to delete."
     do: "fieldkit tools find WORDS first. A family becomes ONE tool; the old names stay as aliases."
     proof: tests/test_tools_find.py
+  - id: tool.a-command-acts-on-every-name-it-is-given
+    dont: "Take the first of several names a command was given and drop the rest without a word."
+    cost: "Four repair briefs were queued in one command; three never entered the queue and the answer read as success (2026-12-23)."
+    do: "A command acts on every name it was given, or refuses and says which it cannot take."
+    proof: tests/test_slotfill.py
   - id: tool.script-becomes-a-verb
     dont: "Leave the script that solved a class of problem in a scratch folder."
     cost: "The next session writes it again, and pays for it again."
@@ -377,6 +392,11 @@ rules:
     cost: "2026-12-23: three merge-train repairs were merged by 10:30 and the owner was told the next batch would use them. The train's process stood in the working folder, 81 commits behind; the 10:37 batch still paid about 55 s per member (11 members, 11 min of joins)."
     do: "After a merge, find which folder the running process imports from and look for the repair's own journal line in the next run. Until that line exists, report 'merged, NOT running'."
     proof: "open: no check compares the commit a running loop imports with main's head"
+  - id: loop.a-red-group-gets-smaller-or-loses-a-member
+    dont: "Leave a red group open so the next pass closes it and builds the same members again."
+    cost: "2026-12-23: 15 batches built, 1 merged. One test red twice on batch PR 2662 left the batch open; the next pass rebuilt the same four members, a whole-suite run on three systems each time."
+    do: "Every red ends in one of three: a member dropped at its head, a smaller group, or a test named as nobody's that is not searched for twice."
+    proof: "tests/test_batch.py"
   - id: loop.a-starter-stands-in-the-updated-folder
     dont: "Start a detached Fieldkit program with the working checkout as its standing folder."
     cost: "2026-12-22: the timers ran code from 15:03 all day (seven reviewer sessions for one job). The repair covered the timers and missed the train's starter, so on 2026-12-23 the train ran code 81 commits old."
@@ -401,7 +421,7 @@ rules:
     dont: "Put a row's new state in a task note or a report instead of the PR that does the work."
     cost: "2026-12-23: nine rows stayed OPEN after their PRs merged; the owner found the list out of date and a second PR was needed for the state lines."
     do: "The PR that does the work changes the row's state line; a partly done row says what merged and what is left."
-    proof: "open: no gate refuses a PR whose commit names a row it does not change"
+    proof: "tests/test_plan_row_named_is_changed.py"
   - id: ci.count-what-a-selection-rule-adds
     dont: "Merge a test selection rule without counting what it adds on real merges."
     cost: "2026-12-23: the whole-file coverage rule added 45% test files over 25 real merges (1,626 to 2,358) before anyone counted; narrowed the same day to 20% (1,944)."
@@ -427,6 +447,21 @@ rules:
     cost: "2026-12-23: a model switched the coverage selection gate to union under the audit mandate; the owner read it about 90 minutes later in a status table."
     do: "Flip it only with the measured proof in the PR, and tell the owner in the same turn's report, first line."
     proof: "open: no check reads a 'never by a model' comment beside a changed line"
+  - id: loop.one-door-merges-a-pull-request
+    dont: "Start a second merger for pull requests another merger already holds."
+    cost: "2026-12-23: the keeper started the merge train and the older one-at-a-time train for the same green pull requests, and ci-wait --merge for finished jobs. 101 of 112 merges went in alone; each moved main under the batch in flight and asked main for the whole suite again: 148 machine minutes a merge."
+    do: "One function says who merges a pull request (train.train_takes); every merger asks it. The others take the pull request only after the stated wait."
+    proof: "tests/test_train_first.py"
+  - id: ci.a-probe-runs-under-what-the-test-runner-sets
+    dont: "Push a test after a hand probe that ran without what tests/conftest.py sets."
+    cost: "2026-12-23: the one-merger change went red in CI because the probe ran with the merge train switched on, while the test runner switches it off for every test (FIELDKIT_TRAIN=off). One whole CI run, about 150 machine-minutes."
+    do: "The probe sets what tests/conftest.py sets, then repeats the test's own patches and calls the same function. The test file itself is never loaded outside the runner."
+    proof: "open: no check compares a probe's environment with tests/conftest.py"
+  - id: ci.a-test-patches-a-name-where-it-lives
+    dont: "Patch `module.name` in a test when the module only imports that name inside a function."
+    cost: "2026-12-23: a test patched train.ci_wake; train imports ci_wake inside the ci-wait branch, so the name is no attribute of train. AttributeError on both systems: a second whole CI run lost on the same pull request."
+    do: "Patch the module the name lives in (fieldkit.method.ci_wake). Before the push, ask hasattr(module, name) for every name the test patches."
+    proof: "tests/test_train_first.py"
   - id: gate.a-sent-back-pr-does-not-merge
     dont: "Let the merge train take a PR whose reviewer sent it back."
     cost: "2026-12-23: three trim PRs with a send_back in the task ledger merged anyway; what they left undone was found only by reading the merge diffs."
@@ -436,7 +471,7 @@ rules:
     dont: "Fill a free job place once per pass when jobs end faster than a pass."
     cost: "2026-12-23 08:30-10:30 (the command session's count from the job ledger): 286 of 480 place-minutes used, 60%; the median job took 6.5 min and a place was refilled once per pass of about 15 min."
     do: "A freed place is filled inside the pass, from the oldest startable rows; one line with the reason when it cannot."
-    proof: "open: the repair of the keeper's refill is in proof (branch fix/free-place-filled-within-a-minute)"
+    proof: "tests/test_keeper_refill_rows.py"
   - id: message.read-the-ledger-before-relaying-an-alarm
     dont: "Pass an alarm line on to a peer or the owner as a fact."
     cost: "2026-12-23 10:10: 'SLOTS EMPTY 60 min, 4 free slots, 92 startable rows' was relayed unchecked; the job ledger shows 15 jobs started in that hour. The alarm was asked before the starters of its own pass, so it never began to count again."
@@ -452,3 +487,43 @@ rules:
     cost: "2026-12-23: the overlap check named a work folder whose only changed file was a different one, a detached old folder, and the asking session itself; each alarm cost a read of that folder."
     do: "Compare the files changed against the merge base, skip the asker's own station, skip folders with nothing ahead of main."
     proof: "open: ship overlap still reports the asker's own station and detached old folders"
+  - id: loop.a-hook-starts-no-real-pass-on-a-test-machine
+    dont: "Let a hook that keeps a loop alive start the real loop wherever the hook happens to run."
+    cost: "2026-12-23: the install test ran the installed hooks on a CI runner; the hook started a real keeper pass in the background; the pass moved the tested checkout forward to GitHub's main in the middle of the test. Main red, both portable install jobs (run 51315273834), an hour to find because no log line shows it."
+    do: "On a CI runner, as inside pytest, a hook starts a pass only when the test asks for it (FIELDKIT_KEEPER_HOOK=on)."
+    proof: "tests/test_lifecycle_keeper.py"
+  - id: loop.a-wait-for-a-newer-run-ends-on-proof
+    dont: "Hold a repair back for as long as a newer run is pending, when merges keep coming and a newer run is always pending."
+    cost: "2026-12-23 10:03-11:20: main red over two finished red runs on two commits, 17 main runs replaced by newer ones, no fix job started; a person found the three causes by hand."
+    do: "The wait ends on proof: a second commit whose run finished red was not covered by the newer code. A merged fix still holds the job until its own run ends."
+    proof: "tests/test_main_red_waits_for_pending_head.py"
+  - id: ci.a-time-bar-is-not-judged-in-one-loaded-second
+    dont: "Fail a wall-time bar on three measurements taken inside the same second of a shared runner."
+    cost: "2026-12-23: best of 3 = 122 ms against a 100 ms bar on a loaded runner, twice on main and once in a merge batch, while the same code measured the same on three commits of that day."
+    do: "Keep the bar. Measure until one run is under it, up to ten runs; noise only adds time, so code that is slower fails all ten."
+    proof: "tests/test_zero_command.py"
+  - id: ci.wait-for-the-process-before-reading-it
+    dont: "Read a process table for a process the moment its number appears in a file."
+    cost: "2026-12-23: 'IndexError: list index out of range' on Windows, main red twice; the child's number was written before the table listed the child."
+    do: "A test that waits for a second program waits for every step it reads: the file, then the process in the table, then the connection."
+    proof: "tests/test_who.py"
+  - id: tool.a-chosen-home-is-never-replaced
+    dont: "Replace the home folder a caller chose with the one the code guesses."
+    cost: "2026-12-23: on Windows, as an administrator, with the code under a Users folder, every command swapped a test's empty home for the real profile; the command sweep then wrote the real STOP file and two merge batches were refused as 'STOPPED by the owner'. Hunted for two days as a test fault."
+    do: "A home that is not itself a profile folder was chosen by someone: keep it. Adopt another profile only from a profile."
+    proof: "tests/test_asuser.py"
+  - id: data.the-program-counts-not-the-reader
+    dont: "Leave a number the owner asks about to be counted by hand from a ledger."
+    cost: "2026-12-23: the share of job places in use (286 of 480 place-minutes, 60%) took a session a hand count; the alarm that should have said it was false, and nothing in `keeper status` showed it."
+    do: "The loop that owns the places prints their use for the last two hours in its own status line."
+    proof: "tests/test_keeper_place_use.py"
+  - id: message.a-named-problem-is-repaired-not-listed
+    dont: "Tell the owner what does not work yet and end the turn."
+    cost: "2026-12-23: five problems were listed under 'not working yet'; the owner had to order their repair. Two hours earlier the same session stood idle from 08:30 to 10:30 after a status answer."
+    do: "Each problem a status names is already a branch with a test, or a plan row that a job has taken, before the message is sent; the status says which."
+    proof: "open: no check compares the problems a status names with branches and plan rows"
+  - id: owner.read-the-rule-before-calling-it-a-defect
+    dont: "Report a behavior to the owner as a defect before reading the comment above the code that does it."
+    cost: "2026-12-23: 'a blocked Haiku job restarts on Opus, skipping Sonnet' was reported as a defect; the line above it says it is the owner's order of 2026-12-14."
+    do: "Read the comment and the dated order first; an owner decision is named as one and left as it is."
+    proof: "open: no check links a status line about a rule to the rule's dated comment"

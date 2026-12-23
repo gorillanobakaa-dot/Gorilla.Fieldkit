@@ -273,6 +273,28 @@ def test_the_rescue_door_end_to_end_on_loopback(tmp_path, monkeypatch):
     assert "rescue door on 127.0.0.1" in log and "rescue-status: ok" in log
 
 
+def test_a_free_port_is_free_with_the_port_after_it(monkeypatch):
+    import test_peers_link as T
+    asked = []
+
+    class Made:                                  # no real port: 20001 is closed, so 20000 must not be handed out
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def bind(self, address):
+            asked.append(address[1])
+            if address[1] == 20001:
+                raise PermissionError(10013, "forbidden by its access permissions")
+
+    picks = iter([20000, 20010])
+    monkeypatch.setattr(T.random, "randrange", lambda a, b: next(picks))
+    monkeypatch.setattr(T.socket, "socket", Made)
+    assert T.free_port() == 20010 and asked == [20000, 20001, 20010, 20011]
+
+
 def test_a_lan_device_has_no_rescue_door(house):
     from fieldkit.peers import link_rescue as R
     link.device_add("mac", "192.168.1.9", "worker", "Darwin", via="lan")
