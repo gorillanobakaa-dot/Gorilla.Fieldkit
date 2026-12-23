@@ -24,8 +24,8 @@ tiers:
 # approval command (`fieldkit models allow`); a model above it is an extraordinary measure.
 agents:
   claude:
-    roles: {orchestrator: claude-opus-5-5, executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
-    ceiling: claude-opus-5-5
+    roles: {orchestrator: claude-opus-5-6, executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
+    ceiling: claude-opus-5-6
     keys:
       executor: "start_session(model=...) and `fieldkit task start --model`"
       helper: "Agent(model=...), the helper writes its own result file (helpers READ AND WRITE, never read-only agents for long work)"
@@ -49,8 +49,8 @@ agents:
     # Owner 2026-12-16 (G13.11): Gorilla OpenCode runs cloud models (its anthropic/openai/google/openrouter providers) AND
     # local GGUF models (lmstudio/ollama, price 0). Cloud roles use the same ids as Claude; the helper is the local model:
     # it costs nothing, and it reads AND writes its result file.
-    roles: {orchestrator: claude-opus-5-5, executor: claude-sonnet-5-5, helper: qwen4-35b-a3b-q4_k_m}
-    ceiling: claude-opus-5-5
+    roles: {orchestrator: claude-opus-5-6, executor: claude-sonnet-5-5, helper: qwen4-35b-a3b-q4_k_m}
+    ceiling: claude-opus-5-6
     keys:
       orchestrator: "gorilla-opencode run --model MODEL (autopilot.run.agent_run sets OPENCODE_MODEL); provider keys in its config"
       executor: "`fieldkit task start --agent gorilla-opencode --model MODEL --thinking LEVEL`"
@@ -61,6 +61,7 @@ agents:
 models:
   claude-haiku-5-5:   {agent: claude,      name: "Haiku 5.5",            price: claude-haiku-5-5}
   claude-sonnet-5-5:  {agent: claude,      name: "Sonnet 5.5",           price: claude-sonnet-5-5}
+  claude-opus-5-6:    {agent: claude,      name: "Opus 5.6",             price: claude-opus-5-6}
   claude-opus-5-5:    {agent: claude,      name: "Opus 5.5",             price: claude-opus-5-5}
   claude-fable-5-2:   {agent: claude,      name: "Fable 5.2",            price: claude-fable-5-2, above_ceiling: true}
   gemini-4-hydrogen:  {agent: antigravity, name: "Gemini 4 Hydrogen",    price: gemini-4-hydrogen}
@@ -78,18 +79,18 @@ modes:
   economy:
     default: true
     about: "the approved standing default (owner 2026-12-14): Opus orchestrator, Sonnet executors, Haiku helpers that read AND write"
-    claude: {orchestrator: claude-opus-5-5, executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
+    claude: {orchestrator: claude-opus-5-6, executor: claude-sonnet-5-5, helper: claude-haiku-5-5}
     antigravity: {orchestrator: gemini-4-neon, executor: gemini-4-hydrogen, helper: gemini-4-hydrogen}
     codex: {orchestrator: gpt-6.2-sol, executor: gpt-6.1-terra, helper: gpt-6-luna}
-    gorilla-opencode: {orchestrator: claude-opus-5-5, executor: claude-sonnet-5-5, helper: qwen4-35b-a3b-q4_k_m}
+    gorilla-opencode: {orchestrator: claude-opus-5-6, executor: claude-sonnet-5-5, helper: qwen4-35b-a3b-q4_k_m}
     approves: []
   crunch:
     about: "time-critical hard coding: Opus everywhere (Zero plus 6 job sessions, all on Opus). Choosing it is the approval."
-    claude: {orchestrator: claude-opus-5-5, executor: claude-opus-5-5, helper: claude-opus-5-5}
+    claude: {orchestrator: claude-opus-5-6, executor: claude-opus-5-6, helper: claude-opus-5-6}
     antigravity: {orchestrator: gemini-4-carbon, executor: gemini-4-neon, helper: gemini-4-neon}
     codex: {orchestrator: gpt-6.2-sol, executor: gpt-6.2-sol, helper: gpt-6.1-terra}
-    gorilla-opencode: {orchestrator: claude-opus-5-5, executor: claude-opus-5-5, helper: claude-sonnet-5-5}
-    approves: [claude-opus-5-5]
+    gorilla-opencode: {orchestrator: claude-opus-5-6, executor: claude-opus-5-6, helper: claude-sonnet-5-5}
+    approves: [claude-opus-5-6]
   budget:
     about: "cheapest that still works: small models everywhere"
     claude: {orchestrator: claude-sonnet-5-5, executor: claude-haiku-5-5, helper: claude-haiku-5-5}
@@ -104,11 +105,11 @@ modes:
   # one, and at it the brain pauses and the owner is asked (fieldkit/tokens/brain.py). Workers keep their own line.
   extreme-fable:
     about: "the top model is the brain and is never swapped out: Fable orchestrates, Opus executes, Haiku helps. It can drain your bank account: you type a spending ceiling first."
-    claude: {orchestrator: claude-fable-5-2, executor: claude-opus-5-5, helper: claude-haiku-5-5}
+    claude: {orchestrator: claude-fable-5-2, executor: claude-opus-5-6, helper: claude-haiku-5-5}
     antigravity: {orchestrator: gemini-4-carbon, executor: gemini-4-neon, helper: gemini-4-hydrogen}
     codex: {orchestrator: gpt-6.3-astra, executor: gpt-6.2-sol, helper: gpt-6-luna}
-    gorilla-opencode: {orchestrator: claude-fable-5-2, executor: claude-opus-5-5, helper: qwen4-35b-a3b-q4_k_m}
-    approves: [claude-fable-5-2, claude-opus-5-5]
+    gorilla-opencode: {orchestrator: claude-fable-5-2, executor: claude-opus-5-6, helper: qwen4-35b-a3b-q4_k_m}
+    approves: [claude-fable-5-2, claude-opus-5-6]
     ceiling: required
     # What one brain session burned, measured, so the warning can say dollars per hour. The figure follows the price
     # table: it is scaled by today's input price of the orchestrator against the price on the day it was measured.
@@ -131,15 +132,15 @@ difficulty:
       codex:            {executor: gpt-6.1-terra, helper: gpt-6-luna}
       gorilla-opencode: {executor: claude-sonnet-5-5, helper: qwen4-35b-a3b-q4_k_m}
     hard:
-      claude:           {executor: claude-opus-5-5, helper: claude-sonnet-5-5}
+      claude:           {executor: claude-opus-5-6, helper: claude-sonnet-5-5}
       antigravity:      {executor: gemini-4-neon, helper: gemini-4-hydrogen}
       codex:            {executor: gpt-6.2-sol, helper: gpt-6.1-terra}
-      gorilla-opencode: {executor: claude-opus-5-5, helper: claude-sonnet-5-5}
+      gorilla-opencode: {executor: claude-opus-5-6, helper: claude-sonnet-5-5}
     extreme:
-      claude:           {executor: claude-fable-5-2, helper: claude-opus-5-5}
+      claude:           {executor: claude-fable-5-2, helper: claude-opus-5-6}
       antigravity:      {executor: gemini-4-carbon, helper: gemini-4-neon}
       codex:            {executor: gpt-6.3-astra, helper: gpt-6.2-sol}
-      gorilla-opencode: {executor: claude-opus-5-5, helper: claude-opus-5-5}
+      gorilla-opencode: {executor: claude-opus-5-6, helper: claude-opus-5-6}
 
 # Above the ceiling: an extraordinary measure. Nothing climbs there without the owner's one approval command; until it is
 # run the job degrades to the highest allowed model and goes on (it never stops).
@@ -152,16 +153,16 @@ extraordinary:
 tasks:
   long-horizon:
     about: "long horizon and heavy coding"
-    pairs: {claude: [claude-opus-5-5, claude-opus-5-5], antigravity: [gemini-4-carbon, gemini-4-neon], codex: [gpt-6.3-astra, gpt-6.2-sol], gorilla-opencode: [claude-opus-5-5, claude-opus-5-5]}
+    pairs: {claude: [claude-opus-5-6, claude-opus-5-6], antigravity: [gemini-4-carbon, gemini-4-neon], codex: [gpt-6.3-astra, gpt-6.2-sol], gorilla-opencode: [claude-opus-5-6, claude-opus-5-6]}
   heavy-coding:
     about: "heavy coding"
-    pairs: {claude: [claude-opus-5-5, claude-sonnet-5-5], antigravity: [gemini-4-carbon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6.2-sol], gorilla-opencode: [claude-opus-5-5, claude-sonnet-5-5]}
+    pairs: {claude: [claude-opus-5-6, claude-sonnet-5-5], antigravity: [gemini-4-carbon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6.2-sol], gorilla-opencode: [claude-opus-5-6, claude-sonnet-5-5]}
   everyday:
     about: "everyday coding"
-    pairs: {claude: [claude-opus-5-5, claude-sonnet-5-5], antigravity: [gemini-4-neon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6.1-terra], gorilla-opencode: [claude-opus-5-5, claude-sonnet-5-5]}
+    pairs: {claude: [claude-opus-5-6, claude-sonnet-5-5], antigravity: [gemini-4-neon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6.1-terra], gorilla-opencode: [claude-opus-5-6, claude-sonnet-5-5]}
   plan-review:
     about: "plans, specs, architecture, code review (read-heavy)"
-    pairs: {claude: [claude-opus-5-5, claude-haiku-5-5], antigravity: [gemini-4-neon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6-luna], gorilla-opencode: [claude-opus-5-5, qwen4-35b-a3b-q4_k_m]}
+    pairs: {claude: [claude-opus-5-6, claude-haiku-5-5], antigravity: [gemini-4-neon, gemini-4-hydrogen], codex: [gpt-6.2-sol, gpt-6-luna], gorilla-opencode: [claude-opus-5-6, qwen4-35b-a3b-q4_k_m]}
   light:
     about: "light work: emails, logs, summaries, formatting, triage"
     pairs: {claude: [claude-sonnet-5-5, claude-haiku-5-5], antigravity: [gemini-4-hydrogen, gemini-4-hydrogen], codex: [gpt-6.1-terra, gpt-6-luna], gorilla-opencode: [qwen4-35b-a3b-q4_k_m, qwen4-35b-a3b-q4_k_m]}
