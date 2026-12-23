@@ -301,12 +301,12 @@ rules:
     dont: "Say 'nothing does X' or 'no tool starts by itself' from memory."
     cost: "A cleaner for ended work folders was proposed on 2026-12-22 while `reap` existed and was started by the keeper; the owner had to name it. 416 folders and 27 GB were waiting on a tool that was there."
     do: "Search first: `fk what WORDS`, then the verb in the whole package. Then name the tool that was found, or the search that found nothing."
-    proof: "open: no check can see a claim made in chat; tool.find-before-build covers the build, not the claim"
+    proof: tests/test_desk_find_golden.py
   - id: session.read-the-list-before-add-all
     dont: "Run `git add -A` without reading `git status` first."
     cost: "A state file a local run had left in the work folder (lifecycle/reap.stamp) went into a commit on 2026-12-22 and needed a second commit to take out; it was pushed before it was seen."
     do: "`git status --short` first; add the job's files by name when anything else is listed, and recycle what the job does not own."
-    proof: "open: no push gate names a file a commit adds outside the folders git tracks for the package (state and lifecycle folders at the top of a work folder)"
+    proof: tests/test_run_state_is_never_added.py
   - id: gate.judge-the-change-not-the-wording
     dont: "Let a gate decide from words in a commit message or a title."
     cost: "The push gate main-fix-lesson refused a change on 2026-12-22 because its message held the words 'a red main'; the change repaired no red run. The message was reworded and the same change passed: the gate judged nothing."

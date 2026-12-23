@@ -58,8 +58,8 @@ def test_repeat_count_shows_in_the_notice_and_the_review(tmp_path, monkeypatch):
     assert any("Conduct repeats" in x for x in lessons.review_lines())
 
 
-REUSE = ("ci-tests: nothing reused from 0 earlier result file(s) of heads abc1234 - "
-         "no earlier run of this pull request left results\n")
+REUSE = ("ci-tests: nothing reused from 2 earlier result file(s) of heads abc1234 - "
+         "other runner image or packages: 2\n")
 
 
 def test_the_counter_ignores_a_lesson_found_only_outside_the_failing_lines(tmp_path):
