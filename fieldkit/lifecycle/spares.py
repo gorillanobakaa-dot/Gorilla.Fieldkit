@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import worktrees
 from .. import proc as fkproc
-from ..core import oslock
+from ..core import oslock, procs
 
 PREFIX, READY = "wt-spare-", ".ready"
 
@@ -108,10 +108,12 @@ def stock_later(repo):
         return None
     try:
         kw = {"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True}
-        return fkproc.Popen([sys.executable, "-m", "fieldkit.lifecycle.spares", str(repo)], stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(worktrees.REPO), **kw).pid
+        pid = fkproc.Popen([sys.executable, "-m", "fieldkit.lifecycle.spares", str(repo)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(worktrees.REPO), **kw).pid
     except OSError:
         return None
+    procs.record(pid, "spare-folder", "a job folder made ahead, started by task start (G18.107)")
+    return pid
 
 
 if __name__ == "__main__":
