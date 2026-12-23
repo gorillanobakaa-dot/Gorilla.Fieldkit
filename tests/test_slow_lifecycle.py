@@ -270,11 +270,12 @@ class _Gh:
     slug = "o/r"
 
     def __init__(self, runs):
-        self.runs, self.calls = runs, 0
+        self.runs, self.calls, self.asked, self.jobs = runs, 0, [], []
 
     def _json(self, *a):
         self.calls += 1
-        return self.runs
+        self.asked.append(a)
+        return {"jobs": self.jobs} if a[0] == "api" else self.runs
 
 
 def _ports(runs):
@@ -317,7 +318,7 @@ def test_b021_06_a_stuck_run_that_opens_on_a_head_whose_runs_all_ended_is_said(m
     monkeypatch.setattr(keeper.time, "time", lambda: _T0)
     p, st, cfg = _ports([_run(1, "completed", 95000)]), {"done": {}}, {"stuck_after_min": 30}
     assert keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), _waiting_pr()) == []
-    p._gh.runs = [_run(1, "completed", 95000), _run(2, "in_progress", 90000)]     # same commit: a re-run or a later workflow
+    p = _ports([_run(1, "completed", 95000), _run(2, "in_progress", 90000)])      # the next pass, same commit: a re-run or a later workflow
     assert keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), _waiting_pr()) == [2]
 
 def test_b021_06_a_settled_answer_saved_by_the_old_code_is_ignored(monkeypatch):
@@ -328,20 +329,52 @@ def test_b021_06_a_settled_answer_saved_by_the_old_code_is_ignored(monkeypatch):
 
 def test_b021_06_a_wait_is_kept_per_commit(monkeypatch):
     monkeypatch.setattr(keeper.time, "time", lambda: _T0)
-    p, st, cfg = _ports([_run(1, "in_progress", 60)]), {"done": {}}, {"stuck_after_min": 30}
-    for k in range(5):
-        keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
-    assert p._gh.calls == 1                              # was 5: it cannot be stuck before its start + 30 min
+    st, cfg, passes = {"done": {}}, {"stuck_after_min": 30}, []
+    for k in range(5):                                   # five passes, each with its own ports (as `_tick` makes them)
+        passes.append(_ports([_run(1, "in_progress", 60)]))
+        keeper._stuck_look(passes[-1], cfg, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
+    assert sum(p._gh.calls for p in passes) == 1         # was 5: it cannot be stuck before its start + 30 min
+    p = _ports([_run(1, "in_progress", 60)])
     keeper._stuck_look(p, cfg, st, _rule_ctx(_T0 + 1200), dict(_waiting_pr(), headRefOid="h2"))   # new commit: its own look
-    assert p._gh.calls == 2
+    assert p._gh.calls == 1
+
+
+def test_g18_70_one_question_answers_every_pr_of_a_pass(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    runs = [dict(_run(k, "in_progress", 7200), headSha=f"h{k}") for k in range(1, 41)]
+    p, st, cfg = _ports(runs), {"done": {}}, {"stuck_after_min": 30}
+    said = [keeper._stuck_look(p, cfg, st, _rule_ctx(_T0), {"number": k, "headRefName": f"b{k}", "headRefOid": f"h{k}"})
+            for k in range(1, 41)]
+    assert said == [[k] for k in range(1, 41)]           # each PR still hears of its own stuck run, and only its own
+    assert p._gh.calls == 1                              # was 40: one question to GitHub per waiting PR, every pass
+    assert "--branch" not in p._gh.asked[0] and "in_progress" in p._gh.asked[0]
+
+
+def test_g18_70_a_new_list_of_prs_asks_for_the_runs_again(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p = _ports([_run(2, "in_progress", 7200)])
+    assert p.stuck_runs(_waiting_pr(), after_min=30) == [2] and p.stuck_runs(_waiting_pr(), after_min=30) == [2]
+    assert p._gh.calls == 1
+    p.prs()                                              # a long-lived object that starts another pass
+    p.stuck_runs(_waiting_pr(), after_min=30)
+    assert p._gh.calls == 3                              # the PR list, then the runs once more
+
+
+def test_g18_70_a_young_run_is_not_asked_for_its_jobs(monkeypatch):
+    monkeypatch.setattr(keeper.time, "time", lambda: _T0)
+    p = _ports([_run(1, "in_progress", 3600), _run(2, "completed", 400 * 60)])
+    p._gh.jobs = [{"name": "test (windows-latest)", "status": "in_progress", "started_at": _iso(_T0 - 400 * 60)}]
+    found = p.ghost_runs(_waiting_pr(), 360)
+    assert found == [(2, [("test (windows-latest)", 400)])]   # the old run's ghost job is still found, whatever the run says
+    assert [a[1] for a in p._gh.asked if a[0] == "api"] == ["repos/o/r/actions/runs/2/jobs"]   # run 1 (one hour old) was not asked
 
 def test_b021_06_a_queued_run_is_asked_every_tick_and_a_stuck_run_is_still_said(monkeypatch):
     monkeypatch.setattr(keeper.time, "time", lambda: _T0)      # the clock is the test's own
-    p = _ports([{"databaseId": 1, "status": "queued", "createdAt": _iso(_T0 - 9000), "headSha": "h1"}])
-    st = {"done": {}}
+    st, passes = {"done": {}}, []
     for k in range(3):
-        keeper._stuck_look(p, {"stuck_after_min": 30}, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
-    assert p._gh.calls == 3                              # it may start any minute: never skipped
+        passes.append(_ports([{"databaseId": 1, "status": "queued", "createdAt": _iso(_T0 - 9000), "headSha": "h1"}]))
+        keeper._stuck_look(passes[-1], {"stuck_after_min": 30}, st, _rule_ctx(_T0 + k * 300), _waiting_pr())
+    assert [p._gh.calls for p in passes] == [1, 1, 1]    # it may start any minute: looked at in every pass, never skipped
     q = _ports([{"databaseId": 2, "status": "in_progress", "createdAt": _iso(_T0 - 7200), "headSha": "h1"}])
     assert keeper._stuck_look(q, {"stuck_after_min": 30}, {"done": {}}, _rule_ctx(_T0), _waiting_pr()) == [2]
 
