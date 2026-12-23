@@ -484,6 +484,17 @@ def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     return "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
 
 
+def _dirty_in_the_way(tree, row):
+    """The uncommitted files that the commits HEAD..origin/main also change; None when that cannot be read (fail closed)."""
+    code, porc, _ = _git(tree, "status", "--porcelain", "--untracked-files=no")
+    code2, touched, _ = _git(tree, "diff", "--name-only", f"HEAD..origin/{BRANCH}")
+    if code or code2:
+        return None
+    dirty = [ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2]
+    touched = {t.replace("\\", "/") for t in touched.splitlines() if t}
+    return [f for f in dirty if f.replace("\\", "/") in touched]
+
+
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
@@ -495,7 +506,12 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     elif row["verdict"] in ("NOT-FOUND", "ERROR", "DIVERGED"):
         return _fail(row, "refused: " + row["why"])
     if row["verdict"] == "DIRTY" or row.get("dirty"):
-        return _fail(row, "refused: uncommitted changes in the installed tree (left alone)")
+        # G18.23 (L35): one uncommitted file froze the update of the whole computer. git carries a dirty file across a
+        # checkout unless the commits to take change that same file: only then is the move refused.
+        hit = _dirty_in_the_way(tree, row) if row["verdict"] == "BEHIND" else None
+        if hit is None or hit:
+            return _fail(row, "refused: uncommitted changes in the installed tree (left alone)"
+                         + (f"; the update changes {', '.join(hit[:3])}" if hit else ""))
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
