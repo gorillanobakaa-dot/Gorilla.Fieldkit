@@ -120,6 +120,7 @@ def _now():
 
 
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
+FILES_PAGE = 100                        # files GitHub sends per PR in a list
 SNAPSHOT_ENV = "FIELDKIT_GH_SNAPSHOT"   # a folder: read-only gh answers kept once per CI run, shared between jobs
 
 
@@ -191,7 +192,16 @@ class GH:
         return json.loads(out or "null")
 
     def prs(self):
-        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "100", "--json", self.FIELDS)
+        return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "100", "--json",
+                                          self.FIELDS + ",files"))
+
+    def keep_files(self, rows):
+        """Remember the files of every listed PR: the list call brings them, so files(n) starts no program. 2026-12-23:
+        `ship overlap` asked `gh pr view N` once per open PR, 46 calls and 28 s of every push, against 1.1 s for one
+        list. A list of 100 files may be cut short by GitHub: that PR is asked alone."""
+        self.listed = {p["number"]: [f["path"] for f in p["files"] or []] for p in rows or []
+                       if "files" in p and len(p["files"] or []) < FILES_PAGE}
+        return rows
 
     def pr(self, n):
         return self._json("pr", "view", str(n), "-R", self.slug, "--json", self.FIELDS)
@@ -391,6 +401,8 @@ class GH:
         return rc == 0, (out + err).strip()[-300:]
 
     def files(self, n):
+        if n in getattr(self, "listed", {}):
+            return list(self.listed[n])
         return [f["path"] for f in (self._json("pr", "view", str(n), "-R", self.slug, "--json", "files")
                                     or {}).get("files") or []]
 

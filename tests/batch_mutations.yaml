@@ -246,3 +246,18 @@
   - 'joins a later batch. Brief: {brief.name} in'
   - 'joins a later batch. Brief: {brief} in'
   why: a comment on a pull request never carries a path of this computer
+- file: fieldkit/method/train.py
+  swap:
+  - '        if n in getattr(self, "listed", {}):'
+  - '        if False:'
+  why: G18.96 - the files of a listed PR come from the list call, no program per PR (46 calls, 28 s of every push)
+- file: fieldkit/method/train.py
+  swap:
+  - '                       if "files" in p and len(p["files"] or []) < FILES_PAGE}'
+  - '                       if "files" in p}'
+  why: G18.96 - a full page of files may be cut short by GitHub, that PR is asked alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '                                          self.BFIELDS + ",files"))'
+  - '                                          self.BFIELDS))'
+  why: G18.96 - the train's own list brings the files of every member
