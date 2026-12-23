@@ -7,7 +7,10 @@
 A change inside a function of a file the map knows selects the tests whose covered ranges intersect the changed
 lines (hunks of `git diff -U0 BASE...HEAD`, old-side numbers: the map describes the base). Per file it falls back to the
 import selection (`fallback(files)`) when the file is not in the map, is new, deleted, not Python, is dirty in the work
-tree, or a hunk sits outside every function (module top level, class body). When the file is in the map, every hunk is
+tree, or a hunk sits outside every function (module top level, class body). A hunk outside every function of a file
+the map knows ALSO selects every test that ran any line of that file: a line at the top of a file is run by whoever
+loads it, also a test that reaches the file through another module and never names it (main red 2026-12-23: a new
+constant in the failure reader, and the summary reader's test was not chosen). When the file is in the map, every hunk is
 inside a function and no test ran those lines, the file is UNMAPPED: the caller refuses (fail closed, as today).
 The gate (ci.yaml `selection_gate`) stays `import` until `fieldkit ciaudit replay` shows 0 misses; `union` after misses.
 """
@@ -61,6 +64,11 @@ def covering(cmap, path, hunks):
     return hit
 
 
+def ran(cmap, path):
+    """-> every test file that ran any line of `path`."""
+    return {node.split("::", 1)[0] for node, files in (cmap.get("tests") or {}).items() if files.get(path)}
+
+
 def mapped_files(cmap):
     return {f for files in (cmap.get("tests") or {}).values() for f in files}
 
@@ -90,6 +98,9 @@ def coverage_plan(paths, cmap, hunks_of, old_source_of, fallback):
                 fell[q] = "base source does not parse"
             elif not hunks or not all(inside_function(h, spans) for h in hunks):
                 fell[q] = "change outside any function"
+                whole = ran(cmap, q)                    # beside the import fallback, never instead of it
+                if whole:
+                    covered[q] = sorted(whole)
             else:
                 hit = covering(cmap, q, hunks)
                 if hit:
