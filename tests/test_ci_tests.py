@@ -524,6 +524,13 @@ def test_no_short_wall_ends_a_shard_that_still_passes_tests():
         assert wf["jobs"][job]["timeout-minutes"] > 90
 
 
+def test_only_the_no_progress_watch_dumps_a_running_test():
+    """Main red 2026-12-23 (run 51427221884): pytest's own dump at 300 s read the stacks of four sweeps that still
+    worked; one worker died inside its dump and the shard was red, though the same test then passed."""
+    text = (Path(__file__).resolve().parents[1] / ".github" / "ci_tests.py").read_text(encoding="utf-8")
+    assert "faulthandler_timeout" not in text and '"fieldkit.method.cistall"' in text
+
+
 def test_c5_a_shard_whose_tests_all_passed_by_receipt_is_green(capsys):
     """PR 678 run 45107033453: receipts deselected all 95 tests, pytest exited 5 and the shard went red."""
     assert ci.receipt_rc(5, {"tests/test_a.py::test_x"}) == 0
