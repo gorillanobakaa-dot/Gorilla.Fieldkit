@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -63,21 +64,34 @@ def _merged_path():
     return Path(settings.state_root()) / "state" / "jobtruth" / "merged.json"
 
 
+_KEEP = threading.Lock()                     # several jobs are asked about at once and share one file
+
+
+def _kept():
+    try:
+        kept = json.loads(_merged_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return kept if isinstance(kept, dict) else {}
+
+
 def _view(url):
     """gh pr view of one pull request URL. A MERGED answer never changes, so it is kept and GitHub is not asked again
     (the done list only grows: every truth run asked once per done job)."""
-    path = _merged_path()
-    try:
-        kept = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        kept = {}
-    if not isinstance(kept, dict):
-        kept = {}
+    with _KEEP:
+        kept = _kept()
     if url in kept:
         return kept[url]
     d = _gh(["pr", "view", url, "--json", "url,state,number,headRefOid"])
     if isinstance(d, dict) and d.get("state") == "MERGED":
-        kept[url] = d
+        _keep(url, d)
+    return d
+
+
+def _keep(url, d):
+    path = _merged_path()
+    with _KEEP:
+        kept = {**_kept(), url: d}
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
@@ -86,7 +100,6 @@ def _view(url):
             heldfile.replace(tmp, path, reopen=False)
         except OSError:
             pass
-    return d
 
 
 def _worktree_branch(wt):

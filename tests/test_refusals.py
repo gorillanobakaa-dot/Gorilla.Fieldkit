@@ -171,15 +171,28 @@ def test_blocking_defect_stops_the_same_brief_only(tmp_path, me, monkeypatch):
     assert refusals.blocking_defect("abc", tasks, tmp_path) is None
 
 
+def test_readonly_defect_closes_itself_when_its_named_test_passes(tmp_path, me, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", "/s/jobs/T-20261110-002216-855a2c/work")
+    refusals.record("guard", "release blocked", command="ls", root=tmp_path)
+    tasks = {"T-20261110-002216-855a2c": {"hash": "abc"}}
+    key = next(iter(refusals.defects(tmp_path)))
+    d = refusals.defects(tmp_path)
+    d[key]["fix_test"] = "tests/test_refusals.py::test_readonly_refusal_in_a_job_opens_a_defect_at_once"
+    refusals._save(tmp_path, refusals.DEFECTS, d)
+    assert refusals.blocking_defect("abc", tasks, tmp_path, run=lambda t: (False, "red"))      # test red: still blocks
+    assert refusals.blocking_defect("abc", tasks, tmp_path, run=lambda t: (True, "ok")) is None
+    assert refusals.defects(tmp_path)[key]["status"] == "closed"
+
+
 def test_task_start_refuses_a_brief_whose_run_hit_a_readonly_defect(tmp_path, monkeypatch):
     from fieldkit.lifecycle import tasks
     brief = tmp_path / "b.md"
-    brief.write_text("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing", encoding="utf-8")
-    monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": {"hash": tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing")}})
-    want = tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing\nPLAN ITEM: P23")
+    brief.write_text("# Alpha bravo charlie\nPLAN ITEM: G15.4\ndo the thing", encoding="utf-8")
+    monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": {"hash": tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: G15.4\ndo the thing")}})
+    want = tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: G15.4\ndo the thing\nPLAN ITEM: G15.4")
     monkeypatch.setattr(refusals, "blocking_defect", lambda h, t, root=None: {"key": "guard: x"} if h == want else None)
     with pytest.raises(tasks.DefectOpen):
-        tasks.start(brief, plan="P23", call=lambda *a, **k: {}, launch=lambda *a: {}, worktree=lambda *a: (None, ""))
+        tasks.start(brief, plan="G15.4", call=lambda *a, **k: {}, launch=lambda *a: {}, worktree=lambda *a: (None, ""))
 
 
 def test_false_positive_closes_only_with_a_passing_test(tmp_path, me, monkeypatch):

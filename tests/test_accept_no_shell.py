@@ -20,7 +20,7 @@ def iso(tmp_path, monkeypatch):
 
 def brief(tmp_path):
     p = tmp_path / "brief.md"
-    p.write_text("# Alpha bravo do the job\n\nDo the job.\nMore. Plan O3.\n", encoding="utf-8")
+    p.write_text("# Alpha bravo do the job\n\nDo the job.\nMore. Plan G15.4.\n", encoding="utf-8")
     return p
 
 

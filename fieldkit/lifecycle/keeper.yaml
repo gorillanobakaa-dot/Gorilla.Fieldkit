@@ -10,7 +10,7 @@ rules:
     enabled: true         # and one headless diagnosis job (method/throughput.py; counts toward model_jobs_per_day)
     after_min: 45
     model: sonnet
-    plan: R17             # a row of docs/HARNESS-PLAN.md, or `task start` refuses the job and nothing is diagnosed
+    plan: G12.1           # a row of docs/plan/rows, or `task start` refuses the job and nothing is diagnosed
   batch_join:             # the merge train (method/batch.yaml train): ONE `fieldkit ship batch run` (never while one runs)
     enabled: true
     run: true             # owner 2026-12-14: batch the arrivals into main (was off since G11.45, 2026-12-11)
@@ -119,7 +119,7 @@ rules:
     revert_one: true      # G12.5: the red range names ONE merge: a revert PR of it within one CI cycle, the PR goes back to its author
     rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
     said_after_min: 15    # G12.2: red this long with no fix job running: said to Zero once per streak
-    plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
+    plan: G12.6           # a row of docs/plan/rows (one that is not: no fix job ever started, 2026-12-12/13)
     model: sonnet
   milestone_aar:          # G15.47: main green after red, a batch of merges, or a job done: ONE draft after-action review (fk aar), never two, no model
     enabled: true         # said once in Zero's hook file; the writer fills the [WRITE] lines
@@ -132,5 +132,5 @@ rules:
     max_per_day: 4        # headless wake jobs per 24 h, inside model_jobs_per_day (owner 2026-12-15, inbox 532; was 0 since 2026-12-08)
     states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED, UNMERGED, UNPUSHED]   # only an alarm that blocks work starts a job; the rest waits for Zero
     reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
-    plan: P9              # the plan id the situation brief carries (brieflint refuses a brief without one)
+    plan: G11.44          # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet
