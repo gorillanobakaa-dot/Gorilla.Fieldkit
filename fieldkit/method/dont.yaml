@@ -515,6 +515,11 @@ rules:
     cost: "2026-12-23: one finished row got seven jobs in two and a half hours. The slot filler gave it a fresh look while its pull request waited for the merge, and the job-truth rule started three older jobs of the row again, one by one. 42 of that day's 146 jobs named a pull request another job had already named."
     do: "Right before the act, ask again on the state of that moment: does a job run on it, does its pull request wait. One function answers, every road to a start calls it, and the idle line says why a row was left out. Only the newest claim about a piece of work is checked again."
     proof: tests/test_row_rechecked_before_start.py
+  - id: loop.a-shared-place-is-held-for-one-run
+    dont: "Put many heavy runs in one script and hold a shared place for all of them."
+    cost: "2026-12-23: 77 proof plans under one guard held the computer's only heavy slot from 19:21; four jobs with one short proof each waited."
+    do: "One turn is one run. Between two runs the place is given back when another job waits."
+    proof: tests/test_admission_turns.py
   - id: loop.a-run-leaves-no-folder-the-next-run-trips-on
     dont: "Give a loop's working folder one fixed name and leave it behind, or report a child's refusal from one output only."
     cost: "2026-12-15 to 2026-12-23: the keeper judged rows done on 44 passes and ticked none on main. The first run's folder was still there; the refusal (job plan-flip already exists) was on the standard output and the journal said: no scratch folder, with no reason."
