@@ -493,9 +493,20 @@ def pr_waits(p, n):
     return pr_state(p, n) != "CLOSED"
 
 
+def _states(p):
+    """-> {number: state} of the list this pass read; {} outside a pass, where one question about one is cheaper."""
+    every = getattr(p, "pr_states", None)
+    return _once(("pr_states",), every) if every and _ROUND is not None else {}
+
+
 def pr_state(p, n):
     """-> OPEN, MERGED or CLOSED; "" when it cannot be read. One question per pull request per pass (`_once`): the
-    pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass)."""
+    pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass). The
+    states of all of them come in one list first (22:44 the same day: 366 of 420 sampled seconds of a pass were
+    `gh pr view`, one after another, while job places stood empty)."""
+    known = _states(p).get(n)
+    if known:
+        return known
     look = getattr(p, "pr_merged", None)
     if not look:
         return ""
@@ -638,12 +649,7 @@ def continue_text(p, led, ids):
                 line += f". Its whole report, read all of it first: {w['report']}"
             if w["pr"]:
                 if w["pr"] not in asked:
-                    state = ""
-                    ask = getattr(p, "pr_merged", None)
-                    if ask:
-                        with contextlib.suppress(Exception):
-                            state = str((ask(w["pr"]) or {}).get("state") or "")
-                    asked[w["pr"]] = state
+                    asked[w["pr"]] = pr_state(p, w["pr"])
                 state, name = asked[w["pr"]], w["url"] or f"pull request {w['pr']}"
                 branch = f" (branch {w['branch']})" if w["branch"] else ""
                 if state == "MERGED":
@@ -1473,7 +1479,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        m = p.pr_merged(n) or {}
+        m = (p.pr_merged(n) or {}) if _states(p).get(n, "MERGED") == "MERGED" else {}
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):

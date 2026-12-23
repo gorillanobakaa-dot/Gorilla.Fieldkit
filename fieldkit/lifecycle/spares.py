@@ -1,0 +1,112 @@
+# Version: 1.0.0 · 2026-12-23
+"""Job folders made ahead of the job (G18.107).
+
+A job starts in its own copy of the repository. Writing its 5,300 files took 38 s on this laptop, and the one program
+that starts every job stood still meanwhile (2026-12-23: a start cost 33 to 164 s, 55 % of the job places were used).
+A folder that is already there is renamed and moved to the newest main in 2.4 s.
+
+    take(main, path, base)   one spare becomes `path` at `base`; False when there is none: the caller makes the folder
+    stock_later(repo)        after a start: a detached program at low priority makes the spares up again
+    python -m fieldkit.lifecycle.spares REPO     that program
+
+A spare is `wt-spare-ID` in the scratch root with `wt-spare-ID.ready` beside it, written last: a folder without that
+file is unfinished and is finished by the next run. Renaming the file is the claim, so two starts never get one folder.
+"""
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from . import worktrees
+from .. import proc as fkproc
+from ..core import oslock
+
+PREFIX, READY = "wt-spare-", ".ready"
+
+
+def take(main, path, base, root, run=fkproc.run, env=None):
+    for mark in sorted(root.glob(f"{PREFIX}*{READY}")):
+        mine = mark.with_suffix(f".{os.getpid()}")
+        try:
+            if mark.read_text(encoding="utf-8") != str(main):
+                continue                                 # a spare of another project
+            os.rename(mark, mine)
+        except OSError:
+            continue                                     # another start took it
+        if worktrees._git(main, "worktree", "move", str(mark.with_suffix("")), str(path), run=run)[0]:
+            os.rename(mine, mark)                        # a program still has a file open in it: it stays a spare
+            continue
+        mine.unlink()
+        rc, out = worktrees._git(path, "checkout", "--quiet", "--detach", base, run=run, env=env)
+        if rc:
+            raise worktrees.Refused(f"the folder made ahead did not move to {base}: {out[:200]}")
+        return True
+    return False
+
+
+def wanted():
+    """Half of the job places this computer carries now, at least one: a small, full or hot laptop keeps one."""
+    from . import routing
+    d = routing.load()
+    return max(1, routing.places(d, routing.choice(d)["mode"])[0] // 2)
+
+
+def stock(repo, want=None, root=None, run=fkproc.run):
+    """-> how many spares were made. One run at a time; a second one ends at once."""
+    root = Path(root or worktrees.scratch_root())
+    main, made = worktrees.top(repo, run=run), 0
+    lock = oslock.FileLock(root / f"{PREFIX}stock.lock")
+    if main is None or not lock.take():
+        return 0
+    try:
+        _tidy(root)
+        for d in sorted(p for p in root.glob(f"{PREFIX}*") if p.is_dir()):
+            if not list(root.glob(f"{d.name}.*")) and worktrees.top(d, run=run) == main:
+                made += _finish(main, d, run, "reset", "--quiet", "--hard", "origin/main")   # its maker was cut off
+        while sum(m.read_text(encoding="utf-8") == str(main) for m in root.glob(f"{PREFIX}*{READY}")) < (want or wanted()):
+            d = root / f"{PREFIX}{time.time_ns():x}"
+            if not _finish(main, d, run):
+                break
+            made += 1
+    finally:
+        lock.release()
+    return made
+
+
+def _tidy(root):
+    """A mark whose folder is gone goes too; a claim whose process is gone is a spare again."""
+    from ..method.ci_wake import pid_alive
+    for mark in root.glob(f"{PREFIX}*.*"):
+        there, claim = mark.with_suffix("").is_dir(), mark.suffix[1:]
+        if mark.suffix == READY and not there or claim.isdigit() and not there and not pid_alive(claim):
+            mark.unlink()
+        elif claim.isdigit() and not pid_alive(claim):
+            os.rename(mark, mark.with_suffix(READY))
+
+
+def _finish(main, d, run, *how):
+    """Fill the folder, compile it, then say it is ready. -> True when it is."""
+    where, how = (d, how) if how else (main, ("worktree", "add", "--quiet", "--detach", str(d), "origin/main"))
+    if worktrees._git(where, *how, run=run, env=dict(os.environ, FIELDKIT_COMPILE_LATER="1"))[0]:
+        return False
+    if (d / "fieldkit" / "compileonce.py").is_file():
+        run([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(d)], capture_output=True)
+    d.with_name(d.name + READY).write_text(str(main), encoding="utf-8")
+    return True
+
+
+def stock_later(repo):
+    """The next start's folder, made while nobody waits. Never raises: without a spare a start only takes longer."""
+    try:
+        kw = {"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True}
+        return fkproc.Popen([sys.executable, "-m", "fieldkit.lifecycle.spares", str(repo)], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(worktrees.REPO), **kw).pid
+    except OSError:
+        return None
+
+
+if __name__ == "__main__":
+    from ..core import lowprio
+    lowprio.lower()
+    print(stock(sys.argv[1]))

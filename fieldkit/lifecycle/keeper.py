@@ -788,6 +788,16 @@ class Ports(HookPorts):
         (d / name).write_text(text, encoding="utf-8")
         return d / name
 
+    def pr_states(self):
+        """-> {number: OPEN, MERGED or CLOSED} of the newest 1,000 pull requests: one question, 5 s. An older one, or
+        every one when the list cannot be read, is asked alone (pr_merged)."""
+        g = self.gh()
+        try:
+            rows = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json", "number,state")
+        except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
+            return {}
+        return {r["number"]: r["state"] for r in rows or []}
+
     def pr_merged(self, n):
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
