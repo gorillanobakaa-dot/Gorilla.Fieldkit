@@ -1059,6 +1059,56 @@ def test_g17_79_the_newest_ended_job_of_a_row_is_found_in_one_pass(tmp_path):
     assert slotfill.ledger_says(led, "F4") == slotfill.ledger_look(led, "F4")[:3]
 
 
+def _g17_71_ledger(tmp_path):
+    """The two real ledger lines of row G17.71 on 2026-12-23, with the row called F4."""
+    return {"J1": {"status": "blocked", "at": "2026-12-22 23:15:52", "brief": str(tmp_path / "row-F5-F4.md"), "plan": "F5",
+                   "note": "ROWS: F5=blocked:owner-test-2 F4=partly:77", "pr": "https://example.invalid/pull/77",
+                   "branch": "fix/keep-work"},
+            "J2": {"status": "failed", "at": "2026-12-22 23:47:47", "brief": str(tmp_path / "round-2.md"), "plan": "F4",
+                   "verdict": "send_back", "note": "verdict send_back: three mistakes", "note_file": "C:/reports/J2.md",
+                   "pr": "", "branch": ""}}
+
+
+def test_g17_83_the_next_job_of_a_row_gets_the_open_pull_request_and_the_review(env, tmp_path):
+    """Row G17.71, 2026-12-23: an open pull request and a three-point review; the next job got a plain row brief, wrote
+    the same function again and opened a second pull request."""
+    env.led = _g17_71_ledger(tmp_path)
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    _run(env, {}, 60)
+    brief, kw = [(b, k) for b, k in env.started if b.name == "row-F4.md"][0]
+    text = brief.read_text(encoding="utf-8")
+    assert "Continue this work: do not start over" in text
+    assert "https://example.invalid/pull/77 (branch fix/keep-work) is open" in text and "open no second one" in text
+    assert "job J2 ended `failed`, and the reviewer sent it back" in text and "C:/reports/J2.md" in text
+    assert text.index("job J2") < text.index("job J1"), "the newest first"
+    assert "continue pull request 77" in kw["again"]
+
+
+def test_g17_83_a_job_names_a_pull_request_only_for_the_row_it_was_for(tmp_path):
+    led = _g17_71_ledger(tmp_path)
+    assert [w["job"] for w in slotfill.earlier_work(led, "F5")] == [], "blocked:owner-test-2 is no pull request 2, nor is 77 F5's"
+    assert [(w["job"], w["pr"], w["verdict"]) for w in slotfill.earlier_work(led, "F4")] == [("J2", 0, "send_back"), ("J1", 77, "")]
+    led["J3"] = {"status": "done", "at": "2026-12-22 22:00:00", "brief": str(tmp_path / "row-F4.md"), "note": "sent",
+                 "pr": "https://example.invalid/pull/9", "branch": "fix/first"}
+    led["J4"] = {"status": "started", "at": "2026-12-22 23:59:00", "brief": str(tmp_path / "row-F4.md"), "pr": "x/pull/5"}
+    assert [(w["job"], w["pr"], w["branch"]) for w in slotfill.earlier_work(led, "F4")][-1] == ("J3", 9, "fix/first")
+    assert slotfill.earlier_work({}, "F4") == [] and slotfill.continue_text(None, {}, ["F4"]) == ("", [])
+
+
+def test_g17_83_a_merged_or_closed_pull_request_is_said_as_it_is(tmp_path):
+    class P:
+        def __init__(self, state): self.state = state
+        def pr_merged(self, n): return {"state": self.state}
+    led = _g17_71_ledger(tmp_path)
+    text, open_prs = slotfill.continue_text(P("MERGED"), led, ["F4"])
+    assert "is merged: that part is on main" in text and open_prs == []
+    text, open_prs = slotfill.continue_text(P("CLOSED"), led, ["F4"])
+    assert "was closed without a merge" in text and open_prs == []
+    text, open_prs = slotfill.continue_text(P(""), led, ["F4"])
+    assert "its state could not be read: look first" in text and open_prs == []
+    assert slotfill.continue_text(P("OPEN"), led, ["F4"])[1] == [77]
+
+
 def test_g15_2_done_without_evidence_stays_open_and_wakes_zero_once(env, tmp_path):
     _note_job(env, tmp_path, "ROWS: F4=done")
     assert env.master.read_text(encoding="utf-8") == PLAN
