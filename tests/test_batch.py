@@ -405,6 +405,52 @@ def test_one_owner_of_every_failing_test_is_the_culprit_with_no_bisect_run(world
     assert "bisect-run" not in [x["kind"] for x in batch.read_journal(w["repo"])]
 
 
+def _nobodys_world(w, monkeypatch, answers, rerun=(True, [7], "")):
+    """Three green members, a batch whose waits answer `answers` in turn, a GitHub that can re-run failed jobs."""
+    gh = w["gh"]
+    for i, c in enumerate("abc", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    calls = {"rerun": [], "waits": 0, "slept": 0, "states": ["red", "red", "pending"]}
+    gh.rerun_failed = lambda sha: (calls["rerun"].append(sha), rerun)[1]
+    gh.ci_state = lambda sha: (calls["states"].pop(0) if calls["states"] else "pending", "")
+
+    def wait(n):
+        calls["waits"] += 1
+        return answers[min(calls["waits"], len(answers)) - 1]
+
+    def sleep(s):
+        calls["slept"] += 1
+    return gh, calls, wait, sleep
+
+
+@pytest.mark.parametrize("word", ["unproven", "flake"])
+def test_a_batch_red_that_is_nobodys_re_runs_its_failed_jobs_once_and_merges(world, monkeypatch, word):
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [{"ok": False, "state": word}, {"ok": True}])
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)
+    assert r["ok"] and r["state"] == "merged" and sorted(r["merged"]) == [1, 2, 3], json.dumps(r, default=str)
+    assert len(calls["rerun"]) == 1 and calls["waits"] == 2 and calls["slept"] == 2     # waited while it still read red
+    kinds = [(x["kind"], x.get("state") or x.get("was")) for x in batch.read_journal(world["repo"])]
+    assert ("ci", word) in kinds and ("rerun", word) in kinds and ("ci", "green") in kinds
+    assert not any(n == 100 for n, _ in gh.closed)                              # the batch was merged, never rebuilt
+
+
+def test_a_second_red_that_is_nobodys_is_not_re_run_again_and_the_batch_stays_open(world, monkeypatch):
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [{"ok": False, "state": "unproven", "why": "w"}])
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)
+    assert not r["ok"] and r["state"] == "unproven" and r["merged"] == [] and "stays open" in r["next"]
+    assert len(calls["rerun"]) == 1 and calls["waits"] == 2 and gh.closed == [] and gh.merged == []
+
+
+@pytest.mark.parametrize("answer,rerun", [({"ok": False, "state": "main-red"}, (True, [7], "")),       # main's own red
+                                          ({"ok": False, "state": "unproven"}, (False, [], "no failed run"))])
+def test_mains_red_and_a_refused_re_run_wait_once_only(world, monkeypatch, answer, rerun):
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [answer], rerun)
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)
+    assert r["state"] == answer["state"] and calls["waits"] == 1 and calls["slept"] == 0 and gh.merged == []
+    assert len(calls["rerun"]) == (0 if answer["state"] == "main-red" else 1)
+
+
 def test_an_infrastructure_red_re_runs_and_never_bisects():
     log = ["Temporary failure resolving 'archive.ubuntu.com'", "E: Failed to fetch http://x"]
     got = batch.find_culprit(log, {1: ["a"], 2: ["b"]}, is_green=lambda s: pytest.fail("bisected an infra red"), pol=POL)

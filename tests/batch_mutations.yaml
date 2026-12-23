@@ -91,3 +91,23 @@
   - '    return code[0] if len(code) == 1 else None'
   - '    return code[0] if code else None'
   why: two merges in doubt are never reverted blind
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):'
+  - '        if False and hasattr(gh, "rerun_failed"):'
+  why: a batch red that is nobody's re-runs its failed jobs before the batch is given up
+- file: fieldkit/method/batch.py
+  swap:
+  - 'NOBODYS = ("unproven", "flake") '
+  - 'NOBODYS = ("unproven", "flake", "main-red") '
+  why: a red that is main's own is never re-run, the same test would fail again
+- file: fieldkit/method/batch.py
+  swap:
+  - "    if not ok:\n        return None, was\n    polls = 0"
+  - "    polls = 0"
+  why: a re-run GitHub refused is not waited for
+- file: fieldkit/method/batch.py
+  swap:
+  - '    while polls < train.RERUN_POLLS and gh.ci_state(b["head"])[0] == "red":'
+  - '    while False:'
+  why: the wait starts only after the re-run has left the red state, else it reads the old red at once

@@ -10,4 +10,13 @@ Upstream https://github.com/anthropics/skills at commit dbd4588f9e1033efb41dad4b
 - changed skills/skill-creator/eval-viewer/viewer.html -- Google Fonts on every page view; the CSS falls back to the system fonts
 - changed skills/skill-creator/eval-viewer/viewer.html -- remote script from a CDN; a local copy (pulled and checked by the owner) is used, the SRI hash still checks it
 - changed skills/skill-creator/assets/eval_review.html -- Google Fonts on every page view; the CSS falls back to the system fonts
-- changed skills/skill-creator/scripts/generate_report.py -- Google Fonts in every generated report; the CSS falls back to the system fonts
+- removed skills/skill-creator/eval-viewer/generate_review.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/skill-creator/scripts/generate_report.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/skill-creator/scripts/improve_description.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/skill-creator/scripts/package_skill.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/skill-creator/scripts/quick_validate.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/skill-creator/scripts/run_loop.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/webapp-testing/examples/console_logging.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/webapp-testing/examples/element_discovery.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/webapp-testing/examples/static_html_automation.py -- trim G18.56: nothing in Fieldkit runs it
+- removed skills/webapp-testing/scripts/with_server.py -- trim G18.56: nothing in Fieldkit runs it
