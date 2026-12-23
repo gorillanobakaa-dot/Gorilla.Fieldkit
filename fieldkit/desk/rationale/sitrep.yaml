@@ -10,7 +10,8 @@ protects_against: Missing or vague reports, work marked done without proof, and 
 how_it_works: Each report type has a published shape in one schema file, and a checker fails on any missing part.
   A job folder gets a state file whose items are marked done only when a merged pull request, a commit or a file
   proves it. The short names fk aar, fk brief, fk order and fk sitrep print a draft in seven languages where a script
-  writes the facts and only the lines marked WRITE are left for the writer, and the keeper drafts one at each milestone.
+  writes the facts and only the lines marked WRITE are left for the writer, and the keeper drafts one at each milestone; on a person's screen, fk sitrep puts every number in its first line (fk sitrep numbers explains each one), asks the
+  open questions first with one key per answer, and pages the rest as "page N of M" from the first page.
 limits: The facts come from git, the job ledger and the inbox; a fact none of them holds is not in the draft. A marked
   [WRITE] line passes the check with a warning until the writer replaces it. It checks the shape and the evidence it is given; it cannot tell whether a correct-looking report leaves
   out work nobody listed.
