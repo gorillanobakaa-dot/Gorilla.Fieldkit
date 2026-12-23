@@ -878,9 +878,9 @@ def _ack_index():
         idx = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         idx = {}
-    if idx.get("head") != head or idx.get("off", 0) > log_size():
+    if not head.startswith(idx.get("head", "")) or idx.get("off", 0) > log_size():      # a young log's head still grows
         idx = {}
-    idx = {"off": 0, "head": head, "acks": {}, "tries": {}, "wanting": [], **idx}
+    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], **idx, "head": head}
     new = entries(idx["off"])
     if not new:
         return idx
