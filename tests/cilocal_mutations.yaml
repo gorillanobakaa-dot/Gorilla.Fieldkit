@@ -12,9 +12,9 @@
   why: anything not proven infrastructure is a test failure (fail closed)
 - file: fieldkit/method/cilocal.py
   swap:
-  - '        if age_s >= limit_s:'
-  - '        if True:'
-  why: a missing job is "never started" only past the time limit
+  - '    if status != "completed":'
+  - '    if status != "completed":\n        return "infra", "queued"'
+  why: a job still queued is waiting, never dead: no local run takes it over on the clock
 - file: fieldkit/method/cilocal.py
   swap:
   - '    return bool(SHA.fullmatch(a)) and a == b'
@@ -27,8 +27,8 @@
   why: the head is read again after the run; a moved head gets no proof
 - file: fieldkit/method/cilocal.py
   swap:
-  - '    if verdict not in ("infra", "never-started"):'
-  - '    if verdict not in ("infra", "never-started", "test"):'
+  - '    if verdict != "infra":'
+  - '    if verdict not in ("infra", "test"):'
   why: a test failure on GitHub is never proven locally
 - file: fieldkit/method/cilocal.py
   swap:
