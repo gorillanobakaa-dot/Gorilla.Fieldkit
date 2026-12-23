@@ -1729,6 +1729,9 @@ def hook(stdin=None):
         else:
             again = repeatrefused.repeat_reason(call)
             deny = _deny(again) if again else None
+            if again:                                # the place the first gate reserved goes back (L02)
+                from ..lifecycle import sessionmode
+                sessionmode.release(call)
     except Exception:  # noqa: BLE001 - fails open
         pass
     if deny:
