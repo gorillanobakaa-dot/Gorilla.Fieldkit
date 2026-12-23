@@ -45,6 +45,6 @@
   why: a git command that is truly stuck is never stopped
 - file: fieldkit/proc.py
   swap:
-  - '    return _run_while_moving(a[0], **kw) if _slow_git(a, kw) else subprocess.run(*a, **kw)'
-  - '    return subprocess.run(*a, **kw)'
+  - "    if _slow_git(a, kw):\n        return _run_while_moving(a[0], **kw)"
+  - "    if False:\n        return _run_while_moving(a[0], **kw)"
   why: the shared starter does not use the rule

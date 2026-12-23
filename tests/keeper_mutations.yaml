@@ -39,8 +39,6 @@
   swap: ["if f[\"key\"].startswith((\"rotating:\", \"silent:\", \"stale:\", \"approved:\")):", "if False:"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["    if d[\"action\"] != \"run\":\n        return out", "    if False:\n        return out"]
-        return out", "    if False:
-        return out"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if n in ctx.get(\"batch_hold\", ()):", "        if False:"]
 - file: fieldkit/method/batchwatch.py
@@ -51,8 +49,6 @@
   swap: ["        if age < after_s or inflight([], now):", "        if age < 0 or inflight([], now):"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if last and now - last < DUE_S:\n            return \"\"", "        if False:\n            return \"\""]
-            return \"\"", "        if False:
-            return \"\""]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if last and now - last >= DEAD_S and st.get(\"open\"):", "if False:"]
 - file: fieldkit/lifecycle/keeper.py
@@ -97,8 +93,8 @@
   why: a row whose job ended done with no PR is closed from the ledger alone
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))]'
-  - '    jobs = ledger_jobs(led, row)'
+  - "                and t.get(\"status\") not in (\"started\", None)]"
+  - "                and True]"
   why: a job Zero started by hand for the row is not a used try
 - file: fieldkit/lifecycle/slotfill.py
   swap:
@@ -115,10 +111,10 @@
   - '       "limit": 0,'
   - '       "limit": 5,'
   why: the keeper pass is never stopped on time
-- file: fieldkit/lifecycle/keeper.py
+- file: fieldkit/zero/schedule.py
   swap:
-  - '        if have != s[2]:'
-  - '        if False:'
+  - "                if Path(s[1]).read_text(encoding=\"utf-16\" if s[0] == \"write-utf16\" else \"utf-8\") != s[2]:"
+  - "                if False:"
   why: an update rewrites an older installed timer on machines that already have one
 - file: fieldkit/lifecycle/keeper.py
   swap:

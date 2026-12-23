@@ -103,10 +103,6 @@
   swap:
   - "    if spent > float(pol.get(\"usd_line\", 40)):"
   - "    if False:"
-    '
-  - '    if False:
-
-    '
   why: the dollar line
 - file: fieldkit/lifecycle/nextorder.py
   swap:

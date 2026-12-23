@@ -1,11 +1,11 @@
 - file: fieldkit/roadmap/core.py
-  swap: ['    if _match(stage.get("done_when"), facts, repo):\n        return "done"', '    if False:\n        return "done"']
+  swap: ["    if _match(stage.get(\"done_when\"), facts, repo):\n        return \"done\"", "    if False:\n        return \"done\""]
   why: a rule that matches makes the stage DONE
 - file: fieldkit/roadmap/core.py
-  swap: ['    if s in ("done", "doing", "todo"):\n        return s', '    if False:\n        return s']
+  swap: ["    if s in (\"done\", \"doing\", \"todo\"):\n        return s", "    if False:\n        return s"]
   why: an explicit state wins over a rule
 - file: fieldkit/roadmap/core.py
-  swap: ['            (warns if named or name == "git" else notes)', '            (notes if named or name == "git" else notes)']
+  swap: ["            (warns if c not in AUTO or name == \"git\" else notes).append((name, err))", "            (notes if c not in AUTO or name == \"git\" else notes).append((name, err))"]
   why: a source named in the file that cannot be read warns instead of passing quietly
 - file: fieldkit/roadmap/core.py
   swap: ['        stamp = since if m["warns"] else', '        stamp = None if m["warns"] else']

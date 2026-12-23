@@ -15,7 +15,7 @@
   swap: ['state = "gate" if gate_exists(gate, root=root, gates=gates) else ("missing" if gate else "none")', 'state = "gate"']
   why: a cause with no gate is reported as held
 - file: fieldkit/core/checkout_hold.py
-  swap: ['return born is None or abs(p.create_time() - float(born)) < 2', 'return True']
+  swap: ["        return abs(p.create_time() - float(born)) < 2", "        return True"]
   why: a reused PID makes a dead run's lock look live
 - file: fieldkit/build/signatures/ci-gates.yaml
   swap: ['shadow the standard library|', 'zzzzzz|']

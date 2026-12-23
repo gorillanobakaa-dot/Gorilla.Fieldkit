@@ -17,8 +17,8 @@
   why: heavy work refuses while the governor is down
 - file: fieldkit/thermal/buildguard.py
   swap:
-  - '    if why:'
-  - '    if False:'
+  - "    why = keeper.refusal()                                # 2026-11-02: no heavy job while the machine governor is down\n    if why:"
+  - "    why = keeper.refusal()                                # 2026-11-02: no heavy job while the machine governor is down\n    if False:"
   why: the guard refuses
 - file: fieldkit/autopilot/goal.py
   swap:

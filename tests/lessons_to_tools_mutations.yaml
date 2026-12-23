@@ -18,8 +18,8 @@
   why: a running job's tree is never removed
 - file: fieldkit/desk/saferemove.py
   swap:
-  - '    if not on:'
-  - '    if False:'
+  - "    if not on and not unsaved_ok:                       # unsaved_ok: the caller has bundled the commits first"
+  - "    if False:"
   why: a tree whose HEAD is not on origin (not shipped) stays
 - file: fieldkit/lifecycle/worktrees.py
   swap:
@@ -93,8 +93,8 @@
   why: a lesson whose test file is missing has no tool yet
 - file: fieldkit/plan.py
   swap:
-  - '    line += lessons_note(ls)'
-  - '    pass'
+  - "    line += lessons_note(ls)\n    phases"
+  - "    pass\n    phases"
   why: the plan line carries the count
 - file: fieldkit/lifecycle/worktrees.py
   swap:
