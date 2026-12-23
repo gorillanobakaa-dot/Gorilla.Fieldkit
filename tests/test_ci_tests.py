@@ -630,7 +630,9 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
 def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
     """G17.26: a pytest-looking process begun after `since` is a leftover; before it, or this very process, is not."""
     import subprocess, sys, time
-    since = time.time() - 1
+
+    import psutil
+    since = psutil.Process().create_time()      # the same clock as the child's: on Linux time.time() can be 1 s ahead of it
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)  # pytest-leak"])
     try:
         time.sleep(0.5)
