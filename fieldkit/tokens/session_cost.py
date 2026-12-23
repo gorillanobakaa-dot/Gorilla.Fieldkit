@@ -1128,6 +1128,13 @@ def measure(adapter, path, assume=None, since=None, until=None):
     return calls, summarize(calls, adapter, path)
 
 
+def has_price_row(name, table=None):
+    """True when some provider's table holds a price row for this model name (its canonical form too)."""
+    table = table if table is not None else prices()
+    names = {name, canonical_model(name, table)}
+    return any(n in p.get("models", {}) for p in table.get("providers", {}).values() for n in names)
+
+
 def unpriced_models_since(hours=24, adapters=None, now=None):
     """-> sorted names of models that had calls with no price in the last `hours` (reads only)."""
     now = now or datetime.now(timezone.utc).timestamp()

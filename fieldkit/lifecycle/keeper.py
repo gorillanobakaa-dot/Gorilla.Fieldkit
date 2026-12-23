@@ -1914,7 +1914,13 @@ def rule_price_check(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
     from ..tokens import session_cost
+    said = st.setdefault("done", {}).setdefault("unpriced_said", {})        # said once per name; forgotten only when a price row exists
+    for name in [n for n in said if session_cost.has_price_row(n)]:
+        del said[name]
     for name in session_cost.unpriced_models_since(24):      # a new model name runs under its upper bound until a row exists
+        if name in said:
+            continue
+        said[name] = ctx["now"]
         ctx["wake"].append({"key": f"unpriced:{name}", "state": "STALE",
                             "line": f"model {name} has no price yet: its calls count at the dearest row of the provider's table",
                             "next": "re-read the provider's price page, add the row to fieldkit/tokens/prices.json"})

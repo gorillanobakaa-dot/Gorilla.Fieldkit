@@ -489,6 +489,10 @@ def judged(facts, cfg=None, compact=None):
     return {**facts, "level": level, "why": why}
 
 
+def budget_spent(row):
+    """Dollars at the upper bound: a model with no price row never counts as 0 dollars."""
+    return float(row.get("usd_at_most") or row["usd"])
+
 def log(row, by):
     keep = ("session", "source", "title", "level", "why", "context_last", "usd", "calls")
     with open(state_dir() / "verdicts.jsonl", "a", encoding="utf-8") as f:
@@ -827,13 +831,13 @@ def _hook_line_core(call, event, now=None):
             log(row, "hook")
         paused = row.get("ceiling") is not None and row["level"] == "ROTATE"
         rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner, "how": surface(row)["how"],
-                                      **({"ceiling": row["ceiling"], "usd": round(row["usd"], 2)} if paused else {})})
+                                      **({"ceiling": row["ceiling"], "usd": round(budget_spent(row), 2)} if paused else {})})
         from . import budget                              # the half-budget and 90% lines (once each per session)
         bud = budget.lines(row, tp, cfg, now, owner)
         text = ""
         if paused:                                        # the brain at the owner's ceiling: it waits, the owner is asked once
             if prompt or changed:
-                text = brain.paused_text(row["usd"], row["ceiling"]) + ". " + ask_ceiling(row)
+                text = brain.paused_text(budget_spent(row), row["ceiling"], at_most=budget_spent(row) > row["usd"] + 1e-9) + ". " + ask_ceiling(row)
         elif row["level"] == "ROTATE" and (prompt or changed):
             text = rotation_done_line(row, owner) if budget.handed_over(sid) else next_step(row, tp, owner)
         elif row["level"] == "WARN" and changed:

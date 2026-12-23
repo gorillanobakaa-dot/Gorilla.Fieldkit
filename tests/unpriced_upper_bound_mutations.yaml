@@ -14,3 +14,21 @@
 - file: fieldkit/tokens/session_cost.py
   swap: ["        c[\"usd_at_most\"] = upper_bound(c, prices)\n        return c", "        c[\"usd_at_most\"] = 0.0\n        return c"]
   why: "an unpriced call is given no upper bound"
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["                    \"usd_at_most\": float(m.get(\"usd_at_most\") or m.get(\"usd\") or 0)}", "                    }"]
+  why: "the next-order facts drop usd_at_most"
+- file: fieldkit/tokens/budget.py
+  swap: ["    return float(row.get(\"usd_at_most\") or row.get(\"usd\") or 0.0)", "    return float(row.get(\"usd\") or 0.0)"]
+  why: "the budget lines read usd, not the upper bound"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if name in said:\n            continue\n", "        if False:\n            continue\n"]
+  why: "the keeper says a new model every day"
+- file: fieldkit/tokens/cost_daily.py
+  swap: ["        if r.get(\"usd_at_most\", r[\"usd\"]) > r[\"usd\"]:", "        if False:"]
+  why: "the daily report hides the at-most figure"
+- file: fieldkit/lifecycle/costguard.py
+  swap: [" or hit.get(\"rule\") != SPEND_RULE:", ":"]
+  why: "an old cache entry keeps its zeros"
+- file: fieldkit/tokens/rotate.py
+  swap: ["brain.paused_text(budget_spent(row), row[\"ceiling\"], at_most=budget_spent(row) > row[\"usd\"] + 1e-9)", "brain.paused_text(row[\"usd\"], row[\"ceiling\"])"]
+  why: "the pause text tells the brain it spent the priced figure"

@@ -112,6 +112,8 @@ def measure_day(day, adapters=None, plan=None):
     usd = round(sum(s["usd"] for _, _, s in rows), 2)
     out = {"date": day.isoformat(), "machine": _machine(), "since": since.isoformat(), "until": until.isoformat(),
            "usd": usd, "sessions": len(rows), "calls": sum(s["calls"] for _, _, s in rows),
+           "usd_at_most": round(max(sum(s.get("usd_at_most", s["usd"]) for _, _, s in rows), usd), 2),
+           "unpriced_models": sorted({m for _, _, s in rows for m in s["unpriced"]}),
            "unpriced_calls": sum(u["calls"] for _, _, s in rows for u in s["unpriced"].values()), "top": None}
     if rows:
         ad, path, s = max(rows, key=lambda r: r[2]["usd"])
@@ -231,7 +233,10 @@ def line(r):
     tag = r["machine"] or "this machine"
     head = "cost %s %s: $%.2f in %d session(s)" % (r["date"], tag, r["usd"], r["sessions"])
     if r["unpriced_calls"]:
-        head += " (+%d unpriced call(s))" % r["unpriced_calls"]
+        head += " (+%d unpriced call(s)" % r["unpriced_calls"]
+        if r.get("usd_at_most", r["usd"]) > r["usd"]:
+            head += "; at most $%.2f counting models with no price yet: %s" % (r["usd_at_most"], ", ".join(r.get("unpriced_models") or []))
+        head += ")"
     t = r["top"]
     if t:
         head += "; most expensive: \"%s\" $%.2f (%s %s)" % (_cut(t["title"] or "untitled", 70), t["usd"], t["source"],
