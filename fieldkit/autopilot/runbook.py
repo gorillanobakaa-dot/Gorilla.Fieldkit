@@ -121,10 +121,8 @@ def _run_step(step, log, say, run=fkproc.Popen, env=None):
     cwd = os.path.expandvars(step.get("cwd") or os.getcwd())
     timeout = step.get("timeout")
     if timeout is None and is_agent(step):
-        # an agent step's wall budget is enforced by the job itself; this is only the backstop
-        from .budget import merge
-        wall = merge(step.get("budget"))["wall_minutes"]
-        timeout = wall * 60 * (1 + int(step.get("max_continuations", 3))) + 600 if wall else 0     # 0: no time limit
+        # no clock kill for an agent step: its own budget checkpoints and exits 75 (long horizon: slow is not dead)
+        timeout = 0  # waiter: 0 means no kill at all; the job own budget ends it
     t0 = time.time()
     with open(log, "a", encoding="utf-8") as lf:
         lf.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} $ {cmd}\n")
