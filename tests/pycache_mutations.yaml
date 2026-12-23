@@ -67,8 +67,8 @@
   why: the verifier's fresh tree is warmed like every job worktree
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '                   env=dict(os.environ, FIELDKIT_COMPILE_LATER="1"))'
-  - '                   env=dict(os.environ))'
+  - '    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")'
+  - '    later = dict(os.environ)'
   why: a new job worktree tells the checkout hook that the one compile comes from the warm (G18.107)
 - file: hooks/post-merge
   swap:
