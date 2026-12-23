@@ -1,0 +1,12 @@
+# The worktree reader: a pull request older than the one list is still found, each fault must be CAUGHT.
+#   fieldkit mutate --plan tests/worktree_classify_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_repair_system.py
+- file: fieldkit/repair/worktree_classify_recycle.py
+  swap:
+  - '            out += shiprefs.pr_lookup(gh, slug, name)[0] or []'
+  - '            pass'
+  why: a merged request older than the list is asked by its branch name, or its folder is never recycled
+- file: fieldkit/repair/worktree_classify_recycle.py
+  swap:
+  - '    if len(prs) < LISTED:'
+  - '    if False:'
+  why: a list that was not full is whole and costs no second question

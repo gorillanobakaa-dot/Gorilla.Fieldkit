@@ -9,6 +9,7 @@ import os
 import time
 from pathlib import Path
 from .roles import kept
+from ..core import heldfile
 
 def folder():
     from . import friction
@@ -19,7 +20,7 @@ def folder():
 def _write(path, rec):
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)
 
 def add(brief_path, why, now=None, **args):
     """Save the job; the same brief for the same device is saved once. -> its key."""

@@ -128,6 +128,8 @@ def generate():
 def _generate(cli, top):
     sub = next(a for a in top._actions if a.dest == "cmd")
     root = {"v": {}, "f": {"--json": 0, "--version": 0, "-h": 0, "--help": 0}, "c": [], "open": False}
+    import yaml
+    routes = set((yaml.safe_load(ARGS_FILE.read_text(encoding="utf-8")) or {}).get("routes") or [])
     for name, sp in sorted(sub.choices.items()):
         node = _walk(sp)
         node["f"].update({"-h": 0, "--help": 0})
@@ -138,8 +140,21 @@ def _generate(cli, top):
             node["open"] = deep["open"] and not deep["v"] and not deep["c"]
         elif node["open"]:
             node["open"] = True
+        if name in routes:
+            _deepen(node, name, cap, top)
         root["v"][name] = node
     return root
+
+
+def _deepen(node, name, cap, top):
+    """A verb that hands a sub-verb to that sub-verb's own parser (`plan master`, cmdargs.yaml routes): the sub-verb
+    becomes a node of its own, so its choices are judged (G18.7: `fk master lefft` passed). Only the listed verbs:
+    deepening every choice doubled the generation time (716 more parses, 15 s)."""
+    for ch in node["c"]:
+        sub = _capture([name, ch, "--help"])
+        if sub is not None and sub.prog not in (top.prog, getattr(cap, "prog", None)):
+            node["v"][ch] = _walk(sub)
+            node["v"][ch]["f"].update({"-h": 0, "--help": 0})
 
 
 def render(t):
@@ -340,6 +355,8 @@ def check_argv(argv, t=None, flags=True):
             node = node["v"][w]
             path.append(w)
             continue
+        if w in node["c"]:
+            return None                                               # a choice with no parser of its own: free rest
         if _PLACEHOLDER.match(w) and (path or re.match(r"^(?:[A-Z]|<.*>|\[.*\]|\*|\.\.\.|\$.*)$", w)):
             return None
         if node["v"] or (node["c"] and w not in node["c"]):
