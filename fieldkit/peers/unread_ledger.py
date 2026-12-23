@@ -36,8 +36,8 @@ import argparse
 import json
 import os
 import time
-from pathlib import Path
 
+from ..core import oslock
 from . import link
 
 ZERO_AFTER_MIN = 15
@@ -76,32 +76,18 @@ def store_path():
 
 
 class _Lock:
-    """One writer at a time across processes (the hook, the ear, a CLI call): an O_EXCL file, stale after 10 s."""
+    """One writer at a time across processes (the hook, the ear, a CLI call), held by the system for the writer: a slow
+    writer keeps it, one that ended has lost it (G18.32.5, G18.122)."""
 
     def __init__(self, path):
-        self.path = Path(str(path) + ".lock")
+        self.held = oslock.held(str(path) + ".oslock", 10)
 
     def __enter__(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        for _ in range(200):
-            try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                return self
-            except FileExistsError:
-                try:
-                    if time.time() - self.path.stat().st_mtime > 10:
-                        self.path.unlink()
-                        continue
-                except OSError:
-                    pass
-                time.sleep(0.05)
-        raise TimeoutError(f"unread ledger lock held: {self.path}")
+        self.held.__enter__()
+        return self
 
     def __exit__(self, *a):
-        try:
-            self.path.unlink()
-        except OSError:
-            pass
+        return self.held.__exit__(*a)
 
 
 def load(shared=False):

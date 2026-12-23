@@ -275,3 +275,25 @@ def test_a_named_folder_that_is_another_repository_than_the_session_is_refused(m
     assert releasedoor.folder_clash(str(tmp_path), "v1") is None
     gsrc = inspect.getsource(ship.gh_release)
     assert gsrc.index("folder_clash") < gsrc.index("releasedoor.door")
+
+
+def test_quick_fetches_so_a_stale_origin_does_not_read_as_equal(tmp_path):
+    import subprocess
+
+    def g(cwd, *a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True,
+                       capture_output=True, text=True)
+    g(tmp_path, "init", "-q", "--bare", "-b", "main", "origin.git")
+    g(tmp_path, "clone", "-q", "origin.git", "one")
+    (tmp_path / "one" / "a.txt").write_text("1", encoding="utf-8")
+    g(tmp_path / "one", "add", "a.txt")
+    g(tmp_path / "one", "commit", "-qm", "first")
+    g(tmp_path / "one", "branch", "-M", "main")
+    g(tmp_path / "one", "push", "-q", "origin", "main")
+    g(tmp_path, "clone", "-q", "origin.git", "two")
+    (tmp_path / "two" / "b.txt").write_text("2", encoding="utf-8")
+    g(tmp_path / "two", "add", "b.txt")
+    g(tmp_path / "two", "commit", "-qm", "second")
+    g(tmp_path / "two", "push", "-q", "origin", "main")
+    bad = releasedoor.quick(tmp_path / "one", "v1.2.3")
+    assert any(c == "checkout" for c, _ in bad)
