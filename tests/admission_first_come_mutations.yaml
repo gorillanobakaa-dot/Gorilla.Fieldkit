@@ -21,3 +21,6 @@
 - file: fieldkit/admission.py
   swap: ["if me is None or key < me]", "if me is None or key > me]"]
   why: the last in line goes first
+- file: fieldkit/orchestrate_load.py
+  swap: ["        slot = None if earlier else admission.try_take(", "        slot = admission.try_take("]
+  why: place says 'a slot is free here' and runs past jobs that queued earlier

@@ -1,0 +1,21 @@
+# proof for G17.99 (tests/test_linkcheck.py, the three port tests)
+- file: kits/linkcheck/linkcheck.py
+  swap:
+  - '            first, second = (self.tcp, self.udp) if attempt % 3 == 1 else (self.udp, self.tcp)'
+  - '            first, second = (self.udp, self.tcp)'
+  why: UDP picks every time again; a TCP range over its picks ends in a chosen port, not in the port TCP picked
+- file: kits/linkcheck/linkcheck.py
+  swap:
+  - '            want = random.randrange(*CHOSEN) if port == 0 and attempt % 3 == 2 else port'
+  - '            want = port'
+  why: no port is chosen; two ranges that close each other's picks fail all 200 attempts (main, 2026-12-23)
+- file: kits/linkcheck/linkcheck.py
+  swap:
+  - '        tries = 200 if port == 0 else 1'
+  - '        tries = 200'
+  why: a port the caller named is asked for 200 times
+- file: tests/test_peers_link.py
+  swap:
+  - '            for q in (p, p + 1):'
+  - '            for q in (p,):'
+  why: the port after the free one is not checked; the rescue door opens it and finds it closed (batch red, 2026-12-23)

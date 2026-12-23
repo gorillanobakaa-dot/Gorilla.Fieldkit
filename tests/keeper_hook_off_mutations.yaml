@@ -1,0 +1,21 @@
+# proof for G17.97 (tests/test_lifecycle_keeper.py): each line changed on purpose must be caught
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - ' or env.get("GITHUB_ACTIONS") == "true"'
+  - ''
+  why: a GitHub runner counts as a person's computer again; a hook there starts a real pass
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - ' or str(env.get("CI") or "").lower() in ("true", "1")'
+  - ''
+  why: every other vendor's runner starts a real pass
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'bool(testing and flag != "on")'
+  - 'bool(testing)'
+  why: a test that asks for the hook no longer gets it
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if hook_off(os.environ):'
+  - '    if False:'
+  why: the hook starts a pass without asking
