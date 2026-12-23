@@ -183,6 +183,7 @@
 - {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py, tests/test_kits_batch2.py]}
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}
 - {glob: "fieldkit/masterplan_allow.yaml", tests: [tests/test_masterplan.py]}
+- {glob: "fieldkit/plan_labels.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "docs/release/defaults/**", tests: [tests/test_release_defaults.py]}
 # the labels every test-filed owner inbox item carries; the tests that import it are the ones that prove it
 - {glob: "tests/inbox_labels.py", tests: [tests/test_inbox_index.py, tests/test_inbox_explain.py, tests/test_review.py]}
