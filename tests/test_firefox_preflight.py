@@ -24,7 +24,9 @@ def _no_machine_tasks(monkeypatch):
     # the fixture trees here are neither, and each has its own test (test_build_august_gates, test_buildh_binpatch)
     from fieldkit.build import firefox_preflight as fp
     stub = {"theme-text-gates": lambda ctx: (True, "fixture: not a port"),
-            "binary-patches": lambda ctx: (True, "fixture: no shared set")}
+            "binary-patches": lambda ctx: (True, "fixture: no shared set"),
+            # the fixture branding folder has no real icon; test_build_firefox_branding_icons.py proves this check
+            "branding-icons": lambda ctx: (True, "fixture: no icon; the icon check has its own test")}
     for c in fp.CHECKS:
         if c.cid in stub:
             monkeypatch.setattr(c, "fn", stub[c.cid])
