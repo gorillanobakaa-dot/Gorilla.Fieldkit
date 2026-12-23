@@ -108,6 +108,20 @@ def test_worktree_cli_lists_only_clean_merged(tmp_path, capsys):
     assert "fieldkit size recycle" in d["next"]
 
 
+def test_a_full_list_asks_by_branch_only_for_what_nothing_proves(monkeypatch):
+    monkeypatch.setattr(wc, "repo_slug", lambda repo: "o/r")
+    listed = [{"headRefOid": "new"}] * wc.LISTED
+    wt = lambda br, head, anc=False: {"branch": "refs/heads/" + br, "head": head, "is_ancestor_of_main": anc}
+    wts = [wt("listed", "new"), wt("on-main", "m", True), wt("old", "o")]
+    asked = []
+
+    def run(cmd, **k):
+        asked.append(cmd[cmd.index("--head") + 1])
+        return subprocess.CompletedProcess(cmd, 0, json.dumps([{"headRefOid": "o", "state": "MERGED"}]), "")
+    assert [p["state"] for p in wc.older_prs(".", wts, listed, run)] == ["MERGED"] and asked == ["old"]
+    assert wc.older_prs(".", wts, listed[1:], run) == [] and asked == ["old"]      # a list that was not full is whole
+
+
 def test_worktree_porcelain_parse():
     t = "worktree /a\nHEAD abc\nbranch refs/heads/main\n\nworktree /b\nHEAD def\ndetached\n"
     assert [w["worktree"] for w in wc.parse_worktree_porcelain(t)] == ["/a", "/b"]

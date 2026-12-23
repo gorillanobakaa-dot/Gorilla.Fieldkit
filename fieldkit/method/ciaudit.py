@@ -254,6 +254,8 @@ def gate_costs(runs, merges_per_day=1000, days=30):
     stat = {}
     for r in pr_runs:
         for j in r.get("jobs") or []:
+            if j.get("conclusion") in ("skipped", "cancelled", None):     # it ran nothing (or did not finish): no cost, no catch
+                continue
             name = re.sub(r"\s*,\s*\d+(/\d+)?\)$", ")", str(j.get("name") or "?"))
             name = re.sub(r"\s+\d+(/\d+)?$", "", name).strip() or "?"
             t = stat.setdefault(name, {"check": name, "runs": 0, "minutes": 0.0, "caught": 0})
@@ -271,6 +273,33 @@ def gate_costs(runs, merges_per_day=1000, days=30):
     rows.sort(key=lambda x: -x["per_day_min"])
     return rows
 
+def _origin_repo():
+    """OWNER/NAME of this checkout's origin, or "" when there is none."""
+    r = fkproc.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/*$", (r.stdout or "").strip())
+    return m.group(1) if m else ""
+
+
+def fetch_runs(repo, workflow, limit, gh=None):
+    """-> [{"id", "event", "jobs"}] of the last LIMIT runs of WORKFLOW, read through the one cached GitHub reader
+    (fieldkit/github/ghcore.py), not the bare `gh` program: a job session has no signed-in `gh`; the reader has the
+    shared token, the ETag cache and the one rate limit (G17.27)."""
+    if not repo:
+        raise RuntimeError("no repository: give --repo OWNER/NAME")
+    if gh is None:
+        from fieldkit.github import ghcore
+        gh = ghcore.reader()
+    data, err = gh.json("api", f"repos/{repo}/actions/workflows/{workflow}/runs?per_page={min(int(limit), 100)}")
+    if data is None:
+        raise RuntimeError(f"runs of {workflow}: {str(err).strip()[:300]}")
+    runs = []
+    for r in (data.get("workflow_runs") or [])[:limit]:
+        jobs, _ = gh.json("api", f"repos/{repo}/actions/runs/{r['id']}/jobs?per_page=100")
+        if jobs is not None:
+            runs.append({"id": r["id"], "event": r.get("event"), "jobs": jobs.get("jobs", [])})
+    return runs
+
+
 def gates_main(argv):
     ap = argparse.ArgumentParser(prog="fieldkit ciaudit gates", description="what every GitHub check costs per day at 1,000 merges a day, and what it caught")
     ap.add_argument("--repo", default="")
@@ -284,15 +313,7 @@ def gates_main(argv):
         if a.from_file:
             runs = json.loads(open(a.from_file, encoding="utf-8").read())
         else:
-            rc, out, err = _gh(["run", "list", "--workflow", a.workflow, "--limit", str(a.limit), "--json", "databaseId,event"]
-                               + (["--repo", a.repo] if a.repo else []))
-            if rc:
-                raise RuntimeError(f"gh run list: {err.strip()[:300]}")
-            runs = []
-            for r in json.loads(out or "[]"):
-                rc, o, _ = _gh(["api", f"repos/{a.repo or '{owner}/{repo}'}/actions/runs/{r['databaseId']}/jobs?per_page=100"])
-                if rc == 0:
-                    runs.append({"id": r["databaseId"], "event": r.get("event"), "jobs": json.loads(o or "{}").get("jobs", [])})
+            runs = fetch_runs(a.repo or _origin_repo(), a.workflow, a.limit)
     except (OSError, RuntimeError, ValueError) as e:
         print(f"ciaudit gates: {e}")
         return 1

@@ -522,7 +522,7 @@ def _main(argv):
         limit = cihang.timeout_for(hang_weights, hang)
         # thread method: the only one that works on Windows; it ends the process, and run_checked re-runs the shard once
         # W3: a test is ended only when it shows no progress (no CPU time) for `limit` s, never for being slow
-        cmd.extend(["-o", "faulthandler_timeout=300", "-vv", "-p", "fieldkit.method.cistall", f"--stall-idle={limit}"])
+        cmd.extend(["-vv", "-p", "fieldkit.method.cistall", f"--stall-idle={limit}"])   # its dump: only when stuck
         # C7: the runner has several cores; `serial` tests share one xdist group (tests/conftest.py)
         from fieldkit.method import cirunner
 

@@ -354,3 +354,12 @@ def test_a_takeover_keeps_trying_for_wall_time_not_just_a_count(monkeypatch):
     monkeypatch.setattr(os, "open", flaky)
     monkeypatch.setattr(time, "sleep", lambda s: None)
     assert d._lock("o/r", now, 480) is not None
+
+
+def test_no_child_starts_after_the_deadline_has_passed():
+    proc.set_deadline(time.monotonic() - 5)
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            proc.run([sys.executable, "-c", "print(1)"], capture_output=True)
+    finally:
+        proc.set_deadline(None)

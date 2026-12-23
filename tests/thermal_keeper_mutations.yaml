@@ -40,3 +40,8 @@
   - '    <LogonTrigger><Enabled>true</Enabled><UserId>{q(user)}</UserId></LogonTrigger>'
   - '    <LogonTrigger><Enabled>true</Enabled></LogonTrigger>'
   why: the logon trigger names the user (else Access is denied without admin)
+- file: fieldkit/thermal/keeper.py
+  swap:
+  - '    if watch.no_sensor_recent(folder, now()):'
+  - '    if False:'
+  why: a computer proven to have no sensor gets no new governor process on every call
