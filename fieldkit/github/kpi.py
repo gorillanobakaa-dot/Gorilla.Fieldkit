@@ -492,7 +492,10 @@ def main(argv=None):
         from . import where
         return where.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
-                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute")
+                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute",
+                                 epilog="From this computer's files, no GitHub call: fk kpi where (the narrowest place "
+                                 "now), fk kpi compare --at TIME (before and after), fk kpi batch (one merge batch step "
+                                 "by step); --hours N is the length of their window")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
     ap.add_argument("--line", action="store_true", help="only the sitrep line")
     ap.add_argument("--json", action="store_true")

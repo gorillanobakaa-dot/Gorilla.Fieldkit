@@ -108,3 +108,6 @@
 - file: tests/testmap.yaml
   swap: ["- {glob: \"fieldkit/build/signatures/*.yaml\", tests: [tests/test_ghpr.py], also: true}\n", ""]
   why: "a changed lesson does not run the summary reader's test, whose logs are read with the real lessons"
+- file: fieldkit/testcost.py
+  swap: ['"tests/test_tools_find.py", "tests/test_methods.py"),', '"tests/test_tools_find.py"),']
+  why: a changed card runs the test that compares it with its command (kpi, 2026-12-23)
