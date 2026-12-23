@@ -176,6 +176,19 @@ def test_it_fails_on_any_command_row_that_is_still_a_gap():
     assert any(e["id"] in p and "still a gap" in p for p in chk.problems(d))
 
 
+def test_a_push_that_changes_a_listed_reader_wakes_the_parity_gate():
+    """PR 2828: a new function in kpi.py was found by a whole CI run, not by the 2-second check before the push."""
+    import fnmatch
+    from pathlib import Path
+
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    gates = {g["id"]: g for g in yaml.safe_load((root / "fieldkit/method/preflight.yaml").read_text(encoding="utf-8"))["gates"]}
+    read = [f for files, *_ in gen.COMMANDS.values() for f in files]
+    for name in ("parity-map", "parity-settled"):        # listed, and settled: a listed gap is red in CI too
+        assert read and not [f for f in read if not any(fnmatch.fnmatch(f, w) for w in gates[name]["when"])], name
+
+
 def test_the_audit_proof_never_waits_for_stderr_without_a_deadline():
     """G19.56: a bare readline() loop blocked the e2e job until the platform ended it."""
     script = (CRATE.parents[1] / ".github" / "e2e" / "gorilla_audit.py").read_text(encoding="utf-8")
