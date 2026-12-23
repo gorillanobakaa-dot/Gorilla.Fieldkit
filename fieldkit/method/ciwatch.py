@@ -29,6 +29,10 @@ LOCK_STALE_S = 120             # a poller that died leaves its lock; after this 
 FIX_PREFIXES = ("fix/main-", "hotfix/main-", "fix-main-")
 RED = {"FAILURE", "CANCELLED", "TIMED_OUT", "ERROR", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 GREEN = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+#: G18.52: on main a CANCELLED run is no verdict. Every newer merge replaces the waiting main run (measured 2026-12-23:
+#: 79 of main's last 100 runs were cancelled, 14 failed), and the board called the replaced commit red and told Zero to
+#: assign a fix. It is red only when one of its jobs really failed before the cancel (fetch asks the jobs).
+MAIN_RED = RED - {"CANCELLED"}
 
 
 def _dir():
@@ -68,15 +72,22 @@ def main_state(runs):
         return {"sha": "", "state": "unknown", "failed": []}
     sha = rows[0].get("headSha") or ""
     mine = [r for r in rows if r.get("headSha") == sha]
-    failed = sorted({r.get("workflowName") or "?" for r in mine if (r.get("conclusion") or "").upper() in RED})
+    failed = sorted({r.get("workflowName") or "?" for r in mine if (r.get("conclusion") or "").upper() in MAIN_RED})
+    replaced = [r for r in mine if (r.get("conclusion") or "").upper() == "CANCELLED"]
     if failed:
         state = "red"
+    elif replaced:
+        state = "replaced"                               # no verdict yet: fetch reads its jobs
     elif all((r.get("status") or "").lower() == "completed" for r in mine):
         state = "green"
     else:
         state = "pending"
-    ids = sorted({r.get("databaseId") for r in mine if (r.get("conclusion") or "").upper() in RED and r.get("databaseId")})
-    return {"sha": sha, "state": state, "failed": failed, "run_ids": ids}
+    ids = sorted({r.get("databaseId") for r in mine if (r.get("conclusion") or "").upper() in MAIN_RED and r.get("databaseId")})
+    out = {"sha": sha, "state": state, "failed": failed, "run_ids": ids}
+    if state == "replaced":
+        out["replaced"] = sorted({r.get("workflowName") or "?" for r in replaced})
+        out["replaced_ids"] = sorted({r.get("databaseId") for r in replaced if r.get("databaseId")})
+    return out
 
 
 def main_only_jobs(path=None):
@@ -125,7 +136,20 @@ def fetch(slug, run=fkproc.run):
     except (RuntimeError, ValueError, OSError) as e:
         return {"error": str(e)[:200]}
     board = {"slug": slug, "prs": {}, "main": main_state(runs)}
-    if board["main"]["state"] == "red":                  # only when red: one more call per red run, the failed job names
+    if board["main"]["state"] == "replaced":             # G18.52: red only on a job GitHub says failed; else it waits
+        m = board["main"]
+        names, ids = m.pop("replaced", []), m.pop("replaced_ids", [])
+        try:
+            bad = sorted({j for rid in ids[:3] for j in gh(
+                "api", f"repos/{slug}/actions/runs/{rid}/jobs?per_page=100", "--jq",
+                '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name]') or []})
+        except (RuntimeError, ValueError, OSError):
+            bad = []                                     # unknown jobs: no verdict, the newer run decides
+        if bad:
+            m.update(state="red", failed=names, run_ids=ids, failed_jobs=bad)
+        else:
+            m["state"] = "pending"
+    elif board["main"]["state"] == "red":                  # only when red: one more call per red run, the failed job names
         try:
             board["main"]["failed_jobs"] = sorted({j for rid in board["main"]["run_ids"][:3] for j in gh(
                 "api", f"repos/{slug}/actions/runs/{rid}/jobs?per_page=100", "--jq",
