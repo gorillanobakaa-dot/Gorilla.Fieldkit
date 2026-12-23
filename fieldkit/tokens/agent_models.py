@@ -42,6 +42,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 #: the enforced files, byte for byte (LF, no BOM). Change them here, nowhere else.
 TEMPLATE = (
@@ -261,7 +262,7 @@ def enforce(cwd=None):
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + ".tmp")
         tmp.write_bytes(pin["template"].encode("utf-8"))
-        os.replace(tmp, p)
+        heldfile.replace_quiet(tmp, p)
     back = check(cwd)
     ok = back["verdict"] == "OK"
     lines.insert(0, f"AGENT MODELS {'REPAIRED' if ok else 'REPAIR FAILED'}  {'; '.join(fixed)}; template(s) written in"
@@ -402,7 +403,7 @@ def _merge_settings(want_env=None):
     sp.parent.mkdir(parents=True, exist_ok=True)
     tmp = sp.with_name(sp.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    os.replace(tmp, sp)
+    heldfile.replace_quiet(tmp, sp)
     back = (_settings().get("env") or {}).get("CLAUDE_CODE_SUBAGENT_MODEL")
     ok = str(back or "").lower() == SUBAGENT_MODEL
     return ok, [f"SETTINGS {'MERGED' if ok else 'MERGE FAILED'}  {'; '.join(changes)}"] + lines

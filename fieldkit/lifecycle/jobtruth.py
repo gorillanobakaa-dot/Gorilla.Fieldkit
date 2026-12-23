@@ -168,6 +168,21 @@ def classify(t, prs):
         return "closed", acc == "pass"
     return "no PR", acc == "pass"
 
+def _answers(x, t):
+    """-> True when job `x` came after job `t`, from the same brief, and runs or said done."""
+    brief = str(t.get("brief") or "")
+    return (bool(brief) and str(x.get("brief") or "") == brief and str(x.get("at") or "") > str(t.get("at") or "")
+            and x.get("status") in ("started", "done"))
+
+
+def superseded(led, t):
+    """-> the id of a later job started from the same brief that runs or said done, or "". Such a job answers for
+    the work now: the older job's "done, no pull request" is not started again (2026-12-23: three old jobs of one row
+    were each started again, 60 minutes after they ended, while a newer job of that row had its pull request open)."""
+    later = [i for i, x in (led or {}).items() if i != t.get("id") and _answers(x, t)]
+    return max(later, default="")
+
+
 def done_jobs(led, since=SINCE):
     lo = _t(since)
     return [t for t in led.values() if t.get("status") == "done" and _t(t.get("reported") or t.get("at")) >= lo]

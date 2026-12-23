@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from ..core import heldfile
 
 BLOCK = 1 << 20          # read size; plan.fit() may raise it on a disk that likes large blocks
 EDGE = 64 * 1024         # bytes hashed at the start and just before the old end
@@ -38,7 +39,7 @@ def save(index_file, index):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + ".tmp")
     tmp.write_text(json.dumps(index, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def start_offset(path, entry):

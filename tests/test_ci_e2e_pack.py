@@ -229,6 +229,35 @@ def test_a_red_pack_is_blamed_by_script_name_never_by_the_machine_it_shared():
     assert strikes.mains_failure(main_log, main_log + other, pack, pack)
 
 
+RUN_7 = json.dumps([{"id": 7, "workflow_id": 1, "run_number": 1, "conclusion": "failure"}])
+
+
+def test_a_run_github_calls_cancelled_is_read_and_re_run_and_a_replaced_run_is_not():
+    """Run 51398499851 (a batch of 31, 2026-12-23): one job reached its time limit, GitHub called the run "cancelled",
+    and the train read no log and re-ran nothing, because it asked only for "failure"."""
+    from fieldkit.method import train
+
+    runs = [{"id": 9, "workflow_id": 1, "run_number": 5, "conclusion": "cancelled"},      # the newest run of the tests
+            {"id": 8, "workflow_id": 1, "run_number": 4, "conclusion": "cancelled"},      # replaced by run 9: nobody's red
+            {"id": 6, "workflow_id": 2, "run_number": 2, "conclusion": "success"}]
+    asked = []
+
+    class GH(train.GH):
+        def __init__(self):
+            self.slug = "o/r"
+
+        def _gh(self, *args, timeout=120):
+            asked.append(args)
+            return (0, json.dumps(runs), "") if args[0] == "api" else (0, "FAILED tests/test_a.py::test_one - worker crashed\n", "")
+
+    gh = GH()
+    assert gh.rerun_failed("abc") == (True, [9], "")
+    assert [a[2] for a in asked if a[:2] == ("run", "rerun")] == ["9"]
+    out = gh.failed_log("abc")
+    assert "FAILED tests/test_a.py::test_one - worker crashed" in out
+    assert [line for line in out if line.startswith("-- run")] == ["-- run 9 (GitHub says cancelled: a job stopped by its time limit ends a run so)"]
+
+
 def test_the_failed_log_keeps_a_red_packed_script_that_the_tail_cut_off():
     from fieldkit.method import train
 
@@ -239,7 +268,7 @@ def test_the_failed_log_keeps_a_red_packed_script_that_the_tail_cut_off():
             self.slug = "o/r"
 
         def _gh(self, *args, timeout=120):
-            return (0, "[7]", "") if args[0] == "api" else (0, log, "")
+            return (0, RUN_7, "") if args[0] == "api" else (0, log, "")
 
     assert "FAILED-E2E [e2e / e2e-ci-linux]" in GH().failed_log("abc", lines=5)
 
@@ -260,7 +289,7 @@ def test_a_run_whose_whole_log_cannot_be_fetched_is_read_one_failed_job_at_a_tim
             if args[0] == "run":
                 return 1, "", "failed to get run log: stream error: stream ID 1; CANCEL; received from peer"
             if "head_sha=abc" in args[1]:
-                return 0, "[7]", ""
+                return 0, RUN_7, ""
             if "/runs/7/jobs" in args[2]:
                 return 0, "[11]\n[12, 13]", ""                   # two pages of failed job ids; the log of 13 fails
             if args[1] == "--allow-escape-sequences" and args[2].endswith("/jobs/11/logs"):
@@ -276,7 +305,7 @@ def test_a_run_whose_whole_log_cannot_be_fetched_is_read_one_failed_job_at_a_tim
 
     class Dead(GH):
         def _gh(self, *args, timeout=120):
-            return (0, "[7]", "") if args[0] == "api" and "head_sha" in args[1] else (1, "", "no")
+            return (0, RUN_7, "") if args[0] == "api" and "head_sha" in args[1] else (1, "", "no")
 
     assert Dead().failed_log("abc") == ["-- run 7", "(log unreadable)"]          # nothing readable: still said, never guessed
 

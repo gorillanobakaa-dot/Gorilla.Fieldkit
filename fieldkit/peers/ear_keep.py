@@ -29,6 +29,7 @@ from pathlib import Path
 
 from .. import proc as fkproc
 from . import link
+from ..core import heldfile
 
 ROUND_S = 30
 STALE_S = 3 * ROUND_S + 30      # a heartbeat older than this is a dead ear
@@ -71,7 +72,7 @@ def beat(now=None):
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps({"pid": os.getpid(), "at": now,
                                "when": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def state(now=None, alive=None):
@@ -208,6 +209,14 @@ def manager_status(platform=sys.platform, run=fkproc.run):
     return False, f"not-this-platform: {platform}"
 
 
+def _w(key, **kw):
+    """One summary line in the person's language (ear_words.yaml, G17.50); English where one is missing."""
+    import yaml
+    from ..core import uilang
+    d = yaml.safe_load(Path(__file__).with_name("ear_words.yaml").read_text(encoding="utf-8")) or {}
+    return ((d.get(uilang.pick()) or {}).get(key) or d["en"][key]).format(**kw)
+
+
 def status_report(now=None, platform=sys.platform, run=fkproc.run, alive=None):
     """-> (code, lines). 3 when the ear is down OR no service manager keeps it alive."""
     st = state(now, alive)
@@ -215,9 +224,8 @@ def status_report(now=None, platform=sys.platform, run=fkproc.run, alive=None):
     lines = [f"ear      {'UP' if st['up'] else 'DOWN'}: {st['why']}" + (f" (pid {st['pid']})" if st["pid"] else ""),
              f"keeper   {detail}"]
     if st["up"] and inst:
-        return 0, lines + ["EAR OK: every note on this computer is taken in and escalated"]
-    fix = f"{sys.executable} -m fieldkit peers ear install"
-    return 3, lines + [f"EAR DOWN: notes arrive but nobody takes them in or escalates them. FIX: {fix}"]
+        return 0, lines + [_w("ok")]
+    return 3, lines + [_w("down", fix=f"{sys.executable} -m fieldkit peers ear install")]
 
 
 def uninstall(platform=sys.platform, run=fkproc.run, home=None):
