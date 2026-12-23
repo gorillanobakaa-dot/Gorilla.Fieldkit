@@ -11,7 +11,8 @@ WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 # Jobs that may carry the token: the snapshot job, and each job below with its reason. A new job with a token is a
 # new door on the quota: add it here with its reason (and use the snapshot if it reads the open PRs).
 ALLOWED = {
-    ("tests.yml", "selection"): "the one ci-durations fetch of the run, handed on as an artifact",
+    ("tests.yml", "selection"): "the one ci-durations fetch of the run, handed on as an artifact; and the nightly "
+                                "coverage map for the selection (one list call, one download, no loop)",
     ("tests.yml", "durations"): "fallback fetch only when selection handed none on",
     ("tests.yml", "shard-ubuntu-latest"): "FIELDKIT_CI_READ_TOKEN: reuse-CI evidence reads per shard (next to cut: hand them over in the selection artifact)",
     ("tests.yml", "shard-windows-latest"): "same as the Linux shard",
@@ -68,6 +69,18 @@ def test_ship_batch_read_jobs_use_the_snapshot():
     jobs = {n: j for f, n, j in _jobs() if f == "e2e-l15.yml"}
     for name in SNAPSHOT_USERS:
         assert snapshot_problems(name, jobs[name]) == [], name
+
+
+def test_the_snapshot_job_runs_exactly_when_a_job_that_needs_it_runs(monkeypatch):
+    """G18.58: the snapshot job had no condition, so every call of e2e-l15 paid for it."""
+    monkeypatch.chdir(WORKFLOWS.parents[1])
+    monkeypatch.syspath_prepend(str(WORKFLOWS.parent))
+    import ci_e2e
+    jobs = {n: j for f, n, j in _jobs() if f == "e2e-l15.yml"}
+    assert jobs[SNAPSHOT_JOB]["if"] == ci_e2e.CONDITION.format(name=SNAPSHOT_JOB)
+    for script, needs_it in (("collect", True), ("select", True), ("status", False)):
+        chosen = ci_e2e.select([f".github/e2e/ship_batch_{script}.py"])["e2e_l15"]
+        assert chosen and (SNAPSHOT_JOB in chosen) == needs_it, chosen
 
 
 def _fake_gh(calls, rc=0, out='[{"number": 1}]'):

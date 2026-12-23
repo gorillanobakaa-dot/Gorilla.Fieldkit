@@ -23,7 +23,7 @@ decide() -> {"action": "run" | "none", "why", "waiting": [PR numbers], "behind":
 start() runs `fieldkit ship batch run` detached (collect + build + one PR + auto-merge + wait; the mandate door is
 ship push inside it) and writes the marker. A PR whose own CI is red is never batched: batch collect leaves it out with
 the reason, and tell_red() posts the failing test ids on that PR once per head so its owner session reads them.
-stuck() finds runs in progress longer than stuck_after_min; the caller cancels and re-runs them once per head.
+stuck() finds runs in progress longer than stuck_after_min; the keeper reports them once per head and never cancels.
 """
 import contextlib
 import json

@@ -15,6 +15,7 @@ from pathlib import Path
 from fieldkit import proc as fkproc
 
 from . import engine_py
+from .collect import _read
 
 ROOT = Path(__file__).resolve().parents[2]
 CRATE = ROOT / "rust" / "gorilla-analytics"
@@ -138,10 +139,3 @@ def classify(root, engine=None, threads=None, triage_text=None):
             "handed_off": sum(c["status"] == "handed-off" for c in clusters)}
     (root / "last-classify.json").write_text(json.dumps(last, indent=1), encoding="utf-8")
     return last, clusters
-
-
-def _read(path, default):
-    try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return default

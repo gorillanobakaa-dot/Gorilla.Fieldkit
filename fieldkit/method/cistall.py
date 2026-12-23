@@ -23,6 +23,13 @@ try:
 except ImportError:                                   # pragma: no cover - psutil is a declared dependency
     psutil = None
 
+# -p plugins are imported before pytest captures fd 2: a copy taken now still reaches the job log. The dump written to
+# the captured stderr was lost with os._exit, so a stalled worker showed only "node down" (main, 2026-12-23).
+try:
+    REAL_STDERR = os.fdopen(os.dup(2), "w", encoding="utf-8", errors="replace")
+except OSError:                                       # pragma: no cover - no stderr at all
+    REAL_STDERR = sys.stderr
+
 CPU_EPSILON = 0.05                                    # seconds of CPU per sample that count as "working"
 
 
@@ -43,13 +50,14 @@ def cpu_seconds(pid=None):
         return time.process_time()
 
 
-def _kill(nodeid, idle):
-    sys.stderr.write(f"\n+++++++++++++++++++ Timeout +++++++++++++++++++\n"
+def _kill(nodeid, idle, out=None, leave=os._exit):
+    out = out or REAL_STDERR
+    out.write(f"\n+++++++++++++++++++ Timeout +++++++++++++++++++\n"
                      f"Timeout: {nodeid} showed no progress (no CPU time used) for {idle:.0f}s: stalled, stacks follow\n")
-    sys.stderr.flush()
-    faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
-    sys.stderr.flush()
-    os._exit(70)
+    out.flush()
+    faulthandler.dump_traceback(file=out, all_threads=True)
+    out.flush()
+    leave(70)
 
 
 class Watchdog:
