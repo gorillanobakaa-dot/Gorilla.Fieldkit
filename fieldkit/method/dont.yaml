@@ -213,6 +213,11 @@ rules:
     cost: "About 1,700 tools, many in near-copies; the audit lists 976 rows to merge and 41 files plus 161 parts to delete."
     do: "fieldkit tools find WORDS first. A family becomes ONE tool; the old names stay as aliases."
     proof: tests/test_tools_find.py
+  - id: tool.a-command-acts-on-every-name-it-is-given
+    dont: "Take the first of several names a command was given and drop the rest without a word."
+    cost: "Four repair briefs were queued in one command; three never entered the queue and the answer read as success (2026-12-23)."
+    do: "A command acts on every name it was given, or refuses and says which it cannot take."
+    proof: tests/test_slotfill.py
   - id: tool.script-becomes-a-verb
     dont: "Leave the script that solved a class of problem in a scratch folder."
     cost: "The next session writes it again, and pays for it again."
