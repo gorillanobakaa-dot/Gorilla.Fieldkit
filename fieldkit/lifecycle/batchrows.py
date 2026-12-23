@@ -20,6 +20,12 @@ ID = re.compile(rf"(?<![\w.]){_ID}(?![\w.]*\w)")
 SAID = re.compile(rf"(?<![\w.])({_ID})\s*=\s*(\w+)(?::#?([\w./-]+))?")
 CHECK_ONLY = re.compile(r"^Merged commits on origin/main already name (.+?): .*Do NOT build", re.M)
 OUTCOME = ("done", "partly", "blocked")
+#: G17.100 (2026-12-23): `task report` refuses done while a row has no word, so a job that ran out of room wrote
+#: `blocked:not-started-this-try` for the rows it never reached. The keeper read "blocked" and held 24 rows until
+#: somebody changed their text, with job places empty. A row nobody worked on is blocked by nothing.
+NOT_REACHED = re.compile(r"^not$|not[-_]?(?:started|reached|attempted|begun|touched)|^worker[-_]next|"
+                         r"^next[-_](?:worker|job|try|round)|^out[-_]of[-_](?:time|budget|context|turns)|"
+                         r"^no[-_](?:time|budget|context|turns)[-_]left", re.I)
 
 
 def ids(brief):
@@ -41,6 +47,19 @@ def proved(word, detail, brief):
         n = re.search(r"\d+$", detail.rstrip("."))
         return bool(n) and not re.search(rf"(?:#|PR |pull/){n.group(0)}\b", brief or "")
     return word == "done" or (word == "blocked" and len(detail) > 2)
+
+
+def reached(word, detail):
+    """False when the job says in its own words that it never worked on the row (`blocked:not-reached`)."""
+    return not (word == "blocked" and NOT_REACHED.search(detail or ""))
+
+
+def passed_over(note, row):
+    """The job worked on another of its rows and says it never reached this one: the row lost no try to it. A job that
+    reached none of its rows did nothing: that try counts for every row."""
+    said = outcomes(note)
+    return row in said and not reached(*said[row]) and any(w in OUTCOME and reached(w, d)
+                                                           for r, (w, d) in said.items() if r != row)
 
 
 def outcomes(text):
@@ -68,7 +87,8 @@ def refusal(task, note):
         return ""
     return (f"{len(todo)} of {len(rows)} rows have no outcome: {' '.join(todo)}. Work on {todo[0]} now, then the next. "
             "Report when each row is done, partly with the number of the pull request you sent for it, or blocked with what "
-            f"blocks it, and end the note with one line: ROWS: {rows[0]}=done {rows[1]}=partly:PR_NUMBER X=blocked:owner-test")
+            f"blocks it, and end the note with one line: ROWS: {rows[0]}=done {rows[1]}=partly:PR_NUMBER X=blocked:owner-test "
+            "(a row you did not get to: X=blocked:not-reached, it goes to the next job)")
 
 
 def reported(job_id, led=None):
@@ -96,5 +116,5 @@ def prompt(todo, job_id):
     tid = re.sub(r"-work$", "", str(job_id))
     return (f"You stopped, but {len(todo)} rows of this job have no outcome yet: {' '.join(todo)}. Go on now: {todo[0]} first, "
             "then the next, each with its own branch, test and `fieldkit ship push --auto`. End every answer with the line "
-            "`ROWS: A=done B=partly:PR_NUMBER C=blocked:owner-test` (the number of the PR you sent, what blocks it) for the rows you worked on. When every row has one, run "
+            "`ROWS: A=done B=partly:PR_NUMBER C=blocked:owner-test` (the number of the PR you sent, what blocks it) for the rows you worked on; a row you did not get to: `D=blocked:not-reached`. When every row has one, run "
             f"`fieldkit task report {tid} --status done --note \"... ROWS: ...\"`.\n\n")
