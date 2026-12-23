@@ -124,6 +124,41 @@ def rate(prices, provider, model, day, prompt_tokens, speed="standard"):
     return r, ""
 
 
+def dearest_rate(prices, provider, prompt_tokens=0):
+    """The dearest row of the provider's own table (highest output price), or of the whole file when the provider has
+    no table. Returns that row's prices per million tokens; a missing cache price is the row's input price."""
+    tables = [prices["providers"][provider]] if provider in prices["providers"] else list(prices["providers"].values())
+    best = None
+    for t in tables:
+        for entries in t["models"].values():
+            for e in entries:
+                if best is None or e["output"] > best["output"]:
+                    best = e
+    if best is None:
+        return {"input": 0.0, "output": 0.0, "cache_read": 0.0, "cache_write_5m": 0.0, "cache_write_1h": 0.0}
+    over = best.get("over")
+    if over and prompt_tokens > over["prompt_tokens"]:
+        best = {**best, **over}
+    return {k: best.get(k, best["input"]) for k in ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")}
+
+
+def upper_bound(c, prices):
+    """Most a call with no price could cost: its tokens at the dearest row of its provider's table. The report's usd
+    never includes it; deciders (spending guard, ceilings, caps) compare this figure so a new model name never runs free."""
+    share = 1.0
+    if c.get("aggregate"):                       # session totals: the unpriced share of the tokens
+        n = c.get("n") or 0
+        share = (c.get("n_unpriced") or 0) / n if n else 0.0
+        if share <= 0:
+            return 0.0
+    ctx = c["input"] + c["cache_write_5m"] + c["cache_write_1h"] + c["cache_read"]
+    r = dearest_rate(prices, c["provider"], ctx)
+    usd = (c["input"] * r["input"] + c["cache_write_5m"] * r["cache_write_5m"]
+           + c["cache_write_1h"] * r["cache_write_1h"] + c["cache_read"] * r["cache_read"] + c["output"] * r["output"])
+    mult = prices["providers"].get(c["provider"], {}).get("us_geo_multiplier", 1.0) if c.get("geo") == "us" else 1.0
+    return usd * mult * share / 1e6
+
+
 def price_call(c, prices, assume=None):
     """Adds usd, usd_reread, priced, reason, priced_as to one call dict (in place) and returns it."""
     if c.get("aggregate"):        # a session's totals, already priced by the product itself (no per-call tokens)
@@ -131,6 +166,7 @@ def price_call(c, prices, assume=None):
         c.update(priced_as=c["model"], context=c["input"], priced=not none,
                  reason="%s recorded no priced call" % c["source"] if none else
                  "priced by %s's own price table" % c["source"])
+        c["usd_at_most"] = c.get("usd", 0.0) + (upper_bound(c, prices) if c["n_unpriced"] else 0.0)
         return c
     raw = c["model"]
     model = canonical_model(raw, prices)
@@ -141,6 +177,7 @@ def price_call(c, prices, assume=None):
     r, why = rate(prices, c["provider"], model, day, c["context"], c.get("speed") or "standard")
     if r is None:
         c.update(usd=0.0, usd_reread=0.0, priced=False, reason=why)
+        c["usd_at_most"] = upper_bound(c, prices)
         return c
     mult = 1.0
     if c.get("geo") == "us":
@@ -149,6 +186,7 @@ def price_call(c, prices, assume=None):
     usd = (c["input"] * r["input"] + c["cache_write_5m"] * r["cache_write_5m"]
            + c["cache_write_1h"] * r["cache_write_1h"] + reread + c["output"] * r["output"])
     c.update(usd=usd * mult / 1e6, usd_reread=reread * mult / 1e6, priced=True, reason="")
+    c["usd_at_most"] = c["usd"]
     return c
 
 
@@ -944,6 +982,7 @@ BANDS = (100_000, 200_000, 300_000, 400_000, 500_000)
 def summarize(calls, adapter=None, path=None):
     priced = [c for c in calls if c["priced"]]
     total = sum(c["usd"] for c in priced)
+    at_most = sum(c.get("usd_at_most", c["usd"]) for c in calls)
     unpriced = {}
     for c in calls:
         if not c["priced"] or c.get("n_unpriced"):
@@ -977,6 +1016,7 @@ def summarize(calls, adapter=None, path=None):
         "first": min(ts) if ts else None, "last": max(ts) if ts else None, "hours": round(span, 2),
         "calls": n_calls, "priced_calls": n_priced,
         "usd": round(total, 4),
+        "usd_at_most": round(max(at_most, total), 4),
         "usd_reread": round(sum(c["usd_reread"] for c in priced), 4),
         "reread_share": round(sum(c["usd_reread"] for c in priced) / total, 4) if total else 0.0,
         "usd_per_call": round(total / n_priced, 4) if n_priced else 0.0,
@@ -1013,8 +1053,8 @@ def report(s, calls=None, show_calls=False, warn_usd=None, out=sys.stdout):
     w("%s%s\n" % (head, when))
     n = "%d calls" % s["calls"] if s["priced_calls"] == s["calls"] else \
         "%d calls (%d priced)" % (s["calls"], s["priced_calls"])
-    w("  %s, cost $%.2f, on average $%.3f per priced call; the last call cost $%.3f and sent %s tokens\n"
-      % (n, s["usd"], s["usd_per_call"], s["last_call_usd"], _k(s["context_last"])))
+    w("  %s, cost $%s, on average $%.3f per priced call; the last call cost $%.3f and sent %s tokens\n"
+      % (n, cost_words(s), s["usd_per_call"], s["last_call_usd"], _k(s["context_last"])))
     if s["usd"]:
         w("  re-reading old context (cache reads): $%.2f = %d%% of the cost\n"
           % (s["usd_reread"], round(100 * s["reread_share"])))
@@ -1044,8 +1084,17 @@ def report(s, calls=None, show_calls=False, warn_usd=None, out=sys.stdout):
             w("  %5d %-19s %-26s %8s %7s %9s %10.2f %6s\n"
               % (i, (c["ts"] or "")[:19].replace("T", " "), c["model"][:26], _k(c["context"]), _k(c["output"]),
                  ("%.4f" % c["usd"]) if c["priced"] else "unpriced", run, share))
-    if warn_usd is not None and s["usd"] >= warn_usd:
+    if warn_usd is not None and s.get("usd_at_most", s["usd"]) >= warn_usd:
         warning(s, warn_usd, out)
+
+
+def cost_words(s):
+    """$305.98, or when models have no price yet: $305.98 (at most $612.40 with 2,522 calls of models that have no price yet: x)."""
+    if s.get("usd_at_most", s["usd"]) <= s["usd"] or not s["unpriced"]:
+        return "%.2f" % s["usd"]
+    calls = sum(u["calls"] for u in s["unpriced"].values())
+    return "%.2f (at most $%.2f with %s calls of models that have no price yet: %s)" % (
+        s["usd"], s["usd_at_most"], format(calls, ","), ", ".join(sorted(s["unpriced"])))
 
 
 def warning(s, threshold, out=sys.stdout):
@@ -1077,6 +1126,20 @@ def in_window(c, since=None, until=None):
 def measure(adapter, path, assume=None, since=None, until=None):
     calls = [price_call(c, prices(), assume) for c in adapter.read(path, {}) if in_window(c, since, until)]
     return calls, summarize(calls, adapter, path)
+
+
+def unpriced_models_since(hours=24, adapters=None, now=None):
+    """-> sorted names of models that had calls with no price in the last `hours` (reads only)."""
+    now = now or datetime.now(timezone.utc).timestamp()
+    since = datetime.fromtimestamp(now - hours * 3600, tz=timezone.utc)
+    names = set()
+    for ad, path in touched_since(adapters if adapters is not None else adapters_for("all"), since):
+        try:
+            _, s = measure(ad, path, None, since, None)
+        except Exception:  # noqa: BLE001 - one unreadable session never blinds the check to the rest
+            continue
+        names.update(s["unpriced"])
+    return sorted(names)
 
 
 def touched_since(adapters, since):
@@ -1117,8 +1180,8 @@ def live(adapters, pinned, interval, warn_usd, assume, polls, out=sys.stdout):
                     out.write("  (%d new call(s) not priced: %s)\n" % (
                         sum(1 for c in new if not c["priced"]),
                         ", ".join(sorted({c["model"] for c in new if not c["priced"]}))))
-                if warn_usd and s["usd"] >= warn_usd * (warned + 1):
-                    warned = int(s["usd"] // warn_usd)
+                if warn_usd and s.get("usd_at_most", s["usd"]) >= warn_usd * (warned + 1):
+                    warned = int(s.get("usd_at_most", s["usd"]) // warn_usd)
                     warning(s, warn_usd * warned, out)
                 out.flush()
         n += 1
@@ -1221,7 +1284,7 @@ def main(argv=None):
             s["since"], s["until"] = (since.isoformat() if since else None), (until.isoformat() if until else None)
         if assume:
             s["assumed"] = assume
-        over = over or (a.warn_usd is not None and s["usd"] >= a.warn_usd)
+        over = over or (a.warn_usd is not None and s.get("usd_at_most", s["usd"]) >= a.warn_usd)
         if a.json:
             if a.calls:
                 s["call_list"] = calls
