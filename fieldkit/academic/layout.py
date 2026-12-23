@@ -2,7 +2,7 @@
 spacing), the work language (headings, labels, the language Word spell-checks in) and the profile (any of it).
 
     layout.current()           -> the layout for the student profile (or a UK default without one)
-    layout.apply(lay)          -> sets it on the builders (build_word, build_pptx, build_xlsx, office_finalise)
+    layout.apply(lay)          -> sets it on the builders (build_word, build_pptx, office_finalise)
     layout.heading(h, lang)    -> a document type's heading in the work language ("2. Discussion" -> "2. Diskussion")
     layout.to_english(h)       -> the other way, so the structure check reads a heading in any of the languages
 
