@@ -176,3 +176,13 @@ def test_bad_use_is_exit_2():
     assert ga("verdict")[0] == 2
     assert ga("nothing")[0] == 2
     assert ga("verdict", "--context", 1, "--usd", 1, "--bogus")[0] == 2
+
+
+def test_an_unpriced_session_counts_at_most_the_same():
+    facts = {"session": "s1", "source": "generic", "model": "", "entrypoint": "", "context_last": 0, "usd": 0.0,
+             "usd_at_most": 80.0, "compactions": 0, "unpriced_calls": 2}
+    want = rotate.judged(facts, cfg={})
+    code, out = ga("verdict", "--context", 0, "--usd", 0.0, "--usd-at-most", 80.0, "--source", "generic", "--unpriced", 2, "--json")
+    got = json.loads(out)
+    assert (got["level"], got["why"]) == (want["level"], want["why"])
+    assert "at most $80.00, not $0.00" in " ".join(got["why"])
