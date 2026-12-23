@@ -1,0 +1,6 @@
+# G18.126: each mutation must make tests/test_session_parity.py fail
+- file: rust/gorilla-audit/parity_gen.py
+  swap:
+  - "    return text.replace(row, fields.sub(lambda m: fields.search(rows[like].group(0)).group(0), row))"
+  - "    return text"
+  why: a new row stays an open gap and the next CI run is red
