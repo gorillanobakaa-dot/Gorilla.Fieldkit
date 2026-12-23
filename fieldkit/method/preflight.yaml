@@ -205,6 +205,15 @@ gates:
   source: "PR 2461, 2026-12-22: 'a fieldkit module' in a fix line failed tests/test_signature_commands.py in CI, one red run for a one-second check"
   reads: ["fieldkit/build/signatures/*.yaml"]
 
+- id: plan-row-commands
+  what: every `fieldkit ...` command a master plan row names is a real command (a worker types what the row says)
+  fn: fieldkit.core.cmdtree:plan_rows_gate
+  when: ["docs/plan/rows/*.md"]
+  timeout: 20
+  fix: "reword the row line the finding names: a command that exists, or other words; `fieldkit cmd check --file docs/plan/rows/ID.md` says which"
+  source: "PR 2592 and PR 2588, 2026-12-23: two plan rows named commands that do not exist; the first turned main red, each cost a red run for a check that takes under a second"
+  reads: ["docs/plan/rows/*.md"]
+
 - id: generated-untracked
   what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed
   cmd: [python, -m, fieldkit, ci, generated, check]
