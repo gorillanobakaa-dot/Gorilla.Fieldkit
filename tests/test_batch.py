@@ -98,6 +98,9 @@ class FakeGH:
         self.comments.append((n, body))
         return True, ""
 
+    def base_head(self, base="main"):
+        return self.head(base)
+
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
@@ -345,6 +348,64 @@ def test_one_member_alone_runs_its_own_hook(world, monkeypatch):
     b = _built(world, ["a"])
     assert b["ok"] and [m["pr"] for m in b["members"]] == [1], b
     assert runs() == 1 and _hook_rows(world) == []
+
+
+def _gated(w, monkeypatch, refuse, names=""):
+    """The push door refuses a tree for which refuse(work) says so, as its static gates do. -> the alone-asks seen."""
+    asked = []
+
+    def push(work, base):
+        if refuse(work):
+            return {"ok": False, "state": "preflight", "error": "gate x: refused", "preflight": {"failed": [{"said": names}]}}
+        return w["push"](work, base)
+
+    def gate(work, base):
+        asked.append(git(work, "log", "-1", "--format=%s"))
+        return (False, "proof-rows: cards/bad.txt is refused -> FIX: mend it") if refuse(work) else (True, "")
+
+    monkeypatch.setattr(batch, "_gate", gate)
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    return push, asked
+
+
+def test_a_member_the_push_gates_refuse_alone_leaves_and_the_rest_merges(world, monkeypatch):
+    """G18.94, 2026-12-23 14:26: 13 members, the push refused for two of them, the same 13 built again every round."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate(["a", "bad", "c"], 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    push, asked = _gated(w, monkeypatch, lambda work: (Path(work) / "cards" / "bad.txt").exists(), "DEAD cards/bad.txt row 3")
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 3] and [x["pr"] for x in r["dropped"]] == [2], r
+    assert len(asked) == 1 and "feat/bad" in asked[0], "only the member whose file the refusal names is asked alone"
+    said = [body for n, body in gh.comments if n == 2]
+    assert len(said) == 1 and "cards/bad.txt is refused" in said[0] and "the batch being built" in said[0], gh.comments
+    assert str(w["tmp"]) not in said[0] and w["tmp"].as_posix() not in said[0], "no local path goes to GitHub"
+    rows = batch.read_journal(w["repo"])
+    assert [(x["pr"], x["head"]) for x in rows if x["kind"] == "dropped"] == [(2, gh.head("feat/bad"))]
+    assert [x["pr"] for x in rows if x["kind"] == "gate-refused"] == [2]
+    assert "alone on today's main" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
+
+
+def test_a_refusal_that_names_no_member_is_not_built_again_until_a_head_or_main_changes(world, monkeypatch):
+    w, gh = world, world["gh"]
+    for i, c in enumerate("ab", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    both = lambda work: all((Path(work) / "cards" / f"{c}.txt").exists() for c in "ab")   # noqa: E731 - only joined
+    push, asked = _gated(w, monkeypatch, both)
+    joins = lambda: sum(1 for x in batch.read_journal(w["repo"]) if x["kind"] == "joined")   # noqa: E731
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["state"] == "push-refused" and not r["ok"] and len(asked) == 2 and joins() == 2, r
+    assert not gh.comments and not r["dropped"], "each passes alone: nobody is blamed"
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["state"] == "refused-unchanged" and joins() == 2, "the same heads on the same main: nothing is built"
+    assert [x["kind"] for x in batch.status(w["repo"])["last"]][-1] == "stopped", "status shows the refusal"
+    seed = w["tmp"] / "seed"                                  # main moves: the answer may differ, so it is built again
+    (seed / "more.txt").write_text("x\n", encoding="utf-8")
+    git(seed, "add", "-A")
+    git(seed, "commit", "-q", "-m", "main moves")
+    git(seed, "push", "-q", "origin", "main")
+    r = batch.run(w["repo"], gh, pol=POL, push=push, waiter=lambda n: {"ok": True})
+    assert r["state"] == "push-refused" and joins() == 4, r
 
 
 def test_a_run_that_merged_starts_the_next_and_one_that_merged_nothing_ends_the_chain(monkeypatch, tmp_path):

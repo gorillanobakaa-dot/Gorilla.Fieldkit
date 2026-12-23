@@ -221,3 +221,28 @@
   - '        follow(a.repo, r, a.only)'
   - '        pass'
   why: the command line starts the next run after a run that merged
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if bad:                                          # they leave at their heads'
+  - '        if False:                                          # they leave at their heads'
+  why: a member the push gates refuse alone leaves the batch and the rest is pushed
+- file: fieldkit/method/batch.py
+  swap:
+  - '    for m in named or joined:'
+  - '    for m in joined:'
+  why: only the members whose files the refusal names are asked alone
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if take and last.get("heads") == sig:'
+  - '    if False:'
+  why: the same refused heads on the same main are not built again
+- file: fieldkit/method/batch.py
+  swap:
+  - '[gh.base_head(base) if hasattr(gh, "base_head") else ""]'
+  - '[""]'
+  why: when main moves, a refused set is built again
+- file: fieldkit/method/batch.py
+  swap:
+  - 'joins a later batch. Brief: {brief.name} in'
+  - 'joins a later batch. Brief: {brief} in'
+  why: a comment on a pull request never carries a path of this computer

@@ -422,6 +422,11 @@ rules:
     cost: "2026-12-23: a batch merged at 13:37 and the next train run started at 14:01, when the keeper's pass came round; five green pull requests waited those 23 minutes."
     do: "A round that did work starts the next round as a new process, so it loads the code of that moment; a round that did nothing ends the chain and the slower loop starts the next one. Never one long-lived process that loops."
     proof: tests/test_batch.py
+  - id: loop.a-refusal-names-a-member-or-is-not-repeated
+    dont: "Let a refusal of the whole group end the round with nobody named, so the next round builds the same group."
+    cost: "2026-12-23 14:26: a batch of 13 was refused at its push for the proof rows of two members. The train stopped the batch, named nobody and built the same 13 again: 25 minutes a round with nothing merged, until a person read the journal."
+    do: "Ask each member alone (first those whose files the refusal names): the one refused alone leaves at its head and is told on its own pull request with the gate's words; the rest is built again. A refusal that fits no member is not repeated until a head or main changes. A comment on GitHub never carries a path of this computer."
+    proof: tests/test_batch.py
   - id: message.advice-to-nobody-needs-code
     dont: "End a failure of a program that runs alone with a line telling someone to do the next step."
     cost: "2026-12-23: 13 of the day's first 14 merge-train batches were closed unmerged and green PRs waited over 3 h. A red that no member's tests named was closed with advice to re-run it; nobody reads that line at night."
