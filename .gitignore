@@ -4,6 +4,9 @@ __pycache__/
 _sources/
 inventory-*/
 state/
+# run state a local run may leave at the top of a work folder (G18.33: lifecycle/reap.stamp went into a commit)
+/lifecycle/
+*.stamp
 # generated from the code, built on each machine (fieldkit/core/generated.py; fk gen)
 /fieldkit/core/cmdtree.json
 /fieldkit/desk/aliases_generated.yaml

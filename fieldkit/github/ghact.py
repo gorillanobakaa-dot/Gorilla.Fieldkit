@@ -51,11 +51,19 @@ def log_file():
 
 def done_before(action, repo, head):
     try:
-        rows = [json.loads(x) for x in log_file().read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
+        lines = log_file().read_text(encoding="utf-8").splitlines()
+    except OSError:
         return None
-    return next((r for r in reversed(rows) if r.get("action") == action and r.get("repo") == repo
-                 and r.get("head") == head and r.get("result") == "done"), None)
+    for x in reversed(lines):                    # newest first; parse only lines that name this head
+        if head and str(head) not in x:
+            continue
+        try:
+            r = json.loads(x)
+        except ValueError:
+            continue
+        if r.get("action") == action and r.get("repo") == repo and r.get("head") == head and r.get("result") == "done":
+            return r
+    return None
 
 
 def record(row):
