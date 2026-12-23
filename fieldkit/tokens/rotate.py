@@ -125,7 +125,7 @@ NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
 ONE_M = "[1m]"
 LEVELS = ("OK", "WARN", "ROTATE")
 BRAIN_WARN = 0.8            # the brain of extreme-fable is warned at this share of the owner's ceiling
-EXIT = {"OK": 0, "WARN": 1, "COMPACT": 1, "ROTATE": 2}      # COMPACT: the Zero seat's only verdict over a line
+EXIT = {"OK": 0, "WARN": 1, "COMPACT": 1, "ROTATE": 2, "UNKNOWN": 1}      # COMPACT: the Zero seat's only verdict over a line; UNKNOWN: could not be measured
 PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 #: what the ship push command prints: "pushed SHA (...) to origin/BRANCH (N commit(s)); PR_URL ..." (the line is JSON text)
 PUSHED_PR = re.compile(r"\bpushed [0-9a-f]{7,40}\b[^\"\\]{0,200}?\bto origin/[^\"\\]{0,300}?"
@@ -677,7 +677,7 @@ def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="a
         try:
             r = judged(measure(a, p), cfg)
         except Exception as e:  # noqa: BLE001 - one unreadable session must not hide the others
-            r = {"session": p.stem, "source": a.name, "path": str(p), "level": "OK", "error": str(e),
+            r = {"session": p.stem, "source": a.name, "path": str(p), "level": "UNKNOWN", "error": str(e),
                  "why": [f"could not be measured: {e}"], "usd": 0.0, "context_last": 0, "calls": 0, "title": ""}
         if cwd and not _under(r.get("cwd"), cwd):
             continue
@@ -715,6 +715,8 @@ def preflight_check(ctx=None, env=None):
         top = check(session=me[1], adapters=sc.adapters_for(me[0]))[0]
     except FileNotFoundError:
         return "ok", ""
+    if top["level"] == "UNKNOWN":
+        return "warn", f"rotate: this session could not be measured ({top.get('error')}); its line is not known"
     if top["level"] == "OK":
         return "ok", "rotate: this session is under the WARN line"
     act = (compact_act(top) if top["level"] == "COMPACT"
@@ -1792,8 +1794,9 @@ def main(argv=None):
             _table(rows)
             n = {lv: sum(r["level"] == lv for r in rows) for lv in LEVELS}
             zero = sum(r["level"] == "COMPACT" for r in rows)
+            unknown = sum(r["level"] == "UNKNOWN" for r in rows)
             print(f"{len(rows)} session(s): {n['ROTATE']} ROTATE, {n['WARN']} WARN, {n['OK']} OK"
-                  + (f", {zero} COMPACT" if zero else ""))
+                  + (f", {zero} COMPACT" if zero else "") + (f", {unknown} UNKNOWN (could not be measured)" if unknown else ""))
         return max([EXIT[r["level"]] for r in rows] or [0])
     if a.cmd == "handover":
         try:
