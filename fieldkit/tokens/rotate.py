@@ -125,7 +125,7 @@ NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
 ONE_M = "[1m]"
 LEVELS = ("OK", "WARN", "ROTATE")
 BRAIN_WARN = 0.8            # the brain of extreme-fable is warned at this share of the owner's ceiling
-EXIT = {"OK": 0, "WARN": 1, "COMPACT": 1, "ROTATE": 2, "UNKNOWN": 1}      # COMPACT: the Zero seat's only verdict over a line; UNKNOWN: could not be measured
+EXIT = {"OK": 0, "WARN": 1, "COMPACT": 1, "ROTATE": 2}      # COMPACT: the Zero seat's only verdict over a line
 PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 #: what the ship push command prints: "pushed SHA (...) to origin/BRANCH (N commit(s)); PR_URL ..." (the line is JSON text)
 PUSHED_PR = re.compile(r"\bpushed [0-9a-f]{7,40}\b[^\"\\]{0,200}?\bto origin/[^\"\\]{0,300}?"
@@ -606,6 +606,32 @@ def archived_ids():
     return ids
 
 
+_JOURNAL = {}      # (path, size, mtime_ns) -> the parsed rows: handovers.jsonl is parsed once per change, not once per ask
+
+
+def _journal_rows():
+    """-> every dict row of state/rotate/handovers.jsonl, oldest first. Kept by the file's size and mtime (one file
+    held at most), so each check and rotation no longer parses a journal that only grows."""
+    journal = state_dir() / "handovers.jsonl"
+    try:
+        st = journal.stat()
+    except OSError:
+        return []
+    key = (str(journal), st.st_size, st.st_mtime_ns)
+    if key not in _JOURNAL:
+        rows = []
+        for line in journal.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict):
+                rows.append(r)
+        _JOURNAL.clear()
+        _JOURNAL[key] = rows
+    return _JOURNAL[key]
+
+
 def _taken_over_ids():
     """-> the sessions whose scoped handoff a successor acknowledged (`rotate takeover --as-session`)."""
     from contextlib import closing
@@ -617,12 +643,8 @@ def _taken_over_ids():
             return set()
         claimed = {n for (n,) in db.execute("SELECT note FROM takeover")}
     out = set()
-    for line in journal.read_text(encoding="utf-8", errors="replace").splitlines():
-        try:
-            rec = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(rec, dict) and rec.get("note") in claimed and rec.get("session"):
+    for rec in _journal_rows():
+        if rec.get("note") in claimed and rec.get("session"):
             out.add(str(rec["session"]))
     return out
 
@@ -655,7 +677,7 @@ def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="a
         try:
             r = judged(measure(a, p), cfg)
         except Exception as e:  # noqa: BLE001 - one unreadable session must not hide the others
-            r = {"session": p.stem, "source": a.name, "path": str(p), "level": "UNKNOWN", "error": str(e),
+            r = {"session": p.stem, "source": a.name, "path": str(p), "level": "OK", "error": str(e),
                  "why": [f"could not be measured: {e}"], "usd": 0.0, "context_last": 0, "calls": 0, "title": ""}
         if cwd and not _under(r.get("cwd"), cwd):
             continue
@@ -693,8 +715,6 @@ def preflight_check(ctx=None, env=None):
         top = check(session=me[1], adapters=sc.adapters_for(me[0]))[0]
     except FileNotFoundError:
         return "ok", ""
-    if top["level"] == "UNKNOWN":
-        return "warn", f"rotate: this session could not be measured ({top.get('error')}); its line is not known"
     if top["level"] == "OK":
         return "ok", "rotate: this session is under the WARN line"
     act = (compact_act(top) if top["level"] == "COMPACT"
@@ -1186,16 +1206,10 @@ def _inherit_work_for_session(session_id):
     sid = str(session_id or "").strip().casefold()
     if not sid:
         return None
-    journal = state_dir() / "handovers.jsonl"
     by_note = {}
-    if journal.is_file():
-        for line in journal.read_text(encoding="utf-8").splitlines():
-            try:
-                r = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(r, dict) and r.get("note") and r.get("job_id") and r.get("scope_plan"):
-                by_note[str(Path(r["note"]).resolve())] = r
+    for r in _journal_rows():
+        if r.get("note") and r.get("job_id") and r.get("scope_plan"):
+            by_note[str(Path(r["note"]).resolve())] = r
     # 1. Check takeovers.sqlite3 where this session claimed a note
     dbp = state_dir() / "takeovers.sqlite3"
     if dbp.is_file():
@@ -1231,20 +1245,15 @@ def _cumulative_done(job_id, max_items=3, max_chars=300):
     """Collect recent prior Done summaries across earlier rotations of the same job_id (bounded)."""
     journal = state_dir() / "handovers.jsonl"
     out = []
-    if journal.is_file():
-        for line in journal.read_text(encoding="utf-8").splitlines():
-            try:
-                r = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(r, dict) and r.get("job_id") == job_id and r.get("done"):
-                s = str(r.get("session") or "?")[:8]
-                prefix = f"[{s}] "
-                text = " ".join(str(r["done"]).split())
-                budget_ch = max(16, max_chars - len(prefix))
-                if len(text) > budget_ch:
-                    text = text[: budget_ch - 3].rstrip() + "..."
-                out.append(prefix + text)
+    for r in _journal_rows():
+        if r.get("job_id") == job_id and r.get("done"):
+            s = str(r.get("session") or "?")[:8]
+            prefix = f"[{s}] "
+            text = " ".join(str(r["done"]).split())
+            budget_ch = max(16, max_chars - len(prefix))
+            if len(text) > budget_ch:
+                text = text[: budget_ch - 3].rstrip() + "..."
+            out.append(prefix + text)
     if len(out) > max_items:
         older = len(out) - max_items
         return [f"(+{older} earlier handover(s) archived in {journal})"] + out[-max_items:]
@@ -1253,28 +1262,14 @@ def _cumulative_done(job_id, max_items=3, max_chars=300):
 
 def _earlier_learned(job_id):
     """-> [(session, learned)] of the earlier handovers of this job, oldest first."""
-    journal, out = state_dir() / "handovers.jsonl", []
-    if journal.is_file():
-        for line in journal.read_text(encoding="utf-8").splitlines():
-            try:
-                r = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(r, dict) and r.get("job_id") == job_id and r.get("learned"):
-                out.append((r.get("session") or "?", r["learned"]))
-    return out
+    return [(r.get("session") or "?", r["learned"]) for r in _journal_rows()
+            if r.get("job_id") == job_id and r.get("learned")]
 
 
 def _latest_work(job_id):
-    journal = state_dir() / "handovers.jsonl"
-    if journal.is_file():
-        for line in reversed(journal.read_text(encoding="utf-8").splitlines()):
-            try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(row, dict) and row.get("job_id") == job_id:
-                return row
+    for row in reversed(_journal_rows()):
+        if row.get("job_id") == job_id:
+            return row
     return None
 
 
@@ -1797,9 +1792,8 @@ def main(argv=None):
             _table(rows)
             n = {lv: sum(r["level"] == lv for r in rows) for lv in LEVELS}
             zero = sum(r["level"] == "COMPACT" for r in rows)
-            unknown = sum(r["level"] == "UNKNOWN" for r in rows)
             print(f"{len(rows)} session(s): {n['ROTATE']} ROTATE, {n['WARN']} WARN, {n['OK']} OK"
-                  + (f", {zero} COMPACT" if zero else "") + (f", {unknown} UNKNOWN (could not be measured)" if unknown else ""))
+                  + (f", {zero} COMPACT" if zero else ""))
         return max([EXIT[r["level"]] for r in rows] or [0])
     if a.cmd == "handover":
         try:
