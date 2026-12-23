@@ -187,6 +187,11 @@ def test_check_reports_an_id_that_means_two_rows_and_resolve_clears_it(tmp_path)
     assert mp.entries(tmp_path)["X1"]["text"] == "Reach every device by cable"
 
 
+def said(ident):
+    """How the copy writes a row id: with its plain words beside it (P135)."""
+    return f"{ident} ({mp.plain_id(ident)})"
+
+
 def test_a_render_over_a_stale_copy_never_reverts_newer_rows(tmp_path):
     """2026-12-14: the copy was generated, then PRs moved rows on; one unrelated hand edit made the render write
     every old state in the copy back over the newer rows (11 rows reverted). Only the edited row may change."""
@@ -202,7 +207,7 @@ def test_a_render_over_a_stale_copy_never_reverts_newer_rows(tmp_path):
     assert rows["G1.2"]["state"] == "DONE (PR #7)" and rows["G1.3"]["state"] == "STARTED: job x"
     assert rows["G5.5"]["text"] == "a new row typed by hand"
     copy = out.read_text(encoding="utf-8")
-    assert "| G1.3 | third | STARTED: job x |" in copy and "| G1.2 |" not in copy   # done rows leave the copy
+    assert f"| {said('G1.3')} | third | STARTED: job x |" in copy and f"| {said('G1.2')} |" not in copy   # done rows leave the copy
 
 
 def test_a_hand_edit_of_one_row_in_a_stale_copy_is_applied_alone(tmp_path):
@@ -210,7 +215,7 @@ def test_a_hand_edit_of_one_row_in_a_stale_copy_is_applied_alone(tmp_path):
     out = tmp_path / "copy.md"
     mp.write_copy(tmp_path, out)
     planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
-    out.write_text(out.read_text(encoding="utf-8").replace("| G1.3 | third | OPEN |", "| G1.3 | third | DROPPED: owner |"),
+    out.write_text(out.read_text(encoding="utf-8").replace(f"| {said('G1.3')} | third | OPEN |", f"| {said('G1.3')} | third | DROPPED: owner |"),
                    encoding="utf-8")
     r = mp.adopt(tmp_path, out, public=True)
     assert r["changed"] == ["G1.3"] and r["differs"] == [], "G1.2 was not edited in the copy: no clash to report"
@@ -223,7 +228,7 @@ def test_a_row_edited_in_the_copy_and_in_the_plan_keeps_the_plans_state(tmp_path
     out = tmp_path / "copy.md"
     mp.write_copy(tmp_path, out)
     planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
-    out.write_text(out.read_text(encoding="utf-8").replace("| G1.2 | second | OPEN |", "| G1.2 | second | STARTED |"),
+    out.write_text(out.read_text(encoding="utf-8").replace(f"| {said('G1.2')} | second | OPEN |", f"| {said('G1.2')} | second | STARTED |"),
                    encoding="utf-8")
     r = mp.adopt(tmp_path, out, public=True)
     assert r["differs"] == ["G1.2"] and r["changed"] == []
@@ -257,7 +262,7 @@ def test_a_state_only_row_file_keeps_the_tables_title(tmp_path):
     make(tmp_path)
     planrows.put("G1.2", state="STARTED: job y", root=tmp_path)
     assert mp.entries(tmp_path)["G1.2"]["text"] == "second"
-    assert "| G1.2 | second | STARTED: job y |" in mp.render(tmp_path)
+    assert f"| {said('G1.2')} | second | STARTED: job y |" in mp.render(tmp_path)
 
 
 def test_the_owners_copy_lists_only_the_rows_left(tmp_path):
@@ -265,11 +270,11 @@ def test_the_owners_copy_lists_only_the_rows_left(tmp_path):
     make(tmp_path)
     planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
     text = mp.render(tmp_path)
-    assert "| G1.2 |" not in text
-    assert "| G1.3 |" in text
+    assert f"| {said('G1.2')} |" not in text
+    assert f"| {said('G1.3')} |" in text
     assert f"{mp.counts(tmp_path)['done']} done" in text
     planrows.put("G1.3", state="DROPPED: duplicate", root=tmp_path)
-    assert "| G1.3 |" not in mp.render(tmp_path)
+    assert f"| {said('G1.3')} |" not in mp.render(tmp_path)
 
 
 def test_p135_the_copy_titles_sections_in_plain_words_not_stage_letters(tmp_path):
