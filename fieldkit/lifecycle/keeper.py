@@ -1967,13 +1967,24 @@ def rule_permanence(p, cfg, st, ctx):
     """UNPUSHED or UNMERGED work older than stale_after_h (fieldkit/lifecycle/permanence.py): said in the room and in
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
     from . import permanence
+    # G18.71: the scan takes 28 to 74 s on a busy laptop and a finding of 2 h does not need one per 5-minute pass.
+    # Between scans the last scan's entries are carried over, so the wake state never forgets them.
+    every_s = float(cfg.get("every_min", 30)) * 60
+    last = float(st.get("permanence_scanned_at") or 0)
+    if last and ctx["now"] - last < every_s:
+        ctx["wake"] += list(st.get("permanence_wake") or [])
+        return []
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
     scan = getattr(p, "permanence", None)
     findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+    found = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
-        ctx["wake"].append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
-                            "next": f["next"]})
+        found.append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
+                      "next": f["next"]})
+    ctx["wake"] += found
+    st["permanence_wake"] = found
+    st["permanence_scanned_at"] = ctx["now"]
     return []
 
 

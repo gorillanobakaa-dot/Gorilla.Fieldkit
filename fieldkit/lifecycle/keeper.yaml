@@ -64,6 +64,7 @@ rules:
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
     stale_after_h: 2
+    every_min: 30        # G18.71: the scan (28-74 s) runs at most this often; between scans the last findings carry over
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
     every_h: 2
