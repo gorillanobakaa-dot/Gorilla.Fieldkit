@@ -65,8 +65,6 @@ def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
     parents = [tip, release]
 
     def evidence(repo, args):
-        if args[:2] == ["gh", "repo"]:
-            return "example/repo"
         if args[:2] == ["gh", "run"]:
             return json.dumps(run)
         if args[:2] == ["gh", "api"]:
@@ -76,16 +74,18 @@ def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
         assert args[:2] == ["git", "rev-parse"]
         return str(tmp_path)
 
-    monkeypatch.setattr(ports, "call", evidence)
+    monkeypatch.setattr(inventory, "call", evidence)
     with pytest.raises(inventory.Unverified):
-        inventory.record_port(tmp_path, 17, release, "build", "permissions")
+        inventory.record_port(tmp_path, "example/repo", 17, release, "build", "permissions")
     parents.reverse()
-    inventory.record_port(tmp_path, 17, release, "build", "permissions")
+    with pytest.raises(inventory.Unverified, match="repository name"):
+        inventory.record_port(tmp_path, None, 17, release, "build", "permissions")
+    inventory.record_port(tmp_path, "example/repo", 17, release, "build", "permissions")
     receipt = json.loads((tmp_path / f"fieldkit/tidy/ports/{tip}-{release}.json").read_text())
     assert receipt["merge"] == merge and receipt["files"] == ["permissions.py"]
     run["jobs"][1]["conclusion"] = "cancelled"
     with pytest.raises(inventory.Unverified):
-        inventory.record_port(tmp_path, 17, release, "build", "permissions")
+        inventory.record_port(tmp_path, "example/repo", 17, release, "build", "permissions")
 
 
 def test_the_report_is_short_however_long_the_proof_is():

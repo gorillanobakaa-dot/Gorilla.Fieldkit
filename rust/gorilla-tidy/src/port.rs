@@ -1,4 +1,4 @@
-use crate::{git::{git, Result}, json, proof::Proof};
+use crate::{git::Result, json, proof::Proof};
 use std::{fs, path::Path};
 
 // Failure evidence can only park a branch. A receipt never authorizes recycling.

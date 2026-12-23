@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from fieldkit import proc
+from fieldkit.core import heldfile
 from fieldkit.method import ship, shiprelease
 
 
@@ -161,13 +162,11 @@ def full(repo, reference=None, claims=None):
     return data
 
 
-def repo_slug(repo):
-    return call(repo, ["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]).strip()
-
-def record_port(repo, run_id, release, build_job, test_job):
+def record_port(repo, slug, run_id, release, build_job, test_job):
     if not release or run_id <= 0 or not build_job or not test_job or build_job == test_job:
         raise Unverified("port evidence requires a release, a run ID and distinct build and release-test jobs")
-    slug = repo_slug(repo)
+    if not slug:
+        raise Unverified("port evidence requires the repository name from GitHub")
     run = json.loads(call(repo, ["gh", "run", "view", str(run_id), "-R", slug, "--json",
                                  "headSha,status,conclusion,jobs,url"]))
     if (run["status"], run["conclusion"]) != ("completed", "failure"):
@@ -196,4 +195,5 @@ def record_port(repo, run_id, release, build_job, test_job):
         json.dump(receipt, stream)
         stream.flush()
         os.fsync(stream.fileno())
-    os.replace(stream.name, root / f"{tip}-{release}.json")
+    if heldfile.replace_quiet(stream.name, root / f"{tip}-{release}.json") == "parked":
+        raise Unverified("port evidence file is held by a program; run again")

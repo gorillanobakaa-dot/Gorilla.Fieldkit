@@ -82,7 +82,8 @@ def inspect(repo, a):
     else:
         data = inventory.full(repo, a.ref, a.claims)
         if a.port_run is not None:
-            inventory.record_port(repo, a.port_run, data["proof"].get("release"), a.build_job, a.release_test_job)
+            inventory.record_port(repo, data.get("slug"), a.port_run, data["proof"].get("release"), a.build_job,
+                                  a.release_test_job)
             data["proof"] = inventory.proof(repo, a.ref, a.claims)
         if a.verify_features:
             feature_hints(repo, data["proof"])
