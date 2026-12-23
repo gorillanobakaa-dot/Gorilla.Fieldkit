@@ -205,3 +205,14 @@ def test_a_failed_traffic_read_keeps_the_saved_days(tmp_path, monkeypatch):
             return None, "no access"
     saved, err = traffic.compute(gh=Down(), repo="o/r", now=1_799_100_000.0)
     assert err == "no access" and saved["days"]["2027-01-14"]["views"] == 9
+
+
+def test_main_red_reuses_the_runs_speed_listed():
+    from fieldkit.github import kpi
+    asked = []
+    speed = {"repos": [{"repo": "o/a", "main_red_open_min": 42}]}
+    assert kpi.main_red_from_speed(speed, ["o/a"], lambda rest: asked.append(rest) or 0) == 42
+    assert asked == []                                     # the old pass listed o/a's runs a second time
+    assert kpi.main_red_from_speed(speed, ["o/a", "o/b"], lambda rest: asked.append(rest) or 99) == 99
+    assert asked == [["o/b"]]
+    assert kpi.main_red_from_speed(None, ["o/c"], lambda rest: 7) == 7

@@ -79,3 +79,20 @@ def test_real_signatures_classify_a_pytest_failure():
     cls, first = ghreds.classify_log("Traceback\nFAILED tests/test_x.py::test_y - AssertionError: boom\n")
     assert first                                              # an error line was pulled out
     assert isinstance(cls, str) and cls
+
+
+class FakeMatrix(Fake):
+    """A matrix run with 101 jobs: the failed one is on page 2, which the old reader never asked for."""
+
+    def json(self, *args):
+        path = [a for a in args if a.startswith("repos/")][0]
+        if path.endswith("/actions/runs"):
+            return super().json(*args)
+        if "page=2" in path:
+            return {"jobs": [{"id": 11, "name": "linux-101", "conclusion": "failure", "html_url": "j11"}]}, ""
+        return {"jobs": [{"id": 100 + i, "name": f"ok{i}", "conclusion": "success"} for i in range(100)]}, ""
+
+
+def test_failed_job_on_second_page_is_counted(known):
+    res = ghreds.reds_view("o/r", 86400, gh=FakeMatrix(), now=1.8e9)
+    assert sum(c["count"] for c in res["classes"]) == 1
