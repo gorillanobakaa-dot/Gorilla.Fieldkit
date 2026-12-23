@@ -48,13 +48,15 @@ def measure(since, until, adapters=None):
     """This machine's dollars per local day and per source -> dict (the --json 'mine' shape)."""
     adapters = adapters if adapters is not None else sc.adapters_for("all")
     days = {d: {"usd": 0.0, "by_source": {}, "sessions": 0} for d in days_in(since, until)}
-    unpriced, sessions, prices = 0, 0, {}
+    unpriced, sessions, prices, at_most, models = 0, 0, {}, 0.0, set()
     for ad, path in sc.touched_since(adapters, since):
         calls, s = sc.measure(ad, path, None, since, until)
         if not calls:
             continue
         sessions += 1
         unpriced += sum(u["calls"] for u in s["unpriced"].values())
+        at_most += s.get("usd_at_most", s["usd"])
+        models.update(s["unpriced"])
         prices.update({p: v["fetched"] for p, v in s["prices"].items()})
         seen = set()
         for c in calls:
@@ -77,7 +79,7 @@ def measure(since, until, adapters=None):
     return {"kind": "cost-report", "machine": cd._machine(), "since": since.isoformat(), "until": until.isoformat(),
             "usd": round(sum(d["usd"] for d in days.values()), 2),
             "by_source": {k: round(v, 2) for k, v in sorted(by_source.items())},
-            "sessions": sessions, "unpriced_calls": unpriced, "prices_fetched": prices, "days": days}
+            "sessions": sessions, "unpriced_calls": unpriced, "usd_at_most": round(at_most, 2), "unpriced_models": sorted(models), "prices_fetched": prices, "days": days}
 
 
 def peer_days(d):
@@ -141,6 +143,7 @@ def combine(mine, peer_machine, peer, bill=None):
     r = {"since": mine["since"], "until": mine["until"], "machine": mine["machine"], "peer_machine": peer_machine,
          "days": days, "usd_mine": mine["usd"], "usd_peer": round(sum(v[0] for v in peer.values()), 2),
          "peer_days_missing": missing, "by_source_mine": mine["by_source"], "unpriced_calls": mine["unpriced_calls"],
+         "usd_at_most_mine": max(mine.get("usd_at_most", mine["usd"]), mine["usd"]), "unpriced_models": mine.get("unpriced_models", []),
          "prices_fetched": mine["prices_fetched"]}
     r["usd_both"] = round(r["usd_mine"] + r["usd_peer"], 2)
     r["bill"] = None
@@ -171,7 +174,9 @@ def text(r):
         tot +="  (the other machine's numbers are missing for %s)" % ", ".join(r["peer_days_missing"])
     out.append(tot)
     if r["unpriced_calls"]:
-        out.append("  %d call(s) on models without a price are not in these dollars" % r["unpriced_calls"])
+        out.append("  %d call(s) on models without a price are not in these dollars%s" % (r["unpriced_calls"],
+                   "; counted at most, this machine is $%.2f (%s)" % (r["usd_at_most_mine"], ", ".join(r["unpriced_models"]))
+                   if r["usd_at_most_mine"] > r["usd_mine"] else ""))
     if r["prices_fetched"]:
         out.append("  prices as read: " + ", ".join("%s %s" % kv for kv in sorted(r["prices_fetched"].items())))
     b = r["bill"]

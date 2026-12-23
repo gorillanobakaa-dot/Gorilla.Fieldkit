@@ -116,10 +116,13 @@ FAIL_WORD = re.compile(r"\b(?:FAILED|ERROR)\b")
 # The echoed command (`python -m pytest ... tests/test_mandate_receive.py tests/test_refusal_say.py`) names test files,
 # not failures: it matched "mandate.*refus" in every red shard that ran those two files.
 PYTEST_COMMAND = re.compile(r"(?:^|\s)-m pytest\s")
+# The summary job echoes the list of every job that was chosen (`L15_SELECTED: ["e2e-fieldkit-find-darwin", ...]`):
+# what ran, not what failed. It named the lesson for a broken search in a red whose cause was a crashed test worker.
+SELECTED_ECHO = re.compile(r"^\s*[A-Z0-9]+_SELECTED:\s")
 
 
 def _passing(line):
-    if PASSING_LINE.search(line) or PYTEST_COMMAND.search(line):
+    if PASSING_LINE.search(line) or PYTEST_COMMAND.search(line) or SELECTED_ECHO.match(line):
         return True
     m = STARTED_TEST.match(line)
     return bool(m) and not FAIL_WORD.search(m.group(1))
