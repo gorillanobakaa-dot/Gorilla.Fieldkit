@@ -197,6 +197,23 @@ def test_a_refusal_without_a_windows_number_is_a_held_file(tmp_path, monkeypatch
     assert heldfile.replace(tmp, target) == "in-place"
 
 
+def test_g18_10_quiet_replace_never_looks_for_a_program(tmp_path, monkeypatch):
+    """L69: the hook-path form replaces a free file, and parks a held one without touching holders or windows."""
+    tmp, target = _pair(tmp_path)
+    assert heldfile.replace_quiet(tmp, target) == "replaced" and target.read_text() == "new"
+
+    def boom(*a, **k):
+        raise AssertionError("a program was looked for")
+    monkeypatch.setattr(heldfile, "_holders", boom)
+    monkeypatch.setattr(heldfile, "_close_windows", boom)
+    monkeypatch.setattr(heldfile, "_reopen", boom)
+    tmp, target = _pair(tmp_path)
+    monkeypatch.setattr(heldfile, "_try_replace", lambda *a, **k: False)
+    monkeypatch.setattr(heldfile, "in_place", lambda *a, **k: False)
+    assert heldfile.replace_quiet(tmp, target) == "parked"
+    assert (tmp_path / "ROADMAP.md.new").read_text() == "new" and target.read_text() == "old"
+
+
 # ---- second read, 2026-12-22: four faults of the first version ------------------------------------------------------
 def _parked(monkeypatch, said):
     """A held file nobody can free, on every system: no replace, no write in place, no window."""
