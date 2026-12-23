@@ -56,3 +56,16 @@ def test_repeat_count_shows_in_the_notice_and_the_review(tmp_path, monkeypatch):
     lessons.slip("hand-typed-push-in-background", "again")     # a gated signature seen again: the gate did not hold
     assert "CONDUCT REPEATS" in lessons.conduct_notice()
     assert any("Conduct repeats" in x for x in lessons.review_lines())
+
+
+REUSE = ("ci-tests: nothing reused from 0 earlier result file(s) of heads abc1234 - "
+         "no earlier run of this pull request left results\n")
+
+
+def test_the_counter_ignores_a_lesson_found_only_outside_the_failing_lines(tmp_path):
+    """G18.44: a line every first run prints must not count as a sighting of a red that names its failing test."""
+    led = tmp_path / "s.jsonl"
+    r = lessons.record(REUSE + "FAILED tests/test_x.py::test_y - AssertionError: nothing\n", sha="a", path=led)
+    assert "ci-reuse-stays-zero" not in r["matched"]
+    r = lessons.record(REUSE + "the job ended\n", sha="b", path=led)
+    assert "ci-reuse-stays-zero" in r["matched"]

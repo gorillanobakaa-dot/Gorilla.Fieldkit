@@ -669,7 +669,7 @@ pub fn cost(a: &Ask) -> Result<String, String> {
     j.push(("top_sessions", Json::Arr(top.iter().take(20).map(|((s, r), v)| { let mut o = v.json(&sc.sessions[*s].name, "session"); if let Json::Obj(x) = &mut o { x.push(("role".into(), st(*r))); x.push(("agent".into(), st(&sc.agents[sc.sessions[*s].agent].id))); } o }).collect())));
     j.push(("without_a_price", Json::Arr(unpriced.iter().map(|((ag, m), v)| obj(vec![("agent", st(ag)), ("model", st(m)), ("price", st("NO PRICE")), ("messages", num(v.msgs)), ("input", num(v.tok[0])), ("output", num(v.tok[1])), ("cache_read", num(v.tok[2])), ("cache_write", num(v.tok[3] + v.tok[4]))])).collect())));
     let mut md = format!("# What the sessions cost\n\n{}\n**Total: {}** at list price.\n", header(a, &sc), money(t.all.usd));
-    if !unpriced.is_empty() { md += &format!("{} messages have NO PRICE (their tokens are listed below, never counted as $0).\n", unpriced.iter().map(|x| x.1.msgs).sum::<u64>()); }
+    if !unpriced.is_empty() { md += &format!("{} messages have NO PRICE (their tokens are listed below, never counted as $0). Counted at most, the total is {}.\n", unpriced.iter().map(|x| x.1.msgs).sum::<u64>(), money(t.all.at_most)); }
     md += "\n## Per agent\n\n| Agent | Messages | USD |\n|---|--:|--:|\n";
     for (k, v) in &t.agent { md += &format!("| {k} | {} | {} |\n", v.msgs, money(v.usd)); }
     md += "\n## Per model\n\n| Agent | Model | Messages | Tokens | USD |\n|---|---|--:|---|--:|\n";
@@ -711,6 +711,7 @@ pub fn cost(a: &Ask) -> Result<String, String> {
     write(a, "cost.json", &json_text)?;
     write(a, "cost.md", &md)?;
     let mut short = format!("{}\nTotal {} for {} messages", header(a, &sc).trim_end(), money(t.all.usd), t.all.msgs);
+    if !unpriced.is_empty() { short += &format!(" (at most {} counting models with no price)", money(t.all.at_most)); }
     for (k, v) in &t.agent { short += &format!("\n  {k}: {}", money(v.usd)); }
     for ((_, m), v) in &t.model { short += &format!("\n    {m}: {}", if v.unpriced_msgs > 0 { format!("NO PRICE ({} messages)", v.msgs) } else { money(v.usd) }); }
     for x in sc.stores.iter().filter(|s| s.status.starts_with("not read")) { short += &format!("\n  {}: {}", x.label, x.status); }

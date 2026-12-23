@@ -28,7 +28,6 @@ HERE = Path(__file__).parent
 CACHE_TTL = 30
 READERS = 4
 OS_NAMES = {"linux": "Linux", "windows": "Windows", "macos": "macOS"}
-RATE_FLOOR = 100                      # fewer REST calls left than this: say so and stop, never retry in a loop
 FULL_PCT = 90                          # GitHub hands a freed computer on after a few seconds, short jobs (median 64 s)
                                        # never let the count touch the total: 36 of 40 with 102 waiting (05:52) is full
 STALL_MIN = 10                         # jobs waiting this long with the account under half used: name it a STALL
@@ -102,7 +101,7 @@ def pr_state(pr, running_branches, waiting_branches):
 # ---- reading GitHub -----------------------------------------------------------------------------------------------
 # The transport, the rate limit and the repository list live in ghcore.py (the one door); the old names stay importable.
 from fieldkit.github import ghcore  # noqa: E402
-from fieldkit.github.ghcore import GhReader as Reader, Stop, gh_command, rate  # noqa: E402,F401
+from fieldkit.github.ghcore import Stop, rate  # noqa: E402
 
 
 def read_repo(gh, full, since, want_recent, cool=lambda: None):
