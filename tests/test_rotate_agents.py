@@ -126,7 +126,7 @@ def test_codex_without_a_zstd_decoder_is_said_not_hidden(tmp_path, monkeypatch):
     root, _ = codex_home(tmp_path, zst=True)
     monkeypatch.setattr(sc, "_zstd_reader", lambda: None)
     rows = rotate.check(hours=1, adapters=[sc.Codex(root)], cfg=CFG)
-    assert rows[0]["level"] == "OK" and "zstandard" in rows[0]["why"][0]
+    assert rows[0]["level"] == "UNKNOWN" and "zstandard" in rows[0]["why"][0]
 
 
 def test_codex_subagent_call_adds_dollars_not_context(tmp_path):
