@@ -1983,3 +1983,28 @@ def main(argv=None, prog="fieldkit ship"):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def rollup_runs(rollup):
+    """GitHub's statusCheckRollup of a pull request head (one `gh pr list` answer) in the shape of check runs."""
+    out = []
+    for x in rollup or ():
+        if x.get("__typename") == "StatusContext":
+            st = str(x.get("state") or "").upper()
+            done = st not in ("PENDING", "EXPECTED")
+            out.append({"name": x.get("context") or "status", "status": "completed" if done else "in_progress",
+                        "conclusion": "success" if st == "SUCCESS" else ("failure" if done else None)})
+        else:
+            out.append({"name": x.get("name") or x.get("workflowName") or "check", "status": str(x.get("status") or "").lower(),
+                        "conclusion": str(x.get("conclusion") or "").lower() or None})
+    return out
+
+
+def rollup_verdict(rollup, sha, slug=""):
+    """The verdict the list answer proves alone, or None when only the two per-commit questions can say. Only 'pending'
+    and 'red' are taken from here: 'green' decides a merge and a re-run in progress is seen only by the workflow runs."""
+    runs = rollup_runs(rollup)
+    if not runs:
+        return None
+    state, why = ci_verdict(runs, sha, slug=slug)
+    return (state, why) if state in ("pending", "red") else None

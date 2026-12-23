@@ -368,12 +368,16 @@ class Ports(HookPorts):
         g = self.gh()
         self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
+                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
+        self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
 
     def ci_state(self, sha):
-        return self.gh().ci_state(sha)
+        from ..method import train
+        g = self.gh()
+        known = train.rollup_verdict((getattr(self, "_rollups", None) or {}).get(sha), sha, g.slug)
+        return known or g.ci_state(sha)            # the list answer settles red and pending; green asks the two questions
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
