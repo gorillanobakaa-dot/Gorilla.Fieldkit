@@ -999,3 +999,35 @@ signatures:
   source: "main red 2026-12-22, run 51138716141 (e2e-mandate-inbox linux and windows, AssertionError: []); PRs 2440 and 2450 red on tests/test_review.py (StopIteration). Third time for the e2e script: 2026-12-13, 2026-12-19, 2026-12-22"
   cause: "PR 2431 made inbox.add refuse an owner item without project, plain line and yes/no effects. The e2e script added two items in Python without them (a pull request runs an e2e job only when it changes that job's script, so 2431 was green), and PR 2409, tested on a base before 2431, added ten such items to tests/test_review.py. A refused add returns n 0 and raises nothing, so the caller goes on with no item."
   fix: "pass explain=LABELS (tests/inbox_labels.py) with every owner item a test adds, and check the item was filed (n > 0). Open, next change: a pull request that changes a Python file of the package also runs the e2e scripts that import it (.github/ci_e2e.py select)"
+
+- id: ci-short-fixed-wait-over-the-allowance
+  pattern: "short fixed waits over the allowance"
+  whole_log: true
+  gate: tests/test_slow_first_sign.py
+  source: "main red 2026-12-22 23:23 to 2026-12-23, runs 51196900681, 51198829678, 51202408532: {'test_ghpace.py': (2, 0)}. The list of short waits (G18.45) and tests/test_ghpace.py (PR 2482) merged apart; each was green alone because neither run had the other's file"
+  cause: A test file has more calls with a fixed timeout or wait of 10 seconds or less than tests/test_slow_first_sign.py allows for it. A check that counts across every test file fails on main when a file it never saw merges beside it.
+  fix: "wait for the sign itself (a file, a line, a port) instead of a fixed short time; when no program starts at all (the run is replaced in the test), give the file its count in ALLOWANCES with that reason"
+
+- id: ci-scan-test-missing-from-the-test-map
+  pattern: "these read every module, so any code change can break them"
+  whole_log: true
+  gate: tests/test_testcost.py
+  source: "main red 2026-12-23 00:00, seen on run 51210856890: ['tests/test_python_floor.py']. PR 2534 added a test that reads every shipped Python file and did not list it in the test map; its own pull request ran the new file only, never tests/test_testcost.py, so the missing line reached main."
+  cause: A new test file reads every module of the package (rglob of *.py) and is not in the fieldkit/*.py row of tests/testmap.yaml, so a code change elsewhere would not run it. A pull request that only adds a test file does not run the check that reads every test file.
+  fix: "add the test file to the `fieldkit/*.py` row of tests/testmap.yaml (a slow file: move its scan to tests/test_package_wide_scans.py). Open, next change (plan row G17.81): a changed test file also runs the checks that read every test file."
+
+- id: ci-churn-scan-stale-allow-entry
+  pattern: "process-starting calls reachable from the room hook, \\d+ allowed, 0 NEW, [1-9]\\d* stale allow entries"
+  whole_log: true
+  gate: tests/test_hog_churn.py
+  source: "main red 2026-12-23 01:11, run 51215873853, both systems: 15 allowed, 0 NEW, 1 stale. PR 2522 took the program start out of core/heldfile.py (_close_windows goes through fkproc.run); its line in fieldkit/hog/churn_allow.yaml stayed. The pull request did not run the scan."
+  cause: A line of fieldkit/hog/churn_allow.yaml names a program start that is no longer in the code the room hook reaches. The scan test was not in the test map row of every code change, so the change that removed the call never ran it.
+  fix: "take the stale line out of fieldkit/hog/churn_allow.yaml (python -c \"from fieldkit.hog import churn; print(churn.scan()['stale'])\" names it). tests/test_hog_churn.py now runs for every code change (tests/testmap.yaml)."
+
+- id: ci-owner-stop-file-left-by-another-test
+  pattern: "STOPPED by the owner \\(.*autopilot.STOP\\): only reads until the owner removes it"
+  whole_log: true
+  gate: tests/test_refusals.py
+  source: "main red 2026-12-23 01:11, run 51215873853, Windows shard 4: tests/test_refusals.py::test_a_guard_refusal_reaches_the_ledger met the STOP file in the worker's home folder. The test that wrote it is NOT found yet."
+  cause: A test of the guard read the owner's real STOP file (the autopilot state folder is the home folder unless a test replaces it); another test of the same worker had written it and left it.
+  fix: "a test that calls the guard gives it its own STOP file (monkeypatch hardlines.STOP_FILE to a file under tmp_path). Open: the test setup gives the autopilot state a folder of its own and names the test that leaves a STOP file."

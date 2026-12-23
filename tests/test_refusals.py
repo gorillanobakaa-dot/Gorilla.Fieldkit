@@ -74,11 +74,14 @@ def test_ship_emit_records_refused_state(monkeypatch, capsys):
     assert seen == [("ship", "push-refused: hook said no")]
 
 
-def test_a_guard_refusal_reaches_the_ledger(monkeypatch):
+def test_a_guard_refusal_reaches_the_ledger(monkeypatch, tmp_path):
     # 2026-11-09: the PreToolUse guard denied `fieldkit ship release-ready` twice and the ledger never heard of it
     import io
     import json
-    from fieldkit.autopilot import claude_hook
+    from fieldkit.autopilot import claude_hook, hardlines
+    # main red 2026-12-23 (run 51215873853, Windows): another test of the shard had left the owner's STOP file in the
+    # worker's home; the guard then answers "STOPPED by the owner", not the hard line this test is about
+    monkeypatch.setattr(hardlines, "STOP_FILE", tmp_path / "STOP")
     seen = []
     monkeypatch.setattr(refusals, "record", lambda tool, text, session=None, root=None, **kw: seen.append((tool, text, kw)) or 0)
     out = io.StringIO()
