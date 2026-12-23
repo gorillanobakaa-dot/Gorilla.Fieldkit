@@ -22,13 +22,13 @@
   why: an infrastructure red re-runs, it never bisects
 - file: fieldkit/method/batch.py
   swap:
-  - '        if pr.get("isDraft"):'
+  - '    if pr.get("isDraft"):'
   - '        if False:'
   why: a draft PR is never batched
 - file: fieldkit/method/batch.py
   swap:
-  - '            if state != "green":'
-  - '            if state == "none":'
+  - '                if state == "green":'
+  - '                if state != "none":'
   why: a red PR is sent back to its own fix, never batched
 - file: fieldkit/method/batch.py
   swap:
@@ -56,10 +56,10 @@
   - '    if False:'
   why: a parked branch is not pushed through a batch
 - file: fieldkit/method/batch.py
-  swap: ["        elif len(take) >= limit:\n            why = f\"over --max {limit}: the next batch (its CI not read)\"\n", ""]
+  swap: ['min(READERS, limit - len(take), budget - reads, len(rest))', 'min(READERS, budget - reads, len(rest))']
   why: a full batch reads no more CI (the e2e drained the CI token, 2026-12-10)
 - file: fieldkit/method/batch.py
-  swap: ['        elif reads >= budget:', '        elif False:']
+  swap: ['limit - len(take), budget - reads, len(rest)', 'limit - len(take), len(rest)']
   why: CI reads stop at the read budget
 - file: fieldkit/method/batch.py
   swap:
