@@ -132,6 +132,8 @@ def test_the_cli_runs(env, capsys):
 def test_the_keeper_says_a_stale_price_once_a_day_and_changes_nothing(monkeypatch):
     from fieldkit.lifecycle import keeper
     monkeypatch.setattr(profiles, "check_prices", lambda *a, **k: ["price page X was last checked 2026-01-01"])
+    from fieldkit.tokens import session_cost
+    monkeypatch.setattr(session_cost, "unpriced_models_since", lambda *a, **k: [])
     st, ctx = {}, {"now": 1000.0, "wake": []}
     assert keeper.rule_price_check(None, {"every_h": 24}, st, ctx) == []
     assert len(ctx["wake"]) == 1 and "fk profile check" in ctx["wake"][0]["next"]

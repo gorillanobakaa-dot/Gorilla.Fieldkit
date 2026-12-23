@@ -5,3 +5,21 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['if ev and pr_number(ev) != n:', 'if False:']
   why: rows found finished on main stay open and are given out again
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["            holds, how = evidence_holds(p, ev)                 # the proof is asked of main, not believed", "            holds, how = \"yes\", \"\""]
+  why: "a batch job's named proof is believed again without asking main (G17.78)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        return \"yes\" if rc == 0 else \"no\" if rc == 1 else \"later\"", "        return \"yes\""]
+  why: "a commit on a side branch counts as on main"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        return (\"no\", f\"PR {n} is {state}, not merged\") if state else (\"later\", f\"PR {n} could not be read\")", "        return \"yes\", \"\""]
+  why: "an open pull request closes a row"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        return \"later\", \"this keeper cannot ask main\"", "        return \"yes\", \"\""]
+  why: "a keeper with no way to ask main says the proof holds"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if holds == \"yes\":\n        return f\"DONE: verified", "    if True:\n        return f\"DONE: verified"]
+  why: "a proof nobody could check is written as verified"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["                rec[\"proof_no\"] = ev\n", "                pass\n"]
+  why: "a refused proof is asked again every round (one GitHub call a round for months)"

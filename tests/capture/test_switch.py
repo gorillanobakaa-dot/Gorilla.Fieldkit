@@ -210,3 +210,15 @@ def test_opencode_payload_marks_a_failed_call():
                                                           "GORILLA_HOOK_TOOL_ERROR": "1", "GORILLA_HOOK_TOOL_RESULT": "boom"})
     assert hook.parse("opencode", p)["exit_code"] == 1
     assert hook.opencode_payload("{}", {"GORILLA_HOOK_EVENT": "before_tool", "GORILLA_HOOK_TOOL": "bash"}) is None
+
+
+def test_g18_28_a_live_job_keeps_its_recording_without_asking(env):
+    """L28: the owner is not asked while the job that owns the capture is proven alive; a dead one is asked."""
+    switch.turn_on("kernel build", 7 * 24 * 60, home=env, py="py", now=T0, owner="T-1")
+    asked = []
+    add = lambda *a, **k: asked.append(a)
+    late = T0 + timedelta(days=7) - timedelta(hours=5)
+    assert switch.ask_extension(late, add, alive=lambda o: True) == "" and not asked
+    assert switch.read()["until"] > (T0 + timedelta(days=7)).isoformat()
+    switch.turn_on("kernel build", 7 * 24 * 60, home=env, py="py", now=T0, owner="T-2")
+    assert "T-2" in switch.ask_extension(late, add, alive=lambda o: False) and len(asked) == 1

@@ -282,3 +282,10 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 | P8 distributed backend | none, dropped (2026-12-19) | `fieldkit many`, `fieldkit peers link`, `fieldkit task start --on` | a network backend would add RAM and a service on 2-core, 4 GB machines; Fieldkit already offloads the work |
 
 `review` needs `--endpoint` and `--model`; without them it exits 2.
+
+## The ready-made copy (no Rust on the computer)
+
+A computer without cargo uses the copy in `fieldkit/desk/audit_bin/` (Windows x64, static Linux x64, macOS x64 and arm64),
+checked by SHA-256 and by a fingerprint of these sources (`fieldkit/desk/auditbin.py`). A branch push that changes this
+folder starts `.github/workflows/audit-binaries.yml`; `fieldkit emerge run gorilla-audit-packaged` then brings that run's
+four programs into the folder for the same pull request. `fieldkit/desk/audit.py` tries the ready copy last.

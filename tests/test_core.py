@@ -97,7 +97,7 @@ def test_runner_refuses_to_stop_foreign_pid(tmp_path):
 
 
 def test_runner_timeout(tmp_path):
-    r = Runner(tmp_path).run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=1)
+    r = Runner(tmp_path).run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=1)   # hang-only: nothing depends on the start
     assert r.returncode == 124 and "timed out" in r.stderr
 
 
