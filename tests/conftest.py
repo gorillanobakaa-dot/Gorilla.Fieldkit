@@ -104,11 +104,12 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
-# The autopilot state (the owner's STOP file, the inbox, the ledger) is never the real one in a test. 2026-12-23, run
-# 51215873853: a test left the STOP file in the worker's home folder and another test's guard answered "STOPPED by the
-# owner"; on a person's computer the same test would stop their real autopilot. Children inherit this.
-_os.environ["FIELDKIT_AUTOPILOT_STATE"] = _tempfile.mkdtemp(prefix="fieldkit-test-autopilot-")
-_STOP_LEFT = _os.path.join(_os.environ["FIELDKIT_AUTOPILOT_STATE"], "STOP")
+# The STOP file fieldkit works with when nothing is replaced: the one a test meets when another test left it behind
+# (2026-12-23, run 51215873853: a guard test answered "STOPPED by the owner"). Read here, before any test changes
+# the home folder. The state folder itself is NOT moved for every test: many tests keep apart by their home folder,
+# and one shared folder joined their inboxes (the first try of this repair turned three Windows tests red).
+_STOP_LEFT = _os.path.join(_os.environ.get("FIELDKIT_AUTOPILOT_STATE")
+                           or _os.path.join(_os.path.expanduser("~"), ".fieldkit", "autopilot"), "STOP")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
@@ -215,20 +216,23 @@ def _no_leaked_state_root():
         _patchleak.rebind(before, _real_state_root)
 
 
-def _stop_file_left():
-    """-> True when the owner's STOP file of this test run exists; it is removed, so the next test never meets it."""
-    if _os.path.exists(_STOP_LEFT):
-        _os.remove(_STOP_LEFT)
-        return True
-    return False
+def _stop_file_left(was_there, path=None):
+    """-> True when the STOP file appeared during a test; it is removed, so the next test never meets it. A file that
+    was there BEFORE the test is a person's own stop and is never touched."""
+    path = path or _STOP_LEFT
+    if was_there or not _os.path.exists(path):
+        return False
+    _os.remove(path)
+    return True
 
 
 @pytest.fixture(autouse=True)
 def _no_stop_file_left():
-    """A test that leaves the owner's STOP file behind fails by name (one look at one file per test). A test of the
+    """A test that leaves the owner's STOP file behind fails by name (two looks at one file per test). A test of the
     stop gives the guard a STOP file of its own under tmp_path."""
+    was_there = _os.path.exists(_STOP_LEFT)
     yield
-    if _stop_file_left():
+    if _stop_file_left(was_there):
         pytest.fail("this test left the owner's STOP file behind (`fieldkit autopilot stop` with no resume): "
                     "monkeypatch hardlines.STOP_FILE to a file under tmp_path, or resume before the test ends")
 

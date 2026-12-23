@@ -1,22 +1,26 @@
-"""The owner's STOP file is never the real one in a test, and a test that leaves one behind is named (2026-12-23)."""
+"""A test that leaves the owner's STOP file behind is the one that fails, and a person's own STOP is never touched."""
 import os
-import subprocess
-import sys
-from pathlib import Path
 
 
-def test_the_stop_file_of_a_test_run_is_not_the_persons_own():
-    # asked of a new process: what a test (or a program it starts) gets with nothing replaced by hand
-    r = subprocess.run([sys.executable, "-c", "from fieldkit.autopilot import hardlines; print(hardlines.STOP_FILE)"],
-                       capture_output=True, text=True, check=True)
-    stop = Path(r.stdout.strip()).resolve()
-    assert stop.parent == Path(os.environ["FIELDKIT_AUTOPILOT_STATE"]).resolve()
-    assert stop != (Path.home() / ".fieldkit" / "autopilot" / "STOP").resolve(), f"{stop} is the person's own STOP file"
-
-
-def test_a_stop_file_left_behind_is_seen_once_and_goes():
+def test_a_stop_file_left_by_a_test_is_seen_once_and_goes(tmp_path):
     import conftest
-    assert conftest._stop_file_left() is False
-    Path(conftest._STOP_LEFT).write_text("left", encoding="utf-8")
-    assert conftest._stop_file_left() is True, "the test that left it is the one that fails"
-    assert not os.path.exists(conftest._STOP_LEFT) and conftest._stop_file_left() is False
+    stop = str(tmp_path / "STOP")
+    assert conftest._stop_file_left(False, stop) is False            # nothing there: nothing to say
+    (tmp_path / "STOP").write_text("left", encoding="utf-8")
+    assert conftest._stop_file_left(False, stop) is True, "the test that left it is the one that fails"
+    assert not os.path.exists(stop) and conftest._stop_file_left(False, stop) is False
+
+
+def test_a_stop_file_that_was_there_before_the_test_is_a_persons_own_and_stays(tmp_path):
+    import conftest
+    (tmp_path / "STOP").write_text("the owner stopped the autopilot", encoding="utf-8")
+    assert conftest._stop_file_left(True, str(tmp_path / "STOP")) is False
+    assert (tmp_path / "STOP").read_text(encoding="utf-8") == "the owner stopped the autopilot"
+
+
+def test_the_watched_file_is_the_one_fieldkit_uses_with_nothing_replaced():
+    import conftest
+    from fieldkit.autopilot import hardlines
+    state = os.environ.get("FIELDKIT_AUTOPILOT_STATE") or os.path.join(os.path.expanduser("~"), ".fieldkit", "autopilot")
+    assert os.path.normcase(conftest._STOP_LEFT) == os.path.normcase(os.path.join(state, "STOP"))
+    assert os.path.basename(conftest._STOP_LEFT) == hardlines.STOP_FILE.name == "STOP"

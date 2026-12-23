@@ -1,7 +1,7 @@
 # Proof that tests/test_stop_file_isolation.py can fail (main red 2026-12-23, run 51215873853).
 - file: tests/conftest.py
-  swap: ["_os.environ[\"FIELDKIT_AUTOPILOT_STATE\"] = _tempfile.mkdtemp(prefix=\"fieldkit-test-autopilot-\")", "_os.environ.setdefault(\"FIELDKIT_AUTOPILOT_STATE\", _os.path.join(_os.path.expanduser(\"~\"), \".fieldkit\", \"autopilot\"))"]
-  why: a test writes the person's own STOP file and their real autopilot stops
-- file: tests/conftest.py
-  swap: ["        _os.remove(_STOP_LEFT)\n        return True", "        return False"]
+  swap: ["    _os.remove(path)\n    return True", "    return False"]
   why: a STOP file one test left is met by the next test, which fails for a reason that is not its own
+- file: tests/conftest.py
+  swap: ["    if was_there or not _os.path.exists(path):", "    if not _os.path.exists(path):"]
+  why: a person's own STOP file, there before the test, is deleted by the test run and their autopilot starts again
