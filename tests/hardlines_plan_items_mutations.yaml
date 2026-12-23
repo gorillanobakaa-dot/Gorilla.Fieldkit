@@ -1,10 +1,10 @@
 # Hard line 3 opened for plan items (2026-10-28): every mutation must be CAUGHT:
 #   fieldkit mutate --plan tests/hardlines_plan_items_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hardlines_plan_items.py
 - file: fieldkit/autopilot/hardlines.py
-  swap: ["    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)", "    hit = next((i for i in ITEM.findall(text) if i in st), None)"]
+  swap: ["    hit = next((i for i in plan.ID.findall(text) if i in st and not plan.is_done(st[i])), None)", "    hit = next((i for i in plan.ID.findall(text) if i in st), None)"]
   why: a DONE item opens nothing
 - file: fieldkit/autopilot/hardlines.py
-  swap: ["    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)", "    hit = next(iter(ITEM.findall(text)), None)"]
+  swap: ["    hit = next((i for i in plan.ID.findall(text) if i in st and not plan.is_done(st[i])), None)", "    hit = next(iter(plan.ID.findall(text)), None)"]
   why: an id must be in the plan
 - file: fieldkit/autopilot/hardlines.py
   swap:

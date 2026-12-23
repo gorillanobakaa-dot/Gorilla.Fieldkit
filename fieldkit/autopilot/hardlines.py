@@ -168,10 +168,6 @@ def _strings(obj):
 HOOK_WHAT = "a hook or this guard"
 PLAN_GUARD = re.compile(r"fieldkit/autopilot/|(^|[/\s\"'])(?<!\.git/)hooks/(pre-|post-)[a-z-]+")
 ENFORCING = re.compile(r"fieldkit/autopilot/(hardlines|claude_hook|budget|breaker)\.py|fieldkit/method/mutate\.py")
-# I10 (2026-11-11): the plan's own item letters, one definition (fieldkit/plan.py ID). [RLOCI] never read a P or W
-# item, so with every open item a P or W no job could commit a guard file (inbox #51).
-from ..plan import ID as ITEM  # noqa: E402
-
 
 def plan_item(transcript):
     """-> the open docs/HARNESS-PLAN.md item id the run's brief (its first user message) names, or None."""
@@ -186,12 +182,14 @@ def plan_item(transcript):
                     break
         if not text:
             return None
+        # I10 (2026-11-11): the plan's own item letters, one definition (plan.ID); imported here, not at load,
+        # so the hook process that never reads a plan does not pay for it.
         from .. import plan, planrows
         # 2026-12-14: rows live in docs/plan/rows; a row file wins over the table (a DONE file closes the item)
         st = plan.items(planrows.plan_text(plan.PLAN, plan.ROOT))
     except (OSError, ValueError, TypeError, AttributeError):
         return None
-    hit = next((i for i in ITEM.findall(text) if i in st and not plan.is_done(st[i])), None)
+    hit = next((i for i in plan.ID.findall(text) if i in st and not plan.is_done(st[i])), None)
     return hit or _master_row(text)
 
 
