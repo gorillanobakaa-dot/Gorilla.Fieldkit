@@ -91,7 +91,7 @@ def test_red_own_fault_starts_one_fix_job_from_a_generated_brief(env):
     keeper.tick(env, CFG, NOW)
     assert len(env.started) == 1
     text = env.started[0][0].read_text(encoding="utf-8")
-    assert "tests/test_a.py::test_one" in text and "PLAN ITEM: P9" in text
+    assert "tests/test_a.py::test_one" in text and "PLAN ITEM: G15.4" in text
     keeper.tick(env, CFG, NOW + 300)
     assert len(env.started) == 1, "one fix job per (branch, head)"
 
