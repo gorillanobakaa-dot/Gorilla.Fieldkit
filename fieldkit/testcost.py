@@ -278,7 +278,8 @@ def imports_of(test_files, scan=_imports, path=None):
         try:
             tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
             tmp.write_text(json.dumps(keep), encoding="utf-8")
-            os.replace(tmp, path)
+            from .core import heldfile
+            heldfile.replace_quiet(tmp, path)          # a file someone has open never stops the commit hook
         except OSError:
             pass                                       # nothing kept: the next run parses again, the answer is the same
     return out
