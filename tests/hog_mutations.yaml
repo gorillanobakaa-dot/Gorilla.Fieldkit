@@ -96,10 +96,8 @@
   - 'f"{e.get(''session'', ''?'')[:8]}): {why}: stop",'
   why: a process that no session started does not end the watcher
 - file: fieldkit/hog/rules.py
-  swap:
-  - '        if gone or (cap is not None and age > cap):'
-  - '        if gone:'
-  why: a registered process past its cap is an orphan
+  swap: ["        if gone:\n            why = \"its session ended\"", "        if gone or (cap is not None and age > cap):\n            why = \"its session ended\""]
+  why: "a registered process past its cap is reported, never stopped (age alone is no proof)"
 - file: fieldkit/hog/rules.py
   swap:
   - '        if cls is None or par is None or par[2] > ctime:'
@@ -282,3 +280,7 @@
   - '            return 3 if rules.worst(found) else 0      # a timer runs it: 1 would read as "the timer does no work"'
   - '            pass'
   why: a warning of the timed pass is a finding, not a crash of the timer
+- file: fieldkit/hog/install.py
+  swap: ['<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>', '<ExecutionTimeLimit>PT4M</ExecutionTimeLimit>']
+- file: fieldkit/hog/install.py
+  swap: ["Nice=10\n", "Nice=10\nTimeoutStartSec=240\n"]

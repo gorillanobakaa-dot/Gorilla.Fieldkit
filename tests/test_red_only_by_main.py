@@ -6,7 +6,7 @@ from fieldkit.mandate import mandate
 from fieldkit.method import mainred
 
 NOW, ONE = 1_800_000_000.0, "tests/test_a.py::test_one"
-RULES = {"every_min": 5, "hours": 24, "rules": {"red_fix": {"enabled": True, "plan": "P9"}, "batch_join": {"enabled": True, "run": False}}}
+RULES = {"every_min": 5, "hours": 24, "rules": {"red_fix": {"enabled": True, "plan": "G15.4"}, "batch_join": {"enabled": True, "run": False}}}
 
 
 class Port:

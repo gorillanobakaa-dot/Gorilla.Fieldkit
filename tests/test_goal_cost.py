@@ -180,3 +180,20 @@ def test_refresh_rewrites_only_the_measured_numbers(tmp_path):
     assert (data["measured"]["turns"], data["measured"]["calls"], data["measured"]["usd"]) == (7, 70, 4.5)
     assert data["measured"]["million_tokens"] == 12.3 and data["measured"]["session"] == "abcdef12"
     assert data["scenarios"] == g.load()["scenarios"] and data["text"] == g.load()["text"]
+
+
+def test_the_prefilter_covers_every_pattern_of_the_yaml():
+    """G19.21: a prompt the prefilter drops must be one no yaml pattern can match."""
+    data = g.load()
+    for agent, a in data["agents"].items():
+        for pat in (a.get("match") or []) + (a.get("fallback_match") or []):
+            words = re.findall(r"/goal|/loop|Stop hook|Goal check-in|\(goal\|loop\)|/\(goal\|loop\)|A session-scoped|command-name>/goal", pat)
+            assert words, f"{agent}: {pat} is not covered by g.MAYBE"
+    assert g.hook_line({"prompt": "fix the bug"}, "UserPromptSubmit") == ""
+
+
+def test_an_ordinary_prompt_imports_no_yaml(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("load() called for an ordinary prompt")
+    monkeypatch.setattr(g, "load", boom)
+    assert g.hook_line({"prompt": "please fix the bug"}, "UserPromptSubmit") == ""

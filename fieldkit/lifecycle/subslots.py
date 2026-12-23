@@ -13,7 +13,6 @@ Stdlib only until a price is needed: this runs inside the PreToolUse hook, on Ag
 """
 import contextlib
 import json
-import os
 import time
 from pathlib import Path
 
@@ -25,7 +24,7 @@ RESERVE_USD = 0.10
 PENDING_S = 120
 #: a child with no end mark and no new line for this long is dead (a tool call ends after 10 minutes)
 DEAD_S = 1800
-LOCK_WAIT_S, LOCK_STALE_S = 3, 30
+LOCK_WAIT_S = 3
 
 
 def known(call):
@@ -125,36 +124,15 @@ def spent(transcript):
     return total
 
 
-@contextlib.contextmanager
 def _lock(path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    end = time.time() + LOCK_WAIT_S
-    while True:
-        try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            break
-        except OSError:
-            with contextlib.suppress(OSError):
-                from .jobpid import lock_left                  # only a second caller at the same moment comes here
-                if lock_left(path, LOCK_STALE_S):              # its process is gone; a slow one keeps its lock
-                    path.unlink()
-                    continue
-            if time.time() > end:
-                raise TimeoutError("the sub-agent slots are locked by another call") from None
-            time.sleep(0.05)
-    try:
-        yield
-    finally:
-        with contextlib.suppress(OSError):
-            path.unlink()
+    from ..core import oslock
+    return oslock.held(path, LOCK_WAIT_S, 0.05)
 
 
 def release(call, state):
     """Give back the place `admit` reserved for this call (a later gate refused it): L02, the place stayed 120 s."""
     try:
-        with _lock(state.with_suffix(".lock")):
+        with _lock(state.with_suffix(".oslock")):
             held = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {}
             if held.pop(call["tool_use_id"], None) is not None:
                 state.write_text(json.dumps(held), encoding="utf-8")
@@ -168,7 +146,7 @@ def admit(call, rec, state, now=None):
     speed = rec.get("speed") if rec.get("speed") in RUNNING else "economy"
     cap = RUNNING[speed] + (1 if speed == "economy" and rec.get("second_search") else 0)
     try:
-        with _lock(state.with_suffix(".lock")):
+        with _lock(state.with_suffix(".oslock")):
             kids = children(call["transcript_path"], now)
             seen = {k["use"] for k in kids}
             held = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {}

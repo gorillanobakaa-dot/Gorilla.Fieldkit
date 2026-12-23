@@ -203,6 +203,21 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
 
+def test_collect_reads_the_answers_side_by_side_and_keeps_the_oldest_first(world):
+    """2026-12-23: 66 requests read one after another took 5 minutes of every batch."""
+    import threading
+    w, gh = world, world["gh"]
+    for n in (1, 2, 3):
+        w["pr"](n, f"feat/p{n}", card=f"p{n}.txt")
+    together, real = threading.Barrier(3), gh.required_ok
+
+    def ask(head, need):
+        together.wait(60)                       # passes only when all three are asked at once
+        return real(head, need)
+    gh.required_ok = ask
+    assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked)["take"]] == [1, 2, 3]
+
+
 def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget(world):
     """2026-12-10: e2e-ship-batch-collect read every open PR's CI on two runners and drained the CI token."""
     w, gh = world, world["gh"]
@@ -384,6 +399,32 @@ def test_a_member_the_push_gates_refuse_alone_leaves_and_the_rest_merges(world, 
     assert [(x["pr"], x["head"]) for x in rows if x["kind"] == "dropped"] == [(2, gh.head("feat/bad"))]
     assert [x["pr"] for x in rows if x["kind"] == "gate-refused"] == [2]
     assert "alone on today's main" in (mp.state_dir(w["repo"]) / "batch-brief-2.md").read_text(encoding="utf-8")
+
+
+def test_a_push_gate_that_ran_out_of_time_puts_nobody_out(world, monkeypatch):
+    """G18.130, 2026-12-23 20:01: a slow answer from GitHub put three good members out and the batch was built twice."""
+    w, gh = world, world["gh"]
+    for i, c in enumerate("ab", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    slow = ["TimeoutExpired: Command 'python' timed out after 80 seconds"]
+    push, asked = _gated(w, monkeypatch, lambda work: bool(slow), slow[0])
+
+    def once_slow(work, base):
+        p = push(work, base)
+        slow.clear()
+        return p
+    r = batch.run(w["repo"], gh, pol=POL, push=once_slow, waiter=lambda n: {"ok": True})
+    assert r["ok"] and sorted(r["merged"]) == [1, 2] and not r["dropped"] and asked == [], r
+
+
+def test_a_member_whose_own_ask_ran_out_of_time_stays(world, monkeypatch):
+    w = world
+    w["pr"](1, "feat/a", card="a.txt")
+    monkeypatch.setattr(batch, "_gate", lambda work, base: (False, "slow: TimeoutExpired: Command 'python' timed out"))
+    monkeypatch.setattr(batch, "merge_member", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(batch, "_ref", lambda m: "HEAD")
+    start = mp.rev(w["repo"], "HEAD")
+    assert batch.refused_alone(w["repo"], start, "night/x", [{"pr": 1}], POL, [], "main", "") == []
 
 
 def test_a_refusal_that_names_no_member_is_not_built_again_until_a_head_or_main_changes(world, monkeypatch):
@@ -582,6 +623,20 @@ def test_red_batch_bisects_to_the_culprit_in_log2_runs_and_the_rest_merges(world
     assert any(c[0] == bad and "Dropped from batch" in c[1] for c in gh.comments)
     brief = Path(r["dropped"][0]["brief"]).read_text(encoding="utf-8")
     assert f"PR #{bad}" in brief and "test_bad.py::test_y" in brief
+
+
+def test_the_owners_of_a_failed_test_go_apart_and_the_rest_merges_in_one_run(world, monkeypatch):
+    """G18.117: halves of six members took 7 runs to find the fifth; two owners apart take 5, and four merge at once."""
+    w, gh, waits = world, world["gh"], []
+    make_red_world(w, 6, 5)
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    tmap = {i: {"tests/test_bad.py"} if i in (4, 5) else {f"tests/test_ok{i}.py"} for i in range(1, 7)}
+    inner = red_waiter(w)
+    r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: waits.append(n) or inner(n), finder=finder_with(tmap))
+    assert r["ok"] and r["state"] == "merged" and [d["pr"] for d in r["dropped"]] == [5], json.dumps(r, default=str)
+    merged = [sorted(x["members"]) for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"]
+    assert merged[0] == [1, 2, 3, 6] and sorted(r["merged"]) == [1, 2, 3, 4, 6]
+    assert len(waits) == 5
 
 
 def test_one_owner_of_every_failing_test_is_the_culprit_with_no_bisect_run(world, monkeypatch):
