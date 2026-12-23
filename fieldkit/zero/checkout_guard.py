@@ -134,14 +134,14 @@ def live_root(folder):
 def zero_station(c=None):
     """-> the zero station of an open net, else None (read as lines: no YAML parser on the hook path)."""
     c = c or claims.coord()
-    if not claims.net_open(c):
-        return None
     try:
-        lines = (c / "NET.yaml").read_text(encoding="utf-8").splitlines()
+        text = (c / "NET.yaml").read_text(encoding="utf-8")
     except OSError:
         return None
+    if not claims.OPEN.search(text):
+        return None
     inside = False
-    for ln in lines:
+    for ln in text.splitlines():
         if re.match(r"^zero:\s*$", ln):
             inside = True
         elif inside and re.match(r"^\S", ln):
