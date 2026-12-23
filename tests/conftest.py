@@ -104,6 +104,11 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
+# The autopilot state (the owner's STOP file, the inbox, the ledger) is never the real one in a test. 2026-12-23, run
+# 51215873853: a test left the STOP file in the worker's home folder and another test's guard answered "STOPPED by the
+# owner"; on a person's computer the same test would stop their real autopilot. Children inherit this.
+_os.environ["FIELDKIT_AUTOPILOT_STATE"] = _tempfile.mkdtemp(prefix="fieldkit-test-autopilot-")
+_STOP_LEFT = _os.path.join(_os.environ["FIELDKIT_AUTOPILOT_STATE"], "STOP")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
@@ -208,6 +213,24 @@ def _no_leaked_state_root():
     if len(_sys.modules) != len(before):
         import _patchleak
         _patchleak.rebind(before, _real_state_root)
+
+
+def _stop_file_left():
+    """-> True when the owner's STOP file of this test run exists; it is removed, so the next test never meets it."""
+    if _os.path.exists(_STOP_LEFT):
+        _os.remove(_STOP_LEFT)
+        return True
+    return False
+
+
+@pytest.fixture(autouse=True)
+def _no_stop_file_left():
+    """A test that leaves the owner's STOP file behind fails by name (one look at one file per test). A test of the
+    stop gives the guard a STOP file of its own under tmp_path."""
+    yield
+    if _stop_file_left():
+        pytest.fail("this test left the owner's STOP file behind (`fieldkit autopilot stop` with no resume): "
+                    "monkeypatch hardlines.STOP_FILE to a file under tmp_path, or resume before the test ends")
 
 
 @pytest.fixture(autouse=True)
