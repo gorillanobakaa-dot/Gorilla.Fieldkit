@@ -83,4 +83,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if said.get(r[\"row\"]):\n            k = said[r[\"row\"]]\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]
 - file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if known:\n        return known", "    if False:\n        return known"]
+  why: G18.107 - a pass asks GitHub about every pull request alone again
+- file: fieldkit/lifecycle/slotfill.py
   swap: ["ask Zero through the net, `fieldkit zero send", "ask the owner, `fieldkit inbox add"]
