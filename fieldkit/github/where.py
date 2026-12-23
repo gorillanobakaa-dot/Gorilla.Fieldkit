@@ -220,21 +220,38 @@ def main(argv):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    now, span = time.time(), a.hours * 3600
-    at = stamp(a.at + ":00") if a.at else None
-    if span <= 0 or (a.what == "compare" and (at is None or at >= now)):
+    if a.what == "batch":
+        return show_batch(a)
+    return show_windows(a, time.time())
+
+
+def show_batch(a):
+    from ..method import mergeproof as mp
+    branch, steps, joined = batch_steps(rows_of(mp.state_dir(a.repo) / "batch.jsonl")[0], a.branch)
+    if a.json:
+        print(json.dumps({"branch": branch, "joined": joined, "steps": steps}))
+    else:
+        print("\n".join([f"{branch or 'no batch in the journal'}: {joined} joined"] + [f"  +{m} min  {t}" for m, t in steps]))
+    return 0 if steps else 1
+
+
+def spans(what, moment, span, now):
+    """-> the (from, to) of each window; [] when the question has no answer."""
+    if span <= 0:
+        return []
+    if what == "where":
+        return [(now - span, now)]
+    at = stamp(moment + ":00")
+    return [(at - span, at), (at, min(now, at + span))] if at and at < now else []
+
+
+def show_windows(a, now):
+    asked = spans(a.what, a.at, a.hours * 3600, now)
+    if not asked:
         print('compare needs a past moment and a window: fk kpi compare --at "2026-12-23 21:30" --hours 2')
         return 2
-    src = sources(a.repo, (at or now) - span)
-    if a.what == "batch":
-        branch, steps, joined = batch_steps(src["batch"], a.branch)
-        if a.json:
-            print(json.dumps({"branch": branch, "joined": joined, "steps": steps}))
-        else:
-            print("\n".join([f"{branch or 'no batch in the journal'}: {joined} joined"] + [f"  +{m} min  {t}" for m, t in steps]))
-        return 0 if steps else 1
-    ends = [at, min(now, at + span)] if a.what == "compare" else [now]
-    windows = [measure(src, e - span if i == 0 else at, e) for i, e in enumerate(ends)]
+    src = sources(a.repo, asked[0][0])
+    windows = [measure(src, start, end) for start, end in asked]
     place, why = verdict(windows[-1])
     if a.json:
         print(json.dumps({"windows": windows, "limit": place, "why": why}))

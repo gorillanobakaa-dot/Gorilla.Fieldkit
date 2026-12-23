@@ -104,4 +104,13 @@ def test_the_command_a_person_types(fixed, capsys):
     got = json.loads(capsys.readouterr().out)
     assert len(got["windows"]) == 2 and got["windows"][0]["to"] == got["windows"][1]["from"]
     assert kpi.main(["compare"]) == 2 and "needs a past moment" in capsys.readouterr().out
+
+
+def test_the_batch_command_reads_the_journal(tmp_path, monkeypatch, capsys):
+    from fieldkit.method import mergeproof
+    monkeypatch.setattr(mergeproof, "state_dir", lambda repo: tmp_path)
     assert kpi.main(["batch"]) == 1
+    (tmp_path / "batch.jsonl").write_text(json.dumps({"at": at(1), "kind": "built", "branch": "b", "members": [1]}) + "\n",
+                                          encoding="utf-8")
+    capsys.readouterr()
+    assert kpi.main(["batch"]) == 0 and "built: 1 in, 0 left out" in capsys.readouterr().out
