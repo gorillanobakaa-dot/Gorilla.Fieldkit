@@ -126,6 +126,12 @@ def select(paths):
             own = f".github/e2e/{parts[1].replace('-', '_')}.py"
             if Path(own).is_file() and own not in scripts:
                 scripts.append(own)
+    # a settings file of the package selects the scripts that name it by its path (2026-12-23: profiles.yaml moved
+    # to a new model, merged green, and jobmodel.py, run only on main, turned main red)
+    data = [p for p in paths or [] if p.startswith("fieldkit/") and not p.endswith(".py")]
+    for script in sorted(Path(".github/e2e").glob("*.py")) if data else ():
+        if script.as_posix() not in scripts and any(p in script.read_text(encoding="utf-8") for p in data):
+            scripts.append(script.as_posix())
     own = ".github/e2e/gorilla_audit.py"
     if own not in scripts and not twins().isdisjoint(paths or []):
         scripts.append(own)

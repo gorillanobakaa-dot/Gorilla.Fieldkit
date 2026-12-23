@@ -1119,3 +1119,11 @@ signatures:
   cause: The end-to-end proof had the model ids written in it, so a new id in profiles.yaml left it expecting the old one.
   fix: "the proof reads the ids from the installed profiles.yaml, and a unit test runs the proof on every change of the table (test_the_e2e_proof_passes_on_todays_model_table)"
 
+- id: ci-e2e-jobmodel-names-yesterdays-model
+  pattern: "FAILED-E2E \\[e2e / e2e-jobmodel-(linux|windows)\\]"
+  whole_log: true
+  gate: .github/e2e/jobmodel.py
+  source: "run 51388683817 (main red on ff34f03c, 2026-12-23 17:00): e2e-pack linux-test-shallow-2 and windows-test-shallow-2; the script asserted claude-opus-5-5, the table (owner inbox items 646 and 650) says claude-opus-5-6"
+  cause: The profiles table moved to a new model in a pull request whose own CI and whose merge batch ran no e2e script; only main runs them all, and this script carried the model name as a literal.
+  fix: "the script reads both names from fieldkit/lifecycle/profiles.yaml; a changed settings file selects the e2e scripts that name it (.github/ci_e2e.py select, test_a_changed_settings_file_runs_the_e2e_scripts_that_name_it)"
+
