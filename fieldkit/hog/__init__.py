@@ -119,6 +119,11 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
             found += sweep.hog_findings()
         except Exception:
             pass
+        try:                        # G18.98: a hook server that ends after every call (every hook pays a cold start)
+            from ..hookd import switch as hookd_switch
+            found += hookd_switch.hog_findings()
+        except Exception:
+            pass
         try:                        # process leaks (P28): console hosts, duplicate singletons, orphans, zombies
             from . import leaks
             result = leaks.sweep(act=False, cfg=cfg)
