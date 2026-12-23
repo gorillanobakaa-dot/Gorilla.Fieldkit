@@ -123,3 +123,24 @@ def test_a_place_that_comes_free_in_a_long_pass_is_taken_in_that_pass(tmp_path, 
     monkeypatch.setattr(waiting, "items", lambda: [])
     keeper.tick(_Ports(tmp_path, free=1), cfg)
     assert starts == []
+
+
+def test_an_open_pr_is_known_from_the_list_and_an_ended_one_is_asked_once():
+    """2026-12-23: a pass asked GitHub 669 questions in 26 minutes, the same ones at every look for a free place."""
+    from fieldkit.lifecycle import slotfill
+    asked, state = [], {8: "MERGED", 9: "CLOSED", 10: "OPEN"}
+
+    class G:
+        slug = "o/r"
+
+        def _json(self, what, verb, *a):
+            asked.append(a[0] if verb == "view" else verb)
+            return [{"number": 7, "headRefOid": "h"}] if verb == "list" else {"state": state[int(a[0])]}
+    p = keeper.Ports.__new__(keeper.Ports)
+    p._gh = G()
+    p.prs()
+    for _ in range(3):
+        assert [slotfill.pr_waits(p, n) for n in (7, 8, 9)] == [True, True, False]
+    assert asked == ["list", "8", "9"]
+    assert slotfill.pr_waits(p, 10) and slotfill.pr_waits(p, 10)       # opened after the list: asked until it ends
+    assert asked[3:] == ["10", "10"]

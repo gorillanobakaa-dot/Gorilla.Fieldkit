@@ -486,12 +486,21 @@ def died_before_model(t):
         t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
 
 
+def listed_open(p, n):
+    """True when the list of open PRs this pass read holds n: it still waits, and GitHub is not asked about it again."""
+    return bool(getattr(p, "pr_listed_open", lambda n: False)(n))
+
+
+def _pr_now(p, n):
+    return {} if listed_open(p, n) else p.pr_merged(n) or {}
+
+
 def pr_waits(p, n):
     """True while the job's PR is open or merged (rule plan_flip flips the row). A PR CLOSED unmerged waits for
     nothing: the row starts again as a new try. 2026-12-15: 8 rows sat for days behind closed PRs
     (1518, 1574, 1616, 297). Unreadable: it waits (never a second job on a guess)."""
     look = getattr(p, "pr_merged", None)
-    if not look:
+    if not look or listed_open(p, n):
         return True
     try:
         info = look(n) or {}
@@ -1393,7 +1402,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        m = p.pr_merged(n) or {}
+        m = _pr_now(p, n)
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):
