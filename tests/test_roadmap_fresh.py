@@ -18,6 +18,15 @@ def git(cwd, *a):
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, check=True, capture_output=True)
 
 
+@pytest.fixture(autouse=True)
+def nothing_live(tmp_path_factory, monkeypatch):
+    """No test here may read or write this computer's own state: 2026-12-22 one wrote a toy row over the keeper's real list."""
+    d = tmp_path_factory.mktemp("state")
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(d / "lifecycle"))
+    monkeypatch.setattr(core, "false_rows_file", lambda: d / "false_rows.json")
+    return d
+
+
 @pytest.fixture
 def toy(tmp_path):
     git(tmp_path, "init", "-q")
@@ -132,7 +141,7 @@ def test_the_page_counts_the_words_out_of_date(toy, monkeypatch):
 def test_the_rows_command_lists_and_leaves_the_keeper_a_file(toy, monkeypatch, capsys, tmp_path):
     plan(toy, {"A1": "PARTLY: PR 3 is open"})
     monkeypatch.setattr(core, "pr_read", lambda repo, nums, facts=None: ({3: "MERGED"}, []))
-    monkeypatch.setattr(cli, "false_rows_file", lambda: tmp_path / "out" / "false_rows.json")
+    monkeypatch.setattr(core, "false_rows_file", lambda: tmp_path / "out" / "false_rows.json")
     assert cli.main(["rows", str(toy), "--write", "--json"]) == 0
     d = json.loads(capsys.readouterr().out)
     assert d["rows"][0]["id"] == "A1" and json.loads((tmp_path / "out" / "false_rows.json").read_text())["rows"][0]["id"] == "A1"
@@ -270,32 +279,241 @@ def time_str(t):
 def stamp(t):
     return time.strftime("%Y-%m-%d_%H:%M", time.localtime(t))
 
-def test_an_unchanged_page_is_not_rebuilt_and_each_changed_input_rebuilds(toy, monkeypatch):
+def test_an_unchanged_page_is_not_rebuilt_and_a_new_day_commit_or_definition_rebuilds(toy, builds):
     out = toy / "R.md"
-    calls = []
-    real = core.model
-    monkeypatch.setattr(core, "model", lambda c, r: calls.append(1) or real(c, r))
     t0 = 1_800_000_000
     core.write(PLAN_CFG, toy, out, now=t0)
-    assert len(calls) == 1 and "fp=" in out.read_text()
+    assert len(builds) == 1 and "fp=" in out.read_text()
     core.write(PLAN_CFG, toy, out, now=t0 + 900)
-    assert len(calls) == 1                                                       # same inputs: no model()
+    assert len(builds) == 1                                                      # same values: no model()
     assert time_str(t0 + 900) in out.read_text() and "ok=" + stamp(t0 + 900) in out.read_text()
     core.write(PLAN_CFG, toy, out, now=t0 + 86400 * 2)                           # a new local date
-    assert len(calls) == 2
-    (toy / "b.txt").write_text("y")
-    git(toy, "add", ".")
-    git(toy, "commit", "-qm", "second")
-    core.write(PLAN_CFG, toy, out, now=t0 + 86400 * 2 + 5)                       # a new commit
-    assert len(calls) == 3
-    core.write(dict(PLAN_CFG, name="Q"), toy, out, now=t0 + 86400 * 2 + 9)       # another definition
-    assert len(calls) == 4
+    assert len(builds) == 2
+    git(toy, "commit", "-q", "--allow-empty", "-m", "second")
+    assert "second" in core.write(PLAN_CFG, toy, out, now=t0 + 86400 * 2 + 5) and len(builds) == 3
+    assert "ROADMAP: Q" in core.write(dict(PLAN_CFG, name="Q"), toy, out, now=t0 + 86400 * 2 + 9) and len(builds) == 4
 
-def test_a_failed_or_unread_page_never_takes_the_shortcut(toy, monkeypatch):
+def test_a_failed_or_unread_page_never_takes_the_shortcut(toy, monkeypatch, builds):
     out = toy / "R.md"
-    unread(monkeypatch)
     plan(toy, {"A1": "PARTLY: PR 3 is open"})
-    core.write(PLAN_CFG, toy, out, now=1_800_000_000)
-    assert "fp=" not in out.read_text()                                          # unread: no fingerprint, always rebuilt
-    out.write_text("x <!-- fk-roadmap stale --> <!-- fk-roadmap fp=abc -->")
-    assert core._same_page(out, "abc", PLAN_CFG, "en", 1) == ""
+    with monkeypatch.context() as m:
+        unread(m)
+        assert "fp=" not in core.write(PLAN_CFG, toy, out)                       # unread: no fingerprint, always rebuilt
+    monkeypatch.setattr(core, "pr_read", lambda repo, n, facts=None: ({3: "OPEN"}, []))
+    good = core.write(PLAN_CFG, toy, out)
+    assert "fp=" in good and "prs=3 " in good and len(builds) == 2
+    core.write(PLAN_CFG, toy, out)
+    assert len(builds) == 2
+    out.write_text(core.STALE_MARK + good, encoding="utf-8")
+    core.write(PLAN_CFG, toy, out)
+    assert len(builds) == 3
+
+def test_a_merged_and_an_open_pull_request_in_one_clause(toy, monkeypatch):
+    monkeypatch.setattr(core, "pr_read", lambda repo, n, facts=None: ({1: "MERGED", 2: "MERGED"}, []))
+    assert [r["true"] for r in core.false_rows({"A": "PARTLY: PR 1 merged, PR 2 open"}, toy)] == ["PR 2 is merged"]
+
+
+# ---- the third review (2026-12-22): a new "Updated" time only over values that were read again --------------------------
+
+@pytest.fixture
+def builds(monkeypatch):
+    """One entry for each time the page is really built."""
+    calls, real = [], core.model
+    monkeypatch.setattr(core, "model", lambda *a: calls.append(1) or real(*a))
+    return calls
+
+
+@pytest.fixture
+def hub(monkeypatch):
+    """GitHub with pull requests the test changes; hub["down"] = True and it does not answer."""
+    h, real = {"down": False, "prs": {}}, core._run
+
+    def fake(args, cwd, timeout=20):
+        if args[:2] == ["git", "remote"]:
+            return "origin\n"
+        if args[0] != "gh":
+            return real(args, cwd, timeout)
+        if h["down"] or args[2] != "list":
+            raise core.SourceError("no answer")
+        return json.dumps([{"number": n, "title": f"work {n}", "state": s, "headRefName": "b", "url": "u"} for n, s in h["prs"].items()])
+
+    def api(repo):
+        raise core.SourceError("no network")
+    monkeypatch.setattr(core, "_run", fake)
+    monkeypatch.setattr(core, "_prs_by_api", api)
+    return h
+
+
+def job(ident, title, status="started", **more):
+    from fieldkit.lifecycle import tasks
+    with open(tasks.ledger_path(), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"id": ident, "title": title, "status": status, "at": time.strftime("%Y-%m-%d %H:%M:%S"), **more}) + "\n")
+
+
+@pytest.fixture
+def dead(monkeypatch):
+    """Every started job has its process, until the test puts its id in this set."""
+    from fieldkit.lifecycle import tasks
+    gone = set()
+    monkeypatch.setattr(tasks, "is_live", lambda t, now, alive: t.get("status") == "started" and t["id"] not in gone)
+    return gone
+
+
+def again(cfg, toy, builds):
+    """Build, then refresh with nothing changed: that must take the shortcut, or the test proves nothing. -> the next refresh."""
+    out = toy / "R.md"
+    core.write(cfg, toy, out)
+    core.write(cfg, toy, out)
+    assert len(builds) == 1
+    return lambda: core.write(cfg, toy, out)
+
+
+def test_a_pull_request_of_the_list_changes_the_page(toy, hub, builds):
+    hub["prs"] = {3: "OPEN"}
+    refresh = again(dict(CFG, sources={"git": False, "github": "auto"}), toy, builds)
+    hub["prs"][3] = "MERGED"
+    assert "| [3](u) | merged |" in refresh()
+    hub["prs"][4] = "OPEN"
+    assert "work 4" in refresh()
+
+
+def test_a_pull_request_only_a_stage_names_changes_the_page(toy, monkeypatch, builds):
+    seen = {3: "OPEN"}
+    monkeypatch.setattr(core, "pr_read", lambda repo, n, facts=None: (dict(seen), []))
+    refresh = again(dict(CFG, stages=[{"id": "A", "title": "One", "pr": 3}]), toy, builds)
+    seen[3] = "MERGED"
+    assert "| A. One | DONE |" in refresh()
+
+
+def test_a_pull_request_only_a_row_names_changes_the_page(toy, monkeypatch, builds):
+    seen = {5: "OPEN"}
+    monkeypatch.setattr(core, "pr_read", lambda repo, n, facts=None: (dict(seen), []))
+    plan(toy, {"G1.2": "PARTLY: PR 5 is open"})
+    refresh = again(PLAN_CFG, toy, builds)
+    seen[5] = "MERGED"
+    assert "Words out of date: 1 plan rows" in refresh()
+
+
+def test_a_job_only_a_row_names_changes_the_page(toy, builds, dead):
+    plan(toy, {"G1.2": "PARTLY: job T-20260101-000000-abc123 running"})
+    job("T-20260101-000000-abc123", "x")
+    refresh = again(PLAN_CFG, toy, builds)
+    job("T-20260101-000000-abc123", "x", "done")
+    assert "Words out of date: 1 plan rows" in refresh()
+
+
+def test_a_started_a_dead_and_a_waiting_job_change_the_page(toy, monkeypatch, builds, dead):
+    from fieldkit.lifecycle import waiting
+    line = []
+    monkeypatch.setattr(waiting, "items", lambda: line)
+    job("T-1", "first job")
+    refresh = again(dict(CFG, sources={"git": True, "running": True}), toy, builds)
+    job("T-2", "second job")
+    assert "Working right now: 2" in refresh()
+    dead.add("T-1")                                                              # its process is gone, the ledger says nothing
+    assert "first job" not in refresh()
+    line.append({"title": "third job"})
+    assert "waiting for a place: third job" in refresh()
+
+
+def test_the_state_of_a_named_job_changes_the_page(toy, monkeypatch, builds, nothing_live):
+    from fieldkit.core import settings
+    monkeypatch.setattr(settings, "state_root", lambda *a: nothing_live)
+    f = nothing_live / "state" / "jobs" / "J1" / "state.json"
+    f.parent.mkdir(parents=True)
+    f.write_text('{"status": "building"}')
+    refresh = again(dict(CFG, sources={"git": True, "jobs": ["J1"]}), toy, builds)
+    f.write_text('{"status": "shipped"}')
+    assert "J1: shipped" in refresh()
+
+
+def test_a_parity_file_and_a_done_when_file_change_the_page(toy, builds):
+    f = toy / "p.yaml"
+    f.write_text("commands: {a: {entries: [{status: todo}, {status: todo}]}}")
+    cfg = dict(CFG, sources={"git": True, "parity": {"file": "p.yaml"}},
+               stages=[{"id": "A", "title": "One", "done_when": {"file": "made.txt"}}])
+    refresh = again(cfg, toy, builds)
+    f.write_text("commands: {a: {entries: [{status: done}, {status: todo}]}}")
+    assert "1/2" in refresh()
+    (toy / "made.txt").write_text("x")
+    assert "| A. One | DONE |" in refresh()
+
+
+def test_plan_rows_in_the_folder_change_the_page(toy, builds):
+    plan(toy, ROWS)
+    git(toy, "update-ref", "-d", "refs/remotes/origin/main")
+    refresh = again(PLAN_CFG, toy, builds)
+    (toy / "docs/plan/rows/G1.3.md").write_text("---\nstate: DONE: now it is\nplan: x\n---\nt\n", encoding="utf-8")
+    assert "The whole plan: 2 of 4 done" in refresh()
+
+
+def test_the_roadmaps_file_changes_the_page(toy, monkeypatch, builds, nothing_live):
+    f = nothing_live / "roadmaps.yaml"
+    f.write_text(f"jobs: {{j: {{name: Old, language: en, repo: '{toy.as_posix()}', out: '{(toy / 'J.md').as_posix()}', sources: {{git: true}}}}}}")
+    monkeypatch.setattr(cli, "state_file", lambda: f)
+    cli.tick(force=True)
+    cli.tick(force=True)
+    assert len(builds) == 1
+    f.write_text(f.read_text().replace("Old", "New"))
+    cli.tick(force=True)
+    assert "ROADMAP: New" in (toy / "J.md").read_text(encoding="utf-8")
+
+
+def test_github_down_is_said_never_frozen_and_the_list_comes_back(toy, hub, builds):
+    hub.update(down=True, prs={3: "OPEN"})
+    cfg, out = dict(CFG, sources={"git": True, "github": "auto"}), toy / "R.md"
+    page = core.write(cfg, toy, out)
+    assert "GitHub did not answer now" in page and "fp=" not in page
+    hub["down"] = False
+    assert "work 3" in core.write(cfg, toy, out)
+    hub["down"] = True
+    assert "GitHub did not answer now" in core.write(cfg, toy, out)              # a good page is not kept as if it were read
+
+
+def test_a_plan_that_origin_main_has_but_git_did_not_read_is_not_frozen(toy, monkeypatch):
+    plan(toy, ROWS)
+    for name, answer in (("_git_blobs", {}), ("_closed_today", None)):
+        with monkeypatch.context() as m:
+            m.setattr(core, name, lambda *a: answer)
+            assert "fp=" not in core.write(PLAN_CFG, toy, toy / "R.md"), name
+    assert "fp=" in core.write(PLAN_CFG, toy, toy / "R.md")
+
+
+# ---- a row can be OPEN while a job works on it ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("entry,state", [
+    ({"title": "[L15-WIN] G17.3: the work"}, "doing"),
+    ({"title": "no code here", "plan": "G17.3"}, "doing"),
+    ({"title": "keeper", "brief": "C:/x/row-G17.3-G17.5.md"}, "doing"),
+    ({"title": "G17.3: the work", "status": "done"}, "todo"),                    # ended
+    ({"title": "G17.34: another row", "plan": "G17.34"}, "todo"),                # a code that only begins the same
+    ({"title": "G17.3-rules-agents: another row"}, "todo"),
+    ({"title": "something else"}, "todo")])
+def test_an_open_row_with_a_live_job_is_in_progress(toy, dead, entry, state):
+    plan(toy, {"G17.3": "OPEN", "G17.4": "DONE: x"})
+    job("T-1", **entry)
+    m = core.model(dict(PLAN_CFG, stages=[{"id": "A", "title": "One", "row": "G17.3"}, {"id": "B", "title": "Two", "row": "G17.4"}]), toy)
+    assert [s["_state"] for s in m["stages"]] == [state, "done"]
+
+
+def test_a_job_on_a_done_row_does_not_open_it_again(toy, dead):
+    plan(toy, {"G17.4": "DONE: x"})
+    job("T-1", "G17.4: once more")
+    assert core.model(dict(PLAN_CFG, stages=[{"title": "Two", "row": "G17.4"}]), toy)["stages"][0]["_state"] == "done"
+
+
+def test_the_job_of_a_row_changes_the_page_with_no_running_source(toy, builds, dead):
+    plan(toy, {"G17.3": "OPEN"})
+    refresh = again(dict(PLAN_CFG, stages=[{"id": "A", "title": "One", "row": "G17.3"}]), toy, builds)
+    job("T-1", "G17.3: the work")
+    assert "| A. One | IN PROGRESS |" in refresh()
+    dead.add("T-1")
+    assert "| A. One | NOT STARTED |" in refresh()
+
+
+def test_not_started_is_not_confirmed_when_the_ledger_cannot_be_read(toy):
+    from fieldkit.lifecycle import tasks
+    plan(toy, {"G17.3": "OPEN"})
+    tasks.ledger_path().mkdir(parents=True)                                      # there, and not readable as a file
+    page = core.write(dict(PLAN_CFG, stages=[{"id": "A", "title": "One", "row": "G17.3"}]), toy, toy / "R.md")
+    assert "NOT STARTED (not confirmed)" in page and "fp=" not in page

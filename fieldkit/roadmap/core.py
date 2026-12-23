@@ -78,7 +78,7 @@ def src_git(cfg, repo):
 
 
 def _prs_by_api(repo):
-    """The same list through Fieldkit's cached read-only GitHub reader, for a computer where `gh` is not logged in."""
+    """The list through Fieldkit's cached read-only GitHub reader; it also works where `gh` is not logged in."""
     url = _run(["git", "remote", "get-url", "origin"], repo, 10).strip()
     m = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?$", url)
     if not m:
@@ -100,20 +100,23 @@ def src_github(cfg, repo):
     try:
         if "origin" not in _run(["git", "remote"], repo, 10).split():
             return None, "no_gh"
-    except (SourceError, OSError, subprocess.TimeoutExpired):
-        return None, "no_gh"
+    except SourceError:
+        return None, "no_gh"                         # not a git repository
+    except (OSError, subprocess.TimeoutExpired):
+        return None, "gh_unread"
     try:
-        prs = json.loads(_run(["gh", "pr", "list", "--state", "all", "--limit", "200", "--json",
-                               "number,title,state,headRefName,url"], repo, 25) or "[]")
-    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
+        prs = _prs_by_api(repo)                      # first: an unchanged list is a free answer, with no `gh` process to start
+    except Exception:
         try:
-            prs = _prs_by_api(repo)
-        except Exception:
-            return None, "no_gh"
+            prs = json.loads(_run(["gh", "pr", "list", "--state", "all", "--limit", "200", "--json",
+                                   "number,title,state,headRefName,url"], repo, 25) or "[]")
+        except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
+            return None, "gh_unread"                 # there is a GitHub list and it was not read: never the same as "none"
+    every = {p["number"]: p["state"] for p in prs}
     keys = [k.lower() for k in (cfg or {}).get("keys") or []]
     if keys:
         prs = [p for p in prs if any(k in (p["title"] + " " + p["headRefName"]).lower() for k in keys)]
-    return {"prs": sorted(prs, key=lambda p: -p["number"])}, ""
+    return {"prs": sorted(prs, key=lambda p: -p["number"]), "pr_all": every}, ""
 
 
 def _git_blobs(repo, ref, paths):
@@ -168,7 +171,7 @@ def row_class(state):
 
 
 def _closed_today(repo, ref, rows):
-    """How many rows became DONE since local midnight: the rows touched today that were not DONE before midnight."""
+    """How many rows became DONE since local midnight: the rows touched today that were not DONE before midnight. None: unread."""
     try:
         midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
         touched = {Path(n).stem: n for n in _run(["git", "log", f"--since={int(midnight)}", "--format=", "--name-only", ref, "--",
@@ -184,16 +187,16 @@ def _closed_today(repo, ref, rows):
             n += not (m and row_class(m.group(1)) == "done")
         return n
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
-        return 0
+        return None
 
 
 def plan_summary(repo, ref, rows):
     c = {"done": 0, "dropped": 0, "parked": 0, "open": 0}
     for v in rows.values():
         c[row_class(v)] += 1
-    total = len(rows) - c["dropped"]
+    total, today = len(rows) - c["dropped"], _closed_today(repo, ref, rows) if ref != "folder" else 0
     return {"total": total, "done": c["done"], "left": c["open"] + c["parked"], "open": c["open"], "parked": c["parked"],
-            "today": _closed_today(repo, ref, rows) if ref != "folder" else 0}
+            "today": today or 0, **({"today_unread": True} if today is None else {})}
 
 
 def src_plan_rows(cfg, repo):
@@ -238,7 +241,7 @@ def pr_numbers(text, unfinished=False):
 def pr_read(repo, numbers, facts=None):
     """-> ({number: MERGED|CLOSED|OPEN}, [numbers that could not be read]): the list the page already read, then one
     `gh pr view` each for the rest (old pull requests are past the list's 200). Unread is never the same as "fine"."""
-    known = {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
+    known = (facts or {}).get("pr_all") or {p["number"]: p["state"] for p in (facts or {}).get("prs", [])}
     got = {n: known[n] for n in numbers if n in known}
     for n in numbers:
         if n in got:
@@ -304,7 +307,8 @@ def check_rows(rows, repo, facts=None):
             true = [f"PR {n} is {seen[n].lower()}" for n in wrong] + [f"job {j} ended ({ended[j]})" for j in jobs]
             out.append({"id": k, "state": str(cand[k])[:160], "true": "; ".join(true)})
     unread_rows = sorted(k for k in cand if any(n in bad_prs for n in claim[k]) or any(j in bad_jobs for j in jobs_of[k]))
-    return {"rows": out, "unread_prs": bad_prs, "unread_jobs": bad_jobs, "unread_rows": unread_rows}
+    return {"rows": out, "unread_prs": bad_prs, "unread_jobs": bad_jobs, "unread_rows": unread_rows,
+            "prs": seen, "jobs": {j: ended.get(j, "") for v in jobs_of.values() for j in v}}
 
 def false_rows(rows, repo, facts=None):
     return check_rows(rows, repo, facts)["rows"]
@@ -340,13 +344,42 @@ def src_jobs(cfg, repo):
     return {"jobs": got}, ""
 
 
+def _ledger():
+    """The job ledger. tasks.ledger() answers {} for a file it cannot read: here that is an error, not "no jobs"."""
+    from fieldkit.lifecycle import tasks
+    book = tasks.ledger()
+    p = tasks.ledger_path()
+    if not book and p.exists() and (not p.is_file() or p.stat().st_size):
+        raise SourceError("the job ledger cannot be read")
+    return book
+
+
+def _live_jobs():
+    from fieldkit.lifecycle import tasks
+    now = time.time()
+    return [t for t in _ledger().values() if t.get("status") == "started" and tasks.is_live(t, now, None)]
+
+
+def live_rows(names):
+    """The rows of NAMES that a live job names, whole code only: G17.3 is not G17.34, nor G17.3-some-words. A job names a row
+    in its title, its plan field, or the name of the keeper's row brief."""
+    live, got = _live_jobs(), set()
+    if not live:
+        return got
+    from fieldkit.lifecycle import slotfill
+    for n in names:
+        pat = re.compile(rf"(?<![\w.]){re.escape(n)}(?!\w|-[a-z0-9]|\.\w)")
+        if any(pat.search(f"{t.get('title') or ''} {t.get('plan') or ''}") or n in slotfill._row_ids_of_brief(t.get("brief"))
+               for t in live):
+            got.add(n)
+    return got
+
+
 def src_running(cfg, repo):
     """What works right now: the live jobs of the ledger (their own process is there, never the word `started` alone)
     and the ones waiting for a place. Reads only."""
-    from fieldkit.lifecycle import tasks, waiting
-    now, book = time.time(), tasks.ledger()
-    live = [t for t in book.values() if t.get("status") == "started" and tasks.is_live(t, now, None)]
-    live = [{"what": _job_title(t), "since": str(t.get("at") or "")[:16]} for t in sorted(live, key=lambda t: str(t.get("at")))]
+    from fieldkit.lifecycle import waiting
+    live = [{"what": _job_title(t), "since": str(t.get("at") or "")[:16]} for t in sorted(_live_jobs(), key=lambda t: str(t.get("at")))]
     return {"running": live, "waiting": [{"what": _job_title(t)} for t in waiting.items()]}, ""
 
 
@@ -358,26 +391,90 @@ SOURCES = (("git", src_git), ("github", src_github), ("plan_rows", src_plan_rows
            ("jobs", src_jobs), ("running", src_running))
 
 
-def gather(cfg, repo):
-    """-> (facts, notes, warns). notes: plain 'not used' lines; warns: sources named in the file that failed."""
+KEYED = ("plan_rows", "parity")          # dear to parse: known by a content key; every other source is read at each refresh
+
+
+def sources_of(cfg, repo):
     src = cfg.get("sources") or {"git": True, "github": "auto", "plan_rows": "auto"}
-    facts, notes, warns = {}, [], []
     if "plan_rows" not in src and (Path(repo) / "docs" / "plan" / "rows").is_dir():
         src = dict(src, plan_rows="auto")            # a repo with plan rows always shows the whole plan: no file edit needed
-    for name, fn in SOURCES:
+    return src
+
+
+def _ask(name, c, repo):
+    """-> (facts or None, why-key, the error or None) of one source."""
+    try:
+        got, why = dict(SOURCES)[name](c if isinstance(c, (dict, list)) else None, repo)
+        return got, why, None
+    except (SourceError, OSError, subprocess.TimeoutExpired, ValueError) as e:
+        return None, "", str(e)[:160] or type(e).__name__
+
+
+def _sha(repo, what):
+    """The object id git gives, '' when there is none. A git that does not answer raises: that is not "none"."""
+    try:
+        return _run(["git", "rev-parse", "--verify", "--quiet", what], repo, 10).strip()
+    except SourceError:
+        return ""
+
+
+def _keys(src, cfg, repo):
+    """What the keyed sources and the `file` rules rest on, read BEFORE them: a change in between only costs one more build."""
+    keys = {}
+    if src.get("plan_rows"):
+        from fieldkit import masterplan, planrows
+        keys["main"] = _sha(repo, "origin/main")
+        files = [f for d in (Path(repo) / planrows.FOLDER, planrows.private_dir(repo)) if d.is_dir() for f in sorted(d.glob("*.md"))]
+        files += [f for f in (Path(repo) / x for x in masterplan.PLAN_FILES) if f.is_file()]
+        keys["rows"] = [(str(f), st.st_size, st.st_mtime_ns) for f in files for st in [f.stat()]]
+    p = src.get("parity")
+    if isinstance(p, dict):
+        import hashlib
+        keys["parity"] = _sha(repo, f"{p['ref']}:{p.get('file')}") if p.get("ref") else \
+            hashlib.sha1((Path(repo) / str(p.get("file"))).read_bytes()).hexdigest()
+    keys["files"] = [(Path(repo) / str(r["file"])).exists() for s in cfg.get("stages") or []
+                     for r in (s.get("done_when"), s.get("doing_when")) if r and "file" in r]
+    return keys
+
+
+def read_inputs(cfg, repo):
+    """Read what is cheap, once: the page is built from these values and the fingerprint is made of the same ones.
+    -> {src: {name: (facts, why, error)}, live_rows: rows a live job names (None: ledger unread), keys, ok}. ok is False
+    when anything could not be read: then the page is always built again, and gets no fingerprint."""
+    src = sources_of(cfg, repo)
+    r = {"src": {n: _ask(n, src[n], repo) for n, _ in SOURCES if src.get(n) and n not in KEYED}, "live_rows": set(), "keys": {}}
+    r["ok"] = not any(err or why == "gh_unread" for _, why, err in r["src"].values())
+    names = {str(x) for s in cfg.get("stages") or [] for x in _list(s.get("row"))}
+    if names:
+        try:
+            r["live_rows"] = live_rows(names)
+        except Exception:
+            r["live_rows"], r["ok"] = None, False
+    try:
+        r["keys"] = _keys(src, cfg, repo)
+    except (OSError, subprocess.TimeoutExpired):
+        r["ok"] = False
+    return r
+
+
+def gather(cfg, repo, reads=None):
+    """-> (facts, notes, warns). notes: plain 'not used' lines; warns: sources named in the file that failed."""
+    reads = reads or read_inputs(cfg, repo)
+    src, facts, notes, warns = sources_of(cfg, repo), {"live_rows": reads["live_rows"]}, [], []
+    for name, _ in SOURCES:
         c = src.get(name)
         if not c:
             continue
-        named = c not in AUTO and name != "git"
-        try:
-            got, why = fn(c if isinstance(c, (dict, list)) else None, repo)
-        except (SourceError, OSError, subprocess.TimeoutExpired, ValueError) as e:
-            (warns if named or name == "git" else notes).append((name, str(e)[:160]))
-            continue
-        if got is None:
+        got, why, err = reads["src"].get(name) or _ask(name, c, repo)
+        if err:
+            reads["ok"] = False
+            (warns if c not in AUTO or name == "git" else notes).append((name, err))
+        elif got is None:
             notes.append((name, why))
         else:
             facts.update(got)
+    if reads["keys"].get("main") and facts.get("rows_from") != "origin/main" or (facts.get("plan") or {}).get("today_unread"):
+        reads["ok"] = False                          # origin/main is there but its rows or its day were not read: look again next time
     return facts, notes, warns
 
 
@@ -416,6 +513,8 @@ def derived_state(stage, facts):
         got = [row_class(rows[r]) for r in names]
         if all(g in ("done", "dropped") for g in got):
             return "done"
+        if any(r in (facts.get("live_rows") or ()) for r, g in zip(names, got) if g not in ("done", "dropped")):
+            return "doing"                         # a job works on it now, whatever word the row still has
         first = str(rows[names[0]]).upper()
         return "doing" if first.startswith(("PARTLY", "DOING")) or "done" in got else "todo"
     nums = [int(n) for n in _list(stage.get("pr")) if str(n).isdigit()]
@@ -441,8 +540,8 @@ def stage_state(stage, facts, repo):
     return "todo"
 
 
-def model(cfg, repo):
-    facts, notes, warns = gather(cfg, repo)
+def model(cfg, repo, reads=None):
+    facts, notes, warns = gather(cfg, repo, reads)
     stages = cfg.get("stages") or []
     need = sorted({int(n) for s in stages for n in _list(s.get("pr")) if str(n).isdigit()})
     unread = {"prs": [], "jobs": [], "rows": [], "stages": []}
@@ -450,7 +549,8 @@ def model(cfg, repo):
         facts["pr_seen"], unread["prs"] = pr_read(repo, need, facts)
     stages = [dict(s, _state=stage_state(s, facts, repo)) for s in stages]
     for s in stages:                                     # a typed word used because the plan or GitHub could not be read
-        if names_a_source(s) and derived_state(s, facts) is None:
+        d = derived_state(s, facts)                      # or "not started" while the ledger, which may say otherwise, was not read
+        if names_a_source(s) and (d is None or d == "todo" and _list(s.get("row")) and facts["live_rows"] is None):
             s["_unconfirmed"] = True
             unread["stages"].append(str(s.get("id") or s.get("title") or "?"))
     clash = []
@@ -458,11 +558,14 @@ def model(cfg, repo):
         typed = str(s.get("state") or "").lower()
         if typed in ("done", "doing", "todo") and derived_state(s, facts) and typed != s["_state"]:
             clash.append({"stage": str(s.get("id") or s.get("title") or "?"), "typed": typed, "true": s["_state"]})
-    out = {"cfg": cfg, "facts": facts, "notes": notes, "warns": warns, "stages": stages, "clash": clash, "unread": unread}
+    out = {"cfg": cfg, "facts": facts, "notes": notes, "warns": warns, "stages": stages, "clash": clash, "unread": unread,
+           "used": {"prs": dict(facts.get("pr_seen", {})), "jobs": {}}}
     if facts.get("rows") and facts.get("plan"):
         try:
             c = check_rows(facts["rows"], repo, facts)
             out["false_rows"] = c["rows"]
+            out["used"]["prs"].update(c["prs"])
+            out["used"]["jobs"] = c["jobs"]
             unread["prs"] = sorted(set(unread["prs"]) | set(c["unread_prs"]))
             unread["jobs"], unread["rows"] = c["unread_jobs"], c["unread_rows"]
         except Exception as e:
@@ -572,17 +675,19 @@ def build_page(cfg, repo, out_path, now=None, leave=False):
     lang, now = language(cfg), now or time.time()
     since = last_ok(out_path)
     try:
-        fp = fingerprint(cfg, repo, now)
-        same = _same_page(out_path, fp, cfg, lang, now)
+        reads = read_inputs(cfg, repo)
+        same = _same_page(out_path, cfg, repo, reads, lang, now)
         if same:
-            return same                                  # nothing it reads changed: only the time and the stamp move
-        m = model(cfg, repo)
+            return same                                  # every value it shows was read again and is the same: only the time moves
+        m = model(cfg, repo, reads)
         if leave:
             leave_false_rows(m)
         body = "\n".join(render(m, lang, now, since)) + "\n"
         stamp = since if m["warns"] else time.strftime("%Y-%m-%d_%H:%M", time.localtime(now))
-        clean = not m["warns"] and not unread_count(m)
-        return body + (f"<!-- fk-roadmap ok={stamp} -->\n" if stamp else "") + (f"<!-- fk-roadmap fp={fp} -->\n" if clean and fp else "")
+        prs, jobs = m["used"]["prs"], m["used"]["jobs"]
+        fp = "" if m["warns"] or unread_count(m) else fingerprint(cfg, reads, prs, jobs, lang, now)
+        mark = f"<!-- fk-roadmap fp={fp} prs={','.join(map(str, sorted(prs)))} jobs={','.join(sorted(jobs))} -->\n" if fp else ""
+        return body + (f"<!-- fk-roadmap ok={stamp} -->\n" if stamp else "") + mark
     except Exception as e:
         try:
             old = Path(out_path).read_text(encoding="utf-8")
@@ -595,49 +700,44 @@ def build_page(cfg, repo, out_path, now=None, leave=False):
         return line + " " + STALE_MARK + "\n\n" + "\n".join(keep) + "\n"
 
 
-FP = re.compile(r"<!-- fk-roadmap fp=(\w+) -->\n?")
+FP = re.compile(r"<!-- fk-roadmap fp=(\w+)(?: prs=([\d,]*) jobs=([\w,-]*))? -->\n?")
 
-def fingerprint(cfg, repo, now=None):
-    """A cheap hash of everything a page reads: origin/main and HEAD, the pull-request snapshots, the job ledger's size and
-    time, the roadmaps file's time, the definition itself and the local date ("closed today"). Never a network call."""
+def fingerprint(cfg, reads, prs, jobs, lang, now=None):
+    """A hash of the VALUES the page shows, never of files that may stand for them: what each source answered just now, the
+    state of every pull request and job a stage or row names, the keys of the plan rows and the parity file, the definition,
+    the local date ("closed today"), and the words and code that write the page. '' when anything could not be read."""
     import hashlib
-    bits = [json.dumps(cfg, sort_keys=True, default=str), str(repo), time.strftime("%Y-%m-%d", time.localtime(now or time.time()))]
-    for ref in ("origin/main", "HEAD"):
-        try:
-            bits.append(_run(["git", "rev-parse", "--verify", "--quiet", ref], repo, 10))
-        except (SourceError, OSError, subprocess.TimeoutExpired):
-            bits.append("no-" + ref)
-    try:
-        from fieldkit.github import ghcore
-        from fieldkit.lifecycle import tasks
-        from . import cli
-        for f in [*tasks.ledger_files(), cli.state_file(), *sorted(ghcore.state_dir().glob("ghpr-*"))]:
-            try:
-                st = f.stat()
-                bits.append(f"{f.name}:{st.st_size}:{st.st_mtime_ns}")
-            except OSError:
-                bits.append(f"{f.name}:-")
-    except Exception:
-        return ""                                        # a source of the fingerprint cannot be read: always rebuild
-    return hashlib.sha1("\n".join(bits).encode("utf-8", "replace")).hexdigest()[:16]
+    if not reads["ok"]:
+        return ""
+    shown = {n: [{k: v for k, v in (got or {}).items() if k != "pr_all"}, why] for n, (got, why, _) in reads["src"].items()}
+    bits = [cfg, shown, sorted(reads["live_rows"] or ()), reads["keys"], sorted(prs.items()), sorted(jobs.items()), words(lang),
+            time.strftime("%Y-%m-%d", time.localtime(now or time.time()))]
+    text = json.dumps(bits, sort_keys=True, default=str).encode("utf-8", "replace")
+    return hashlib.sha1(text + Path(__file__).read_bytes()).hexdigest()[:16]
 
-def _same_page(out_path, fp, cfg, lang, now):
-    """The old page with a new "Updated" time and stamp, when it was built clean from the same fingerprint; else ''."""
-    if not fp:
+def _same_page(out_path, cfg, repo, reads, lang, now):
+    """The old page with a new "Updated" time and stamp, when it was built clean and every value it shows is still the same;
+    else ''. The page names the pull requests and jobs its rows and stages rest on: they are read again here."""
+    if not reads["ok"]:
         return ""
     try:
         old = Path(out_path).read_text(encoding="utf-8")
     except OSError:
         return ""
     f = FP.search(old)
-    if STALE_MARK in old or not f or f.group(1) != fp or not STAMP.search(old):
+    if STALE_MARK in old or not f or not STAMP.search(old):
+        return ""
+    nums, ids = [int(n) for n in (f.group(2) or "").split(",") if n], [j for j in (f.group(3) or "").split(",") if j]
+    prs, lost = pr_read(repo, nums, (reads["src"].get("github") or [None])[0]) if nums else ({}, [])
+    ended, gone = job_read(ids) if ids else ({}, [])
+    if lost or gone or f.group(1) != fingerprint(cfg, reads, prs, {j: ended.get(j, "") for j in ids}, lang, now):
         return ""
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime(now))
     pat = re.escape(words(lang)["updated"]).replace(re.escape("{when}"), r"\d{4}-\d\d-\d\d \d\d:\d\d")
-    new, n = re.subn(pat, lambda _: words(lang)["updated"].format(when=when), old, 1)
+    new, n = re.subn(pat, lambda _: words(lang)["updated"].format(when=when), old, count=1)
     if not n:
         return ""
-    return STAMP.sub(f"<!-- fk-roadmap ok={time.strftime('%Y-%m-%d_%H:%M', time.localtime(now))} -->", new, 1)
+    return STAMP.sub(f"<!-- fk-roadmap ok={time.strftime('%Y-%m-%d_%H:%M', time.localtime(now))} -->", new, count=1)
 
 def write(cfg, repo, out_path, now=None, leave=False):
     text = build_page(cfg, repo, out_path, now, leave)

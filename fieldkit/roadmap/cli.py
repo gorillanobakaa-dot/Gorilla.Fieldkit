@@ -117,10 +117,6 @@ def tick(force=False, now=None, jobs=None):
     return res
 
 
-def false_rows_file():
-    return core.false_rows_file()
-
-
 def rows_check(repo=".", write=False):
     """-> {ok, rows: [{id, state, true}]}: the false rows of origin/main. With write, also the file the keeper's verify jobs read."""
     repo = Path(repo).resolve()
