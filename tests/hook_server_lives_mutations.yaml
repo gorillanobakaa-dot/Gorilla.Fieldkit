@@ -66,8 +66,8 @@
   "why": "a retired row is kept two days: the ledger stays big, read on every hook call"
 - "file": "fieldkit/peers/unread_ledger.py"
   "swap":
-  - "    if r[\"state\"] == RETIRED:\n"
-  - "    if False:\n"
+  - "    if r[\"state\"] in (RETIRED, EXPIRED):  "
+  - "    if False:  "
   "why": "a retired row follows the closed-row rule: 16,292 rows stay two more days"
 - "file": "fieldkit/hookd/server.py"
   "swap":
@@ -134,3 +134,43 @@
   - " and n.split(\".\")[0] not in STAY]:"
   - "]:"
   "why": "ctypes is dropped and imported again on every call: the server grows 0.3 MB per call and ends after four"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "if r[\"state\"] == OPEN and now - float(r.get(\"ts\") or now) >= STALE_S:"
+  - "if now - float(r.get(\"ts\") or now) >= STALE_S:"
+  "why": "a note its owner acked is marked expired a week later: the ledger lies about who closed it"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "if r[\"state\"] == OPEN and now - float(r.get(\"ts\") or now) >= STALE_S:"
+  - "if r[\"state\"] == OPEN and False:"
+  "why": "old notes are never closed: 4,226 of them were read on every hook call"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "if r[\"state\"] == OPEN and now - float(r.get(\"ts\") or now) >= STALE_S:"
+  - "if r[\"state\"] == OPEN and now - float(r.get(\"ts\") or now) > STALE_S:"
+  "why": "a note exactly a week old stays one more pass"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "r.update(state=EXPIRED, closed_at=now, closed_by=\"unread for a week\")"
+  - "r.update(state=RETIRED, closed_at=now, closed_by=\"station-gone\")"
+  "why": "an old note is closed with the words of a gone station: nobody can tell why it left"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "    if r[\"state\"] in (RETIRED, EXPIRED):  "
+  - "    if r[\"state\"] in (RETIRED,):  "
+  "why": "an expired row is kept two more days: the ledger stays big"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "d[\"meta\"][\"expired_last\"] = _expire_old(d, now)"
+  - "d[\"meta\"][\"expired_last\"] = 0"
+  "why": "the sync never closes an old note: only a person typing the verb would"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "STALE_S = 7 * 24 * 3600 "
+  - "STALE_S = 1 * 24 * 3600 "
+  "why": "a note is closed after one day, before a station that was away for a weekend reads it"
+- "file": "fieldkit/peers/unread_ledger.py"
+  "swap":
+  - "if a.action in (\"sync\", \"clean\"):"
+  - "if a.action in (\"sync\",):"
+  "why": "the clean verb lists the notes and says nothing about what it closed"

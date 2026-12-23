@@ -197,6 +197,45 @@ def test_an_acked_row_is_still_kept_its_two_days_and_an_open_row_for_ever():
     assert ul._kept({"state": ul.OPEN, "ts": old}, NOW) is True
 
 
+# ---------------------------------------------------------------- owner 2026-12-23: old notes do not stay
+
+def test_a_note_unread_for_a_week_is_closed_and_dropped_whoever_owns_it(ledger, monkeypatch):
+    monkeypatch.setattr(net, "load_stations", lambda: {"meta": {}, "stations": {}})
+    away = "claude:away0001@another-computer"                # no proof can ever come for it: only its age speaks
+    ul.register("net", "M-old", away, "zero", "x", ts=NOW - ul.STALE_S - 5, now=NOW - ul.STALE_S - 5)
+    ul.register("net", "M-new", away, "zero", "x", ts=NOW - ul.STALE_S + 5, now=NOW - ul.STALE_S + 5)
+    rows = ul.sync(NOW, net_on=False, cable_on=False)
+    assert [r["id"] for r in rows] == ["M-new"]
+    d = ul.load()
+    assert set(d["notes"]) == {f"net|M-new|{away}"} and d["meta"]["expired_last"] == 1
+
+
+def test_only_an_open_note_expires_and_the_row_says_why():
+    d = {"notes": {"a": {"state": ul.OPEN, "ts": NOW - ul.STALE_S},
+                   "b": {"state": "acked", "ts": NOW - 2 * ul.STALE_S, "closed_at": NOW - 5, "closed_by": "its owner"},
+                   "c": {"state": ul.OPEN, "ts": NOW - ul.STALE_S + 1}}}
+    assert ul._expire_old(d, NOW) == 1
+    assert d["notes"]["a"] == {"state": ul.EXPIRED, "ts": NOW - ul.STALE_S, "closed_at": NOW, "closed_by": "unread for a week"}
+    assert d["notes"]["b"]["closed_by"] == "its owner" and d["notes"]["c"]["state"] == ul.OPEN
+
+
+def test_an_expired_row_leaves_the_ledger_at_once_and_a_week_is_a_week():
+    assert ul._kept({"state": ul.EXPIRED, "ts": NOW - ul.STALE_S, "closed_at": NOW}, NOW) is False
+    assert ul.STALE_S == 7 * 24 * 3600 > ul.owner_after_s()   # never before Zero and the owner were told
+
+
+def test_the_clean_verb_says_how_many_old_notes_it_closed(ledger, monkeypatch):
+    monkeypatch.setattr(net, "load_stations", lambda: {"meta": {}, "stations": {}})
+    monkeypatch.setattr(ul, "_sync_net", lambda d, now: None)
+    monkeypatch.setattr(ul, "_sync_cable", lambda d, now: None)
+    t = time.time() - ul.STALE_S - 60
+    ul.register("net", "M-old", "claude:away0001@another-computer", "zero", "x", ts=t, now=t)
+    said = []
+    assert ul.main(["clean"], out=said.append) == 0
+    assert said == ["0 note(s) unread; closed in this pass: 1 unread for over 7 days, 0 of stations that are gone"]
+    assert ul.load()["notes"] == {}
+
+
 # ---------------------------------------------------------------- the server says how long it lived and why it ended
 
 def stats_file(tmp_path, past):

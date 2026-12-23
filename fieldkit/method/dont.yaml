@@ -412,6 +412,11 @@ rules:
     cost: "2026-12-23: the hook server ended after EVERY call (61 MB after the first call, budget 50 MB), so every tool call of every session paid a cold start (0.6 to 1.5 s per hook, three hooks per shell command) and started one more server; status said GO. It was fat and slow because each call read an unread ledger of 20,536 notes (10.7 MB) that nothing could retire, and stat-ed 5,087 project folders. Of 40 job-hours that day the model worked 3.6; 65 % went inside tool calls."
     do: "A helper that ends itself writes why and how many calls it answered; its status is NO-GO and the hog warns when the last three each ended after a call or two. What a hook asks on every call is answered from a remembered result, not a walk. A row nobody can ever close has a proof that closes it (a restart is proof that a process is gone)."
     proof: tests/test_hook_server_lives.py
+  - id: data.a-store-a-hook-reads-has-a-rule-that-empties-it
+    dont: "Ship a store that every hook call reads (notes, stations, a log) with no rule in the code that takes old rows out; or leave the cleaning to a person, a session or a one-off script."
+    cost: "2026-12-23: the unread ledger held 20,536 open notes (10.7 MB), 4,226 of them over a week old and 4,091 addressed to a computer switched off since November. Nothing could close them: a note waited for proof that its station was gone, and another computer can never be proven gone. The owner had told session after session to delete them; each cleaned by hand or not at all, and the hook server died on the file after every call."
+    do: "The store carries its own age rule, run by the pass that already writes it: a row nobody acted on after a week is closed with the reason on the row, and leaves. One verb runs the same pass on demand and prints how many it closed. A new store ships with that rule and a test that an old row leaves."
+    proof: tests/test_hook_server_lives.py
   - id: loop.time-one-item-before-the-loop-ships
     dont: "Ship a loop that commits, asks or calls once per item without timing one item part by part."
     cost: "2026-12-23 (unprofiled): the merge train joined 15 PRs in 23 min; 53 of 57 s per member was the commit hook, and 6 s more per member built a test list CI did not read."
