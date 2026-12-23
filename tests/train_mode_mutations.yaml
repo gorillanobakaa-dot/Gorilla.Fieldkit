@@ -7,7 +7,7 @@
   swap: ['elif not (pr.get("autoMergeRequest") or in_train(pr, pol)):', 'elif not pr.get("autoMergeRequest"):']
   why: a labelled PR is taken although auto-merge is off
 - file: fieldkit/method/batch.py
-  swap: ['if len(take) == 1 and not take[0].get("auto", True):', 'if False:']
+  swap: ["if len(take) == 1 and not fresh and not take[0].get(\"auto\", True):", "if False:"]
   why: a PR alone in the train goes at once, it never waits for a second one
 - file: fieldkit/method/batch.py
   swap: ['            if len(members) > 1:', '            if False:']

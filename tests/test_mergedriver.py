@@ -212,6 +212,72 @@ def test_one_lesson_changed_two_ways_still_conflicts(repo):
     assert "<<<<<<<" in f.read_text("utf-8")
 
 
+def dont_repo(repo):
+    """The real don't list, committed on main of the test clone."""
+    rel = "fieldkit/method/dont.yaml"
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / rel, repo / rel)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the don't list")
+    return repo / rel
+
+
+def dont_rule(rid, before):
+    """One more rule on the don't list, put just above the rule `before`: where two repairs of one area both write."""
+    def edit(w):
+        p = w / "fieldkit/method/dont.yaml"
+        t = p.read_text("utf-8")
+        at = t.index(f"  - id: {before}\n")
+        new = f'  - id: {rid}\n    dont: "Repeat {rid}."\n    cost: "a test"\n    do: "The other way."\n'
+        p.write_bytes((t[:at] + new + t[at:]).encode("utf-8"))
+    return edit
+
+
+def test_two_repairs_that_each_add_a_dont_rule_at_the_same_place_merge(repo):
+    """2026-12-23 14:48: the train left PR 2707 out, "a real conflict in fieldkit/method/dont.yaml"; every repair adds a
+    rule to that one file, most of them in the same block."""
+    f = dont_repo(repo)
+    ids = [r["id"] for r in yaml.safe_load(f.read_text("utf-8"))["rules"]]
+    spot = ids[len(ids) // 2]
+    branch(repo, "a", dont_rule("zz.first-repair", spot))
+    branch(repo, "b", dont_rule("zz.second-repair", spot))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    r = git(repo, "merge", "--no-edit", "b", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr                      # without the driver: CONFLICT at that place
+    text = f.read_text("utf-8")
+    after = [r["id"] for r in yaml.safe_load(text)["rules"]]
+    assert "<<<<<<<" not in text and sorted(after) == sorted(ids + ["zz.first-repair", "zz.second-repair"])
+    at = after.index(spot)
+    assert set(after[at - 2:at]) == {"zz.first-repair", "zz.second-repair"}    # both where their authors put them
+    assert [i for i in after if not i.startswith("zz.")] == ids                # no rule of main moved
+    assert git(repo, "status", "--porcelain").stdout == ""
+
+
+def test_one_dont_rule_changed_two_ways_still_conflicts(repo):
+    f = dont_repo(repo)
+    first = yaml.safe_load(f.read_text("utf-8"))["rules"][0]["id"]
+
+    def change(words):
+        def edit(w):
+            p = w / "fieldkit/method/dont.yaml"
+            t = p.read_text("utf-8")
+            at = t.index("\n", t.index(f"  - id: {first}\n")) + 1
+            p.write_bytes((t[:at] + f'    note: "{words}"\n' + t[at:]).encode("utf-8"))
+        return edit
+    branch(repo, "a", change("one reading"))
+    branch(repo, "b", change("another reading"))
+    git(repo, "merge", "-q", "--no-edit", "a")
+    assert git(repo, "merge", "--no-edit", "b", check=False).returncode != 0
+    assert "<<<<<<<" in f.read_text("utf-8")
+
+
+def test_the_real_dont_list_is_cut_into_every_rule_it_has():
+    text = (ROOT / "fieldkit/method/dont.yaml").read_text("utf-8")
+    assert md.kind_of("fieldkit/method/dont.yaml") == "dont" and md._parses(text, "dont")
+    pre, cut, epi = md.blocks(text, md.STARTS["dont"])
+    assert pre + "".join(t for _, t in cut) + epi == text and len(cut) == len(yaml.safe_load(text)["rules"])
+
+
 def test_a_pattern_row_names_the_rule_of_every_lesson_file():
     assert md.kind_of("fieldkit/build/signatures/ci-gates.yaml") == "signatures"
     assert md.kind_of("fieldkit\\build\\signatures\\captured.yaml") == "signatures"
@@ -297,13 +363,38 @@ def test_every_real_test_map_and_mutation_file_is_a_row_set_that_loads():
     assert md.kind_of(PLAN) == "mutations" and md.kind_of("tests/test_x.py") is None
     files = [ROOT / MAP, *sorted((ROOT / "tests").glob("*mutations*.yaml"))]
     assert len(files) > 300
-    bad = []
-    for f in files:
-        kind, text = md.kind_of(f.relative_to(ROOT).as_posix()), f.read_text("utf-8")
-        pre, cut, epi = md._cut(text, md.SETS[kind])
-        if pre + "".join(t for _, t in cut) + epi != text or not md._parses(text, kind):
-            bad.append(f.name)
-    assert bad == [], f"not a list of rows that loads: {bad}"
+    said = md.rowset_gate(ROOT, [f.relative_to(ROOT).as_posix() for f in files])      # the push gate asks the same
+    assert not said, said
+
+
+def test_a_row_file_written_with_quoted_keys_is_cut_into_its_rows_and_merges():
+    """2026-12-23, PR 2711: rows written `- "file":` load as YAML and were cut into 0 rows. Its own CI ran no test that
+    reads the file; joined with 34 others the batch was red twice."""
+    rx = md.SETS["mutations"]
+    one, two = '- "file": a.py\n  "swap": ["1", "2"]\n', "- 'file': 'b.py'\n  swap: ['3', '4']\n"
+    base = "# head\n" + one + two
+    assert len(md._cut(base, rx)[1]) == 2 and md._parses(base, "mutations")
+    new_a, new_b = '- "file": c.py\n  "swap": ["5", "6"]\n', '- {"file": "d.py", "swap": ["7", "8"]}\n'
+    assert md.merge_set(base, base + new_a, base + new_b, rx) == base + new_a + new_b
+    with pytest.raises(md.Conflict):                # the quoted row about a.py changed on both sides: still nobody guesses
+        md.merge_set(base, "# head\n" + one.replace('"2"', '"8"') + two, "# head\n" + one.replace('"2"', '"9"') + two, rx)
+    tmap = '- {"glob": "zz/*.py", "tests": [tests/test_a.py]}\n- \'glob\': "yy/*.py"\n  tests: []\n'
+    assert len(md._cut(tmap, md.SETS["testmap"])[1]) == 2 and md._parses(tmap, "testmap")
+
+
+def test_the_push_gate_names_the_changed_row_file_that_is_not_cut_into_its_rows(tmp_path):
+    (tmp_path / "tests").mkdir()
+    good = "- file: a.py\n  swap: ['1', '2']\n"
+    (tmp_path / "tests" / "good_mutations.yaml").write_text(good, encoding="utf-8")
+    (tmp_path / "tests" / "bad_mutations.yaml").write_text("- swap: ['1', '2']\n  file: a.py\n" + good, encoding="utf-8")
+    (tmp_path / "tests" / "torn_mutations.yaml").write_text(good + "- file: 'b.py\n", encoding="utf-8")
+    assert not md.rowset_gate(tmp_path, ["tests/good_mutations.yaml", "tests/gone_mutations.yaml", "README.md"])
+    said = md.rowset_gate(tmp_path, ["tests/good_mutations.yaml", "tests/bad_mutations.yaml", "tests/torn_mutations.yaml"])
+    assert "tests/bad_mutations.yaml" in said and "tests/torn_mutations.yaml" in said and "good_mutations" not in said
+    from fieldkit.method import shippreflight
+    gate = next(g for g in shippreflight.load() if g["id"] == "row-sets")
+    assert shippreflight.wakes(gate, ["tests/x_mutations.yaml"]) and shippreflight.wakes(gate, ["tests/testmap.yaml"])
+    assert not shippreflight.wakes(gate, ["fieldkit/cli.py"])
 
 
 def test_gitattributes_sends_every_driver_file():

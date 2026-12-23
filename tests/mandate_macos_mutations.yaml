@@ -28,7 +28,7 @@
   swap: ['        return False, "the cryptography package is not installed here, so no seal can be checked (NOT in force)"', '        raise']
   why: a lean Mac without cryptography is not in force, and nothing crashes
 - file: fieldkit/method/ship.py
-  swap: ['    return dict(os.environ, FIELDKIT_SHIP_PUSH="1", FIELDKIT_SHIP_PYTHON=sys.executable)', '    return dict(os.environ, FIELDKIT_SHIP_PUSH="1")']
+  swap: ["    env = dict(os.environ, FIELDKIT_SHIP_PUSH=\"1\", FIELDKIT_SHIP_PYTHON=sys.executable)", "    env = dict(os.environ, FIELDKIT_SHIP_PUSH=\"1\")"]
   why: ship push names the Python whose fieldkit the hook must ask
 - file: fieldkit/mandate/hooks/gorilla-opencode/hooks.py
   swap: ['    if py and os.path.isfile(py):', '    if py:']

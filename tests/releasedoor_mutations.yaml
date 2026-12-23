@@ -16,9 +16,7 @@
   - '    if False:'
   why: the run for another version never opens the door
 - file: fieldkit/method/ship.py
-  swap:
-  - '    refused = releasedoor.door(repo, tag, publish=True, draft=draft)'
-  - '    refused = None'
+  swap: ["releasedoor.folder_clash(repo, tag) or releasedoor.door(repo, tag, publish=True, draft=draft)", "releasedoor.folder_clash(repo, tag)"]
   why: gh-release checks the door first
 - file: fieldkit/method/shiprelease.py
   swap:

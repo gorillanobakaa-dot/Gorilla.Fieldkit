@@ -5,5 +5,5 @@
   swap: ['    return 3 if over else 0', '    return 0']
   why: over the whole-suite budget exits 3
 - file: fieldkit/method/ciaudit.py
-  swap: ['if r.get("event") == "pull_request"]', 'if True]']
+  swap: ["if r.get(\"event\") == \"pull_request\" and r.get(\"conclusion\")]", "if True and r.get(\"conclusion\")]"]
   why: only pull-request runs are judged (a push to main is not a PR's selection)

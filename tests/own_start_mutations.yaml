@@ -16,8 +16,8 @@
   why: a job watcher runs the older code
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '"stderr": out, "cwd": str(updated_folder(self.repo))'
-  - '"stderr": out, "cwd": str(self.repo)'
+  - 'return detached(argv, updated_folder(self.repo), out=out)'
+  - 'return detached(argv, self.repo, out=out)'
   why: the check of an ended job runs the older code
 - file: fieldkit/hog/install.py
   swap:
@@ -39,3 +39,8 @@
   - 'if differs(steps) and on():'
   - 'if False:'
   why: the other timers stay in the older folder after an update
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(cwd)}'
+  - 'kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out}'
+  why: the train, the merge waiter and the folder reaper run the older code (G17.57, one detached start)
