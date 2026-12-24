@@ -137,3 +137,14 @@ def test_real_sleep_command_times_out_through_the_cli(tmp_path):
     j = str(tmp_path / "j.jsonl")
     rc = O.main(["run", "--journal", j, "--json", "--timeout", "1", "--", sys.executable, "-c", "import time; time.sleep(60)"])
     assert rc == 124
+
+
+def test_the_newest_record_is_found_from_the_end(tmp_path, monkeypatch):
+    j = tmp_path / "j.jsonl"
+    for key, n in (("a", 1), ("b", 1), ("a", 2), ("other-a", 3)):
+        O.append(j, {"key": key, "n": n})
+    O.append(j, {"key": "c", "why": "a"})                    # names "a", is not its record
+    parsed, real = [], json.loads
+    monkeypatch.setattr(O.json, "loads", lambda t: parsed.append(t) or real(t))
+    assert O.latest(j, "a")["n"] == 2 and len(parsed) == 2
+    assert O.latest(j, "z") is None and O.latest(tmp_path / "none", "a") is None

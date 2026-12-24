@@ -719,3 +719,19 @@ def test_g19_41_linux_paging_uses_the_last_pass_and_waits_only_without_one(tmp_p
     assert first == 0.0 and waits == [1.0]                       # no earlier reading: the 1 s wait
     second = probe._rate_since_last(1.0, read=lambda: next(reads), now=lambda: next(clock), path=f, wait=waits.append)
     assert second == 2.0 and waits == [1.0]                      # 60 pages in 30 s, no wait
+
+
+def test_the_search_for_the_session_stops_at_the_session():
+    """At every tool call: each parent asked for costs a system call, 2 ms for one that belongs to another user."""
+    class P:
+        def __init__(self, name, up):
+            self._name, self.up = name, up
+
+        def name(self):
+            return self._name
+
+        def parent(self):
+            return self.up() if callable(self.up) else self.up
+    agent = P(sorted(registry.SESSION_NAMES)[0].upper(), lambda: pytest.fail("asked for a parent above the session"))
+    assert registry.session_process(P("python.exe", P("bash.exe", agent))) is agent
+    assert registry.session_process(P("python.exe", P("explorer.exe", None))) is None

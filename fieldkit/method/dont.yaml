@@ -449,6 +449,11 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: hook.time-one-whole-call-before-choosing-what-to-cut
+    dont: "Speed up a hook from a list of imports that look heavy, or call it warm and stop measuring."
+    cost: "2026-12-24: the audit named four imports of the tool router, 2 ms each. A profile of one whole call (76 ms, at every tool call of every session) named others: unchanged code read again 25 ms, every parent process asked for 18 ms, the state folder looked up 19 times 11 ms. Those three repaired: 43 ms."
+    do: "Run the hook as the server runs it, three times, profile the last call, and cut from the top of that list. Keep compiled code, never the module; compare the file's time and size before it is used."
+    proof: tests/test_hookd_cpu.py
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."

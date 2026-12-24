@@ -1,8 +1,12 @@
 """Heat emergency 2026-12-11: the resident hook server spent 2,743 s of CPU in 11 h, mostly parsing a 32 MB unread ledger
 on every call. The parse is cached by file stat, and the server reports its own CPU."""
+import importlib.machinery
 import json
 import os
+import sys
 import time
+
+import pytest
 
 from fieldkit.core import filecache
 from fieldkit.hookd import server, switch
@@ -89,3 +93,60 @@ def test_stats_count_calls_over_100_ms_and_the_slowest(tmp_path):      # G13.3 /
     assert d["slow_calls"] == 2 and d["wall_max_s"] == 0.4
     line = switch.cpu_line(path, d["started"] + 3600)
     assert "2 of 4 calls over 100 ms, slowest 0.4 s" in line
+
+
+def test_the_memory_a_hook_leaves_behind_is_counted_under_its_name(tmp_path):
+    s = server.Stats()
+    s.add("fieldkit.tokens.trim", 0.1, 0.1, 1.5)
+    s.add("fieldkit.tokens.trim", 0.1, 0.1, 0.25)
+    path = str(tmp_path / "stats.json")
+    s.write(force=True, path=path)
+    assert json.loads(open(path, encoding="utf-8").read())["by_module"]["fieldkit.tokens.trim"]["grew_mb"] == 1.8
+
+
+@pytest.fixture()
+def module(tmp_path, monkeypatch):
+    """A module of the package that lives in a folder of the test, imported through the server's finder."""
+    import fieldkit
+    f = tmp_path / "kept_probe.py"
+    f.write_text("n = []\nword = 'one'\n", encoding="utf-8")
+    monkeypatch.setattr(fieldkit, "__path__", [*fieldkit.__path__, str(tmp_path)])
+    monkeypatch.setattr(server.KeptCode, "seen", {})
+    monkeypatch.setattr(sys, "meta_path", [server.KeptCode, *sys.meta_path])
+
+    def fresh():
+        sys.modules.pop("fieldkit.kept_probe", None)
+        importlib.invalidate_caches()
+        return importlib.import_module("fieldkit.kept_probe")
+    yield f, fresh
+    sys.modules.pop("fieldkit.kept_probe", None)
+    vars(fieldkit).pop("kept_probe", None)
+
+
+def test_an_unchanged_module_runs_again_without_being_read_again(module, monkeypatch):
+    f, fresh = module
+    first = fresh()
+    first.n.append("left by the call before")
+    monkeypatch.setattr(importlib.machinery.SourceFileLoader, "get_code", lambda *a: pytest.fail("read again"))
+    monkeypatch.setattr(importlib.machinery.PathFinder, "find_spec", lambda *a: pytest.fail("looked for again"))
+    again = fresh()
+    assert again is not first and again.n == [] and again.word == "one"
+
+
+def test_a_module_changed_on_disk_is_read_again_and_a_removed_one_is_gone(module):
+    f, fresh = module
+    fresh()
+    f.write_text("word = 'changed'\n", encoding="utf-8")
+    assert fresh().word == "changed"
+    f.unlink()
+    with pytest.raises(ModuleNotFoundError):
+        fresh()
+
+
+def test_a_package_keeps_its_folder_when_it_runs_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(server.KeptCode, "seen", {})
+    for _ in range(2):
+        spec = server.KeptCode.find_spec("fieldkit.hookd", __import__("fieldkit").__path__)
+        spec.loader.get_code("fieldkit.hookd")
+        assert [os.path.basename(p) for p in spec.submodule_search_locations] == ["hookd"]
+    assert server.KeptCode.find_spec("json") is None              # only Fieldkit's own modules
