@@ -52,6 +52,19 @@ def check_source(text):
     return issues
 
 
+def _powershell(which=None):
+    which = which or shutil.which
+    return which("pwsh") or which("powershell")
+
+
+def _files(paths):
+    """-> the scripts named, and every .ps1 of a folder named."""
+    out = []
+    for p in map(Path, paths):
+        out += sorted(p.glob("*.ps1")) if p.is_dir() else [p] if p.is_file() else []
+    return out
+
+
 def _ask(exe, path, run):
     """-> (what the parser printed, why it did not finish or "")."""
     import os
@@ -68,7 +81,7 @@ def _ask(exe, path, run):
 def real_parse(path, run=fkproc.run, which=shutil.which):
     """-> list of {line, rule} from the PowerShell parser, [] when clean, None when no PowerShell is installed. A parser
     that did not finish is a finding: nothing was proven about the file."""
-    exe = which("pwsh") or which("powershell")
+    exe = _powershell(which)
     if not exe:
         return None
     text, failed = _ask(exe, path, run)
@@ -88,17 +101,11 @@ def main(argv=None):
     ap.add_argument("--lexical", action="store_true", help="do not ask powershell.exe/pwsh")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    files = []
-    for raw in a.paths:
-        p = Path(raw)
-        if p.is_dir():
-            files += sorted(p.glob("*.ps1"))
-        elif p.is_file():
-            files.append(p)
+    files = _files(a.paths)
     if not files:
         emit(a.json, "FAIL", "no .ps1 files found", "pass a .ps1 file or a folder")
         return 1
-    results, by = [], WORDS if a.lexical or not (shutil.which("pwsh") or shutil.which("powershell")) else ""
+    results, by = [], "" if not a.lexical and _powershell() else WORDS
     for f in files:
         issues = check_source(f.read_text(encoding="utf-8", errors="replace"))
         if not a.lexical:
