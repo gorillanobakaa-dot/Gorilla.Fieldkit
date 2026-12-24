@@ -538,11 +538,55 @@ def _activity_mtime(adapter, path):
     return best
 
 
+SESSIONS_TTL = 60   # seconds a Claude Code session list is reused; a changed projects folder ends it at once
+
+
+def _cached_rows(store, root, stamp, now):
+    """The rows kept in `store`, or None when it is another folder, another folder stamp or older than the TTL."""
+    try:
+        c = json.loads(store.read_text(encoding="utf-8"))
+        if c["root"] == root and c["stamp"] == stamp and 0 <= now - c["at"] <= SESSIONS_TTL:
+            return [(Path(p), m) for p, m in c["rows"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def _claude_list(a, now):
+    """[(path, activity mtime)] for a Claude Code adapter, kept in state/rotate for SESSIONS_TTL seconds and
+    dropped when the projects folder itself changed (a new project folder). Plain paths only: other adapters
+    return their own path types, so they are listed fresh."""
+    store = state_dir() / "sessions_cache.json"
+    try:
+        stamp = Path(a.root).stat().st_mtime_ns
+    except OSError:
+        stamp = None
+    rows = _cached_rows(store, str(a.root), stamp, now)
+    if rows is not None:
+        return rows
+    rows = []
+    for p in a.sessions():
+        try:
+            rows.append((p, _activity_mtime(a, p)))
+        except OSError:
+            continue
+    try:
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text(json.dumps({"root": str(a.root), "stamp": stamp, "at": now,
+                                     "rows": [[str(p), m] for p, m in rows]}), encoding="utf-8")
+    except OSError:
+        pass
+    return rows
+
+
 def sessions(hours, adapters=None, now=None):
     """(adapter, path) for every session whose file changed in the last `hours` (all sources)."""
     now = now or time.time()
     out = []
     for a in adapters or sc.adapters_for("all"):
+        if type(a).__name__ == "ClaudeCode":
+            out += [(a, p) for p, m in _claude_list(a, now) if now - m <= hours * 3600]
+            continue
         for p in a.sessions():
             try:
                 mtime = _activity_mtime(a, p)
