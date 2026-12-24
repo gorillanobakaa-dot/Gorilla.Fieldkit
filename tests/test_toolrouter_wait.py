@@ -21,7 +21,8 @@ def test_a_wait_typed_in_an_older_folder_is_sent_to_the_updated_tree(trees):
     old, tree, plain = trees
     r = tr.wait_refusal(WAIT, old, tree)
     assert r["route"] == "wait-in-an-older-folder" and f'(cd "{tree}" && python -m fieldkit ship ci-wait' in r["example"]
-    assert tr.wait_refusal("python -m fieldkit task watch T-1", old, tree)["route"] == "wait-in-an-older-folder"
+    job = tr.wait_refusal("if true; then python -m fieldkit task watch T-1 --json; fi | tail -3", old, tree)
+    assert job["example"] == f'(cd "{tree}" && python -m fieldkit task watch T-1 --json)'      # its own words, to copy
     assert tr.wait_refusal(f'cd "{old}" && {WAIT}', plain, tree)             # the folder the line moves to counts
     assert tr.wait_refusal(f'"C:/py/python.exe" -P -m fieldkit ship ci-wait 12', old, tree)   # -P is no answer
 

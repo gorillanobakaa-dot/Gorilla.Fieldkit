@@ -18,6 +18,8 @@ steps:
   login:
     ok: "gh is logged in to GitHub."
     missing: "gh is not logged in to GitHub."
+    hidden: "This job runs without the GitHub login on purpose. The login of this computer is not missing."
+    hidden_fix: "Read GitHub with: fk gh pr NUMBER   Send work with: fieldkit ship push --auto   Settings are changed outside a job."
     fix:
       any: "Type this yourself in this window: gh auth login   (choose GitHub.com, HTTPS, log in with a web browser). This tool never sees your password or token."
   remote:
