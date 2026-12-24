@@ -425,7 +425,8 @@ def _main(argv, run):
         from .man import main as man
         return man(argv[1:])
     if argv == ["--generate"]:
-        GENERATED.write_text(generated_text(), encoding="utf-8", newline="\n")
+        from .core.generated import put
+        put(GENERATED, generated_text())
         print(f"fk: wrote {GENERATED}")
         return 0
     if argv == ["--check"]:

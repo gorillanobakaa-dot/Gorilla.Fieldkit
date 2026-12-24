@@ -1,0 +1,8 @@
+# the installers take the published version and compare its sum (2026-12-24):
+#   fieldkit mutate --plan tests/install_published_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_install_published.py
+- file: install.sh
+  swap: ['sys.exit(1 if want and got.hexdigest() != want else 0)', 'sys.exit(0)']
+  why: a download that is not the published one is never unpacked (Linux, macOS)
+- file: install.ps1
+  swap: ['if ($want -and $zipHash -ne $want)', 'if ($false)']
+  why: a download that is not the published one is never unpacked (Windows)

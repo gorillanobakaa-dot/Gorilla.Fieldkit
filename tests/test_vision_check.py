@@ -60,6 +60,24 @@ def test_the_gate_logs_each_hit_once(tmp_path):
     assert len(lines) == len(hits) and json.loads(lines[0])["ref"] == "I-99"
 
 
+def test_a_check_that_could_not_run_says_so(tmp_path, monkeypatch):
+    """2026-12-24: a broken rules file gave no warning, which reads as "this idea is fine"."""
+    broken = tmp_path / "vision_rules.yaml"
+    broken.write_text("rules: [{id: x, any: ['(']}]", encoding="utf-8")
+    monkeypatch.setattr(vc, "RULES", broken)
+    hits = vc.gate({"id": "I-98", **BAD}, tmp_path)
+    assert [h["rule"] for h in hits] == [vc.NOT_CHECKED]
+    assert vc.warning_lines(hits)[0].startswith("NOT CHECKED AGAINST YOUR GOAL: ")
+    assert vc.warning_lines(hits, lang="ro")[0].startswith("NEVERIFICAT")
+
+
+def test_a_log_that_cannot_be_written_keeps_the_warnings(tmp_path, monkeypatch):
+    def full(*_a, **_k):
+        raise OSError("the disk is full")
+    monkeypatch.setattr(vc, "log_hits", full)
+    assert vc.NOT_CHECKED not in [h["rule"] for h in vc.gate({"id": "I-97", **BAD}, tmp_path)] != []
+
+
 def test_the_review_marks_the_item_and_never_hides_it():
     from fieldkit import review
     e = {"ref": "I-1", "title": "t", "what": "x", "if_approve": "a", "if_leave": "l", "plan": "", "words": False,

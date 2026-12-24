@@ -2,7 +2,7 @@
 #   python -m fieldkit mutate --plan fieldkit/capture/mutations.yaml -- python -m pytest -q -x tests/capture
 - {file: fieldkit/capture/scan.py, swap: ['if len(paths) != 1:', 'if False:'], why: "catch-up requires an available, unambiguous selected Claude transcript"}
 - {file: fieldkit/capture/session_history.py, swap: ['if not ended or turn is not None or pending:', 'if False:'], why: "a native archive must contain a closed turn with paired calls"}
-- {file: fieldkit/capture/session_history.py, swap: ['if timestamp is None or retention.cutoff(0, timestamp) >= before:', 'if False:'], why: "every event in a retired transcript must predate the cutoff"}
+- {file: fieldkit/capture/session_history.py, count: 2, swap: ['if timestamp is None or retention.cutoff(0, timestamp) >= before:', 'if False:'], why: "every event in a retired transcript must predate the cutoff"}
 - {file: fieldkit/capture/cli.py, swap: ['if a.scheduled and (not scope or a.legacy):', 'if False:'], why: "an unscoped timer may never scan historical transcripts"}
 - {file: fieldkit/capture/scan.py, swap: ['if not call or result.get("sessionId") != call["session_id"]:', 'if not call:'], why: "a Claude tool result must belong to the selected session"}
 - {file: fieldkit/capture/codex_scan.py, swap: ['if not end or not start <= end < lesson._time(scope["until"]) or end > observed:', 'if False:'], why: "a Codex result must finish inside the capture window"}
@@ -24,7 +24,7 @@
 - {file: fieldkit/capture/episodes.py, swap: ['k not in have or have[k].get("digest") != e["digest"]', 'k not in have'], why: "a grown episode is rewritten"}
 - {file: fieldkit/capture/episodes.py, swap: ['key = req or first_line(d.get("problem")) or NO_REQUEST', 'key = req or NO_REQUEST'], why: "a noisy request does not merge episodes"}
 - {file: fieldkit/capture/episodes.py, swap: ['                if _WORK_CALL.search(tail + chunk):', '                if False:'], why: "a transcript with work calls but no item is a GAP"}
-- {file: fieldkit/capture/scan.py, swap: ['            if eid in seen:', '            if False:'], why: "a call already journaled is not journaled again by the next scan"}
+- {file: fieldkit/capture/scan.py, swap: ['            if eid in seen or lesson.identity("claude", pl) in seen:', '            if False:'], why: "a call already journaled is not journaled again by the next scan"}
 - {file: fieldkit/capture/scan.py, swap: ['if d.get("session") and not str(d.get("origin", "")).startswith("scan")}', 'if d.get("session")}'], why: "a half-scanned session is finished by the next scan"}
 - {file: fieldkit/capture/scan.py, swap: ['WORK = {"bash", "powershell", "write", "edit", "multiedit", "notebookedit"}', 'WORK = {"bash"}'], why: "every work tool the hook captures is scanned too"}
 - {file: fieldkit/capture/episodes.py, swap: ['rows.append(f"{tag} not scanned: not reachable', 'rows.append(f"Linux laptop not scanned: not reachable'], why: "the peer line names the real machine by its tag"}
@@ -109,8 +109,8 @@
 - {file: fieldkit/capture/autoadopt.py, swap: ['    if ph:', '    if False:'], why: "a candidate with an unresolved placeholder is refused"}
 - {file: fieldkit/capture/autoadopt.py, swap: ['    if len(chains) > 1:', '    if False:'], why: "a candidate mixing toolchains is refused"}
 - {file: fieldkit/capture/autoadopt.py, swap: ['    if any(p.search(ln) for ln in steps for p in TEST_RUNNERS):', '    if False:'], why: "a candidate with a test-runner command is refused"}
-- {file: fieldkit/capture/autoadopt.py, swap: ['    if not m or int(m.group(1)) < int(rules["min_replayed"]):', '    if False:'], why: "a candidate never replayed is refused"}
-- {file: fieldkit/capture/autoadopt.py, swap: ['    if bad:\n        return {"ok": False, "id": cid, "step": "quality"', '    if False:\n        return {"ok": False, "id": cid, "step": "quality"'], why: "the quality gate runs before the other checks"}
+- {file: fieldkit/capture/autoadopt.py, swap: ['    if replays < int(rules["min_replayed"]):', '    if False:'], why: "a candidate never replayed is refused"}
+- {file: fieldkit/capture/autoadopt.py, swap: ["    if bad:\n        return {\"ok\": False, \"id\": cid, \"step\": \"quality\"", "    if False:\n        return {\"ok\": False, \"id\": cid, \"step\": \"quality\""], why: "the quality gate runs before the other checks"}
 - {file: fieldkit/capture/store.py, swap: ['            if b"\n" in body or pos == 0:', '            if pos == 0:'], why: "the cache check finds the last line however long it is (no 20 s journal replay per hook)"}
 - {file: fieldkit/capture/store.py, swap: ['if base is not None and 0 <= st.get("offset", 0) - base < SAVE_EVERY and self.cache.is_file():', 'if False:'], why: "a hook does not rewrite the whole cache"}
 - {file: fieldkit/capture/hookguard.py, swap: ['    if t.is_alive():', '    if False:'], why: "a slow capture hook is parked after its time limit"}

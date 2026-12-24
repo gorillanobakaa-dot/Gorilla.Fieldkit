@@ -178,7 +178,8 @@ def render(t):
 
 
 def write():
-    TREE_FILE.write_text(render(generate()), encoding="utf-8", newline="\n")
+    from .generated import put
+    put(TREE_FILE, render(generate()))
     return TREE_FILE
 
 

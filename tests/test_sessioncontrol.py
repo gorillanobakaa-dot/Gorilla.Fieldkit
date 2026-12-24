@@ -339,3 +339,19 @@ def test_visible_clear_leaves_a_handover_for_the_app_route():
     assert res["how"] == "app" and res["ok"] and "/clear" in res["detail"]
     assert res["handover"] and res["handover"] in res["detail"]
     assert "handover" not in engine.act("pause", dict(row(), visible=True), ptable=[])
+
+
+def test_a_visible_clear_without_its_handover_is_not_ok(monkeypatch):
+    def full(*_a, **_k):
+        raise OSError("the disk is full")
+    monkeypatch.setattr(engine, "write_handover", full)
+    res = engine.act("clear", dict(row(), visible=True), ptable=[])
+    assert not res["ok"] and "handover not written" in res["warning"] and "/clear" in res["detail"]
+
+
+def test_a_resume_that_woke_nothing_keeps_the_paused_list():
+    fake = Fake()
+    engine.act("pause", row(), ptable=ROWS, do=fake)
+    fake.resume = lambda pids: []
+    assert not engine.act("resume", row(), ptable=ROWS, do=fake)["ok"]
+    assert engine.paused()[SID]["pids"] == [10, 11, 12]

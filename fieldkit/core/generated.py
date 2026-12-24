@@ -22,7 +22,7 @@ BUSY = "FIELDKIT_GENERATING"
 LATER = "FIELDKIT_GENERATE_LATER"       # the start of a job sets it: 274 s of the keeper for one job (2026-12-24, G18.108)
 
 
-def _put(path, text):
+def put(path, text):
     """Replace in one step, only when the content differs: a reader never sees half a file."""
     try:
         if path.read_text(encoding="utf-8") == text:
@@ -87,7 +87,7 @@ def _take(shelf, root=None):
         return None
     with contextlib.suppress(OSError):          # used now: main's files, taken by every new job, are the last to go
         os.utime(shelf)
-    return [rel for rel, text in texts.items() if _put((root or ROOT) / rel, text)]
+    return [rel for rel, text in texts.items() if put((root or ROOT) / rel, text)]
 
 
 def _keep(shelf, root=None):
@@ -97,7 +97,7 @@ def _keep(shelf, root=None):
     import shutil
     with contextlib.suppress(OSError):
         for rel in FILES:
-            _put(shelf / Path(rel).name, ((root or ROOT) / rel).read_text(encoding="utf-8"))
+            put(shelf / Path(rel).name, ((root or ROOT) / rel).read_text(encoding="utf-8"))
         old = sorted((x for x in shelf.parent.iterdir() if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True)
         for x in old[KEEP:]:
             shutil.rmtree(x, ignore_errors=True)
@@ -163,7 +163,7 @@ def _make_here(missing_only=False):
                         text = make()
                 finally:
                     back()
-                changed = _put(path, text)
+                changed = put(path, text)
                 cmdtree._CACHE.clear()
                 if changed and rel not in done:
                     done.append(rel)
