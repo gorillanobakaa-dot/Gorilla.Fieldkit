@@ -173,6 +173,22 @@ def test_in_place_shorter_text_leaves_no_old_tail(tmp_path):
     assert target.read_text().strip() == "new"
 
 
+def test_a_held_file_that_may_not_become_shorter_is_filled_with_empty_lines(tmp_path, monkeypatch):
+    """Windows refuses the cut while a reader has the file: the old end must not stay behind the new text."""
+    import io
+
+    class NoCut(io.FileIO):
+        def truncate(self, size=None):
+            raise PermissionError(13, "held")
+    tmp, target = _pair(tmp_path)
+    target.write_bytes(b"old old old old")
+    tmp.write_bytes(b"new")
+    monkeypatch.setattr(heldfile, "open", lambda path, mode: NoCut(path, "r+"), raising=False)
+    assert heldfile.in_place(tmp, target)
+    monkeypatch.undo()
+    assert target.read_bytes() == b"new" + b"\n" * 12
+
+
 def test_a_reader_that_is_gone_in_a_moment_is_waited_for(tmp_path, monkeypatch):
     """Nothing is written in place under another program that only looked at the file for a moment."""
     tmp, target = _pair(tmp_path)
