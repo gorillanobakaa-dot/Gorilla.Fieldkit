@@ -1365,3 +1365,8 @@ rules:
     cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
     do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: code.a-path-is-not-a-text
+    dont: "Clean or rewrite every value of a command without asking whether it is a text or the path of a file."
+    cost: "2026-12-24: the cleaner of texts for GitHub changed the home folder in `-F body=@PATH` to `~`. The file was not found, and the page of Gorilla OpenCode 0.1.194 was refused in the middle of its release; v0.12.0 has the same fault."
+    do: "List each option of the program that names a file, `name=@FILE` too; clean what is in the file and leave the path."
+    proof: "tests/publictext_mutations.yaml"

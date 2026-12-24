@@ -29,3 +29,11 @@
   - '        out.update(_messages(repo, part, terms))'
   - '        pass'
   why: a private word in a commit message is pushed
+- file: fieldkit/core/publictext.py
+  swap: ['        elif name in API_AT and', '        elif False and']
+  count: 1
+  why: the path of a page is changed and the release page is refused
+- file: fieldkit/core/publictext.py
+  swap: ['_from_file(path[1:], said, fix)', '(path[1:], said)']
+  count: 1
+  why: a private word in a page sent as a file reaches GitHub

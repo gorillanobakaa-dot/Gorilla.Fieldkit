@@ -16,6 +16,7 @@ from fieldkit import ghpace
 TEXT = {"--body", "-b", "--title", "-t", "--notes", "-n", "--comment", "-c", "--subject"}
 FILE = {"--body-file", "--notes-file"}                    # `-F` too, outside `gh api`
 API_TEXT = {"-f", "-F", "--field", "--raw-field"}
+API_AT = {"-F", "--field"}                               # `name=@FILE`: gh sends the text of that file
 API_FILE = {"--input"}
 
 
@@ -99,6 +100,10 @@ def clean(argv, said=None, terms=None):
     for i, name, value, joined, is_file in here:
         if is_file:
             value, said = _from_file(value, said, lambda s: body(s, fix))
+        elif name in API_AT and value.partition("=")[2].startswith("@"):
+            key, _, path = value.partition("=")           # gh reads that file: its text is cleaned, never its path
+            path, said = _from_file(path[1:], said, fix)
+            value = f"{key}=@{path}"
         else:
             value = text(value, fix)
         argv[i if joined else i + 1] = f"{name}={value}" if joined else value
