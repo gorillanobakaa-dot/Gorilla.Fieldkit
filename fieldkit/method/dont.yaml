@@ -1350,6 +1350,31 @@ rules:
     cost: "2026-12-24: proposed for the Gorilla OpenCode installer and stopped before it was written. Nothing comes back from /dev/null, and an installer runs as root: `mv FILE /dev/null` replaces the device itself, and then other programs on that computer fail."
     do: "Rename the old copy beside itself (NAME.replaced-by-VERSION) and write the move in the install log, so one rename brings it back."
     proof: "tests/test_no_mv_dev_null.py"
+  - id: code.a-still-window-does-no-work
+    dont: "Let anything blink or move in a window that nobody touches."
+    cost: "2026-12-24: the blinking line in the address box of Gorilla.Web 0.1.6 drew the whole page again twice a second: 3% of a processor core all day, on a fast laptop."
+    do: "Stop the blinking, draw only when something changed, and measure the untouched window with a long page."
+    proof: "tests/gorilla_web_lessons_mutations.yaml"
+  - id: code.a-failed-page-has-a-way-out
+    dont: "Show a person a failure with nothing to press."
+    cost: "2026-12-24: Gorilla.Web 0.1.6 said 'The page needs a full browser' and stopped there. There was no Home, and Back did nothing while a page loaded."
+    do: "Back and Home work from every screen, and a failure has the button that does the next thing."
+    proof: "tests/gorilla_web_lessons_mutations.yaml"
+  - id: data.a-choice-is-not-cache
+    dont: "Forget what a person chose when the window closes, or keep it in the cache folder."
+    cost: "2026-12-24: a person who cannot read small text had to enlarge Gorilla.Web again at every start."
+    do: "Keep it in a small settings file outside the cache, and start with the usual choices when the file is damaged."
+    proof: "tests/gorilla_web_lessons_mutations.yaml"
+  - id: tool.one-sample-is-not-a-measurement
+    dont: "Tell a person a number from one sample."
+    cost: "2026-12-24: one sample said that Gorilla.Web used 10% of a core; moving the mouse was in it. Nine samples, twice, said 3%."
+    do: "Measure old and new in turn, several samples each, twice, and say the middle value."
+    proof: "tests/gorilla_web_lessons_mutations.yaml"
+  - id: tool.a-test-has-its-own-settings
+    dont: "Start a program for a test with the settings of the person at the computer."
+    cost: "2026-12-24: a test window of Gorilla.Web opened on the owner's desktop and a choice made in it stayed in the owner's settings."
+    do: "Give the test an empty settings folder of its own."
+    proof: "tests/gorilla_web_lessons_mutations.yaml"
   - id: port.ls-stops-a-package-script
     dont: "Take a list from a bare `ls A B` in a script with `set -e`, as the install scripts of .deb and .rpm packages have."
     cost: "2026-12-24: Linux has no /Users, so `ls /home/* /Users/*` answered with a failure and the Debian and Fedora packages of Gorilla OpenCode 0.1.193 stopped at install. Its install proof found it before anything was published."

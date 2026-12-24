@@ -1,0 +1,12 @@
+- file: projects/gorilla-web/cookbook.yaml
+  swap: ["text_cursor.blink = false", "text_cursor.blink"]
+  count: 1
+  why: "a window that blinks all day costs an old laptop its battery"
+- file: projects/gorilla-web/cookbook.yaml
+  swap: ["systems: [linux, windows], next: W3,", "systems: [linux, windows], next: W4,"]
+  count: 1
+  why: "a step that nobody reaches protects nothing"
+- file: projects/gorilla-web/cookbook.yaml
+  swap: ["uses: github/old-copy, systems: [linux, windows], next: N1}", "uses: github/old-copy, systems: [linux, windows], next: M1}"]
+  count: 1
+  why: "the page check before the tag was skipped"
