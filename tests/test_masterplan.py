@@ -32,12 +32,12 @@ def make(tmp_path):
 
 def test_one_count_rows_over_tables_and_aliases(tmp_path):
     make(tmp_path)
-    assert mp.counts(tmp_path) == {"total": 3, "done": 1, "dropped": 0, "left": 2, "private": 0}
+    assert mp.counts(tmp_path) == {"total": 3, "done": 1, "dropped": 0, "parked": 0, "left": 2, "private": 0}
     planrows.put("G1.2", state="DONE (PR #2)", root=tmp_path)
     planrows.put("G9.1", text="same job as G1.3", state="OPEN", root=tmp_path)
     assert mp.counts(tmp_path)["left"] == 2
     mp.set_alias(tmp_path, "G1.3", "G9.1")                    # one row, two ids: counted once, never dropped
-    assert mp.counts(tmp_path) == {"total": 3, "done": 2, "dropped": 0, "left": 1, "private": 0}
+    assert mp.counts(tmp_path) == {"total": 3, "done": 2, "dropped": 0, "parked": 0, "left": 1, "private": 0}
     assert (tmp_path / "docs/plan/rows/G9.1.md").is_file()
     assert mp.alias_ids(tmp_path) == ["G9.1"]
 
@@ -69,7 +69,17 @@ def test_every_reader_of_the_plan_says_the_same_left_number(tmp_path):
     states, where = core.rows_at(tmp_path)               # G1.3 stands only in the table of the plan
     page = core.plan_summary(tmp_path, where, states)
     left = [mp.counts(tmp_path)["left"], plan_progress.report(tmp_path)["now"]["open"], page["left"]]
-    assert where == "origin/main" and left == [5, 5, 5] and page["parked"] == 1
+    assert where == "origin/main" and left == [4, 4, 4] and page["parked"] == 1
+
+
+def test_a_parked_row_is_on_no_list_the_owner_reads(tmp_path):
+    """Owner 2026-12-24: what he set aside is not counted as left and not shown again."""
+    make(tmp_path)
+    before = mp.counts(tmp_path)
+    planrows.put("G1.5", state="PARKED: later", text="set aside by the owner", plan="five languages (owner)", root=tmp_path)
+    after = mp.counts(tmp_path)
+    assert (after["left"], after["total"], after["parked"]) == (before["left"], before["total"], 1)
+    assert "set aside by the owner" not in mp.render(tmp_path)
 
 def test_private_rows_stay_out_of_git(tmp_path):
     make(tmp_path)

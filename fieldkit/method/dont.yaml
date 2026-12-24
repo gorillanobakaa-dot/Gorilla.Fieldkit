@@ -1065,3 +1065,18 @@ rules:
     cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
     do: "Check first whether the command can run. If it cannot, say it on the first line and leave the item waiting. Old code means: the files that read the answer changed (review.ANSWERS)."
     proof: "tests/test_review_view.py"
+  - id: owner.a-parked-thing-is-on-no-list
+    dont: "Count or show what the owner has put aside, in a plan count, a roadmap or a report."
+    cost: "2026-12-24: 13 points the owner had put aside five days before were still told to them as work left."
+    do: "Use planrows.kind: a PARKED row is not left, not in the total and on no list the owner reads."
+    proof: "tests/test_masterplan.py"
+  - id: owner.judge-an-item-before-saying-it-waits
+    dont: "Say 'N items wait for you' from the length of the list, without reading each one against today's code."
+    cost: "2026-12-24: 15 items stood in the list; 12 were out of date or not worth a question, and one command could not have run at all."
+    do: "Read each item in full, check it against main and GitHub, close what is settled, join the rest into ONE item with one tested command, and name each thing in it."
+    proof: "open: no program can tell whether an inbox item is still worth a question; Zero reads each one"
+  - id: owner.no-row-waits-for-a-second-device
+    dont: "Let a plan row wait for a second computer, a borrowed laptop or a switched-off machine."
+    cost: "2026-12-24: four rows had waited for weeks for a computer that is switched off; one of them was already proven on GitHub under a 4 GB memory limit."
+    do: "Prove it on this computer or on GitHub with the limit set there (a memory cap, another system). What cannot be proven so is dropped with the reason."
+    proof: "open: no check looks for the name of another computer in the state of a plan row"
