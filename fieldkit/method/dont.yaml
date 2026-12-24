@@ -104,6 +104,11 @@ rules:
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
     do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
     proof: tests/test_row_never_reached.py
+  - id: loop.never-read-a-growing-log-whole
+    dont: "Read an append-only log from its first line in a loop, a hook or a check, to find the newest entry or a count."
+    cost: "2026-12-24: every comms check read the net log whole for one answer: 160 MB, 2.7 s and 753 MB of memory, more each day; a 4 GB laptop swaps."
+    do: "Keep the answer in a small index with the byte offset it was read to, and read only the lines added since."
+    proof: tests/test_zero_failover.py
   - id: loop.known-news-is-not-written-again
     dont: "Write a line, a note or an alarm for the same unchanged fact at every round of a loop."
     cost: "2026-12-24: 'station X did not check in' was written every half hour for 278 stations, some gone since November: 12,000 lines and 5 MB a day, most of a 160 MB log that other programs read."

@@ -180,9 +180,6 @@ def successor(net, stations, now):
 
 # ---------------------------------------------------------------- a seat change pushed over the cable, with a deadline
 
-MOVES = ("handover", "depose", "failover")
-
-
 def ack_deadline(net, now):
     """-> {"ack_by": t} when another computer is paired: its listener must say it adopted the change by then."""
     return {"ack_by": now + 60 * float(N.cfg(net, "answer_min"))} if N.ch.Cable().devices() else {}
@@ -191,23 +188,16 @@ def ack_deadline(net, now):
 def executed(e, now):
     """The listener's side: the change was adopted here, say so back over the cable. A lost ack is sent again when
     the change is pushed again."""
-    if e.get("kind") in MOVES and (e.get("data") or {}).get("ack_by"):
+    if e.get("kind") in N.MOVES and (e.get("data") or {}).get("ack_by"):
         ack = N.append("ack", f"net@{N.machine()}", ref=e.get("id"), data={"executed": True}, now=now)
         N.ch.Cable().push(ack, N.load_net())
 
 
 def unexecuted(now):
-    """The sender's side: the newest seat change made here that is past its deadline with no ack, or None."""
-    last, acked = None, set()
-    for _, e in N.entries():
-        data = e.get("data") or {}
-        if e.get("kind") in MOVES and not data.get("relayed"):
-            last = e
-        elif e.get("kind") == "ack" and data.get("executed"):
-            acked.add(e.get("ref"))
-    if not last or last.get("id") in acked:
-        return None
-    by = (last.get("data") or {}).get("ack_by")
+    """The sender's side: the newest seat change made here that is past its deadline with no ack, or None. Read from the net's
+    ack index: this ran at every comms check over the whole log (2026-12-24: 160 MB, 2.7 s, 753 MB of memory)."""
+    last = N._ack_index()["move"]
+    by = ((last or {}).get("data") or {}).get("ack_by")
     return last if by and now > float(by) else None
 
 
