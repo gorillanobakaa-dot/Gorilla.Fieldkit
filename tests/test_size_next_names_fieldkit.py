@@ -47,9 +47,9 @@ def test_main_routes_recycle_through_the_renamer(tmp_path, monkeypatch, capsys):
     assert "then: fieldkit size apply P" in capsys.readouterr().out
 
 
-def test_main_routes_apply_through_the_renamer_and_a_scan_keeps_its_exit_code(tmp_path, monkeypatch, capsys):
+def test_main_routes_apply_through_the_renamer_and_a_scan_keeps_its_exit_code(tmp_path, monkeypatch, capfd):
     bat = _launcher(tmp_path, "gorilla-size", "import sys\nprint('undo: gorilla-size undo J')\nsys.exit(4)\n")
     monkeypatch.setenv("FIELDKIT_GORILLA_SIZE", str(bat))
     assert size.main(["apply", "P"]) == 4
-    assert "undo: fieldkit size undo J" in capsys.readouterr().out
+    assert "undo: fieldkit size undo J" in capfd.readouterr().out
     assert size._run_scan(bat, ["hash", "X"]) == 4
