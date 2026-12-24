@@ -75,8 +75,3 @@
   - '                if json.loads(text)["run"] == str(run_id):'
   - '                if False:'
   why: a run is recorded twice
-- file: fieldkit/method/throughput.py
-  swap:
-  - '        for line in filecache.iter_lines(dispatch.home(slug) / "journal.jsonl", errors="replace"):'
-  - '        for line in (dispatch.home(slug) / "journal.jsonl").read_text(encoding="utf-8", errors="replace").splitlines():'
-  why: the journal is read whole again

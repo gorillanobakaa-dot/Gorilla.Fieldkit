@@ -18,6 +18,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -308,3 +309,19 @@ def test_cli(tmp_path, ag_db):
     assert run("--assume", "nonsense").returncode == 2
     r = run("--doctor")
     assert r.returncode == 0 and "gemini-api" in r.stdout
+
+
+def test_live_walks_every_session_folder_at_most_once_a_minute(tmp_path, monkeypatch):
+    """G19.26: live() listed and stat'ed every transcript of every adapter at each 5 s poll."""
+    a = _go_db(tmp_path)
+    walks = []
+    pair = (a, a.sessions()[0])
+    monkeypatch.setattr(sc, "newest", lambda adapters: walks.append(1) or pair)
+    now = [0.0]                                             # its own clock: the test runner reads the real one
+    monkeypatch.setattr(sc, "time", SimpleNamespace(sleep=lambda _: None, monotonic=lambda: now[0]))
+    sc.live([a], None, 0, None, {}, 3, io.StringIO())
+    assert len(walks) == 1                                  # three polls, one walk
+    sc.time.sleep = lambda _: now.__setitem__(0, now[0] + 100.0)
+    walks.clear()
+    sc.live([a], None, 0, None, {}, 2, io.StringIO())
+    assert len(walks) == 2                                  # a minute later it looks again

@@ -37,8 +37,8 @@
   "why": "the second round's brief carries the reviewer's finding"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - "\"died_restart\": rule_died_restart, \"sent_back\": rule_sent_back,"
-  - "\"died_restart\": rule_died_restart,"
+  - "    \"sent_back\": rule_sent_back,"
+  - ""
   "why": "the rule is in the keeper's table, before the row filler"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
