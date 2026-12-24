@@ -38,6 +38,8 @@ Python 3.11 or newer. Windows: Inno Setup 6. Debian: `dpkg-deb`. macOS: `pkgbuil
 |------|--------|--------------|--------------|
 | ``fieldkit/core/generated.py`` | modified | A missing `git` raised `FileNotFoundError`; no `cmdtree.json`. | A missing `git` reads as no cache; the files are built in place. |
 | ``fieldkit/core/publictext.py`` | modified | `gh api -F name=@FILE`: the home folder in the path became `~`. | The path stays; the text of the file is cleaned. |
+| ``fieldkit/core/relupdate.py`` | modified | A wheel install in `site-packages` was taken for a release folder: an update moved every other package to `.update-backup`. | A package folder is never updated in place; release and wheel installs also get rules, hooks and skills. |
+| ``fieldkit/__init__.py`` | modified | No check. | Refuses to load when a release was unpacked over a package folder, so the 0.12.0 updater puts every file back. |
 | ``install.ps1`, `install.sh`` | modified | Questions at every step; one line on the error stream ended the install (PowerShell 5.1). | `-Setup` and `--setup` for the installers; the last check cannot end the install. |
 | ``packaging/`` | added | No packages. | Inno Setup file, `.deb` and `.pkg` builders, one kit script. |
 | ``.github/workflows/installers.yml`` | added | Installs were tested on runners that have git. | Builds, installs, starts, searches and removes each package; Debian and Ubuntu in plain containers. |
@@ -84,6 +86,10 @@ python -m fieldkit portable
      `git checkout v0.12.0`
 
 ## Known issues
+
+**[medium]** A 0.12.0 wheel install retries the update at most every 10 minutes and rolls back each time
+- Cause: The 0.12.0 updater takes `site-packages` for a release folder and does not remember a refused try
+- Remedy: Install 0.12.1 again the same way (`--wheel`)
 
 **[low]** SmartScreen or Gatekeeper warns
 - Cause: The packages are not signed

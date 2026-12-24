@@ -48,6 +48,11 @@ We did not see it because every computer we tested on had git. We found it when 
 - After:  The old command stays until the new one is ready, and one update is installed once. The update *to* this version still runs the old way, one last time.
 - Affects: Everyone who updates
 
+**An update leaves the other Python packages alone**
+- Before: Some installations are a *copy*: the installer makes one when you type `--wheel`, or when it finds the Antigravity program. That copy shares a folder with other Python packages, some of which Fieldkit needs. The next automatic update would have moved them all aside. We found this before it could happen: this version is the first one it could have happened with.
+- After:  0.12.1 stops that. The old version tries, notices that something is wrong, and puts every file back.
+- Affects: Only people with such a copy. Please install 0.12.1 once more by hand, before you start an AI program.
+
 ### Deliberately not done
 
 - **No paid signature** — Windows and Mac may warn that they do not know who made the file. A signature costs money every year. The next section says how to check the file yourself.
@@ -93,6 +98,11 @@ A window that is open does not learn new words.
 What to do: Open a new terminal window.
 Status: known
 
+**You used `--wheel` or have Antigravity, and you still have 0.12.0**
+The old version tries to update every 10 minutes, fails safely, and tries again.
+What to do: Install 0.12.1 the same way as the first time. Then it stops.
+Status: known
+
 ### Common questions
 
 **Q: Did 0.12.0 damage my computer?**
@@ -114,6 +124,7 @@ If you have 0.12.0, update. If you are new, download one file and double-click i
 |-------|-------|----------|
 | 0.12.0 has no commands on a computer without git | 📄 stated in input | reproduced twice from the 0.12.0 sources on 2026-12-24, and in the first run of .github/workflows/installers.yml |
 | Each installer was installed, started and removed on a clean computer | 📄 stated in input | .github/workflows/installers.yml |
+| An update of a --wheel install would have moved the other Python packages of its folder; 0.12.1 makes the old version put them back | 📄 stated in input | the real 0.12.0 updater run against a pretend package folder of 2,115 files, before and after, compared by hash (PR 3264) |
 | `fk` missing for up to 25 seconds, one update installed three times | 📄 stated in input | measured on 2026-12-24 at 21:16 on the development laptop |
 
 
@@ -938,6 +949,8 @@ Python 3.11 or newer. Windows: Inno Setup 6. Debian: `dpkg-deb`. macOS: `pkgbuil
 |------|--------|--------------|--------------|
 | ``fieldkit/core/generated.py`` | modified | A missing `git` raised `FileNotFoundError`; no `cmdtree.json`. | A missing `git` reads as no cache; the files are built in place. |
 | ``fieldkit/core/publictext.py`` | modified | `gh api -F name=@FILE`: the home folder in the path became `~`. | The path stays; the text of the file is cleaned. |
+| ``fieldkit/core/relupdate.py`` | modified | A wheel install in `site-packages` was taken for a release folder: an update moved every other package to `.update-backup`. | A package folder is never updated in place; release and wheel installs also get rules, hooks and skills. |
+| ``fieldkit/__init__.py`` | modified | No check. | Refuses to load when a release was unpacked over a package folder, so the 0.12.0 updater puts every file back. |
 | ``install.ps1`, `install.sh`` | modified | Questions at every step; one line on the error stream ended the install (PowerShell 5.1). | `-Setup` and `--setup` for the installers; the last check cannot end the install. |
 | ``packaging/`` | added | No packages. | Inno Setup file, `.deb` and `.pkg` builders, one kit script. |
 | ``.github/workflows/installers.yml`` | added | Installs were tested on runners that have git. | Builds, installs, starts, searches and removes each package; Debian and Ubuntu in plain containers. |
@@ -984,6 +997,10 @@ python -m fieldkit portable
      `git checkout v0.12.0`
 
 ### Known issues
+
+**[medium]** A 0.12.0 wheel install retries the update at most every 10 minutes and rolls back each time
+- Cause: The 0.12.0 updater takes `site-packages` for a release folder and does not remember a refused try
+- Remedy: Install 0.12.1 again the same way (`--wheel`)
 
 **[low]** SmartScreen or Gatekeeper warns
 - Cause: The packages are not signed
