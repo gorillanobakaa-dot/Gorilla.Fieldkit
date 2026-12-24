@@ -115,6 +115,17 @@ steps:
     check: "git ls-remote --exit-code --tags origin {tag}"
     systems: [linux, windows, macos]
     enforced_by: [gate:release-door, gate:release-gate]
+  github/publish-ordered:
+    does: "Publish a release the owner ordered now, through the one release door, without the 24 h wait."
+    say:
+      es: "Publica ahora la versión que el dueño ordenó, por la única puerta de versiones, sin la espera de 24 h."
+      it: "Pubblica ora il rilascio ordinato dal proprietario, dall'unica porta dei rilasci, senza l'attesa di 24 h."
+      pt: "Publique agora a versão que o dono ordenou, pela única porta de versões, sem a espera de 24 h."
+      ro: "Publică acum lansarea ordonată de proprietar, prin singura ușă de lansări, fără așteptarea de 24 h."
+    run: 'fieldkit ship gh-release {tag} --hotfix "owner ordered" -- --candidate {candidate}'
+    check: "git ls-remote --exit-code --tags origin {tag}"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:release-door, gate:release-gate]
   session/start:
     does: "Start the job from a brief that has THE REAL QUESTION line and an acceptance command (--accept or an ACCEPT: line); task start refuses a brief without one, and done is recorded only when that command exits 0 (enforced by fieldkit/lifecycle/acceptline.py)."
     say:

@@ -413,7 +413,7 @@ def _say(v, project, pid, lang="en"):
         last = w(lang, "last_failed", "Last check FAILED")
         L.append(f"  {last}: " + v["failed"].splitlines()[-1][:200] if v["failed"].strip() else f"  {last}")
     for k, why in (v.get("missing") or {}).items():
-        L.append("  " + w(lang, "needs", "Needs --set {key}=...: {why}", key=k, why=why))
+        L.append("  " + w(lang, "needs", "Needs --set {name}=...: {why}", name=k, why=why))
     L.append(f"NEXT: run the command above, then fieldkit cookbook done {project} {pid}")
     return L
 

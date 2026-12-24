@@ -771,13 +771,21 @@ def git_row_hits(repo, row, limit=5):
 
 
 def _git_row_hits(repo, row, limit=5):
-    """W8: no-model check, -> short ids of origin/main commits whose message names the row id as a whole word."""
+    """W8: no-model check, -> short ids of origin/main commits whose message names the row id as a whole word.
+    The commit that wrote the row down is not work on it (2026-12-24: two paid jobs "verified" rows one hour old)."""
+    named = _log_ids(repo, "-E", "--grep=" + row_pattern(row), f"-n{limit + 1}")
+    if not named:
+        return []
+    born = _log_ids(repo, "--diff-filter=A", "--", f"docs/plan/rows/{row}.md")
+    return [c for c in named if c not in born][:limit]
+
+
+def _log_ids(repo, *args):
     import subprocess
     from fieldkit import proc as fkproc
+    cmd = ["git", "-C", str(repo), "log", "origin/main", "--format=%h", *args]
     try:
-        r = fkproc.run(["git", "-C", str(repo), "log", "origin/main", "-E", "--grep=" + row_pattern(row),
-                            "--format=%h", f"-n{limit}"], capture_output=True, text=True, timeout=120,
-                           stdin=subprocess.DEVNULL)
+        r = fkproc.run(cmd, capture_output=True, text=True, timeout=120)   # waiter: proc.run counts only time without progress
     except (OSError, subprocess.SubprocessError):
         return []
     return r.stdout.split() if r.returncode == 0 else []

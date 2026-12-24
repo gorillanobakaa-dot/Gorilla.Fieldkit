@@ -54,6 +54,16 @@
   why: one test row changed on both sides must stay a conflict, never two rows
 - file: fieldkit/method/mergedriver.py
   swap:
+  - 'if t not in O and t not in T}'
+  - 'if t not in O or t not in T}'
+  why: a changed row and a new row about the same file stop the merge train again
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - ' if x not in said[0])])'
+  - ' if True)])'
+  why: the state of a plan row grows by its own old words at every merge
+- file: fieldkit/method/mergedriver.py
+  swap:
   - '    merged = (set(O) & set(T)) | (set(O) - set(B)) | (set(T) - set(B))'
   - '    merged = set(O) | set(T)'
   why: a row one side removed must stay removed

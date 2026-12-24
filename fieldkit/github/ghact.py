@@ -219,8 +219,8 @@ def supersede(run_id, repo, gh=None, act=None, dry=False):
     if d.get("status") == "in_progress":
         # G18.11 (finding L62): a main run that already FAILED keeps its queued jobs (about 60) in front of the good run.
         # Proof it failed = GitHub itself says one of its jobs ended in failure; nothing else (never time, never silence).
-        js, _ = gh.json("api", f"repos/{repo}/actions/runs/{rid}/jobs?filter=latest&per_page=100")
-        bad = [j for j in (js or {}).get("jobs") or [] if j.get("conclusion") == "failure"]
+        jobs = ghcore.run_jobs(gh, repo, rid, d.get("run_attempt") or 1)
+        bad = [j for j in jobs or [] if j.get("conclusion") == "failure"]
         if bad:
             failed_job = str(bad[0].get("name") or bad[0].get("id"))
     if d.get("status") != "queued" and not failed_job:
