@@ -246,3 +246,25 @@ def test_both_build_paths_use_the_build_target():
     for f in ("buildrun.py", "reprobuild.py"):
         src = (root / f).read_text(encoding="utf-8")
         assert "target_c=gv.build_target()" in src and "target_c=75.0" not in src, f
+
+
+def test_g19_46_a_sensor_proven_since_boot_is_not_proven_again(tmp_path, monkeypatch):
+    f = tmp_path / "sensor.json"
+    monkeypatch.setattr(sensors, "_proof_file", lambda: f)
+    monkeypatch.setattr(sensors, "_boot", lambda: 1000.0)
+    monkeypatch.setattr(sensors, "providers", lambda platform=None: [("fake", lambda: 40.0)])
+    runs = []
+
+    def prove(fn, **kw):
+        runs.append(1)
+        return True, "idle 40.0 C, under load 40.0-60.0 C [die sensor]"
+
+    monkeypatch.setattr(sensors, "prove_live", prove)
+    assert sensors.best(prove=True)[0] == "fake" and len(runs) == 1
+    name, _fn, detail = sensors.best(prove=True)
+    assert name == "fake" and len(runs) == 1 and "proven earlier since boot" in detail
+    monkeypatch.setattr(sensors, "_boot", lambda: 5000.0)      # the machine restarted: prove again
+    sensors.best(prove=True)
+    assert len(runs) == 2
+    sensors.best(prove=True, load=lambda n: [])                 # an injected load always proves
+    assert len(runs) == 3
