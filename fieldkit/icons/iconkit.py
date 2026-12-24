@@ -654,7 +654,8 @@ def _cache_linux(a):
 
 
 def _stop_explorer():
-    """End the desktop of this person's own session, by PID, never another account's. -> the PIDs, comma separated."""
+    """End the desktop of this person's own session, by PID, never another account's. -> the PIDs, comma separated.
+    Only cmd_cache calls it, and only there where IS_WINDOWS holds; Linux has _cache_linux."""
     before = powershell("$me = (Get-Process -Id $PID).SessionId; @(Get-Process explorer -ErrorAction SilentlyContinue | "
                         "Where-Object SessionId -eq $me | ForEach-Object Id) -join ','").strip()
     print(f"stopping Explorer (pid {before or 'none'})")

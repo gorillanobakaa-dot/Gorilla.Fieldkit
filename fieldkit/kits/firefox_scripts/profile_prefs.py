@@ -139,14 +139,22 @@ def overrides(install, profile, prefixes=WATCH):
 
 def running_firefox(install):
     """The PIDs of the browser that runs from this install folder; another Firefox on the computer is not ours."""
-    if sys.platform != "win32":
-        return []
     import psutil
     root, out = Path(install).resolve(), []
     for p in psutil.process_iter(["exe"]):
         if p.info["exe"] and Path(p.info["exe"]).is_relative_to(root):
             out.append(p.pid)
     return out
+
+
+def _ask_to_end(pids):
+    """Linux and macOS: the polite signal; Firefox saves its session on it. One that has just ended is fine."""
+    import psutil
+    for p in pids:
+        try:
+            psutil.Process(p).terminate()
+        except psutil.NoSuchProcess:
+            continue
 
 
 def stop_firefox(install, say=print):
@@ -156,7 +164,10 @@ def stop_firefox(install, say=print):
     if not pids:
         return True
     say("asking the browser in %s to close..." % install)
-    fkproc.run(["taskkill"] + [a for p in pids for a in ("/PID", str(p))], capture_output=True)
+    if sys.platform == "win32":
+        fkproc.run(["taskkill"] + [a for p in pids for a in ("/PID", str(p))], capture_output=True)
+    else:
+        _ask_to_end(pids)
     for _ in range(60):
         if not running_firefox(install):
             return True

@@ -143,3 +143,8 @@ def test_only_the_browser_of_this_install_is_asked_to_close(monkeypatch, tmp_pat
     monkeypatch.setattr(pp.time, "sleep", lambda s: None)
     assert pp.stop_firefox(tmp_path / "ours", say=lambda t: None) is False, "it stays open: said, not forced"
     assert asked == [["taskkill", "/PID", "1"]]
+    ended = []
+    monkeypatch.setattr(psutil, "Process", lambda pid: type("P", (), {"terminate": lambda self: ended.append(pid)})())
+    monkeypatch.setattr(pp.sys, "platform", "linux")
+    assert pp.stop_firefox(tmp_path / "ours", say=lambda t: None) is False
+    assert ended == [1] and len(asked) == 1, "Linux gets the polite signal, only for this install"

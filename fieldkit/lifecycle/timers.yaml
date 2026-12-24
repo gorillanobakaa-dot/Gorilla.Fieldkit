@@ -529,3 +529,15 @@ timers:
   basis: runtime
   reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
     counts only while it runs
+- where: fieldkit/proc.py:stop_using
+  acts_on: the copies of a program that were started with exactly the profile folder made for this run
+  trigger: the caller is done with that run's own profile folder
+  basis: proof
+  reason: The command line of the process names this run's own profile folder; a person's own browser has another one and
+    stays open. No clock decides.
+- where: fieldkit/icons/iconkit.py:_stop_explorer
+  acts_on: the Windows desktop (Explorer) of this person's own session, named by PID
+  trigger: the person asked for the icon cache to be made new (fieldkit icons cache), which needs the desktop closed for a moment
+  basis: proof
+  reason: The PIDs are read from this person's own session just before; another account's desktop is never touched and
+    no clock decides.
