@@ -113,6 +113,11 @@ def guarded_run(env, cap):
     return run
 
 
+def _word(ok, ev):
+    """A suite that reached the cap or did not start says nothing about the commit: `not-run`, never a red."""
+    return "pass" if ok else "not-run" if ": did not run: " in ev else "fail"
+
+
 def verdict(repo_path, commit, name=None, branches=None, run=None, local=None, cap=3600):
     """-> {status: pass | fail | not-run, evidence, concerns: [{text, fix_offered}]}.
     not-run: the commit is not a full sha, is on no origin branch the mandate lets sessions push, or no suite is
@@ -154,8 +159,7 @@ def verdict(repo_path, commit, name=None, branches=None, run=None, local=None, c
         if _git(repo_path, "worktree", "add", "--detach", "--quiet", str(wt), commit).returncode != 0:
             return out("not-run", f"could not check out {commit[:10]}", concerns)
         ok, ev = proofs.full_tests_pass_here(wt, commit, {"test": cfg}, run=run)
-        # a suite that reached the cap or did not start says nothing about the commit: never a red
-        return out("pass" if ok else "not-run" if ": did not run: " in ev else "fail", ev, concerns)
+        return out(_word(ok, ev), ev, concerns)
     finally:
         _git(repo_path, "worktree", "remove", "--force", str(wt))
         shutil.rmtree(tmp, ignore_errors=True)            # the temporary folder this function made
