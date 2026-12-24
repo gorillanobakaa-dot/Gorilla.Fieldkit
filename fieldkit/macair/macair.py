@@ -31,6 +31,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HOME = Path.home()
 DOCS = HOME / "Documents"
@@ -162,8 +163,7 @@ REGISTER = GORILLA_FIREFOX / "decisions" / "PRODUCT-DECISIONS.yaml"
 def app_absent(register=None):
     """{decision id: [globs]} from the register's app_absent lists: paths inside the built app's omni.ja archives
     that a decision removed. The one list lives in the register, never here."""
-    import yaml
-    data = yaml.safe_load(Path(register or REGISTER).read_text(encoding="utf-8")) or {}
+    data = load_yaml(Path(register or REGISTER).read_text(encoding="utf-8")) or {}
     return {e["id"]: list(e["app_absent"]) for e in data.get("decisions") or [] if e.get("app_absent")}
 
 

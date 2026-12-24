@@ -1,4 +1,4 @@
-# Version: 1.0.1 · updated 26-11-23-18-30
+# Version: 1.0.2 · updated 26-12-24-06-00
 """The verifier judges origin/main, never a checkout somebody left on a branch (HARNESS-PLAN R13, defect 5 of
 state/reports/2026-11-02-why-the-harness-failed.md).
 
@@ -15,6 +15,7 @@ branch; on origin/main all six exit 0. Then two goal workers switched the main c
                   job's later attempts; no worktree in a git repository = the job is refused, not started
     reverify      `fieldkit goal reverify GOAL JOB` runs one job's checks the same way and records the verdict
 """
+import atexit
 import json
 import os
 import secrets
@@ -27,6 +28,7 @@ from pathlib import Path
 BASE = "origin/main"
 FETCH_EVERY = 60.0                                        # s: verifies inside this window share one fetch of origin
 _FETCHED = {}                                             # (checkout, base) -> clock time of its last good fetch
+_KEPT = {}                                                # (checkout, base, goal) -> {"dir", "path", "busy"}: the kept tree
 COPY = ("local/goal-checks", "fieldkit.local.json")     # git-ignored files the checks need, copied into the tree
 WORKTREES = True                                          # tests of other things switch it off
 
@@ -86,6 +88,7 @@ class Tree:
         self.sha = ""
         self.note = ""
         self.scratch = scratch
+        self.kept = None
 
     def __enter__(self):
         from ..lifecycle import worktrees
@@ -103,6 +106,13 @@ class Tree:
         if rc != 0:
             raise Refused(f"no {self.base} in {self.main}")
         self.sha = sha[:12]
+        self.kept = _KEPT.get((str(self.main), self.base, self.gid))
+        if self.kept and not self.kept["busy"] and self._move_kept():
+            self.kept["busy"] = True
+            self.dir, self.path = self.kept["dir"], self.kept["path"]
+            self._copy_ignored()
+            return self
+        self.kept = None
         job = f"verify-{self.gid}-{secrets.token_hex(3)}"[:80]
         self.dir, _ = sc.new(job=job, purpose=f"fresh {self.base} tree for the verifier of goal {self.gid}",
                              kind="verify")
@@ -111,8 +121,27 @@ class Tree:
         if rc != 0:
             self.close()
             raise Refused(f"git worktree add failed: {out[:200]}")
+        key = (str(self.main), self.base, self.gid)
+        if key not in _KEPT:                      # the first tree of this goal stays; a parallel one is removed after use
+            self.kept = _KEPT[key] = {"dir": self.dir, "path": self.path, "busy": True}
         from ..pycache.core import warm_background
         warm_background(self.path)               # P9: bytecode for the verifier's hooks, in the background
+        self._copy_ignored()
+        return self
+
+    def _move_kept(self):
+        """Move the kept tree to the current base: checkout --detach, drop what the last checks left. False = rebuild."""
+        p = self.kept["path"]
+        if not Path(p).is_dir():
+            _KEPT.pop((str(self.main), self.base, self.gid), None)
+            return False
+        if (_git(p, "checkout", "--quiet", "--force", "--detach", self.base, run=self.run)[0] == 0
+                and _git(p, "clean", "-fdxq", run=self.run)[0] == 0):
+            return True
+        _KEPT.pop((str(self.main), self.base, self.gid), None)
+        return False
+
+    def _copy_ignored(self):
         for rel in COPY:
             src, dst = Path(self.main) / rel, self.path / rel
             try:
@@ -123,12 +152,17 @@ class Tree:
                     shutil.copy2(src, dst)
             except OSError as e:
                 self.note += f"; could not copy {rel}: {e}"
-        return self
 
     def __exit__(self, *a):
         self.close()
 
     def close(self):
+        if self.kept:
+            self.kept["busy"] = False             # the tree stays for the next verify of this goal (release_kept ends it)
+            return
+        self.remove()
+
+    def remove(self):
         from .. import scratch as sc
         sc = self.scratch or sc
         if self.path is not None and self.main is not None:
@@ -153,6 +187,18 @@ class Tree:
 
     def label(self):
         return f"{self.base} {self.sha}" + (f" ({self.note})" if self.note else "")
+
+
+def release_kept(run=fkproc.run, scratch=None):
+    """Remove every kept verifier tree (at exit, and when a goal ends)."""
+    for key, k in list(_KEPT.items()):
+        _KEPT.pop(key, None)
+        t = Tree.__new__(Tree)
+        t.main, t.path, t.dir, t.run, t.scratch, t.kept = key[0], k["path"], k["dir"], run, scratch, None
+        t.remove()
+
+
+atexit.register(release_kept)
 
 
 class Null:

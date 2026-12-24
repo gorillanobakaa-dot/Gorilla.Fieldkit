@@ -11,6 +11,7 @@ import yaml
 
 from ..core import heldfile, privacy
 from . import audit, schema, steps
+from fieldkit.core.settings import load_yaml
 
 EVIDENCE = re.compile(r"^https://\S+$|^[0-9a-f]{7,40}$")
 STALE_DAYS = 90
@@ -96,7 +97,7 @@ def _declare(text, key, values):
 
 def _drop_unused(text, before):
     """A value that only the old wording used goes with it."""
-    doc = yaml.safe_load(text)
+    doc = load_yaml(text)
     def used(d):
         return {n for p in d["procedures"] for s in p["steps"] for k in ("run", "check") for n in schema.PARAM.findall(s[k])}
     node = _get(yaml.compose(text), "params")
@@ -136,7 +137,7 @@ def _write(project, root, make):
     raw = f.read_bytes().decode("utf-8")
     text = _drop_unused(make(raw.replace("\r\n", "\n"), before), before)
     try:
-        doc = yaml.safe_load(text)
+        doc = load_yaml(text)
     except yaml.YAMLError as e:
         raise Refused(f"the result is not YAML ({e}); the file was not changed") from e
     bad = schema.problems(doc, project, commands=True)

@@ -118,7 +118,7 @@ groups:
 
   - name: tool-collection
     title: The tool desk (registry, cards, readiness, gather, harvest)
-    sources: ["desk/*.py", gather.py, "harvest/*.py"]
+    sources: ["desk/*.py", gather.py, "harvest/*.py", "gaps/left.py"]
 
   - name: office
     title: Office documents (read, create, check, scrub, deliver)

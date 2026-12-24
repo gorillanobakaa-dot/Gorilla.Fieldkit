@@ -125,6 +125,7 @@ def test_the_ask_first_line_is_in_full_once_per_session_then_not_again(monkeypat
     reminder added nothing either, so a repeat carries no ASK line at all."""
     from fieldkit import rules_song                    # this test is about the once-per-session line, not the byte cap:
     monkeypatch.setattr(rules_song, "apply_cap", lambda text, *a, **k: text)   # P59 drops an empty ROOM block under it
+    monkeypatch.setattr(room, "ROWS_EVERY_S", 0)       # and not about how often the rows come
     room.unseen("s2")
     room.unseen("s3")
     said = []
@@ -295,6 +296,23 @@ def test_a_reader_with_nothing_new_writes_nothing(_room_dir):
     assert cur.stat().st_mtime_ns == t - 10**9
 
 
+def test_during_work_the_rows_gather_and_a_prompt_shows_them_at_once(_room_dir):
+    """G18.92: 224 of 403 tool calls of one session carried a room row, and each is read again on every later call."""
+    import os
+    room.unseen("s2")
+    room.append(room.line_for("s1", "", "commit", "first"))
+    assert "first" in room._rows("s2", "PreToolUse")
+    room.append(room.line_for("s1", "", "commit", "second"))
+    assert room._rows("s2", "PreToolUse") == ""                      # held, not lost
+    assert "second" in room._rows("s2", "UserPromptSubmit")
+    room.append(room.line_for("s1", "", "commit", "third"))
+    assert room._rows("s2", "PreToolUse") == ""
+    mark = _room_dir / "room-cursors" / "s2.rows"
+    late = mark.stat().st_mtime - room.ROWS_EVERY_S - 1
+    os.utime(mark, (late, late))
+    assert "third" in room._rows("s2", "PreToolUse")
+
+
 def test_a_session_whose_ear_is_not_running_is_told_the_line_once(monkeypatch, capsys, tmp_path):
     """I-27 (owner, 2026-11-10: "that is not real-time communication"): the one relay died with its session and 97
     notes sat unheard. Every session is told once (F3.1, through only_new) to start its own ear, never on the
@@ -371,3 +389,19 @@ def test_riders_import_nothing_outside_their_events(monkeypatch):
     assert room._goalcost({}, "PreToolUse") == ""
     assert not seen
     assert "LINE" in room._installed({}, "SessionStart", "")
+
+
+def test_a_fresh_ear_stamp_answers_a_tool_call_before_any_ear_read(monkeypatch, tmp_path):
+    """G19.15 B003-05: on a tool call inside the nag window the ear is not even looked at (no state read)."""
+    from fieldkit.peers import link_relay
+    monkeypatch.setattr(room, "ROOM_DIR", tmp_path)
+    monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
+    stamp = tmp_path / "room-cursors" / "s1.ear"
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text("x", encoding="utf-8")
+    reads = []
+    monkeypatch.setattr(link_relay, "ear_state", lambda st, alive_=None: reads.append(st) or {"state": "stopped"})
+    assert REAL_EAR({"session_id": "s1"}, "PreToolUse") == ""
+    assert reads == []
+    import inspect
+    assert inspect.signature(room._nagged_lately).parameters["nag_s"].default == link_relay.EAR_NAG_S

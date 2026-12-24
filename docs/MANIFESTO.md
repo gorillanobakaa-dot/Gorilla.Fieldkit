@@ -16,6 +16,9 @@ defines it in our context."
   signing, physical steps) wait in one morning inbox, and Zero decides everything else.
 - **It works for everyone.** It works for a person with ADHD at a terminal, offline, with no model. It works the same
   for a small local model and a large cloud one, and for every agent and provider.
+- **For some people it is a lifeline.** An autistic person who does not speak may reach the world only through this
+  computer. An unclear or spoken order never harms the person, their files or their laptop; nothing we start closes their
+  apps or overheats a 2010 machine. Who we build for, and what we owe them: [VISION.md](VISION.md), part 1.
 
 ## 2. What sabotage is (the owner's definition)
 

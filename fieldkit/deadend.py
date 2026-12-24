@@ -3,6 +3,7 @@
 A screen has a way on when its last visible lines name a key (Enter, Esc, q, Up/Down, a number to press) or a command
 to type (fk NAME, fieldkit NAME). Exit 0 fine, 3 a dead end. --json prints the table."""
 import json
+from fieldkit import readable
 import re
 import subprocess
 
@@ -58,7 +59,7 @@ def main(argv=None) -> int:
             if not r["ok"]:
                 print("       ends: " + " | ".join(r["last"]))
     bad = [r for r in rows if not r["ok"]]
-    print(f"NEXT: {'fix the dead ends above, then fk deadend again' if bad else 'fk deadend runs again any time'}")
+    readable.err(f"NEXT: {'fix the dead ends above, then fk deadend again' if bad else 'fk deadend runs again any time'}", stream=sys.stdout)
     return 3 if bad else 0
 
 

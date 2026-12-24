@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 from . import aliases as A
 from . import proc as fkproc
@@ -49,7 +50,7 @@ def _cached(kind, path, read):
 def load(path=DATA):
     """-> man.yaml. Read once per process while the file is unchanged: a page asks for it, and the reachability
     check asks for every command's page (a read per page ran that test past 2 minutes). Do not change the result."""
-    return _cached("yaml", path, lambda: yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {})
+    return _cached("yaml", path, lambda: load_yaml(Path(path).read_text(encoding="utf-8")) or {})
 
 
 def tree():
@@ -87,7 +88,7 @@ def synopsis(name, entry, node):
 
 
 def card_title(verb):
-    cards = (yaml.safe_load(CARDS.read_text(encoding="utf-8")) or {}).get("tools") or []
+    cards = (load_yaml(CARDS.read_text(encoding="utf-8")) or {}).get("tools") or []
     return next((c.get("title", "") for c in cards if c.get("id") == verb), "")
 
 
@@ -243,7 +244,7 @@ def group_words(lang=None):
     """The group titles and lines of `fk help` in the chosen language (G17.50); {} when unreadable."""
     from fieldkit.core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("help_groups_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("help_groups_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, ValueError):
         return {}
     return dict(d.get("en") or {}, **(d.get(lang or uilang.pick()) or {}))
@@ -251,7 +252,7 @@ def group_words(lang=None):
 
 def help_groups(aliases):
     """-> [{id, title, line, show, names}]: every short name in the group of its first word; the rest in "more"."""
-    groups = (yaml.safe_load(HELP_GROUPS.read_text(encoding="utf-8")) or {}).get("groups") or []
+    groups = (load_yaml(HELP_GROUPS.read_text(encoding="utf-8")) or {}).get("groups") or []
     where = {v: g["id"] for g in groups for v in g["verbs"]}
     out = [{**{k: g[k] for k in ("id", "title", "line", "show")}, "names": []} for g in groups]
     out.append({"id": "more", "title": "Everything else", "line": "the rest", "show": [], "names": []})
@@ -278,9 +279,8 @@ def _list_lines(aliases, names, title=None):
 
 def words(lang=None):
     """The words of the help screens in the chosen language, English where one is missing (G17.50)."""
-    import yaml
     from fieldkit.core import uilang
-    d = yaml.safe_load(Path(__file__).with_name("man_words.yaml").read_text(encoding="utf-8"))
+    d = load_yaml(Path(__file__).with_name("man_words.yaml").read_text(encoding="utf-8"))
     return dict(d["en"], **d.get(lang or uilang.pick(), {}))
 
 

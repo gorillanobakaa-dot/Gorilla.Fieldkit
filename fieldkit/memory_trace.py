@@ -1,8 +1,8 @@
 """G15.3: every memory note the owner kept is traced into the source (rules/memory_trace.yaml); this lists the
 entries whose enforcer is gone (file missing, token missing, entry with no target)."""
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def problems(root: Path = ROOT, trace: dict | None = None) -> list[str]:
     root = Path(root)
     if trace is None:
-        trace = yaml.safe_load((root / "rules" / "memory_trace.yaml").read_text(encoding="utf-8")) or {}
+        trace = load_yaml((root / "rules" / "memory_trace.yaml").read_text(encoding="utf-8")) or {}
     out = []
     for slug, e in trace.items():
         if "where" not in e or "token" not in e:
@@ -29,7 +29,7 @@ def untraced(memory_dir: Path, root: Path = ROOT, trace: dict | None = None) -> 
     entry in rules/memory_trace.yaml: a lesson kept only in memory never reaches a fresh install. -> sorted slugs."""
     import re
     if trace is None:
-        trace = yaml.safe_load((Path(root) / "rules" / "memory_trace.yaml").read_text(encoding="utf-8")) or {}
+        trace = load_yaml((Path(root) / "rules" / "memory_trace.yaml").read_text(encoding="utf-8")) or {}
     out = set()
     for f in Path(memory_dir).glob("*.md"):
         if f.name.upper() == "MEMORY.MD":

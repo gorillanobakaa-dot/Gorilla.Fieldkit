@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/main_red_1222_mutations.yaml -- python -m pytest -q -x tests/test_fastpath.py tests/test_refusal_replay.py tests/test_session_parity.py
 # The four causes of the red main of 2026-12-22: each guard must be able to fail
 - file: fieldkit/method/mainred.py
   swap:

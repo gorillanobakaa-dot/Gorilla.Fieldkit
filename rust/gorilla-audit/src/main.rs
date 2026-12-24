@@ -367,7 +367,7 @@ fn inventory_json(inv: &Inventory) -> String {
     let repos: Vec<String> = inv.repos.iter().map(|r| js(&disp(r))).collect();
     let unr: Vec<String> = inv.unreadable.iter().map(|u| js(u)).collect();
     format!(
-        "{{\"files\":{},\"dirs\":{},\"bytes\":{},\"by_ext\":{{{}}},\"repos\":[{}],\"newest_docs\":[{}],\"unreadable\":[{}],\"skipped_dirs\":{}}}",
+        "{{\"files\":{},\"dirs\":{},\"bytes\":{},\"by_ext\":{{{}}},\"repos\":[{}],\"newest_docs\":[{}],\"unreadable\":[{}],\"skipped_dirs\":[{}]}}",
         inv.files,
         inv.dirs,
         inv.bytes,
@@ -375,7 +375,7 @@ fn inventory_json(inv: &Inventory) -> String {
         repos.join(","),
         docs.join(","),
         unr.join(","),
-        format!("[{}]", SKIP_DIRS.iter().map(|s| js(s)).collect::<Vec<_>>().join(","))
+        SKIP_DIRS.iter().map(|s| js(s)).collect::<Vec<_>>().join(",")
     )
 }
 

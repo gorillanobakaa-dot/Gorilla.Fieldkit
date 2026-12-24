@@ -18,14 +18,14 @@ from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
 
-import yaml
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("skillsets.yaml")
 
 
 def load(path=DATA):
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path).read_text(encoding="utf-8")) or {}
 
 
 def own_skills():

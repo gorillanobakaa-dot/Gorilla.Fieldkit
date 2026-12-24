@@ -1,4 +1,6 @@
 """Gorilla.Analytics (I-57): the rules, the paced client, the watermark and the hand-off. No network: GitHub is faked."""
+import hashlib
+import time
 import io
 import json
 import os
@@ -118,6 +120,26 @@ def test_etag_304_returns_the_stored_body_and_costs_nothing(tmp_path):
     assert c.get("repos/o/r")[1] == {"a": 1}
     assert seen[1].get_header("If-none-match") == '"x1"'
     assert (c.calls, c.free) == (1, 1)
+
+
+def test_an_answer_nobody_asks_for_is_forgotten_and_one_still_asked_for_stays(tmp_path):
+    rl = {"X-RateLimit-Remaining": "4000", "X-RateLimit-Reset": "9999999999"}
+    now = [time.time()]
+    new = (200, b'{"a": 1}', {"ETag": '"x1"', **rl})
+    c = client(tmp_path, [new, new, (304, b"", rl), new, new], [], clock=lambda: now[0])
+    c.get("kept")
+    c.get("left")
+    kept, left = (tmp_path / "http" / (hashlib.sha1(f"https://api.github.com/{n}".encode()).hexdigest() + ".json")
+                  for n in ("kept", "left"))
+    assert kept.exists() and left.exists()
+    now[0] += 1.5 * 86400
+    c.get("kept")                                             # not changed, but asked for again
+    now[0] += 86400
+    c.get("third")                                            # a day has passed: the old answers go
+    assert kept.exists() and not left.exists()
+    os.utime(kept, (1, 1))
+    c.get("fourth")                                           # looked at once a day, not at every answer
+    assert kept.exists()
 
 
 def test_the_reserve_is_never_spent(tmp_path):

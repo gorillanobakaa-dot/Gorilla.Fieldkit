@@ -168,7 +168,7 @@ GIT_KILLED = """2026-12-12T10:45:26Z [gw3] [ 50%] PASSED tests/test_cmdtree.py::
 def test_a_whole_log_signature_never_matches_a_test_that_passed():
     ids = [m["id"] for m in triage.triage_text(GIT_KILLED, "ci-gates")["matches"]]
     assert "ci-registry-drift" not in ids
-    assert "ci-leaked-watchdog-kill" in ids
+    assert "ci-killed-by-another-tests-leftover" in ids
 
 
 def test_a_registry_test_that_failed_is_still_named_by_the_whole_log():

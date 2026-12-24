@@ -13,6 +13,7 @@ the judge's reason. Exit 0 no miss, 3 a miss or error, 2 bad usage.
 """
 import argparse
 import json
+from fieldkit import readable
 import os
 import shutil
 import struct
@@ -27,8 +28,8 @@ import zlib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 SUITE = Path(__file__).parent / "method" / "accept_suite.yaml"
 RESULTS = Path(__file__).resolve().parent.parent / "state" / "accept" / "results.jsonl"
@@ -43,7 +44,7 @@ def _png():
 
 
 def jobs():
-    return yaml.safe_load(SUITE.read_text(encoding="utf-8"))
+    return load_yaml(SUITE.read_text(encoding="utf-8"))
 
 
 def os_name():
@@ -65,7 +66,7 @@ def _make(path, spec):
         path.write_text(json.dumps(json.loads(body)), encoding="utf-8")
     elif kind == "zip":
         with zipfile.ZipFile(path, "w") as z:
-            for n, t in yaml.safe_load(body).items():
+            for n, t in load_yaml(body).items():
                 z.writestr(n, str(t))
     elif kind == "png":
         path.write_bytes(_png())
@@ -241,7 +242,7 @@ def main(argv):
             for j in js:
                 need = "needs " + "/".join(j["needs"]) if j.get("needs") else ""
                 print(f"{j['id']:14} {need:22} {j['prompt'][:70]}")
-        print("NEXT: fieldkit accept run --model MODEL")
+        readable.err("NEXT: fieldkit accept run --model MODEL", stream=sys.stdout)
         return 0
     if a.cmd == "run":
         sel = [j for j in jobs() if not a.job or j["id"] in a.job]
@@ -260,7 +261,7 @@ def main(argv):
                 print(f"{r['result']:5} {r['job']:14} {r.get('reason', '')}")
         t = report(rows)[(a.model, os_name())]
         print(f"{t['pass']} pass, {t['miss']} miss, {t['skip']} skip, {t['error']} error ({a.model} on {os_name()})")
-        print("NEXT: fieldkit accept report")
+        readable.err("NEXT: fieldkit accept report", stream=sys.stdout)
         return 3 if t["miss"] or t["error"] else 0
     t = report(load_rows())
     if a.json:
@@ -268,5 +269,5 @@ def main(argv):
     else:
         for (m, o), v in sorted(t.items()):
             print(f"{m:30} {o:8} pass {v['pass']} miss {v['miss']} skip {v['skip']} error {v['error']}")
-    print("NEXT: fieldkit accept run --model MODEL   (a model or OS with no row has not been tried)")
+    readable.err("NEXT: fieldkit accept run --model MODEL   (a model or OS with no row has not been tried)", stream=sys.stdout)
     return 0

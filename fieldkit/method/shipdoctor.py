@@ -14,8 +14,10 @@ Exit 0 the repository matches (or could not be read: said, never a stop), 3 diff
 No model. Every GitHub call goes through fieldkit.github.engine (gh).
 """
 import argparse
+import base64
 import calendar
 import fnmatch
+import hashlib
 import json
 import os
 import statistics
@@ -24,11 +26,11 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from fieldkit import proc as fkproc
 
 from ..github import engine
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).resolve().parents[1] / "desk" / "github-settings.yaml"
 QUEUE_NA = ("not-available (personal account): GitHub refused it on a repository owned by a user "
@@ -45,7 +47,7 @@ ORDER = ("required_checks", "block_deletion", "block_force_push", "tag_protectio
 
 
 def policy(path=None):
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {}
 
 
 _ME = []
@@ -98,21 +100,52 @@ def tag_protected(st):
     return "deletion" in have and bool(have & {"update", "non_fast_forward"})
 
 
+def _memo(repo, key, ready=None):
+    """The answer kept for one workflow listing (names and blob shas): read it with ready=None, else write it."""
+    f = stamp_file(repo).with_suffix(".mgready")
+    try:
+        if ready is None:
+            saved = json.loads(f.read_text(encoding="utf-8"))
+            return bool(saved["ready"]) if saved.get("key") == key else None
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"key": key, "ready": ready}), encoding="utf-8")
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    return None
+
+
+def _workflow_files(api, repo, branch):
+    files = api("GET", f"repos/{repo}/contents/.github/workflows?ref={branch}")
+    return [f for f in files if isinstance(f, dict) and str(f.get("name", "")).endswith((".yml", ".yaml"))] \
+        if isinstance(files, list) else []
+
+
+def _reads_merge_group(api, repo, branch, files):
+    for f in files:
+        raw = api("GET", f"repos/{repo}/contents/{f['path']}?ref={branch}")
+        if "merge_group" in base64.b64decode((raw or {}).get("content", "")).decode("utf-8", "replace"):
+            return True
+    return False
+
+
 def merge_group_ready(repo, branch="main", api=None):
     """True when a workflow file on the default branch runs on `merge_group`: only then may the merge queue be on, because
-    the queue waits for the required checks to run on its own group (G12.2)."""
+    the queue waits for the required checks to run on its own group (G12.2). One listing call; the file reads are
+    skipped when the listing (names and blob shas) is the one the last answer was made from (G19.84)."""
     api = api or engine.api
     try:
-        files = api("GET", f"repos/{repo}/contents/.github/workflows?ref={branch}")
-        for f in files if isinstance(files, list) else []:
-            if str(f.get("name", "")).endswith((".yml", ".yaml")):
-                raw = api("GET", f"repos/{repo}/contents/{f['path']}?ref={branch}")
-                import base64
-                if "merge_group" in base64.b64decode((raw or {}).get("content", "")).decode("utf-8", "replace"):
-                    return True
+        files = _workflow_files(api, repo, branch)
+        keyed = all(f.get("sha") for f in files)
+        key = hashlib.sha256(json.dumps(sorted((f.get("path", ""), f.get("sha", "")) for f in files)).encode()).hexdigest()
+        kept = _memo(repo, key) if keyed else None
+        if kept is not None:
+            return kept
+        ready = _reads_merge_group(api, repo, branch, files)
+        if keyed:
+            _memo(repo, key, ready)
+        return ready
     except (engine.GhError, KeyError, TypeError, ValueError):
         return False
-    return False
 
 
 def pr_checks(repo, api=None):

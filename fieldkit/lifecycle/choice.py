@@ -23,9 +23,9 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from fieldkit.ui import layout
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("choice.yaml")
 
@@ -41,7 +41,7 @@ def _json_safe(v):
 
 
 def load(path=None) -> dict:
-    return _json_safe(yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {})
+    return _json_safe(load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {})
 
 
 def _state(name):

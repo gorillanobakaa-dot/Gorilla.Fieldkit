@@ -172,8 +172,7 @@ pub fn run(verb: &str, a: &[String]) -> Option<Result<u8, (u8, String)>> {
     if !VERBS.contains(&verb) { return None; }
     let owner = a.iter().any(|x| x == "--owner");
     let transcript = a.iter().position(|x| x == "--transcript").and_then(|i| a.get(i + 1)).cloned().unwrap_or_default();
-    let pos: Vec<&String> = a.iter().filter(|x| !x.starts_with("--")).collect();
-    let pos: Vec<&String> = pos.into_iter().filter(|x| **x != transcript || transcript.is_empty()).collect();
+    let pos: Vec<&String> = a.iter().filter(|x| !x.starts_with("--") && (**x != transcript || transcript.is_empty())).collect();
     let row = || -> Result<Json, (u8, String)> {
         let mut s = String::new();
         std::io::stdin().read_to_string(&mut s).map_err(|e| (1, format!("rotate {verb}: {e}")))?;

@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from . import sets
+from fieldkit.core.settings import load_yaml
 
 #: folders under the home that hold skills, searched by find and load
 HOME_ROOTS = [".claude/skills", ".agents/skills", ".gemini/skills", ".gemini/config/plugins", ".codex/skills",
@@ -31,7 +32,7 @@ def meta(folder):
     try:
         text = (Path(folder) / "SKILL.md").read_text(encoding="utf-8", errors="replace")
         m = re.match(r"﻿?---\r?\n(.*?)\r?\n---", text, re.S)
-        d = yaml.safe_load(m.group(1)) if m else {}
+        d = load_yaml(m.group(1)) if m else {}
         return str(d.get("name") or Path(folder).name), " ".join(str(d.get("description") or "").split())
     except (OSError, yaml.YAMLError, AttributeError):
         return Path(folder).name, ""
@@ -70,6 +71,47 @@ def find(words, cat, limit=8):
     return ([(n, cat[n][1]) for n in first] + [(n, d) for _, n, d in sorted(scored) if n not in first])[:limit]
 
 
+def _older(raw, since):
+    """True when this transcript line carries a time before `since`."""
+    at = STAMP.search(raw.decode("utf-8", "replace"))
+    try:
+        return bool(at) and dt.datetime.fromisoformat(at.group(1).replace("Z", "+00:00")) < since
+    except ValueError:
+        return False
+
+
+def _to_since(fh, since, step=1 << 20):
+    """Put the open transcript just before `since`: lines are only ever added at the end, so an old line found while
+    stepping back means everything before it is old too. A long session's file is 200 MB; its last half hour is 1 or 2."""
+    at = fh.seek(0, 2)
+    while at > 0:
+        at = max(0, at - step)
+        fh.seek(at)
+        if not at:
+            return
+        fh.readline()                                    # the block starts inside a line
+        for _ in range(20):                              # some lines carry no time: the next ones do
+            raw = fh.readline()
+            if not raw:
+                break
+            if _older(raw, since):
+                return
+        step *= 2
+
+
+def _loaded(fh, since):
+    """The skills one open transcript says were loaded since then."""
+    _to_since(fh, since)
+    out = set()
+    for raw in fh:
+        if b'"Skill"' not in raw and b"skills load" not in raw:      # 1 line in 1,000 goes on to the pattern
+            continue
+        hits = USED.findall(raw.decode("utf-8", "replace"))
+        if hits and not _older(raw, since):
+            out.update(a or b for a, b in hits)
+    return out
+
+
 def recent(minutes, home=None, now=None):
     """Skills loaded in the last `minutes`, read from Claude Code's transcripts."""
     root = Path(home or Path.home()) / ".claude" / "projects"
@@ -80,20 +122,9 @@ def recent(minutes, home=None, now=None):
     out = set()
     for f in root.rglob("*.jsonl"):
         try:
-            if f.stat().st_mtime < since.timestamp():
-                continue
-            with f.open(encoding="utf-8", errors="replace") as fh:
-                for line in fh:
-                    hits = USED.findall(line)
-                    if not hits:
-                        continue
-                    at = STAMP.search(line)
-                    try:
-                        if at and dt.datetime.fromisoformat(at.group(1).replace("Z", "+00:00")) < since:
-                            continue
-                    except ValueError:
-                        pass
-                    out.update(a or b for a, b in hits)
+            if f.stat().st_mtime >= since.timestamp():
+                with f.open("rb") as fh:
+                    out |= _loaded(fh, since)
         except OSError:
             continue
     return out
@@ -147,6 +178,8 @@ def check(data=None, home=None, used=None):
 
 def drift_line(home=None):
     """One line for the prompt hook, '' when nothing grew back."""
+    if not any(r["findings"] for r in check(home=home, used=set())):       # nothing to excuse: no transcript is read
+        return ""
     bad = [r for r in check(home=home) if r["findings"]]
     if not bad:
         return ""

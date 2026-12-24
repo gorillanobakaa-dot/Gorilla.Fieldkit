@@ -271,7 +271,7 @@ fn traffic_line(saved: &Json, now: f64) -> String {
     let last = stars.iter().max_by(|a, b| a.0.cmp(b.0)).map(|x| x.1);
     let mut gain = String::new();
     if let Some(l) = last {
-        if let Some(old) = stars.iter().filter(|(d, _)| d.as_str() <= cut.as_str()).last() { gain = format!(" ({:+})", l - old.1); }
+        if let Some(old) = stars.iter().filter(|(d, _)| d.as_str() <= cut.as_str()).next_back() { gain = format!(" ({:+})", l - old.1); }
     }
     let top = saved.get("referrers").arr().first().map(|r| r.get("site")).filter(|s| truthy(s)).map(|s| numstr(s));
     format!("TRAFFIC 7d: {} views ({} visitors), {} clones", views, visitors, clones)

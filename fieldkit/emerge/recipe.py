@@ -50,11 +50,11 @@ import sys
 from fieldkit import proc as fkproc
 from pathlib import Path
 
-import yaml
 
 from ..core import settings
 from ..core.pipeline import Pipeline, _fill, tree_state
 from . import toolenv
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 RECIPES = HERE / "recipes"
@@ -332,13 +332,13 @@ class Recipe:
     @classmethod
     def load(cls, name, **kw):
         path = find(name)
-        return cls(yaml.safe_load(path.read_text(encoding="utf-8")), source=path, **kw)
+        return cls(load_yaml(path.read_text(encoding="utf-8")), source=path, **kw)
 
     def reload(self):
         """The recipe read again from its file (after a fix changed it)."""
         if self.source == "<memory>":
             return self
-        return Recipe(yaml.safe_load(Path(self.source).read_text(encoding="utf-8")), source=self.source,
+        return Recipe(load_yaml(Path(self.source).read_text(encoding="utf-8")), source=self.source,
                       overrides=self.overrides, strict=self.strict, state_root=self.state_dir.parent, run=self._run)
 
     def _resolve(self, value):

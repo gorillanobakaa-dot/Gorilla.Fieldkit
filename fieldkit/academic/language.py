@@ -15,9 +15,9 @@ reproduced as the source wrote them).
 import re
 from pathlib import Path
 
-import yaml
 
 from .reference_auditor import _quote_spans, split_body_and_references
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 
@@ -61,7 +61,7 @@ BRITISH = {b: a for a, b in AMERICAN.items() if b not in ("dialogue", "catalogue
 
 
 def languages():
-    return yaml.safe_load((HERE / "languages.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "languages.yaml").read_text(encoding="utf-8"))
 
 
 def _words(s):

@@ -203,12 +203,38 @@ def stale_proofs(repo):
             for f in L.proof_findings(rid, e, Path(top))]
 
 
+def join_main(repo, base, st):
+    """A head GitHub cannot join with main gets NO test run and waits for ever (2026-12-24: 5 of 72 open pull requests).
+    So main is brought in here first, by our merge driver. -> the branch state to push."""
+    from . import mergeproof
+    paths = mergeproof.conflicts_on_github(repo, base)
+    if not paths:
+        return st
+    got = mergeproof.update(repo, base, ci=False, fetch=False)
+    if got["state"] == "merged":
+        return dict(status(repo, base, fetch=False), synced=st.get("synced", False))
+    if got["state"] == "commit-refused":
+        git(repo, "merge", "--abort")
+    print(f"CONFLICT with {base} in {', '.join(paths[:5])} ({got['state']}): GitHub runs no test on this head until it is "
+          f"joined: git merge origin/{base}, resolve, commit, push again", file=sys.stderr)
+    return st
+
+
 def _preflight(repo, base):
     from . import shippreflight
     return shippreflight.preflight(repo, base)
 
 
+def note_push(repo, branch, began):
+    """The seconds from the command to the branch on GitHub, gates included; `fk where` reads the end of this file."""
+    from . import mergeproof
+    row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "branch": branch, "s": round(time.monotonic() - began, 1)}
+    with (mergeproof.state_dir(repo) / "pushes.jsonl").open("a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row) + "\n")
+
+
 def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
+    began = time.monotonic()
     lock = stale_lock(repo)
     if lock:
         return {"ok": False, "state": "stale-lock", "pushed": False, "error": lock_refusal(lock),
@@ -216,6 +242,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
     st = sync(repo, base)
     if not st.get("ok"):
         return st
+    st = join_main(repo, base, st)
     if st["state"] == "in-step":
         # really nothing to push: say so and nothing else (no NEXT that reads like a step)
         return dict(st, pushed=False, next="",
@@ -244,6 +271,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
     for _ in range(tries):
         r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
         if r.returncode == 0:
+            note_push(repo, st["branch"], began)
             if verdict == "allow":
                 _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
             return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
@@ -284,9 +312,14 @@ def _inbox_add(title, why, command=""):
 def _own_reds(run, repo, branch, pr, runs, base, runner=None):
     """F4: -> the number of this branch's OWN red commits. Each distinct red head is judged by strikes.whose_red (a
     failed test that passes on the merge base with main); main's reds are not counted, unproven ones are recorded and
-    forgiven up to FLAKE_LIMIT. Nothing is filed in the owner's inbox."""
+    forgiven up to FLAKE_LIMIT. Nothing is filed in the owner's inbox. A head judged before is not judged again: every
+    push fetched its log once more, 7 s for each red commit of the branch (2026-12-24)."""
     from . import strikes
+    known = strikes.load()["strikes"].get(branch, {})
+    judged = {r["head"] for r in known.get("rounds", []) + known.get("unproven", [])}
     for sha, rn in strikes.red_heads(runs).items():
+        if sha in judged:
+            continue
         log = []
         if rn.get("databaseId"):
             ok, out, _ = _gh(run, repo, "run", "view", str(rn["databaseId"]), "--log-failed")
@@ -480,17 +513,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
-    # G11.45: GitHub's native auto-merge is the path. The dispatcher is off (dispatch.yaml live_repos is empty); a
-    # repository listed there again is queued instead. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
-    if run is fkproc.run:
-        from ..core import sync as _sync
-        from . import dispatch as _dispatch
-        if _dispatch.live(_sync._slug(repo)):
-            q = _dispatch.route(repo, pr["number"])
-            return dict(rep, ok=True, auto=True, queued=q.get("queued", False), dispatch=q,
-                        said=f"{st.get('said', 'pushed')}; {pr['url']} queued for the dispatcher" if q.get("queued")
-                        else f"{st.get('said', 'pushed')}; {pr['url']} NOT queued: {q.get('error')}",
-                        next=q.get("next"))
+    # G11.45: GitHub's native auto-merge is the path. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)

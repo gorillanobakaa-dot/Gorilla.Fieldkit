@@ -23,7 +23,7 @@ def test_tidy_and_subcommand_cards_are_valid_and_discoverable():
         assert any(h == "tidy" or h.startswith("tidy-") for h in hits), (query, hits)
 
 
-def test_permanence_check_and_stop_hook_call_tidy_status_quiet(monkeypatch, capsys):
+def test_permanence_check_says_the_tidy_line_and_the_end_of_a_turn_never_counts_it(monkeypatch, capsys):
     seen = []
 
     def fake_tidy(repo=None):
@@ -40,7 +40,8 @@ def test_permanence_check_and_stop_hook_call_tidy_status_quiet(monkeypatch, caps
     stdin = io.StringIO(json.dumps({"cwd": "/tmp/demo"}))
     assert rotate.stop_hook(stdin=stdin) == 0
     err = capsys.readouterr().err
-    assert "TIDY 2 open" in err and seen == ["/tmp/demo", "/tmp/demo"]
+    # it read every work folder of the repository at every turn of every session (2 to 4 s); the keeper does it every 2 h
+    assert "TIDY" not in err and seen == ["/tmp/demo"]
 
 
 def test_keeper_tidy_rule_runs_every_two_hours_and_notifies_zero():

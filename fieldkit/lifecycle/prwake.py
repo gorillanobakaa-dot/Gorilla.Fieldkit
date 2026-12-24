@@ -18,9 +18,11 @@ Two keeper rules (fieldkit/lifecycle/keeper.yaml), no model, no daemon of their 
 Deduplicated by event key in ~/.fieldkit/nextorder/prwake.json. Same on Windows and Linux.
 """
 import json
+import sys
 import time
 from pathlib import Path
 
+from .. import proc
 from ..core import filecache
 
 from . import nextorder as no
@@ -43,8 +45,8 @@ def save_state(st):
 
 
 def _ledger_dir():
-    from ..method import duration as dur
-    return Path(dur.ledger_dir())
+    from ..method import flaky
+    return flaky.ledger_dir()
 
 
 def events(st, root=None):
@@ -96,20 +98,47 @@ def events(st, root=None):
     return out
 
 
-def conflicts(prs, slug, now):
-    """G11.45: with the dispatcher off, a conflicting PR with auto-merge on waits forever unless its owner hears of it."""
+def joiner(repo, run=proc.run):
+    """-> gone(pr): why a conflict GitHub reports is nobody's work, or "" when it is real (or git cannot say).
+    GitHub joins line by line; this computer joins the generated files and the plan rows entry by entry, and the batch is
+    built here. 2026-12-24: of 22 "conflicts" 5 joined here in 0.3 s each, and one job started on a head its branch had
+    left. One fetch for all the questions, no work folder, nothing is written to a branch. A head that was pushed while
+    it conflicted has no check at all, because GitHub starts none: no batch may take it, so somebody still brings main in."""
+    ours = Path(__file__).parents[1] / "method" / "mergedriver.py"      # the running code's rules, not the checkout's older ones
+    rules = f'merge.fieldkit-generated.driver="{sys.executable}" "{ours}" merge %O %A %B %P'.replace("\\", "/")
+
+    def git(*a):
+        r = run(["git", "-C", str(repo), "-c", rules, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return r.returncode, (r.stdout or "").strip()
+
+    fetched = []
+
+    def gone(pr):
+        if not fetched:
+            fetched.append(git("fetch", "--quiet", "origin"))
+        code, head = git("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{pr['headRefName']}")
+        if code == 0 and head != pr["headRefOid"]:
+            return "its branch has moved since: the next pass reads it again"
+        if pr.get("statusCheckRollup") and git("merge-tree", "--write-tree", "--name-only", "origin/main", pr["headRefOid"])[0] == 0:
+            return "it joins main here: the batch takes it as it is"
+        return ""
+    return gone
+
+
+def conflicts(prs, slug, now, sent=(), gone=lambda pr: ""):
+    """G11.45: with the dispatcher off, a conflicting PR with auto-merge on waits forever unless its owner hears of it.
+    `gone` is asked only about a conflict nobody was told of yet."""
     return [{"key": f"{slug}:conflict:{p['number']}:{p['headRefOid']}", "slug": slug, "kind": "conflict",
              "pr": int(p["number"]), "why": "it conflicts with main, so GitHub cannot merge it", "at": now}
-            for p in prs if p.get("mergeStateStatus") == "DIRTY" and p.get("autoMergeRequest") and not p.get("isDraft")]
+            for p in prs if p.get("mergeStateStatus") == "DIRTY" and p.get("autoMergeRequest") and not p.get("isDraft")
+            and f"{slug}:conflict:{p['number']}:{p['headRefOid']}" not in sent and not gone(p)]
 
 
 def _slug_off(repo):
-    """-> the repository's slug when the dispatcher does not run it, else ''."""
+    """-> the repository's slug, or '' when it has none."""
     try:
         from ..core import sync
-        from ..method import dispatch
-        slug = sync._slug(repo)
-        return "" if dispatch.live(slug) else slug
+        return sync._slug(repo)
     except Exception:  # noqa: BLE001 - no origin: nothing to say
         return ""
 
@@ -121,8 +150,7 @@ def text_of(ev):
     if ev["kind"] == "merged":
         return f"your PR #{ev['pr']} MERGED ({ev['why']}). Mark its plan row DONE if it is not, then take the next order."
     return (f"your PR #{ev['pr']} is back with you from the dispatcher ({ev['kind']}: {str(ev['why'])[:300]}). Fix it "
-            "on its branch and push: the dispatcher takes it back when its head changes (`fk dispatch status "
-            f"{ev['pr']}`).")
+            "on its branch and push: the dispatcher takes it back when its head changes (`fk train`).")
 
 
 _LAST_MERGE = {}
@@ -282,7 +310,7 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
     kinds = set(pol.get("kinds") or [])
     out = []
     slug = _slug_off(p.repo) if getattr(p, "repo", None) else ""
-    for ev in events(st) + (conflicts(ctx.get("prs") or [], slug, ctx["now"]) if slug else []):
+    for ev in events(st) + (conflicts(ctx.get("prs") or [], slug, ctx["now"], st["sent"], joiner(p.repo)) if slug else []):
         if ev["kind"] not in kinds or ev["key"] in st["sent"]:
             continue
         st["sent"][ev["key"]] = ctx["now"]
@@ -310,7 +338,7 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
             bp.write_text(f"# Fix PR #{ev['pr']}, sent back ({ev['kind']})\n\n{ev['why']}\n\n"
                           f"The PR's owner ({station or 'unknown'}) is not running. Check out the PR's branch, fix the "
                           "cause, push (`fieldkit ship push --auto`): the dispatcher takes it back when the head "
-                          f"changes. Read why: `fk dispatch status {ev['pr']}`.\nPLAN ITEM: {pol.get('plan', 'G11.42')}\n",
+                          f"changes. Read why: `fk gh pr {ev['pr']}`.\nPLAN ITEM: {pol.get('plan', 'G11.42')}\n",
                           encoding="utf-8")
             out.append(keeper._start(p, "pr_events", ev["key"], bp, f"PR #{ev['pr']} {ev['kind']}, no warm owner: fix job",
                                      ctx, model=pol.get("fix_model", "sonnet")))
@@ -354,7 +382,7 @@ def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
         st["stalls"][key] = ctx["now"]
         keys.append(key)
         lines.append(f"STALL {slug.replace('__', '/')}: no merge for {int((ctx['now'] - last) / 60)} min with {n} PR(s) "
-                     "queued (`fk dispatch status`)")
+                     "queued (`fk train`)")
     if pol.get("job_done", True):
         for t in ctx["led"].values():
             if t.get("status") != "done" or t.get("id", "_seeded") in st["done_jobs"]:

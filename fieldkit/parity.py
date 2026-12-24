@@ -51,6 +51,7 @@ import time
 from pathlib import Path
 
 from .core import ghhidden, settings
+from fieldkit.core.settings import load_yaml
 
 SCHEMA = 1
 ENV = "FIELDKIT_PARITY_MANIFEST"
@@ -106,9 +107,8 @@ def norm_version(text):
 
 def pin(path=None):
     """-> {tool: {version, repo}} from releases/parity-pin.yaml; {} when there is none."""
-    import yaml
     p = Path(path or PIN_FILE)
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
+    return (load_yaml(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
 
 
 # ---- the manifest ---------------------------------------------------------------------------------------------------
