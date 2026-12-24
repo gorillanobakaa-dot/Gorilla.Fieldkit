@@ -109,6 +109,11 @@ rules:
     cost: "2026-12-24: a forgotten recording was found by hand after 17 hours; a hold with no PID can only be judged by its age, which is no proof."
     do: "Write the PID in the file (*.lock, *.pid, *.hold, *.busy, or \"on\" + \"owner\" in JSON). `fieldkit gaps` looks once a day and names each one whose program is gone."
     proof: tests/test_gaps.py
+  - id: loop.a-conflict-is-tried-here-first
+    dont: "Start a paid job because GitHub's list says a pull request conflicts."
+    cost: "2026-12-24: 22 pull requests 'conflicted'; 5 joined main on this computer in 0.3 s each, one had a new head already and still got a job."
+    do: "Right before the start: one fetch, the branch's head, and `git merge-tree` against main with our own merge rules. Clean means no job: the batch takes it."
+    proof: tests/test_one_job_per_pr.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
