@@ -64,7 +64,7 @@
   swap: ["        if asked and float(rec.get(\"sitrep_at\") or 0) > float(asked.get(\"ts\") or 0):", "        if False:"]
   why: "the idle station's answer goes on the Board"
 - file: fieldkit/zero/command.py
-  swap: ["                if sid and any(str(f.get(\"session\") or \"\").startswith(sid[:8]) for f in fin):", "                if False:"]
+  swap: ["            if _ended(stations[s], fin):", "            if False:"]
   why: "DONE with no open PR goes on the archive list"
 - file: fieldkit/zero/command.py
   swap: ["    if not any(r.get(\"order\") for r in stations.values()):", "    if False:"]

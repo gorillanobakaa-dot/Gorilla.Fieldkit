@@ -77,13 +77,13 @@
   why: skills eval costs tokens, opt-in only
 - file: fieldkit/skills/adopted.py
   swap:
-  - '        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)'
-  - '        proc.terminate()'
+  - "        fkproc.run([\"taskkill\", \"/T\", \"/F\", \"/PID\", str(proc.pid)], capture_output=True)"
+  - "        proc.terminate()"
   why: the whole server tree is stopped (upstream left the server running)
 - file: fieldkit/skills/adopted.py
   swap:
-  - '            info = zipfile.ZipInfo(rel.as_posix(), EPOCH)'
-  - '            info = zipfile.ZipInfo(rel.as_posix(), __import__("time").localtime()[:6])'
+  - "            info = zipfile.ZipInfo(relative.as_posix(), EPOCH)"
+  - "            info = zipfile.ZipInfo(relative.as_posix(), __import__(\"time\").localtime()[:6])"
   why: same folder, same bytes
 - file: fieldkit/core/sync.py
   swap:

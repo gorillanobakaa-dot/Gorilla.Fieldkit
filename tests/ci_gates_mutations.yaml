@@ -34,6 +34,12 @@
   swap: ['    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))', '    pass']
   why: a test that reaches getpass fails at once instead of hanging the shard (ci-prompt-hang)
 - file: fieldkit/method/ciwatch.py
+  swap: ['states.get(p.get("headRefOid"), "open")', 'states.get(p.get("headRefOid"), "pending")']
+  why: G18.96 - a pull request whose runs are not in the list is waited for and never looked at
+- file: fieldkit/method/ciwatch.py
+  swap: ['    if cur and now() - cur.get("at", 0) < ttl:', '    if cur:']
+  why: G18.96 - an old board answers for main for ever
+- file: fieldkit/method/ciwatch.py
   swap: ['MAIN_RED = RED - {"CANCELLED"}', 'MAIN_RED = RED']
   why: G18.52 - a main run replaced by a newer merge is called red again
 - file: fieldkit/method/ciwatch.py
@@ -48,6 +54,9 @@
 - file: fieldkit/method/shippreflight.py
   swap: ['        if temp_c is not None and temp_c >= admission.hot_line():', '        if False:']
   why: G18.96 - a machine at its hot line runs one gate at a time
+- file: fieldkit/method/ciwatch.py
+  swap: ['        mine = lock.take()', '        mine = True']
+  why: G18.96 - every waiter asks GitHub at once although one of them already does
 - file: fieldkit/method/shippreflight.py
   swap: ['        ok = ok or bool(g.get("advisory"))', '        ok = bool(ok)']
   why: G18.130 - a gate that only warns refuses a push because GitHub answered slowly

@@ -160,3 +160,15 @@ def test_the_first_error_is_the_tests_own_line_and_the_tail_stops_before_cleanup
     d = ghpr.digest(log)
     assert d["first_error"] == "E       AssertionError: two"
     assert d["tail"][-1] == "===== 1 failed =====" and d["failed_tests"] == ["tests/test_x.py::test_two"]
+
+
+def test_failed_jobs_reads_the_all_attempts_list_once_for_both_bad_sets():
+    asked = []
+
+    class Gh:
+        def json(self, *a):
+            asked.append(a[1])
+            return {"jobs": [{"name": "x", "conclusion": "cancelled"}]}, ""
+    got = ghpr.failed_jobs(Gh(), "o/r", 1)
+    assert [j["name"] for j in got] == ["x"]
+    assert len([u for u in asked if "filter=all" in u]) == 1            # G19.95 B018-11: no second read of the same list

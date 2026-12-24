@@ -11,7 +11,7 @@ done = subprocess.run([sys.executable, "-m", "fieldkit", "trim", "--", sys.execu
                       capture_output=True, text=True, env=env)
 assert done.returncode == 5, (done.returncode, done.stderr)
 assert "FATAL here" in done.stdout and "elided" in done.stdout and len(done.stdout.splitlines()) < 200, done.stdout
-assert os.listdir(env["FIELDKIT_TRIM_DIR"]) == ["000.log"]
+assert [f for f in os.listdir(env["FIELDKIT_TRIM_DIR"]) if f.endswith(".log")] == ["000.log"]   # beside it: the counter
 event = json.dumps({"tool_name": "Bash", "tool_input": {"command": "x"},
                     "tool_response": {"stdout": "row\n" * 3 + "\n".join(map(str, range(2000))), "stderr": ""}})
 hooked = subprocess.run([sys.executable, "-m", "fieldkit", "trim", "--hook"], input=event,

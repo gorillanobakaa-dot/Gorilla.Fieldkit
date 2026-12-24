@@ -69,7 +69,8 @@ def gate(root, base="main", run=fkproc.run):
     """Preflight gate: module:function(root) -> None (pass) or the finding."""
     branch = _git(root, "branch", "--show-current", run=run)
     ref = f"origin/{base}"
-    msgs = _git(root, "log", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")
+    # a merge commit's subject is git's own and names the branch: "... into fix/x-main-red-gate" repairs nothing
+    msgs = _git(root, "log", "--no-merges", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")
     files = _git(root, "diff", "--name-only", f"{ref}...HEAD", run=run).splitlines()
     return finding(branch, [m.strip() for m in msgs if m.strip()], files)
 

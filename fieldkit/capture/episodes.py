@@ -58,6 +58,15 @@ def clean_request(problem):
     return fl, ("brief" if _BRIEF.match(fl) else "user")
 
 
+def request_of(d):
+    """clean_request for one recorded item. The recorder writes the step's own title into `problem` when it found no
+    prompt (hook.parse): that is the agent's word, source "step", never a request of the person."""
+    req, src = clean_request(d.get("problem"))
+    if src == "user" and d.get("problem") == d.get("description"):
+        return req, "step"
+    return req, src
+
+
 def _failed(d):
     return str(d.get("exit_code")) not in ("None", "0", "") or bool(d.get("errors"))
 
@@ -70,7 +79,7 @@ def build_episodes(state):
         if not d.get("session"):
             unattributed += 1
             continue
-        req, src = clean_request(d.get("problem"))
+        req, src = request_of(d)
         # a noisy request still keys its own episode by the original first line: nothing merges, nothing is lost
         key = req or first_line(d.get("problem")) or NO_REQUEST
         groups[(d["session"], key)].append((str(d.get("timestamp")), iid, d, src))
@@ -118,7 +127,7 @@ def request_report(state):
     src = collections.Counter()
     reqs = set()
     for d in state["items"].values():
-        req, kind = clean_request(d.get("problem"))
+        req, kind = request_of(d)
         src[kind] += 1
         if req:
             reqs.add(req)

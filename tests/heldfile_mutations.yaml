@@ -19,7 +19,7 @@
   swap: ["and Path(exe).stem.lower() not in allow:", "and False:"]
   why: "a program on the never-close list is never a candidate"
 - file: fieldkit/core/heldfile.py
-  swap: ["target, tries=5)", "target, tries=1)"]
+  swap: ["for a held file.\"\"\"\n    tmp, target = Path(tmp), Path(target)\n    if _try_replace(tmp, target, tries=5):", "for a held file.\"\"\"\n    tmp, target = Path(tmp), Path(target)\n    if _try_replace(tmp, target, tries=1):"]
   why: "a reader that is gone in a moment is waited for"
 - file: fieldkit/core/heldfile.py
   swap: ["return isinstance(e, PermissionError) or ", "return "]
