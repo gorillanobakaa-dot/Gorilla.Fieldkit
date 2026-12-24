@@ -74,6 +74,22 @@ def all_text(elem):
     return " ".join(t for t in elem.itertext())
 
 
+def quotes(text, cited, refs):
+    """-> (how many quoted passages were compared, what is wrong with them)."""
+    # an empty quote is inside every text, and an unverified one proves nothing
+    known = [k for k in (norm(refs[r]["quote"] or "") for r in cited if r in refs and refs[r]["verified"]) if k]
+    checked, wrong = 0, []
+    for q in QUOTED.findall(text):
+        qn = norm(q)
+        if len(qn) < 12:
+            continue          # too short to attribute meaningfully
+        checked += 1
+        if not any(qn in k or k in qn for k in known):
+            wrong.append("quoted passage is not the text of any reference this record "
+                         "cites: “%s…”" % q[:60].replace("\n", " "))
+    return checked, wrong
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quiet", action="store_true")
@@ -134,17 +150,9 @@ def main():
                     problems.append((fname, did, "cites %s, which does NOT verify against the corpus" % rid))
 
             # ---- 3. quoted passages are really the vendor's words -------
-            known = [norm(refs[r]["quote"]) for r in cited if r in refs]
-            for q in QUOTED.findall(text):
-                qn = norm(q)
-                if len(qn) < 12:
-                    continue          # too short to attribute meaningfully
-                n_quotes += 1
-                if not any(qn in k or k in qn for k in known):
-                    problems.append(
-                        (fname, did,
-                         "quoted passage is not the text of any reference this record "
-                         "cites: “%s…”" % q[:60].replace("\n", " ")))
+            checked, wrong = quotes(text, cited, refs)
+            n_quotes += checked
+            problems += [(fname, did, why) for why in wrong]
 
     # ---- 4. coverage: does every applied record name a real locus -------
     applied = kinds.get("applied", 0)

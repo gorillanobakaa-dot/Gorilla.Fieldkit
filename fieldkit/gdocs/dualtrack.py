@@ -63,5 +63,5 @@ def run(*args, cwd=None, timeout=600):
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     r = fkproc.run([sys.executable, str(path()), *map(str, args)], cwd=str(cwd or settings.ROOT),
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       timeout=timeout, env=env)
+                       timeout=timeout, moving=True, env=env)
     return r.returncode, (r.stdout or "") + (r.stderr or "")

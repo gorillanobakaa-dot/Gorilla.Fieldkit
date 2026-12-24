@@ -163,6 +163,22 @@ gates:
   fix: "batch the items into one call (fieldkit many), or add a reasoned entry to fieldkit/loop_allow.yaml"
   source: "tests.yml coverage job 'No new loop starts a program per item' (4 red runs, 2026-12-07..10)"
 
+- id: timers
+  what: no code stops, cancels or takes over on time alone, and every place that stops something is in the inventory
+  cmd: [python, -m, fieldkit, timers, check]
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/lifecycle/timers.yaml", "docs/LONG-HORIZON-TIMERS.md"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/lifecycle/timers.yaml", "docs/LONG-HORIZON-TIMERS.md"]
+  fix: "act on proof, add the row to fieldkit/lifecycle/timers.yaml, then `fieldkit timers write`"
+  source: "PR 3220 (2026-12-24): two new rows were missing; CI said so after a whole run, the check takes seconds"
+
+- id: linux-path
+  what: a call of a Windows-only program (taskkill, powershell, reg) has its Linux path beside it
+  cmd: [python, -m, fieldkit.desk.winonly]
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/winonly_baseline.yaml", "fieldkit/desk/os_parity.yaml"]
+  reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/winonly_baseline.yaml", "fieldkit/desk/os_parity.yaml"]
+  fix: "add the Linux path next to the call, or branch on sys.platform"
+  source: "PR 3220 (2026-12-24): two bare taskkill calls; CI said so after a whole run, the check takes seconds"
+
 - id: limit-gate
   what: no new fixed time limit gives up on working code (old laptops, 4 GB, slow networks)
   cmd: [python, -m, fieldkit.limit_gate, --base, origin/main]

@@ -1,8 +1,8 @@
 # The memory and time budget of every Fieldkit hook and background loop (owner 2026-12-17, G11.38).
 # Fieldkit is for 4-8 GB laptops. The 64 GB L15 hid 85 duplicate session ears (about 570 MB each, 46.7 GB).
 # Numbers are for a 4 GB machine; fieldkit/hog/budget.py scales them DOWN from the real total RAM
-# (factor = min(1, RAM / 4 GB)); never assume 64 GB. Every new hook or loop must have an entry in `items`
-# (rules/rules.yaml, rule SMALL), or `fk hog budget check` and the CI gate refuse it.
+# (factor = min(1, RAM / 4 GB)); never assume 64 GB. Every new hook or loop needs an entry in `items`
+# (rules/rules.yaml, rule SMALL): a process that matches no entry is not measured by `fk hog budget check`.
 version: 1
 base_ram_gb: 4
 kinds:

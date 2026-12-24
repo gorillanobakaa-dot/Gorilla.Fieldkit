@@ -1,0 +1,71 @@
+# The last group of silent checks (2026-12-24). Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/last_group_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_the_last_group_says_what_it_did_not_see.py
+- file: fieldkit/software/probe.py
+  swap: ["        if rc == -1:\n            raise", "        if False:\n            raise"]
+  why: "a list that did not answer is not an empty list"
+- file: fieldkit/software/probe.py
+  swap: ["            unchecked.append(p[\"id\"])", "            pass"]
+  why: "a probe that failed is named"
+- file: fieldkit/software/actions.py
+  swap: ["r[\"installed\"] == want and sure", "r[\"installed\"] == want"]
+  why: "a removal is proved only when every place was read"
+- file: fieldkit/software/cli.py
+  swap: ["if r[\"source\"] in unread]", "if False]"]
+  why: "an unread source lost no program"
+- file: fieldkit/terminal/__init__.py
+  swap: ["gone = [] if (which or shutil.which)(prog) else", "gone = [] if True else"]
+  why: "a missing window program is a problem"
+- file: fieldkit/update/__init__.py
+  swap: ["UNKNOWN if note else ABSENT", "ABSENT"]
+  why: "without dpkg nobody knows"
+- file: fieldkit/reports/fill.py
+  swap: ["    if V[\"merges_unread\"] and key", "    if False and key"]
+  why: "unread merges are not zero merges"
+- file: fieldkit/ui/audit.py
+  swap: ["if colour and not asks(tree):", "if colour and \"NO_COLOR\" not in text:"]
+  why: "a comment asks nothing"
+- file: fieldkit/visual/static.py
+  swap: ["            problems.append(\"no upstream commit is known: the list of changed CSS files is a guess\")", "            pass"]
+  why: "a guessed list is said"
+- file: fieldkit/win11/fit.py
+  swap: ["    return False if re.search(", "    return True if not re.search("]
+  why: "another language is not read as unused"
+- file: fieldkit/win11/oem.py
+  swap: ["\"verified_list\": lenovo}", "\"verified_list\": lenovo or not maker}"]
+  why: "an unknown maker has no verified list"
+- file: fieldkit/winadmin/cli.py
+  swap: ["value) if need else w for w in item[\"run\"].split()]", "value) if need else w for w in item[\"run\"].replace(\"{%s}\" % need, value).split()]"]
+  why: "the typed value stays one argument"
+- file: fieldkit/project/starter.py
+  swap: ["        return f\"PROJECT VISION NOT CHECKED ({type(why).__name__}): run `fk project check` to see why.\"", "        return \"\""]
+  why: "a broken vision check is said"
+- file: fieldkit/repair/evidence_macho_extract.py
+  swap: ["    if not newest:\n        emit(a.json, \"FAIL\"", "    if not newest:\n        return 0\n        emit(a.json, \"FAIL\""]
+  why: "no stated minimum is no pass"
+- file: fieldkit/cookbook/schema.py
+  swap: ["                if k.value in seen and", "                if False and"]
+  why: "a key written twice is found"
+- file: kits/linkcheck/linkcheck.py
+  swap: ["    if up is None or down is None:", "    if False:"]
+  why: "an unmeasured direction is no good link"
+- file: kits/linkcheck/linkcheck.py
+  swap: ["    if not c.get(\"iface\"):", "    if False:"]
+  why: "no card found is no good link"
+- file: kits/wintrace/wintrace.py
+  swap: ["    if not (len(judged) if listed is None else listed):", "    if False:"]
+  why: "no socket at all is unknown"
+- file: kits/gpudecode/gpudecode_mac.py
+  swap: ["any(p.get(\"unread\") for p in hw[\"procs\"])", "False"]
+  why: "an unread process leaves the verdict open"
+- file: kits/catchup/catchup.py
+  swap: ["b\"\" if done else raw[-seam:]", "b\"\""]
+  why: "a key on the seam is seen"
+- file: kits/catchup/catchup.py
+  swap: ["    if must and r.returncode:", "    if False:"]
+  why: "a git that failed is named"
+- file: kits/catchup/catchup.py
+  swap: ["        if r.returncode and args[0] == \"repo\":", "        if False:"]
+  why: "an unread GitHub is no clean GitHub"
+- file: kits/catchup/catchup.py
+  swap: ["        if r.returncode and \"disabled issues\" not in r.stderr:", "        if False:"]
+  why: "one unread page is named"

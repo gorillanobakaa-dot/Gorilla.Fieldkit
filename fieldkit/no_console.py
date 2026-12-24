@@ -18,7 +18,7 @@ from pathlib import Path
 from fieldkit.core.settings import load_yaml
 
 SUB_FNS = {"run", "Popen", "check_output", "check_call", "call", "getoutput", "getstatusoutput"}
-OS_FNS = {"system", "startfile"}
+OS_FNS = {"system", "startfile", "popen", "spawnl", "spawnle", "spawnlp", "spawnlpe", "spawnv", "spawnve", "spawnvp", "spawnvpe"}
 SKIP_OS = {"startfile"}  # opens a document in its viewer; creates no console
 WT_NAMES = {"wt", "wt.exe", "windowsterminal", "windowsterminal.exe"}
 _CNC_NAME = "CREATE_" + "NEW_CONSOLE"

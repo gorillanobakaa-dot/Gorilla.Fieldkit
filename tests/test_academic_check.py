@@ -81,7 +81,7 @@ def test_a_clean_draft_passes_and_is_delivered_into_the_output_folder(home):
     assert r["delivered"] and os.path.isfile(r["delivered"]) and "4 - HERE IS YOUR WORK" in r["delivered"]
     assert os.path.isfile(r["todo"])
     said = " ".join(assignment.next_step(str(folder), today=TODAY)["say"])
-    assert "The last check" in said and "READY" in said
+    assert "The last check" in said and "NOT FULLY CHECKED" in said and "identifiers online" in said      # offline: not all was read
 
 
 def test_a_bad_draft_is_not_delivered_says_what_to_fix_first_and_leaves_the_draft_alone(home):
@@ -262,7 +262,7 @@ def test_the_shortcut_is_made_checked_and_only_ours_removed(tmp_path):
 def test_the_new_commands_answer_on_the_command_line(home, capsys):
     folder, draft = _assignment(home)
     assert acli.main(["check", str(folder), str(draft), "--offline"]) == 0
-    assert "READY" in capsys.readouterr().out
+    assert "NOT FULLY CHECKED" in capsys.readouterr().out             # offline and with no brief: never plainly READY
     assert acli.main(["brief", str(folder)]) == 2                     # no brief in the folder: it says where it goes
     assert "Assignment brief" in capsys.readouterr().out
     assert acli.main(["record", "show"]) == 0

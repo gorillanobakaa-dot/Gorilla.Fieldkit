@@ -1,0 +1,17 @@
+# Long lines break between words (2026-12-24): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/layout_lines_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_layout_lines.py
+- file: fieldkit/ui/layout.py
+  swap:
+  - "width_of() - 1)) if on_screen(stream) else lines"
+  - "width_of() - 1)) if False else lines"
+  why: the terminal would cut words at its edge again
+- file: fieldkit/ui/layout.py
+  swap:
+  - "width_of() - 1)) if on_screen(stream) else lines"
+  - "width_of() - 1)) if True else lines"
+  why: a program that reads the row would get broken lines
+- file: fieldkit/method/mistakes.py
+  swap:
+  - "layout.cut(r['dont'], 110)"
+  - "str(r['dont'])[:110]"
+  why: the short list would end in half a word

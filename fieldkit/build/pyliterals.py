@@ -51,7 +51,7 @@ def _eval(literal):
 def classify(literal):
     """One STRING token -> (kind, fixed_literal or None) or None when it needs nothing."""
     prefix, rest = _prefix(literal)
-    if "\\" not in rest or "r" in prefix or "f" in prefix or "u" in prefix:
+    if "\\" not in rest or "r" in prefix or "f" in prefix:
         return None
     raw = "r" + literal
     ok_raw, raw_value, raw_warned = _eval(raw)
@@ -93,6 +93,20 @@ def scan_text(text):
     return out
 
 
+def fstring_findings(text, found):
+    """The stray backslashes in f-strings, which `classify` leaves alone: Python itself names their lines. Not fixed here."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        try:
+            compile(text, "<checked>", "exec")
+        except (SyntaxError, ValueError):
+            return []                       # the literal that breaks the file is in `found`
+    lines, known = text.splitlines(), {f["line"] for f in found}
+    return [{"line": n, "col": 1, "kind": "invalid-escape", "before": lines[n - 1].strip()[:120], "after": "",
+             "fixable": False, "start": 0, "end": 0, "_fixed": None}
+            for n in sorted({w.lineno for w in caught if "invalid escape" in str(w.message)} - known) if 0 < n <= len(lines)]
+
+
 def apply_text(text, findings):
     """Rewrite the fixable literals; -> new text, or raise ValueError when the result does not parse."""
     new = text
@@ -124,6 +138,7 @@ def check_file(path, apply=False):
         findings = scan_text(text)
     except ValueError as e:
         return {"file": str(p), "error": str(e), "findings": []}
+    findings += fstring_findings(text, findings)
     report = {"file": str(p), "error": None, "findings": findings, "applied": 0}
     if apply and any(f["fixable"] for f in findings):
         try:

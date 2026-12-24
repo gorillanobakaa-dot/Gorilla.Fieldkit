@@ -321,19 +321,24 @@ def main(argv=None):
     calls = corpus() + (captured(journal, limit) if journal else [])
     for n, c in enumerate(calls):
         c["session_id"] = f"proof-{n:05d}"
-    rep = prove(binary, calls)
+    return verdict(prove(binary, calls), len(captured(journal, limit)) if journal else 0)
+
+
+def verdict(rep, recorded=0):
+    """Print what the proof found -> 0 proven, 3 a difference or a call that never reached the server."""
     for i, c, r, g in rep["differing"][:10]:
         print(f"DIFFERS #{i} {c['tool_name']} {json.dumps(c['tool_input'])[:160]}\n  python: {r}\n  rust:   {g}")
     for i, c, r, g in rep["fallback_differing"][:10]:
         print(f"FALLBACK DIFFERS #{i} {c['tool_name']} {json.dumps(c['tool_input'])[:160]}\n  python: {r}\n  rust:   {g}")
     bad = len(rep["differing"]) + len(rep["fallback_differing"])
-    print(f"{'FAIL' if bad else 'PASS'}: {rep['calls']} call(s) through the Python hook and the Rust client, "
+    cold = rep["calls"] - rep["warm"]                 # these ran the Python fallback: Python was compared with Python
+    print(f"{'FAIL' if bad else 'NOT PROVEN' if cold else 'PASS'}: {rep['calls']} call(s) through the Python hook and the Rust client, "
           f"{len(rep['differing'])} differing; {rep['warm']} answered by the server; fallback (no server) "
           f"{rep['fallback_calls']} call(s), {len(rep['fallback_differing'])} differing"
-          + (f"; {len(captured(journal, limit))} real recorded call(s) included" if journal else ""))
-    if rep["warm"] != rep["calls"]:
-        print(f"WARN: {rep['calls'] - rep['warm']} call(s) did not reach the server (they ran the Python fallback)")
-    return 3 if bad else 0
+          + (f"; {recorded} real recorded call(s) included" if recorded else ""))
+    if cold:
+        print(f"{cold} call(s) did not reach the server (they ran the Python fallback)")
+    return 3 if bad or cold else 0
 
 
 if __name__ == "__main__":

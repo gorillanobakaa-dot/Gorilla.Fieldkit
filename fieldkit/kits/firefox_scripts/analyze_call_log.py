@@ -299,6 +299,35 @@ def fmt(counter):
     return ", ".join("%s %d" % (k, v) for k, v in sorted(counter.items())) or "none"
 
 
+def _no_data(r, c, legs):
+    """The connections came up and the call's data did not flow: why, or None when the log cannot say."""
+    if c["worker_queued"]:
+        return "worker limit", (
+            "The connections came up but the call's data never flowed (%d "
+            "data-channel messages in), and the page had %d worker(s) QUEUED by "
+            "the per-site worker limit. The call engine waits for a worker that "
+            "never starts. Check dom.workers.maxPerDomain - Gorilla shipped 8, "
+            "upstream is 512 - and raise it; confirmed as the cause on "
+            "2026-09-14." % (c["dc_messages_in"], c["worker_queued"]))
+    if legs["failed"]:
+        if legs["failed_ipv6_only"] and "v6" not in legs["local_families"]:
+            return "IPv6 relays", (
+                "The call's data never flowed (%d data-channel messages in). %d "
+                "leg(s) connected; the %d that failed were offered only IPv6 relay "
+                "addresses and this machine has no IPv6. That is NOT proven to be "
+                "the cause - on 2026-09-14 a working call had the same failed "
+                "legs. Read the PAGE lines first."
+                % (c["dc_messages_in"], legs["connected"], legs["failed"]))
+        return "partial", (
+            "The call's data never flowed; %d leg(s) connected and %d failed ICE. "
+            "Read the PAGE lines." % (legs["connected"], legs["failed"]))
+    if c["dc_open"]:
+        return "partial", (
+            "%d data channel(s) opened, but only %d message(s) came in: the call's data "
+            "never flowed. Read the PAGE lines." % (c["dc_open"], c["dc_messages_in"]))
+    return None
+
+
 def ladder(r):
     c = collections.Counter(r["counts"])
     legs = r["legs"]
@@ -359,27 +388,9 @@ def ladder(r):
             "mtransport was not captured at level 5 - so the SCTP INIT writes that "
             "would reveal a blackhole are invisible. Capture again at mtransport:5 "
             "(capture_call_log.py does)." % c["handshakes"])
-    if not r["data_flowed"]:
-        if c["worker_queued"]:
-            return "worker limit", (
-                "The connections came up but the call's data never flowed (%d "
-                "data-channel messages in), and the page had %d worker(s) QUEUED by "
-                "the per-site worker limit. The call engine waits for a worker that "
-                "never starts. Check dom.workers.maxPerDomain - Gorilla shipped 8, "
-                "upstream is 512 - and raise it; confirmed as the cause on "
-                "2026-09-14." % (c["dc_messages_in"], c["worker_queued"]))
-        if legs["failed"]:
-            if legs["failed_ipv6_only"] and "v6" not in legs["local_families"]:
-                return "IPv6 relays", (
-                    "The call's data never flowed (%d data-channel messages in). %d "
-                    "leg(s) connected; the %d that failed were offered only IPv6 relay "
-                    "addresses and this machine has no IPv6. That is NOT proven to be "
-                    "the cause - on 2026-09-14 a working call had the same failed "
-                    "legs. Read the PAGE lines first."
-                    % (c["dc_messages_in"], legs["connected"], legs["failed"]))
-            return "partial", (
-                "The call's data never flowed; %d leg(s) connected and %d failed ICE. "
-                "Read the PAGE lines." % (legs["connected"], legs["failed"]))
+    stuck = None if r["data_flowed"] else _no_data(r, c, legs)
+    if stuck:
+        return stuck
     note = "" if c["dc_open"] else (
         " No data channel opened - fine if the page does not use one.")
     if legs["failed"]:

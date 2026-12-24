@@ -46,6 +46,7 @@ def touched_css(tree, branding_rel, upstream_commit=None, allow=None):
             got = {l.strip() for l in out.splitlines() if l.strip().endswith(".css")}
             found |= got
             how.append(f"{len(got)} from hand-edit commits (no upstream commit known)")
+            problems.append("no upstream commit is known: the list of changed CSS files is a guess")
         rc, out = _git(tree, "grep", "-l", "GORILLA", "--", "*.css")
         got = {l.strip() for l in out.splitlines() if l.strip()}
         found |= got

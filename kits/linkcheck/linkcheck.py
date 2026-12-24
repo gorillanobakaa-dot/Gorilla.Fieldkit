@@ -586,6 +586,8 @@ def decide(f: dict) -> tuple[int, str, str]:
     up, down = (f.get("up") or {}).get("mbit_s"), (f.get("down") or {}).get("mbit_s")
     if f.get("error"):
         return 3, f"LINK: FAIL {f['error']}", "python linkcheck.py serve --bind PEER_ADDR on the peer, then check again"
+    if not c.get("iface"):
+        return 3, "LINK: FAIL no network card of this computer was found for that address", "python linkcheck.py status"
     if c.get("status") not in (None, "Up"):
         return 3, f"LINK: FAIL {c.get('iface')} is {c.get('status')}", "check the cable is seated at both ends"
     if not r.get("received"):
@@ -594,11 +596,13 @@ def decide(f: dict) -> tuple[int, str, str]:
         return 3, f"LINK: FAIL half duplex at {c.get('speed_mbps')} Mbit/s", "a bad cable or a forced speed setting: reseat, auto-negotiate"
     if r.get("loss_pct", 0) > LOSS_FAIL:
         return 3, f"LINK: FAIL {r['loss_pct']} % of echoes lost", "a damaged cable or connector: swap the cable and check again"
+    if up is None or down is None:
+        return 3, "LINK: FAIL the speed was not measured in both directions", "run the check again; is `linkcheck serve` still running?"
     line = (f"LINK: {up} Mbit/s up, {down} Mbit/s down, RTT p50 {r['p50_ms']} ms p99 {r['p99_ms']} ms jitter "
             f"{r['jitter_ms']} ms, loss {r['loss_pct']} %, MTU {(f.get('mtu') or {}).get('mtu')}, "
             f"{c.get('speed_mbps')} Mbit/s {c.get('duplex')} duplex, EEE {c.get('eee')}")
     line_rate = None if c.get("wireless") else c.get("speed_mbps")   # a radio's PHY rate is not a carrying capacity
-    if line_rate and up is not None and down is not None and min(up, down) < SLOW_SHARE * TCP_MAX * line_rate:
+    if line_rate and min(up, down) < SLOW_SHARE * TCP_MAX * line_rate:
         return 3, line.replace("LINK: ", "LINK: SLOW ", 1), ("one direction runs under 90 % of what the line carries: check the "
                                                             "slower machine's CPU during the run (Python sender), then the cable")
     if str(c.get("eee")).startswith("on"):

@@ -186,10 +186,13 @@ def startup_row(install_dir, seconds=25):
         layout.stop(proc)
     text = (prof / "stderr.txt").read_text(encoding="utf-8", errors="replace") + (prof / "stdout.txt").read_text(encoding="utf-8", errors="replace")
     lines = sorted({l.strip()[:200] for l in text.splitlines() if STARTUP_BAD.search(l)})
+    ran = (prof / "compatibility.ini").is_file()      # Firefox writes it into the profile when it starts
     kept = throwaway.keep(prof, "stderr.txt", "stdout.txt")
     throwaway.discard(prof)
-    return {"check": "startup: headless, no module/actor errors, no missing URLs, no dead category hooks", "ok": not lines,
-            "evidence": f"{seconds} s headless; {len(lines)} bad line(s)" + (f": {lines[0]}" if lines else ""), "bad": lines, "log": str(kept)}
+    return {"check": "startup: headless, no module/actor errors, no missing URLs, no dead category hooks",
+            "ok": ran and not lines,
+            "evidence": (f"{seconds} s headless" if ran else "the browser never opened its profile, nothing was proven")
+                        + f"; {len(lines)} bad line(s)" + (f": {lines[0]}" if lines else ""), "bad": lines, "log": str(kept)}
 
 
 # ---------------------------------------------------------------- egress: the browser's own HTTP log
@@ -251,12 +254,15 @@ def egress_row(install_dir, url="https://www.anthropic.com/legal/archive/21d66aa
     layout.stop(proc)
     text = "".join(f.read_text(encoding="utf-8", errors="replace") for f in sorted(prof.glob("http.log*")))
     hosts = http_hosts(text)
-    vendor, unknown = judge_hosts(hosts, url.split("/")[2])
+    page = url.split("/")[2]
+    vendor, unknown = judge_hosts(hosts, page)
     bad = [f"{h} x{n}: {u}" for h, (n, u) in sorted(vendor.items(), key=lambda x: -x[1][0])]
+    if page not in hosts:                             # an empty log is no quiet browser
+        bad.append(f"the page's own host {page} is not in the log: nothing was proven")
     kept = throwaway.keep(prof, "http.log*")
     throwaway.discard(prof)
-    return {"check": "egress: the browser asks no Mozilla/Firefox host for anything (its own HTTP log)", "ok": not vendor,
-            "evidence": f"{len(hosts)} host(s) in {seconds} s on {url.split('/')[2]}; vendor {len(vendor)}, unknown third parties {len(unknown)}"
+    return {"check": "egress: the browser asks no Mozilla/Firefox host for anything (its own HTTP log)", "ok": not bad,
+            "evidence": f"{len(hosts)} host(s) in {seconds} s on {page}; vendor {len(vendor)}, unknown third parties {len(unknown)}"
                         + (f"; {bad[:3]}" if bad else "") + (f"; unknown: {sorted(unknown)[:6]}" if unknown else ""),
             "bad": bad, "unknown": sorted(unknown), "log": str(kept)}
 

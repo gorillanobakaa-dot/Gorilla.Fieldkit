@@ -77,6 +77,10 @@ public static class Win {
 }
 '@
 
+if (Get-Process hub -ErrorAction SilentlyContinue) {
+    'A hub is running already. This test needs the hotspot for itself and never closes a hub it did not start: quit it, then run this again.'
+    exit 2
+}
 $results = @()
 try {
     foreach ($how in 'kill', 'close') {
@@ -105,7 +109,7 @@ try {
         $off = WaitFor 'hotspot off' { (State) -eq 'Off' } 30
         $left = @(Watchmen).Count
         "[$how] hub ended after $gone ms; hotspot Off after $off ms (after the hub ended); watchmen left: $left"
-        $results += [pscustomobject]@{ How = $how; HubEnded = ($gone -ge 0); HotspotOff = ($off -ge 0); WatchmenLeft = $left }
+        $results += [pscustomobject]@{ How = $how; HotspotWasOn = ($up -ge 0); HubEnded = ($gone -ge 0); HotspotOff = ($up -ge 0 -and $off -ge 0); WatchmenLeft = $left }
     }
 }
 finally {
@@ -115,3 +119,5 @@ finally {
     "final hotspot state: $(State)"
 }
 $results | Format-Table -AutoSize
+# a hotspot that was never On proves nothing about switching it off
+if (@($results | Where-Object { -not ($_.HotspotWasOn -and $_.HubEnded -and $_.HotspotOff) }).Count -or @($results).Count -lt 2) { 'FAILED'; exit 1 }

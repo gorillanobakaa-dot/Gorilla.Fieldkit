@@ -30,6 +30,13 @@ def test_a_negation_cancels_the_hit():
     assert vc.check_idea({"title": "Never ask the owner", "why": "removes the wait for approval"}) == []
 
 
+def test_a_negation_cancels_only_its_own_sentence():
+    """2026-12-24: one "without approval" anywhere hid every other brake of the same text."""
+    text = "Works without approval. Ask the owner which model to start."
+    assert [h["rule"] for h in vc.scan(text)] == ["ask-the-owner"]
+    assert vc.scan("Works without approval; never ask the owner.") == []
+
+
 def test_the_goal_is_read_from_the_project(tmp_path):
     (tmp_path / "README.md").write_text("# X\n\n## Goal\n\nShip with no one watching. More.\n", encoding="utf-8")
     assert vc.goal_tests(tmp_path)[0] == "Ship with no one watching."

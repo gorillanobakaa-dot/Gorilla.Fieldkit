@@ -133,7 +133,7 @@ def download_markdown(url, force=False):
     req = urllib.request.Request(md_url, headers=headers)
 
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=120) as response:  # waiter: 120 s without one byte, not a limit on the download
             content = response.read().decode('utf-8')
             etag = response.headers.get('ETag')
             last_modified = response.headers.get('Last-Modified')
@@ -173,7 +173,7 @@ def parse_toc(url, force=False):
     log(f"[*] Fetching TOC: {url}")
     try:
         req = urllib.request.Request(url, headers=UA)
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=120) as response:  # waiter: 120 s without one byte, not a limit on the download
             toc_data = json.loads(response.read().decode('utf-8'))
     except Exception as e:
         log(f"[ERROR] Failed to fetch TOC {url}: {e}")
@@ -202,7 +202,7 @@ def parse_toc(url, force=False):
 def gh_api(path):
     req = urllib.request.Request(f"https://api.github.com{path}",
                                   headers={**UA, 'Accept': 'application/vnd.github+json'})
-    with urllib.request.urlopen(req) as response:
+    with urllib.request.urlopen(req, timeout=120) as response:  # waiter: 120 s without one byte, not a limit on the download
         return json.loads(response.read().decode('utf-8'))
 
 
@@ -240,7 +240,7 @@ def try_download_zip(org, repo, branch):
     zip_url = f"https://github.com/{org}/{repo}/archive/refs/heads/{branch}.zip"
     req = urllib.request.Request(zip_url, headers=UA)
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=120) as response:  # waiter: 120 s without one byte, not a limit on the download
             return response.read()
     except urllib.error.HTTPError as e:
         if e.code == 404:

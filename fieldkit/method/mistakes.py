@@ -217,6 +217,7 @@ def dont_brief(text, path=None):
 
 def dont_lines(words=(), rules=None):
     """The list as a person or a small model reads it: one line per rule, or the whole rule when WORDS pick a few."""
+    from fieldkit.ui import layout
     rules = dont_load() if rules is None else rules
     words = [w.lower() for w in words]
     hit = [r for r in rules if all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]
@@ -224,7 +225,7 @@ def dont_lines(words=(), rules=None):
         return [f"no rule holds: {' '.join(words)}", "NEXT: fk dont"]
     if not words:
         out = [f"DON'T / DO: {len(hit)} rules from what slowed the harness down ({DONT_REF})"]
-        out += [f"  {r['id']:<30} DON'T {str(r['dont'])[:110]}" for r in hit]
+        out += [f"  {r['id']:<30} DON'T {layout.cut(r['dont'], 110)}" for r in hit]
         return out + ["NEXT: fk dont AREA (" + " ".join(AREAS) + ") or fk dont WORDS"]
     out = []
     for r in hit:

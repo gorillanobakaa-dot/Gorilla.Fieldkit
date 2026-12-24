@@ -167,11 +167,13 @@ def parked_count(root=None):
     try:
         return len(listing("parked", root))
     except Exception:  # noqa: BLE001 - a broken store never breaks the command that mentions it
-        return 0
+        return None                    # not 0: nobody counted
 
 
 def line(root=None):
     n = parked_count(root)
+    if n is None:
+        return "the ideas could not be read - fieldkit ideas list"
     return f"{n} parked ideas - fieldkit review" if n else ""
 
 

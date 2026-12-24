@@ -198,17 +198,23 @@ class Run:
 
     def run(self):
         """Run the steps in order; return (exit code, NEXT line). 0 done, 3 a step failed."""
-        failed = None
+        failed, left_out = None, []
         for step in self.wf["steps"]:
             sid = step["id"]
             if not self.again and self.checkpoint.get(sid, {}).get("status") == "done":
                 self.event(sid, "skipped", why="already done")
                 continue
             rc, verdict, info = self._step(step)
-            if rc != 0 and not step.get("optional"):
+            if rc == 0:
+                continue
+            if not step.get("optional"):
                 failed = (sid, verdict, info)
                 break
+            left_out.append(sid)
         self.progress.update("end", force=True)
+        return self._next_line(failed, left_out)
+
+    def _next_line(self, failed, left_out):
         if failed:
             sid, verdict, info = failed
             if verdict == "unknown":
@@ -218,4 +224,5 @@ class Run:
             else:
                 nxt = f"NEXT: the scripted fix for step {sid} did not clear it: read {self.out / 'steps' / (sid + '.log')}"
             return 3, nxt
-        return 0, f"NEXT: read the results in {self.out}"
+        said = f"; optional step(s) that failed: {', '.join(left_out)} (logs in {self.out / 'steps'})" if left_out else ""
+        return 0, f"NEXT: read the results in {self.out}{said}"

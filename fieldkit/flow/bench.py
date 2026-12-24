@@ -1,7 +1,7 @@
 """Speed proof: synthetic logs made at test time (never committed), read through the incremental reader.
 
 `flow bench --mb 1024` writes the log in a scratch folder, reads it, and reports time, MB/s and the RAM peak. Python
-allocations are traced (tracemalloc) so the peak is the same number on every system; the OS peak is added where known.
+allocations are traced (tracemalloc) so the peak is the same number on every system. Tracing slows Python down, so the time is taken in a first read without it.
 """
 import os
 import shutil
@@ -35,22 +35,40 @@ def largest_that_fits(folder, wanted_mb, margin=0.1):
     return min(wanted_mb, room), room
 
 
+def _count(path, block):
+    """The lines of one full read that hold 'error:', the last one too when it has no line end."""
+    n, tail = 0, b""
+
+    def handle(_p, data):
+        nonlocal n, tail
+        data = tail + data
+        cut = data.rfind(b"\n") + 1
+        n += data[:cut].count(b"error:")
+        tail = data[cut:]
+    index = Path(path).with_suffix(".idx")
+    index.unlink(missing_ok=True)                    # an index of an earlier read would skip what it has seen
+    incremental.scan([path], str(index), handle, block)
+    return n + tail.count(b"error:")
+
+
 def read_once(path, block=incremental.BLOCK):
     """Count the lines holding 'error:' with constant memory; returns (lines, seconds, python_peak_mb)."""
-    n = [0]
-    tail = [b""]
-    def handle(_p, data):
-        data = tail[0] + data
-        cut = data.rfind(b"\n") + 1
-        n[0] += data[:cut].count(b"error:")
-        tail[0] = data[cut:]
-    tracemalloc.start()
     t = time.perf_counter()
-    incremental.scan([path], str(Path(path).with_suffix(".idx")), handle, block)
+    hits = _count(path, block)
     dt = time.perf_counter() - t
+    tracemalloc.start()
+    _count(path, block)
     peak = tracemalloc.get_traced_memory()[1] / (1 << 20)
     tracemalloc.stop()
-    return n[0], dt, peak
+    return hits, dt, peak
+
+
+def verdict(rows):
+    """-> (words, exit code). One size draws no line: nothing is claimed about it."""
+    if len(rows) < 2:
+        return "NOT CHECKED (it takes two sizes)", 0
+    ok = is_flat_and_linear(rows)
+    return str(ok), 0 if ok else 3
 
 
 def curve(sizes_mb, folder=None, block=incremental.BLOCK):

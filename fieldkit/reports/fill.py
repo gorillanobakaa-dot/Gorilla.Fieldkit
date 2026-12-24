@@ -58,18 +58,22 @@ def missing(t):
 
 # ---- facts: the facts of the window, no model, no network required -----------------------------------------------
 def _git(args, cwd=None):
+    """-> what git printed, or None when it could not answer: never the same as "nothing"."""
     try:
-        r = fkproc.run(["git"] + args, cwd=cwd, capture_output=True, text=True, timeout=20)
-        return r.stdout if r.returncode == 0 else ""
+        r = fkproc.run(["git"] + args, cwd=cwd, capture_output=True, text=True, timeout=20)  # waiter: a local read
+        return r.stdout if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
-        return ""
+        return None
 
 
 def merges(hours, cwd=None):
-    """-> [{time, title, sha}] first-parent merges into main in the window, newest first (git only)."""
-    ref = next((r for r in ("origin/main", "main", "HEAD") if _git(["rev-parse", "--verify", "-q", r], cwd).strip()), "HEAD")
+    """-> [{time, title, sha}] first-parent merges into main in the window, newest first (git only).
+    None when git could not be read."""
+    ref = next((r for r in ("origin/main", "main", "HEAD") if _git(["rev-parse", "--verify", "-q", r], cwd)), "HEAD")
     out = _git(["log", ref, "--first-parent", f"--since={int(hours * 3600)} seconds ago",
                 f"--format=%h{_SEP}%cI{_SEP}%s{_SEP}%b\x1e"], cwd)
+    if out is None:
+        return None
     rows = []
     for rec in out.split("\x1e"):
         parts = rec.strip("\n").split(_SEP)
@@ -89,6 +93,11 @@ def _clean(title, n=80):
     return t.rstrip(" .!?") or str(title or "")
 
 
+def _sha(m, cwd):
+    """The newest merge, or the commit this folder stands on."""
+    return m[0]["sha"] if m else (_git(["rev-parse", "--short", "HEAD"], cwd) or "").strip() or "?"
+
+
 def facts(hours, f=None, cwd=None):
     """-> the facts every template draws on. `f` is gather.collect output (injected by tests)."""
     from ..sitrep import gather
@@ -100,7 +109,8 @@ def facts(hours, f=None, cwd=None):
         for x in t.get(status, []):
             jobs.append({"status": status, "title": _clean(x.get("title")), "on": x.get("on") or "here",
                          "pr": x.get("pr") or "", "id": x.get("id", "")})
-    m = merges(hours, cwd)
+    known = merges(hours, cwd)
+    m = known or []
     inbox = [{"title": _clean(re.sub(r"^\s*(decide|de decis)\s*:\s*", "", str(i.get("title")), flags=re.I))}
              for i in (ok("inbox") or [])]
     prs = [{"title": _clean(p.get("title"))} for p in (ok("prs") or [])]
@@ -108,9 +118,9 @@ def facts(hours, f=None, cwd=None):
     from ..sitrep import hidden
     running = [hidden.job_row(x) for x in t.get("running", [])]
     d = ok("defects")
-    return {"running": running, "h": hours, "merges": [{**x, "title": _clean(x["title"])} for x in m], "jobs": jobs, "inbox": inbox,
+    return {"running": running, "h": hours, "merges_unread": known is None, "merges": [{**x, "title": _clean(x["title"])} for x in m], "jobs": jobs, "inbox": inbox,
             "prs": prs, "sessions": sess, "defects": int(d.get("open", 0)) if isinstance(d, dict) else 0,
-            "sha": m[0]["sha"] if m else (_git(["rev-parse", "--short", "HEAD"], cwd).strip() or "?"),
+            "sha": _sha(known, cwd),
             "cwd": str(Path(cwd or os.getcwd()).resolve())}
 
 
@@ -154,6 +164,13 @@ def _hnum(h):
     return format(round(h, 1), "g")
 
 
+def _say_key(V, key):
+    """Merges that could not be read are said as that, never as none."""
+    if V["merges_unread"] and key in ("n_merged", "merged_none"):
+        return "merged_unread"
+    return key
+
+
 def draft(t, lang="en", hours=24.0, f=None, cwd=None):
     """-> the markdown draft of type t: facts filled, writer slots marked [WRITE]. Never starts a model."""
     if lang not in LANGS:
@@ -183,7 +200,7 @@ def draft(t, lang="en", hours=24.0, f=None, cwd=None):
         for ln in sec["lines"]:
             if ln.get("when") and not V.get(ln["when"]):
                 continue
-            key = ln["say"]
+            key = _say_key(V, ln["say"])
             if ln.get("each"):
                 for it in V[ln["each"]][:ln.get("max", 5)]:
                     k = key.format(**it) if "{" in key else key
@@ -215,7 +232,7 @@ def _rows(t, V, ph, lang):
         st = "done" if j["status"] == "done" and j["pr"] else "not verified" if j["status"] == "done" else "not done"
         rows.append((j["title"], st, ph["claim_job"], cwd, ev))
     if not rows:
-        rows.append((ph["merged_none"].rstrip("."), "not done", ph["nothing"].rstrip("."), cwd, "none"))
+        rows.append((ph[_say_key(V, "merged_none")].rstrip("."), "not done", ph["nothing"].rstrip("."), cwd, "none"))
     return head + [f"| {i} | {a} | {b} | {c} | {d} | {e} |" for i, (a, b, c, d, e) in enumerate(rows, 1)]
 
 

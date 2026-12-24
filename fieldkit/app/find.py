@@ -438,25 +438,30 @@ def sources_for(osname):
     return base + [src_desktop, src_flatpak, src_snap]
 
 
-def find(query, env=None, osname=None):
+def _searched(query, env, unread):
+    """The rows of every source; a source that breaks is named in `unread`, for the caller to say."""
+    rows = []
+
+    def ask(fn):
+        try:
+            rows.extend(fn(query, env))
+        except Exception as why:  # noqa: BLE001 - the others still answer
+            unread.append(f"{fn.__name__[4:].replace('_', ' ')} ({type(why).__name__}: {why})"[:200])
+    for fn in sources_for(env["osname"]):
+        ask(fn)
+    if not rows and env["osname"] == "win32":                  # the slow source (a PowerShell call), only as a last resort
+        ask(src_start_apps)
+    return rows
+
+
+def find(query, env=None, osname=None, unread=None):
     """-> matches, best first: each {name, path, version, how, launch, running, score}. Ambiguity is the caller's."""
     env = env or real_env(osname)
     env.setdefault("osname", osname or sys.platform)
     if env.get("procs") is None:
         env["procs"] = agentfind.process_list()
-    rows = []
-    for fn in sources_for(env["osname"]):
-        try:
-            rows += fn(query, env)
-        except Exception:  # noqa: BLE001 - a source that fails says nothing; the others answer
-            continue
-    if not rows and env["osname"] == "win32":                  # the slow source (a PowerShell call), only as a last resort
-        try:
-            rows = src_start_apps(query, env)
-        except Exception:  # noqa: BLE001
-            rows = []
     seen, out = set(), []
-    for r in rows:
+    for r in _searched(query, env, [] if unread is None else unread):
         r["score"] = max(score(query, r["name"]), score(query, Path(r["path"]).stem if r["path"] else ""),
                          2 if r.get("bundle_id", "x").lower() == query.lower() else 0)
         if not r["score"]:

@@ -34,7 +34,7 @@ def desktop_dir():
 
 def _stop_agents():
     system.ps("Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | Where-Object { "
-              "$_.CommandLine -like '*{MODULE}*agent*' -or $_.CommandLine -like '*Activeaza_TV.py*--watch*' } | "
+              f"$_.CommandLine -like '*-m {MODULE} agent*' -or" " $_.CommandLine -like '*Activeaza_TV.py*--watch*' } | "
               "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }")
 
 

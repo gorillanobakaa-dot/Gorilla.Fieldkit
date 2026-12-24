@@ -80,6 +80,20 @@ def cmd_fit(a):
     return 0
 
 
+def _run_steps(todo):
+    """Run the read-only steps in one console, one batch (fieldkit many), never a program per loop step."""
+    from fieldkit import many
+    calls = []
+    for r in todo:
+        argv = shlex.split(r["cmd"])
+        calls.append([sys.executable, "-m", "fieldkit"] + argv[1:] if argv[:1] == ["fieldkit"] else argv)
+    rep = many.run(calls)
+    done = [json.loads(x) for x in Path(rep["results"]).read_text(encoding="utf-8").splitlines() if x.strip()]
+    for r, res in zip(todo, done):
+        text = Path(res["output"]).read_text(encoding="utf-8", errors="replace") if res.get("output") else ""
+        r.update(ran=True, exit=0 if res.get("status") == "ok" else 1, output=text[-2000:])
+
+
 def cmd_setup(a):
     data = detect.load()
     p = (data.get("patterns") or {}).get(a.name)
@@ -91,21 +105,13 @@ def cmd_setup(a):
     results = [{"say": s.get("say"), "cmd": s.get("cmd"), "read_only": bool(s.get("run")), "ran": False,
                 "exit": None} for s in steps]
     todo = [r for r in results if a.run and r["read_only"]]
-    if todo:                                   # one console, one batch (fieldkit many), never a program per loop step
-        from fieldkit import many
-        calls = []
-        for r in todo:
-            argv = shlex.split(r["cmd"])
-            calls.append([sys.executable, "-m", "fieldkit"] + argv[1:] if argv[:1] == ["fieldkit"] else argv)
-        rep = many.run(calls, timeout=300)
-        done = [json.loads(x) for x in Path(rep["results"]).read_text(encoding="utf-8").splitlines() if x.strip()]
-        for r, res in zip(todo, done):
-            text = Path(res["output"]).read_text(encoding="utf-8", errors="replace") if res.get("output") else ""
-            r.update(ran=True, exit=0 if res.get("status") == "ok" else 1, output=text[-2000:])
+    if todo:
+        _run_steps(todo)
     nxt = f"fieldkit fit setup {a.name} --run" if not a.run else f"fieldkit cards show {(p.get('cards') or [''])[0]}"
+    code = 3 if any(r["exit"] for r in results) else 0
     if a.json:
         print(json.dumps({"pattern": a.name, "cards": p.get("cards") or [], "steps": results, "next": nxt}, indent=1))
-        return 0
+        return code
     print(f"Setting up for {p.get('title', a.name)}: {len(results)} step(s), "
           f"{len(p.get('cards') or [])} cards apply.")
     for i, r in enumerate(results, 1):
@@ -114,7 +120,7 @@ def cmd_setup(a):
         if r["ran"]:
             print(f"     ran: exit {r['exit']}")
     print(f"NEXT: {nxt}")
-    return 0
+    return code
 
 
 def cmd_list(a):
