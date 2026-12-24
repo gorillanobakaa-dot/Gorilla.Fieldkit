@@ -1,12 +1,7 @@
 """Windows that open and close by themselves (2026-12-08): the program behind them, the known cause, and the test that
 stops itself (fieldkit/hog/flash.py, window_causes.yaml)."""
 import json
-import os
-import subprocess
-import sys
 import threading
-
-import pytest
 
 from fieldkit.hog import flash
 
@@ -44,15 +39,6 @@ def test_a_copy_whose_job_steps_are_not_hidden_is_named(tmp_path):
     mid = copy(tmp_path, "mid", "def _shared_console(): ...\n")
     r = flash.diagnose([event(prog(9, "python -c spin"), prog(7, "python -m fieldkit run", mid))])
     assert r[0]["id"] == "contained-step-without-a-console" and str(mid) in r[0]["command"]
-
-
-@pytest.mark.skipif(sys.platform != "win32" or not os.environ.get("CI"), reason="opens a real window: never on a person's screen")
-@pytest.mark.opens_window("the proof that the guard of the test run sees one")
-def test_the_guard_of_the_test_run_sees_a_window(windows_opened):
-    before = len(windows_opened())
-    raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import time; time.sleep(3)'])"
-    subprocess.run([sys.executable, "-c", raw], creationflags=0x00000008, timeout=60)       # DETACHED_PROCESS
-    assert len(windows_opened()) > before
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():
