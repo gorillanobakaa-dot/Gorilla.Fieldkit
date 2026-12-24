@@ -1,5 +1,6 @@
 """Write and reuse passing test-file receipts from the trusted Fieldkit tests workflow."""
 
+import functools
 import hashlib
 import importlib.metadata
 import json
@@ -91,11 +92,26 @@ def context():
             "packages": hashlib.sha256(json.dumps(packages).encode()).hexdigest()}
 
 
+@functools.lru_cache(maxsize=1)
+def head_entries():
+    """G19.54: every path of HEAD (trees too) in one `git ls-tree`, as the line `git ls-tree HEAD -- PATH` prints."""
+    rows = {}
+    for record in command("git", "ls-tree", "-r", "-t", "-z", "HEAD").split("\0"):
+        head, _, path = record.partition("\t")
+        if path:
+            rows[path] = f"{head}\t{path}"
+    return rows
+
+
+def head_entry(path):
+    return head_entries().get(path, "")
+
+
 def scoped_inputs(files, declarations=None, lookup=None):
     """Opt into cross-tree reuse only for an explicitly scoped test with all declared paths present in Git."""
     if declarations is None:
         declarations = json.loads(INPUTS.read_text(encoding="utf-8"))
-    lookup = lookup or (lambda path: command("git", "ls-tree", "HEAD", "--", path))
+    lookup = lookup or head_entry
     fingerprints = {}
     seen = {}
     for name in files:
