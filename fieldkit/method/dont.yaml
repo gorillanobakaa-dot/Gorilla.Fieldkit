@@ -444,6 +444,11 @@ rules:
     cost: "A job wrote autopilot/budget.py, a file only the owner changes, through a Python script; the hook refused only its one sed. `git add -A && git commit` passed the commit check too, because nothing was staged yet when it looked (2026-12-24, PR 3084). Of the eleven commits that changed such files in the week before, ten cite no yes of the owner."
     do: "Judge the result as well: a push gate reads the changed files of the branch (`owner-files`), and the owner's yes is an approved inbox item cited in the commit."
     proof: tests/test_ownerfiles.py
+  - id: session.a-test-reaches-no-real-session
+    dont: "Add a state folder that a program writes to without giving the tests a folder of their own for it."
+    cost: "2026-12-24: a proof run of a strikes test wrote 'CI #166 finished: PARKED - feat/x' to the wake file of every running session; each read news about a branch that does not exist."
+    do: "The line that names a new state folder and its line in tests/conftest.py go in the same commit."
+    proof: tests/test_refusals_test_isolation.py
   - id: tool.repair-the-door-every-caller-uses
     dont: "Repair a fault in the one caller where it was seen, when other callers reach the same function by another door."
     cost: "The wheel built from an old folder was repaired for the runtime repair on 2026-12-20; `fieldkit doctor --wheel` and the speech hook kept the old default and replaced a newer running copy with code 148 merges behind (2026-12-22)."

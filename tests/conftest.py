@@ -144,6 +144,8 @@ _STOP_LEFT = _os.path.join(_os.environ.get("FIELDKIT_AUTOPILOT_STATE")
                            or _os.path.join(_HOME_AT_START, ".fieldkit", "autopilot"), "STOP")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
+# 2026-12-24: a strikes test told every real session "CI #166 finished: PARKED - feat/x"; no such branch exists
+_os.environ["FIELDKIT_CIWAIT_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ciwait-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
 _os.environ["FIELDKIT_ANALYTICS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-analytics-")
 _os.environ["FIELDKIT_GH_CACHE"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghcache-")
