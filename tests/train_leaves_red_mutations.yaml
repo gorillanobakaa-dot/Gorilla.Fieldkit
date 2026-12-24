@@ -14,7 +14,7 @@
   swap: ["gh.failed_log(head), gh.failed_log(mb), gh.failed_checks(head), gh.failed_checks(mb)", "gh.failed_log(head), gh.failed_log(head), gh.failed_checks(head), gh.failed_checks(mb)"]
   why: the red is main's only when main failed the same test at the merge base
 - file: fieldkit/lifecycle/keeper.py
-  swap: [">= train_wait_s(pr)]", ">= 0]"]
+  swap: [">= train_wait_s(pr, ctx)]", ">= 0]"]
   why: the keeper starts no train for a PR still inside the merge train's window
 - file: fieldkit/lifecycle/keeper.py
   swap: ["for k in [k for k in first if k not in keys]:", "for k in []:"]

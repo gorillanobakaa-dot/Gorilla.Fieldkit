@@ -80,3 +80,32 @@ def test_a_red_pr_with_its_own_live_job_gets_no_fix_job(started, monkeypatch, tm
                                         "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now", "wake": [],
                                         "ci": lambda sha: ("red", "")})
     assert len(started) == jobs and bool(st["done"]) == bool(jobs)
+
+
+NOW = {"state": "OPEN", "headRefOid": "d" * 40, "mergeable": "CONFLICTING"}
+
+
+@pytest.mark.parametrize("now,jobs", [(NOW, 1), ({}, 1), (dict(NOW, mergeable="MERGEABLE"), 0), (dict(NOW, mergeable="UNKNOWN"), 0),
+                                      (dict(NOW, headRefOid="e" * 40), 0), (dict(NOW, state="MERGED"), 0)])
+def test_the_pr_is_asked_again_right_before_its_job_starts(started, monkeypatch, now, jobs):
+    """2026-12-24: the pass read its list at 00:25 and at 00:45 put three jobs on conflicts repaired since 00:33."""
+    asked = []
+    monkeypatch.setattr(Port, "pr_now", lambda self, n: asked.append(n) or now, raising=False)
+    st = _pass({"title": "another"}, False, monkeypatch)
+    assert asked == [2290] and len(started) == jobs and bool(st["done"]) == bool(jobs)
+
+
+@pytest.mark.parametrize("now,jobs", [(dict(NOW, mergeable="MERGEABLE"), 1), (dict(NOW, headRefOid="e" * 40), 0)])
+def test_a_red_pr_pushed_again_since_the_list_gets_no_job(started, monkeypatch, now, jobs):
+    class Red(Port):
+        def own_red_heads(self, branch):
+            return ["d" * 40]
+
+        def failed_log(self, head):
+            return []
+
+        def pr_now(self, n):
+            return now
+    keeper.rule_red_fix(Red(), {}, {"done": {}}, {"led": {}, "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now",
+                                                  "wake": [], "ci": lambda sha: ("red", "")})
+    assert len(started) == jobs

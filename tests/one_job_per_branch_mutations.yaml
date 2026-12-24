@@ -5,3 +5,12 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['_branch_in(t["worktree"]) == branch', 'True']
   why: any live job would hold back every repair
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['_no_job_needed(p, pr, ctx, conflict=True):', '_no_job_needed(p, pr, ctx):']
+  why: a job starts for a conflict that somebody repaired while the pass was running
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['branch=pr["headRefName"])) or _moved_on(p, pr, conflict)', 'branch=pr["headRefName"]))']
+  why: a job starts for a red commit that a new push has already replaced
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['or conflict and now.get("mergeable") != "CONFLICTING")', ')']
+  why: a conflict that is gone on the same commit still gets a job
