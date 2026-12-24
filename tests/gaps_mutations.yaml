@@ -9,7 +9,7 @@
   swap: ['for n in sorted(have - want) if not _ok("skill", n, bd)]', 'for n in []]']
   why: a skill only this computer has is never reported
 - file: fieldkit/gaps/__init__.py
-  swap: ['new = [g for g in gaps if not (ROWS / f"{g[''id'']}.md").exists()]', 'new = list(gaps)']
+  swap: ['new = [g for g in gaps if not (folder / f"{g[''id'']}.md").exists()]', 'new = list(gaps)']
   why: a row is written again over an edited one
 - file: fieldkit/gaps/__init__.py
   swap: ['< every_h * 3600:', '< 0:']
