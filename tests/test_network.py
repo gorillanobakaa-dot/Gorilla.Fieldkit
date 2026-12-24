@@ -293,6 +293,14 @@ def test_windows_event_hook_script_names_the_wlan_events(tmp_path):
     assert r["ok"] and r["script"]
 
 
+def test_the_wlan_event_task_skips_a_run_when_the_last_answer_is_under_ten_minutes_old(tmp_path):
+    """G19.50: a flapping link must not start a diagnose program at every event."""
+    wdinstall.windows_event_hook_scripts(tmp_path)
+    body = (tmp_path / "register-wlan-offline-hooks.ps1").read_text(encoding="utf-8")
+    assert "TotalMinutes -lt 10) { exit 0 }" in body and "last-wlan-diagnose.json" in body
+    assert body.index("exit 0") < body.index("fieldkit diagnose")      # the gate comes before the run
+
+
 def test_the_cli_watchdog_resume_and_windows_task(state, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(watchdog, "state_dir", lambda platform=None: state)
     assert topcli.main(["watchdog", "resume", "--json"]) == 0

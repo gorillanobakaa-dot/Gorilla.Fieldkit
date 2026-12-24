@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/inbox_copy_mutations.yaml -- python -m pytest -q -x tests/test_inbox_readable.py
 - file: fieldkit/autopilot/inbox.py
   swap: ["    if not by_owner:", "    if by_owner:"]
 - file: fieldkit/autopilot/inbox.py

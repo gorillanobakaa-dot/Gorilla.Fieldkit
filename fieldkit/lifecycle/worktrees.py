@@ -98,7 +98,7 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
     root.mkdir(parents=True, exist_ok=True)
     # G18.107: the checkout hook compiled the whole tree while the keeper waited (3 s a job, 25 s on a busy disk), then
     # warm_background compiled it again. The hook now leaves the compile to that one detached process.
-    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     from . import spares
     if not spares.take(main, path, base, root, run=run, env=later):       # one made ahead: 2 s; else all files are written
         rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)

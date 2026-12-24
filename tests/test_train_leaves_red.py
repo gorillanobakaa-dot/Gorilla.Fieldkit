@@ -104,7 +104,7 @@ def test_the_train_still_updates_a_pr_red_only_from_an_old_main(one):
 def tenv(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
     monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
-    monkeypatch.setattr(keeper, "train_wait_s", lambda pr: 2700.0 if pr["number"] != 8 else 0.0)
+    monkeypatch.setattr(keeper, "train_wait_s", lambda pr, ctx=None: 2700.0 if pr["number"] != 8 else 0.0)
     return TFake(tmp_path)
 
 
