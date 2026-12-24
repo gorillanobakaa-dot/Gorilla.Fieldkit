@@ -829,7 +829,7 @@ signatures:
   gate: tests/test_session_parity.py
   source: "main run 50930929067 on 2026-12-22: merges added functions to an old session reader and parity.yaml was not regenerated"
   cause: "rust/gorilla-audit/parity.yaml lists every capability of the old readers; the code changed and the list did not."
-  fix: "Run python rust/gorilla-audit/parity_gen.py and commit parity.yaml"
+  fix: "Run python rust/gorilla-audit/parity_gen.py --add, then --settle NEW LIKE for each new row, and commit parity.yaml"
 
 - id: ci-parity-verb-not-in-help
   pattern: "is not in the built program's help"
