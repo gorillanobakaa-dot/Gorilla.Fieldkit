@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/p52_say_mutations.yaml -- python -m pytest -q -x tests/test_refusal_say.py
 - file: fieldkit/autopilot/say.py
   swap: ['|\n", body)', '", body)']
   why: a multi-line guard text must be cut at the first line

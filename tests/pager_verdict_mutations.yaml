@@ -6,3 +6,6 @@
 - file: fieldkit/pager.py
   swap: ['|^\s*SURVIVED\b', '']
   why: a check that proves nothing is hidden on a later page
+- file: fieldkit/pager.py
+  swap: ['            return agent_capture_file(stream)', '            return True']
+  why: a report an agent saves with "> file" is cut to one page and the gate that reads it later sees half

@@ -1,0 +1,12 @@
+# G14.15: the guard that keeps named recipes and refused drafts, broken once each; both must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/capture/capture_held_back_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/capture/test_capture_recipes.py
+- file: fieldkit/capture/cli.py
+  swap:
+  - '        if old.get("named_by") not in (None, "", "deterministic"):'
+  - '        if False:'
+  why: G14.15 a deterministic draft overwrites a recipe Sonnet named and a person cleaned
+- file: fieldkit/capture/cli.py
+  swap:
+  - '    bad = WF.check(rec)'
+  - '    bad = []'
+  why: G14.15 a draft the weak-model check refuses is written anyway

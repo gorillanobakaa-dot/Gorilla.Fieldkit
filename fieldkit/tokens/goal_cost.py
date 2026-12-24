@@ -37,9 +37,6 @@ SYSTEM = re.compile(r"^\s*This session is being continued")
 #: a cheap superset of every `match` / `fallback_match` pattern of goal_cost.yaml: a prompt without these words cannot hit
 #: one, so hook_line never imports yaml for it (G19.21; test_the_prefilter_covers_every_pattern_of_the_yaml)
 MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
-#: a cheap superset of every `match` / `fallback_match` pattern of goal_cost.yaml: a prompt without these words cannot hit
-#: one, so hook_line never imports yaml for it (G19.21; test_the_prefilter_covers_every_pattern_of_the_yaml)
-MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
 
 
 def load(path=None):

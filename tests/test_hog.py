@@ -697,3 +697,14 @@ def test_observe_walks_the_child_tree_once_a_minute_unless_a_pid_is_printed(monk
     assert len(walks) == 4                       # a minute later
     registry.observe({"session_id": "s1", "tool_response": "pid=4242"}, {}, now=1062)
     assert len(walks) == 6                       # a printed PID walks at once
+
+
+def test_g19_41_linux_paging_uses_the_last_pass_and_waits_only_without_one(tmp_path):
+    from fieldkit.hog import probe
+    f = tmp_path / "paging.json"
+    waits, reads = [], iter([100, 100, 160, 160])
+    clock = iter([1000.0, 1030.0])
+    first = probe._linux_paging(1.0, read=lambda: next(reads), now=lambda: next(clock), path=f, wait=waits.append)
+    assert first == 0.0 and waits == [1.0]                       # no earlier reading: the 1 s wait
+    second = probe._linux_paging(1.0, read=lambda: next(reads), now=lambda: next(clock), path=f, wait=waits.append)
+    assert second == 2.0 and waits == [1.0]                      # 60 pages in 30 s, no wait
