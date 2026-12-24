@@ -460,3 +460,17 @@ def test_a_lease_older_than_lease_min_holds_while_its_holder_session_is_alive():
     assert ok
     ok, why = no.take("row:A4", "worker-cccc", late, pol, live=frozenset({"worker-bbbb"}))
     assert not ok and "held by" in why
+
+
+def test_g17_107_a_rotated_journal_read_again_wakes_the_owner_once(tmp_path, monkeypatch):
+    d = _dispatch_home(tmp_path, monkeypatch)
+    _journal(d, kind="culprit", pr=1, batch=2, how="old " * 20, at="2026-12-10T00:00:00Z")
+    ports = WakePorts()
+    prwake.rule_pr_events(None, {}, {}, _ctx(), ports=ports)                                # seeds the offset
+    _journal(d, kind="culprit", pr=7, batch=9, how="x", at="2026-12-11T06:00:00Z")
+    prwake.rule_pr_events(None, {}, {}, _ctx(), ports=ports)
+    assert len(ports.sent) == 1
+    (d / "journal.jsonl").write_text(json.dumps(dict(kind="culprit", pr=7, batch=9, how="x", at="2026-12-11T06:00:00Z"))
+                                     + "\n", encoding="utf-8")                              # rotated: shorter than the offset
+    prwake.rule_pr_events(None, {}, {}, _ctx(), ports=ports)
+    assert len(ports.sent) == 1

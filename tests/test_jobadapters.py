@@ -266,3 +266,22 @@ def test_put_to_folder_says_what_it_accepts():
     with pytest.raises(ValueError, match="valid: desktop"):
         link.normalize_targets(["pictures"])
     assert link.normalize_targets(["Documents"]) == ["documents"]
+
+
+def test_g17_107_a_process_that_ends_just_before_the_kill_is_not_killed(monkeypatch):
+    """The check right before the hard stop: a number that left, or went to another process, since the last look."""
+    monkeypatch.setattr(J.os, "getpid", lambda: 1)
+    monkeypatch.setattr(J.os, "getppid", lambda: 1)
+    rows = table()
+    f = Fake(rows)
+    calls = {"n": 0}
+
+    def start_of(p):
+        if p != 101:
+            return f.start_of(p)
+        calls["n"] += 1
+        return 11.0 if calls["n"] <= 3 else None          # alive for the waiting rounds, gone at the last look
+
+    job = {"id": "J1", "agent": "claude", "pid": 100, "pid_started": 10.0, "worktree": "/w/job"}
+    J.stop(job, rows=rows, soft=f.soft, hard=f.hard, start_of=start_of, sleep=lambda s: None, grace=0.5)
+    assert 101 in f.soft_sent and 101 not in f.hard_sent

@@ -1,0 +1,8 @@
+# An update compiles only what changed, in one process: each mutation must make tests/test_compileonce.py fail
+#   fieldkit mutate --plan tests/compileonce_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_compileonce.py
+- file: fieldkit/compileonce.py
+  swap: ['stale = [f for f in files if force or not pyc_is_fresh(f)[0]]', 'stale = list(files)']
+  why: every update compiles all files again
+- file: fieldkit/pycache/core.py
+  swap: ['def warm(repo, workers=1):', 'def warm(repo, workers=0):']
+  why: a warm starts one Python for each processor of the computer

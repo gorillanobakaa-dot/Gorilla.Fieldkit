@@ -141,8 +141,9 @@ def ensure_pth():
 
 # ---------------------------------------------------------------- warm
 
-def warm(repo, workers=0):
-    """Compile every fieldkit/*.py into the cache this interpreter reads. Idempotent: fresh files are skipped."""
+def warm(repo, workers=1):
+    """Compile every fieldkit/*.py into the cache this interpreter reads. Idempotent: fresh files are skipped. In this
+    process: 0 would start one Python for each processor of the computer, also when nothing is to be compiled."""
     import compileall
     before = count(sources(repo))
     ok = compileall.compile_dir(str(Path(repo) / "fieldkit"), quiet=2, workers=workers, legacy=False)
