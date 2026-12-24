@@ -1,0 +1,16 @@
+# fieldkit mutate --plan tests/distill_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cards_distill.py
+- file: fieldkit/desk/distill.py
+  swap:
+  - '    if n is None:'
+  - '    if False:'
+  why: a tool whose file is missing would be ready to publish, unscanned
+- file: fieldkit/desk/distill.py
+  swap:
+  - 'for base in dict.fromkeys((str(root), str(Path(settings.state_root())))):'
+  - 'for base in (str(root),):'
+  why: the installed copy finds none of the local tools and calls each one a privacy finding
+- file: fieldkit/desk/distill.yaml
+  swap:
+  - '    into: gpnh-bench'
+  - '    into: no-such-card'
+  why: scripts that are public already are listed as work still to do
