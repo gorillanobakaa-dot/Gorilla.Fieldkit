@@ -74,6 +74,9 @@ def test_install_files_round_trip(tmp_path, monkeypatch):
     dest.write_text("pristine\n", encoding="utf-8")
     rc, rep = cli.run("install-files", t, "verify", src)
     assert rc == 3 and {r["state"] for r in rep["files"]} == {"differs", "no-source"}
+    rc, rep = cli.run("install-files", t, "apply", src)          # half a set of patched files is not copied
+    assert rc == 3 and "tcp.c" in rep["refused"] and dest.read_text(encoding="utf-8") == "pristine\n"
+    (src / "tcp.c").write_text("patched too\n", encoding="utf-8")
     assert cli.run("install-files", t, "apply", src)[0] == 0
     assert dest.read_text(encoding="utf-8") == "patched\n"
     assert (t / "net" / "wireless" / "reg.c.orig_backup").read_text(encoding="utf-8") == "pristine\n"

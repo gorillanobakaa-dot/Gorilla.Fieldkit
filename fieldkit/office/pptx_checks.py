@@ -174,16 +174,19 @@ def check_masters(path):
             raise PptxCheckError("presentation has more than 256 master parts")
         budget = [0]
         inert_notes = _notes_master_share_is_inert(archive, budget)
-        owners, shared = {}, 0
+        owners, shared, lost = {}, 0, 0
         for master in masters:
             theme = _theme_target(archive, master, budget)
             if theme is None or theme not in archive.namelist():
+                lost += 1                        # a master without its theme: PowerPoint offers to repair the file
                 continue
             first = owners.setdefault(theme, master)
             if first != master and not (inert_notes and master.startswith("ppt/notesMasters/")):
                 shared += 1
-        return {"ok": shared == 0, "master_count": len(masters), "shared_theme_findings": shared,
-                "next": "validate the whole presentation in its target viewer" if not shared
+        ok = shared + lost == 0
+        return {"ok": ok, "master_count": len(masters), "shared_theme_findings": shared,
+                "missing_theme_findings": lost,
+                "next": "validate the whole presentation in its target viewer" if ok
                 else "review theme relationships and presentation part order"}
     finally:
         archive.close()

@@ -110,6 +110,23 @@ def _sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest() if Path(p).is_file() else None
 
 
+def _copy_all(rows, src, tree, rep):
+    lost = [r["file"] for r in rows if r["state"] == "no-source"]
+    if lost:
+        return 3, dict(rep, refused=f"nothing was copied, these files are not in {src}: {', '.join(lost)}")
+    done = []
+    for r in rows:
+        if r["state"] != "differs":
+            continue
+        d = Path(tree) / r["dest"]
+        d.parent.mkdir(parents=True, exist_ok=True)
+        if d.exists() and not Path(str(d) + ".orig_backup").exists():
+            shutil.copy2(d, str(d) + ".orig_backup")          # the installer's own backup rule
+        shutil.copy2(src / r["file"], d)
+        done.append(r["dest"])
+    return 0, dict(rep, copied=done)
+
+
 def do_files(t, tree, mode, source=None):
     src = Path(source) if source else source_dir()
     rows = []
@@ -123,17 +140,7 @@ def do_files(t, tree, mode, source=None):
     if mode == "verify":
         return (0 if all(r["state"] == "in-place" for r in rows) else 3), rep
     if mode == "apply":
-        done = []
-        for r in rows:
-            if r["state"] != "differs":
-                continue
-            d = Path(tree) / r["dest"]
-            d.parent.mkdir(parents=True, exist_ok=True)
-            if d.exists() and not Path(str(d) + ".orig_backup").exists():
-                shutil.copy2(d, str(d) + ".orig_backup")      # the installer's own backup rule
-            shutil.copy2(src / r["file"], d)
-            done.append(r["dest"])
-        return 0, dict(rep, copied=done)
+        return _copy_all(rows, src, tree, rep)
     restored = []
     for r in rows:
         d = Path(tree) / r["dest"]

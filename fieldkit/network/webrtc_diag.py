@@ -73,6 +73,15 @@ def summarise(samples):
     return {r: {"mean": round(sum(v) / len(v), 1), "max": round(max(v), 1)} for r, v in acc.items()}
 
 
+def _prime(procs, ps):
+    """The first CPU reading of a process is always 0: take it before the first tick that counts."""
+    for p in procs:
+        try:
+            p.cpu_percent(None)
+        except (ps.NoSuchProcess, ps.AccessDenied):
+            pass
+
+
 def monitor(name="firefox", duration=60, interval=5, sleep=time.sleep, psutil_mod=None):
     ps = psutil_mod
     if ps is None:
@@ -80,24 +89,23 @@ def monitor(name="firefox", duration=60, interval=5, sleep=time.sleep, psutil_mo
     procs = browser_processes(name, ps)
     if not procs:
         return {"error": f"no process named like {name!r} is running", "samples": 0}
-    for p in procs:
-        try:
-            p.cpu_percent(None)             # the first reading is always 0: prime it
-        except (ps.NoSuchProcess, ps.AccessDenied):
-            pass
-    ticks, ports = [], set()
+    _prime(procs, ps)
+    ticks, ports, seen = [], set(), {p.pid: p for p in procs}
     for _ in range(max(1, int(duration // interval))):
         sleep(interval)
         tick = {}
-        for p in procs:
+        for p in list(seen.values()):
             try:
                 role = role_of(p.info.get("cmdline"))
                 tick[role] = tick.get(role, 0.0) + p.cpu_percent(None)
             except (ps.NoSuchProcess, ps.AccessDenied):
                 continue
         ticks.append(tick)
-        ports.update(udp_ports(procs, ps))
-    return {"samples": len(ticks), "processes": len(procs), "cpu_by_role": summarise(ticks), "udp_ports": sorted(ports)}
+        ports.update(udp_ports(seen.values(), ps))
+        born = [p for p in browser_processes(name, ps) if p.pid not in seen]      # a new tab, the decoder, the GPU process
+        _prime(born, ps)
+        seen.update({p.pid: p for p in born})
+    return {"samples": len(ticks), "processes": len(seen), "cpu_by_role": summarise(ticks), "udp_ports": sorted(ports)}
 
 
 def analyse_packets(rows):
