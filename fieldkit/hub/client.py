@@ -307,7 +307,7 @@ def _up_lately(env=None, now=None):
     asked at every prompt."""
     said, now = _state_dir(env) / "down", time.time() if now is None else now
     try:
-        if 0 <= now - said.stat().st_mtime < DOWN_REST_S:
+        if -1 <= now - said.stat().st_mtime < DOWN_REST_S:      # a file made just now can be some ms "later" on Windows
             return False
     except OSError:
         pass

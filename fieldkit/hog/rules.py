@@ -425,7 +425,8 @@ def evaluate(facts, history, registry, cfg, now=None):
 
 def summary(findings, now=None):
     if not findings:
-        return "hog: OK"
+        from ..core import uilang
+        return uilang.say(__import__("pathlib").Path(__file__).with_name("hog_words.yaml"), "ok")
     sev = {0: "OK", 1: "WARN", 2: "ACT"}[worst(findings)]
     return f"hog: {sev} - " + "; ".join(f["line"] for f in sorted(findings, key=lambda f: -SEVERITY[f["severity"]]))
 

@@ -130,3 +130,8 @@
   - " if f[\"path\"].startswith(\"docs/plan/rows/\")}"
   - "}"
   "why": "any changed file counts as a plan row"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "    return not_in_a_request(p, free, waits, again=True) if free else free"
+  - "    return not_in_a_request(p, free, waits) if free else free"
+  why: a request opened while the pass ran is not seen, and its row gets a second job

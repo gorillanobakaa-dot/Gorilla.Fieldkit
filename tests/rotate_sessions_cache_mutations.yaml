@@ -1,0 +1,6 @@
+# G19.23: each mutation must make tests/test_rotate_sessions_cache.py fail
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - "and 0 <= now - c[\"at\"] <= SESSIONS_TTL:"
+  - "and False:"
+  why: the session list is walked on every check again

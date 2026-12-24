@@ -69,3 +69,33 @@
   - '    return min(600, 60 * 2 ** max(0, k - 1))'
   - '    return 60 * 2 ** max(0, k - 1)'
   why: the backoff is capped at 10 minutes
+- file: fieldkit/method/strikes.py
+  swap: ['    kind, ev = _judged_by_ci(kind, ev, log, job, mains)', '    pass']
+  why: no red is ever proven once tests stopped running on this computer, and no repair starts by itself
+- file: fieldkit/method/strikes.py
+  swap: ['        kind, ev = _judged_by_ci(kind, ev, log, job)', '        pass']
+  why: the recount judges by other rules than the count
+- file: fieldkit/method/strikes.py
+  swap: ['*train.on_two_systems(log_lines)}', '*failed_tests(log_lines)}']
+  why: a hiccup of one machine counts against the branch
+- file: fieldkit/method/strikes.py
+  swap: ['both = sorted({*said, ', 'both = sorted({']
+  why: the log the merge program cut proves nothing
+- file: fieldkit/method/strikes.py
+  swap: [' - set(timing_tests()))', ')']
+  why: a test that depends on the clock counts against the branch
+- file: fieldkit/method/strikes.py
+  swap: ['    if last.get("conclusion") != "success":', '    if False:']
+  why: main is red and the branch is blamed
+- file: fieldkit/method/strikes.py
+  swap: ['if r.get("name") == job]', ']']
+  why: another workflow of main answers for this one
+- file: fieldkit/method/strikes.py
+  swap: ['if FAILED_TEST.match(str(x))] + log_lines[cut:]', 'if False] + log_lines[cut:]']
+  why: the name of the failed test is lost with the start of the log
+- file: fieldkit/method/strikes.py
+  swap: ['    except Exception:  # noqa: BLE001 - GitHub does not answer', '    except ImportError:  # noqa: BLE001 - GitHub does not answer']
+  why: GitHub down stops the whole count
+- file: fieldkit/method/ship.py
+  swap: ['strikes.telling_lines(out.splitlines()) if ok', 'out.splitlines()[-60:] if ok']
+  why: the send forgets the name of the failed test in a long log

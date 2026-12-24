@@ -104,3 +104,25 @@ def test_one_run_counts_each_message_once_and_names_what_it_cannot_read(engine, 
     assert data["messages"] == 2 and data["duplicates_dropped"] == 1
     assert re.search(r"^\ufeffagent,model,day", (out / "cost.csv").read_text(encoding="utf-8"))
     assert any(m["mix"] == "claude-haiku-5-5-alone" for m in data["mixes"])
+
+
+def _opencode_store(path, rows):
+    import sqlite3
+    path.parent.mkdir(parents=True)
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE sessions (id TEXT, parent_session_id TEXT, cost REAL, updated_at INTEGER)")
+    con.executemany("INSERT INTO sessions VALUES (?, ?, ?, strftime('%s', ?))", rows)
+    con.commit()
+    con.close()
+
+
+def test_gorilla_opencode_is_in_the_cost_of_the_week_once(tmp_path):
+    a, b = (tmp_path / x for x in relapse.OPENCODE)
+    main = ("s1", None, 1.5, "2026-12-20 10:00:00")
+    _opencode_store(a, [main, ("old", None, 9, "2026-11-01 10:00:00")])
+    _opencode_store(b, [main, ("s2", None, 0.25, "2026-12-24 23:00:00"), ("helper", "s1", 0.5, "2026-12-20 10:00:00")])
+    assert "$1.75 by its own count, 2 session(s)" in relapse.opencode_line("2026-12-18", "2026-12-24", tmp_path)
+    assert relapse.opencode_line("2025-01-01", "2025-01-02", tmp_path) == ""
+    assert relapse.opencode_line("2026-12-18", "2026-12-24", tmp_path / "nobody") == ""
+    b.write_text("not a database", encoding="utf-8")
+    assert "not read" in relapse.opencode_line("2026-12-18", "2026-12-24", tmp_path)

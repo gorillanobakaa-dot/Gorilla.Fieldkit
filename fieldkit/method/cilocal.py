@@ -484,7 +484,7 @@ def ci_local(n, os_word=None, repo=".", hub=None, dry_run=False, now=time.time,
                     next="nothing was posted; fix the review key (fieldkit mandate), then ci-local again")
     if not post:
         return dict(out, ok=True, state="proven", why="green locally; not posted (--no-post)", next="post it")
-    desc = (f"local CI on {proof['host']} ({os_word}): {len(proof['steps'])} steps green, GitHub runner "
+    desc = (f"local CI ({os_word}): {len(proof['steps'])} steps green, GitHub runner "
             f"{'down' if verdict == 'infra' else 'never started'}; proof {proof['log_sha256'][:12]}")
     ok, msg = hub.post_status(head, context, desc)
     if not ok:

@@ -193,15 +193,17 @@ def handle_result(req):
 
 
 def wait(jid, seconds=3600, sleep=time.sleep, now=time.monotonic):
-    """One blocking wait on this computer (no session polls the worker): -> the ledger entry once it has a result."""
-    end = now() + seconds
+    """One blocking wait on this computer (no session polls the worker): -> the ledger entry once it has a result.
+    The ledger is read every 5 s at first, then less often (to 60 s): a long wait costs ~65 reads an hour, not 720."""
+    end, gap = now() + seconds, 5
     while True:
         e = _ledger().get(jid)
         if e and e.get("status") not in (None, "sent"):
             return e
         if now() >= end:
             return e
-        sleep(5)
+        sleep(gap)
+        gap = min(60, gap * 2)
 
 
 def _age(stamp, now):
@@ -211,13 +213,13 @@ def _age(stamp, now):
         return 0
 
 
-def supervise(cap=3600, workers=None, now=None, call=None):
+def supervise(cap=3600, now=None, call=None):
     """The boss looks after its open jobs (recovery loops 3 and 4, 2026-10-23). Rules: the same failure twice is a
     stop; progress is a result arriving; every step goes into the ledger.
       past cap, never asked      -> the worker is asked once to resend (a result lost to a dropped link or a boss
                                     restart waits in its outbox)
-      past 1.5 x cap, asked      -> the job moves ONCE to another capable worker (`workers`: name -> call)
-      silent again, or no other  -> stuck: one `ask` event, which the morning report shows under NEEDS YOU
+      past 1.5 x cap, asked      -> one `ask` event, which the morning report shows under NEEDS YOU; the job is
+                                    never moved to a second worker on silence alone (both could run it)
     -> what was done, per job."""
     now = time.time() if now is None else now
     led, done = _ledger(), []
@@ -232,24 +234,10 @@ def supervise(cap=3600, workers=None, now=None, call=None):
             e["resend_asked"] = time.strftime("%Y-%m-%d %H:%M:%S")
             event("resend-asked", id=jid, age_s=int(age), worker=res.get("error") or res.get("resent"))
             done.append(f"{jid}: silent {int(age)} s, asked the worker to resend")
-        elif age > 1.5 * cap and not e.get("moved_to"):
-            others = {n: c for n, c in (workers or {}).items() if n != e.get("worker_name")}
-            if others:
-                name, c = next(iter(others.items()))
-                res = c({"verb": "job", "id": jid, "kind": e["kind"], "repo": e["repo"], "commit": e["commit"],
-                         "mandate": e["mandate"]})
-                e.update(moved_to=name, sent=time.strftime("%Y-%m-%d %H:%M:%S"), worker_name=name,
-                         worker_said=res.get("error") or "started")
-                event("job-moved", id=jid, to=name, said=e["worker_said"])
-                done.append(f"{jid}: moved to {name}")
-            else:
-                e["status"] = "stuck"
-                event("ask", why=f"job {jid} silent for {int(age)} s and no other worker can take it", id=jid)
-                done.append(f"{jid}: stuck, no other worker: reported")
-        elif e.get("moved_to") and age > cap:
-            e["status"] = "stuck"                         # silent on the second worker too: never a third try
-            event("ask", why=f"job {jid} silent on {e['moved_to']} as well", id=jid)
-            done.append(f"{jid}: silent on its second worker too: stuck, reported")
+        elif age > 1.5 * cap and not e.get("reported"):
+            e["reported"] = time.strftime("%Y-%m-%d %H:%M:%S")      # silence is not proof of death: no second worker
+            event("ask", why=f"job {jid} silent for {int(age)} s; it keeps running (nothing proves the worker dead)", id=jid)
+            done.append(f"{jid}: silent {int(age)} s: reported once, left running")
     _save(led)
     return done
 

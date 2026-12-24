@@ -241,6 +241,23 @@ def note_loop(name, started=None):
         pass
 
 
+LOOP_SHARE = 0.01        # of all cores together: what one background loop may use, on average
+LOOP_REST_MAX_S = 3600   # a round still comes every hour, so an unattended run never stands still
+
+
+def rest_left(name, now=None, cores=None):
+    """-> seconds this loop still rests after its last run; 0 = run now. A run that cost C CPU-seconds is paid back
+    before the next one starts: C / (LOOP_SHARE * cores). Work is limited, not temperature: a 2010 laptop whose BIOS
+    keeps the fan quiet until 80-90 C is too hot by the time a sensor says so (owner, 2026-12-24). The same code rests
+    16 minutes after 113 CPU-seconds on 12 threads and a full hour on 2 slow cores."""
+    last = next((r for r in reversed(loops()) if r.get("name") == name), None)
+    if not last:
+        return 0
+    rest = min(LOOP_REST_MAX_S, float(last.get("cpu_s") or 0) / (LOOP_SHARE * (cores or os.cpu_count() or 1)))
+    gone = (time.time() if now is None else now) - float(last.get("t") or 0)
+    return max(0, round(rest - gone)) if gone >= 0 else 0      # a clock set back never holds a loop
+
+
 def loops():
     try:
         return [json.loads(x) for x in (state_dir() / "loops.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]

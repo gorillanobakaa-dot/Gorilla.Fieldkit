@@ -35,6 +35,7 @@ EXTRA = ("docs/HARNESS-PLAN.md",)                  # the master plan: counted wi
 ROW_ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
 SEPARATOR = re.compile(r"^\|[\s:|-]+\|?\s*$")
 STALE_S = 3600
+CHUNK = 100   # versions read from git at a time
 DAY = 86400
 
 
@@ -103,6 +104,45 @@ def tip_of(root, run=fkproc.run):
     raise ProgressError("no git history here")
 
 
+def _replay(root, commits, plans, run):
+    """Yield (epoch, sha, {plan file: its text}, {row id: row}) after each commit. The versions are read CHUNK commits at
+    a time and let go: every plan text of every commit at once took 300 MB, on a laptop with 4 GB (2026-12-24)."""
+    texts, files = {}, {}
+    for i in range(0, len(commits), CHUNK):
+        part = commits[i:i + CHUNK]
+        kept = _versions(root, sorted({b for _, _, ch in part for b in ch.values() if b}), run)
+        for at, sha, changed in part:
+            for path, blob in changed.items():
+                if path in plans:
+                    texts[path] = kept.get(blob)
+                else:
+                    files[path.rsplit("/", 1)[1][:-3]] = _row(kept.get(blob))
+            yield at, sha, texts, {i: r for i, r in files.items() if r}
+
+
+def _row(text):
+    """The row without its prose (only the state is counted), or None when it is gone or does not parse."""
+    try:
+        return {**planrows.parse(text), "text": ""} if text is not None else None
+    except (planrows.RowError, KeyError, TypeError):
+        return None
+
+
+def _versions(root, blobs, run):
+    """-> {blob: its text}, from one git process."""
+    if not blobs:
+        return {}
+    data = _git(root, ["cat-file", "--batch"], run, "".join(b + "\n" for b in blobs).encode())
+    kept, pos = {}, 0
+    for blob in blobs:
+        end = data.index(b"\n", pos)
+        head, pos = data[pos:end].split(), end + 1
+        if head[-1] != b"missing":
+            kept[blob] = data[pos:pos + int(head[-1])].decode("utf-8", "replace")
+            pos += int(head[-1]) + 1
+    return kept
+
+
 def history(root, plan=PLAN, run=fkproc.run):
     """-> [(epoch, sha, {id: status})], oldest first: the plan file at every change on main."""
     ref, _ = tip_of(root, run)
@@ -113,46 +153,24 @@ def history(root, plan=PLAN, run=fkproc.run):
     extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
                       ref, "--", plan, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
-    commits = []                                      # [(epoch, sha, {row file path: new blob or None})]
+    plans = (key, *extra)
+    commits = []                                      # [(epoch, sha, {path of a plan or row file: new blob or None})]
     for line in log:
         if line.startswith("@"):
             at, sha = line[1:].split()
             commits.append((int(at), sha, {}))
-        elif line.startswith(":") and folder and commits:
+        elif line.startswith(":") and commits:
             meta, path = line.split("\t", 1)
-            if path.startswith(folder + "/") and path.endswith(".md"):
+            if path in plans or (folder and path.startswith(folder + "/") and path.endswith(".md")):
                 commits[-1][2][path] = None if meta.split()[4] == "D" else meta.split()[3]
     if not commits:
         raise ProgressError(f"{plan} has no history on {ref}")
-    # one git process for every version of the plan file and every version of a row file
-    blobs = sorted({b for _, _, ch in commits for b in ch.values() if b})
-    data = _git(root, ["cat-file", "--batch"], run,
-                "".join([f"{s}:{f}\n" for f in (plan, *extra) for _, s, _ in commits]
-                        + [b + "\n" for b in blobs]).encode())
-    got, pos = [], 0
-    for _ in range(len(commits) * (1 + len(extra)) + len(blobs)):
-        end = data.index(b"\n", pos)
-        head, pos = data[pos:end].split(), end + 1
-        if head[-1] == b"missing":                    # the commit that removed or moved the file
-            got.append(None)
-            continue
-        size = int(head[-1])
-        got.append(data[pos:pos + size].decode("utf-8", "replace"))
-        pos += size + 1
-    n = len(commits)
-    text_of = dict(zip(blobs, got[n * (1 + len(extra)):]))
-    extra_text = [got[n * (k + 1):n * (k + 2)] for k in range(len(extra))]
-    out, files, started = [], {}, False
-    for j, ((at, sha, changed), text) in enumerate(zip(commits, got)):
-        for path, blob in changed.items():
-            ident = path.rsplit("/", 1)[1][:-3]
-            try:
-                files[ident] = planrows.parse(text_of[blob]) if blob else None
-            except (planrows.RowError, KeyError, TypeError):
-                files.pop(ident, None)
-        live = {i: r for i, r in files.items() if r}
+    out, started = [], False
+    for at, sha, now_, live in _replay(root, commits, plans, run):
         found = {}
-        for f, t in zip(extra, (x[j] for x in extra_text)):
+        text = now_.get(key)
+        for f in extra:
+            t = now_.get(f)
             if t is not None:                         # a row file wins over the table, whatever plan it names
                 found.update(rows(planrows.overlay(t, f, live)))
         mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
@@ -273,43 +291,58 @@ def report(root=None, plan=PLAN, since=None, every="day", now=None, run=fkproc.r
             "commit": samples[-1][1][:8], "line": one_line(c, original, w)}
 
 
-def render(r, by=None):
+def _w(key, lang, **b):
+    """One sentence of the screen in the chosen language (progress_words.yaml, G17.50); English in a pipe or a job."""
+    from .core import uilang
+    return uilang.say(Path(__file__).with_name("progress_words.yaml"), key, lang or uilang.screen(), **b)
+
+
+def _line(r, lang):
+    c, w = r["now"], r["window"]
+    n = w["per_day"]
+    trend = _w("growing" if n > 0 else "shrinking" if n < 0 else "still", lang, n=f"{abs(n):g}")
+    return _w("line", lang, original=r["started_rows"], done=c["done"], added=c["added"], left=c["open"], trend=trend,
+              hours=w["hours"], new=w["added"], fin=w["done"]) + " - fk progress"
+
+
+def render(r, by=None, lang=None):
     c = r["now"]
-    out = [r["line"], "",
-           f"Plan: {r['plan']} (times are UTC, as of commit {r['commit']})",
-           f"Start {r['started']}: {r['started_rows']} rows, {r['started_done']} done",
-           f"Now: {c['total']} rows = {c['done']} done + {c['open']} left + {c['dropped']} dropped",
-           f"First rows done: {c['done_original']} of {r['started_rows']}",
-           f"Added rows done: {c['done_added']} of {c['added']}"]
+    out = [_line(r, lang), "",
+           _w("plan", lang, plan=r["plan"], commit=r["commit"]),
+           _w("start", lang, at=r["started"], rows=r["started_rows"], done=r["started_done"]),
+           _w("now", lang, total=c["total"], done=c["done"], left=c["open"], dropped=c["dropped"]),
+           _w("first", lang, done=c["done_original"], rows=r["started_rows"]),
+           _w("added", lang, done=c["done_added"], rows=c["added"])]
     if c["removed"]:
-        out.append(f"Rows taken out of the file: {c['removed']}")
+        out.append(_w("removed", lang, n=c["removed"]))
     out.append("")
     if by == "stage":
-        out.append("stage  left  done")
+        out.append(_w("stage_head", lang))
         out += [f"{s['stage']:<5}  {s['open']:>4}  {s['done']:>4}" for s in r["stages"]]
     else:
         width = max([4] + [len(t["at"]) for t in r["table"]])
-        out.append(f"{'when':<{width}}  rows  done  left  added")
+        out.append(f"{_w('when', lang):<{width}}  " + _w("heads", lang))
         out += [f"{t['at']:<{width}}  {t['total']:>4}  {t['done']:>4}  {t['open']:>4}  {t['added']:>5}" for t in r["table"]]
         if not r["table"]:
-            out.append("(the plan did not change in this time)")
+            out.append(_w("unchanged", lang))
     return out
 
 
-def next_line(r):
+def next_line(r, lang="en"):
+    """The NEXT line; English for the saved copy and --json, the person's language when printed at a terminal."""
     open_ = [s for s in r["stages"] if s["open"]]
     if not open_:
-        return "NEXT: nothing left in this plan"
+        return _w("next_none", lang)
     if r["window"]["per_day"] > 0:
         top = max(open_, key=lambda s: s["open"])
-        return f"NEXT: finish rows before adding more; stage {top['stage']} has the most left ({top['open']})"
-    return "NEXT: fk progress --by stage"
+        return _w("next_finish", lang, stage=top["stage"], n=top["open"])
+    return _w("next_stage", lang)
 
 
 def write(r, root=None):
     """-> the files written: state/coordination/PROGRESS.md and, when this computer names one, the plan folder."""
     root = Path(root or ROOT)
-    text = "# Plan progress\n\n```\n" + "\n".join(render(r) + [""] + render(r, "stage")[-len(r["stages"]) - 1:]
+    text = "# Plan progress\n\n```\n" + "\n".join(render(r, None, "en") + [""] + render(r, "stage", "en")[-len(r["stages"]) - 1:]
                                               + ["", next_line(r)]) + "\n```\n"
     targets = [state_root(root) / "state" / "coordination" / "PROGRESS.md"]
     folder = _progress_dir(root)
@@ -407,8 +440,8 @@ def main(argv=None):
         return 0
     print("\n".join(render(r, a.by)))
     for f in r["written"]:
-        print(f"written: {f}")
-    print(r["next"])
+        print(_w("written", None, path=f))
+    print(next_line(r, None))
     return 0
 
 

@@ -1,0 +1,11 @@
+# The words of the sitrep screen's fixed sentence per language (G17.50). File names and the tag NEXT stay as they are.
+en:
+  wrote: "  wrote {path}"
+es:
+  wrote: "  escrito {path}"
+it:
+  wrote: "  scritto {path}"
+pt:
+  wrote: "  escrito {path}"
+ro:
+  wrote: "  scris {path}"
