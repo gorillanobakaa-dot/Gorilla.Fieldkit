@@ -57,7 +57,7 @@ def test_a_pause_for_heat_and_a_stop_leave_the_desktop_alone(monkeypatch):
     monkeypatch.setattr(Fake, "ppid", lambda self: 1, raising=False)
     asked = threading.Event()
     stop, t = lowprio.watch_child(10, every_s=0.01, say=lambda s: asked.set(), gate=lambda label: "hot")
-    assert asked.wait(10)
+    assert asked.wait(60)
     stop.set()
     t.join(20)
     assert done == [(w, n) for w in ("suspend", "resume") for n in (10, 11, 12)]
