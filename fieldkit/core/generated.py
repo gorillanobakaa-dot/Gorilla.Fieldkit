@@ -198,7 +198,7 @@ def _git(root, *args, run=None):
         from fieldkit import proc
         run = proc.run
     try:
-        r = run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=60)
+        r = run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=60, moving=True)
     except FileNotFoundError:       # no git on this computer (the double-click installer never asks for it): the files
         return 127, []              # are made here; without this the first start had no commands at all (v0.12.0)
     return r.returncode, [x for x in r.stdout.splitlines() if x]
