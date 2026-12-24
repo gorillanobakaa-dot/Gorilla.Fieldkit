@@ -86,9 +86,9 @@ class Env:
             return ""
         return re.sub(r"%([^%]+)%", lambda m: self.environ.get(m.group(1), "\0"), s)
 
-    def must(self, argv, timeout=20) -> tuple:
+    def must(self, argv, **kw) -> tuple:
         """Like out(), but a program that did not start or finish is an error: its silence is no answer."""
-        rc, text = self.out(argv, timeout)
+        rc, text = self.out(argv, **kw)
         if rc == -1:
             raise RuntimeError(f"{argv[0]} did not answer")
         return rc, text
