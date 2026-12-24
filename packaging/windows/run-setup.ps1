@@ -1,0 +1,95 @@
+# What setup.exe runs after it copied its files: install.ps1 -Setup with the Python and the packages it brought.
+#   run-setup.ps1 -App DIR -Version V [-Rules]     make Fieldkit ready in DIR\Fieldkit; DIR\bin gets the word fk
+#   run-setup.ps1 -App DIR -Remove                 take it away; the person's own folders (state, local) stay
+# An update moves the old copy aside, makes the new one and moves the person's folders into it. When the new one cannot
+# be made, the old one goes back. Exit 0 ready, 1 not (DIR\setup.log says why).
+param([Parameter(Mandatory)][string]$App, [string]$Version = '', [switch]$Rules, [switch]$Remove)
+$ErrorActionPreference = 'Stop'
+$folder = Join-Path $App 'Fieldkit'
+$before = Join-Path $App 'Fieldkit.before'
+$bin = Join-Path $App 'bin'
+$python = Join-Path $folder '.venv\Scripts\python.exe'
+$own = @('state', 'local')
+
+function Write-Log([string]$Line) { Add-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value $Line }
+function Remove-Folder([string]$Path) { if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force } }
+function Invoke-Fieldkit([string[]]$Words) {
+    $ErrorActionPreference = 'Continue'      # in 5.1 a line on the error stream would stop the script
+    Push-Location -LiteralPath $folder
+    try { & $python -m fieldkit @Words 2>&1 | ForEach-Object { Write-Log "$_" } } finally { Pop-Location }
+}
+function Set-UserPath([scriptblock]$Change) {
+    # The text is read and written unexpanded, so another program's %NAME% in it stays as it is.
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    try {
+        $now = "$($key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames))"
+        $new = (& $Change @($now -split ';' | Where-Object { $_ })) -join ';'
+        if ($new -ne $now) { $key.SetValue('Path', $new, [Microsoft.Win32.RegistryValueKind]::ExpandString) }
+    } finally { $key.Dispose() }
+}
+function Move-OlderAside {
+    # A new install is never hidden by an old copy: another fk on the PATH gets a new ending, nothing is deleted.
+    foreach ($dir in @($env:Path -split ';' | Where-Object { $_ } | Select-Object -Unique)) {
+        if ($dir.TrimEnd('\') -ieq $bin) { continue }
+        foreach ($name in 'fk.exe', 'fieldkit.exe') {
+            $old = Join-Path $dir $name
+            if (Test-Path -LiteralPath $old -PathType Leaf) {
+                try { Move-Item -LiteralPath $old -Destination "$old.replaced-by-$Version" -Force; Write-Log "moved an older copy aside: $old" }
+                catch { Write-Log "could not move an older copy aside: $old ($_)" }
+            }
+        }
+    }
+}
+
+if ($Remove) {
+    if (Test-Path -LiteralPath $python) {
+        foreach ($undo in @(@('keeper', 'remove'), @('find', '--shortcut', '--remove'), @('rules', 'uninstall'))) { Invoke-Fieldkit $undo }
+    }
+    Set-UserPath { param($dirs) $dirs | Where-Object { $_.TrimEnd('\') -ine $bin } }
+    if (Test-Path -LiteralPath (Join-Path $folder 'fieldkit\core\doctor.py')) {
+        Get-ChildItem -LiteralPath $folder -Force | Where-Object { $own -notcontains $_.Name } |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+        $files = Get-ChildItem -LiteralPath $folder -Recurse -Force -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $files) { Remove-Folder $folder }
+    }
+    exit 0
+}
+
+Set-Content -LiteralPath (Join-Path $App 'setup.log') -Encoding UTF8 -Value "Fieldkit $Version, $(Get-Date -Format s)"
+try {
+    if (Test-Path -LiteralPath $before) { throw "$before is left from a setup that broke off. Your files are in it; move it away and start again" }
+    if (Test-Path -LiteralPath $folder) { Move-Item -LiteralPath $folder -Destination $before }
+    $env:FIELDKIT_PYTHON = Join-Path $App 'python\python.exe'
+    $env:FIELDKIT_ZIP_URL = ([uri](Join-Path $App 'kit\fieldkit.zip')).AbsoluteUri
+    $env:PIP_NO_INDEX = '1'
+    $env:PIP_FIND_LINKS = ([uri](Join-Path $App 'kit\wheels')).AbsoluteUri
+    $words = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$App\kit\install.ps1`"", '-Setup', '-Target', "`"$folder`"")
+    if ($Rules) { $words += '-Rules' } else { $words += '-NoRules' }
+    $out = Join-Path $App 'install.out'
+    $run = Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList $words -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+    Get-Content -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue | ForEach-Object { Write-Log $_ }
+    Remove-Item -LiteralPath $out, "$out.err" -ErrorAction SilentlyContinue
+    if (-not (Test-Path -LiteralPath (Join-Path $folder '.venv\Scripts\fk.exe'))) { throw "install.ps1 ended with $($run.ExitCode)" }
+    if ($run.ExitCode -ne 0 -and -not $Rules) { throw "install.ps1 ended with $($run.ExitCode)" }
+    if ($run.ExitCode -ne 0) { Write-Log 'Fieldkit is ready, but the safety rules are not in place yet. Later: fk rules install' }
+    if (Test-Path -LiteralPath $before) {
+        foreach ($name in $own) {
+            $mine = Join-Path $before $name
+            if (Test-Path -LiteralPath $mine) { Remove-Folder (Join-Path $folder $name); Move-Item -LiteralPath $mine -Destination (Join-Path $folder $name) }
+        }
+        Remove-Folder $before
+    }
+    New-Item -ItemType Directory -Force -Path $bin | Out-Null
+    Move-OlderAside
+    foreach ($name in 'fk.exe', 'fieldkit.exe') { Copy-Item -LiteralPath (Join-Path $folder ".venv\Scripts\$name") -Destination $bin -Force }
+    Set-UserPath { param($dirs) @($dirs | Where-Object { $_.TrimEnd('\') -ine $bin }) + $bin }
+    foreach ($used in 'fieldkit.zip', 'wheels') { Remove-Item -LiteralPath (Join-Path $App "kit\$used") -Recurse -Force -ErrorAction SilentlyContinue }   # 30 MB nobody reads again
+    exit 0
+} catch {
+    Write-Log "STOPPED: $_"
+    if (Test-Path -LiteralPath $before) {
+        if (Test-Path -LiteralPath $folder) { Move-Item -LiteralPath $folder -Destination "$folder.broken-$(Get-Date -Format yyyyMMddHHmmss)" -ErrorAction SilentlyContinue }
+        if (-not (Test-Path -LiteralPath $folder)) { Move-Item -LiteralPath $before -Destination $folder }
+    }
+    exit 1
+}

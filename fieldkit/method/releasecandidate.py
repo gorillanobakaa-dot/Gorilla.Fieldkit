@@ -235,7 +235,7 @@ def check_assets(policy, candidate, directory, tag):
         assets[name] = file_digest(path)
     targets = mapping(policy.get("targets", {}))
     if policy.get("distribution") == "source" and not targets and policy.get("source_archive"):
-        return source_archive_assets(assets, directory, version), {}
+        return source_archive_assets(assets, directory, version, policy.get("installers") or []), {}
     if policy.get("distribution") == "source" and not targets and not assets:
         return assets, {}
     if policy.get("distribution") != "installers" or not targets:
@@ -254,15 +254,17 @@ def check_assets(policy, candidate, directory, tag):
     return assets, installers
 
 
-def source_archive_assets(assets, directory, version):
+def source_archive_assets(assets, directory, version, installers=()):
     """A source release that publishes its own installable archive (an update of a release install, P59): exactly
-    fieldkit-v<version>.zip and SHA256SUMS-v<version>.txt, and the sums file must name the zip with the zip's digest."""
+    fieldkit-v<version>.zip, the double-click installers the policy names (`installers`, G17.116) and
+    SHA256SUMS-v<version>.txt, and the sums file must name each file with its digest."""
     zip_name, sums_name = f"fieldkit-v{version}.zip", f"SHA256SUMS-v{version}.txt"
-    if set(assets) != {zip_name, sums_name}:
-        raise Refused(f"a source archive release carries exactly {zip_name} and {sums_name}")
+    named = [zip_name, *(name.replace("{version}", version) for name in installers)]
+    if set(assets) != {*named, sums_name}:
+        raise Refused(f"a source archive release carries exactly {', '.join(named)} and {sums_name}")
     lines = [ln.split() for ln in (directory / sums_name).read_text(encoding="utf-8").splitlines() if ln.strip()]
-    if lines != [[assets[zip_name], zip_name]]:
-        raise Refused(f"{sums_name} must hold exactly one line: the SHA-256 of {zip_name}")
+    if sorted(lines) != sorted([assets[name], name] for name in named):
+        raise Refused(f"{sums_name} must hold exactly one line for each file: the SHA-256 of {', '.join(named)}")
     return assets
 
 

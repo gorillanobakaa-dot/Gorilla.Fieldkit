@@ -189,9 +189,9 @@ def check_xz(folder, names, cap_mib=128):
 
 
 def _source_only(tag, sums):
-    """True for a release of Fieldkit's own code: its one zip (release_update.yaml `archive`) and nothing else."""
+    """True for a release of Fieldkit's own code: it holds the zip `fk update` reads (release_update.yaml `archive`)."""
     from ..core import relupdate
-    return list(sums) == [relupdate.cfg()["archive"].format(version=tag.removeprefix("v"))]
+    return relupdate.cfg()["archive"].format(version=tag.removeprefix("v")) in sums
 
 
 def _page_problems(tag, body, d):
@@ -200,7 +200,7 @@ def _page_problems(tag, body, d):
         return []
     page = check_table(body, d["sums"], {r["file"]: r["bytes"] for r in d["rows"]})
     if page == [NO_TABLE] and _source_only(tag, d["sums"]):
-        return []                     # one zip, compared before with its published sum: the page lists no files
+        return []                     # compared before with their published sums: the page names the files in words
     return page
 
 
@@ -240,7 +240,9 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     from . import failure_checks
     out["stored_checks"] = failure_checks.run("release", {"root": folder, "branch": ""})
     out["problems"] += [f"{h['id']}: {f}" for h in out["stored_checks"] for f in h["findings"]]
-    if not has_packages(assets) and not run_id:       # nothing apt or dnf could install (Fieldkit's own zip)
+    if _source_only(tag, d["sums"]) and not run_id:   # installers.yml installed them in the run that made the candidate
+        out["problems_not_checked"] = f"{workflow} not run (Fieldkit's own files were installed by the release run)"
+    elif not has_packages(assets) and not run_id:     # nothing apt or dnf could install
         out["problems_not_checked"] = f"{workflow} not run (this release has no .deb or .rpm)"
     elif dispatch or run_id:
         out["workflow"], bad = _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs)

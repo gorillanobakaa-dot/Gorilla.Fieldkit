@@ -1,0 +1,7 @@
+Fieldkit is installed.
+
+Double-click Fieldkit on your Desktop to open the menu.
+
+To keep it on the taskbar: right-click the icon and choose Pin to taskbar.
+
+In any terminal you can also type: fk
