@@ -207,7 +207,7 @@ def cmd_doctor(a):
         return 0 if r["ready_to_install"] else 3
     if getattr(a, "wheel", False):
         from .core import editable
-        return editable.wheel()
+        return editable.wheel(force=True)
     if getattr(a, "install", False):
         from . import completion
         from .core import editable
