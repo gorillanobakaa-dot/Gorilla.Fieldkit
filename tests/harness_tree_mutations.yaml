@@ -16,5 +16,5 @@
   swap: ['    if own and c and c["run"].startswith(f"{tree[''id'']} "):', '    if False:']
   why: the settings tool would call its own door again and again
 - file: fieldkit/session/cli.py
-  swap: ['    if not argv or argv in [[p["id"]]', '    if argv in [[p["id"]]']
+  swap: ['    return not argv or argv in [[p["id"]]', '    return argv in [[p["id"]]']
   why: fk session without a word no longer shows what it can do

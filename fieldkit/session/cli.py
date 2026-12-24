@@ -56,16 +56,19 @@ def menu(as_json=False, rows=None, input_fn=input, interactive=None, out=print):
     return main([verb] + ([row["id"]] if verb != "control" else []) + extra)
 
 
+def _opens_the_tree(argv):
+    from fieldkit import harness
+    return not argv or argv in [[p["id"]] for p in harness.load("session")["parts"]]
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv == ["--json"]:
-        return menu(as_json=True)
-    from fieldkit import harness
-    if not argv or argv in [[p["id"]] for p in harness.load("session")["parts"]]:
+    if argv in (["menu"], ["--json"]):
+        return menu(as_json=argv == ["--json"])
+    if _opens_the_tree(argv):
+        from fieldkit import harness
         return harness.door("session", argv)
     verb, rest = argv[0], argv[1:]
-    if verb == "menu":
-        return menu()
     if verb in ("-h", "--help", "help"):
         print(usage())
         return 0
