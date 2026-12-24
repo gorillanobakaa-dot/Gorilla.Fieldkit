@@ -3,7 +3,8 @@
 Between calls every Fieldkit module is dropped and imported again, so a hook never sees what an earlier call left in a
 module, and code changed on disk is picked up. The standard library, yaml and psutil stay loaded: that is the saving."""
 import contextlib
-import importlib
+import importlib.machinery
+import importlib.util
 import io
 import marshal
 import os
@@ -83,6 +84,43 @@ def drop_strangers(baseline):
         if str(getattr(mod, "__file__", "") or "").endswith(".py"):
             sys.modules.pop(name, None)
     gc.collect()
+
+
+class KeptCode(importlib.machinery.SourceFileLoader):
+    """Finds and runs a Fieldkit module again without looking for it and reading it again: a call imported 40 modules
+    for the thousandth time, a third of its cost (2026-12-24). Only the compiled code is kept, never the module; a file
+    whose time or size changed, or that is gone, takes the normal way."""
+    seen = {}                                     # name -> (file, (time, size), is a package, code)
+
+    @staticmethod
+    def stamp(path):
+        st = os.stat(path)
+        return st.st_mtime_ns, st.st_size
+
+    @classmethod
+    def find_spec(cls, name, path=None, target=None):
+        if not name.startswith("fieldkit."):
+            return None
+        kept = cls.seen.get(name)
+        with contextlib.suppress(OSError):
+            if kept and cls.stamp(kept[0]) == kept[1]:
+                return importlib.util.spec_from_file_location(
+                    name, kept[0], loader=cls(name, kept[0]),
+                    submodule_search_locations=[os.path.dirname(kept[0])] if kept[2] else None)
+        cls.seen.pop(name, None)
+        spec = importlib.machinery.PathFinder.find_spec(name, path, target)
+        if spec and type(spec.loader) is importlib.machinery.SourceFileLoader:
+            spec.loader = cls(name, spec.origin)
+        return spec
+
+    def get_code(self, name):
+        kept = self.seen.get(name)
+        if kept:
+            return kept[3]
+        stamp = self.stamp(self.path)             # before the read: a file changed in between is read again next time
+        code = super().get_code(name)
+        self.seen[name] = (self.path, stamp, self.is_package(name), code)
+        return code
 
 
 def preload(names):
@@ -192,15 +230,16 @@ class Stats:
         self.ended = str(why)
         return self.write(force=True, path=path)
 
-    def add(self, module, cpu_s, wall_s=None):
+    def add(self, module, cpu_s, wall_s=None, grew_mb=0.0):
         self.calls += 1
         self.cpu += cpu_s
         if wall_s is not None:                    # F3.4: how long a call took the server, and how many passed the 100 ms line
             self.wall_max = max(self.wall_max, wall_s)
             self.slow += wall_s > SLOW_CALL_S
-        row = self.by.setdefault(module or "?", [0, 0.0])
+        row = self.by.setdefault(module or "?", [0, 0.0, 0.0])
         row[0] += 1
         row[1] += cpu_s
+        row[2] += grew_mb                         # memory that stayed after the call: names the hook that ends the server
 
     def write(self, force=False, path=None):
         t = self.now()
@@ -211,7 +250,7 @@ class Stats:
                 "cpu_s": round(self.cpu, 3), "process_cpu_s": round(time.process_time(), 3),
                 "wall_max_s": round(self.wall_max, 3), "slow_calls": self.slow,
                 "ended": self.ended, "past": self.past,
-                "by_module": {m: {"calls": c, "cpu_s": round(s, 3)} for m, (c, s) in self.by.items()}}
+                "by_module": {m: {"calls": c, "cpu_s": round(s, 3), "grew_mb": round(g, 1)} for m, (c, s, g) in self.by.items()}}
         path = path or stats_path()
         try:
             tmp = path + f".{os.getpid()}.tmp"
@@ -255,6 +294,7 @@ def main():
     sock.settimeout(IDLE_S)
     from fieldkit.core import nowindow
     nowindow.prepare()
+    sys.meta_path.insert(0, KeptCode)
     secret, home = key(), os.getcwd()
     warmed = settled(os.environ)
     modules = [target(k)[0] for k in C.HOOKS]
@@ -262,6 +302,7 @@ def main():
     baseline = set(sys.modules)
     source = mtimes()
     stats = Stats(past=past_lives())
+    mb = resident_mb()
     while True:
         try:
             conn, _ = sock.accept()
@@ -277,12 +318,12 @@ def main():
         wall = time.monotonic() - wall0           # the call itself, before the re-import for the next one
         os.chdir(home)
         tidy(baseline, modules)
-        stats.add(LAST.get("module"), time.process_time() - cpu0, wall)
+        before, mb = mb, resident_mb()
+        stats.add(LAST.get("module"), time.process_time() - cpu0, wall, mb - before)
         stats.write()
         if mtimes() != source:
             stats.end("its own code changed on disk")
             return 0                              # this file or the client changed on disk: the next call starts anew
-        mb = resident_mb()
         if mb > CEILING_MB:
             stats.end(f"{mb:.0f} MB resident, over its {CEILING_MB} MB budget")
             return 0                              # over its listener budget: end; the next call starts a fresh, small server

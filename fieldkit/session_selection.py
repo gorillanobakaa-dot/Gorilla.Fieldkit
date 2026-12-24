@@ -206,6 +206,11 @@ def iso(date):
     return date.isoformat() if date else None
 
 
+def _other(args, s):
+    """True when the store's list alone shows that this is not the session asked for: its whole text is not read."""
+    return bool(args.id and args.id != s.sid or args.name and s.title and args.name.casefold() not in s.title.casefold())
+
+
 def run(args):
     if args.action == "guide":
         guide(args)
@@ -243,7 +248,7 @@ def run(args):
         try:
             for s in review.discover(argparse.Namespace(**{**vars(args), "source": source})):
                 info["found"] += 1
-                if args.id and args.id != s.sid:
+                if _other(args, s):
                     continue
                 try:
                     dates = evidence(s)

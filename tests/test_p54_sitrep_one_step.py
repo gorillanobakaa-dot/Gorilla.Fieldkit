@@ -69,7 +69,7 @@ def test_unread_mine_is_newest_first_and_machine_chatter_is_left_out(monkeypatch
     monkeypatch.setattr(U, "open_rows", lambda *a, **k: list(rows))
     monkeypatch.setattr(U, "mark", lambda i, st="acked", by=None, **k: acked.append(i))
     got = U.mine("abcdef123456")
-    assert [r["id"] for r in got] == ["M-0002", "M-0001", "M-0000"] and acked == ["M-ffff"]
+    assert [r["id"] for r in got] == ["M-0002", "M-0001", "M-0000"] and acked == [["M-ffff"]]     # one write for all of them
     assert U.ack_line(got) == "fieldkit peers unread ack M-0002 M-0001 M-0000"
 
 
