@@ -78,7 +78,7 @@ def test_grant_refuses_hard_lines_and_empty_reasons(home):
 
 
 def test_pass_is_one_shot_logged_and_opens_one_repair(home, tmp_path):
-    ok, _, p = override.grant("archive-sitrep", "owner approved 2026-12-11; gate bug", session="S1")
+    ok, _, p = override.grant("archive-sitrep", "owner approved 2026-12-11; gate bug", uses=1, session="S1")
     assert ok
     assert override.allows("archive-sitrep", "ARCHIVE REFUSED (SITREP): x", ARCHIVE)
     assert not override.allows("archive-sitrep", "ARCHIVE REFUSED (SITREP): x", ARCHIVE)     # spent
@@ -123,7 +123,7 @@ def test_router_lets_archive_through_with_group_pass(home, monkeypatch):
     deny = toolrouter.verdict(ARCHIVE)
     reason = deny["hookSpecificOutput"]["permissionDecisionReason"]
     assert "fieldkit override archive-sitrep" in reason                      # the refusal names its way out
-    override.grant("archive-gate", "owner approved 2026-12-11 15:00; gate bug", session="S1")
+    override.grant("archive-gate", "owner approved 2026-12-11 15:00; gate bug", uses=1, session="S1")
     assert toolrouter.verdict(ARCHIVE) is None
     assert toolrouter.verdict(ARCHIVE) is not None                           # one call, one use
     rows = (home / "ledger.jsonl").read_text(encoding="utf-8").splitlines()
@@ -206,7 +206,7 @@ def test_archive_group_covers_zero_retire_and_is_spent_once(home, monkeypatch):
     monkeypatch.setattr(toolrouter, "_claims", lambda c: None)
     monkeypatch.setattr(toolrouter, "_checkout", lambda c: None)
     assert toolrouter.verdict(ARCHIVE) is not None
-    override.grant("archive-gate", "owner ordered this archive; the gate is broken", session="S1")
+    override.grant("archive-gate", "owner ordered this archive; the gate is broken", uses=1, session="S1")
     assert toolrouter.verdict(ARCHIVE) is None
     assert toolrouter.verdict(ARCHIVE) is not None
 
@@ -280,7 +280,7 @@ def test_group_pass_lifts_the_real_sitrep_refusal(home):
     call = dict(ARCHIVE, transcript_path="C:/no/such/transcript.jsonl")
     assert "SITREP" in (toolrouter._sitrep(call) or "")
     assert "archive-sitrep" in override.covers("archive-gate")
-    override.grant("archive-gate", "owner approved 2026-12-13; sitrep gate bug", session="S1")
+    override.grant("archive-gate", "owner approved 2026-12-13; sitrep gate bug", uses=1, session="S1")
     assert toolrouter._passed("archive-sitrep", toolrouter._sitrep(call), call, toolrouter._Spent())
     assert not toolrouter._passed("archive-sitrep", "x", call, toolrouter._Spent())      # one use
 
@@ -318,3 +318,11 @@ def test_every_module_that_advertises_the_archive_override_reads_it():
         t = f.read_text(encoding="utf-8")
         if "archive_override" in t and f.name not in served:
             assert "override.allows" in t or "_override_passes" in t, f"{f.name} advertises an override it never reads"
+
+
+def test_a_pass_with_no_uses_given_covers_the_gate_cap(home):
+    """G19.12: three refusals of one gate need one grant, not three."""
+    ok, _, p = override.grant("fanout", "message storm is wrong here, gate bug", session="S1")
+    assert ok and p["uses"] == int(override.data()["defaults"]["max_uses"]) > 1
+    ok, _, p = override.grant("fanout", "message storm is wrong here, gate bug", uses=1, session="S1")
+    assert p["uses"] == 1

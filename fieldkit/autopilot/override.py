@@ -160,7 +160,7 @@ def _save(root, name, obj):
 
 
 # ---- the command side --------------------------------------------------------------------------------------------
-def grant(name, why, uses=1, session=None, agent=None, root=None, d=None, now=None):
+def grant(name, why, uses=None, session=None, agent=None, root=None, d=None, now=None):
     """-> (ok, message, pass). Writes a pass for `name` (a gate or a group) unless it covers a hard line."""
     d = d or fast()
     why = " ".join((why or "").split())
@@ -170,7 +170,8 @@ def grant(name, why, uses=1, session=None, agent=None, root=None, d=None, now=No
     if hard:
         return False, f"REFUSED: {', '.join(hard)} is {OWNER_PATH}", None
     defaults = d["defaults"]
-    uses = max(1, min(int(uses or 1), int(defaults.get("max_uses", 10))))
+    cap = int(defaults.get("max_uses", 10))
+    uses = cap if uses is None else max(1, min(int(uses), cap))
     if session is None:
         agent, session = session_env()
     now = _now() if now is None else now
@@ -404,7 +405,7 @@ def main(argv=None):
     ap.add_argument("gate", nargs="?", help="the gate (or group) to pass once, or: report | gates | close")
     ap.add_argument("rest", nargs="?", help="close: the gate")
     ap.add_argument("--why", default="", help="one sentence: what blocked you and why the gate is wrong here")
-    ap.add_argument("--uses", type=int, default=1, help="how many refused calls this pass covers (default 1)")
+    ap.add_argument("--uses", type=int, default=None, help="how many refused calls this pass covers (default: the cap in gates.yaml)")
     ap.add_argument("--commit", default="", help="close: the merge commit of the repair")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
