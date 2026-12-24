@@ -1,4 +1,4 @@
-# Gorilla OpenCode: found and named in every output; its tokens are not counted yet, and the output says why.
+# Gorilla OpenCode: found and named in every output; its own count of the cost is read by fieldkit/desk/relapse.py.
 agent: gorilla-opencode
 label: Gorilla OpenCode
 family: other
@@ -9,4 +9,4 @@ roots:
   macos: ["~/.local/share/gorilla-opencode"]
 ext: [db]
 depth: 4
-not_read: "SQLite store: the session table has prompt and completion tokens, but no per-message ids to count each message once; adapter for it comes next"
+not_read: "a database; `fk session cost` adds the cost it counted itself"

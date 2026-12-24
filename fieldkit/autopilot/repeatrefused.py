@@ -1,9 +1,9 @@
-"""G17.25 (relapse plan 4.3): an identical refused call is not retried unchanged.
+"""G17.25 (relapse plan 4.3): an identical refused call is told that nothing changed since the first refusal.
 
 The router remembers each refused call (tool + input) for WINDOW seconds with its first reason and a small
-fingerprint of the work (the git index and HEAD, the sitrep folders). The same call again inside the window with the
-same fingerprint is refused with the first reason. If something changed in between (a report shown, a file written,
-a commit made) the retry is judged afresh. Standard library only (the hook has a 100 ms budget); fails open.
+fingerprint of the work (the git index and HEAD, the sitrep folders). The gate judges every call afresh. When it
+refuses the same call again inside the window with the same fingerprint, the reason starts with these words. Until
+2026-12-24 the remembered answer also refused a call the gate allowed by then (an override, a closed inbox item). Standard library only (the hook has a 100 ms budget); fails open.
 FIELDKIT_REPEAT_REFUSED=off switches it off.
 State: <FIELDKIT_ROTATE_DIR or state/rotate>/refused/<transcript stem>.json
 """
@@ -89,8 +89,7 @@ def repeat_reason(call, now=None):
         if e.get("fp") != _fp(call):
             return None
         return ("REPEAT OF A REFUSED CALL (plan G17.25): this exact call was refused a moment ago and nothing has "
-                "changed since (no report shown, no file written, no commit made). First reason, unchanged:\n"
-                + str(e.get("reason") or ""))
+                "changed since (no report shown, no commit made). Change something first.\n")
     except Exception:  # noqa: BLE001 - fail open
         return None
 

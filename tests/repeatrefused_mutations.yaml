@@ -1,0 +1,5 @@
+# each mutation must make tests/test_repeatrefused.py fail
+#   fieldkit mutate --plan tests/repeatrefused_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_repeatrefused.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["        if deny:                                     # only", "        if repeatrefused.repeat_reason(call) and (deny := deny or _deny('')):  # only"]
+  why: an old refusal stops a call the gate allows now

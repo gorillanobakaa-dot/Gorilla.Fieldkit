@@ -97,12 +97,6 @@ def default_record():
     return d
 
 
-def release(call):
-    """Another gate refused a call this one let through: its reserved helper place goes back at once (L02)."""
-    from . import subslots
-    subslots.release(call, _path(session_id(call), ".running.json"))
-
-
 def current(sid):
     """-> the session's mode record. A missing or unreadable file is Economy (fail closed: the cheapest mode)."""
     try:
