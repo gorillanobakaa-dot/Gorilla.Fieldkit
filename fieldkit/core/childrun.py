@@ -33,6 +33,11 @@ class Result(subprocess.CompletedProcess):
         return self.status in ("stalled", "timeout")
 
 
+def _limit(deadline_s):
+    """The wall the caller names, else DEADLINE_S without progress."""
+    return {"deadline_s": deadline_s or DEADLINE_S, "moving": not deadline_s}
+
+
 def run(cmd, label, input=None, stdin_path=None, cwd=None, env=None, deadline_s=None, idle_s=STALL_S):
     """Run cmd to its end, its deadline or its stall. input: bytes for stdin; stdin_path: a file read as stdin;
     neither: DEVNULL. -> Result (bytes out). Never raises on a non-zero exit; an unstartable program is exit 127."""
@@ -44,7 +49,7 @@ def run(cmd, label, input=None, stdin_path=None, cwd=None, env=None, deadline_s=
             with os.fdopen(fd, "wb") as f:
                 f.write(input if isinstance(input, bytes) else str(input).encode("utf-8"))
             stdin_path = tmp
-        o = contain.run(cmd, label=label, deadline_s=deadline_s or DEADLINE_S, moving=deadline_s is None, cwd=None if cwd is None else str(cwd), env=env,
+        o = contain.run(cmd, label=label, **_limit(deadline_s), cwd=None if cwd is None else str(cwd), env=env,
                         stdin_path=None if stdin_path is None else str(stdin_path), idle_s=idle_s)
     finally:
         if tmp:

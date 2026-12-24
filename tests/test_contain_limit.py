@@ -38,4 +38,4 @@ def test_the_guard_the_patch_step_and_the_build_stage_let_a_slow_program_finish(
     monkeypatch.setattr(childrun, "DEADLINE_S", 2)
     assert childrun.run(slow, "slow patch").returncode == 0
     r = Runner(tmp_path).run(slow, timeout=2)
-    assert r.ok and "done" in r.out
+    assert r.ok and "done" in r.stdout
