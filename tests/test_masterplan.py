@@ -37,7 +37,7 @@ def test_one_count_rows_over_tables_and_aliases(tmp_path):
     planrows.put("G9.1", text="same job as G1.3", state="OPEN", root=tmp_path)
     assert mp.counts(tmp_path)["left"] == 2
     mp.set_alias(tmp_path, "G1.3", "G9.1")                    # one row, two ids: counted once, never dropped
-    assert mp.counts(tmp_path) == {"total": 3, "done": 2, "dropped": 0, "left": 1, "private": 0}
+    assert mp.counts(tmp_path) == {"total": 3, "done": 2, "dropped": 0, "parked": 0, "left": 1, "private": 0}
     assert (tmp_path / "docs/plan/rows/G9.1.md").is_file()
     assert mp.alias_ids(tmp_path) == ["G9.1"]
 
