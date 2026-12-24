@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from ..core import settings
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECTS = ROOT / "projects"
@@ -25,7 +26,7 @@ def load_all(root=None):
     out = []
     for p in sorted(Path(root or PROJECTS).glob("*/project.yaml")):
         try:
-            d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            d = load_yaml(p.read_text(encoding="utf-8")) or {}
         except yaml.YAMLError as e:
             d = {"_error": f"not valid YAML: {e}"}
         d["_file"] = p
@@ -200,7 +201,7 @@ def recipe_problems(docs, recipes, root):
     owned = {r for d in docs for r in d.get("recipes") or [] if isinstance(r, str)}
     f = Path(root) / REASONS
     try:
-        why = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("without_project") or {}
+        why = (load_yaml(f.read_text(encoding="utf-8")) or {}).get("without_project") or {}
     except (OSError, yaml.YAMLError) as e:
         return [f"{REASONS}: not readable ({e})"]
     for r in sorted(recipes):

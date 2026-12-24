@@ -22,9 +22,9 @@ import shutil
 import sys
 from pathlib import Path
 
-import yaml
 
 from .. import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = Path(__file__).with_name("gaps.yaml")
@@ -32,7 +32,7 @@ ROWS = ROOT / "docs" / "plan" / "rows"
 
 
 def by_design():
-    return (yaml.safe_load(DESIGN.read_text(encoding="utf-8")) or {}).get("by_design", {})
+    return (load_yaml(DESIGN.read_text(encoding="utf-8")) or {}).get("by_design", {})
 
 
 def _ok(kind, word, bd):

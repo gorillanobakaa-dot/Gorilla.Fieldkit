@@ -31,6 +31,7 @@ import tempfile
 from pathlib import Path
 from ..core.heldfile import replace_quiet
 from ..core.settings import state_root as _state_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG = _state_root(ROOT) / "state" / "flaky-tests.log"
@@ -140,8 +141,7 @@ _HEAD = ("# Tests that failed in a dispatcher batch and passed when only the fai
 
 def parse_list(text):
     """-> {node: {"first", "last", "run", "count"}}. A malformed file fails loud (never silently skips tests)."""
-    import yaml
-    tests = (yaml.safe_load(text or "") or {}).get("tests") or {}
+    tests = (load_yaml(text or "") or {}).get("tests") or {}
     if not isinstance(tests, dict) or any(not isinstance(v, dict) or "::" not in str(k) for k, v in tests.items()):
         raise ValueError(f"{LIST}: `tests:` must map a test id (file::test) -> its record")
     return tests

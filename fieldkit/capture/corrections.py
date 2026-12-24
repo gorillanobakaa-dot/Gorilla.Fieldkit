@@ -3,21 +3,21 @@ correct an agent, and says which gate covers each; the rest are UNGATED and stil
 import collections
 import os
 import re
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 _DATA = os.path.join(os.path.dirname(__file__), "corrections.yaml")
 
 
 def load(path=_DATA):
     with open(path, encoding="utf-8") as f:
-        d = yaml.safe_load(f)
+        d = load_yaml(f)
     return re.compile(d["marker"], re.I), [(k["name"], re.compile(k["pattern"], re.I), k["gate"]) for k in d["kinds"]]
 
 
 def _ignore(path=_DATA):
     with open(path, encoding="utf-8") as f:
-        pat = yaml.safe_load(f).get("ignore")
+        pat = load_yaml(f).get("ignore")
     return re.compile(pat, re.I) if pat else None
 
 
@@ -26,7 +26,7 @@ _IGN = _ignore()
 
 def _reviewed(path=_DATA):
     with open(path, encoding="utf-8") as f:
-        items = yaml.safe_load(f).get("reviewed") or []
+        items = load_yaml(f).get("reviewed") or []
     return tuple(str(i).lower() for i in items)
 
 

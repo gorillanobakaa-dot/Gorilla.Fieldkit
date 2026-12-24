@@ -134,6 +134,11 @@
   - " and n.split(\".\")[0] not in STAY]:"
   - "]:"
   "why": "ctypes is dropped and imported again on every call: the server grows 0.3 MB per call and ends after four"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "STAY = (\"ctypes\", \"yaml\")"
+  - "STAY = (\"ctypes\",)"
+  "why": "yaml is imported by halves after the first call: the covered repositories read as none and a push passes"
 - "file": "fieldkit/peers/unread_ledger.py"
   "swap":
   - "if r[\"state\"] == OPEN and now - float(r.get(\"ts\") or now) >= STALE_S:"

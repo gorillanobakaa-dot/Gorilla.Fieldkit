@@ -69,6 +69,7 @@ from pathlib import Path
 
 from . import jobcard, tasks, watch
 from ..core.installed import updated_folder
+from fieldkit.core.settings import load_yaml
 
 # yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
 # (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
@@ -80,8 +81,7 @@ LOCK_SAY_S = 1800                    # a live owner older than this is said once
 
 
 def load(path=None):
-    import yaml
-    d = yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {}
     d.setdefault("every_min", 5)
     d.setdefault("hours", 24)
     d.setdefault("rules", {})
@@ -882,7 +882,7 @@ class Ports(HookPorts):
         p = p if p.is_absolute() else Path(self.repo) / rel
         import yaml
         try:
-            return yaml.safe_load(p.read_text(encoding="utf-8")) or []
+            return load_yaml(p.read_text(encoding="utf-8")) or []
         except (OSError, yaml.YAMLError):
             return []
 

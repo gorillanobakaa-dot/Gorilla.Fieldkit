@@ -31,10 +31,12 @@ import sys
 import time
 import urllib.parse
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DEFAULT_ADDR = "127.0.0.1:8099"
 HOOK_TIMEOUT_S = 0.4            # a hook never waits on a net that is not there
 LOCAL_KNOCK_S = 0.05            # this computer answers in under 1 ms; Windows never says a port is closed, it lets you wait
+DOWN_REST_S = 60                # after "it is down" the hook asks again only a minute later
 HOOK_MAX_LINES = 4
 HOOK_MAX_BYTES = 400
 BRIDGED_KEPT = 500
@@ -84,8 +86,7 @@ def _agents():
     if _AGENTS:
         return _AGENTS[0]
     try:
-        import yaml
-        table = (yaml.safe_load((Path(__file__).with_name("agents.yaml")).read_text(encoding="utf-8")) or {}).get("agents") or {}
+        table = (load_yaml((Path(__file__).with_name("agents.yaml")).read_text(encoding="utf-8")) or {}).get("agents") or {}
     except Exception:  # noqa: BLE001 - the table is a convenience; --as always works
         return {}
     _AGENTS.append(table)
@@ -301,11 +302,26 @@ def hook_text(got, max_lines=HOOK_MAX_LINES, max_bytes=HOOK_MAX_BYTES):
     return text
 
 
+def _up_lately(env=None, now=None):
+    """`up`, asked at most once in DOWN_REST_S while the net is down: a closed port on Windows costs 0.4 s, and the hook
+    asked at every prompt."""
+    said, now = _state_dir(env) / "down", time.time() if now is None else now
+    try:
+        if 0 <= now - said.stat().st_mtime < DOWN_REST_S:
+            return False
+    except OSError:
+        pass
+    if up(env, LOCAL_KNOCK_S if address(env).startswith("127.") else HOOK_TIMEOUT_S):
+        return True
+    said.parent.mkdir(parents=True, exist_ok=True)
+    said.write_text("", encoding="utf-8")
+    return False
+
+
 def hook_line(as_name=None, env=None):
     """What a hook shows. Never raises, never waits more than HOOK_TIMEOUT_S on a net that is down."""
     try:
-        near = address(env).startswith("127.")
-        if not (hub_dir(env) / "members.key").exists() or not up(env, LOCAL_KNOCK_S if near else HOOK_TIMEOUT_S):
+        if not (hub_dir(env) / "members.key").exists() or not _up_lately(env):
             return ""
         got = read(as_name=as_name, env=env, max_lines=HOOK_MAX_LINES * 3, timeout=2.0)
         got["lines"] = [ln for ln in got["lines"] if not _is_mine(ln, got["member"])]

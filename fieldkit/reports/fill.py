@@ -15,9 +15,9 @@ from .. import proc as fkproc
 import time
 from pathlib import Path
 
-import yaml
 
 from . import LANGS, WRITE, check, heading, types
+from fieldkit.core.settings import load_yaml
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "sitrep" / "templates"
 TYPES = ("sitrep", "brief", "order", "state", "aar")
@@ -25,7 +25,7 @@ _SEP = "\x1f"
 
 
 def _yaml(name):
-    return yaml.safe_load((TEMPLATES / name).read_text(encoding="utf-8")) or {}
+    return load_yaml((TEMPLATES / name).read_text(encoding="utf-8")) or {}
 
 
 def spec(t):

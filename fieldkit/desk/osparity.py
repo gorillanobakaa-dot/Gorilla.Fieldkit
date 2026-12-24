@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -35,7 +36,7 @@ MIN_WORDS = 4
 
 def load(path=None):
     p = Path(path or DATA)
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("rows") or {}
+    return (load_yaml(p.read_text(encoding="utf-8")) or {}).get("rows") or {}
 
 
 def _single(card):
@@ -141,7 +142,7 @@ def scan_stages(root=None):
         for f in sorted(root.glob(pat)):
             text = f.read_text(encoding="utf-8")
             try:
-                d = yaml.safe_load(text) or {}
+                d = load_yaml(text) or {}
             except yaml.YAMLError:
                 continue
             stages = d.get("stages") if isinstance(d, dict) else None
@@ -224,7 +225,7 @@ def scan_all(root=None):
 
 def load_items(path=None):
     p = Path(path or DATA)
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("items") or {}
+    return (load_yaml(p.read_text(encoding="utf-8")) or {}).get("items") or {}
 
 
 def _card_line(cid):
@@ -439,7 +440,7 @@ def _platform_index(desk, cards_file):
     if f.is_file():
         return json.loads(f.read_text(encoding="utf-8"))
     from ..core import platform_gate
-    data = yaml.safe_load(cards_file.read_text(encoding="utf-8")) or {}
+    data = load_yaml(cards_file.read_text(encoding="utf-8")) or {}
     return platform_gate.build_index(data.get("tools", []) if isinstance(data, dict) else data)
 
 

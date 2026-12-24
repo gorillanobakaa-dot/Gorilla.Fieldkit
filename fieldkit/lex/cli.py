@@ -24,10 +24,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import yaml
 
 from ..winkb import cli as wk
 from ..winkb import index
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 DB_NAME = "lex.sqlite"
@@ -37,7 +37,7 @@ MIN_BODY = 40
 
 
 def sources():
-    return yaml.safe_load((HERE / "sources.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "sources.yaml").read_text(encoding="utf-8"))
 
 
 def data_dir():

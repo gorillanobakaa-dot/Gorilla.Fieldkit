@@ -11,9 +11,9 @@ import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
 
-import yaml
 
 from .. import sitrep
+from fieldkit.core.settings import load_yaml
 
 WORKFLOWS = Path(__file__).resolve().parent.parent / "method" / "workflows"
 URL = "http://localhost:1234"
@@ -24,7 +24,7 @@ def load_recipes(folder=None):
     """Accepted recipes (those with steps and `accepted: true`); procedures are not recipes."""
     out = []
     for p in sorted(Path(folder or WORKFLOWS).glob("*.yaml")):
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
         if d.get("accepted") and d.get("steps"):
             out.append(d)
     return out

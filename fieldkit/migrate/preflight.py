@@ -22,6 +22,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 CHECKS = ("static", "policy", "set-proof", "stage-key", "stall")
 STATIC = ("LAZY", "SETTING", "FLUENT", "SUPPORT-LINK")
@@ -377,9 +378,8 @@ def policy_check(firefox_root, platforms=None):
 
 def stage_key(recipe="firefox-windows"):
     """-> the emerge lint STALE-KEY findings of the recipe (the source stage keyed without the patch set)."""
-    import yaml
     from ..emerge import lint
-    spec = yaml.safe_load((lint.RECIPES / f"{recipe}.yaml").read_text(encoding="utf-8"))
+    spec = load_yaml((lint.RECIPES / f"{recipe}.yaml").read_text(encoding="utf-8"))
     return [f"{w}: {m}" for k, w, m in lint.lint_spec(recipe, spec) if k == "STALE-KEY"]
 
 

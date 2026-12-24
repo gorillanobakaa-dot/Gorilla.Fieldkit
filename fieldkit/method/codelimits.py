@@ -8,16 +8,15 @@ import sys
 from pathlib import Path
 from subprocess import DEVNULL, PIPE
 
-import yaml
-
 from fieldkit import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 TABLE = Path(__file__).resolve().parents[1] / "desk" / "limits-code.yaml"
 
 
 def cap_for(name: str, table: Path = TABLE, system: str | None = None, kind: str = "binaries") -> int | None:
     system = system or ("windows" if sys.platform == "win32" else "linux")
-    data = yaml.safe_load(table.read_text(encoding="utf-8")) or {}
+    data = load_yaml(table.read_text(encoding="utf-8")) or {}
     return ((data.get(kind) or {}).get(name) or {}).get(system)
 
 

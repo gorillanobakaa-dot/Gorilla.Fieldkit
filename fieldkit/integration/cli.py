@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from . import core, selftest
+from fieldkit.core.settings import load_yaml
 
 
 def _out(data, as_json, lines):
@@ -73,7 +74,7 @@ def cmd_new(a):
         print(scaffold.blank(), end="")
         return 0
     try:
-        tpl = yaml.safe_load(Path(a.file).read_text(encoding="utf-8"))
+        tpl = load_yaml(Path(a.file).read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as e:
         print(f"REFUSED: cannot read the template {a.file}: {e}", file=sys.stderr)
         return 2

@@ -39,6 +39,7 @@ import time
 
 from ..core import heldfile, oslock
 from . import link
+from fieldkit.core.settings import load_yaml
 
 ZERO_AFTER_MIN = 15
 OWNER_AFTER_MIN = 60
@@ -593,11 +594,10 @@ def archive_refusal(call, records=None):
 
 def _w(key, **kw):
     """One line of the screen in the person's language (unread_words.yaml, G17.50); English where one is missing."""
-    import yaml
     from pathlib import Path
     from ..core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("unread_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("unread_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, ValueError):
         d = {}
     text = (d.get(uilang.pick()) or {}).get(key) or (d.get("en") or {}).get(key) or key

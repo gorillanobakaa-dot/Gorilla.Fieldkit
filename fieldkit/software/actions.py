@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
 
 from . import probe
+from fieldkit.core.settings import load_yaml
 
 TABLE = Path(__file__).with_name("actions.yaml")
 VERBS = ("install", "upgrade", "uninstall")
@@ -20,7 +20,7 @@ def plan(verb: str, name: str, env=None) -> dict:
     env = env or probe.Env()
     if verb not in VERBS or not probe.NAME_OK.match(name or ""):
         return {"ok": False, "error": "give a verb (install, upgrade, uninstall) and one program name"}
-    rows = yaml.safe_load(TABLE.read_text(encoding="utf-8")).get(env.fam, [])
+    rows = load_yaml(TABLE.read_text(encoding="utf-8")).get(env.fam, [])
     for r in rows:
         if env.which(r["manager"]):
             argv = [a.replace("{name}", name) for a in r[verb]]
@@ -51,7 +51,7 @@ def leftovers(name: str, env=None) -> list[str]:
         return []
     key = name.lower()
     found = []
-    for base in yaml.safe_load(LEFTOVERS.read_text(encoding="utf-8")).get(env.fam, []):
+    for base in load_yaml(LEFTOVERS.read_text(encoding="utf-8")).get(env.fam, []):
         b = env.expand(base)
         if not b or "\0" in b:
             continue
