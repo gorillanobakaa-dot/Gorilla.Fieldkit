@@ -5391,6 +5391,12 @@ commands:
       flag: verify
       proof: 'the output shape of every capture verb: JSON with indent 1 or the lines and the NEXT line, byte for byte'
       proven_by: tests/test_session_parity_w5f.py::test_verify_same_on_a_healthy_store
+    - id: capture:fn:cli._held_back
+      kind: routine
+      what: fieldkit/capture/cli.py::_held_back
+      status: keep-python
+      wave: 5
+      why: 'it decides for _write_recipe whether a recipe is WRITTEN over the file; its only caller writes (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._not_built
       kind: routine
       what: fieldkit/capture/cli.py::_not_built
@@ -5407,6 +5413,12 @@ commands:
       wave: 5
       why: 'it WRITES and may call a model: with --apply it writes fieldkit/method/workflows/INTENT.yaml and .procedure.yaml and marks the episodes;
         with --name it asks a model (fieldkit/capture/cli.py)'
+    - id: capture:fn:cli._procedure
+      kind: routine
+      what: fieldkit/capture/cli.py::_procedure
+      status: keep-python
+      wave: 5
+      why: 'it WRITES: with --apply it marks the episodes and writes fieldkit/method/workflows/INTENT.procedure.yaml (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
@@ -5416,6 +5428,12 @@ commands:
       flag: status
       proof: 'a file''s size, 0 when it is missing: the sums of store_size are the same'
       proven_by: tests/test_session_parity_w5f.py::test_store_size_same
+    - id: capture:fn:cli._write_recipe
+      kind: routine
+      what: fieldkit/capture/cli.py::_write_recipe
+      status: keep-python
+      wave: 5
+      why: 'it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)'
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
