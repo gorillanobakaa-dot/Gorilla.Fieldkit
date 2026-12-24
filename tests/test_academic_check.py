@@ -262,7 +262,7 @@ def test_the_shortcut_is_made_checked_and_only_ours_removed(tmp_path):
 def test_the_new_commands_answer_on_the_command_line(home, capsys):
     folder, draft = _assignment(home)
     assert acli.main(["check", str(folder), str(draft), "--offline"]) == 0
-    assert "READY" in capsys.readouterr().out
+    assert "NOT FULLY CHECKED" in capsys.readouterr().out             # offline and with no brief: never plainly READY
     assert acli.main(["brief", str(folder)]) == 2                     # no brief in the folder: it says where it goes
     assert "Assignment brief" in capsys.readouterr().out
     assert acli.main(["record", "show"]) == 0
