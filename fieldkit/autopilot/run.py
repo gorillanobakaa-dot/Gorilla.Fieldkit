@@ -229,17 +229,12 @@ def claude_cmd():
     return [exe] if exe else None
 
 
-def kill_tree(pid, psutil=None):
+def kill_tree(pid):
     """Stop a process and every process it started, by PID (never by name: the owner runs the same programs).
     It sees LIVE children only: a grandchild whose parent already died is invisible here (FM-1). New code starts
     processes in a container (fieldkit/core/contain.py), which also stops those."""
-    if psutil is None:
-        import psutil
-    try:
-        root = psutil.Process(pid)
-        procs = root.children(recursive=True) + [root]
-    except psutil.Error:
-        return []
+    import psutil
+    procs = fkproc.tree(pid)[::-1]
     for p in procs:
         try:
             p.kill()

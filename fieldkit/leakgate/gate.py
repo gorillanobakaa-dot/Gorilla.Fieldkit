@@ -105,11 +105,11 @@ def configure_record(objdir=Path("C:/gfobj"), mozconfig=Path.home() / "Documents
 
 def stop_started(p, wait=10):
     """Stop a process THIS gate started, by its PID (with its children on Windows); nothing else is touched.
-    taskkill exists only on Windows: the Linux runner terminates its own child and kills it if it lingers."""
+    The Linux runner terminates its own child and kills it if it lingers."""
     if p.poll() is not None:
         return
     if sys.platform == "win32":
-        fkproc.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+        fkproc.kill_tree(p.pid)
         return
     p.terminate()
     try:

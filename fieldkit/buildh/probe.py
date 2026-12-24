@@ -218,31 +218,9 @@ COPY_PREFIX = "gprobe_app_"
 COPY_MARK = ".fieldkit-probe-copy"
 
 
-def stop_tree(pid, platform=None, run=None):
-    """Stop process `pid` and its children, by PID only (taskkill /T on Windows; psutil, or the process group this
-    module started it in, elsewhere). A process that is already gone is not an error."""
-    import os as _os
-    import signal as _signal
-    import sys as _sys
-    if (platform or _sys.platform) == "win32":
-        (run or fkproc.run)(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
-        return
-    try:
-        import psutil
-        try:
-            parent = psutil.Process(pid)
-            for c in parent.children(recursive=True) + [parent]:
-                try:
-                    c.kill()
-                except psutil.NoSuchProcess:
-                    pass
-        except psutil.NoSuchProcess:
-            pass
-    except ImportError:
-        try:
-            _os.killpg(pid, _signal.SIGKILL)       # launch() starts the browser as its own process group
-        except (ProcessLookupError, PermissionError):
-            pass
+def stop_tree(pid):
+    """Stop process `pid` and its children, by PID only. A process that is already gone is not an error."""
+    fkproc.kill_tree(pid)
 
 
 def processes_in(folder, platform=None):

@@ -220,18 +220,34 @@ def call(*a, **kw):
     return subprocess.call(*a, **_prepare(kw, a))
 
 
-def kill_tree(pid) -> int:
-    """Stop exactly this process and its children, by PID (never by name): taskkill /T /F on Windows, psutil
-    elsewhere. -> 0 when the signal was sent (or the process was already gone)."""
-    if sys.platform == "win32":
-        return run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True).returncode
+def tree(pid) -> list:
+    """-> [psutil.Process]: this process and every program below it, a parent before its children; [] when it is gone.
+    Each child is compared with its OWN parent and is never older. Windows gives the number of a parent that ended to a
+    new program, so `taskkill /T` and psutil's children(recursive=True), which looks at the age of the first process
+    only, can both take the desktop for a job's child (2026-12-24: Explorer and the owner's apps closed)."""
     import psutil
     try:
-        root = psutil.Process(int(pid))
-        procs = root.children(recursive=True) + [root]
+        found = [psutil.Process(int(pid))]
     except psutil.Error:
-        return 0
-    for p in procs:
+        return []
+    for p in found:                                    # it grows while it is read: one level after the other
+        try:
+            found += [c for c in p.children() if c not in found]
+        except psutil.Error:
+            pass
+    return found
+
+
+def kill_tree(pid) -> int:
+    """Stop exactly this process and the programs below it (see `tree`), by PID, never by name. -> 0, also when the
+    process was already gone."""
+    try:
+        import psutil
+    except ImportError:                                # no ages to compare: this one process, never a guess at its children
+        if sys.platform == "win32":
+            return run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, text=True).returncode
+        raise
+    for p in reversed(tree(pid)):
         try:
             p.kill()
         except psutil.Error:
