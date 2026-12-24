@@ -140,8 +140,8 @@
   why: the pile-up rule runs in every check
 - file: fieldkit/hog/probe.py
   swap:
-  - "    for p in table_iter([\"name\", \"memory_info\", \"create_time\", \"cpu_times\", \"ppid\"]):"
-  - "    for p in table_iter([\"name\", \"memory_info\", \"create_time\", \"cpu_times\"]):"
+  - "    for p in table_iter([\"name\", \"memory_info\", \"create_time\", \"cpu_times\", \"ppid\", \"num_handles\"]):"
+  - "    for p in table_iter([\"name\", \"memory_info\", \"create_time\", \"cpu_times\", \"num_handles\"]):"
   why: the live table carries each process's parent
 - file: fieldkit/hog/__init__.py
   swap:

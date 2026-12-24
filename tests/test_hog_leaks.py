@@ -198,6 +198,7 @@ def _use(monkeypatch, fake):
     from fieldkit.hog import probe
     monkeypatch.setitem(sys.modules, "psutil", fake)
     monkeypatch.setattr(probe, "psutil", fake)
+    monkeypatch.setattr(probe, "kernel_table", lambda: None)   # the kernel call is Windows-only; these tests pose as win32 on any system
 
 def test_snapshot_on_windows_reads_the_parents_once_and_no_status(monkeypatch):
     """2026-12-08: p.ppid() and p.status() per process took 2.7 of the 3.0 s the sweep cost each new session."""
