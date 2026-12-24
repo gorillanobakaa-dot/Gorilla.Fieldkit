@@ -14,6 +14,7 @@ import os
 import re
 import stat
 import sys
+import tempfile
 
 LINES, CHARS = 30, 1500
 SLACK = 4                       # an output this little over one page is printed whole: a pager would save nothing
@@ -304,6 +305,20 @@ class Budget:
         self.stream.write(f"... {len(self.held)} more lines. Next page:\n  fieldkit trim show {slot} --page 2\n")
 
 
+def agent_capture_file(stream, tmp=None) -> bool:
+    """True when `stream` is the agent harness's own capture file: a regular `*.output` file under the temp folder,
+    and this process is an agent's (not a person's terminal). Any other file is a file somebody asked for."""
+    try:
+        name = os.path.normcase(os.path.realpath(getattr(stream, "name", "") or ""))
+    except (OSError, ValueError, TypeError):
+        return False
+    root = os.path.normcase(os.path.realpath(tmp or tempfile.gettempdir()))
+    if not (name.endswith(".output") and name.startswith(root + os.sep)):
+        return False
+    from .buildh import task
+    return bool(task.agent_shell())
+
+
 def wanted(args, stream, env=None) -> bool:
     env = os.environ if env is None else env
     mode = env.get("FIELDKIT_BUDGET", "")
@@ -315,8 +330,9 @@ def wanted(args, stream, env=None) -> bool:
         return False
     try:
         if stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            from .buildh import task               # `> file` keeps everything; an agent's capture file does not
-            return bool(task.agent_shell())
+            # G18.18/L44: `> file` keeps everything. Only the agent harness's own capture file (a `*.output` file in
+            # the temp folder) is the agent's view and is trimmed; a file the agent named is read by a gate later.
+            return agent_capture_file(stream)
     except (OSError, ValueError, AttributeError):
         return False
     return True
