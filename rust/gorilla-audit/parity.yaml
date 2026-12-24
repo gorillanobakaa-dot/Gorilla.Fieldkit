@@ -5404,7 +5404,7 @@ commands:
       what: fieldkit/capture/cli.py::_switch_now
       status: keep-python
       wave: 5
-      why: 'it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)'
+      why: 'it WRITES: it turns the recording and its timer on or off (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
