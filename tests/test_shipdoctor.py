@@ -1,6 +1,5 @@
 """Plan G11.45, the fast path: GitHub merges, repository settings are data. Each rule can fail
 (tests/shipdoctor_mutations.yaml). No GitHub call: the API, gh and the inbox are fakes."""
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -183,23 +182,11 @@ def test_the_shipped_keeper_rules_run_the_merge_train():     # owner 2026-12-14:
 
 
 # -- numbers --------------------------------------------------------------------------------------------------------
-def test_numbers_from_github_data_and_none_when_there_is_none():
-    def get(path):
-        if "state=closed" in path:
-            return [{"merged_at": "2026-12-10T10:10:00Z", "updated_at": "2026-12-10T10:10:00Z",
-                     "head": {"sha": "s", "ref": "feat/x"}}]
-        if "/jobs" in path:
-            return {"jobs": [{"started_at": "2026-12-10T09:00:00Z", "completed_at": "2026-12-10T09:30:00Z"}]}
-        if "actions/runs" in path:
-            return {"workflow_runs": [{"id": 1, "head_sha": "s", "head_branch": "feat/x", "conclusion": "success",
-                                       "updated_at": "2026-12-10T10:00:00Z"}]}
-        if "state=open" in path:
-            return [{"number": 1}, {"number": 2}]
-        return {"mergeable_state": "dirty" if path.endswith("/1") else "clean"}
-    n = sd.numbers(SLUG, days=2, get=get, now=sd._t("2026-12-11T00:00:00Z"))
-    assert (n["merges_per_day"], n["green_to_merged_min"], n["ci_job_min_per_pr"], n["conflicting_share"]) == (0.5, 10, 30, 0.5)
-    empty = sd.numbers(SLUG, get=lambda p: {} if "actions" in p else [], now=0)
-    assert empty["green_to_merged_min"] is None and "not measured" in "\n".join(sd.number_lines(empty))
+def test_ship_numbers_is_the_one_counter(monkeypatch):      # G17.115: a second counter said 45 merges a day for 314
+    from fieldkit.github import kpi
+    seen = []
+    monkeypatch.setattr(kpi, "main", lambda argv: seen.append(argv) or 0)
+    assert sd.main(["numbers", "--slug", SLUG, "--days", "2", "--json"]) == 0 and seen == [["--json"]]
 
 
 def test_me_pattern_manages_the_signed_in_account_only():

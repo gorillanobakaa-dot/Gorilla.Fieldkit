@@ -34,6 +34,10 @@ Use `fieldkit pfind` for text and code references. `fieldkit gather --only pfind
 prepares its checked bytecode when it gathers the source. `fieldkit compileonce build`
 repairs missing, stale or incompatible artifacts. The launcher uses bytecode for every search.
 
+**What can a whole harness do?** `fieldkit tree` (`fk tree`) draws every harness like folders: GitHub, sessions, icons,
+text screens, Firefox, kernel, OpenCode. `fk github`, `fk session` and `fk tree firefox` open one; a branch name after it
+shows that branch in full, plain words search it. Look there before you guess a command name.
+
 The list shows each tool's purpose, the systems it runs on, whether it changes things,
 and whether it has a test. If a tool already does the job, use it. Tools marked
 `changes` modify files or system state, so ask the owner before running one.

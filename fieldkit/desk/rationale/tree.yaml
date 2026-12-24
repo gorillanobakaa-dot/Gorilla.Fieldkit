@@ -1,0 +1,7 @@
+problem: Fieldkit has hundreds of commands and nobody, person or model, can see which ones belong together.
+without_it: You guess a name, get an error, guess again; a small model wanders off and writes its own script for something that exists.
+analogy: 'The board in the entrance of a hospital: every department, what it is for and where the door is, on one wall.'
+it_term: a command tree generated from data, with a facade per domain
+protects_against: a tool that exists and is never found, and a second tool written for the same job
+how_it_works: Each harness has one small data file with its branches, each a plain question and its commands, and the line of a command is read from the command's own short name; a product's tree comes from its project record and cookbook. A word after the harness's name runs that command, and other words search. A command that changes something is only shown.
+limits: It shows and starts commands, it does not make two overlapping commands into one; that is separate work. It does not cover every one of the hundreds of short names, only the harnesses that have a data file or a project record.

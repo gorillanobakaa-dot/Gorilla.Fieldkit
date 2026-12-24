@@ -1,0 +1,35 @@
+# The icon harness: IconKit's own verbs (fieldkit/icons) and the manual.
+title: "The icon harness: crisp, transparent icons for any program"
+door: fk icons
+parts:
+- id: make
+  title: Make
+  ask: How do I get a new icon?
+  commands:
+  - {verb: crisp, run: "icons crisp", does: "a transparent crisp icon for any project: describe, make, check, repair"}
+  - {verb: build, run: "icons build", does: "recoloured icons from a profile"}
+- id: look
+  title: Look
+  ask: Is it sharp, and which file is used?
+  commands:
+  - {verb: check-ico, run: "icons check-ico", does: "will this icon file look sharp?"}
+  - {verb: frames, run: "icons frames", does: "the pictures inside an icon file"}
+  - {verb: compare, run: "icons compare", does: "icons side by side on one sheet"}
+  - {verb: shortcuts, run: "icons shortcuts", does: "desktop shortcuts with their icons"}
+  - {verb: desktop-size, run: "icons desktop-size", does: "the size the desktop really draws icons at"}
+- id: repair
+  title: Repair
+  ask: Why are the icons on my desktop blurry?
+  commands:
+  - {verb: cache, run: "icons cache", does: "why they are soft; --apply rebuilds the icon cache"}
+  - {verb: set-icon, run: "icons set-icon", does: "point shortcuts at an icon, with a backup"}
+  - {verb: restore, run: "icons restore", does: "put the old shortcut icons back"}
+  - {verb: tih-check, run: "icons tih-check", does: "is the Windows input program stuck?"}
+  - {verb: install-fix-button, run: "icons install-fix-button", does: "a desktop button that rebuilds the icon cache"}
+  - {verb: uninstall-fix-button, run: "icons uninstall-fix-button", does: "remove that button"}
+- id: cookbook
+  title: Cookbook
+  ask: How is it done, step by step?
+  commands:
+  - {verb: "fk step fieldkit icons", run: "cookbook next fieldkit icons", does: "the next step: look, picture, transparent, trim, sizes, checks", typed: true}
+  - {verb: "fk skills load fieldkit-icons", run: "skills load fieldkit-icons", does: "the manual in plain words", typed: true}

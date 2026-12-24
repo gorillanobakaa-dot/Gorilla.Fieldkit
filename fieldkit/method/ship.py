@@ -12,7 +12,7 @@
                                            commit, exit; GitHub merges on green CI. 3 OWN red commits on one model (strikes.whose_red; main's and unproven reds never count) climb to a stronger model; PARKED only past the strongest allowed, exit 3
     fieldkit ship doctor [--all|--check]   repository settings against desk/github-settings.yaml: adds protection under the
                                            mandate, anything that removes it goes to the owner's inbox (shipdoctor.py)
-    fieldkit ship numbers [--days N]       merges per day, green-to-merged minutes, CI minutes per PR, conflict share
+    fieldkit ship numbers                  the old name of `fk kpi`: merges per day, minutes from green to merged
     fieldkit ship push --tag vX.Y.Z        push ONE new tag (never moved) under a mandate's tags: pattern, and only when
                                            its commit can publish: version, notes, page, CI green (tagguard.py)
     fieldkit ship release-ready vX.Y.Z     the same checks as a dry run: what is missing, in order, and the fix for each

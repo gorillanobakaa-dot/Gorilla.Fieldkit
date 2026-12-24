@@ -13,6 +13,7 @@ a setup procedure.
 
 | The question | Run |
 |---|---|
+| what can the GitHub harness do (settings, pull requests, tests, merging, administration) | `fieldkit github` (a tree) |
 | is this computer ready | `fieldkit github doctor` |
 | which setups exist | `fieldkit github profiles` |
 | what does a profile do, in plain words | `fieldkit github explain PROFILE` |
