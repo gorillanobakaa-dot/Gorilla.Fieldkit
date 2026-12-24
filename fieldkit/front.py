@@ -291,7 +291,7 @@ CARD_LINE = re.compile(r"NEXT: fieldkit cards show (\S+)[ \t]*$", re.M)
 
 def name_the_commands(text, cards=None, aliases=None):
     """The search's text with the command to type where it named a card (2026-12-24: a small model found the right tool
-    and then typed its card's name, `fk trash`; it solved 2 of 10 everyday tasks). A card that is no command stays."""
+    and then typed its card's name as a command; it solved 2 of 10 everyday tasks). A card that is no command stays."""
     def line(m):
         got = to_type(m.group(1), cards, aliases)
         if not got:
