@@ -10,7 +10,7 @@
   swap: ["or not batch.in_train(pr, pol)", "or False"]
   why: a PR without the train label merges here as before
 - file: fieldkit/method/train.py
-  swap: ["    if ends and all(ends):", "    if ends:"]
+  swap: ["    if not ends or not all(ends):", "    if not ends:"]
   why: while one check still runs nothing has waited yet
 - file: fieldkit/method/train.py
   swap: ["merge=a.merge and takes is None)", "merge=a.merge)"]
