@@ -112,26 +112,33 @@ def _memo(repo, key, ready=None):
     return None
 
 
+def _workflow_files(api, repo, branch):
+    files = api("GET", f"repos/{repo}/contents/.github/workflows?ref={branch}")
+    return [f for f in files if isinstance(f, dict) and str(f.get("name", "")).endswith((".yml", ".yaml"))] \
+        if isinstance(files, list) else []
+
+
+def _reads_merge_group(api, repo, branch, files):
+    for f in files:
+        raw = api("GET", f"repos/{repo}/contents/{f['path']}?ref={branch}")
+        if "merge_group" in base64.b64decode((raw or {}).get("content", "")).decode("utf-8", "replace"):
+            return True
+    return False
+
+
 def merge_group_ready(repo, branch="main", api=None):
     """True when a workflow file on the default branch runs on `merge_group`: only then may the merge queue be on, because
     the queue waits for the required checks to run on its own group (G12.2). One listing call; the file reads are
     skipped when the listing (names and blob shas) is the one the last answer was made from (G19.84)."""
     api = api or engine.api
     try:
-        files = api("GET", f"repos/{repo}/contents/.github/workflows?ref={branch}")
-        files = [f for f in files if isinstance(f, dict) and str(f.get("name", "")).endswith((".yml", ".yaml"))] \
-            if isinstance(files, list) else []
+        files = _workflow_files(api, repo, branch)
         keyed = all(f.get("sha") for f in files)
         key = hashlib.sha256(json.dumps(sorted((f.get("path", ""), f.get("sha", "")) for f in files)).encode()).hexdigest()
         kept = _memo(repo, key) if keyed else None
         if kept is not None:
             return kept
-        ready = False
-        for f in files:
-            raw = api("GET", f"repos/{repo}/contents/{f['path']}?ref={branch}")
-            if "merge_group" in base64.b64decode((raw or {}).get("content", "")).decode("utf-8", "replace"):
-                ready = True
-                break
+        ready = _reads_merge_group(api, repo, branch, files)
         if keyed:
             _memo(repo, key, ready)
         return ready
