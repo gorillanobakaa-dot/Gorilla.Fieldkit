@@ -123,8 +123,8 @@ def stream_argv(conversation=None, continue_latest=False, project=None, agy=None
 def send(prompt, run=None, **kw):
     """-> {"rc": int, "reply": fenced text, "src": ID}. The reply is always fenced."""
     argv = send_argv(prompt, **kw)
-    r = (run or fkproc.run)(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
-                              moving=True)
+    r = (run or fkproc.run)(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=900, moving=True)
     src = kw.get("conversation") or ("latest" if kw.get("continue_latest") else "new")
     return {"rc": r.returncode, "src": src, "reply": fence(r.stdout, src), "stderr": (r.stderr or "")[-2000:]}
 
