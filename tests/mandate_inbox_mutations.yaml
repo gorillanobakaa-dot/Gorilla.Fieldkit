@@ -63,7 +63,7 @@
   why: the protection-removal words are lifted ONLY for a proven undo, never for any other class
 - file: fieldkit/mandate/inboxauto.py
   swap:
-  - '    undo = cls in UNDO and cls in door(m)["covers"] and proven(cls, it, m)[0]'
+  - '    undo = bool(proof and proof[0])'
   - '    undo = cls in UNDO'
   why: an unproven restore is a removal and stays a hard line
 - file: fieldkit/autopilot/inbox.py
