@@ -251,7 +251,7 @@ def test_online_waits_thirty_seconds_between_passes_and_offline_five(monkeypatch
 
 def test_the_saved_profiles_are_listed_once_per_offline_episode(monkeypatch):
     listed, scans = [], []
-    seq = iter([False] * 4 + [True] + [False] * 2)
+    seq = iter([False] * 4 + [True] + [False] * 4)     # the first two tries of an episode go to the remembered network
     clock = {"t": 1000.0}
     monkeypatch.setattr(watchdog, "online", lambda *a, **k: next(seq))
     monkeypatch.setattr(watchdog, "current_ssid", lambda *a, **k: "Home")
@@ -264,7 +264,7 @@ def test_the_saved_profiles_are_listed_once_per_offline_episode(monkeypatch):
 
     def sleep(_):
         clock["t"] += 20                               # past the 15 s retry gap on every pass
-        if clock["t"] > 1000.0 + 20 * 7:
+        if clock["t"] > 1000.0 + 20 * 9:
             raise StopIteration
     with pytest.raises(StopIteration):
         watchdog.loop(ssid="", _now=lambda: clock["t"], _sleep=sleep, reconnect_after=0, alarm_after=10 ** 9)
