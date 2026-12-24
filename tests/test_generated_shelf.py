@@ -1,6 +1,8 @@
 """A new worktree copies the generated files of its commit instead of making them again (2026-12-22: 20 to 60 s each)."""
+import inspect
 import os
 import subprocess
+from types import SimpleNamespace
 
 from fieldkit.core import generated as g
 
@@ -84,3 +86,29 @@ def test_a_second_builder_of_one_commit_waits_for_the_first(tmp_path, monkeypatc
     monkeypatch.setattr(g, "_make_here", make)
     g.build_here()
     assert seen == [False]
+
+
+def test_a_stray_file_beside_the_code_does_not_cost_a_build(tmp_path, monkeypatch):
+    # 2026-12-24: two unknown names in the main checkout, and each update made the files again
+    root, git, made = _repo(tmp_path, monkeypatch)
+    g.build_here()
+    (root / "note of a person.json").write_text("{}")
+    (root / "folder").mkdir()
+    (root / "folder" / "x").write_text("x")
+    g.build_here()
+    assert len(made) == 1
+    assert g._changes_the_build("?? fieldkit/new.py") and g._changes_the_build('?? "fieldkit/n w.py"')
+    assert g._changes_the_build(" M docs/a.md") and g._changes_the_build("R  a -> b")
+
+
+def test_an_update_leaves_the_compiling_to_the_process_after_it(tmp_path, monkeypatch):
+    from fieldkit.core import sync
+    src = inspect.getsource(sync.apply)
+    seen = []
+    monkeypatch.setattr(sync.fkproc, "run", lambda argv, **kw: seen.append(kw.get("env")) or SimpleNamespace(
+        returncode=0, stdout="", stderr=""))
+    sync._git(tmp_path, "status", env={"FIELDKIT_COMPILE_LATER": "1"})
+    sync._git(tmp_path, "status")
+    assert seen == [{"FIELDKIT_COMPILE_LATER": "1"}, None]
+    moves = [x for x in src.splitlines() if '"--quiet", target' in x]
+    assert len(moves) == 2 and all("env=later" in x for x in moves)
