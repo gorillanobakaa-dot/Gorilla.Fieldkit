@@ -50,3 +50,8 @@
 - file: fieldkit/gaps/__init__.py
   swap: ["if not _ok(\"left_hold\", name, bd)]", "]"]
   why: "a hold named by design is reported for ever"
+- file: fieldkit/gaps/__init__.py
+  swap:
+  - '        folder = rows_here()'
+  - '        folder = ROWS'
+  why: a job's plan row lands in the installed copy instead of the job's own folder
