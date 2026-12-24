@@ -820,3 +820,33 @@ rules:
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
     do: "Read the file named in the traceback, then run `python -m pyflakes FILE` on it once: it lists every missing name in a second."
     proof: "open: no check"
+  - id: hook.a-module-and-its-compiled-half-stay-together
+    dont: "Let a long-running helper forget part of a library: drop the Python half of a module whose compiled half stays loaded."
+    cost: "2026-12-24: the resident hook server dropped yaml after each call and its compiled half kept the classes of the first import. From the second call on the list of protected repositories read as empty, and a hand-typed push would have passed. The parity test caught it before the merge."
+    do: "Name the library in STAY (fieldkit/hookd/server.py) or import it before the baseline. Test the SECOND and THIRD call of a resident helper, never only the first."
+    proof: "tests/test_hookd.py"
+  - id: guard.a-list-that-cannot-be-read-is-a-no
+    dont: "Answer 'nothing is protected' from an `except Exception` around the reading of a guard's own list."
+    cost: "2026-12-24: the guard against hand-typed pushes returned an empty set for any error in its reader. The fault above was invisible: no message, no refusal, every push free."
+    do: "Keep 'there is no list here' (the code is not installed) apart from 'the list is here and cannot be read'. The second one refuses and says so."
+    proof: "tests/test_mandate_upkeep.py"
+  - id: ci.the-reason-is-read-at-any-indent
+    dont: "Match a test runner's output by an exact number of spaces."
+    cost: "2026-12-24, batch PR 3046: 32 members, one failed test, the reason named the file of one member. The reader took lines with exactly 3 spaces after the E; the name stood in a list with 9. The batch was closed and split in halves."
+    do: "Match the mark and any run of spaces after it, and test the reader on a saved real log, with a list and a comparison in it."
+    proof: "tests/test_batch.py"
+  - id: session.after-a-merge-look-for-tests-that-vanished
+    dont: "Trust a merge that ended without a conflict."
+    cost: "2026-12-24: joining main into a branch dropped a test another job had added to the same file the hour before. No conflict was shown and nothing was red: a missing test never fails."
+    do: "After every merge of main into a branch, read the lines the branch now REMOVES from main (`git diff origin/main -- tests`). Each removed `def test_` must be one you meant to remove."
+    proof: "open: no gate compares the test names of the merge with those of main"
+  - id: tool.a-shipped-program-is-tied-to-its-source
+    dont: "Edit the source of a program whose built copies are shipped only to please a lint."
+    cost: "2026-12-24: a lint table in Cargo.toml changed the fingerprint of the search program; its shipped copies no longer matched, and four new builds would have been needed for the same program."
+    do: "Put the lint names on the CI command line, as .github/e2e/fieldkit_find.py does. Change the source only for a change of behaviour, together with new builds."
+    proof: "open: the reason stands only in the CI script"
+  - id: data.a-help-line-says-one-thing
+    dont: "Add each new option of a command to its one-line help."
+    cost: "2026-12-24: the help line of `fk where` grew to 227 characters in four small steps and kept a finished request red for hours; the limit is 160."
+    do: "One line says what the command answers. Options stand in the command's own --help and its examples."
+    proof: "tests/test_help_frog_proof.py"
