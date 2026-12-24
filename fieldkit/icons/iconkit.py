@@ -907,6 +907,9 @@ def build_parser(prog="iconkit.py"):
     return ap
 
 
+NEEDS_PILLOW = (cmd_frames, cmd_check_ico, cmd_build, cmd_compare, cmd_crisp)      # the others draw nothing
+
+
 def main(argv=None, prog="iconkit.py"):
     if not (sys.argv[1:] if argv is None else argv):
         from fieldkit.ui import message
@@ -914,7 +917,7 @@ def main(argv=None, prog="iconkit.py"):
                           "nothing is lost", f"type: fk icons crisp PATH (crisp icons), or {prog} -h for the list"))
         return 2
     a = build_parser(prog).parse_args(argv)
-    if Image is None:
+    if Image is None and a.func in NEEDS_PILLOW:
         print("REFUSED: icons needs Pillow and numpy (the Python packages Pillow and numpy are not installed here)")
         return 2
     try:

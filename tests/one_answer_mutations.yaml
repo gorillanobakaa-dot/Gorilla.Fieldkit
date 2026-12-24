@@ -1,0 +1,26 @@
+# Each mutation must make tests/test_one_answer.py fail
+#   fieldkit mutate --plan tests/one_answer_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_answer.py
+- file: fieldkit/cookbook/cli.py
+  swap: ['planrows.kind(rows[i]["state"]) == "open"', 'rows[i]["state"]']
+  why: finished rows are shown as open work
+- file: fieldkit/cookbook/cli.py
+  swap: ['if not rows[i]["private"] and', 'if']
+  why: a private row is printed in the project brief
+- file: fieldkit/winkb/cli.py
+  swap: ['"problem": "no index on this computer yet",', '"problem": "", "results": None,']
+  why: the refusal in JSON has no list of results
+- file: fieldkit/cli.py
+  swap: ['shot.verdict(results, wan=a.wan)', 'shot.verdict(results)']
+  why: the kind of line the person typed is dropped
+- file: fieldkit/icons/iconkit.py
+  swap: ['if Image is None and a.func in NEEDS_PILLOW:', 'if Image is None:']
+  why: the icon cache is not rebuilt on a computer without Pillow
+- file: fieldkit/icons/iconkit.py
+  swap: ['NEEDS_PILLOW = (cmd_frames, ', 'NEEDS_PILLOW = (']
+  why: a step that needs Pillow crashes without it
+- file: fieldkit/wifi/doctor.py
+  swap: ['best = survey.recommend(rows)["best"].channel', 'best = survey.recommend(rows)["conventional"].channel']
+  why: two wifi commands name two channels
+- file: fieldkit/wifi/doctor.py
+  swap: ['mine={own_ssid} if own_ssid else ()', 'mine=()']
+  why: the person's own network counts against its own channel

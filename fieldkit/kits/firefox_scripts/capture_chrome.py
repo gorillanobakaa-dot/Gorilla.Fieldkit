@@ -183,8 +183,8 @@ def main():
 
     # -no-remote and a profile of its own: the browser the person has open is
     # neither used nor closed. Only a copy left over on THIS profile is ended.
-    if fkproc.stop_using(prof):
-        time.sleep(1.5)
+    fkproc.stop_using(prof)
+    time.sleep(1.5)
 
     fkproc.Popen([str(exe), "-no-remote", "-profile", str(prof), "-new-window", args.url],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
