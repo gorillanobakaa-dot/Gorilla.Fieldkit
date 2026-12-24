@@ -167,3 +167,15 @@ def test_a_reader_never_finds_a_generated_file_empty(tmp_path, monkeypatch):
     platform_gate.write(files[2])
     assert seen == ["whole"] * 3, "a writer changed the file in place"
     assert all(f.read_text(encoding="utf-8") not in ("", "whole") for f in files)
+
+
+def test_a_computer_without_git_still_gets_its_commands(monkeypatch, tmp_path):
+    """v0.12.0 from the zip, on a computer where git was never installed: the first start ended in "generated files NOT
+    built" and no command could be found (found 2026-12-24 by the proof of the double-click installer)."""
+    def no_git(*a, **k):
+        raise FileNotFoundError("git")
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "run", no_git)
+    monkeypatch.setattr(g, "_make_here", lambda missing_only=False: ["made"])
+    assert g._git(tmp_path, "status") == (127, [])
+    assert g.build_here() == ["made"]

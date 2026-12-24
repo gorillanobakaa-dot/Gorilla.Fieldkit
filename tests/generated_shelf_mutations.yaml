@@ -34,3 +34,7 @@
 - file: fieldkit/core/sync.py
   swap: ['FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")', 'FIELDKIT_COMPILE_LATER="1")']
   why: an update of the main checkout stands 351 s in git's hook while the generated files are made (2026-12-24)
+- file: fieldkit/core/generated.py
+  swap: ["    except FileNotFoundError:       # no git", "    except ZeroDivisionError:       # no git"]
+  count: 1
+  why: "a computer without git would have a Fieldkit with no commands again (v0.12.0 from the zip)"

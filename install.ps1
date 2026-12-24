@@ -548,7 +548,10 @@ for name in sys.argv[1:]:
     # The last lines: one plain sentence, the exact command (checked), and the optional PATH offer (E10 fault 3).
     $fk = Join-Path (Split-Path -Parent $vpy) 'fk.exe'
     $fkOk = $false
-    if (Test-Path -LiteralPath $fk) { & $fk --version *> $null; $fkOk = ($LASTEXITCODE -eq 0) }
+    if (Test-Path -LiteralPath $fk) {
+        # one line on the error stream is an exception here (PowerShell 5.1, Stop): it must not end the install
+        try { & $fk --version *> $null; $fkOk = ($LASTEXITCODE -eq 0) } catch { $fkOk = $false }
+    }
     Write-Host ''
     Write-Host 'Fieldkit is ready.'
     if ($fkOk) {

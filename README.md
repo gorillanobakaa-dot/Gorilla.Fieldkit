@@ -195,6 +195,24 @@ There are two ways, and they reach the same tools.
 2. **Your AI helper uses it for you,** through the "agent door" described in part 1. You stay in
    charge: anything risky waits for you.
 
+### The easy way: a double click
+
+From version 0.12.1 there is one file for each system on the
+[newest release page](https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/releases/latest), under *Assets*:
+
+| Your computer | Download the file that ends in | Then |
+|---|---|---|
+| Windows 10 or 11 | `-windows-x86_64-setup.exe` | double-click it, press Next |
+| Debian, Ubuntu, Mint | `_amd64.deb` | double-click it, or `sudo apt install ./FILE.deb` |
+| Mac with an Intel processor, macOS 10.13 or newer | `-mac-10.13.pkg` | double-click it, press Continue |
+
+It puts a Fieldkit icon on your computer. Double-click the icon to open the menu. You do not need Python, git or any
+other program first. It does not change your AI programs unless you say yes.
+
+**You may see a warning.** The files carry no paid signature, so the system does not know who made them. Windows: press
+*More info*, then *Run anyway*. Mac: close the warning, then right-click the file and choose *Open*. To be sure the file
+is the published one, compare it with the `SHA256SUMS` file on the same page.
+
 ### Installing it on a computer without git (an old Mac, a small Linux box)
 
 You do not need git, Homebrew, Xcode or an administrator password. In a terminal:
