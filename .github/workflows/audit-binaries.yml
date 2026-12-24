@@ -37,6 +37,19 @@ jobs:
         env:
           RUSTFLAGS: ${{ matrix.flags }}
           MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos }}
+      - name: the program reads a folder on this system
+        if: matrix.name != 'macos-x64'
+        shell: bash
+        working-directory: rust/gorilla-audit
+        run: target/${{ matrix.target }}/release/${{ matrix.exe }} read . > /dev/null
+      - name: the program reads a folder on a 2010 processor (Nehalem, no AVX); a program that needs AVX2 fails there
+        if: matrix.name == 'linux-x64'
+        working-directory: rust/gorilla-audit
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q qemu-user-static
+          echo 'int main(){__asm__("vpxor %ymm0,%ymm0,%ymm0");return 0;}' > /tmp/avx.c && gcc -static /tmp/avx.c -o /tmp/avx
+          if qemu-x86_64-static -cpu Nehalem /tmp/avx; then echo "the old processor accepted AVX2: this check proves nothing"; exit 1; fi
+          qemu-x86_64-static -cpu Nehalem target/${{ matrix.target }}/release/${{ matrix.exe }} read . > /dev/null
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ inputs.prefix }}${{ matrix.name }}
