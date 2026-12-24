@@ -17,6 +17,6 @@
   why: the search shows the command to type
 - file: fieldkit/man.py
   swap:
-  - '    text = page(argv[0], aliases=aliases) or _card_page(argv[0], aliases)'
+  - '    text = _page_or_card(argv[0], aliases)'
   - '    text = page(argv[0], aliases=aliases)'
   why: the manual opens for the name of a tool card
