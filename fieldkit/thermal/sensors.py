@@ -363,15 +363,61 @@ def prove_live(fn, settle=8, samples=6, interval=2.0, rise=2.0, threads=None, lo
     return False, detail + f" - moved less than {rise:.0f} C: not a live CPU sensor"
 
 
+def _proof_file():
+    from . import brake
+    return Path(brake._dir()) / "sensor.json"
+
+
+def _boot():
+    try:
+        import psutil
+        return float(psutil.boot_time())
+    except Exception:  # noqa: BLE001 - no boot time: nothing is kept
+        return None
+
+
+def _proven_this_boot(name, path=None, boot=None):
+    """The detail kept when this sensor was proven since the machine started, else None. A proof is about 20 s of full load
+    (60 s more for a surface sensor): it is done once per boot, not once per build, watch and monitor."""
+    import json
+    now_boot = _boot() if boot is None else boot
+    try:
+        m = json.loads(Path(path or _proof_file()).read_text(encoding="utf-8"))
+        if now_boot is not None and m["name"] == name and abs(float(m["boot"]) - now_boot) < 5:
+            return str(m["detail"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def _keep_proof(name, detail, path=None, boot=None):
+    import json
+    b = _boot() if boot is None else boot
+    if b is None:
+        return
+    f = Path(path or _proof_file())
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"name": name, "detail": detail, "boot": b}), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def best(prove=True, **kw):
-    """The first provider that reads and (when `prove`) moves under load. -> (name, fn, detail) or (None, None, why)."""
+    """The first provider that reads and (when `prove`) moves under load. -> (name, fn, detail) or (None, None, why).
+    A sensor proven since boot is not proven again (state/thermal/sensor.json); a caller that injects its own `load`
+    always proves."""
     tried = []
+    keep = "load" not in kw
     for name, fn in providers():
         if fn() is None:
             tried.append(f"{name}: no reading")
             continue
         if not prove:
             return name, fn, "not proven"
+        kept = _proven_this_boot(name) if keep else None
+        if kept:
+            return name, fn, kept + " (proven earlier since boot)"
         ok, detail = prove_live(fn, **kw)
         if ok and "[surface sensor]" in detail:
             # a SLOW die-tracking sensor looks like skin in a 20-second test: the EC cpu value climbed only
@@ -382,5 +428,7 @@ def best(prove=True, **kw):
                 detail = detail2 + " (after a 60 s load)"
         tried.append(f"{name}: {detail}")
         if ok:
+            if keep:
+                _keep_proof(name, detail)
             return name, fn, detail
     return None, None, "; ".join(tried) or f"no CPU temperature source is known on this system ({sys.platform})"
