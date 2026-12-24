@@ -573,7 +573,9 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             if "auto merge is not allowed" in err.lower().replace("-", " "):
                 err += " (the repository setting is off: `fieldkit ship doctor` switches it on)"
             return fail("gh pr merge --auto", err)
-        nxt = f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
+        from . import redleft
+        nxt = (f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
+               + redleft.auto_line(runs, expected_contexts(slug)))
     timer = timer_start if timer_start is not None else (_timer_start if run is fkproc.run else None)
     if timer:                                           # a PR now waits on GitHub: the keeper timer runs until nothing is open
         try:

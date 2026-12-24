@@ -454,6 +454,16 @@ rules:
     cost: "2026-12-24: a push that joined main (187 files) waited 15.4 s for 290 git programs, on a fast laptop. The same check skipped, in older commits, every file with an accent in its name and every line after one that starts with two plus signs."
     do: "Ask git once: cat-file --batch for files (at most 16 MB held at a time), one show for 50 commits. An answer that ends early, or a commit git did not show, is a finding, never clean. Test with names and lines made to confuse it."
     proof: tests/test_push_check_reads_all.py
+  - id: tool.update-changes-places-in-one-step
+    dont: "Update a running program by removing the old copy first and writing the new one after it."
+    cost: "2026-12-24 19:48: `fieldkit` was 'command not found' for about 20 seconds at every update, and each hook that started then failed; on an old disk it is minutes, and a power cut leaves nothing."
+    do: "Build the new copy in a folder beside the old one, start it once, then change places by renaming, all or none (fieldkit/core/wheelswap.py: 17 ms)."
+    proof: tests/test_wheelswap.py
+  - id: gate.a-red-nobody-waits-for
+    dont: "Read green on the required checks as green."
+    cost: "The install proof of Gorilla OpenCode was red on two merged requests; it was not a required check and did not run on the tagged commit, so v0.1.192 got its tag with a broken Debian installer (2026-12-24, stopped by hand before publishing)."
+    do: "Before a tag, read every workflow that ran on the release's commits: the newest run of each must be green (`fieldkit ship release-ready`, row left-red)."
+    proof: tests/test_redleft.py
   - id: tool.read-back-what-you-write
     dont: "Write a file in a form of your own and leave the tools that read such files without it."
     cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
