@@ -37,6 +37,7 @@ def test_changed_ignores_what_main_added_after_the_branch_point(tmp_path):
     tools.write_bytes(tools.read_bytes().replace(b"alpha title", b"alpha title changed"))
     _git(tmp_path, "commit", "-qam", "mine")
     _git(tmp_path, "checkout", "-q", "main")
+    tools.write_bytes(tools.read_bytes().replace(b"zeta title", b"zeta title changed by main"))   # main edits another tool
     (tmp_path / "fieldkit/newpkg").mkdir()
     (tmp_path / "fieldkit/newpkg/__init__.py").write_text("", encoding="utf-8")
     _git(tmp_path, "add", "-A")

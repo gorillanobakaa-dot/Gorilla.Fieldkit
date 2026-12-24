@@ -366,3 +366,29 @@ def test_tick_reads_the_net_log_for_last_heard_once(monkeypatch):
     monkeypatch.setattr(fo, "last_heard", lambda z: calls.append(z) or real(z))
     fo.tick(now=LATE, witness=lambda n, t: True, channels=NoCable())
     assert len(calls) <= 1
+
+
+def test_a_seat_change_loses_when_another_station_moved_the_epoch_meanwhile(monkeypatch):
+    """The fence inside the lock: a second change made from the same epoch is refused and changes nothing."""
+    opened()
+    ep = net.load_net()["epoch"]
+    real_seat, real_enter, armed = fo._seat, net._Lock.__enter__, []
+
+    def seat(*a, **k):
+        armed.append(1)
+        return real_seat(*a, **k)
+
+    def enter(self):
+        r = real_enter(self)
+        if armed:
+            armed.clear()
+            n = net.load_net()
+            n["epoch"] = ep + 1                       # another station won while this one waited for the lock
+            net.save_net(n)
+        return r
+
+    monkeypatch.setattr(fo, "_seat", seat)
+    monkeypatch.setattr(net._Lock, "__enter__", enter)
+    with pytest.raises(net.Refused, match="another station won"):
+        fo.depose(TWO, "owner order 2026-12-10: move Zero", owner=True, now=T0 + 60, channels=[])
+    assert net.zero_of(net.load_net()) == ZERO

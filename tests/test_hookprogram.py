@@ -193,3 +193,20 @@ def test_the_audit_program_follows_its_source_and_installs_the_copy_a_person_run
     assert ["install"] in calls, "the copy on PATH is what a person runs: the program's own install step ran"
     assert hp.binary_path(t, "gorilla-audit").read_bytes() == b"audit two"
     assert hp.read(t, "gorilla-audit")["state"] == "ok"
+
+
+def test_a_wheel_repair_builds_from_the_tree_level_with_origin_main_not_an_old_checkout(tmp_path, monkeypatch):
+    # 2026-12-20: the repair rebuilt the wheel from a main checkout 67 commits behind; `fk relapse` ran old code
+    from fieldkit.core import editable
+    main, level = tmp_path / "main", tmp_path / "level"
+    for d in (main, level):
+        (d / ".git").mkdir(parents=True)
+    heads = {(str(main), "HEAD"): "old", (str(main), "refs/remotes/origin/main"): "new", (str(level), "HEAD"): "new"}
+
+    def git(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, heads.get((cmd[2], cmd[-1]), "") + "\n", "")
+    built = []
+    monkeypatch.setattr(inst, "_sibling_installed", lambda env: level)
+    monkeypatch.setattr(editable, "wheel", lambda src=None, run=None, **k: built.append(src) or 0)
+    assert editable.repair({"install": "CMD", "mode": "wheel"}, main=main, run=git) == 0
+    assert built == [level]

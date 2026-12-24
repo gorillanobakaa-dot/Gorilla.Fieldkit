@@ -517,3 +517,16 @@ def test_not_started_is_not_confirmed_when_the_ledger_cannot_be_read(toy):
     tasks.ledger_path().mkdir(parents=True)                                      # there, and not readable as a file
     page = core.write(dict(PLAN_CFG, stages=[{"id": "A", "title": "One", "row": "G17.3"}]), toy, toy / "R.md")
     assert "NOT STARTED (not confirmed)" in page and "fp=" not in page
+
+
+def test_a_stage_with_only_its_first_row_read_is_not_derived():
+    st = {"row": ["G1.1", "G1.2"]}
+    assert core.derived_state(st, {"rows": {"G1.1": "DONE: x"}}) is None
+
+
+def test_a_pull_request_that_could_not_be_read_is_listed_as_unread(toy, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("no gh")
+    monkeypatch.setattr(core, "_run", boom)
+    got, unread_nums = core.pr_read(toy, [7, 8], {"pr_all": {7: "MERGED"}})
+    assert got == {7: "MERGED"} and unread_nums == [8]
