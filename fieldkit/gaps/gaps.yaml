@@ -20,6 +20,10 @@ by_design:
     "Fieldkit net comms check": "the owner's two-computer comms check; needs the cable-linked second computer"
     "Fieldkit scorecard audit": "the weekly first-try count per model, an opt-in timer (`fk scorecard --schedule --apply`) for a machine that runs paid models; a fresh install has no spend to count"
     fieldkit-link: "the cable listener of the household's second computer (`fieldkit peers link setup`)"
+  left_hold:
+    writer.lock: "the next writer of that build looks whether this PID runs and takes the lock over (fieldkit/migrate/guard.py)"
+    ci/watch: "the system itself holds this lock now; the number in the file is from an older version and is not read"
+    serve.pid: "the cable listener's last PID; start and stop both check that it is a listener before they use it"
   local_dir:
     "*": "local/ is the owner's own tools, git-ignored on purpose (AGENTS.md); a fresh install has none"
   local_key:
