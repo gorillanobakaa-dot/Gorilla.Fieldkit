@@ -116,13 +116,16 @@ def machine():
     return socket.gethostname()
 
 
+LOCK_WAIT_S = 5                 # a hook gives up here: a tool call is behind it. A program nobody waits for sets more
+
+
 class _Lock:
     """One writer at a time on net.lock (msvcrt on Windows, fcntl elsewhere), as the room does."""
 
     def __enter__(self):
         coord().mkdir(parents=True, exist_ok=True)
         self.f = open(coord() / "net.lock", "a+b")
-        deadline = time.time() + 5
+        deadline = time.time() + LOCK_WAIT_S
         while True:
             try:
                 if os.name == "nt":
@@ -639,6 +642,26 @@ def _far_alive():
         return False
 
 
+def handovers_from_log():
+    """-> {previous station: {"ts", "at"}} of the newest handover that left each one, from one pass over the log."""
+    out = {}
+    for _off, e in entries():
+        prev = (e.get("data") or {}).get("previous")
+        if e.get("kind") == "handover" and prev:
+            out[prev] = {"ts": e.get("ts"), "at": e.get("at")}
+    return out
+
+
+def _record_handover(net, old, now):
+    """G19.33: the newest handover from each station lives in NET.yaml, so the archive check reads no log. A net with
+    none yet is filled from the log once, here, so no older handover is lost."""
+    lh = net.get("last_handover")
+    lh = dict(lh) if isinstance(lh, dict) else handovers_from_log()
+    if old:
+        lh[old] = {"ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}
+    net["last_handover"] = lh
+
+
 def handover(me, to=None, take=False, assume=False, second=None, epoch=None, channels=None, now=None, env=None,
              far_alive=None):
     now = time.time() if now is None else now
@@ -691,6 +714,7 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
     net["2ic"] = ({"station": second if "@" in second else f"{second}@{machine()}"} if second
                      else (None if sec == to else net.get("2ic")))
     net.pop("handover_pending", None)
+    _record_handover(net, old, now)
     net["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now))
     with _Lock():
         cur = load_net()                              # the epoch fence: the check above ran before the lock
