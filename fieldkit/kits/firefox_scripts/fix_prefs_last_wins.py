@@ -181,6 +181,17 @@ def block(beaten):
     return "\n".join(L)
 
 
+def already_there(ffj, beaten):
+    """The repair block is in the file: 0 when it holds, 1 when a later line overrides it again."""
+    print("")
+    if beaten:
+        print("the repair block is present, yet %d pref(s) above are overridden: delete the" % len(beaten))
+        print("block at the end of %s, then run again with --apply" % ffj)
+        return 1
+    print("the repair block is already present - nothing to do")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -212,11 +223,9 @@ def main():
             print("      all.js=%s   firefox.js=%s" % (aval, fval))
             print("      %s" % why)
 
-    body = ffj.read_text(encoding="utf-8", newline="")
+    body = ffj.read_bytes().decode("utf-8")      # read_text(newline=) exists only since Python 3.13
     if MARK in body:
-        print("")
-        print("the repair block is already present - nothing to do")
-        return 0
+        return already_there(ffj, beaten)
     if not beaten:
         print("")
         print("nothing to repair")

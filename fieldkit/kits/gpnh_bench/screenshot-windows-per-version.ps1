@@ -83,6 +83,7 @@ function Shoot {
     # was real and fixed, and a z-order problem, which was not real but produced
     # a genuinely better capture method anyway. Neither was the cause.
     $inner = "cd /d `"$WorkDir`" & title $Title & mode con: cols=$Cols lines=$Rows & cls & `"$WorkDir\$Command`" $ExeArgs"
+    $before = @(Get-Process hub -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })   # not ours: they stay
     $p = Start-Process -FilePath conhost.exe -ArgumentList "cmd.exe /k `"$inner`"" -PassThru -WindowStyle Normal
 
     $h = [IntPtr]::Zero
@@ -128,7 +129,7 @@ function Shoot {
     $bmp.Dispose()
 
     try { $p | Stop-Process -Force -ErrorAction SilentlyContinue } catch {}
-    Get-Process hub -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process hub -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue
     Write-Host ("  [{0}] {1} x {2}, {3:N0} bytes" -f $Name, $w, $ht, (Get-Item $path).Length)
 }
 

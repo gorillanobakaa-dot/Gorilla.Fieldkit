@@ -24,7 +24,7 @@ def test_firewall_rule_and_its_one_click_fix():
     assert c.firewall("win32", lambda: True)["verdict"] == "OK"
     r = c.firewall("win32", lambda: False)
     assert r["verdict"] == "PROBLEM" and "setup --first" in r["fix"] and "elevate" in r["fix"]
-    assert c.firewall("linux", lambda: 1 / 0)["verdict"] == "OK"
+    assert c.firewall("linux", lambda: 1 / 0, active_fn=lambda: "")["verdict"] == "OK"
 
 
 ARP_STALE = "Interface: 10.77.0.1 --- 0x11\n  10.77.0.2             00-00-00-00-00-00     invalid\n"

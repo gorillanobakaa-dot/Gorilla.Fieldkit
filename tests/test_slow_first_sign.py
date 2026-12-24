@@ -15,6 +15,7 @@ SHORT = 10
 # file -> how many short fixed waits it may keep. Owner-visible repairs: wait for the sign itself, then lower the count.
 ALLOWANCES = {
     "test_agent_security.py": 2, "test_appcapture.py": 1, "test_buildh_capture.py": 1, "test_buildh_doors.py": 1,
+    "test_buildh_probe_posix.py": 1, "test_contain_limit.py": 1,     # the limit is what they test: time without a sign of work
     "test_buildh_probe_servers.py": 3, "test_contain_reap.py": 1, "test_core.py": 1, "test_cut_texts.py": 1,
     "test_evidence.py": 1, "test_g15_46_roadblocks.py": 1,
     "test_ghpace.py": 3,     # no program starts (subprocess.run is replaced): 5 and twice 0.3 are the callers' own limits the hold must respect

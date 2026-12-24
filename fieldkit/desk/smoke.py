@@ -52,7 +52,7 @@ def check_cli(words, cli=None):
         return PASS, "the CLI itself"
     verb = words[0]
     if verb in early:
-        return PASS, "dispatched to its own parser"
+        return PASS, "a word of the early dispatch; its own parser was not asked"
     sub = subs.get(verb)
     if sub is None:
         return FAIL, f"fieldkit has no command '{verb}'"

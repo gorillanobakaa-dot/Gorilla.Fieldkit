@@ -86,6 +86,13 @@ class Env:
             return ""
         return re.sub(r"%([^%]+)%", lambda m: self.environ.get(m.group(1), "\0"), s)
 
+    def must(self, argv, **kw) -> tuple:
+        """Like out(), but a program that did not start or finish is an error: its silence is no answer."""
+        rc, text = self.out(argv, **kw)
+        if rc == -1:
+            raise RuntimeError(f"{argv[0]} did not answer")
+        return rc, text
+
     def out(self, argv, timeout=20) -> tuple:
         """-> (return code, stdout); (-1, "") when the program cannot start."""
         try:
@@ -141,12 +148,12 @@ def _run_probe(p: dict, names: list[str], env: Env):
                     continue
     elif kind == "query":
         for n in names:
-            rc, text = env.out([a.replace("{name}", n) for a in p["argv"]])
+            rc, text = env.must([a.replace("{name}", n) for a in p["argv"]])
             if rc == 0:
                 m = re.search(r"^Version:\s*(\S+)", text, re.M)
                 return _hit(p, "", m.group(1) if m else "", name=n)
     elif kind == "list":
-        rc, text = env.out(p["argv"], timeout=60)
+        rc, text = env.must(p["argv"], timeout=60)  # waiter: a package manager's own list
         if rc == 0 or text:
             for row in parse_list(p, text):
                 for n in names:
@@ -154,7 +161,7 @@ def _run_probe(p: dict, names: list[str], env: Env):
                         return _hit(p, "", row["version"], name=row["name"])
     elif kind == "find":
         for n in names:
-            rc, text = env.out([a.replace("{name}", n) for a in p["argv_name"]])
+            rc, text = env.must([a.replace("{name}", n) for a in p["argv_name"]])
             line = next((x.strip() for x in text.splitlines() if x.strip()), "")
             if line:
                 return _hit(p, line, name=n)
@@ -193,13 +200,15 @@ def exe_version(path: str, env: Env | None = None, timeout=5) -> str:
 
 
 def find(name, env: Env | None = None, max_cost: int = 9, want_version: bool = True) -> dict:
-    """-> {name, installed, where, version, found_by, how, os}. `name` may be one name or several (first hit wins)."""
+    """-> {name, installed, where, version, found_by, how, os}. `name` may be one name or several (first hit wins).
+    A program that was not found also carries `unchecked`: the probes that could not answer."""
     env = env or Env()
-    names = _names(name)
+    names, unchecked = _names(name), []
     for p in probes_for(env.fam, env.version, max_cost):
         try:
             r = _run_probe(p, names, env)
-        except Exception:  # noqa: BLE001 - a probe that fails says nothing; the next one answers
+        except Exception:  # noqa: BLE001 - the next one may answer; when none does, this one is named
+            unchecked.append(p["id"])
             continue
         if r:
             if want_version and not r["version"] and r["where"]:
@@ -208,7 +217,7 @@ def find(name, env: Env | None = None, max_cost: int = 9, want_version: bool = T
             r["os"] = env.fam
             return r
     return {"name": names[0], "installed": False, "where": "", "version": "", "found_by": "", "how": "", "os": env.fam,
-            "get": table().get("get_hint", {}).get(env.fam, "").replace("NAME", names[0])}
+            "unchecked": unchecked, "get": table().get("get_hint", {}).get(env.fam, "").replace("NAME", names[0])}
 
 
 def agent_installed(agent: str, home=None, which=None, fam=None, run=None) -> bool:
@@ -225,8 +234,20 @@ def agent_names(agent: str) -> list[str]:
     return list(table()["agents"][agent]["names"])
 
 
-def listing(env: Env | None = None) -> list[dict]:
-    """-> every program the package managers and app folders list: [{name, version, source}], sorted by name."""
+def _bundles(p, env):
+    """The .app folders of a Mac; a folder that is not there holds none."""
+    found = []
+    for d in p["dirs"]:
+        try:
+            found += [{"name": e[:-4], "version": ""} for e in sorted(os.listdir(env.expand(d))) if e.lower().endswith(".app")]
+        except OSError:
+            pass
+    return found
+
+
+def listing(env: Env | None = None, failed: list | None = None) -> list[dict]:
+    """-> every program the package managers and app folders list: [{name, version, source}], sorted by name.
+    failed: a list that takes the id of every source that could not be read."""
     env = env or Env()
     seen, rows = set(), []
     for p in probes_for(env.fam, env.version, lister=True):
@@ -234,18 +255,15 @@ def listing(env: Env | None = None) -> list[dict]:
             continue
         try:
             if p["kind"] == "list":
-                _rc, text = env.out(p["argv"], timeout=90)
+                _rc, text = env.must(p["argv"], timeout=90)  # waiter: a package manager's own list
                 found = parse_list(p, text)
             elif p["kind"] == "app_dirs":
-                found = []
-                for d in p["dirs"]:
-                    try:
-                        found += [{"name": e[:-4], "version": ""} for e in sorted(os.listdir(env.expand(d))) if e.lower().endswith(".app")]
-                    except OSError:
-                        pass
+                found = _bundles(p, env)
             else:
                 continue
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the other sources are still listed, and this one is named
+            if failed is not None:
+                failed.append(p["id"])
             continue
         for r in found:
             key = (_norm(r["name"]), p["id"])
@@ -258,5 +276,6 @@ def listing(env: Env | None = None) -> list[dict]:
 def answer_line(r: dict) -> str:
     """The one fixed line a small model can read."""
     if not r["installed"]:
-        return f"installed: no | name: {r['name']} | get: {r.get('get') or '-'}"
+        gaps = f" | not checked: {', '.join(r['unchecked'])}" if r.get("unchecked") else ""
+        return f"installed: no | name: {r['name']} | get: {r.get('get') or '-'}{gaps}"
     return f"installed: yes | where: {r['where'] or '-'} | version: {r['version'] or '-'} | found by: {r['found_by']}"

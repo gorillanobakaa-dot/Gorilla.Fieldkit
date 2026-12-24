@@ -22,6 +22,7 @@ import os
 import shutil
 import string
 import struct
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -196,8 +197,11 @@ def restore(rows: list[dict]) -> str:
           "foreach ($it in $bin.Items()) { if ($want -contains $it.Path) { "
           "foreach ($v in $it.Verbs()) { if ($v.Name.Replace('&','') -match 'Restore|Undelete') { $v.DoIt(); $n++; break } } } }; "
           "Write-Output $n")
-    res = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
-                     timeout=120)
+    try:
+        res = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
+                         timeout=120, moving=True)
+    except subprocess.TimeoutExpired:
+        return "an unknown number (Windows stopped answering; look at the list again)"
     return (res.stdout or "").strip() or "0"
 
 

@@ -224,6 +224,31 @@ def _dir_bytes(path: Path) -> int:
     return 0
 
 
+def not_checked(results):
+    """The line a check with only skipped agents owes its reader, or an empty text."""
+    skipped = all(r["status"] == "SKIP" for r in results)
+    return "NOT CHECKED: none of these agents has a config on this computer\n" if skipped else ""
+
+
+def _codex_items(cfg, allowed_skills, allowed_mcp):
+    """What Codex starts from its config.toml. Listed only: nothing of that file is moved. -> (items, bytes now)"""
+    path = resolve_config_path(cfg)
+    if not (path and path.exists()):
+        return [], 0
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    items, total = [], 0
+    for name, plugin in (data.get("plugins") or {}).items():
+        on = isinstance(plugin, dict) and bool(plugin.get("enabled", False))
+        size = len(name.encode("utf-8")) + 32
+        total += size if on else 0
+        items.append({"kind": "plugin", "name": name, "bytes": size, "kept": name in allowed_skills or not on})
+    for name, server in (data.get("mcp_servers") or {}).items():
+        size = len(json.dumps(server).encode("utf-8"))
+        total += size
+        items.append({"kind": "mcp_server", "name": name, "bytes": size, "kept": name in allowed_mcp})
+    return items, total
+
+
 def strip_agent(
     agent: str,
     policy: dict[str, Any] | None = None,
@@ -288,27 +313,9 @@ def strip_agent(
                     manifest_entries.append({"kind": kind, "source": str(entry), "backup": str(dest)})
 
     if agent == "codex":
-        cfg_path = resolve_config_path(cfg)
-        if cfg_path and cfg_path.exists():
-            raw_text = cfg_path.read_text(encoding="utf-8")
-            data = tomllib.loads(raw_text)
-            for pname, pcfg in (data.get("plugins") or {}).items():
-                enabled = bool(pcfg.get("enabled", False)) if isinstance(pcfg, dict) else False
-                size = len(pname.encode("utf-8")) + 32
-                if enabled:
-                    before_bytes += size
-                keep = pname in allowed_skills
-                items.append({"kind": "plugin", "name": pname, "bytes": size, "kept": keep or not enabled})
-                if enabled and keep:
-                    after_bytes += size
-            for mname, mcfg in (data.get("mcp_servers") or {}).items():
-                size = len(json.dumps(mcfg).encode("utf-8"))
-                before_bytes += size
-                keep = mname in allowed_mcp
-                items.append({"kind": "mcp_server", "name": mname, "bytes": size, "kept": keep})
-                if keep:
-                    after_bytes += size
-
+        items, before_bytes = _codex_items(cfg, allowed_skills, allowed_mcp)
+        after_bytes = before_bytes
+    listed_only = agent == "codex" and any(not i["kept"] for i in items)
     if manifest_entries and not dry_run:
         manifest_path = backup_root / agent / ts / "strip_manifest.json"
         manifest_path.write_text(json.dumps({"agent": agent, "timestamp": ts, "entries": manifest_entries}, indent=2), encoding="utf-8")
@@ -316,7 +323,7 @@ def strip_agent(
     return {
         "agent": agent,
         "ok": True,
-        "status": "DRY_RUN" if dry_run else "STRIPPED",
+        "status": "DRY_RUN" if dry_run else "LISTED ONLY, NOTHING REMOVED" if listed_only else "STRIPPED",
         "before_bytes": before_bytes,
         "after_bytes": after_bytes,
         "items": items,

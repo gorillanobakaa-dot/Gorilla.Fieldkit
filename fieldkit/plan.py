@@ -188,7 +188,7 @@ def next_(root=None, run=fkproc.run):
         from . import ideas
         parked = ideas.parked_count(root)
     except Exception:  # noqa: BLE001
-        parked = 0
+        parked = None                  # not 0: nobody counted
     return {"ok": True, "lessons": ls, "parked_ideas": parked, "phase": cur and cur["phase"], "open": cur["open"] if cur else [],
             "done": cur["done"] if cur else [], "merged": mg, "statuses": st, "phases": phases, "line": line,
             "at": time.strftime("%Y-%m-%d %H:%M:%S")}

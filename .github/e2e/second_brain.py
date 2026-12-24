@@ -2,10 +2,13 @@
 size-dupfuncs | net-webrtc-diag` entry points on this OS, each against a small fixture that is wrong and then right:
 exit 3 with the finding named, exit 0 after the repair, nothing written by a dry run, line endings kept."""
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from fieldkit.firefox.lesson_preflight import load_prefs
 
 
 def fk(*args):
@@ -51,8 +54,11 @@ js.write_text('user_pref("toolkit.telemetry.enabled", true);\n')
 rc, out = fk("ff-lesson-preflight", "prefs", str(js))
 assert rc == 3 and "toolkit.telemetry.enabled" in out
 js.write_text('user_pref("toolkit.telemetry.enabled", false);\n')
+rc, out = fk("ff-lesson-preflight", "prefs", str(js))
+assert rc == 3 and "0 wrong" in out and "UNSET" in out       # a pref the file does not name keeps the browser's default
+js.write_text("".join(f'user_pref("{p["name"]}", {json.dumps(p["want"])});\n' for p in load_prefs()))
 assert fk("ff-lesson-preflight", "prefs", str(js))[0] == 0
-assert fk("ff-lesson-preflight", "tree", str(tmp / "mtree"))[0] == 0     # no Firefox files: every check n/a
+assert fk("ff-lesson-preflight", "tree", str(tmp / "mtree"))[0] == 2     # no Firefox files: nothing was checked
 
 # kernel-preflight
 sh = tmp / "build.sh"

@@ -21,6 +21,7 @@ import os
 import time
 
 from ..buildh import task
+from ..core import contain
 from . import plan
 
 GUARDED = ("record", "repair", "build-run", "decide")
@@ -212,6 +213,12 @@ def _alive(pid):
         return False
 
 
+def _holds(cur):
+    """The writer of this lock still runs: its number is alive and, where the lock says when it started, is still it."""
+    pid, ct = cur.get("pid"), cur.get("ct")
+    return bool(pid) and _alive(pid) and (ct is None or contain.ctime(pid) is None or contain.same(pid, ct))
+
+
 def take_writer(task_id, act):
     d = plan.state_dir(task_id)
     d.mkdir(parents=True, exist_ok=True)
@@ -226,7 +233,7 @@ def take_writer(task_id, act):
                 cur = {}
             if cur.get("pid") == os.getpid():
                 return cur
-            if cur.get("pid") and _alive(cur["pid"]):
+            if _holds(cur):
                 raise task.Refused(f"one writer at a time: `{cur.get('action')}` (pid {cur['pid']}, since {cur.get('t')}) is "
                                    f"writing to {task_id}; recording, building, installing and the leak gate never run in "
                                    "parallel. Wait for it, then run this again")
@@ -235,7 +242,7 @@ def take_writer(task_id, act):
             except OSError:
                 pass
             continue
-        rec = {"pid": os.getpid(), "action": act, "t": time.strftime("%Y-%m-%d %H:%M:%S")}
+        rec = {"pid": os.getpid(), "ct": contain.ctime(os.getpid()), "action": act, "t": time.strftime("%Y-%m-%d %H:%M:%S")}
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(json.dumps(rec))
         atexit.register(release_writer, task_id)

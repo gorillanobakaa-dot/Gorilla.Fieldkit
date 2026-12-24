@@ -87,3 +87,10 @@ def test_a_release_with_installers_proves_an_old_copy_cannot_hide_it(project):
     calls = [s.get("shared") for s in schema.procedure(schema.load(registry.PROJECTS / project / "cookbook.yaml"), "release")["steps"]]
     out = [i for i, c in enumerate(calls) if str(c).startswith("github/publish")]
     assert "github/old-copy" in calls and calls.index("github/old-copy") < out[0]
+
+
+def test_opencode_proves_the_packages_it_publishes():
+    """2026-12-24: the request proved build-deb.sh, the release used build-packages-nfpm.py: 0.1.193 did not install."""
+    steps = schema.procedure(schema.load(registry.PROJECTS / "gorilla-opencode" / "cookbook.yaml"), "release")["steps"]
+    same = [s for s in steps if "build-packages-nfpm.py" in s["check"] and "installers-proof.yml" in s["check"]]
+    assert len(same) == 1 and same[0]["id"] in [s["next"] for s in steps]

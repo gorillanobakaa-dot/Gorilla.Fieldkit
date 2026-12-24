@@ -377,7 +377,7 @@ def install(installer, install_dir, say=print, timeout=1800, fresh=True):
     # the Firefox installer: a 7-Zip SFX that unpacks and runs setup.exe; /S silent, /InstallDirectoryPath= exact dir
     cmd = [str(installer), "/S", f"/InstallDirectoryPath={install_dir}"]
     say(f"  install: {' '.join(cmd)}")
-    r = fkproc.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+    r = fkproc.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, moving=True)
     # the SFX returns when setup.exe exits; give the shell a moment to settle registry writes
     time.sleep(3)
     return r.returncode, time.time() - t0
@@ -759,10 +759,11 @@ def post_install(task_id, install_dir=None, only=None, say=print, timeout=900, d
         say(f"  {name} ...")
         t0 = time.time()
         try:
-            r = fkproc.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, cwd=str(script.parent))
+            r = fkproc.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, moving=True,
+                           cwd=str(script.parent))
             rc, out = r.returncode, (r.stdout or "") + (r.stderr or "")
         except subprocess.TimeoutExpired as e:
-            rc, out = 124, f"timeout after {timeout} s\n" + ((e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
+            rc, out = 124, f"no progress for {timeout} s\n" + ((e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
         log = logs / f"{name}.log"
         log.write_text(out, encoding="utf-8")
         results.append({"name": name, "rc": rc, "status": "ok" if rc == 0 else "FAIL", "log": str(log), "seconds": round(time.time() - t0)})

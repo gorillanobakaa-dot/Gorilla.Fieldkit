@@ -653,6 +653,17 @@ def _cache_linux(a):
     return 3 if problems else 0
 
 
+def _stop_explorer():
+    """End the desktop of this person's own session, by PID, never another account's. -> the PIDs, comma separated.
+    Only cmd_cache calls it, and only there where IS_WINDOWS holds; Linux has _cache_linux."""
+    before = powershell("$me = (Get-Process -Id $PID).SessionId; @(Get-Process explorer -ErrorAction SilentlyContinue | "
+                        "Where-Object SessionId -eq $me | ForEach-Object Id) -join ','").strip()
+    print(f"stopping Explorer (pid {before or 'none'})")
+    if before:
+        fkproc.run(["taskkill", "/F"] + [a for p in before.split(",") for a in ("/PID", p)], capture_output=True)
+    return before
+
+
 def cmd_cache(a):
     if IS_LINUX:
         return _cache_linux(a)
@@ -688,9 +699,7 @@ def cmd_cache(a):
     print("WARNING: Explorer (the desktop, taskbar and File Explorer windows) will restart.")
     print("Your programs keep running and unsaved work is not touched. Ctrl+C now to stop.")
     _countdown(a.countdown)
-    before = powershell("@(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object Id) -join ','").strip()
-    print(f"stopping Explorer (pid {before or 'none'})")
-    fkproc.run(["taskkill", "/F", "/IM", "explorer.exe"], capture_output=True)
+    before = _stop_explorer()
     time.sleep(2)
     backup.mkdir(parents=True, exist_ok=True)
     moved, locked = [], []
@@ -907,6 +916,9 @@ def build_parser(prog="iconkit.py"):
     return ap
 
 
+NEEDS_PILLOW = (cmd_frames, cmd_check_ico, cmd_build, cmd_compare, cmd_crisp)      # the others draw nothing
+
+
 def main(argv=None, prog="iconkit.py"):
     if not (sys.argv[1:] if argv is None else argv):
         from fieldkit.ui import message
@@ -914,7 +926,7 @@ def main(argv=None, prog="iconkit.py"):
                           "nothing is lost", f"type: fk icons crisp PATH (crisp icons), or {prog} -h for the list"))
         return 2
     a = build_parser(prog).parse_args(argv)
-    if Image is None:
+    if Image is None and a.func in NEEDS_PILLOW:
         print("REFUSED: icons needs Pillow and numpy (the Python packages Pillow and numpy are not installed here)")
         return 2
     try:

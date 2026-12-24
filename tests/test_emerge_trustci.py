@@ -71,13 +71,20 @@ def test_a_pushed_commit_is_still_waited_for():
     assert v == "skip" and line.startswith("TRUSTED-CI")
 
 
+def test_a_long_queue_is_waited_for_to_its_end():
+    """Audit 2026-12-24: after one hour behind other runs the stage failed, with nothing broken."""
+    seq = iter([("running", "CI still running", "")] * 20 + [("green", "ok", "u")])
+    (v, line), sleeps = decide(lambda s, h: next(seq), git=git_of(branch="  origin/main"))
+    assert v == "skip" and line.startswith("TRUSTED-CI") and len(sleeps) == 20
+
+
 def test_ci_state_reads_check_runs():
     r = lambda ok, st="completed": [{"name": "t", "status": st, "conclusion": ok, "url": "u"}]
     pub = lambda rows: (lambda s, h: rows)
     no = lambda *a, **k: (_ for _ in ()).throw(OSError("no gh"))
     assert trustci.ci_state("o/r", "a" * 40, run=no, public=pub(r("success")))[0] == "green"
     assert trustci.ci_state("o/r", "a" * 40, run=no, public=pub(r("failure")))[0] == "red"
-    assert trustci.ci_state("o/r", "a" * 40, run=no, public=pub(r(None, "in_progress")))[0] == "waiting"
+    assert trustci.ci_state("o/r", "a" * 40, run=no, public=pub(r(None, "in_progress")))[0] == "running"
     assert trustci.ci_state("o/r", "a" * 40, run=no, public=pub([]))[0] == "waiting"
     boom = lambda s, h: (_ for _ in ()).throw(OSError("offline"))
     assert trustci.ci_state("o/r", "a" * 40, run=no, public=boom)[0] == "nocheck"

@@ -395,7 +395,7 @@ class Run:
         path.touch()
         env = dict(os.environ, **{NESTED: str(os.getpid())})
         try:
-            o = box.run(words, cwd=self.cwd, env=env, stdout_path=str(path), merge=True, deadline_s=self.timeout,
+            o = box.run(words, cwd=self.cwd, env=env, stdout_path=str(path), merge=True, deadline_s=self.timeout, moving=True,
                         keep_tail=2000, on_tick=lambda: box.kill("stop") if self.halt else None)
             status, rc, secs, why = o.status, o.rc, o.seconds, o.why
             if status == "error":
@@ -512,7 +512,7 @@ def plan(run):
 
 def plan_lines(p, top=10):
     c = p["ceilings"]
-    out = [f"PLAN  {p['commands']} calls, {p['workers']} at once, {p['timeout_s']:g} s each at most; nothing was started",
+    out = [f"PLAN  {p['commands']} calls, {p['workers']} at once, stopped only after {p['timeout_s']:g} s without progress; nothing was started",
            f"  ceilings: {c['processes']} processes, {c['consoles']} consoles, {c['visible_windows']} visible windows, "
            f"{c['min_free_mb']} MB memory stays free ({p['free_mb']} MB free now)"]
     out += [f"  {i}: {x[:160]}{' ...' if len(x) > 160 else ''}" for i, x in enumerate(p["calls"][:top], 1)]
@@ -565,7 +565,7 @@ def parser():
     ap.add_argument("--group", type=int, metavar="N", help="at most N files per call")
     ap.add_argument("--sequential", action="store_true", help="one command after the other")
     ap.add_argument("--workers", type=int, metavar="N", help="at most N at once (fewer when the computer is busy)")
-    ap.add_argument("--timeout", type=float, default=TIMEOUT_S, metavar="S", help="seconds per command (600)")
+    ap.add_argument("--timeout", type=float, default=TIMEOUT_S, metavar="S", help="stop a command that makes no progress for this many seconds (600)")
     ap.add_argument("--max-procs", type=int, default=MAX_PROCS, metavar="N", help=f"lower the limit of {MAX_PROCS} processes")
     ap.add_argument("--min-free-pct", type=float, metavar="P", help="raise the share of memory that stays free")
     ap.add_argument("--out", metavar="DIR", help="where the output files go (default: a scratch folder)")

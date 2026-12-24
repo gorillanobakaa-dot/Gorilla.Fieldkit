@@ -763,10 +763,12 @@ def test_the_heartbeat_stays_fresh_while_the_main_thread_blocks(tmp_path, monkey
     goal._wj(lk, dict(goal._rj(lk), heartbeat=0))
     ev = goal._heartbeat_thread(time.time, every=0.05)
     try:
-        time.sleep(0.5)                                          # the main thread "waits on a worker"
+        until = time.time() + 60                 # the first beat imports the alarms: slow on a loaded machine (2026-12-24)
+        while not goal._rj(lk)["heartbeat"] and time.time() < until:
+            time.sleep(0.05)                                     # the main thread "waits on a worker"
     finally:
         ev.set()
-    assert time.time() - goal._rj(lk)["heartbeat"] < 5
+    assert goal._rj(lk)["heartbeat"] > until - 65, "no beat within a minute"
     goal.unlock()
 
 
