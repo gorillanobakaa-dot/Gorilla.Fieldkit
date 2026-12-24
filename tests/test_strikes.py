@@ -3,6 +3,7 @@
 fault LIMIT (3) times is parked (here with the ladder off; tests/test_escalation.py climbs); ci-wait, push and task start
 refuse it, the plan line shows it. Fake gh, fake inbox, a registry in tmp_path: no network, no host processes."""
 import json
+import subprocess
 
 import pytest
 
@@ -476,3 +477,59 @@ def test_g17_51_a_save_goes_through_while_another_program_has_the_file_open(tmp_
         assert [f.name for f in tmp_path.iterdir() if f.name.endswith(".tmp")] == []
     finally:
         reader.communicate()
+
+
+# ---- 2026-12-24: 2,084 reds unproven against 13 proven, because the only proof ran the tests on this computer ----------
+def _log(test, *systems):
+    return [f"shard ({x}-latest, 1)\tthe tests\t2026-12-24T05:41:00.6788077Z FAILED {test} - assert" for x in systems]
+
+
+GREEN = [{"name": "tests", "conclusion": "cancelled", "headSha": "c" * 40}, {"name": "proofs", "conclusion": "failure"},
+         {"name": "tests", "conclusion": "success", "headSha": "a" * 40}, {"name": "tests", "conclusion": "failure"}]
+
+
+def _boom(base, ids, job):
+    raise RuntimeError("local verification is disabled")
+
+
+def _count(head, log, mains):
+    return strikes.count_red("feat/u", head, log, "m" * 40, job="tests", inbox=Inbox(), runner=_boom, proof=lambda i, b: None, mains=mains)
+
+
+def test_a_test_red_on_two_systems_while_main_is_green_is_the_branchs_own():
+    r = _count("h1", _log("tests/a.py::t", "ubuntu", "windows"), lambda: GREEN)
+    assert r["kind"] == "own" and r["counted"] and "main's own run on aaaaaaaaaa is green" in r["evidence"]
+    cut = [train.TWO_SYSTEMS + "tests/a.py::t", "FAILED tests/a.py::t"]          # the log as the merge program hands it on
+    assert _count("h2", cut, lambda: GREEN)["kind"] == "own"
+
+
+@pytest.mark.parametrize("log, mains, why", [
+    (_log("tests/a.py::t", "ubuntu", "ubuntu"), GREEN, "one system: it can be a hiccup of one machine"),
+    (_log("tests/a.py::t", "ubuntu") + _log("tests/b.py::t", "windows"), GREEN, "two tests, each on one system"),
+    (_log("tests/a.py::t", "ubuntu", "windows"), GREEN[3:], "main is red itself"),
+    (_log("tests/a.py::t", "ubuntu", "windows"), GREEN[:2], "no finished run of main"),
+    (_log("tests/slow.py::t", "ubuntu", "windows"), GREEN, "a test that depends on the clock")])
+def test_without_both_proofs_the_red_stays_unproven(log, mains, why, monkeypatch):
+    monkeypatch.setattr(strikes, "timing_tests", lambda p=None: {"tests/slow.py::t"})
+    r = _count("h1", log, lambda: mains)
+    assert r["kind"] == "unproven" and not r["counted"], why
+
+
+def test_github_that_does_not_answer_is_no_proof():
+    assert _count("h1", _log("tests/a.py::t", "ubuntu", "windows"), lambda: 1 / 0)["kind"] == "unproven"
+
+
+def test_the_log_keeps_the_names_of_the_failed_tests_however_early_they_stand(monkeypatch):
+    log = _log("tests/a.py::t", "ubuntu", "windows") + [f"test (ubuntu-latest)\tadd up\tline {i}" for i in range(300)]
+    monkeypatch.setattr(strikes.fkproc, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "\n".join(log), ""))
+    kept = strikes.run_log({"databaseId": 1})
+    assert train.on_two_systems(kept) == ["tests/a.py::t"] and len(kept) == 62
+    assert strikes.telling_lines(log[:3], 60) == log[:3]            # a short log is kept as it is, nothing twice
+
+
+def test_the_recount_uses_the_same_judge(monkeypatch):
+    monkeypatch.setattr(strikes, "runs_from_gh", lambda b: GREEN)
+    fetch = lambda b: [{"name": "tests", "conclusion": "failure", "headSha": "h9", "databaseId": 1}]      # noqa: E731
+    r = strikes.recount("feat/u", fetch=fetch, logger=lambda run: _log("tests/a.py::t", "ubuntu", "windows"), base_of=lambda h: "b",
+                        runner=_boom)
+    assert r["own"] == 1
