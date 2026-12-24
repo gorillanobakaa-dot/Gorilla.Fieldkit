@@ -69,6 +69,12 @@ def test_existing_pr_gets_auto_merge_on_the_pushed_commit():
     assert gh.did("pr merge")[0][3:] == ["7", "--auto", "--merge", "--match-head-commit", SHA]
 
 
+def test_a_red_that_github_does_not_wait_for_is_named():
+    gh = Gh(prs=[{"number": 7, "url": URL}], runs=[{"name": "installers-proof", "conclusion": "failure", "headSha": "b" * 40, "databaseId": 42}])
+    r, _ = go(gh, counter=lambda *a: 0)
+    assert r["ok"] and "installers-proof (run 42)" in r["next"], "2026-12-24: merged twice with the install proof red"
+
+
 def test_missing_pr_is_created_then_merged_on():
     gh = Gh()
     r, _ = go(gh)

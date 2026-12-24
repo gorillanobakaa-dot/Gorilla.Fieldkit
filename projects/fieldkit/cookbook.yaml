@@ -62,6 +62,14 @@ procedures:
       - {id: V2, does: "Make the failed read a finding with the program's own words, and write one test where that program fails.", say: {es: "Convierte la lectura fallida en un hallazgo con las palabras del programa y escribe una prueba en la que ese programa falle.", it: "Trasforma la lettura fallita in un rilievo con le parole del programma e scrivi un test in cui quel programma fallisce.", pt: "Transforme a leitura falhada num achado com as palavras do programa e escreva um teste em que esse programa falhe.", ro: "Fă din citirea nereușită o constatare cu vorbele programului și scrie un test în care programul acela dă greș."},
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_commit_identity.py]}
 
+  - id: command-gone-after-update
+    title: "The fieldkit command is not found during or after an update: put it back"
+    steps:
+      - {id: G1, does: "Put the copy in place again from a folder that has the source; the old copy goes on working until the new one starts.", say: {es: "Pon otra vez la copia en su sitio desde una carpeta que tenga el código; la copia vieja sigue funcionando hasta que la nueva arranca.", it: "Rimetti la copia al suo posto da una cartella che ha il codice; la copia vecchia continua a funzionare finché la nuova parte.", pt: "Ponha a cópia no lugar de novo a partir de uma pasta que tenha o código; a cópia antiga continua funcionando até a nova iniciar.", ro: "Pune copia la loc dintr-un folder care are codul; copia veche merge mai departe până când pornește cea nouă."},
+         run: "python -m fieldkit doctor --wheel", check: "fieldkit doctor", systems: [linux, windows], next: G2, enforced_by: [ci:test_wheelswap.py]}
+      - {id: G2, does: "When it says why the swap was not taken, repair that cause in fieldkit/core/wheelswap.py with a test: pip in place leaves no command for a while.", say: {es: "Cuando diga por qué no se hizo el cambio directo, arregla esa causa en fieldkit/core/wheelswap.py con una prueba: pip en el sitio deja un rato sin comando.", it: "Quando dice perché lo scambio non è stato fatto, ripara quella causa in fieldkit/core/wheelswap.py con un test: pip sul posto lascia per un po' senza comando.", pt: "Quando disser por que a troca não foi feita, conserte essa causa em fieldkit/core/wheelswap.py com um teste: o pip no lugar deixa um tempo sem comando.", ro: "Când spune de ce nu s-a făcut schimbul, repară cauza aceea în fieldkit/core/wheelswap.py cu un test: pip pe loc lasă o vreme fără comandă."},
+         run: "fieldkit lessons dont update", check: "fieldkit ship preflight", systems: [linux, windows], next: null, enforced_by: [ci:test_wheelswap.py]}
+
   - id: black-windows
     title: "Black windows flash open and take the keyboard: find the cause and repair it"
     steps:
@@ -82,7 +90,9 @@ procedures:
          systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
       - {id: R2, does: "Check the release page puts the plain-language document first, in full.", say: {es: "Comprueba que la página de la versión pone primero, completo, el documento en lenguaje sencillo.", it: "Controlla che la pagina del rilascio metta per primo, completo, il documento in linguaggio semplice.", pt: "Verifique se a página da versão põe primeiro, completo, o documento em linguagem simples.", ro: "Verifică dacă pagina lansării pune primul, întreg, documentul în limbaj simplu."},
          run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md",
-         systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
+         systems: [linux, windows], next: R2b, enforced_by: [gate:release-gate]}
+      - {id: R2b, does: "Ask whether the tag may go: a workflow left red since the last release stops it, also one GitHub does not wait for.", say: {es: "Pregunta si la etiqueta puede salir: un flujo que quedó en rojo desde la última versión la detiene, también uno que GitHub no espera.", it: "Chiedi se il tag può partire: un flusso rimasto rosso dall'ultima versione lo ferma, anche uno che GitHub non aspetta.", pt: "Pergunte se a etiqueta pode sair: um fluxo que ficou vermelho desde a última versão a impede, também um que o GitHub não espera.", ro: "Întreabă dacă eticheta poate pleca: un flux rămas roșu de la ultima versiune o oprește, și unul pe care GitHub nu îl așteaptă."},
+         run: "fieldkit ship release-ready v{v}", check: "fieldkit ship release-ready v{v}", systems: [linux, windows], next: R3, enforced_by: [ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
   - id: search-program-changed

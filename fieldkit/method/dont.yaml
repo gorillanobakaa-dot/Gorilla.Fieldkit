@@ -449,6 +449,16 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: tool.update-changes-places-in-one-step
+    dont: "Update a running program by removing the old copy first and writing the new one after it."
+    cost: "2026-12-24 19:48: `fieldkit` was 'command not found' for about 20 seconds at every update, and each hook that started then failed; on an old disk it is minutes, and a power cut leaves nothing."
+    do: "Build the new copy in a folder beside the old one, start it once, then change places by renaming, all or none (fieldkit/core/wheelswap.py: 17 ms)."
+    proof: tests/test_wheelswap.py
+  - id: gate.a-red-nobody-waits-for
+    dont: "Read green on the required checks as green."
+    cost: "The install proof of Gorilla OpenCode was red on two merged requests; it was not a required check and did not run on the tagged commit, so v0.1.192 got its tag with a broken Debian installer (2026-12-24, stopped by hand before publishing)."
+    do: "Before a tag, read every workflow that ran on the release's commits: the newest run of each must be green (`fieldkit ship release-ready`, row left-red)."
+    proof: tests/test_redleft.py
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."

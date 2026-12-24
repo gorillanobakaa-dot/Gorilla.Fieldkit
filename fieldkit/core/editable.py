@@ -24,9 +24,10 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from fieldkit import proc as fkproc
-from fieldkit.core import nowindow
+from fieldkit.core import nowindow, wheelswap
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -290,6 +291,33 @@ def _pip_reason(stderr):
     return ((errs or lines or [""])[-1])[:200]
 
 
+def _put(argv, src, run, scripts):
+    """Change places in one step, else let pip replace the copy in place. -> an object with returncode and stderr."""
+    if run is not fkproc.run:                          # a test's run: no real copy to change places with
+        return _pip_in_place(argv, run, _park_launchers(scripts) if scripts is not None else [])
+    why = wheelswap.install(src)
+    if not why:
+        return SimpleNamespace(returncode=0, stderr="")
+    print(f"fk wheel: the new copy was not built beside the old one ({why}); pip replaces it in place")
+    return _pip_in_place(argv, run, _park_launchers(scripts))
+
+
+def _pip_in_place(argv, run, moved):
+    """The way without a swap (first wheel here, or a file that stayed held): pip removes the old copy, then writes."""
+    try:
+        for exe, held in moved:                        # a copy keeps the name: fk exists while pip works
+            with contextlib.suppress(OSError):
+                shutil.copy2(held, exe)
+        r = run(argv, capture_output=True, text=True, timeout=900)  # waiter: pip's own install
+        if r.returncode:
+            # 2026-12-15: a force-reinstall that failed half-way had already removed the old package; the same
+            # install a second time succeeds once the file is free, so it is tried once more before anyone is told.
+            r = run(argv, capture_output=True, text=True, timeout=900)  # waiter: pip's own install, once more
+        return r
+    finally:
+        _unpark(moved)                                 # any launcher pip did not write again is put back, pass or fail
+
+
 def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
     """Install Fieldkit as a wheel (not editable) from `src` and stamp the commit it was built from. With no `src`:
     the tree level with origin/main (level_source), else the folder in the stamp, else this folder.
@@ -306,18 +334,7 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
     # old test renamed the live fk.exe away and fk was gone for 3 minutes)
     from . import launcher_guard as lg
     with lg.repair_lock():                             # one sync/update/repair at a time
-        moved = _park_launchers(scripts) if scripts is not None or run is fkproc.run else []
-        try:
-            for exe, held in moved:                    # a copy keeps the name: fk exists while pip works
-                with contextlib.suppress(OSError):
-                    shutil.copy2(held, exe)
-            r = run(argv, capture_output=True, text=True, timeout=900)
-            if r.returncode:
-                # 2026-12-15: a force-reinstall that failed half-way had already removed the old package; the same
-                # install a second time succeeds once the file is free, so it is tried once more before anyone is told.
-                r = run(argv, capture_output=True, text=True, timeout=900)
-        finally:
-            _unpark(moved)                             # any launcher pip did not write again is put back, pass or fail
+        r = _put(argv, src, run, scripts)
     if r.returncode:
         last = _pip_reason(r.stderr)
         print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "

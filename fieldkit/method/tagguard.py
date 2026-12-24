@@ -9,7 +9,8 @@
   3. notes      releases/notes/X/{opening,layman,developer,page}.md exist at the commit
   4. page       `fieldkit release-page check` passes on that page with its layman and developer files
   5. ci         GitHub's CI for the commit is green, with a job for every system in the repository's mandate ci_os
-  6. parity     Fieldkit's OS parity records and generated docs agree at the candidate commit
+  6. left-red   no workflow GitHub does not wait for (an install proof) was left red since the last release (redleft.py)
+  7. parity     Fieldkit's OS parity records and generated docs agree at the candidate commit
 
 Git, gh and the page check are injected, so the tests touch no network. Exit 0 ready, 3 not ready.
 """
@@ -196,6 +197,9 @@ def check(repo, tag, dry_run=False, ci_os=None, ci=None, page=None, run=fkproc.r
     from ..mandate import proofs
     ok, say = (ci or proofs.ci_green)(repo, commit, {"ci_os": ci_os_of(repo) if ci_os is None else ci_os}, run=run)
     row("ci", ok, say, "wait for CI on that commit (fieldkit ship ci-wait PR) or fix what is red; the tag goes on a green commit")
+    from . import redleft
+    row("left-red", *redleft.row(repo, commit, _slug_of(repo), run=run),
+        "repair it and let that workflow run green on main or a merged branch; run failed by GitHub itself: gh run rerun ID --failed")
     return {"ok": all(r["ok"] for r in rows), "commit": commit, "tag": tag, "rows": rows}
 
 

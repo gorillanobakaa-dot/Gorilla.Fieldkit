@@ -1,0 +1,27 @@
+# An update never leaves a moment without the command: each fault must make tests/test_wheelswap.py fail
+#   fieldkit mutate --plan tests/wheelswap_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_wheelswap.py
+- file: fieldkit/core/wheelswap.py
+  swap:
+  - '"--ignore-installed", '
+  - ''
+  why: pip removes the old copy before it writes the new one
+- file: fieldkit/core/wheelswap.py
+  swap:
+  - '        for now, before in reversed(done):'
+  - '        for now, before in []:'
+  why: a swap that stops halfway leaves no working copy
+- file: fieldkit/core/wheelswap.py
+  swap:
+  - '            return "the new copy does not start"'
+  - '            pass'
+  why: a copy that cannot start takes the place of a working one
+- file: fieldkit/core/wheelswap.py
+  swap:
+  - '            if left == 1:'
+  - '            if left:'
+  why: a file held for a moment by a scanner stops the update
+- file: fieldkit/core/editable.py
+  swap:
+  - '    why = wheelswap.install(src)'
+  - '    why = "never"'
+  why: the rebuild goes back to pip in place
