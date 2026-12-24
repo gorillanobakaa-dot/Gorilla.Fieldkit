@@ -165,7 +165,7 @@ def state_facts(row, transcript):
         return out + ["git: no working folder on record"]
 
     def git(*args):
-        try:                                           # no clock of its own: the hook's deadline is proc.set_deadline
+        try:
             r = proc.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8",
                          errors="replace")
         except (OSError, ValueError, proc.subprocess.SubprocessError):

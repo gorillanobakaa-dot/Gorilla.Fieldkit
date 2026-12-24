@@ -133,3 +133,29 @@ def test_scan_parses_only_the_modules_the_hook_can_reach(tmp_path):
     g = churn.Graph(root)
     assert {h["key"] for h in g.scan(("pkg.room:hook",))} == {"pkg.helper:probe:subprocess.run"}
     assert "pkg.helper" in dict(g.mods) and "pkg.far" not in dict(g.mods)
+
+
+def test_the_hook_probe_reads_children_only_when_the_process_list_changes(monkeypatch):
+    """G19.37: an unchanged pid list costs one listing, not a children read."""
+    import threading
+    import psutil
+    from fieldkit.hog import churn
+    reads, lists = [], [0]
+
+    class Root:
+        def children(self, recursive=True):
+            reads.append(1)
+            return []
+
+    stop = threading.Event()
+
+    def pids():
+        lists[0] += 1
+        if lists[0] >= 6:
+            stop.set()
+        return [1, 2] if lists[0] < 4 else [1, 2, 3]
+
+    monkeypatch.setattr(psutil, "Process", lambda p: Root())
+    monkeypatch.setattr(psutil, "pids", pids)
+    churn._watch(1, {}, stop, every=0)
+    assert len(reads) == 2                      # first look, and the one change; the other passes read nothing

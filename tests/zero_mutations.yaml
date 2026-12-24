@@ -84,3 +84,9 @@
 - file: fieldkit/zero/net.py
   swap: ["        out.extend(_auto_assume(me, net, event, now))", "        pass"]
   why: "the room hook of a live session takes over a MISSING Zero"
+- file: fieldkit/zero/net.py
+  swap: ['        deadline = time.time() + LOCK_WAIT_S', '        deadline = time.time() + 5']
+  why: a program that can wait would give up as fast as a hook, and its message is lost
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        net.LOCK_WAIT_S = NET_LOCK_WAIT_S', '        pass']
+  why: what the keeper has to tell Zero is said to nobody when the net is busy for 5 seconds

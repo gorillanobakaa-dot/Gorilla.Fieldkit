@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core import heldfile
 from . import shiprefs
 from .ship import _gh, _rev, git
 
@@ -46,7 +47,7 @@ def save(path, rec):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(rec, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)           # a reader holds it for a moment on Windows (G17.51)
 
 
 def changed_paths(repo, base):

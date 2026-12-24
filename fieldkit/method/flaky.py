@@ -203,10 +203,13 @@ def _main_list(repo):
         return {}
 
 
+def ledger_dir():
+    """The folder the removed merge dispatcher used: the records in it are not lost."""
+    return Path(os.environ.get("FIELDKIT_DISPATCH_DIR") or Path.home() / ".fieldkit" / "dispatch")
+
+
 def home(slug):
-    """The per-repository folder of small state files (the folder the dispatcher used: no record is lost)."""
-    from . import duration
-    return duration.ledger_dir() / slug.replace("/", "__")
+    return ledger_dir() / slug.replace("/", "__")
 
 
 def _read(p, default):
