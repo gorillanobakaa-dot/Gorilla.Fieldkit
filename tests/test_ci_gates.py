@@ -78,9 +78,9 @@ def test_a_gate_that_only_warns_never_refuses_when_its_time_runs_out(tmp_path):
     assert [g["id"] for g in sp.load() if g.get("advisory")] == ["main-red"]
 
 
-def test_a_repository_without_gates_runs_none(tmp_path):
+def test_a_repository_without_gates_runs_only_the_one_for_every_repository(tmp_path):
     rep = sp.preflight(tmp_path, files=["a.py"], run=_ran(0, str(tmp_path)))
-    assert rep["ok"] and rep["ran"] == []
+    assert rep["ok"] and [g["id"] for g in rep["ran"]] == ["repair-lesson"]   # G17.117: a repair in any project
 
 
 def test_the_compile_gate_names_the_file_and_line(tmp_path):

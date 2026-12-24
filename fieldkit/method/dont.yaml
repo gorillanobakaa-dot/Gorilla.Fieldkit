@@ -1360,6 +1360,21 @@ rules:
     cost: "2026-12-24: on Debian, Fedora and Arch /bin is a link to /usr/bin. The Gorilla OpenCode installer saw the new program under /bin, took it for an old copy and renamed it: after the install there was no program at all. Found hours before the release."
     do: "Compare the files (`-ef` in a shell, os.path.samefile in Python) and test with a linked folder."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: port.dev-null-is-not-a-bin
+    dont: "Move an old file to /dev/null on Linux or a Mac to get it out of the way."
+    cost: "2026-12-24: proposed for the Gorilla OpenCode installer and stopped before it was written. Nothing comes back from /dev/null, and an installer runs as root: `mv FILE /dev/null` replaces the device itself, and then other programs on that computer fail."
+    do: "Rename the old copy beside itself (NAME.replaced-by-VERSION) and write the move in the install log, so one rename brings it back."
+    proof: "tests/test_no_mv_dev_null.py"
+  - id: port.ls-stops-a-package-script
+    dont: "Take a list from a bare `ls A B` in a script with `set -e`, as the install scripts of .deb and .rpm packages have."
+    cost: "2026-12-24: Linux has no /Users, so `ls /home/* /Users/*` answered with a failure and the Debian and Fedora packages of Gorilla OpenCode 0.1.193 stopped at install. Its install proof found it before anything was published."
+    do: "End the list with `|| true`, and test the script with `set -e` and one folder missing."
+    proof: "tests/test_ls_in_a_package_script.py"
+  - id: gate.prove-the-package-you-publish
+    dont: "Prove one package at the request and publish another that a different script made."
+    cost: "2026-12-24: the request installed the .deb of build-deb.sh and was green; the release used build-packages-nfpm.py and its .deb and .rpm did not install. One version was lost."
+    do: "Let the install proof of the request run the script that the release runs, on every system it publishes for."
+    proof: "tests/cookbook_shared_mutations.yaml"
   - id: gate.a-red-proof-stops-the-release
     dont: "Let a check run beside a merge without anything waiting for it."
     cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
