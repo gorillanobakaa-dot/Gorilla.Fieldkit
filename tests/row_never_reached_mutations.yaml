@@ -22,8 +22,8 @@
 # G17.109: the whole reason is read
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '    word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))'
-  - '    word, detail = batchrows.outcomes(ended[1].get("note") or "").get(row, ("", ""))'
+  - '    said = batchrows.whole(ended[1].get("note") or "")    # G17.109: the sentence, not its first word'
+  - '    said = batchrows.outcomes(ended[1].get("note") or "")    # G17.109: the sentence, not its first word'
   why: only the first word of a reason is read, so a row whose job ends its sentence with "not started" is held
 - file: fieldkit/lifecycle/batchrows.py
   swap:
