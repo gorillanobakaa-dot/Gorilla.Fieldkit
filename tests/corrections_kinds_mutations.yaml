@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/corrections_kinds_mutations.yaml -- python -m pytest -q -x tests/test_capture_corrections.py
 - file: fieldkit/capture/corrections.yaml
   swap: ['|the worker failed this task|', '|before you go ahead|the worker failed this task|']
   why: a correction the owner typed is hidden as a job title

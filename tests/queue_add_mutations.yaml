@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/queue_add_mutations.yaml -- python -m pytest -q -x tests/test_slotfill.py
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    bad = [x for x in a if x.startswith(\"-\")]", "    bad = []"]
 - file: fieldkit/lifecycle/slotfill.py

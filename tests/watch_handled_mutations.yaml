@@ -1,0 +1,16 @@
+# G17.112: each mutation must make tests/test_lifecycle_watch.py fail
+- file: fieldkit/lifecycle/watch.py
+  swap: ["or not handled(t, led)]", "or True]"]
+  why: a job whose row is finished stays listed for a day
+- file: fieldkit/lifecycle/watch.py
+  swap: ["return all(r in later or", "return any(r in later or"]
+  why: one row taken again hides the other rows of the same job
+- file: fieldkit/lifecycle/watch.py
+  swap: ["> (_t(t.get(\"reported\")) or _t(t.get(\"at\")))", "> 0"]
+  why: a list read before the job ended would prove a pull request closed
+- file: fieldkit/lifecycle/watch.py
+  swap: ["and _t(o.get(\"at\")) > start:", "and True:"]
+  why: an older job of the same row would hide the newest one
+- file: fieldkit/lifecycle/watch.py
+  swap: ["(DONE|DROPPED)", "(DROPPED)"]
+  why: a finished row is not seen as finished

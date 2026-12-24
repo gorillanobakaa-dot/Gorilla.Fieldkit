@@ -97,8 +97,9 @@ def start(smoke=None, health_fn=None):
     from . import jobs
     from . import mandate as M
     out = []
-    last = (jobs.events() or [{}])[-1]
-    out.append(f"LEDGER: {len(jobs.events())} event(s); last #{last.get('n', 0)} {last.get('what', 'none')} "
+    events = jobs.events()
+    last = (events or [{}])[-1]
+    out.append(f"LEDGER: {len(events)} event(s); last #{last.get('n', 0)} {last.get('what', 'none')} "
                f"at {last.get('at', '-')}")
     force = M.in_force()
     out.append("MANDATE: " + (", ".join(p.stem for p in force) + " in force" if force else "none in force here"))
@@ -121,7 +122,7 @@ def start(smoke=None, health_fn=None):
             out.append(f"SMOKE: the link does not answer ({e})")
     open_jobs = [j for j, e in jobs._ledger().items() if e.get("status") in (None, "sent")]
     failing = [tid for tid, e in _load().items() if e["status"] != "passing"]
-    nxt = (f"wait for open job(s) {', '.join(open_jobs)}: fieldkit mandate job wait {open_jobs[0]}" if open_jobs else
+    nxt = (f"open job(s) {', '.join(open_jobs)}: start `fieldkit task watch {open_jobs[0]}` in the background, then work on the first failing task" if open_jobs else
            f"work on the first failing task: {failing[0]}" if failing else
            "every task passes: release (fieldkit release-cycle) or report" if _load() else
            "write the task list: fieldkit mandate tasks init TASKS.yaml")

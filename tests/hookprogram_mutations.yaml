@@ -35,3 +35,8 @@
   - '                mine = {holder} | {k.pid for k in h.children(recursive=True)}'
   - '                mine = {holder}'
   why: the console holder's own conhost.exe is part of it, not a test's leak
+- file: fieldkit/hookd/hookprogram.py
+  swap:
+  - '    if tell(f"The {label} could not be rebuilt", f"{tries} rebuilds of one source failed; see {log}", cmd):'
+  - '    if False:'
+  why: a source that keeps failing tells the owner once in the inbox instead of asking a person to type a build command
