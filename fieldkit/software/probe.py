@@ -86,10 +86,10 @@ class Env:
             return ""
         return re.sub(r"%([^%]+)%", lambda m: self.environ.get(m.group(1), "\0"), s)
 
-    def out(self, argv, timeout=20, **kw) -> tuple:
+    def out(self, argv, timeout=20) -> tuple:
         """-> (return code, stdout); (-1, "") when the program cannot start."""
         try:
-            r = self.run(argv, capture_output=True, text=True, timeout=timeout, **kw)
+            r = self.run(argv, capture_output=True, text=True, timeout=timeout)
         except (OSError, subprocess.SubprocessError):
             return -1, ""
         return r.returncode, r.stdout or ""
