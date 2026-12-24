@@ -6,7 +6,7 @@ When we say a feature is **built in**, we mean it is really part of the product,
 next to it. A feature can be written, work on one computer, and still be unusable by everyone else because nobody
 told the AI about it, nobody can find it, or it was never tried on the other computers. Built in rules that out.
 
-A feature is **built in** only when all seven of these are true:
+A feature is **built in** only when all eight of these are true:
 
 1. **Carried.** It ships with the product. It is pinned to an exact version and checksum (sha256), and it is never
    downloaded while you are using it.
@@ -24,6 +24,9 @@ A feature is **built in** only when all seven of these are true:
    by a text screen (door two; a tool with no screen says in plain words why). Every AI agent (Claude Code,
    Antigravity, Codex, Kiro, OpenCode, a small local model) reaches it by the same command. It is never locked to one
    vendor's hook, settings file or tool name. A graphical window is the far goal, not now.
+8. **Made for a person.** People in general hold about four things in mind at once (Cowan, 2001; Miller, 1956, had said
+   about seven), and they press a key twice to be done with it. Every new tool says what a person must keep in mind to
+   use it, four things at most, and what a second press does.
 
 If even one is missing, the feature is not built in, and the job is not done.
 
@@ -34,7 +37,7 @@ One program checks this the same way every time, so nobody has to remember the l
 
 ### The rule
 
-A capability (a helper program, a tool, a command, a feature) counts as built in only when all seven hold. The
+A capability (a helper program, a tool, a command, a feature) counts as built in only when all eight hold. The
 definition is written here once; `AGENTS.md`, `rules/CORE.md` and the Gorilla.Opencode `AGENTS.md` point to it.
 
 | # | Condition | Evidence the checker reads |
@@ -46,6 +49,13 @@ definition is written here once; `AGENTS.md`, `rules/CORE.md` and the Gorilla.Op
 | 5 | On every system | Per-system status for Windows, Linux and macOS: supported, or an equivalent named, or an explicit "not on this system" that `/arsenal` prints. |
 | 6 | Tested | A test that fails when any of 1 to 5 is removed for this capability. |
 | 7 | Two doors, every agent | Fieldkit card (`fieldkit/desk/tools.yaml`): `doors: {cli: COMMAND, tui: COMMAND \| null, tui_why: TEXT}` and `agents: all \| [list]` with `agents_why`. Rules 7-cli (a plain command, not `.claude/`, `CLAUDE_CODE_*`, `mcp__*`), 7-tui (a screen or a reason), 7-agents (all, or a reason). Old cards without a screen sit in `fieldkit/desk/doors_baseline.txt`, a list that only shrinks. `fk doors` lists them. |
+| 8 | Made for a person | Fieldkit card: `person: {holds: [1 to 4 lines], twice: TEXT}`. Rule 8-person. Cards from before 2026-12-24 sit in `fieldkit/desk/person_baseline.txt`, a list that only shrinks. |
+
+### Before the code: the person
+
+`fk integrate new` refuses a new command whose template does not answer two questions: what must a person hold in mind
+to use it (at most four things: Cowan, 2001; Miller, 1956, had said about seven), and what does a second press or a
+second run do. The answers stay on the tool card (`person:`).
 
 ### The enforcing command
 
@@ -55,7 +65,7 @@ fieldkit integration self-test --kind opencode|fieldkit
 ```
 
 - `check` reads the registries of the repo at `PATH` (one per surface, below) and exits 0 when every capability
-  satisfies all six, 3 when it finds a gap (each gap names the capability and the missing condition), 1 on error.
+  satisfies all eight, 3 when it finds a gap (each gap names the capability and the missing condition), 1 on error.
 - `--changed BASE` limits the check to capabilities added or touched since git ref `BASE`, so a pull request only
   pays for its own change (TESTS ONCE).
 - `self-test` seeds one omission per condition into a fixture of the given kind and exits 0 only when `check`
