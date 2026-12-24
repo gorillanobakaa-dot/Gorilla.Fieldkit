@@ -4,7 +4,7 @@
     fk retire-session SESSION [--branch B] [--pr N] [--left TEXT]    write its handover and mark it RETIRED (never woken)
     fk cap [DAILY MONTHLY]            show the spend per provider; set an optional cap (a person; 0 0 = off)
     fieldkit costguard guard SESSION --task TEXT     refuse a costly wake and start a fresh small job instead
-    fieldkit costguard sweep          retire every session idle longer than the prompt cache lives
+    fieldkit costguard sweep          name every session quiet longer than the prompt cache lives, and what waking it costs
 
 Why: waking an idle session re-reads its whole context at full price. 60 sessions x 200k tokens = 12 million tokens for
 one cold round. Data: fieldkit/lifecycle/costguard.yaml. State: ~/.fieldkit/costguard/. Exit 0 allowed, 3 refused or
@@ -350,7 +350,8 @@ def start_pending(now=None, pol=None, start=None):
 
 
 def sweep(now=None, stations=None, pol=None, start=None):
-    """Retire every station of this computer idle longer than the cache lives. Zero compacts, it is never retired."""
+    """Name every station of this computer quiet longer than the cache lives and what waking it would cost. Quiet is not
+    finished: a person or its own work retires a session (`fk retire-session`), never the clock (G19.102)."""
     pol = pol or policy()
     if stations is None:
         from ..zero import net
@@ -359,15 +360,13 @@ def sweep(now=None, stations=None, pol=None, start=None):
     out, gone = [], _read(home() / "retired.json", {})
     alive = {s: r for s, r in stations.items() if key(s) not in gone}
     paths = transcripts(alive)
-    for sid, rec in alive.items():
+    for sid in alive:
         if sid not in paths or retired(sid) or is_seat(sid):         # no transcript on this computer: nothing to measure
             continue
         m = measure(sid, now, path=paths[sid], pol=pol)
         if m and m["idle_s"] > float(pol["wake"]["cache_ttl_s"]):
-            cwd = rec.get("cwd") or ""
-            retire(sid, branch=git_facts(cwd) if cwd else "", cwd=cwd, now=now,
-                   why=f"idle {int(m['idle_s'] // 60)} min, longer than the cache lives", left=rec.get("sitrep") or "")
-            out.append(sid)
+            out.append({"session": sid, "quiet_min": int(m["idle_s"] // 60), "tokens": m["tokens"],
+                        "usd": round(price(m["tokens"], m["model"]), 3)})
     start_pending(now, pol, start)
     return out
 
@@ -639,7 +638,8 @@ def main(argv=None, prog="fieldkit costguard"):
         out = retire(a.session, a.branch or git_facts("."), a.pr, a.left, why="asked", cwd=os.getcwd())
         nxt = "nothing wakes it again"
     elif a.cmd == "sweep":
-        out = {"retired": sweep()}
+        out = {"quiet": sweep()}
+        nxt = "fk retire-session SESSION, for one you are done with"
     elif a.daily is not None:
         try:
             set_caps(a.daily, a.monthly if a.monthly is not None else a.daily * 10, sys.stdin.isatty())

@@ -106,11 +106,14 @@ def test_a_retired_session_is_never_woken_even_when_small_and_warm(tmp_path):
     assert not cg.guard(sid, now=NOW)["allow"]
 
 
-def test_sweep_retires_only_the_idle(tmp_path):
+def test_sweep_names_the_quiet_and_retires_nobody(tmp_path):
     old, new = session(tmp_path, "aaaaaaaa-1", idle=7200), session(tmp_path, "bbbbbbbb-1", idle=60)
     stations = {f"claude:{s[:8]}@H": {} for s in (old, new)}
-    assert cg.sweep(NOW, stations) == ["claude:aaaaaaaa@H"]
-    assert cg.sweep(NOW, stations) == []                                  # once
+    seen = cg.sweep(NOW, stations)
+    assert [r["session"] for r in seen] == ["claude:aaaaaaaa@H"] and seen[0]["quiet_min"] == 120 and seen[0]["usd"] > 0
+    assert not cg.retired(old)                                            # paused for two hours is not finished
+    cg.retire(old, now=NOW)
+    assert cg.sweep(NOW, stations) == []                                  # retired by name: not named again
 
 
 def test_send_message_to_a_cold_session_is_refused(tmp_path):
