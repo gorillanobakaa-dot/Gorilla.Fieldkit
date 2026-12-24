@@ -115,6 +115,21 @@ def _paced(a, kw=None):
     return ghpace
 
 
+def _public(a, kw):
+    """(a, kw) of a `gh` child with nothing private left in the text it publishes (core/publictext.py)."""
+    from fieldkit import ghpace
+    if not a or not ghpace.is_gh(a[0]):
+        return a, kw
+    from fieldkit.core import publictext
+    before = kw.get("input")
+    argv, said = publictext.clean(a[0], before)
+    if said is not before:
+        kw = {**kw, "input": said if kw.get("text") or kw.get("encoding") or kw.get("universal_newlines")
+              or isinstance(said, bytes) else said.encode("utf-8")}
+        kw.pop("stdin", None)
+    return (argv, *a[1:]), kw
+
+
 def _heard(pace, r):
     """GitHub refused this `gh` child for its burst limit: every other caller hears it from the one hold."""
     if pace and r.returncode and r.stderr:
@@ -168,6 +183,7 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 
 def run(*a, **kw):
+    a, kw = _public(a, kw)
     pace = _paced(a, kw)
     kw = _prepare(_text(kw), a)
     if _slow_git(a, kw):
@@ -190,11 +206,15 @@ def _screenless(kw: dict) -> dict:
 
 
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
+    a, cleaned = _public(a, {})
+    if "input" in cleaned:                                 # nobody here can hand the cleaned text to the child
+        raise ValueError("a `gh` command that publishes a file with something private in it goes through proc.run")
     _paced(a)
     return subprocess.Popen(*a, **_prepare(_text(_screenless(kw)), a))
 
 
 def check_output(*a, **kw):
+    a, kw = _public(a, kw)
     _paced(a, kw)
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
@@ -211,7 +231,10 @@ def _has_console() -> bool:
 
 
 def check_call(*a, **kw):
+    a, kw = _public(a, kw)
     _paced(a, kw)
+    if "input" in kw:                                      # the cleaned text of a file (core/publictext.py)
+        return subprocess.run(*a, **_prepare(kw, a), check=True).returncode
     return subprocess.check_call(*a, **_prepare(kw, a))
 
 

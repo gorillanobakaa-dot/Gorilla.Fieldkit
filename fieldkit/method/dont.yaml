@@ -1030,6 +1030,11 @@ rules:
     cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
     do: "Write the session number or 'a command line'. The computer's name stays in the local journals."
     proof: "tests/test_train.py"
+  - id: data.every-public-text-is-cleaned
+    dont: "Take a privacy scan of files for a scan of everything public: a comment, a title, a request's text and a commit message are public too."
+    cost: "2026-12-24: every push was scanned, yet 143 public comments carried the computer's name. The scan never saw a comment, and the name was on no list."
+    do: "Send every text for GitHub through fieldkit.proc, which cleans it first. The computer's own name is private without a list."
+    proof: "tests/test_publictext.py"
   - id: loop.a-list-made-before-a-long-wait-is-read-again
     dont: "After a wait of many minutes, go on with the list you made before it."
     cost: "2026-12-24: the train began a new round of 20 minutes for a request that had been merged ten minutes before, while 15 green ones waited."
