@@ -27,6 +27,8 @@ tables:
   - fieldkit/review_words.yaml
   - fieldkit/pager_words.yaml
   - fieldkit/aliases_words.yaml
+  - fieldkit/cookbook/cookbook_words.yaml
+  - fieldkit/firefox/firefox_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
 baseline: []
 # The screens a person reads: each names its table and the code that prints it (the code must read the table's file).
@@ -50,3 +52,5 @@ screens:
   install: {table: fieldkit/core/doctor_words.yaml, code: fieldkit/core/doctor.py}
   pager: {table: fieldkit/pager_words.yaml, code: fieldkit/pager.py}
   frame: {table: fieldkit/aliases_words.yaml, code: fieldkit/aliases.py}
+  cookbook: {table: fieldkit/cookbook/cookbook_words.yaml, code: fieldkit/cookbook/schema.py}
+  firefox: {table: fieldkit/firefox/firefox_words.yaml, code: fieldkit/firefox/words.py}

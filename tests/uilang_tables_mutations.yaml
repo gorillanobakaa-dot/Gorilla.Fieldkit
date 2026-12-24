@@ -85,3 +85,15 @@
 - file: fieldkit/review.py
   swap: ['    return _w(key, **blanks) if said else', '    return _w(key, "x") if False else']
   why: a reason shown to a person who chose Romanian is English
+- file: fieldkit/cookbook/schema.py
+  swap: ['    return "say" in s and (not isinstance(y, dict) or set(y) != set(SAY_LANGS)', '    return False and (not isinstance(y, dict) or set(y) != set(SAY_LANGS)']
+  why: a say block with fewer than all four languages fails
+- file: fieldkit/cookbook/schema.py
+  swap: ['    return (s.get("say") or {}).get(lang) or s.get("does")', '    return s.get("does")']
+  why: the cookbook page shows the step in the chosen language
+- file: fieldkit/cookbook/schema.py
+  swap: ['    if lang == "en":', '    if False:']
+  why: English reads no words table
+- file: fieldkit/firefox/words.py
+  swap: ['    return en.format(**kw) if lang == "en" else', '    return en.format(**kw) if False else']
+  why: a pipe or an English screen of fieldkit firefox reads no table

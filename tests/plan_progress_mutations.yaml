@@ -6,8 +6,8 @@
 - file: fieldkit/plan_progress.py
   swap: ['if len(c) > 1 and ROW_ID.match(ident):', 'if len(c) > 1:']
   why: a row without an id is not a plan row
-- file: fieldkit/plan_progress.py
-  swap: ['return "done" if u.startswith("DONE")', 'return "done" if "DONE" in u']
+- file: fieldkit/planrows.py
+  swap: ['if u.startswith(k.upper())), "open")', 'if k.upper() in u), "open")']
   why: only a cell that starts with DONE is done
 - file: fieldkit/plan_progress.py
   swap: ['added = set(now_rows) - set(original)', 'added = set(now_rows)']
@@ -33,3 +33,9 @@
 - file: fieldkit/plan_progress.py
   swap: ['if not blobs:', 'if False:']
   why: a commit that only removes files starts a git process for nothing
+- file: fieldkit/plan_progress.py
+  swap: ['_joined(commits, {start, then, len(commits) - 1})', 'commits']
+  why: one line reads every old version of the plan again each hour
+- file: fieldkit/plan_progress.py
+  swap: ['if c[0] <= since and i > start], default=start)', 'if c[0] <= since and i > start][:1], default=start)']
+  why: the line compares with a moment that is not the start of the last 24 hours

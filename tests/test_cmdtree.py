@@ -240,10 +240,11 @@ def test_yaml_is_read_by_the_fast_reader_with_the_same_answer(monkeypatch):
 
 
 def test_no_module_reads_yaml_with_the_slow_reader():
-    """2026-12-24: 195 modules did; one push check spent 7 of its 8 seconds there (G18.19)."""
+    """2026-12-24: 195 modules did; one push check spent 7 of its 8 seconds there (G18.19).
+    Under another name (_y, a function that gives the module) it hid in the refresh of the roadmap page: half its work."""
     may = {"fieldkit/core/settings.py", "fieldkit/repair/ps_compat_check.py"}   # one names it, one runs alone
     slow = {f.relative_to(ROOT).as_posix() for f in (ROOT / "fieldkit").rglob("*.py")
-            if "yaml.safe_load(" in f.read_text(encoding="utf-8", errors="replace")}
+            if ".safe_load(" in f.read_text(encoding="utf-8", errors="replace")}
     assert slow <= may, "read it with fieldkit.core.settings.load_yaml: " + ", ".join(sorted(slow - may)[:5])
 
 

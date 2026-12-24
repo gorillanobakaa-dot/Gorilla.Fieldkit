@@ -16,6 +16,8 @@ import re
 import sys
 from pathlib import Path
 
+from fieldkit.firefox.words import say
+
 LINE = re.compile(r"^([0-9a-fA-F]{64})\s+(.*?)(?:\s{2,}\[.*)?\s*$")
 
 
@@ -81,9 +83,9 @@ def main(argv=None):
         print(json.dumps(res, indent=1))
     else:
         for r in res["missing"]:
-            print(f"MISSING {r}")
+            print(say("missing", "MISSING {r}", r=r))
         for r in res["differs"]:
-            print(f"DIFFERS {r}")
+            print(say("differs", "DIFFERS {r}", r=r))
         print(f"checked={res['checked']} manifests={res['manifests']} missing={len(res['missing'])} "
               f"differs={len(res['differs'])}")
     bad = res["missing"] or res["differs"]

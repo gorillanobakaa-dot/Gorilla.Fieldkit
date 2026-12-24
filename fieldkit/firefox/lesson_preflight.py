@@ -22,6 +22,7 @@ import re
 import sys
 from pathlib import Path
 from fieldkit.core.settings import load_yaml
+from fieldkit.firefox.words import say
 
 DATA = Path(__file__).resolve().parent / "telemetry_prefs.yaml"
 LEGACY_LOGOS = ("about-logo.png", "about-logo@2x.png", "about-logo-private.png")
@@ -162,7 +163,7 @@ def main(argv=None):
         else:
             for w in wrong:
                 print(f"FAIL  {w}")
-            print(f"{len(wrong)} wrong, {len(unset)} not set in this file (the default may be on)")
+            print(say("preflight_count", "{wrong} wrong, {unset} not set in this file (the default may be on)", wrong=len(wrong), unset=len(unset)))
     print("NEXT: " + ("fix the failed checks before the build" if bad else "nothing to fix"))
     return 3 if bad else 0
 

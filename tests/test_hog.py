@@ -687,15 +687,17 @@ def test_observe_walks_the_child_tree_once_a_minute_unless_a_pid_is_printed(monk
         def create_time(self):
             return 5.0
 
-        def children(self, recursive=False):
-            walks.append(recursive)
+        def children(self):                      # no recursive list: it can take the desktop for a child
+            walks.append("direct")
             return []
 
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "tree", lambda pid: walks.append("tree") or [Sess()])
     monkeypatch.setattr(registry, "session_process", lambda: Sess())
     call = {"session_id": "s1", "tool_response": "nothing printed"}
     registry.observe(call, {}, now=1000)
     registry.observe(call, {}, now=1010)
-    assert len(walks) == 2                       # one walk: the direct list and the recursive read
+    assert len(walks) == 2                       # one walk: the direct list and the tree of its own programs
     registry.observe(call, {}, now=1061)
     assert len(walks) == 4                       # a minute later
     registry.observe({"session_id": "s1", "tool_response": "pid=4242"}, {}, now=1062)

@@ -395,11 +395,12 @@ def stop_pid(pid, ct, same=contain.same):
     process (nor such a child). -> (ok, result)."""
     if not same(pid, ct):
         return True, "already gone or the PID was reused: left alone"
+    from .. import proc
     try:
         p = contain.psutil.Process(int(pid))
         if _foreign(p):
             return True, "protected or another user's process: never stopped"
-        kids = [k for k in p.children(recursive=True) if not _foreign(k)]
+        kids = [k for k in proc.tree(pid)[1:] if not _foreign(k)]
         from . import termreset
         where = termreset.capture(pid)            # G14.69: the window the TUI ran in, read before it goes
         try:

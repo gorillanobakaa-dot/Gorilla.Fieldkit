@@ -1195,8 +1195,7 @@ def _release_installer(a):
     from .method import installproof, releasecandidate as rc, releaseinit
     try:
         if a.action == "checklist":
-            import yaml as _y
-            print(_y.safe_load((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
+            print(load_yaml((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
             for kind, items in rc.checklist().items():
                 print(kind + ":" + chr(10) + chr(10).join(f"  [ ] {k}: {v}" for k, v in items.items()))
             return 0
@@ -1580,9 +1579,11 @@ def cmd_inbox(a):
             print(json.dumps(its, indent=1, ensure_ascii=False))
         elif its:
             from .autopilot import inbox_card
-            print("\n".join(inbox_card.painted(inbox_card.card(its[0], here=False), inbox_card.use_color())))
+            page = inbox_card.painted(inbox_card.card(its[0], here=False), inbox_card.use_color())
             if its[0].get("state") == "open":
-                _answer_inbox(its[0]["n"])
+                _answer_inbox(its[0]["n"], page)         # paged by the answer path: `a` on page 1 is the yes
+            else:
+                print("\n".join(page))
         else:
             print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
@@ -1596,7 +1597,7 @@ def cmd_inbox(a):
 def _answer_inbox(n=None, text=None):
     from . import ideas, review
     try:
-        review.answer_inbox(n, text=text, index=text is not None)
+        review.answer_inbox(n, text=text, index=n is None)
     except (review.Refused, ideas.Refused) as ex:
         review.say_error(f"fk inbox: {ex}")
 
@@ -3546,15 +3547,8 @@ def cmd_update(a):
         r["unknown_count"] = sum(1 for x in (r["github"] + r["native"]) if x["status"] == U.UNKNOWN)
         r["unknown_count"] += 1 if r["apt"]["status"] == U.UNKNOWN else 0
 
-    if not a.apply:
+    if not a.apply:                             # a report changes nothing: no hook, no policy file, no program
         plan = U.apply_plan(r)
-    try:                                        # G15.12: an update replaces the old bare speech hooks
-        from .voice import hook as vh
-        said = vh.after_update()
-    except Exception as e:  # noqa: BLE001 - the update itself succeeded
-        said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
-    if said and not getattr(a, "json", False):
-        print(said)
         _emit(dict(r, plan=plan), a.json, lambda x: print("\n".join(U.lines(x))))
         if not a.json and plan["needs_root"]:
             print("\nNEEDS ROOT, so it is printed and not run:")
@@ -3563,6 +3557,13 @@ def cmd_update(a):
         return 3 if (r["behind_count"] or r["unknown_count"]) else 0
 
     plan = U.apply_plan(r)
+    try:                                        # G15.12: an update replaces the old bare speech hooks
+        from .voice import hook as vh
+        said = vh.after_update()
+    except Exception as e:  # noqa: BLE001 - the update itself goes on
+        said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+    if said and not a.json:
+        print(said)
     try:                                        # P54: an upgrade brings every enrolled repo's release policy to the new schema
         from .method import releaseinit
         for moved in releaseinit.migrate_enrolled():

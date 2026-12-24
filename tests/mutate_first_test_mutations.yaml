@@ -1,0 +1,28 @@
+# fieldkit guard -- python -m fieldkit mutate --plan tests/mutate_first_test_mutations.yaml -- python -m pytest -q -x tests/test_mutate_asks_the_right_test_first.py tests/test_mutate_recover.py tests/test_mutate_utf8.py
+- file: fieldkit/method/mutate.py
+  swap: ["_until_caught((*first, test), cwd", "_until_caught((first or (test,)), cwd"]
+  why: a named test that passes never decides "survived", the whole command does
+- file: fieldkit/method/mutate.py
+  swap: ["        if passed is False:\n            break", "        if False:\n            break"]
+  why: a row the named test caught does not run the whole command too
+- file: fieldkit/method/mutate.py
+  swap: ["if cmd and self.clean[node]:", "if cmd:"]
+  why: a test that fails alone on the untouched code is never asked
+- file: fieldkit/method/mutate.py
+  swap: ["self.seen[self.key(m)] = found.group(1)", "pass"]
+  why: the test that caught a row is remembered
+- file: fieldkit/method/mutate.py
+  swap: ["    hints.save()\n", ""]
+  why: the memory reaches the next run
+- file: fieldkit/method/mutate.py
+  swap: ["[named] if isinstance(named, str) else named", "named"]
+  why: one name without a list is one test, not its letters
+- file: fieldkit/method/mutate.py
+  swap: ['_TAKES_A_FILE = ("-c", "--deselect", "--ignore")', '_TAKES_A_FILE = ("-c",)']
+  why: the value of an option is not taken for a test file
+- file: fieldkit/method/mutate.py
+  swap: ['r.get("seconds", 0) > 30]', 'r.get("seconds", 0) > 3000]']
+  why: a slow row is said, with the way to make it fast
+- file: fieldkit/method/mutate.py
+  swap: ["timeout = min(timeout, max(HANG_S, HANG_TIMES * (time.monotonic() - began)))", "pass"]
+  why: a row that never ends is stopped by the time the untouched code took, not after half an hour

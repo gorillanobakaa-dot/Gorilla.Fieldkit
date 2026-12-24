@@ -169,3 +169,32 @@ def test_a_new_item_kept_as_a_row_file_is_read(env):
 def test_a_row_file_marked_done_closes_the_table_item(env):
     _row_file(env, "O4", "DONE (PR #1)")
     assert hl.plan_item(brief(env, "Plan: O4 waits")) is None
+
+
+def test_p137_a_commit_after_cd_is_judged_in_that_folder_wherever_the_hook_runs(env, repo, tmp_path):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (repo / "fieldkit" / "autopilot" / "room.py").write_text("A = 9\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    here = hl.decide("Bash", {"command": "git commit -m x"}, cwd=str(repo))
+    for form in [f'cd "{repo.as_posix()}" && git commit -m x', f"cd {repo.as_posix()}; git commit -m x"]:
+        moved = hl.decide("Bash", {"command": form}, cwd=str(elsewhere))
+        assert moved[0] == here[0] == "deny", (form, moved)                 # same decision from any folder
+        assert "room.py" in moved[1]
+
+
+def test_p137_a_repository_whose_staged_files_cannot_be_read_is_refused(env, repo, monkeypatch):
+    real = hl._git
+    monkeypatch.setattr(hl, "_git", lambda r, *a: None if a[0] == "diff" else real(r, *a))
+    out = hl.decide("Bash", {"command": "git commit -m x"}, cwd=str(repo))
+    assert out[0] == "deny" and "could not read" in out[1]
+
+
+def test_p137_add_then_commit_in_one_command_is_judged_on_what_the_add_will_stage(env, repo):
+    # the hook runs before `git add` does: the staged list is still empty, the guard file must count anyway
+    (repo / "fieldkit" / "autopilot" / "room.py").write_text("A = 7\n", encoding="utf-8")
+    (repo / "fieldkit" / "autopilot" / "new_guard.py").write_text("B = 1\n", encoding="utf-8")
+    for form in ["git add -A && git commit -m x", "git add . ; git commit -m x", "git -C . add -A && git commit -qm x"]:
+        out = hl.decide("Bash", {"command": form}, cwd=str(repo))
+        assert out[0] == "deny" and "room.py" in out[1] and "new_guard.py" in out[1], (form, out)
+    assert hl.decide("Bash", {"command": "git commit -m x"}, cwd=str(repo))[0] == "allow"   # nothing staged yet

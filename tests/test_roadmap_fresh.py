@@ -74,7 +74,7 @@ def test_rows_are_read_at_origin_main_not_in_the_folder(toy):
 def test_the_page_says_the_whole_plan_in_one_line_with_no_row_code(toy):
     plan(toy, ROWS)
     text = core.write(dict(PLAN_CFG, stages=[{"id": "S1", "title": "One", "row": "G1.1"}]), toy, toy / "R.md")
-    assert "The whole plan: 1 of 4 done, 3 left (2 to do, 1 parked), 1 closed today" in text
+    assert "The whole plan: 1 of 3 done, 2 left, 1 closed today" in text       # the parked row is on no list (owner 2026-12-24)
     assert "G1.2" not in text and "G1.4" not in text
 
 
@@ -174,7 +174,7 @@ def test_a_row_that_already_says_closed_or_merged_is_never_called_false(monkeypa
 def test_a_repo_with_plan_rows_shows_the_plan_line_with_no_plan_rows_source(toy):
     plan(toy, ROWS)
     text = core.write({"name": "P", "language": "en", "sources": {"git": False}, "stages": []}, toy, toy / "R.md")
-    assert "The whole plan: 1 of 4 done" in text
+    assert "The whole plan: 1 of 3 done" in text
 
 
 def test_the_real_refresh_leaves_the_false_rows_for_the_keeper(toy, monkeypatch, tmp_path):
@@ -444,7 +444,7 @@ def test_plan_rows_in_the_folder_change_the_page(toy, builds):
     git(toy, "update-ref", "-d", "refs/remotes/origin/main")
     refresh = again(PLAN_CFG, toy, builds)
     (toy / "docs/plan/rows/G1.3.md").write_text("---\nstate: DONE: now it is\nplan: x\n---\nt\n", encoding="utf-8")
-    assert "The whole plan: 2 of 4 done" in refresh()
+    assert "The whole plan: 2 of 3 done" in refresh()
 
 
 def test_the_roadmaps_file_changes_the_page(toy, monkeypatch, builds, nothing_live):

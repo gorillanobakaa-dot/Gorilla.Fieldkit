@@ -22,7 +22,7 @@
   - hooks/
   why: .git/hooks is not opened
 - file: fieldkit/autopilot/hardlines.py
-  swap: ["            gate = _commit_gate(seg, cwd, transcript)\n", "            gate = None\n"]
+  swap: ["            gate = _commit_gate(seg, here, transcript, adding)\n", "            gate = None\n"]
   why: a commit is gated
 - file: fieldkit/autopilot/hardlines.py
   swap:
@@ -49,3 +49,12 @@
   - '        if e and e.get("sha256") == sha and e.get("caught", 0) > 0 and not e.get("other"):'
   - '        if e and e.get("sha256") == sha and e.get("caught", 0) > 0:'
   why: a survivor voids the proof
+- file: fieldkit/autopilot/hardlines.py
+  swap: ["            adding |= bool(GIT_ADD.search(seg))\n", ""]
+  why: P137 an add and a commit on one line are judged on what the add will stage
+- file: fieldkit/autopilot/hardlines.py
+  swap: ["            here = _after_cd(seg, here)\n", ""]
+  why: P137 a commit after `cd DIR` is judged in DIR
+- file: fieldkit/autopilot/hardlines.py
+  swap: ["        return _unread(repo)\n", "        return None\n"]
+  why: P137 a repository whose files cannot be read is refused

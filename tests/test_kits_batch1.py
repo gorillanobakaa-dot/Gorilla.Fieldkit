@@ -36,6 +36,14 @@ def test_help_runs_where_the_card_claims(name, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_the_word_alone_downloads_nothing(tmp_path):
+    """`fk ms-docs` typed alone fetched whole repositories (165 to 174 s in every sweep, 2026-12-24)."""
+    where = tmp_path / "docs"
+    r = run("msdocs", env={"MSDOCS_ROOT": str(where)})
+    assert r.returncode == 0 and "Nothing was downloaded" in r.stdout and "--all" in r.stdout, r.stdout + r.stderr
+    assert not where.exists()
+
+
 def test_an_unknown_kit_is_refused():
     assert run("no-such-kit").returncode == 2
 

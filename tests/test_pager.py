@@ -1,4 +1,5 @@
 """The pager never waits for a key that nobody can press (2026-12-15: the merge train stopped for 3 h)."""
+import io
 import os
 
 from fieldkit import pager
@@ -92,3 +93,47 @@ def test_the_verdict_of_a_proof_is_never_on_a_hidden_page():
     from fieldkit import pager
     hidden = ["CAUGHT   a.py: one", "SURVIVED a.py: two", "ordinary words", "1 caught, 1 survived, 0 refused"]
     assert pager.must_keep(hidden) == [hidden[1], hidden[3]]
+
+
+def test_a_command_inside_a_script_never_waits_for_a_key(monkeypatch):
+    """2026-12-24: `fieldkit ship push` inside the owner's one approval script waited 20 minutes for a key."""
+    asked = []
+
+    def shown(script):
+        out = io.StringIO()
+        monkeypatch.setattr(pager, "in_a_script", lambda: script)
+        b = pager.Budget(out, True, key=lambda: asked.append(1) or "q")
+        b.write("\n".join(f"line {i}" for i in range(80)) + "\n")
+        b.close_page()
+        return out.getvalue()
+
+    assert "line 79" in shown(True) and not asked              # all of it, no key asked
+    shown(False)
+    assert asked                                               # a person at a prompt still reads page by page
+
+
+def test_which_shell_runs_a_script():
+    yes = pager.script_shell
+    assert yes("powershell.exe", ["-ExecutionPolicy", "Bypass", "-File", "C:\\x\\approve.ps1"])
+    assert yes("cmd.exe", ["/c", "fk.cmd"]) and yes("bash", ["build.sh"]) and yes("sh", ["-c", "fk ship push"])
+    assert not yes("powershell.exe", []) and not yes("bash", ["-l"]) and not yes("bash", ["-i"])
+    assert not yes("powershell.exe", ["-NoExit", "-Command", "cd x"]) and not yes("cmd.exe", ["/k", "x.bat"])
+    assert not yes("python.exe", ["x.py"]) and not yes("powershell.exe", ["-ExecutionPolicy", "Bypass"])
+
+
+class Up:
+    def __init__(self, *up):
+        self.up = up
+
+    def parents(self):
+        return [type("P", (), {"name": lambda s, n=n: n, "cmdline": lambda s, a=a: a})() for n, a in self.up]
+
+
+def test_the_nearest_shell_decides_and_our_own_starter_is_no_script():
+    typed = ("powershell.exe", ["powershell.exe"])
+    script = ("powershell.exe", ["powershell.exe", "-File", "approve.ps1"])
+    assert pager.in_a_script(Up(("fieldkit.exe", ["fieldkit.exe", "ship"]), script, typed))
+    assert not pager.in_a_script(Up(("fieldkit.exe", ["fieldkit.exe", "ship"]), typed))
+    assert not pager.in_a_script(Up(("cmd.exe", ["cmd.exe", "/c", "C:\\bin\\fk.cmd", "next"]), typed))
+    assert not pager.in_a_script(Up(("sh", ["sh", "/usr/bin/fk", "next"]), ("bash", ["bash"])))
+    assert not pager.in_a_script(Up())

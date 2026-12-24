@@ -99,3 +99,11 @@ def test_the_pinned_line_stays_at_row_one_after_scrolling():
     for body in drawn:
         assert "Item 7: Allow the push" in body[0][0] and "f drop" in body[1][0]
     assert drawn[0][2][0] != drawn[1][2][0]            # the rest did scroll
+
+
+def test_a_long_record_keeps_a_short_first_screen_and_loses_nothing():
+    from fieldkit import inboxmsg
+    it = {"n": 7, "kind": "hardline", "title": "T", "why": "W", "state": "done", "plain": "detail " * 20000, "worst_case": "late " * 9000}
+    assert len(" ".join(inboxmsg.first_screen(it)).split()) < 300
+    text = " ".join(inboxmsg.message(it))
+    assert text.count("detail") >= 20000 and text.count("late") >= 9000

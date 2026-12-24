@@ -12,6 +12,8 @@ A test that passes whatever the code does proves nothing. For each mutation:
      does not hold that rule).
 
 A plan file holds several mutations: [{file: PATH, swap: [OLD, NEW], why: "what rule this breaks"}].
+A row may name the pytest test that must catch it: `tests: [tests/test_x.py::test_name]`. That test runs first, alone; only
+when it does not catch the swap does the whole command run. The test that caught a row is remembered for the next run.
 A plan goes stale when the code moves on: `fieldkit mutate --check-plans` lists the rows that can no longer run
 (text only, nothing runs); `fieldkit mutate --check-plans origin/main` lists only the rows your branch killed.
 Exit 0 when every mutation was caught, 3 when one survived, 2 for bad input or a test that fails untouched.
@@ -32,6 +34,7 @@ import yaml
 
 from . import emit
 from fieldkit.core.settings import load_yaml
+from ..core import heldfile
 
 
 def _sha(data):
@@ -96,10 +99,72 @@ def run_test(test, cwd=None, timeout=1800):
     try:
         r = fkproc.run(test, capture_output=True, timeout=timeout, cwd=cwd)
     except subprocess.TimeoutExpired:
-        return None, "the test timed out"
+        return None, (f"with this swap the test never ends (stopped after {timeout:.0f} s): write a swap that breaks the "
+                      "same rule and lets the test end, or give the test a bound of its own")
     except OSError as e:
         return None, str(e)
     return r.returncode == 0, (_decode(r.stdout) + _decode(r.stderr))[-1500:]
+
+
+HANG_S, HANG_TIMES = 120, 20               # a row that runs longer than both waits for ever
+_NODE = re.compile(r"^FAILED (\S+?\.py::.+?)(?: - .*)?$", re.M)
+
+
+_TAKES_A_FILE = ("-c", "--deselect", "--ignore")          # the next word is this option's value, no test to run
+
+
+def narrowed(test, node):
+    """The same pytest command with its test files replaced by one test; None when it is no pytest command with files."""
+    at = next((i for i, a in enumerate(test) if Path(a).stem in ("pytest", "py.test")), None)
+    if at is None:
+        return None
+    files = [i for i, a in enumerate(test) if i > at and a.split("::")[0].endswith(".py") and test[i - 1] not in _TAKES_A_FILE]
+    return [node if i == files[0] else a for i, a in enumerate(test) if i not in files[1:]] if files else None
+
+
+class Hints:
+    """Which test caught a row, so a proof asks that test first (G17.89: 11 rows ran the whole file 11 times and held the
+    one heavy slot for 19 minutes). A hint can only save time, never decide "survived": when the named test passes, the
+    whole command runs. It decides "caught" only if that test, alone, passes on the untouched code."""
+
+    def __init__(self, test, cwd, timeout):
+        self.test, self.cwd, self.timeout, self.clean = test, cwd, timeout, {}
+        self.file = proof_dir() / "hints" / "caught-by.json"
+        try:
+            self.seen = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.seen = {}
+
+    @staticmethod
+    def key(m):
+        return _sha(repr((Path(m["file"]).as_posix(), list(m["swap"]))).encode("utf-8"))[:16]
+
+    def nodes(self, m):
+        """The tests to ask first, each proven to pass alone on the untouched code. Called before the swap is made."""
+        out = []
+        named = m.get("tests") or []
+        named = [named] if isinstance(named, str) else named
+        for node in dict.fromkeys([*named, *filter(None, [self.seen.get(self.key(m))])]):
+            cmd = narrowed(self.test, node)
+            if cmd and node not in self.clean:
+                self.clean[node] = run_test(cmd, self.cwd, self.timeout)[0] is True
+            if cmd and self.clean[node]:
+                out.append(cmd)
+        return out
+
+    def learn(self, m, out):
+        found = _NODE.search(out)
+        if found:
+            self.seen[self.key(m)] = found.group(1)
+
+    def save(self):
+        try:
+            self.file.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.file.with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(self.seen, indent=0), encoding="utf-8")
+            heldfile.replace_quiet(tmp, self.file)
+        except OSError:
+            pass                                           # no memory: the next run asks the whole command again
 
 
 def _journal_dir():
@@ -187,8 +252,17 @@ def recover():
     return restored
 
 
-def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800):
-    """-> {verdict: caught|survived|refused, ...}. The file is always restored."""
+def _until_caught(cmds, cwd, timeout):
+    """Run the commands in order until one fails. The whole command is the last one: only it decides "survived"."""
+    for cmd in cmds:
+        passed, out = run_test(cmd, cwd, timeout)
+        if passed is False:
+            break
+    return passed, out
+
+
+def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800, first=()):   # waiter: as before, a run past it is refused, never called caught
+    """-> {verdict: caught|survived|refused, ...}. The file is always restored. first = commands to try before `test`."""
     p = Path(file)
     recover()                                              # a file an earlier, killed run left mutated comes back first
     original = p.read_bytes()
@@ -222,7 +296,7 @@ def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800):
         note = None                                        # no journal: the finally below still restores
     try:
         p.write_bytes(mutated)
-        passed, out = run_test(test, cwd, timeout)
+        passed, out = _until_caught((*first, test), cwd, timeout)
     finally:
         restore()
         if note:
@@ -232,8 +306,10 @@ def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800):
     assert _sha(p.read_bytes()) == _sha(original), f"{p} was not restored"
     if passed is None:
         return {"verdict": "refused", "file": str(p), "detail": out}
-    return {"verdict": "survived" if passed else "caught", "file": str(p), "swap": [old, new],
-            "test_output": "" if not passed else out[-600:]}
+    row = {"file": str(p), "swap": [old, new]}
+    if passed:
+        return {"verdict": "survived", **row, "test_output": out[-600:], "caught_output": ""}
+    return {"verdict": "caught", **row, "test_output": "", "caught_output": out}
 
 
 def mutate(plan, test, cwd=None, timeout=1800, roots=None):
@@ -244,16 +320,23 @@ def mutate(plan, test, cwd=None, timeout=1800, roots=None):
     if rewritten:
         return {"ok": False, "baseline": "not run", "results": rewritten, "caught": 0, "survived": 0,
                 "refused": len(rewritten), "next": "MSYS_NO_PATHCONV=1 in front of the command"}
+    began = time.monotonic()
     ok, out = run_test(test, cwd, timeout)
     if not ok:
         return {"ok": False, "baseline": "failed", "detail": out[-800:], "results": [],
                 "next": "make the test pass on the untouched code first: a failure proves nothing yet"}
-    results = []
+    # a broken rule can make its test wait for ever (2026-12-23: one such row held the heavy slot for 22 minutes, 8 more
+    # to go). The bound is this computer's own time for the untouched code, 20 times over, so a slow one gets more.
+    timeout = min(timeout, max(HANG_S, HANG_TIMES * (time.monotonic() - began)))
+    results, hints = [], Hints(test, cwd, timeout)
     for m in plan:
         old, new = m["swap"]
-        r = mutate_once(m["file"], old, new, test, m.get("count", 1), cwd, timeout)
-        r["why"] = m.get("why", "")
+        began = time.monotonic()
+        r = mutate_once(m["file"], old, new, test, m.get("count", 1), cwd, timeout, hints.nodes(m))
+        hints.learn(m, r.pop("caught_output", ""))
+        r["why"], r["seconds"] = m.get("why", ""), round(time.monotonic() - began, 1)
         results.append(r)
+    hints.save()
     survived = [r for r in results if r["verdict"] == "survived"]
     refused = [r for r in results if r["verdict"] == "refused"]
     return {"ok": not survived and not refused, "baseline": "passed", "results": results,
@@ -491,6 +574,9 @@ def _lines(d):
         what = r["detail"] if r.get("msys") else r.get("why") or (
             f"{r['swap'][0]!r} -> {r['swap'][1]!r}" if r.get("swap") else r.get("detail", ""))
         out.append(f"{tag} {Path(r['file']).name}: {what}")
+    slow = [r for r in d["results"] if r.get("seconds", 0) > 30]
+    if slow:
+        out.append(f"SLOW: {len(slow)} row(s) took over 30 s each. Name the test that catches the row: `tests: [FILE::TEST]`")
     out.append(f"{d['caught']} caught, {d['survived']} survived, {d['refused']} refused")
     return out
 

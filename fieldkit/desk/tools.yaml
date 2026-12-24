@@ -7111,7 +7111,8 @@ tools:
   doors: {tui: null, tui_why: "it brings the offline pages up to date in one run and prints what changed"}
   entry: [python, -m, fieldkit, kit, msdocs]
   path: ${FIELDKIT}/fieldkit/kits/msdocs.py
-  inputs: []
+  inputs:
+  - {name: all, flag: --all, type: flag, required: false, help: "fetch everything, up to 1.6 GB; without it nothing is downloaded"}
   effects: [network, writes-files]
   safety: reversible
   output: own
