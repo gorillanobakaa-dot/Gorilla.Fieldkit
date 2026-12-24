@@ -1,7 +1,7 @@
 # Proof that each check can fail (fieldkit mutate): break one rule in core.py or cli.py, tests/pins must fail.
 #   python -m fieldkit mutate --plan fieldkit/pins/mutations.yaml -- python -m pytest -q -x tests/pins
 - {file: fieldkit/pins/core.py, swap: ['if rx.search(url):', 'if not rx.search(url):'], why: "a rolling pattern refuses the URL"}
-- {file: fieldkit/pins/core.py, swap: ['and not _VERSION.search(url):', 'and _VERSION.search(url):'], why: "an unversioned download is refused"}
+- {file: fieldkit/pins/core.py, swap: ['and not _VERSION.search(path):', 'and _VERSION.search(path):'], why: "an unversioned download is refused"}
 - {file: fieldkit/pins/core.py, swap: ['if _HEX.search(line) or any(', 'if True or any('], why: "a download needs a sha256 pin"}
 - {file: fieldkit/pins/core.py, swap: ['if not _ARCHIVE.search(path):', 'if True:'], why: "downloads are held to the pin"}
 - {file: fieldkit/pins/core.py, swap: ['if rel in SCRIPTS and raw.lstrip().startswith("#"):', 'if False:'], why: "a commented URL is not a source"}
