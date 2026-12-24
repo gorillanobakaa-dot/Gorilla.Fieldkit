@@ -70,8 +70,8 @@ def test_the_rules_are_parsed_once_per_process(monkeypatch):
     import yaml
     read_guard.rules.cache_clear()
     parsed = []
-    real = yaml.safe_load
-    monkeypatch.setattr(yaml, "safe_load", lambda *a, **k: parsed.append(1) or real(*a, **k))
+    real = yaml.load
+    monkeypatch.setattr(yaml, "load", lambda *a, **k: parsed.append(1) or real(*a, **k))
     for _ in range(3):
         read_guard.rules()
     assert len(parsed) == 1

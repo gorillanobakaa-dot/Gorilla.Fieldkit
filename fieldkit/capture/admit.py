@@ -176,5 +176,7 @@ def run_drain():
         with contextlib.suppress(OSError):
             os.nice(10)
     out = drain_all()
-    switch.ensure_schedule()
+    from . import loop
+    if not loop.release_left():
+        switch.ensure_schedule()
     return out

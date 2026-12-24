@@ -1168,3 +1168,21 @@ def test_a_failed_test_name_is_read_only_from_a_line_that_starts_with_failed():
     log = ['E   assert "FAILED tests/t.py::t"]),', 'shard 4\t2026-12-23T16:20:11Z FAILED tests/a.py::test_x[1] - boom',
            "FAILED tests/b.py::test_y"]
     assert strikes.failed_tests(log) == {"tests/a.py::test_x[1]", "tests/b.py::test_y"}
+
+
+def test_a_rebuilt_batch_takes_the_prs_that_turned_green_meanwhile(world, monkeypatch):
+    """2026-12-24: a red batch was rebuilt with 2 members while 18 green PRs waited for the run after it."""
+    w, gh, inner = world, world["gh"], red_waiter(world)
+    make_red_world(w, 3, 3)
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
+    tmap = {i: {"tests/test_bad.py"} if i == 3 else {f"tests/test_ok{i}.py"} for i in range(1, 9)}
+
+    def wait(n):
+        if 7 not in gh.prs_:                       # both turn green while the first round is on CI
+            w["pr"](7, "feat/late", card="late.txt", test=OK("ok7"))
+            w["pr"](8, "feat/refused", card="refused.txt", test=OK("ok8"))
+            batch.journal(w["repo"], "dropped", pr=8, head=gh.head("feat/refused"))     # it failed at this head before
+        return inner(n)
+    r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
+    merged = [sorted(x["members"]) for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"]
+    assert merged == [[1, 2, 7]] and [d["pr"] for d in r["dropped"]] == [3], json.dumps(r, default=str)

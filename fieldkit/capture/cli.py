@@ -113,10 +113,20 @@ def cmd_drain(a):
     return 0
 
 
+def _switch_now(timer):
+    """The capture switch; the timer first lets go what a dead run left on, and itself when nothing is recorded."""
+    from . import loop, switch
+    left = timer and loop.release_left()
+    state = switch.read()
+    if timer and not left and not switch.is_on(state):
+        switch.schedule_off()                              # nothing to scan for: the timer does not come back every half hour
+    return state
+
+
 def cmd_scan(a):
     from . import scan, switch
     with lesson.lock():
-        state = switch.read()
+        state = _switch_now(a.scheduled)
         active = switch.is_on(state)
         scope = state.get("scope") if active else None
         if a.scheduled and (not scope or a.legacy):

@@ -151,6 +151,22 @@ def test_hookd_ceiling_equals_the_listener_budget_and_drops_strangers():
     assert "colorsys" not in sys.modules
 
 
+def test_the_covered_repositories_are_read_again_after_every_call():
+    """2026-12-24: the compiled half of yaml stayed and its Python half was dropped, so from the second call on the list of
+    covered repositories was empty and a hand-typed push passed. In its own process: it forgets modules for good."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    code = ("import sys\nfrom fieldkit.hookd import server as S\nbase = set(sys.modules)\nseen = []\n"
+            "for _ in range(3):\n"
+            "    from fieldkit.autopilot import toolrouter\n    seen.append(len(toolrouter.covered_names() or ()))\n"
+            "    del toolrouter\n    S.drop()\n    S.drop_strangers(base)\n"
+            "print(*seen)\n")
+    r = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True)
+    seen = [int(n) for n in r.stdout.split()]
+    assert len(seen) == 3 and seen[0] > 0 and len(set(seen)) == 1, (seen, r.stderr[-500:])
+
+
 def test_hookd_e2e_polls_its_port():
     """G19.57: the e2e waited a fixed 5 s for the warm server."""
     import pathlib

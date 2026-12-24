@@ -316,3 +316,8 @@
   - 'SAID = re.compile(r"\bFAILED\s|\bE {3,}\S")'
   - 'SAID = re.compile(r"\bFAILED\s|\bE {3}\S")'
   why: a file named in an indented list is not read and 32 good members are split (batch PR 3046)
+- file: fieldkit/method/batch.py
+  swap:
+  - 'rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest))'
+  - 'rest'
+  why: a rebuilt batch takes the PRs that turned green while the red one was on CI

@@ -24,6 +24,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 SCHEMA = 1
 MAX_AGE_DAYS = 7
@@ -176,9 +177,8 @@ def load_config(path=".github/ci.yaml"):
     cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULTS.items()}
     p = Path(path)
     if p.exists():
-        import yaml
 
-        got = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        got = load_yaml(p.read_text(encoding="utf-8")) or {}
         for k, v in got.items():
             if k not in DEFAULTS:
                 raise ValueError(f"{path}: unknown key {k!r}")

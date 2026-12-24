@@ -18,6 +18,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 DEFAULT_HOURS = 24.0
 _WIN_TOKEN = re.compile(r"(?:^|[^a-z0-9])(win64|win32|windows|win-x64|win-x86|amd64-windows|x86_64-pc-windows)(?:[^a-z0-9]|$)")
@@ -62,7 +63,7 @@ class ConfigUnreadable(ValueError):
 def _cfg():
     path = Path(__file__).with_name("releasegate.yaml")
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = load_yaml(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         raise ConfigUnreadable(f"{path.name} is unreadable: {exc}") from exc
     if not isinstance(data, dict):

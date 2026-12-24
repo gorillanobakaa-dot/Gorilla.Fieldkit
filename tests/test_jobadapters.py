@@ -107,6 +107,73 @@ def test_reused_pid_is_never_killed(monkeypatch):
     assert 100 not in f.soft_sent + f.hard_sent
 
 
+def desktop_rows():
+    """2026-12-24: tool 102 of the job got the number that the ended parent of wininit once had."""
+    return table() + [
+        {"pid": 500, "ppid": 102, "pgid": None, "cwd": "", "name": "wininit.exe", "start": 1.0},
+        {"pid": 501, "ppid": 500, "pgid": None, "cwd": "", "name": "sihost.exe", "start": 2.0},
+        {"pid": 502, "ppid": 501, "pgid": None, "cwd": "", "name": "explorer.exe", "start": 3.0},
+        {"pid": 503, "ppid": 502, "pgid": None, "cwd": "", "name": "claude.exe", "start": 4.0}]
+
+
+def test_a_number_used_again_never_reaches_the_desktop(monkeypatch):
+    monkeypatch.setattr(J.os, "getpid", lambda: 1)
+    monkeypatch.setattr(J.os, "getppid", lambda: 1)
+    ev, f = run_stop("claude", rows=desktop_rows())
+    assert ev["state"] == "stopped" and sorted(f.soft_sent) == sorted(f.hard_sent) == [100, 101, 102, 103]
+
+
+def test_every_walk_down_the_parents_looks_at_the_ages():
+    """The age check was written for `fieldkit many` on 2026-12-10 and not carried to the stop; now it is looked for."""
+    import ast
+    from pathlib import Path
+    root, blind = Path(J.__file__).parents[1], []
+    linux_only = {"decode_test.py"}                              # /proc: Linux hands a child to another parent
+    for f in root.rglob("*.py"):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        if "kids.setdefault(" not in text or f.name in linux_only:
+            continue
+        for fn in ast.walk(ast.parse(text)):
+            if isinstance(fn, ast.FunctionDef):
+                body = ast.get_source_segment(text, fn) or ""
+                if "kids.setdefault(" in body and " < " not in body and ">= table" not in body:
+                    blind.append(f"{f.name}:{fn.name}")
+    assert blind == []
+
+
+def test_a_list_with_the_desktop_in_it_stops_nothing(monkeypatch):
+    monkeypatch.setattr(J.os, "getpid", lambda: 1)
+    monkeypatch.setattr(J.os, "getppid", lambda: 1)
+    rows = [dict(r, start=None) if r["pid"] >= 500 else r for r in desktop_rows()]     # ages that cannot be read
+    ev, f = run_stop("claude", rows=rows)
+    assert ev["state"] == "refused" and not ev["ok"] and "explorer.exe" in ev["why"]
+    assert f.soft_sent == f.hard_sent == []
+
+
+def test_the_birth_in_a_task_record_is_believed(monkeypatch):
+    monkeypatch.setattr(J.os, "getpid", lambda: 1)
+    monkeypatch.setattr(J.os, "getppid", lambda: 1)
+    job = {"id": "T1", "agent": "claude", "pid": 100, "born": {"create_time": 5.0, "how": "psutil"}, "worktree": "/w/job"}
+    ev, f = run_stop("claude", job=job)
+    assert 100 not in f.soft_sent + f.hard_sent                  # number 100 was born at 10: another program now
+
+
+def test_the_list_is_on_disk_before_the_first_signal(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import tasks
+    monkeypatch.setattr(tasks, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(J.os, "getpid", lambda: 1)
+    monkeypatch.setattr(J.os, "getppid", lambda: 1)
+    seen = []
+
+    def soft(p):
+        seen.append(json.loads((tmp_path / "stops.jsonl").read_text(encoding="utf-8")))
+    f = Fake(table())
+    J.stop({"id": "J1", "agent": "codex", "pid": 100, "pid_started": 10.0, "worktree": "/w/job"}, rows=table(), soft=soft,
+           hard=f.hard, start_of=f.start_of, sleep=lambda s: None, grace=0)
+    assert seen[0]["job"] == "J1" and [s[:2] for s in seen[0]["stops"]] == [
+        [100, "python"], [101, "claude"], [102, "node"], [103, "node"]]
+
+
 def test_polite_stop_that_works_needs_no_kill(monkeypatch):
     monkeypatch.setattr(J.os, "getpid", lambda: 1)
     monkeypatch.setattr(J.os, "getppid", lambda: 1)

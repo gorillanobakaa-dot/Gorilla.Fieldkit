@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("programs.yaml")
 BEGIN = "# BEGIN programs (written by `fieldkit programs cards`; do not edit by hand)"
@@ -32,7 +33,7 @@ SYSTEM = {"win32": "windows", "linux": "linux", "darwin": "darwin"}
 
 
 def data() -> dict:
-    return yaml.safe_load(DATA.read_text(encoding="utf-8")) or {}
+    return load_yaml(DATA.read_text(encoding="utf-8")) or {}
 
 
 def _slug(name: str) -> str:

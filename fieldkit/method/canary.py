@@ -49,6 +49,7 @@ from pathlib import Path
 import yaml
 
 from ..core import offline, settings
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / "canaries.yaml"
@@ -66,7 +67,7 @@ def load(files=None):
         f = Path(f)
         if not f.is_file():
             continue
-        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        data = load_yaml(f.read_text(encoding="utf-8")) or {}
         for kind in ("canaries", "witnesses"):
             seen = set()
             for item in data.get(kind) or []:

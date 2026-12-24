@@ -100,3 +100,6 @@ take-screenshots-myself: {where: rules/principles.yaml, token: "take its screens
 engineering-directive-clean-code: {where: docs/ENGINEERING.md, token: "fk dont code", how: rule shown before the first edit}
 mistakes-go-on-dont-list: {where: AGENTS.md, token: "fieldkit/method/dont.yaml", how: rule}
 owner-not-it-pro-wants-pushback: {where: rules/CORE.md, token: "push back with numbers", how: rule}
+scope-and-limits-who-it-is-for:
+  where: docs/VISION.md
+  token: "Never cut the lifeline"

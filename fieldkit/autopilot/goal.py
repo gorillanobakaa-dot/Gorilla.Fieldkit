@@ -55,6 +55,7 @@ from . import goal_fresh
 from . import goal_peer
 from . import hardlines
 from ..core.settings import state_root as _state_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 GOALS = Path(os.environ.get("FIELDKIT_GOALS") or (_state_root(ROOT) / "state" / "goals"))
@@ -256,7 +257,7 @@ def preapprovals(gid, now=None):
     if a.get("sha256") != _sha(p):
         return {}, "PREAPPROVALS.yaml changed after its approval: void until approved again"
     try:
-        reg = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        reg = load_yaml(p.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as e:
         return {}, f"PREAPPROVALS.yaml does not parse: {e}"
     exp = reg.get("expires")
@@ -278,7 +279,7 @@ def approve(gid, confirm=None, say=print, isatty=None):
         return 2
     text = p.read_text(encoding="utf-8")
     try:
-        reg = yaml.safe_load(text) or {}
+        reg = load_yaml(text) or {}
     except yaml.YAMLError as e:
         say(f"PREAPPROVALS.yaml does not parse: {e}")
         return 2

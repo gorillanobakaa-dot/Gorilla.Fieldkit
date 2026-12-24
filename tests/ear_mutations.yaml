@@ -1,4 +1,4 @@
-# I-27: each mutation must make tests/test_peers_link_ear.py, tests/test_autopilot_room.py or tests/test_zero_net.py
+# I-27: each mutation must make tests/test_peers_link_ear.py, tests/test_autopilot_room.py, tests/test_ear_hub.py or tests/test_zero_net.py
 # fail (fieldkit mutate --plan tests/ear_mutations.yaml -- python -m pytest -q THOSE FILES)
 - file: fieldkit/peers/link_relay.py
   swap: ["    if pid and int(pid) != os.getpid() and alive(int(pid)):\n        return 2, [], []", "    if False:\n        return 2, [], []"]
@@ -21,3 +21,27 @@
 - file: fieldkit/zero/net.py
   swap: ["        elif to.startswith(\"opencode:\") and machine_of(to) == machine():", "        elif to.startswith(\"opencode:\") or True:"]
   why: "only notes for an OpenCode station here (or everyone) are pushed to OpenCode"
+- file: fieldkit/peers/ear_hub.py
+  swap: ["for s, r in out.items() if s not in gone}", "for s, r in out.items()}"]
+  why: "a listener is kept for a session that is gone"
+- file: fieldkit/peers/ear_wake.py
+  swap: ["if s not in gone}", "}"]
+  why: "a session that is gone is woken"
+- file: fieldkit/zero/net.py
+  swap: ["if misses(r, now) >= 2}", "}"]
+  why: "a station heard just now is asked for its death"
+- file: fieldkit/zero/net.py
+  swap: ["machine())[0] is True, now)", "machine())[0] is not None, now)"]
+  why: "an idle session with a live process loses its listener"
+- file: fieldkit/zero/net.py
+  swap: [" or was[0] != rec.get(\"last\"):", ":"]
+  why: "a session that came back stays deaf"
+- file: fieldkit/zero/net.py
+  swap: ["    return not was[1] and now - was[2] >= float(rec.get(\"ttl\") or 1800)", "    return True"]
+  why: "every pass asks for every proof again"
+- file: fieldkit/zero/alive.py
+  swap: ["        _READ[key] = out", "        pass"]
+  why: "a batch of proofs reads the same records once per station"
+- file: fieldkit/zero/alive.py
+  swap: ["            _READ.clear()", "            pass"]
+  why: "a record read in one batch is believed for ever"

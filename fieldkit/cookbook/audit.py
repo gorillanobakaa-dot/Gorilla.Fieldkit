@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from . import schema
+from fieldkit.core.settings import load_yaml
 
 
 MAIN_ONLY = re.compile(r"\bship\s+ci-wait\s+--main\b")
@@ -57,7 +58,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _yaml(path):
     try:
-        return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        return load_yaml(Path(path).read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return {}
 

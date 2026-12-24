@@ -13,6 +13,7 @@ import yaml
 from ..core import settings
 from . import cards as cardmod
 from . import registry
+from fieldkit.core.settings import load_yaml
 
 FILE = Path(__file__).with_name("card_debt.yaml")
 HEADER = ("# Public cards still missing something (plan G8.1). This list only goes down: mend the card, then run\n"
@@ -57,7 +58,7 @@ def current(cards=None, public=None):
 
 def load(path=None):
     p = Path(path or FILE)
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
+    return (load_yaml(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
 
 
 def compare(now, listed):

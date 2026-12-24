@@ -86,38 +86,49 @@ def sightings(path=None):
 FAILED_TEST = re.compile(r"^(?:FAILED|ERROR)\s+\S+::\S+", re.M)
 
 
-def record(text, pr=None, branch="", sha="", now=time.time, path=None, sigs=None, gates=None):
-    """Triage a red log against the CI set; append one sighting per (signature, commit) not seen yet.
-    -> {"matched": [ids], "new": [ids], "repeats": [ids whose gate already existed]}"""
+def _hits(text):
+    """-> the ids of the CI signatures a red log shows."""
     from ..build import triage
-    found = triage.triage_text(text or "", SET)["matches"]
-    if FAILED_TEST.search(text or ""):
+    found = triage.triage_text(text, SET)["matches"]
+    if FAILED_TEST.search(text):
         # G18.44: a log that names its failing test is counted by the failure's own lines; a lesson found only
         # elsewhere in the log (a line every run prints) is no sighting of this red.
         found = [m for m in found if m.get("matched_in") != "log"]
-    hits = [m["id"] for m in found]
+    return [m["id"] for m in found]
+
+
+def _unseen(hits, sha, seen):
+    """-> the signatures of this red that the ledger (`seen`) does not hold for this commit; [""] for a red with no known
+    cause. Left out, the repeat rate read 99% (119 of 120, 2026-12-24): only reds of a known cause were ever counted."""
+    if not sha:
+        return hits
+    have = {s.get("sig") for s in seen if s.get("sha") == sha}
+    return [sid for sid in hits if sid not in have] if hits or have else [""]
+
+
+def _append(p, rows):
+    if not rows:
+        return
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
+    except OSError:
+        pass
+
+
+def record(text, pr=None, branch="", sha="", now=time.time, path=None, sigs=None, gates=None):
+    """Triage a red log against the CI set; append one sighting per (signature, commit) not seen yet.
+    -> {"matched": [ids], "new": [ids], "repeats": [ids whose gate already existed]}"""
+    hits = _hits(text or "")
     sigs = signatures() if sigs is None else sigs
     gates = gate_ids() if gates is None else gates
     p = Path(path or ledger())
-    have = {(s.get("sig"), s.get("sha")) for s in sightings(p)} if sha else set()
-    new, repeats = [], []
-    rows = []
-    for sid in hits:
-        if sha and (sid, sha) in have:
-            continue
-        gated = gate_exists((sigs.get(sid) or {}).get("gate"), gates=gates)
-        rows.append({"at": round(now()), "sig": sid, "pr": pr, "branch": branch, "sha": sha, "gated": gated})
-        new.append(sid)
-        if gated:
-            repeats.append(sid)
-    if rows:
-        try:
-            p.parent.mkdir(parents=True, exist_ok=True)
-            with p.open("a", encoding="utf-8") as f:
-                f.writelines(json.dumps(r) + "\n" for r in rows)
-        except OSError:
-            pass
-    return {"matched": hits, "new": new, "repeats": repeats}
+    rows = [{"at": round(now()), "sig": sid, "pr": pr, "branch": branch, "sha": sha,
+             "gated": gate_exists((sigs.get(sid) or {}).get("gate"), gates=gates)}
+            for sid in _unseen(hits, sha, sightings(p) if sha else [])]
+    _append(p, rows)
+    return {"matched": hits, "new": [r["sig"] for r in rows if r["sig"]], "repeats": [r["sig"] for r in rows if r["gated"]]}
 
 
 def record_lines(lines, **kw):
@@ -222,11 +233,16 @@ def conduct_notice(now=time.time):
 
 
 def rate(rows=None, days=7, now=time.time):
-    """-> {"reds", "repeats", "rate", "target", "days"}: sightings in the window whose signature already had a gate."""
+    """-> {"reds", "repeats", "rate", "target", "days"}: red commits in the window, and those of them that show a
+    signature which already had a gate. One commit counts once, however many signatures its log shows."""
     rows = sightings() if rows is None else rows
     since = now() - days * 86400
-    win = [r for r in rows if (r.get("at") or 0) >= since]
-    rep = sum(1 for r in win if r.get("gated"))
+    win = {}
+    for i, r in enumerate(rows):
+        if (r.get("at") or 0) >= since:
+            key = r.get("sha") or i
+            win[key] = win.get(key, False) or bool(r.get("gated"))
+    rep = sum(win.values())
     return {"reds": len(win), "repeats": rep, "rate": round(rep / len(win), 3) if win else 0.0,
             "target": REPEAT_TARGET, "days": days}
 

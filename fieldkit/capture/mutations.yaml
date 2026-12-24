@@ -122,3 +122,12 @@
 - {file: fieldkit/capture/store.py, swap: ['        if first <= last_sealed:', '        if False:'], why: "a crash between sealing and emptying never leaves the same lines twice"}
 - {file: fieldkit/capture/store.py, swap: ['        self._cache_offset = None                           # the cache must be rewritten now', '        pass                           # the cache must be rewritten now'], why: "the index is rewritten after a rotation"}
 - {file: fieldkit/capture/store.py, swap: ['tmp.write_bytes(gzip.compress(json.dumps(st).encode("utf-8"), 1))', 'tmp.write_bytes(json.dumps(st).encode("utf-8"))'], why: "the index is stored compressed"}
+- {file: fieldkit/capture/loop.py, swap: ["    release_left(home)\n    cur", "    cur"], why: "a new run takes the capture a dead run left behind"}
+- {file: fieldkit/capture/loop.py, swap: ['return not jobpid._pid_alive(int(m[1])) or jobpid.reused(', 'return jobpid.reused('], why: "a capture whose run is gone is switched off"}
+- {file: fieldkit/capture/loop.py, swap: ['or jobpid.reused({"pid": int(m[1]), "at": at})', ''], why: "another program with the old number does not keep the capture on"}
+- {file: fieldkit/capture/admit.py, swap: ['if not loop.release_left():', 'if True:'], why: "the drain lets a left capture go"}
+- {file: fieldkit/capture/cli.py, swap: ['    left = timer and loop.release_left()', '    left = False'], why: "the timer lets a left capture go"}
+- {file: fieldkit/capture/loop.py, swap: ['if not cur.get("on") or cur.get("scope") or not (over or gone(', 'if not cur.get("on") or cur.get("scope") or not (gone('], why: "a capture whose time is over takes its hooks away"}
+- {file: fieldkit/capture/cli.py, swap: ['    if timer and not left and not switch.is_on(state):', '    if False:'], why: "the scan timer goes when nothing is recorded"}
+- {file: fieldkit/capture/cli.py, swap: ['    if timer and not left and not switch.is_on(state):', '    if timer:'], why: "the scan timer stays while capture is on"}
+- {file: fieldkit/capture/switch.py, swap: ['"FIELDKIT_CAPTURE_DIR" if os.environ.get("FIELDKIT_CAPTURE_DIR") and not own else ""', '""'], why: "a store of its own never touches the timers of the computer"}

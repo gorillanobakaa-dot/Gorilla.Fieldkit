@@ -17,3 +17,8 @@ def test_one_flow_written_both_ways_replays():
     acts = [(R.step_family(c), "", False, "", "") for c in
             ("git fetch -q origin", "python -m fieldkit size find x", "fieldkit ship push --auto")]
     assert R.replay(steps, acts)["ok"]
+
+
+def test_template_keeps_the_case_of_a_flag():
+    assert R.template("git add -A") == "git add -A"
+    assert R.template("git add -A") != R.template("git add -a")

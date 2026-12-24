@@ -75,3 +75,6 @@
 - file: fieldkit/mandate/upkeep.py
   swap: ['return {"state": "not-executable", "ok": False,', 'return {"state": "not-executable", "ok": True,']
   why: the doctor reports a hook git skips
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return known is None or name in known', '    return name in (known or ())']
+  why: a list of covered repositories that cannot be read lets every hand-typed push pass
