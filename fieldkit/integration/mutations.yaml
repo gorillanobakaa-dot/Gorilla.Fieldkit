@@ -1,5 +1,5 @@
-# Proof that each check can fail (fieldkit mutate): break one rule in core.py, tests/test_integration.py must fail.
-#   python -m fieldkit mutate --plan fieldkit/integration/mutations.yaml -- python -m pytest -q -x tests/test_integration.py
+# Proof that each check can fail (fieldkit mutate): break one rule, one of the tests named here must fail.
+#   python -m fieldkit mutate --plan fieldkit/integration/mutations.yaml -- python -m pytest -q -x tests/test_integration.py tests/test_e2e_per_os.py
 - {file: fieldkit/integration/core.py, swap: ['if rx.search(text):', 'if not rx.search(text):'], why: "word_in finds the name"}
 - {file: fieldkit/integration/core.py, swap: ['return None if repo.exists(_sub(', 'return None if not repo.exists(_sub('], why: "exists needs the file"}
 - {file: fieldkit/integration/core.py, swap: ['return None if manifest_entry(', 'return None if not manifest_entry('], why: "manifest names the helper"}
@@ -8,7 +8,7 @@
 - {file: fieldkit/integration/core.py, swap: ['return None if any(rx.search(repo.text(r) or "")', 'return None if not any(rx.search(repo.text(r) or "")'], why: "kind_has finds the mechanism"}
 - {file: fieldkit/integration/core.py, swap: ['return None if (v and str(v).strip()) else what', 'return None if not (v and str(v).strip()) else what'], why: "card_field is non-empty"}
 - {file: fieldkit/integration/core.py, swap: ['return None if repo.exists(rel) or gathered_elsewhere(repo, card, rel) else what', 'return None'], why: "card_path exists"}
-- {file: fieldkit/integration/core.py, swap: ['if any(repo.exists(f) or gathered_elsewhere(repo, card, f) for f in args if f.endswith(".py")):', 'if any(f.endswith(".py") for f in args):'], why: "card_test file exists"}
+- {file: fieldkit/integration/core.py, swap: ['if any(gathered_elsewhere(repo, card, f) or names_card(repo.text(f) or "", card) for f in files):', 'if files:'], why: "card_test file exists"}
 - {file: fieldkit/integration/core.py, swap: ['return None if need <= pl or card.get("platforms_why") else what', 'return None if need <= pl and card.get("platforms_why") else what'], why: "card_platforms names the systems"}
 - {file: fieldkit/integration/core.py, swap: ['if p == f"fieldkit/{name}" or', 'if p != f"fieldkit/{name}" or'], why: "package_card: a card points at the package"}
 - {file: fieldkit/integration/core.py, swap: ['if _own(before.get(cid)) != _own(card):', 'if _own(before.get(cid)) == _own(card):'], why: "--changed: an edited card is rechecked"}

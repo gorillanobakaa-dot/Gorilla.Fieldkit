@@ -61,7 +61,7 @@
   swap: ['    if r.get("loss_pct", 0) > LOSS_FAIL:', '    if False:']
   why: lost echoes fail the link
 - file: kits/linkcheck/linkcheck.py
-  swap: ['    if line_rate and up is not None', '    if False and line_rate and up is not None']
+  swap: ['    if line_rate and min(up, down)', '    if False and line_rate and min(up, down)']
   why: a direction under 90 % of what the line carries is SLOW
 - file: kits/linkcheck/linkcheck.py
   swap: ['"--log", str(log), "--close"]', '"--log", str(log)]']

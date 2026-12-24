@@ -1,5 +1,5 @@
 name: proofs
-# G17.103, G17.107: every proof plan (tests/*_mutations.yaml) is run here, not on the one heavy slot of a laptop: a plan
+# G17.103, G17.107: every proof plan (*mutations*.yaml) is run here, not on the one heavy slot of a laptop: a plan
 # breaks one rule and its test has to go red. Only plans whose text, code or tests changed since they were last clean run
 # again (.github/ci_proofs.py). Every night, and after a change of this runner; a pull request that changes it runs three
 # plans, so the path is proven before it merges. A rule its own tests do not hold is tried with the other tests that ran
