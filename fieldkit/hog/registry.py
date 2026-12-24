@@ -174,6 +174,21 @@ def observe(call, classes, now=None):
     with one_ppid_map():
         return _observe(call, classes, now)
 
+def _tree_found(sess, sid, owner, me, classes, now, out):
+    """The orphan-class processes in the session's child tree (when a walk is due, see _walk_due)."""
+    if not _walk_due(sid, now, out):
+        return []
+    direct = {c.pid for c in sess.children()}               # the agent's own shells and MCP servers
+    found = []
+    for p in sess.children(recursive=True):
+        if p.pid == me or p.pid in direct:
+            continue
+        c = _cls(p, classes)
+        if c:
+            found.append(entry(p, c, sid, owner, source="tree", now=now))
+    return found
+
+
 def _observe(call, classes, now):
     try:
         now = now or time.time()
@@ -185,13 +200,7 @@ def _observe(call, classes, now):
         me = os.getpid()
         found = []
         out = json.dumps(call.get("tool_response") or "")[:20000]
-        direct = {c.pid for c in sess.children()} if _walk_due(sid, now, out) else None   # the agent's own shells and MCP servers
-        for p in (sess.children(recursive=True) if direct is not None else ()):
-            if p.pid == me or p.pid in direct:
-                continue
-            c = _cls(p, classes)
-            if c:
-                found.append(entry(p, c, sid, owner, source="tree", now=now))
+        found += _tree_found(sess, sid, owner, me, classes, now, out)
         for m in PID_IN_TEXT.finditer(out):
             try:
                 p = psutil.Process(int(m.group(1)))
