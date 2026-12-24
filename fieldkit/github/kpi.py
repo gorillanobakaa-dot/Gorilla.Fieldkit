@@ -11,6 +11,7 @@ never to the owner, once per episode. Long horizon: nothing here stops, closes o
     fk kpi                 the table from the last pass (computes one when there is none)
     fk kpi --line          the one sitrep line
     fk kpi --compute       a pass now: read, judge, save, send new alarms
+    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch)
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 HERE = Path(__file__).parent
 QUEUED = ("queued", "waiting", "pending", "requested")
@@ -61,7 +63,21 @@ def read_live(gh, now):
     return {"busy": sum(r.get("busy", 0) for r in hosted), "waiting": sum(r.get("waiting", 0) for r in hosted),
             "prs_waiting": res["prs"].get("waiting", 0), "red_main": res["recent"]["red_main"], "owner": res["owner"],
             "held_by_our_cap": held_by_cap([j for r in seen for j in r["jobs"]]),
-            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]}))}
+            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]})),
+            "oldest_green": oldest_green(res["prs"]["items"], now)}
+
+
+def oldest_green(items, now):
+    """-> {"pr", "min"}: the green pull request, not a draft, whose last commit is the oldest, or None (G18.120).
+
+    A median of merged pull requests is made of the ones that got through; the one still waiting is in none of them.
+    A draft is how a green pull request is parked on purpose, so a draft is never named here."""
+    late = [(i["pushed"], f"{i['repo']}#{i['number']}") for i in items
+            if i.get("state") == "green" and not i.get("draft") and i.get("pushed")]
+    if not late:
+        return None
+    t, pr = min(late)
+    return {"pr": pr, "min": max(0, round((now - t) / 60))}
 
 
 def held_by_cap(jobs):
@@ -80,10 +96,11 @@ def read_pending(gh, repos):
 
 
 def read_batches(repo):
-    """-> pull requests in the dispatcher's queue: work that waits although GitHub may show no job for it."""
-    from ..method import dispatch
-    from ..method.train import GH
-    return len(dispatch.load_queue(GH(repo).slug)["prs"])
+    """-> batches the merge train built that no merge followed: work that waits although GitHub may show no job for it."""
+    from ..method import batch
+    rows = batch.read_journal(repo)
+    after = max((i for i, r in enumerate(rows) if r.get("kind") == "merged"), default=-1)
+    return sum(1 for r in rows[after + 1:] if r.get("kind") == "built")
 
 
 def read_main_red(gh, repos, now):
@@ -96,6 +113,15 @@ def read_main_red(gh, repos, now):
             if end is None:
                 worst = max(worst, int((now - start) // 60))
     return worst
+
+
+def main_red_from_speed(speed, repos, read_rest):
+    """-> the oldest open red spell in minutes, from the runs this pass's speed read already listed; only a repository
+    speed did not read is listed again (read_rest), so one pass lists each repository's runs once."""
+    known = {r.get("repo"): r for r in (speed or {}).get("repos") or [] if isinstance(r, dict)}
+    worst = max((int(known[r].get("main_red_open_min") or 0) for r in repos if r in known), default=0)
+    rest = [r for r in repos if r not in known]
+    return max(worst, read_rest(rest)) if rest else worst
 
 
 def read_blocked(gh, owner):
@@ -148,6 +174,7 @@ class Ports:
     def __init__(self, cfg, repo=".", gh=None):
         self.cfg, self.repo, self._gh = cfg, repo, gh
         self._live = None
+        self._speed = None
 
     def gh(self):
         if self._gh is None:
@@ -156,7 +183,9 @@ class Ports:
         return self._gh
 
     def speed(self, now):
-        return read_speed(self.cfg, self.gh(), now)
+        if self._speed is None:
+            self._speed = read_speed(self.cfg, self.gh(), now)
+        return self._speed
 
     def live(self, now):
         if self._live is None:
@@ -167,7 +196,8 @@ class Ports:
         return read_batches(self.repo)
 
     def main_red(self, now):
-        return read_main_red(self.gh(), self.live(now)["red_main"], now)
+        red = self.live(now)["red_main"]
+        return main_red_from_speed(self._speed, red, lambda rest: read_main_red(self.gh(), rest, now))
 
     def blocked(self, now):
         return read_blocked(self.gh(), self.live(now)["owner"])
@@ -209,6 +239,29 @@ def _err(v):
 
 
 # ---- judging (pure) -----------------------------------------------------------------------------------------------
+def queue_time(sp, max_min):
+    """-> (value, text, bad): green to merged. G18.120: the median hid a 2 h tail, so the slowest 1 in 10 is judged too."""
+    known = [r for r in sp["repos"] if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
+    if not known:
+        return None, "NOT MEASURED: fewer than 3 merged PRs with a known green time", None
+    m, repo = max((r["green_to_merge_median_s"] / 60, r["repo"]) for r in known)
+    slow = max((r.get("green_to_merge_p90_s") or 0) / 60 for r in known)
+    text = f"median {round(m)} min ({repo})"
+    if round(slow) > round(m):
+        text += f", the slowest 1 in 10 over {round(slow)} min"
+    return round(m), text, max(m, slow) > max_min
+
+
+def with_oldest_green(got, live, max_min):
+    """-> `got` with the green pull request still waiting: no number made of merged pull requests has it."""
+    og = None if _err(live) else live.get("oldest_green")
+    if not og:
+        return got
+    value, text, bad = got
+    return (value, f"{text}; oldest green PR still open: {og['pr']}, {og['min']} min since its last commit",
+            True if og["min"] > max_min else bad)
+
+
 def values(facts, cfg, state, now):
     """-> {id: (value, text, bad or None when unknown)}. `state` keeps what needs memory (slots full since)."""
     k, out = cfg["kpis"], {}
@@ -244,13 +297,8 @@ def values(facts, cfg, state, now):
                                 red / runs > k["red_share"]["max_share"])
         else:
             unknown("red_share", "no PR runs in the window")
-        waits = [(r["green_to_merge_median_s"] / 60, r["repo"]) for r in sp["repos"]
-                 if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
-        if waits:
-            m, repo = max(waits)
-            out["queue_time"] = (round(m), f"median {round(m)} min ({repo})", m > k["queue_time"]["max_min"])
-        else:
-            unknown("queue_time", "fewer than 3 merged PRs with a known green time")
+        out["queue_time"] = queue_time(sp, k["queue_time"]["max_min"])
+    out["queue_time"] = with_oldest_green(out["queue_time"], live, k["queue_time"]["max_min"])
     absolute, working = limit(cfg)
     if _err(live) or not live:
         unknown("slots", _err(live) or "no live data")
@@ -310,7 +358,7 @@ def idle_cause(live, batches):
         return f"stall at GitHub ({free_to_start} queued jobs that no cap of ours holds)"
     if cap or pending:
         return f"our concurrency ({cap} jobs held by max-parallel, {pending} runs held by a concurrency group)"
-    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the dispatcher queue)"
+    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the merge train, built and not merged)"
 
 
 def judge(facts, cfg, state, now):
@@ -419,7 +467,7 @@ def run(ports, cfg=None, now=None, send=send_zero):
     for name, data in (("state.json", state), ("kpi.json", res)):
         tmp = d / (name + ".tmp")
         tmp.write_text(json.dumps(data, default=str), encoding="utf-8", newline="\n")
-        os.replace(tmp, d / name)
+        heldfile.replace_quiet(tmp, d / name)
     with open(d / f"{time.strftime('%Y-%m-%d', time.gmtime(now))}.jsonl", "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps({"at": now, **{r["id"]: [r["value"], r["status"]] for r in res["kpis"]}}, default=str) + "\n")
     return res
@@ -473,14 +521,21 @@ def render(res):
 
 def main(argv=None):
     import argparse
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] and argv[0] in ("where", "compare", "batch"):      # G18.106: local files only, no GitHub call
+        from . import where
+        return where.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
-                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute")
+                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute",
+                                 epilog="From this computer's files, no GitHub call: fk kpi where (the narrowest place "
+                                 "now), fk kpi compare --at TIME (before and after), fk kpi batch (one merge batch step "
+                                 "by step); --hours N is the length of their window")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
     ap.add_argument("--line", action="store_true", help="only the sitrep line")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--traffic", action="store_true", help="GitHub views, visitors, clones, stars, referrers: read, "
                     "save by the day (GitHub keeps 14) and print the line")
-    a = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    a = ap.parse_args(argv)
     if a.traffic:
         from . import traffic
         return traffic.main(["--compute"])
@@ -498,12 +553,8 @@ def main(argv=None):
         lowprio.lower()
         cfg = config()
         res = run(Ports(cfg, os.environ.get("FIELDKIT_KPI_REPO") or "."), cfg)
-        if a.compute:                                     # G16.8: the keeper's pass also copies the traffic days, daily
-            try:
-                from . import traffic
-                if time.time() - (traffic.load().get("at") or 0) >= 86400:
-                    traffic.compute()
-            except Exception:  # noqa: BLE001 - a traffic failure never fails the KPI pass
-                pass
+        if a.compute:
+            from . import traffic
+            traffic.copy_days()                           # G16.8: the keeper's pass also copies the traffic days, daily
     print(json.dumps(res, default=str) if a.json else line(res) if a.line else render(res))
     return 3 if any(r["status"] == "alarm" for r in res["kpis"]) else 0

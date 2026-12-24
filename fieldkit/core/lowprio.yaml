@@ -3,8 +3,6 @@
 verbs:
   - privacy
   - capture
-  - keeper
-  - dispatch
   - thermal
   - size
   - hog
@@ -21,3 +19,9 @@ verbs:
   - tidy
   - sync
   - parity
+# A foreman hands out the work (starts jobs, joins the merge train): it runs at NORMAL processor, disk and memory
+# priority and is never lowered. The Windows timer starts its program below normal with LOW disk priority while the
+# jobs it starts run at normal: the keeper stood in the disk queue behind its own workers, a pass took 12-22 minutes
+# and a job start 40-68 s instead of 8 (measured 2026-12-23, row G18.111).
+foreman:
+  - keeper

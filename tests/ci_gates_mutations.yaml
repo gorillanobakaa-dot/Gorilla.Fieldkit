@@ -1,7 +1,7 @@
 # Rules of the lesson loop (G11.23). Every one must be CAUGHT:
 #   fieldkit mutate --plan tests/ci_gates_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_gates.py tests/test_ciwatch.py tests/test_ship_auto_batch.py tests/test_stdin_no_terminal.py
-- file: fieldkit/method/ship.py
-  swap: ['and rollup_state(r.get("statusCheckRollup") or []) == "green"}', 'and True}']
+- file: fieldkit/method/batchwatch.py
+  swap: ['if green is None or green(p.get("headRefOid"))]', 'if True]']
   why: a PR whose CI is pending never counts toward a batch (G11.27)
 - file: fieldkit/method/ship.py
   swap: ['    if not pf.get("ok"):', '    if False:']
@@ -10,7 +10,7 @@
   swap: ['    return any(fnmatch.fnmatch(f, p) for f in files for p in pats)', '    return True']
   why: only the gates whose files changed run
 - file: fieldkit/method/shippreflight.py
-  swap: ['        ok, said = False, f"{type(e).__name__}: {e}"\n    return ok, str(said)', '        ok, said = True, ""\n    return ok, str(said)']
+  swap: ["    except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate\n        ok, said = False, f\"{type(e).__name__}: {e}\"", "    except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate\n        ok, said = True, \"\""]
   why: a gate that cannot start is a failure, never skipped
 - file: fieldkit/method/lessons.py
   swap: ['        if len(shas) < 2 or sid not in sigs:', '        if len(shas) < 3 or sid not in sigs:']
@@ -33,3 +33,30 @@
 - file: tests/conftest.py
   swap: ['    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))', '    pass']
   why: a test that reaches getpass fails at once instead of hanging the shard (ci-prompt-hang)
+- file: fieldkit/method/ciwatch.py
+  swap: ['states.get(p.get("headRefOid"), "open")', 'states.get(p.get("headRefOid"), "pending")']
+  why: G18.96 - a pull request whose runs are not in the list is waited for and never looked at
+- file: fieldkit/method/ciwatch.py
+  swap: ['    if cur and now() - cur.get("at", 0) < ttl:', '    if cur:']
+  why: G18.96 - an old board answers for main for ever
+- file: fieldkit/method/ciwatch.py
+  swap: ['MAIN_RED = RED - {"CANCELLED"}', 'MAIN_RED = RED']
+  why: G18.52 - a main run replaced by a newer merge is called red again
+- file: fieldkit/method/ciwatch.py
+  swap: ['        if bad:', '        if True:']
+  why: G18.52 - a cancelled main run with no failed job is called red
+- file: fieldkit/method/ciwatch.py
+  swap: ['            m["state"] = "pending"', '            m["state"] = "green"']
+  why: G18.52 - a cancelled main run with no verdict is called green
+- file: fieldkit/method/shippreflight.py
+  swap: ['        return max(1, min(WORKERS, int(cores) // 2, int(ram_gb) // 4))', '        return 1']
+  why: G18.96 - the push gates run side by side where the machine has the cores (38 s one by one on 10 cores)
+- file: fieldkit/method/shippreflight.py
+  swap: ['        if temp_c is not None and temp_c >= admission.hot_line():', '        if False:']
+  why: G18.96 - a machine at its hot line runs one gate at a time
+- file: fieldkit/method/ciwatch.py
+  swap: ['        mine = lock.take()', '        mine = True']
+  why: G18.96 - every waiter asks GitHub at once although one of them already does
+- file: fieldkit/method/shippreflight.py
+  swap: ['        ok = ok or bool(g.get("advisory"))', '        ok = bool(ok)']
+  why: G18.130 - a gate that only warns refuses a push because GitHub answered slowly

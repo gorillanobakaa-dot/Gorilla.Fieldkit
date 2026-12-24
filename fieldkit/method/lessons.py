@@ -83,11 +83,19 @@ def sightings(path=None):
     return out
 
 
+FAILED_TEST = re.compile(r"^(?:FAILED|ERROR)\s+\S+::\S+", re.M)
+
+
 def record(text, pr=None, branch="", sha="", now=time.time, path=None, sigs=None, gates=None):
     """Triage a red log against the CI set; append one sighting per (signature, commit) not seen yet.
     -> {"matched": [ids], "new": [ids], "repeats": [ids whose gate already existed]}"""
     from ..build import triage
-    hits = [m["id"] for m in triage.triage_text(text or "", SET)["matches"]]
+    found = triage.triage_text(text or "", SET)["matches"]
+    if FAILED_TEST.search(text or ""):
+        # G18.44: a log that names its failing test is counted by the failure's own lines; a lesson found only
+        # elsewhere in the log (a line every run prints) is no sighting of this red.
+        found = [m for m in found if m.get("matched_in") != "log"]
+    hits = [m["id"] for m in found]
     sigs = signatures() if sigs is None else sigs
     gates = gate_ids() if gates is None else gates
     p = Path(path or ledger())
@@ -248,10 +256,13 @@ def top_causes(rows=None, sigs=None, gates=None, days=7, n=3, now=time.time, roo
 def review_lines(rows=None, now=time.time):
     """One block for `fieldkit review`; never raises."""
     try:
+        live = rows is None
+        rows = sightings() if live else rows              # each ledger is read once for the whole review
+        crows = sightings(conduct_ledger()) if live else []
         r = rate(rows, now=now)
-        f = check(rows) if rows is None else []
-        cr = conduct_repeats(now=now) if rows is None else 0
-        cf = conduct_check() if rows is None else []
+        f = check(rows) if live else []
+        cr = conduct_repeats(crows, now=now)
+        cf = conduct_check(crows)
     except Exception:  # noqa: BLE001
         return []
     mw = mistake_lines() if rows is None else []

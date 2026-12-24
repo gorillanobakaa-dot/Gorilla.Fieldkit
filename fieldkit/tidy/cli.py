@@ -9,7 +9,7 @@ from pathlib import Path
 from fieldkit.lifecycle import board
 from fieldkit.method import shiptags
 from fieldkit.peers import link
-from . import actions, inventory, ports
+from . import actions, inventory
 
 
 def headline(issues):
@@ -70,9 +70,12 @@ def feature_hints(repo, proof):
                                     "*.go","*.rs","*.py"])
         names = set(re.findall(r"^\+\s*(?:pub\s+)?(?:async\s+)?(?:fn|def|func)\s+(?:\([^)]*\)\s+)?([A-Za-z_]\w*)",
                                diff, re.MULTILINE))
-        row["feature_hints"] = {n: bool(inventory.call(repo, ["git","grep","-l","-F","-w","-e",n,
-                                                               proof["release"],"--"], allowed=(0,1)))
-                                for n in sorted(names)}
+        found = set()
+        if names:      # one git grep for every name (G18.63: it was one git start per name), names read from stdin
+            out = inventory.call(repo, ["git","grep","-h","-o","-F","-w","-f","-",proof["release"],"--"],
+                                 allowed=(0,1), input="\n".join(sorted(names)) + "\n")
+            found = {w.strip() for w in out.splitlines()}
+        row["feature_hints"] = {n: n in found for n in sorted(names)}
 
 
 def inspect(repo, a):
@@ -82,7 +85,8 @@ def inspect(repo, a):
     else:
         data = inventory.full(repo, a.ref, a.claims)
         if a.port_run is not None:
-            ports.record(repo, a.port_run, data["proof"].get("release"), a.build_job, a.release_test_job)
+            inventory.record_port(repo, data.get("slug"), a.port_run, data["proof"].get("release"), a.build_job,
+                                  a.release_test_job)
             data["proof"] = inventory.proof(repo, a.ref, a.claims)
         if a.verify_features:
             feature_hints(repo, data["proof"])

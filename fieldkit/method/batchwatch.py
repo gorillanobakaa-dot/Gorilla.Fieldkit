@@ -23,7 +23,7 @@ decide() -> {"action": "run" | "none", "why", "waiting": [PR numbers], "behind":
 start() runs `fieldkit ship batch run` detached (collect + build + one PR + auto-merge + wait; the mandate door is
 ship push inside it) and writes the marker. A PR whose own CI is red is never batched: batch collect leaves it out with
 the reason, and tell_red() posts the failing test ids on that PR once per head so its owner session reads them.
-stuck() finds runs in progress longer than stuck_after_min; the caller cancels and re-runs them once per head.
+stuck() finds runs in progress longer than stuck_after_min; the keeper reports them once per head and never cancels.
 """
 import contextlib
 import json
@@ -104,20 +104,35 @@ def command(repo=None):
 
 
 def start(repo, spawn=None, now=None):
-    """Run the batch detached; the marker keeps a second one from starting. -> {"ok", "pid"|"error"}."""
+    """Run the batch detached; the marker keeps a second one from starting. -> {"ok", "pid"|"error"}.
+    It stands in the folder that follows every merge (installed.updated_folder), never in `repo`: `python -m fieldkit`
+    takes the code of the folder it stands in, and on 2026-12-23 the train ran the working folder's code, 81 commits
+    old, so three merged train repairs did not run. The repository is named by --repo."""
     now = time.time() if now is None else now
     argv = [sys.executable, "-m", "fieldkit", "ship", "batch", "run", "--repo", str(repo)]
     try:
         if spawn:
             pid = spawn(argv)
         else:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo),
-                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}   # nobody reads it: never a page that waits for a key
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            pid = fkproc.Popen(argv, **kw).pid
+            from ..core import heldfile, installed
+            log = _dir() / RUN_LOG
+            with contextlib.suppress(OSError):
+                if log.stat().st_size > RUN_LOG_CAP:              # bounded: two files of the cap and one run, never more
+                    heldfile.replace_quiet(log, log.with_suffix(".prev.log"))
+            with contextlib.ExitStack() as held:                   # G18.90: a run that ends early leaves what it said
+                try:
+                    out = held.enter_context(open(log, "ab", buffering=0))   # every recent run, one after the other
+                    out.write(time.strftime("== run started %Y-%m-%d %H:%M:%S UTC\n", time.gmtime(now)).encode())
+                except OSError:
+                    out = subprocess.DEVNULL                       # the log is held by a program: the run still starts
+                kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": subprocess.STDOUT,
+                      "cwd": str(installed.updated_folder(default=repo)),
+                      "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}   # no reader at a key: never a page that waits
+                if os.name == "nt":
+                    kw["creationflags"] = fkproc.BACKGROUND
+                else:
+                    kw["start_new_session"] = True
+                pid = fkproc.Popen(argv, **kw).pid
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "batch-run", "fieldkit ship batch run started by the keeper / ship push --auto")
@@ -125,6 +140,27 @@ def start(repo, spawn=None, now=None):
         return {"ok": True, "pid": pid}
     except Exception as e:  # noqa: BLE001 - a courtesy start never breaks the caller
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+
+RUN_LOG, RUN_LOG_CAP = "batch-run.log", 200_000
+
+
+def last_run(alive=None):
+    """-> {"pid", "alive", "log", "tail"} of the newest started run, None when none was started. `tail` is what the run
+    said last: the final 2,000 bytes of its output at most, never the whole file. 2026-12-23: the run of 12:20 was
+    gone with no journal row and its output had gone to the null device, so nobody could say why."""
+    try:
+        pid = int(json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if alive is None:
+        from . import ci_wake
+        alive = ci_wake.pid_alive
+    log, tail = _dir() / RUN_LOG, []
+    with contextlib.suppress(OSError), open(log, "rb") as f:
+        f.seek(max(0, log.stat().st_size - 2000))
+        tail = f.read().decode("utf-8", "replace").splitlines()[-5:]
+    return {"pid": pid, "alive": bool(alive(pid)), "log": str(log), "tail": tail}
 
 
 def observe(prs, parked=lambda b: False, now=None):

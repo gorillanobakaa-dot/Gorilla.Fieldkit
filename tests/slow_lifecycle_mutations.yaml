@@ -64,8 +64,17 @@
   swap: ["    if sig and got.get(\"sig\") == sig and got.get(\"root\") == str(root) and isinstance(got.get(\"text\"), str):", "    if False:"]
   why: every pool stop parses the whole plan again (B022-10)
 - file: fieldkit/lifecycle/roundup.py
-  swap: ["            if old.get(\"head\") == head and 0 < int(old.get(\"off\") or 0) <= size and isinstance(old.get(\"facts\"), dict):", "            if False:"]
+  swap: ["            if 0 < int(old.get(\"off\") or 0) <= size and hlen and old.get(\"head\") == _head(fh, hlen) \\", "            if False and hlen and old.get(\"head\") == _head(fh, hlen) \\"]
   why: every roundup parses whole transcripts again (B023-28)
 - file: fieldkit/lifecycle/tune.py
   swap: ["    if isinstance(e, dict) and e.get(\"sig\") == sig and all(", "    if False and all("]
   why: every agent start walks the whole model folder (B024-09)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if self._runs_now is None:", "        if True:"]
+  why: GitHub is asked once per waiting PR again, so 1,000 queued PRs make a pass 13 minutes longer (G18.70)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        self._runs_now = None ", "        pass  # "]
+  why: an object that starts another pass answers from the runs of the pass before (G18.70)
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                if born is not None and now - born < limit_min * 60:", "                if False:"]
+  why: every run of a waiting PR is asked for its jobs, though a young run cannot hold a job past the limit (G18.70)

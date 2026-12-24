@@ -25,12 +25,44 @@
   - 'if told}'
   why: a failing timer is never told
 - file: fieldkit/zero/schedule.py
-  swap:
-  - 'if here.lower() not in xml.lower():'
-  - 'if True:'
+  swap: ["            if not here.search(xml):", "            if False:"]
   why: the thermal, link, capture and scorecard timers keep running the older code
 - file: fieldkit/zero/schedule.py
   swap:
   - "if not off.search("
   - "if True or not off.search("
   why: a timer that somebody switched off is told as broken
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '           and int(c) not in BUSY}'
+  - '           }'
+- file: fieldkit/zero/schedule.py
+  swap:
+  - "f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml).strip(), encoding=\"utf-16\")"
+  - "f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml, count=1).strip(), encoding=\"utf-16\")"
+  why: a task with two programs keeps one of them on the older code
+- file: fieldkit/zero/schedule.py
+  swap:
+  - "            f.write_text(here.sub(lambda _m: f\"<WorkingDirectory>{now}</WorkingDirectory>\", xml).strip(), encoding=\"utf-16\")"
+  - "            at = xml.lower().index(f\"<WorkingDirectory>{was}</WorkingDirectory>\".lower())\n            f.write_text((xml[:at] + f\"<WorkingDirectory>{now}</WorkingDirectory>\" + xml[at + len(f\"<WorkingDirectory>{was}</WorkingDirectory>\"):]).strip(), encoding=\"utf-16\")"
+  why: a place counted in the lowered text writes a broken task file when lowering changes a length
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '    cmd = (["schtasks", "/Run", "/TN", job["task"]] if platform == "win32" else'
+  - '    cmd = (["schtasks", "/Query", "/TN", job["task"]] if platform == "win32" else'
+  why: run-now asks the scheduler for a start, the timer's own
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '        return bool(cmd) and run(cmd, capture_output=True, text=True, timeout=30).returncode == 0   # waiter'
+  - '        return bool(cmd) and run(cmd, capture_output=True, text=True, timeout=30).returncode != 9   # waiter'
+  why: an order the scheduler refused is not called started
+- file: fieldkit/lifecycle/__init__.py
+  swap:
+  - '            schedule.run_now(keeper.JOB)               # the scheduler'
+  - '            pass                                       # the scheduler'
+  why: a job's report starts the pass that fills its place
+- file: fieldkit/lifecycle/__init__.py
+  swap:
+  - '        if not keeper.hook_off({k: v for k, v in os.environ.items() if k != "FIELDKIT_JOB_DIR"}):     # next beat'
+  - '        if True:     # next beat'
+  why: a computer that only tests, or a switched-off keeper, starts no pass from a report

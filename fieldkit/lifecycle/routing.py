@@ -242,7 +242,47 @@ def _past_limit(t, now):
         return True                                    # no readable start: it cannot be counted
 
 
-def admit(tasks, on=None, now=None, data=None, ch=None, alive=None, window=None):
+def machine_now():
+    """-> {cores, ram_gb, free_gb, temp_c, hot}: what this computer has now. `hot` is the owner's pause line."""
+    import psutil
+    from ..thermal import governor
+    v = psutil.virtual_memory()
+    try:
+        from .. import admission
+        temp = admission.temperature()
+    except Exception:  # noqa: BLE001 - no reading is not a hot machine
+        temp = None
+    return {"cores": psutil.cpu_count() or 1, "ram_gb": v.total / 2 ** 30, "free_gb": v.available / 2 ** 30,
+            "temp_c": temp, "hot": governor.HOT}
+
+
+MACHINE = machine_now                      # the one reader `places` asks; tests/conftest.py puts a fixed machine here
+
+
+def places(d, mode, m=None):
+    """-> (n, why): the jobs this computer runs at once. parallel.MODE is the upper bound; under it the machine
+    decides (routing.yaml parallel: spare_cores, ram_gib_per_job, free_gib_floor). ONE at the pause line or under the
+    memory floor, never none: slow is not dead. A machine that cannot be read counts as the smallest. `why` is empty
+    when the configured number stands."""
+    par = d["parallel"]
+    cap = int(par[mode])
+    if cap <= 1 or "ram_gib_per_job" not in par:
+        return cap, ""
+    try:
+        m = MACHINE() if m is None else m
+        cores, ram, free = int(m["cores"]), float(m["ram_gb"]), float(m["free_gb"])
+        temp, hot = m.get("temp_c"), m.get("hot")
+        n = max(1, min(cap, cores - int(par.get("spare_cores", 1)), int(ram // float(par["ram_gib_per_job"]))))
+    except Exception:  # noqa: BLE001
+        return 1, "this computer's cores and memory could not be read: one job at a time"
+    if temp is not None and hot is not None and temp >= hot:
+        return 1, f"the processor is at {temp:.0f} C (pause line {hot:.0f} C): one job at a time until it cools"
+    if free < float(par.get("free_gib_floor", 0)):
+        return 1, f"{free:.1f} GiB of memory is free (floor {par['free_gib_floor']} GiB): one job at a time"
+    return n, ("" if n == cap else f"this computer ({cores} cores, {ram:.0f} GiB) carries {n} of the {cap} allowed")
+
+
+def admit(tasks, on=None, now=None, data=None, ch=None, alive=None, window=None, machine=None):
     """-> (ok, why). solo: one job at a time and none on another device; multi: at most parallel.multi; and no new
     job once the 5-hour window is nearly spent (window.json, kept by refresh_window)."""
     d = data or load()
@@ -254,11 +294,12 @@ def admit(tasks, on=None, now=None, data=None, ch=None, alive=None, window=None)
     if ch["mode"] == "solo" and on and not d["parallel"].get("solo_allows_peer"):
         return False, (f"solo mode sends nothing to another device (--on {on}); "
                        "`fieldkit route choose --mode multi` allows it")
-    cap = int(d["parallel"][ch["mode"]])
+    cap, bound = places(d, ch["mode"], machine)
     live = running(tasks, now, alive)
     if len(live) >= cap:
         ids = ", ".join(t["id"] for t in live)
-        return False, (f"{ch['mode']} mode runs {cap} job(s) at once and {len(live)} still run ({ids}); wait for one "
+        return False, (f"{ch['mode']} mode runs {cap} job(s) at once and {len(live)} still run ({ids}); "
+                       + (bound + "; " if bound else "") + "wait for one "
                        "(`fieldkit task watch ID`) or `fieldkit route choose --mode multi`")
     return True, f"{ch['mode']} mode, {len(live)} of {cap} running"
 
@@ -272,7 +313,7 @@ def admit_goal(where, live, tasks=None, now=None, data=None, ch=None, window=Non
     ok, why = admit(tasks or {}, None, now, d, ch, window=window)
     if not ok:
         return ok, why
-    cap = int(d["parallel"][ch["mode"]])
+    cap = places(d, ch["mode"])[0]
     if live >= cap:
         return False, f"{ch['mode']} mode runs {cap} job(s) at once and {live} worker(s) already run"
     return True, why
@@ -299,7 +340,7 @@ def _window_usd(hours, now):
     total = 0.0
     for ad, path in sc.touched_since(sc.adapters_for("all"), since):
         calls, _ = sc.measure(ad, path, None, since, None)
-        total += sum(float(c.get("usd") or 0) for c in calls)
+        total += sum(float(c.get("usd_at_most", c.get("usd")) or 0) for c in calls)
     return total
 
 
@@ -424,6 +465,12 @@ def main(argv=None):
         print("route status | choose --mode solo|multi [--agent AGENT] --model MODEL [--thinking LEVEL] | "
               "assess BRIEF.md | window [--refresh]")
         return 0
+    if cmd == "choose" and ("-h" in argv or "--help" in argv):                    # L05: help, never an error
+        print("route choose --mode solo|multi [--agent AGENT] --model MODEL [--thinking LEVEL]   the model ceiling\n"
+              "route choose --session-mode 1|2|3|4a|4b|4c|5a|5b|5c --session ID [--second-search] [--search-spent USD]\n"
+              "route choose --session-agent AGENT --session-model MODEL                         one session's agent\n"
+              "NEXT: only the owner picks a mode; --session is the session id the refusal names")
+        return 0
     d = load()
     if cmd == "window":
         w = refresh_window(d, force="--refresh" in argv) if "--refresh" in argv else window_state(d)
@@ -448,6 +495,10 @@ def main(argv=None):
                 sid = next(it, None)
         from . import session_choice, sessionmode
         sid = sid or sessionmode.session_id({})
+        if sid == "unknown":                         # L01: a file named unknown.json is a mode no session reads
+            print("ERROR  this session's id is not known here, so no mode file was written")
+            print("NEXT: fieldkit route choose --session-mode CODE --session SESSION_ID")
+            return 2
         try:
             rec = session_choice.write(sid, ag or "", mod or "", th or "", provider=prov)
         except ValueError as e:
@@ -472,6 +523,10 @@ def main(argv=None):
                 sid = next(it, None)
         from . import sessionmode
         sid = sid or sessionmode.session_id({})
+        if sid == "unknown":                         # L01: a file named unknown.json is a mode no session reads
+            print("ERROR  this session's id is not known here, so no mode file was written")
+            print("NEXT: fieldkit route choose --session-mode CODE --session SESSION_ID")
+            return 2
         try:
             rec = set_session_mode(code or "", sid, d, **kw)
         except ValueError as e:

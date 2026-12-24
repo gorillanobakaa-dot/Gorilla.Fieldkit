@@ -105,13 +105,40 @@ class Outcome:
                 "killed": self.killed, "leftovers": self.leftovers, "contained": self.contained, "why": self.why}
 
 
+def parents(ps=None):
+    """-> {pid: ppid} of the whole computer in one read, or None (then ask psutil for "ppid"). On Windows psutil's own
+    ppid() reads the whole table again for EVERY process: 3.6 s for 376 processes, 0.009 s this way (2026-12-24)."""
+    if sys.platform != "win32":
+        return None                                    # /proc: one small file per process, already fast
+    try:
+        return dict((ps or psutil)._ppid_map()) or None        # what Process.children() uses; not public, so never relied on
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def process_table(attrs):
+    """The `info` of every process, as psutil.process_iter(attrs) gives it, with the parents read once. A process
+    that is not in that one read (it just started) is left out: a guessed parent could stop a live process."""
+    ppids = parents() if "ppid" in attrs else None
+    for p in psutil.process_iter([a for a in {"pid": 1, **dict.fromkeys(attrs)} if not (ppids and a == "ppid")]):
+        if not ppids:
+            yield p.info
+        elif p.info["pid"] in ppids:
+            yield {**p.info, "ppid": ppids[p.info["pid"]]}
+
+
+def is_zombie(p):
+    """Has it ended without its parent noticing? Windows has no such thing, and asking there costs 5 ms a process."""
+    return sys.platform != "win32" and p.status() == psutil.STATUS_ZOMBIE
+
+
 def ctime(pid):
     """Creation time of a live PID (psutil seconds), None when it is gone or a zombie."""
     if not psutil:
         return None
     try:
         p = psutil.Process(int(pid))
-        if p.status() == psutil.STATUS_ZOMBIE:
+        if is_zombie(p):
             return None
         return round(p.create_time(), 3)
     except (psutil.Error, ValueError, OSError):
@@ -504,8 +531,7 @@ class Container:
             # walks several times, so set-proof over ~1350 patches ran for hours and the pre-push hook looked hung.
             attrs = ["pid", "ppid", "create_time"] if IS_WIN else ["pid", "ppid", "create_time", "status"]
             try:
-                for p in psutil.process_iter(attrs):
-                    i = p.info
+                for i in process_table(attrs):
                     if i.get("status") == psutil.STATUS_ZOMBIE or i.get("create_time") is None:
                         continue
                     table[i["pid"]] = round(i["create_time"], 3)
@@ -627,10 +653,10 @@ class Container:
         return False
 
     def open_step(self, cmd, deadline_s):
-        """Tell the beacon a step with this deadline is open, and how to stop it from inside (the watchdog)."""
+        """Tell the beacon a step with this deadline is open (it reports the step when overdue, never stops it)."""
         if self.beacon is not None and self.sid is None:
             try:
-                self.sid = self.beacon.set_step(self.label or str(cmd)[:120], deadline_s, killer=self.kill)
+                self.sid = self.beacon.set_step(self.label or str(cmd)[:120], deadline_s)
             except Exception:  # noqa: BLE001
                 self.sid = None
 

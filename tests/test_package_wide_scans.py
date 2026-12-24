@@ -20,13 +20,13 @@ def home(tmp_path):
 
 
 def test_every_hook_command_in_the_source_reaches_the_portable_list(home):
-    """A new `"{py}" -m fieldkit.X --hook` line anywhere in the code must come out of a fresh apply; else it was left out."""
+    """A new `"{py}" -m fieldkit.X --hook` (or `"{py}" "{launch}" fieldkit.X --hook`, G17.86) line anywhere in the code must come out of a fresh apply; else it was left out."""
     import re
     found = set()
     for f in (ROOT / "fieldkit").rglob("*.py"):
         if "test" in f.name:
             continue
-        for m in re.finditer(r"""["']\{py\}["']?\s+-m\s+(fieldkit[\w.]+)\s+(--(?:stop-)?hook)""", f.read_text(encoding="utf-8", errors="replace")):
+        for m in re.finditer(r"""["']\{py\}["']?\s+(?:-m\s+|["']\{launch\}["']\s+)(fieldkit[\w.]+)\s+(--(?:stop-)?hook)""", f.read_text(encoding="utf-8", errors="replace")):
             found.add((m.group(1), m.group(2)))
     assert found, "the scan found no hook command at all: the pattern is stale"
     portable.apply(home, "public")
@@ -89,3 +89,5 @@ def test_no_new_bare_os_replace_baseline_only_shrinks():
             continue
         n = len(re.findall(r"\bos\.replace\(", p.read_text(encoding="utf-8", errors="replace")))
         assert n <= base.get(rel, 0), f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}; use heldfile.replace"
+        assert n >= base.get(rel, 0), (f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}: lower the line in "
+                                       "tests/heldfile_baseline.txt so the list only shrinks")

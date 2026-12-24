@@ -227,3 +227,20 @@ def test_audit_flags_general_purpose_on_opus(iso):
     _run(iso, "general-purpose", "claude-sonnet-5-5", aid="g2")
     r = am.audit(days=1, since=time.time() - 3600)
     assert [(x["agent"], x["model"]) for x in r["ignored"]] == [("general-purpose", "claude-opus-5-5")]
+
+
+def test_hook_audit_is_kept_an_hour(iso, monkeypatch):
+    """G19.18: the SessionStart hook walked every subagent folder each time; now once an hour."""
+    target(iso).write_text(am.TEMPLATE, encoding="utf-8")
+    calls = []
+    real = am.audit
+    monkeypatch.setattr(am, "audit", lambda **k: calls.append(1) or real(**k))
+    call = {"session_id": "s", "cwd": str(iso)}
+    am.hook_line(call, "SessionStart")
+    am.hook_line(call, "SessionStart")
+    assert len(calls) == 1
+    f = am.state_dir() / "audit-2d.json"
+    old = time.time() - am.AUDIT_KEEP_S - 5
+    os.utime(f, (old, old))
+    am.hook_line(call, "SessionStart")
+    assert len(calls) == 2

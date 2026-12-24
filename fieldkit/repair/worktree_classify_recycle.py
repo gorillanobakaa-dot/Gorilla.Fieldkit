@@ -23,6 +23,9 @@ from ..method import shiprefs
 from ..method.shiprelease import repo_slug
 
 
+LISTED = 300                  # the newest pull requests, read in one call
+
+
 def parse_worktree_porcelain(text):
     out, cur = [], {}
     for line in text.splitlines() + [""]:
@@ -57,6 +60,22 @@ def _git(repo, *args, run=fkproc.run):
     return r.returncode, (r.stdout or "").strip()
 
 
+def older_prs(repo, wts, prs, run=fkproc.run):
+    """The pull requests the one list was too short for: asked by branch name, only for a worktree nothing proves yet."""
+    if len(prs) < LISTED:
+        return []
+    heads, slug, out = {p.get("headRefOid") for p in prs}, repo_slug(repo), []
+
+    def gh(args):
+        r = run(["gh", *args], capture_output=True, text=True, cwd=str(repo))
+        return (r.stdout, "") if r.returncode == 0 else (None, r.stderr)
+    for w in wts:
+        name = w["branch"].removeprefix("refs/heads/")
+        if slug and not w["is_ancestor_of_main"] and w["head"] not in heads and name != "(detached)":
+            out += shiprefs.pr_lookup(gh, slug, name)[0] or []
+    return out
+
+
 def live(repo, run=fkproc.run, now=None):
     """-> (worktrees as fixture dicts, prs, notes)."""
     rc, out = _git(repo, "worktree", "list", "--porcelain", run=run)
@@ -64,7 +83,7 @@ def live(repo, run=fkproc.run, now=None):
         raise ValueError("not a git repository (or git failed)")
     notes, prs = [], []
     try:
-        r = run(["gh", "pr", "list", "--state", "all", "--limit", "300", "--json", shiprefs.PR_FIELDS],
+        r = run(["gh", "pr", "list", "--state", "all", "--limit", str(LISTED), "--json", shiprefs.PR_FIELDS],
                 capture_output=True, text=True, timeout=120, cwd=str(repo))
         prs = json.loads(r.stdout or "[]") if r.returncode == 0 else []
         if r.returncode != 0:
@@ -78,8 +97,8 @@ def live(repo, run=fkproc.run, now=None):
         path, head = w.get("worktree", ""), w.get("HEAD", "")
         if "bare" in w or not path:
             continue
-        anc = _git(repo, "merge-base", "--is-ancestor", head, base, run=run)[0] == 0
         extra = _git(repo, "rev-list", "--count", f"{base}..{head}", run=run)[1]
+        anc = extra == "0"  # no commit past base is the same as "head is an ancestor of base": one git start, not two
         dirty = _git(path, "status", "--porcelain", run=run)[1].splitlines() if Path(path).is_dir() else []
         try:
             age = (now - Path(path).stat().st_mtime) / 3600
@@ -87,7 +106,7 @@ def live(repo, run=fkproc.run, now=None):
             age = 0.0
         wts.append({"path": path, "branch": w.get("branch", "(detached)"), "head": head, "dirty_lines": dirty,
                     "is_ancestor_of_main": anc, "extra_commits": int(extra) if extra.isdigit() else 0, "age_h": age})
-    return wts, prs, notes
+    return wts, prs + older_prs(repo, wts, prs, run), notes
 
 
 def main(argv=None):

@@ -650,6 +650,18 @@ def test_eol_and_keyboard_hints_teach_and_never_deny():
     assert tr.keyboard_hint(sh("ls")) == ""
 
 
+def test_hint_once_shows_a_session_its_hint_once_then_again_after_the_window(tmp_path):
+    """G18.92: one line repeated 456 times in a day's record; now once per session, again after 6 h."""
+    c = {"session_id": "s1"}
+    kw = {"seen_dir": tmp_path}
+    assert tr.hint_once(c, "gh", "H", now=lambda: 100, **kw) == "H"
+    assert tr.hint_once(c, "gh", "H", now=lambda: 200, **kw) == ""
+    assert tr.hint_once(c, "eol", "E", now=lambda: 200, **kw) == "E"
+    assert tr.hint_once({"session_id": "s2"}, "gh", "H", now=lambda: 200, **kw) == "H"
+    assert tr.hint_once(c, "gh", "H", now=lambda: 100 + 6 * 3600 + 1, **kw) == "H"
+    assert tr.hint_once({}, "gh", "H", **kw) == "H" and tr.hint_once({}, "gh", "H", **kw) == "H"
+
+
 def test_guard_accepts_the_model_its_degrade_line_names(monkeypatch, tmp_path):
     """G14.77: the standing worker choice is never refused while the DEGRADE line names it."""
     from fieldkit.lifecycle import modelpolicy
@@ -709,3 +721,44 @@ def test_g1546_quoted_text_and_ordinary_commands_are_not_pushes(tmp_path):
                 "fieldkit many LIST", "sh ok.sh", "git status"):
         assert tr.push_repo(cmd, str(tmp_path)) is None, cmd
     assert tr.route(f"cat > b.md <<'EOF'\ngit {w} origin x\nEOF", str(tmp_path)) is None
+
+
+def test_a_python_file_is_read_as_python_not_as_shell_lines(tmp_path):
+    """G18.14 (finding L59): `python t.py` was refused as a hand-typed shipment because the file's docstring or a comment
+    held a line that starts like one. Only code counts; a real one in code, a file that does not parse, or a file that
+    may run its own text stays refused."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    (tmp_path / "doc.py").write_text(f'"""Notes.\ngit {w} origin x\n"""\n# git {w} origin y\nx = 1  # ; git {w} z\nprint(x)\n')
+    (tmp_path / "run.py").write_text(f'import subprocess\nsubprocess.run(["git", "{w}", "origin", "x"])\n')
+    (tmp_path / "sh.py").write_text(f'import os\nos.system("cd d && git {w} origin x")\n')
+    (tmp_path / "bad.py").write_text(f'def (:\ngit {w} origin x\n')
+    (tmp_path / "self.py").write_text(f'"""\ngit {w} origin x\n"""\nimport os\nos.system(__doc__)\n')
+    assert tr.push_repo("python doc.py", str(tmp_path)) is None
+    for name in ("run.py", "sh.py", "bad.py", "self.py"):
+        assert tr.push_repo(f"python {name}", str(tmp_path)) is not None, name
+
+
+def test_the_python_reader_removes_nothing_it_did_not_see_whole(tmp_path):
+    """G18.49: code on the same line as a docstring was removed with it, and a file that reads its own docstring another
+    way than __doc__ was judged without it. Either way the whole text decides. The text of a permission rule is no
+    shipment: `push:` is not the verb."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    (tmp_path / "one.py").write_text(f'"""x"""; import os; os.system("git {w} origin x")\n')
+    (tmp_path / "fn.py").write_text(f'def f():\n    """x"""; import os; os.system("git {w} origin x")\nf()\n')
+    (tmp_path / "head.py").write_text(f'import os\ndef f(a=os.system("git {w} origin x")): """x"""\n')
+    (tmp_path / "getdoc.py").write_text(f'"""\ngit {w} origin x\n"""\nimport inspect, os, sys\n'
+                                        f'os.system(inspect.getdoc(sys.modules[__name__]))\n')
+    (tmp_path / "self.py").write_text(f'# git {w} origin x\nimport os, sys\n'
+                                      f'os.system(open(sys.argv[0]).readline()[2:])\n')
+    for name in ("one.py", "fn.py", "head.py", "getdoc.py"):
+        assert tr.push_repo(f"python {name}", str(tmp_path)) is not None, name
+    assert tr.python_code_text((tmp_path / "self.py").read_text()).startswith("# git"), "a self-reading file is kept whole"
+    (tmp_path / "note.py").write_text(f'"""Notes."""  # why\nx = 1\n# git {w} origin y\n')
+    (tmp_path / "rules.py").write_text(f'DENY = ["Bash(git {w}:*)", "PowerShell(git {w}:*)"]\nprint(DENY)\n')
+    for name in ("note.py", "rules.py"):
+        assert tr.push_repo(f"python {name}", str(tmp_path)) is None, name
+    assert tr.push_repo(f"(git {w} origin x)", str(tmp_path)) is not None
+    assert tr.push_repo(f"(git {w} :old-branch)", str(tmp_path)) is not None
+    assert tr.push_repo(f"echo Bash(git {w}:*)", str(tmp_path)) is None

@@ -128,6 +128,8 @@ def generate():
 def _generate(cli, top):
     sub = next(a for a in top._actions if a.dest == "cmd")
     root = {"v": {}, "f": {"--json": 0, "--version": 0, "-h": 0, "--help": 0}, "c": [], "open": False}
+    import yaml
+    routes = set((yaml.safe_load(ARGS_FILE.read_text(encoding="utf-8")) or {}).get("routes") or [])
     for name, sp in sorted(sub.choices.items()):
         node = _walk(sp)
         node["f"].update({"-h": 0, "--help": 0})
@@ -138,8 +140,21 @@ def _generate(cli, top):
             node["open"] = deep["open"] and not deep["v"] and not deep["c"]
         elif node["open"]:
             node["open"] = True
+        if name in routes:
+            _deepen(node, name, cap, top)
         root["v"][name] = node
     return root
+
+
+def _deepen(node, name, cap, top):
+    """A verb that hands a sub-verb to that sub-verb's own parser (`plan master`, cmdargs.yaml routes): the sub-verb
+    becomes a node of its own, so its choices are judged (G18.7: `fk master lefft` passed). Only the listed verbs:
+    deepening every choice doubled the generation time (716 more parses, 15 s)."""
+    for ch in node["c"]:
+        sub = _capture([name, ch, "--help"])
+        if sub is not None and sub.prog not in (top.prog, getattr(cap, "prog", None)):
+            node["v"][ch] = _walk(sub)
+            node["v"][ch]["f"].update({"-h": 0, "--help": 0})
 
 
 def render(t):
@@ -340,6 +355,8 @@ def check_argv(argv, t=None, flags=True):
             node = node["v"][w]
             path.append(w)
             continue
+        if w in node["c"]:
+            return None                                               # a choice with no parser of its own: free rest
         if _PLACEHOLDER.match(w) and (path or re.match(r"^(?:[A-Z]|<.*>|\[.*\]|\*|\.\.\.|\$.*)$", w)):
             return None
         if node["v"] or (node["c"] and w not in node["c"]):
@@ -704,3 +721,37 @@ def signature_gate(root):
     more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
     return (f"{f}, signature {sid}: the fix line has the word `{word}` right after `fieldkit`, and `{word}` is no "
             f"command; a reader would type it{more}. Reword the line so a real command follows, or other words do")
+
+
+NAMING = ("docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md", "fieldkit")
+#: the closed plan table: the plan-rows gate refuses every edit in it, so a command removed later stays named there
+FROZEN = "docs/P53-ACTION-PLAN.md"
+
+
+def naming_files(root):
+    """-> the paths a reader or a program takes a command from: the documents, the rules, the skills, the cards and the
+    code (its `-m fieldkit X` lines, which start programs). Files not added to git yet count: they are read before the commit that adds them."""
+    from .. import proc
+    r = proc.run(["git", "ls-files", "-co", "--exclude-standard", *NAMING], cwd=str(root), capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise RuntimeError(f"the files of {root} cannot be listed: {(r.stderr or '').strip()[:200]}")
+    return [f for f in r.stdout.splitlines() if f != FROZEN and (f == "fieldkit/desk/tools.yaml"
+            or f.endswith(".py" if f.startswith("fieldkit/") else (".md", ".yaml", ".yml", ".py")))]
+
+
+def named_command_findings(root=None, t=None):
+    """-> ["FILE:LINE: what"]: every command those files name that does not exist. One reader for the test and for the
+    push gate: 8 of 250 red runs of 2026-12-17..24 were this test, for a check that takes two seconds."""
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    return [f"{f}:{x['line']}: {describe(x)}" for f in naming_files(root) if (root / f).is_file()
+            for x in scan_file(root / f, t=t)]
+
+
+def named_commands_gate(root):
+    """Preflight gate: -> None (pass) or the first finding, at the push and not one CI run later."""
+    bad = named_command_findings(root)
+    if not bad:
+        return None
+    more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
+    return f"{bad[0]}{more}. Name a command that exists, or say it in other words"

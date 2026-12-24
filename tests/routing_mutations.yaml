@@ -16,7 +16,7 @@
   swap: ['    if len(live) >= cap:', '    if len(live) > cap:']
   why: solo runs exactly one job at a time
 - file: fieldkit/lifecycle/routing.py
-  swap: ['        if now > began + (int(t.get("wall") or 120) + 15) * 60:', '        if False:']
+  swap: ["        return past_wall(t, (now - time.mktime(time.strptime(t[\"at\"], \"%Y-%m-%d %H:%M:%S\"))) / 60)", "        return False"]
   why: a job past its wall time no longer holds the slot
 - file: fieldkit/lifecycle/routing.py
   swap: ['    nxt = min(cur + int(failures) // int(d.get("escalate_after_failures", 1)), cap, top if top >= 0 else cap)', '    nxt = cur + int(failures)']
@@ -40,16 +40,34 @@
   swap: ['    if fr > cr:', '    if False:']
   why: a floor above the ceiling parks the job, never shrinks it below the floor
 - file: fieldkit/lifecycle/routing.py
-  swap: ['_rung_of(c["ceiling"], d["ladder"]) >= 0:', '_rung_of(c["ceiling"], d["ladder"]) >= 0 and age < d.get("accept_valid_days", 1):']
+  swap: ["(_rung_of(c[\"ceiling\"], d[\"ladder\"]) >= 0 or c.get(\"agent\")):", "(_rung_of(c[\"ceiling\"], d[\"ladder\"]) >= 0 or c.get(\"agent\")) and c.get(\"accepted\") == time.strftime(\"%Y-%m-%d\"):"]
   why: a choice made yesterday stays in force (midnight never resets it to solo)
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['    with _StartLock():\n        return _start(*args, **kw)', '    return _start(*args, **kw)']
+  swap: ["    with _StartLock():\n        return _start(*args, **kw)", "    return _start(*args, **kw)"]
   why: admit and the ledger write are one step, so parallel starts never pass the cap
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['        from . import routing                            # 2026-12-16: a held lock raised NameError, not "queued"\n', '']
+  swap: ["        from . import routing                            # 2026-12-16: a held lock raised NameError, not \"queued\"\n", ""]
   why: a start while another holds the admit lock is queued with a clear line, never a NameError crash
 - file: fieldkit/lifecycle/routing.py
   swap:
   - 'and _past_limit(t, now):'
   - 'and False:'
   why: a switched-off computer holds this one's only place for ever
+- file: fieldkit/lifecycle/routing.py
+  swap: ['        n = max(1, min(cap, cores - int(par.get("spare_cores", 1)), int(ram // float(par["ram_gib_per_job"]))))', '        n = cap']
+  why: the place number is an upper bound; a small machine carries fewer jobs (G18.97)
+- file: fieldkit/lifecycle/routing.py
+  swap: ['        n = max(1, min(cap,', '        n = max(0, min(cap,']
+  why: never no place; a machine below the per-job numbers still runs one job
+- file: fieldkit/lifecycle/routing.py
+  swap: ['    if temp is not None and hot is not None and temp >= hot:', '    if False:']
+  why: at the owner's pause line one job runs at a time
+- file: fieldkit/lifecycle/routing.py
+  swap: ['    if free < float(par.get("free_gib_floor", 0)):', '    if False:']
+  why: under the memory floor one job runs at a time
+- file: fieldkit/lifecycle/routing.py
+  swap: ['        return 1, "this computer''s cores and memory could not be read: one job at a time"', '        return cap, ""']
+  why: a machine that cannot be read counts as the smallest, not as the largest
+- file: fieldkit/lifecycle/routing.py
+  swap: ['    cap, bound = places(d, ch["mode"], machine)', '    cap, bound = int(d["parallel"][ch["mode"]]), ""']
+  why: the admission of a job asks the machine bound

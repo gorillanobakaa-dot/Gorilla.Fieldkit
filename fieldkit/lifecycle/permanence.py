@@ -474,15 +474,108 @@ def tidy_status_quiet(repo=None):
         return ""
 
 
+def unshipped_list(found):
+    """G18.3: -> one row per work folder that holds work not on GitHub: {folder, job, branch, kind, detail}. `job` is the
+    job id when the folder is a job's (wt-job-T-...). UNCOMMITTED / UNPUSHED / UNMERGED only; nothing is changed."""
+    rows = []
+    for f in found:
+        if f["kind"] not in ("UNCOMMITTED", "UNPUSHED", "UNMERGED"):
+            continue
+        m = re.search(r"(T-\d{8}-\d{6}-[0-9a-f]{6})", str(f["root"]))
+        rows.append({"folder": f["root"], "job": m.group(1) if m else "", "branch": f.get("branch") or "(detached)",
+                     "kind": f["kind"], "detail": f["detail"]})
+    return rows
+
+
+def _live_inside(root):
+    """-> pids of live processes whose working folder is inside root (psutil; [] when it cannot tell on this system)."""
+    try:
+        import psutil
+    except ImportError:
+        return []
+    base = os.path.normcase(os.path.abspath(str(root)))
+    out = []
+    for p in psutil.process_iter(["pid"]):
+        try:
+            cwd = os.path.normcase(os.path.abspath(p.cwd()))
+        except Exception:
+            continue
+        if cwd == base or cwd.startswith(base + os.sep):
+            out.append(p.pid)
+    return out
+
+
+def may_remove(root, found=None, live=None):
+    """G18.3 rule: a session folder may be removed only on proof. -> (ok, why). Proof: it holds no unshipped work (no
+    UNCOMMITTED / UNPUSHED / UNMERGED / WAITING / PARKED finding: the work is on origin and the tree is clean) and no
+    live process runs inside. Anything uncertain says no. This only answers; the caller recycles (fieldkit size recycle)."""
+    root = str(root)
+    if not Path(root).is_dir():
+        return False, "no such folder"
+    if found is None:
+        found = scan_worktree(root)
+    mine = [f for f in found if str(f["root"]) == root]
+    if mine:
+        return False, f"{mine[0]['kind']}: {mine[0]['detail']}"
+    pids = (live or _live_inside)(root)
+    if pids:
+        return False, f"live process inside: {', '.join(map(str, pids[:5]))}"
+    return True, "work on origin, clean, no live process inside"
+
+
+def leftovers(repo, porcelain=None):
+    """G18.3 stage 3: -> what no worktree listing covers. ORPHAN: a wt-* folder beside the linked worktrees that git
+    no longer lists (its work may never have reached GitHub: shown, never deleted). RECORD: a worktree record git calls
+    prunable, its folder gone (`git worktree prune` clears it). Reads only."""
+    text = _git(repo, "worktree", "list", "--porcelain") if porcelain is None else porcelain
+    listed, rows, cur = set(), [], None
+    for ln in (text or "").splitlines():
+        if ln.startswith("worktree "):
+            cur = Path(ln[9:])
+            listed.add(os.path.normcase(str(cur)))
+        elif ln.startswith("prunable") and cur is not None:
+            rows.append({"folder": str(cur), "kind": "RECORD", "detail": "record with no folder",
+                         "next": f"git -C {repo} worktree prune"})
+    parents = {Path(x).parent for x in listed} - {Path(repo).parent}
+    for par in sorted(parents):
+        for d in sorted(par.glob("wt-*")) if par.is_dir() else ():
+            if d.is_dir() and os.path.normcase(str(d)) not in listed:
+                rows.append({"folder": str(d), "kind": "ORPHAN", "detail": "folder git no longer lists",
+                             "next": f"fieldkit permanence may-remove {d}"})
+    return rows
+
+
+def write_unshipped(found, path=None, extra=()):
+    """Write the list for Zero (state/coordination/unshipped-folders.json); -> the path. Deletes nothing.
+    extra = leftovers() rows (folders git no longer lists, records with no folder)."""
+    from ..tokens.rotate import coordination_dir
+    path = Path(path) if path else coordination_dir() / "unshipped-folders.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "folders": unshipped_list(found),
+                                "leftovers": list(extra)}, indent=1, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit permanence", description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["check"])
+    ap.add_argument("action", choices=["check", "may-remove"])
+    ap.add_argument("folder", nargs="?", help="may-remove: the session folder to judge")
     ap.add_argument("--session", help="a session id or a transcript path: only the worktrees it touched")
     ap.add_argument("--repo", action="append", default=[], help="one more repository (repeatable)")
     ap.add_argument("--stale-hours", type=float, default=None, help="list only UNPUSHED/UNMERGED work older than this")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--write-list", action="store_true",
+                    help="write the folders with unshipped work (job, branch, what is not on GitHub) for Zero to "
+                         "state/coordination/unshipped-folders.json; nothing is deleted")
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
+    if a.action == "may-remove":
+        if not a.folder:
+            print("permanence: may-remove needs a folder\nNEXT: fieldkit permanence may-remove FOLDER")
+            return 2
+        ok, why = may_remove(a.folder)
+        print(("YES " if ok else "NO ") + why + ("\nNEXT: fieldkit size recycle " + a.folder if ok else "\nNEXT: leave it"))
+        return 0 if ok else 3
     tp = None
     if a.session:
         tp = transcript_for(a.session)
@@ -494,6 +587,11 @@ def main(argv=None):
     if a.stale_hours is not None:
         found = stale(found, a.stale_hours)
     bad = [f for f in found if f["kind"] in ("UNCOMMITTED", "UNPUSHED", "UNMERGED")]
+    if a.write_list:
+        from ..core import sync
+        extra = [r for repo in sync.repos(extra=a.repo or ()) for r in leftovers(repo)]
+        out = write_unshipped(found, extra=extra)
+        print(f"unshipped list: {len(unshipped_list(found))} folder(s), {len(extra)} leftover(s) in {out}")
     tidy_line = tidy_status_quiet(a.repo[0] if a.repo else None)
     if a.json:
         print(json.dumps({"findings": found, "ok": not bad, "tidy": tidy_line}, indent=1, ensure_ascii=False))

@@ -4,16 +4,18 @@
 - file: fieldkit/lifecycle/watch.py
   swap: ["if now - ended > hours * 3600 or _followed(t, led):", "if now - ended > hours * 3600:"]
 - file: fieldkit/lifecycle/watch.py
-  swap: ["if f[\"state\"] in (\"UNHANDLED\", \"DIED\"):", "if f[\"state\"] in (\"DIED\",):"]
+  swap: ["if f[\"state\"] in (\"UNHANDLED\", \"DIED\") and", "if f[\"state\"] in (\"DIED\",) and"]
+- file: fieldkit/lifecycle/watch.py
+  swap: [" and f[\"id\"] + f[\"state\"] not in filed:", ":"]
 - file: fieldkit/lifecycle/watch.py
   swap: ["and now - pinged.get(f[\"id\"], 0) > PING_EVERY_S", "and True"]
 - file: fieldkit/lifecycle/watch.py
-  swap: ["seen = [_t(t.get(\"at\")), _t(t.get(\"reported\")), _mtime(t.get(\"log\"))]", "seen = [_t(t.get(\"at\"))]"]
+  swap: ["    seen = [_t(t.get(\"at\")), _t(t.get(\"reported\")), _mtime(t.get(\"log\")), worker_activity(t), room_of(t, rooms)]", "    seen = [_t(t.get(\"at\"))]"]
 - file: fieldkit/lifecycle/watch.py
-  swap: ["return 3 if found else 0", "return 0"]
+  swap: ["    return (3 if found else 0), bool(over)", "    return 0, bool(over)"]
 - file: fieldkit/peers/link_relay.py
   swap: ["        if code != 0:\n            return code\n        for n in notes:", "        if code != 0 or True:\n            return code\n        for n in notes:"]
 - file: fieldkit/peers/link_relay.py
   swap: ["if other_listener():\n        return False,", "if False:\n        return False,"]
 - file: fieldkit/lifecycle/watch.py
-  swap: ["_mtime(t.get(\"log\")), worker_activity(t)]", "_mtime(t.get(\"log\"))]"]
+  swap: ["_mtime(t.get(\"log\")), worker_activity(t), room_of(t, rooms)]", "_mtime(t.get(\"log\")), room_of(t, rooms)]"]

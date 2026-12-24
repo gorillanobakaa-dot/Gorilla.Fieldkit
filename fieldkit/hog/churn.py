@@ -63,25 +63,30 @@ def probe_call(event, cwd):
             "tool_input": {"command": "echo probe"}, "prompt": "probe", "cwd": str(cwd)}
 
 
-def _watch(pid, seen, stop, every=0.01):
-    """Poll pid's descendants every `every` s until stop is set; seen: {pid: (name, cmdline)} at first sight."""
+def _watch(pid, seen, stop, every=0.05):
+    """Poll pid's descendants every `every` s until stop is set; seen: {pid: (name, cmdline)} at first sight. The
+    children are read only when the set of process ids changed since the last look (one cheap listing otherwise)."""
     import psutil
     try:
         root = psutil.Process(pid)
     except psutil.Error:
         return
+    last = None
     while not stop.is_set():
-        try:
-            kids = root.children(recursive=True)
-        except psutil.Error:
-            kids = []
-        for k in kids:
-            if k.pid in seen:
-                continue
+        now = frozenset(psutil.pids())
+        if now != last:
+            last = now
             try:
-                seen[k.pid] = (k.name(), " ".join(k.cmdline()) or k.name())
+                kids = root.children(recursive=True)
             except psutil.Error:
-                seen[k.pid] = ("?", "?")
+                kids = []
+            for k in kids:
+                if k.pid in seen:
+                    continue
+                try:
+                    seen[k.pid] = (k.name(), " ".join(k.cmdline()) or k.name())
+                except psutil.Error:
+                    seen[k.pid] = ("?", "?")
         time.sleep(every)
 
 
@@ -250,34 +255,64 @@ def _resolve_from(mod, node):
     return ".".join(base + ([node.module] if node.module else []))
 
 
+class _Mods(dict):
+    """Modules parsed on first use: the scan reads only what the hook can reach (G18.19: parsing all 1,170 modules
+    took 22 s of the push gate; the walk itself 0.7 s). A file that does not parse is no module, as before."""
+
+    def __init__(self, graph, paths):
+        super().__init__()
+        self.graph, self.paths = graph, paths
+
+    def __missing__(self, name):
+        m = self.graph._load(name, self.paths[name])
+        if m is None:
+            raise KeyError(name)
+        return m
+
+    def __contains__(self, name):
+        try:
+            self[name]
+            return True
+        except KeyError:
+            return False
+
+    def get(self, name, default=None):
+        return self[name] if name in self else default
+
+
 class Graph:
     def __init__(self, root=PKG_ROOT):
         self.root = Path(root)
-        self.mods = {}
-        for p in self.root.rglob("*.py"):
-            if "__pycache__" in p.parts:
-                continue
-            try:
-                tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"), str(p))
-            except SyntaxError:
-                continue
-            m = _Module(_modname(p, self.root), p, tree, p.name == "__init__.py")
-            for node in tree.body:
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    m.funcs[node.name] = node
-                elif isinstance(node, ast.ClassDef):
-                    meths = []
-                    for sub in node.body:
-                        if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                            m.funcs[f"{node.name}.{sub.name}"] = sub
-                            meths.append(f"{node.name}.{sub.name}")
-                    m.classes[node.name] = meths
-                    m.top.append(node)            # class bodies run at import (decorators, attributes)
-                elif not _is_main_guard(node):
-                    m.top.append(node)
-            self._bind(m, [n for n in ast.walk(ast.Module(body=m.top, type_ignores=[]))
-                           if isinstance(n, (ast.Import, ast.ImportFrom))], m.aliases)
-            self.mods[m.name] = m
+        self._bad = set()
+        self.mods = _Mods(self, {_modname(p, self.root): p for p in self.root.rglob("*.py")
+                                 if "__pycache__" not in p.parts})
+
+    def _load(self, name, p):
+        if name in self._bad:
+            return None
+        try:
+            tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"), str(p))
+        except SyntaxError:
+            self._bad.add(name)
+            return None
+        m = _Module(name, p, tree, p.name == "__init__.py")
+        dict.__setitem__(self.mods, name, m)      # stored before its imports bind: an import cycle finds it
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                m.funcs[node.name] = node
+            elif isinstance(node, ast.ClassDef):
+                meths = []
+                for sub in node.body:
+                    if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        m.funcs[f"{node.name}.{sub.name}"] = sub
+                        meths.append(f"{node.name}.{sub.name}")
+                m.classes[node.name] = meths
+                m.top.append(node)            # class bodies run at import (decorators, attributes)
+            elif not _is_main_guard(node):
+                m.top.append(node)
+        self._bind(m, [n for n in ast.walk(ast.Module(body=m.top, type_ignores=[]))
+                       if isinstance(n, (ast.Import, ast.ImportFrom))], m.aliases)
+        return m
 
     def _bind(self, m, nodes, into):
         for node in nodes:
@@ -291,7 +326,7 @@ class Graph:
                 base = _resolve_from(m, node)
                 for a in node.names:
                     full = f"{base}.{a.name}" if base else a.name
-                    into[a.asname or a.name] = ("mod", full) if full in self.mods or self._is_mod(full) \
+                    into[a.asname or a.name] = ("mod", full) if full in self.mods.paths or self._is_mod(full) \
                         else ("attr", base, a.name)
 
     def _is_mod(self, name):

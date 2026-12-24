@@ -202,6 +202,10 @@ def welcome(if_new=False, ask=input, out=print, lister=None, auditor=None, appli
         return 0
     dec = decision()
     results = []
+    pend = _read("pending.json", {})                   # B019-01: a run with no saved choice audits a repository once
+    kept = {r.get("repo"): r for r in pend.get("results") or []} if pend.get("version") == ver else {}
+    if dec is None and set(todo) <= set(kept):
+        todo, results = [], [kept[r] for r in repos if r in kept and seen.get(r) != ver]
     for rp in todo:
         try:
             results.append(auditor(rp, dec["choice"] if dec and dec["choice"] != "leave" else audit.PROFILE_DEFAULT))
@@ -225,6 +229,7 @@ def welcome(if_new=False, ask=input, out=print, lister=None, auditor=None, appli
                 mark([r["repo"] for r in results], ver)
                 return 0
         else:
+            _write("pending.json", {"version": ver, "results": results})
             item(results)
             out("No saved choice and nobody at a terminal: nothing changed; one inbox item filed.")
             return 0

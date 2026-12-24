@@ -168,7 +168,7 @@ GIT_KILLED = """2026-12-12T10:45:26Z [gw3] [ 50%] PASSED tests/test_cmdtree.py::
 def test_a_whole_log_signature_never_matches_a_test_that_passed():
     ids = [m["id"] for m in triage.triage_text(GIT_KILLED, "ci-gates")["matches"]]
     assert "ci-registry-drift" not in ids
-    assert "ci-leaked-watchdog-kill" in ids
+    assert "ci-killed-by-another-tests-leftover" in ids
 
 
 def test_a_registry_test_that_failed_is_still_named_by_the_whole_log():
@@ -219,6 +219,16 @@ def test_a_started_test_whose_parameter_says_failed_is_no_failure():
 def test_the_echoed_pytest_command_names_no_failure():
     line = "ci-tests: python -m pytest tests/test_mandate_receive.py tests/test_refusal_say.py"
     assert triage.without_passing_tests(line) == ""
+
+
+def test_the_echoed_list_of_selected_jobs_names_no_failure():
+    echo = 'summary\tUNKNOWN STEP\t2026-12-23T05:28:01.1Z   L15_SELECTED: ["e2e-fieldkit-find-darwin","e2e-who-linux"]'
+    crash = "FAILED tests/test_career.py::test_render_in_each_new_language[es] - worker 'gw3' crashed"
+    assert triage.without_passing_tests(triage.plain_log(echo)) == ""
+    assert "ci-e2e-find" not in [m["id"] for m in triage.triage_text(echo + "\n" + crash, "auto")["matches"]]
+    # the job's own failing line is still read
+    own = "e2e-fieldkit-find-linux: FAIL the search returned nothing"
+    assert triage.without_passing_tests(own) == own
 
 
 def test_plain_log_takes_off_the_gh_prefix_and_the_time():

@@ -28,7 +28,7 @@
   swap: ["        return now - float(claim.get(\"at\") or 0) < PENDING_TTL_S", "        return False"]
   why: "a station tasked before it checked in holds its ground"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["    if deny:\n        print(json.dumps(deny))", "    if False:\n        print(json.dumps(deny))"]
+  swap: ["    if deny:\n        from . import say", "    if False:\n        from . import say"]
   why: "the PreToolUse hook prints the claims' deny"
 - file: fieldkit/zero/command.py
   swap: ["                    if claims.overlap(a, b):", "                    if False:"]
@@ -64,7 +64,7 @@
   swap: ["        if asked and float(rec.get(\"sitrep_at\") or 0) > float(asked.get(\"ts\") or 0):", "        if False:"]
   why: "the idle station's answer goes on the Board"
 - file: fieldkit/zero/command.py
-  swap: ["                if sid and any(str(f.get(\"session\") or \"\").startswith(sid[:8]) for f in fin):", "                if False:"]
+  swap: ["            if _ended(stations[s], fin):", "            if False:"]
   why: "DONE with no open PR goes on the archive list"
 - file: fieldkit/zero/command.py
   swap: ["    if not any(r.get(\"order\") for r in stations.values()):", "    if False:"]
@@ -73,7 +73,7 @@
   swap: ["        command.carry(old, to, now)", "        pass"]
   why: "Zero's order goes with handover --take"
 - file: fieldkit/zero/net.py
-  swap: ["               data={k: v for k, v in {\"sitrep\": clean, \"off\": off, \"order\": order}.items() if v}, now=now)", "               data={k: v for k, v in {\"sitrep\": clean, \"off\": off}.items() if v}, now=now)"]
+  swap: ["{\"sitrep\": clean, \"off\": off, \"order\": order, \"tag\": tag_of(me)}.items() if v},", "{\"sitrep\": clean, \"off\": off, \"tag\": tag_of(me)}.items() if v},"]
   why: "every check-in carries the order id"
 - file: fieldkit/zero/net.py
   swap: ["        cmd = command.sweep(net, now, inbox_add=inbox_add, board=board, **(command_kw or {}))", "        cmd = {\"findings\": [], \"new\": []}"]

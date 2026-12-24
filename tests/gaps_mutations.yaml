@@ -3,7 +3,7 @@
   swap: ['if _ok("plugin", f.name, bd):', 'if True:']
   why: an own OpenCode plugin or Kiro/Codex hook is never reported
 - file: fieldkit/gaps/__init__.py
-  swap: ['if any(m in cmd for m in mods) or _ok("hook", cmd, bd):', 'if True:']
+  swap: ["if bare.search(cmd) or any(m in cmd for m in mods) or _ok(\"hook\", cmd, bd):", "if True:"]
   why: an own hook on this computer is never reported
 - file: fieldkit/gaps/__init__.py
   swap: ['for n in sorted(have - want) if not _ok("skill", n, bd)]', 'for n in []]']
@@ -17,3 +17,9 @@
 - file: fieldkit/gaps/__init__.py
   swap: ['return 3 if gaps else 0', 'return 0']
   why: a gap exits 0 and CI stays green
+- file: fieldkit/gaps/__init__.py
+  swap: ["              + scan_memory(home, bd) + machine", "              + machine"]
+  why: a lesson kept only in an agent's notes is never said, as before 2026-12-24
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["            self.rules_follow()", "            pass"]
+  why: the agents keep old rules until somebody types the sync command

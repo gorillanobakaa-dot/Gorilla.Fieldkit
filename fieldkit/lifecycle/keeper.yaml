@@ -4,13 +4,11 @@ every_min: 5
 hours: 24                 # an ended task older than this is history, not work to restart
 model_jobs_per_day: 4     # red_fix + died_restart + wake together, per 24 h: jobs nobody asked for (queue_start is owner work)
 rules:
-  dispatch:               # G11.45: where it is off, PRs left in its queue get GitHub auto-merge; G11.31: where the merge dispatcher is live (method/dispatch.yaml live_repos), one detached
-    enabled: true         # `fieldkit dispatch tick` per pass while a PR is queued or a batch is in flight; no model
   throughput:             # no merge into main for after_min with a queued PR: once per stall a room line, a ledger item
     enabled: true         # and one headless diagnosis job (method/throughput.py; counts toward model_jobs_per_day)
     after_min: 45
     model: sonnet
-    plan: R17             # a row of docs/HARNESS-PLAN.md, or `task start` refuses the job and nothing is diagnosed
+    plan: G12.1           # a row of docs/plan/rows, or `task start` refuses the job and nothing is diagnosed
   batch_join:             # the merge train (method/batch.yaml train): ONE `fieldkit ship batch run` (never while one runs)
     enabled: true
     run: true             # owner 2026-12-14: batch the arrivals into main (was off since G11.45, 2026-12-11)
@@ -39,6 +37,9 @@ rules:
   died_restart:           # a task that died or blocked with work in its worktree: restart once with --again and a RESUME note
     enabled: true
     max_restarts: 1       # the second death of the same brief is parked
+  sent_back:              # G17.111: a job the reviewer sent back and nobody followed: one second round, the finding in its brief
+    enabled: true
+    max_rounds: 1         # a second send-back of the same job is said once; Zero reads the finding
   waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
     enabled: true
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
@@ -59,11 +60,12 @@ rules:
     enabled: true
     after_h: 1
     plan: P59             # the plan id its brief carries
-  retire_idle:            # idle longer than the prompt cache lives: handover written, never woken again (costguard)
+  start_pending:          # a costguard note that found no place is started when one is free (never retires a session)
     enabled: true
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
     stale_after_h: 2
+    every_min: 30         # G18.71: the scan takes 28-74 s; between scans the last entries are said again
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
     every_h: 2
@@ -115,7 +117,7 @@ rules:
     revert_one: true      # G12.5: the red range names ONE merge: a revert PR of it within one CI cycle, the PR goes back to its author
     rerun_once: true      # a new red streak first re-runs its failed jobs once: a pass on the same commit is a flake
     said_after_min: 15    # G12.2: red this long with no fix job running: said to Zero once per streak
-    plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
+    plan: G12.6           # a row of docs/plan/rows (one that is not: no fix job ever started, 2026-12-12/13)
     model: sonnet
   milestone_aar:          # G15.47: main green after red, a batch of merges, or a job done: ONE draft after-action review (fk aar), never two, no model
     enabled: true         # said once in Zero's hook file; the writer fills the [WRITE] lines
@@ -128,5 +130,5 @@ rules:
     max_per_day: 4        # headless wake jobs per 24 h, inside model_jobs_per_day (owner 2026-12-15, inbox 532; was 0 since 2026-12-08)
     states: [RED, GHOST, HUNG, DIED, UNHANDLED, STALLED, UNMERGED, UNPUSHED]   # only an alarm that blocks work starts a job; the rest waits for Zero
     reserve_for_main_red: 1   # while main is red, an alarm never takes the last unasked job of the day: main's fix comes first
-    plan: P9              # the plan id the situation brief carries (brieflint refuses a brief without one)
+    plan: G11.44          # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet

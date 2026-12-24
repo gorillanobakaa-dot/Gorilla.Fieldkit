@@ -91,6 +91,15 @@ def test_a_result_the_boss_could_not_take_waits_in_the_outbox(linkhome):
     assert got[0]["result"]["id"] == "test-x" and not (jobs.outbox() / "test-x.json").exists()
 
 
+def test_one_unreadable_outbox_file_does_not_stop_the_resend_of_the_rest(linkhome):
+    jobs.outbox().mkdir(parents=True, exist_ok=True)
+    (jobs.outbox() / "a-bad.json").write_text("{not json", encoding="utf-8")
+    jobs.deliver({"id": "z-good", "repo": "R", "commit": "a" * 40, "status": "pass", "concerns": []},
+                 call=lambda q: {"ok": False})
+    assert jobs.flush(call=lambda q: {"ok": True}) == 1
+    assert (jobs.outbox() / "a-bad.json").is_file() and not (jobs.outbox() / "z-good.json").exists()
+
+
 def test_the_link_answers_hello_with_the_device_and_resend_flushes(monkeypatch, linkhome):
     from fieldkit.peers import link
     k = b"k" * 32
@@ -184,7 +193,17 @@ def test_the_startup_check_names_the_next_thing(tmp_path, linkhome, monkeypatch)
     mp = tmp_path / "m.yaml"
     mp.write_text("x")
     jid, _ = jobs.send("test", "R", "a" * 40, mp, call=lambda q: {"ok": True})
-    assert f"job wait {jid}" in project.start(smoke={"ok": True})[1]
+    assert f"task watch {jid}" in project.start(smoke={"ok": True})[1]
+
+
+def test_the_startup_check_reads_the_ledger_once_and_never_blocks_on_a_wait(linkhome, monkeypatch):
+    from fieldkit.mandate import project
+    reads = []
+    real = jobs.events
+    monkeypatch.setattr(jobs, "events", lambda *a, **k: (reads.append(1), real(*a, **k))[1])
+    project.start(smoke={"ok": True})
+    assert len(reads) == 1
+    assert "job wait" not in project.start(smoke={"ok": True})[1]
 
 
 def test_the_morning_report_is_one_page_from_the_ledger(tmp_path, linkhome):
@@ -310,3 +329,15 @@ def test_the_flags_reach_every_command(tmp_path, linkhome, monkeypatch, capsys):
                         or {"status": "pass", "evidence": "ok"})
     assert M.main(["job", "run", "test-1", str(tmp_path), "a" * 40, str(tmp_path / "m.yaml"), "--lock", str(lock)]) == 0
     assert ran == [("test-1", str(tmp_path), "a" * 40, str(tmp_path / "m.yaml"))] and not lock.exists()
+
+
+def test_health_check_starts_the_clock_program_once_when_the_clock_is_fine(tmp_path, monkeypatch):
+    """G19.114: the clock was read twice per job (once to decide on a repair, once for the report)."""
+    import subprocess
+    from fieldkit.mandate import health
+    starts = []
+    monkeypatch.setattr(health, "repair_temp", lambda gb: [])
+    run = lambda cmd, **k: (starts.append(cmd[0]) if cmd[0] in ("timedatectl", "w32tm") else None) or \
+        subprocess.CompletedProcess(cmd, 0, "yes\n" if cmd[0] == "timedatectl" else "Leap Indicator: 0\nSource: x\n", "")
+    health.check(tmp_path, run=run, sleep=lambda s: None)
+    assert len(starts) <= 1

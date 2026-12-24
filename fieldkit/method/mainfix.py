@@ -42,8 +42,10 @@ def _git(root, *args, run=fkproc.run):
 def is_main_fix(branch, messages):
     """-> why this branch counts as a fix of a red main, or '' when it does not."""
     from . import ciwatch
-    if branch.startswith(ciwatch.FIX_PREFIXES):
-        return f"branch {branch} is named as a fix of main"
+    prefix = next((x for x in ciwatch.FIX_PREFIXES if branch.startswith(x)), "")
+    if prefix:
+        return (f"branch {branch} starts with {prefix}, the prefix of a fix of a red main; if the work is something "
+                f"else, rename the branch to start with the thing changed")
     hit = next((m for m in messages if declares(m)), "")
     return f"a commit's subject line says main was red: {hit.strip().splitlines()[0][:80]}" if hit else ""
 
@@ -67,7 +69,8 @@ def gate(root, base="main", run=fkproc.run):
     """Preflight gate: module:function(root) -> None (pass) or the finding."""
     branch = _git(root, "branch", "--show-current", run=run)
     ref = f"origin/{base}"
-    msgs = _git(root, "log", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")
+    # a merge commit's subject is git's own and names the branch: "... into fix/x-main-red-gate" repairs nothing
+    msgs = _git(root, "log", "--no-merges", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")
     files = _git(root, "diff", "--name-only", f"{ref}...HEAD", run=run).splitlines()
     return finding(branch, [m.strip() for m in msgs if m.strip()], files)
 

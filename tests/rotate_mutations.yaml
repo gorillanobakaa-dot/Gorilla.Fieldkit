@@ -1,13 +1,13 @@
 # fieldkit rotate: every line of the rule, the hook, the handover and the autopilot restart broken once; all CAUGHT.
 #   python -m fieldkit mutate --plan tests/rotate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rotate.py
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if value >= rot:", "        if value > rot:"]
+  swap: ["        elif value >= rot:", "        elif value > rot:"]
   why: "ROTATE at the line, not above it"
 - file: fieldkit/tokens/rotate.py
   swap: ["        elif value >= warn:", "        elif value > warn:"]
   why: "WARN at the line, not above it"
 - file: fieldkit/tokens/rotate.py
-  swap: ["            level = max(level, 2)", "            level = max(level, 1)"]
+  swap: ["            else:\n                level = max(level, 2)", "            else:\n                level = max(level, 1)"]
   why: "over the ROTATE line is ROTATE"
 - file: fieldkit/tokens/rotate.py
   swap: ["        if not c.get(\"sub\"):", "        if True:"]
@@ -37,19 +37,19 @@
   swap: ["        if not prompt and now - said.get(\"t\", 0) < cfg[\"hook_every_s\"]:", "        if False:"]
   why: "mid-turn the transcript is measured at most once a minute"
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if row[\"level\"] == \"ROTATE\" and (prompt or changed):", "        if row[\"level\"] == \"ROTATE\" and changed:"]
+  swap: ["        elif row[\"level\"] == \"ROTATE\" and (prompt or changed):", "        elif row[\"level\"] == \"ROTATE\" and changed:"]
   why: "ROTATE is repeated at every prompt until the session hands over"
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if row[\"level\"] == \"ROTATE\" and (prompt or changed):", "        if row[\"level\"] == \"ROTATE\":"]
+  swap: ["        elif row[\"level\"] == \"ROTATE\" and (prompt or changed):", "        elif row[\"level\"] == \"ROTATE\":"]
   why: "mid-turn ROTATE is said once, not after every tool call"
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if row[\"level\"] == \"WARN\" and changed:", "        if row[\"level\"] == \"WARN\":"]
+  swap: ["        elif row[\"level\"] == \"WARN\" and changed:", "        elif row[\"level\"] == \"WARN\":"]
   why: "WARN is said once"
 - file: fieldkit/tokens/rotate.py
   swap: ["        if changed:\n            log(row, \"hook\")", "        if True:\n            log(row, \"hook\")"]
   why: "the hook logs a verdict when it changes, not on every call"
 - file: fieldkit/tokens/rotate.py
-  swap: ["    desktop = (row.get(\"entrypoint\") or \"\").startswith(\"claude-desktop\")", "    desktop = True"]
+  swap: ["    if not (row.get(\"entrypoint\") or \"\").startswith(\"claude-desktop\"):", "    if False:"]
   why: "a CLI session is told to start claude, not to call the desktop's archive_session"
 - file: fieldkit/tokens/rotate.py
   swap: ["    if written:                                       # never creates the plan", "    if True:                                       # never creates the plan"]
@@ -79,7 +79,7 @@
   swap: ["                calls[-1][\"sub\"] = f != path", "                calls[-1][\"sub\"] = False"]
   why: "subagent calls are marked so the session's own context is known"
 - file: fieldkit/autopilot/room.py
-  swap: ["        ctx = _rotate(call, event, ctx)", "        pass"]
+  swap: ["    ctx = _rotate(call, event, ctx)", "    pass"]
   why: "the room hook carries the rotation line"
 - file: fieldkit/autopilot/budget.py
   swap: ["        if row and row[\"level\"] == \"ROTATE\":", "        if row and row[\"level\"] == \"never\":"]
@@ -103,22 +103,22 @@
   swap: ["            if t.get(\"id\") in shipped and", "            if True and"]
   why: "only a card whose id is shipped is superseded"
 - file: fieldkit/tokens/rotate_stop.py
-  swap: ["        if said.get(\"level\") != \"ROTATE\":", "        if said.get(\"level\") == \"OK\":"]
+  swap: ["if m[\"level\"] != \"ROTATE\" or _handover_call(tool, ti) or", "if m[\"level\"] == \"OK\" or _handover_call(tool, ti) or"]
   why: "R1: only ROTATE stops the session; WARN still works"
 - file: fieldkit/tokens/rotate_stop.py
-  swap: ["            if HANDOVER_CMD.search(ti.get(\"command\") or \"\"):\n                return None", "            if False:\n                return None"]
+  swap: ["if m[\"level\"] != \"ROTATE\" or _handover_call(tool, ti) or", "if m[\"level\"] != \"ROTATE\" or"]
   why: "R1: the handover commands still run past ROTATE"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["    stop = _rotate_stop(call)\n    if stop:", "    stop = _rotate_stop(call)\n    if False:"]
+  swap: ["(\"rotate-stop\", _rotate_stop), (\"breaker\", _breaker))", "(\"breaker\", _breaker))"]
   why: "R1: the PreToolUse hook enforces the stop"
 - file: fieldkit/tokens/rotate_stop.py
-  swap: ["        if permanent_zero(Path(tp).stem):", "        if False:"]
+  swap: ["        if permanent_zero(Path(tp).stem) and brain.ceiling(Path(tp).stem) is None:", "        if False:"]
   why: "owner 2026-11-09: the permanent Zero is exempt from the PreToolUse refusal"
 - file: fieldkit/tokens/rotate_stop.py
   swap: ["stem in (json.loads", "True or stem in (json.loads"]
   why: "owner 2026-11-09: only a listed stem is exempt"
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if rotate_stop.permanent_zero(sid):", "        if False:"]
+  swap: ["        if seat and brain.ceiling(sid) is None:", "        if False:"]
   why: "owner 2026-11-09: the permanent Zero gets no ROTATE/BUDGET line"
 - file: fieldkit/tokens/rotate_stop.py
   swap: ["    if not row[\"calls\"] and size > NEW_MAX_BYTES:", "    if False:"]
@@ -134,7 +134,7 @@
   swap: ["    if len(out) > max_items:", "    if False:"]
   why: "the cumulative Done names how many older handovers were left out"
 - file: fieldkit/tokens/rotate.py
-  swap: ["                if len(text) > budget_ch:", "                if False:"]
+  swap: ["            if len(text) > budget_ch:", "            if False:"]
   why: "each cumulative Done entry is capped"
 - file: fieldkit/tokens/rotate.py
   swap: [" and _has_lifecycle_rule(RULE_FILES[\"antigravity\"]):", ":"]

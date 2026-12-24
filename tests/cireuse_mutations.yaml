@@ -11,9 +11,7 @@
   - '    if False:'
   why: salvage never overwrites a real receipt
 - file: .github/ci_file_proof.py
-  swap:
-  - '        for n in [*proof["passed"], *carried]:'
-  - '        for n in [*proof["passed"]]:'
+  swap: ["passed = {n for n in [*proof[\"passed\"], *carried] if isinstance(n, str)}", "passed = {n for n in [*proof[\"passed\"]] if isinstance(n, str)}"]
   why: files a run reused are handed on, so a chain of pushes never loses them
 - file: fieldkit/method/cireuse.py
   swap:
@@ -31,12 +29,25 @@
   - '    if False:'
   why: one alarm per reason, not one per pass
 - file: fieldkit/method/cireuse.py
-  swap:
-  - '    if str(run_id) in seen:'
-  - '    if False:'
+  swap: ["                if json.loads(text)[\"run\"] == str(run_id):", "                if False:"]
   why: a run's saved minutes are counted once
 - file: fieldkit/method/cireuse.py
   swap:
   - "    return (f\"CI reuse: ran {s['ran']} tests"
   - "    return (f\"CI reuse: ran {s['reused']} tests"
   why: ci-wait says the real ran number
+- file: .github/ci_file_proof.py
+  swap:
+  - '    same = [p for p in proofs if p.get("context") == identity]'
+  - '    same = list(proofs)'
+  why: a re-run reuses a pass only of the same files, image and packages
+- file: .github/ci_file_proof.py
+  swap:
+  - '    return pending, {n for n in nodes if n.split("::", 1)[0] in set(pending)}'
+  - '    return pending, set()'
+  why: a re-run would run the whole shard again for one failed test
+- file: .github/ci_file_proof.py
+  swap:
+  - ' - {n.split("::", 1)[0] for n in unrun})'
+  - ')'
+  why: a file a red run stopped in would count as passed and its other tests would never run

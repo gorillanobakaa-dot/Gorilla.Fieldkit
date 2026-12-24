@@ -64,7 +64,7 @@
   swap: ["or f\"{i.get('from_host')}:{i.get('n')}\" in seen:", ":"]
   why: "a cable report is taken once"
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["    return text.rstrip() + \"\\n\" + protocol.brief_tail(None if on else tid, headless=True) + back", "    return text.rstrip() + back"]
+  swap: ["    return text.rstrip() + \"\\n\" + head + protocol.brief_tail(None if on else tid, headless=True) + back", "    return text.rstrip() + \"\\n\" + head + back"]
   why: "every brief ends with the done protocol"
 - file: fieldkit/lifecycle/protocol.py
   swap: ["        how = \"same\" if new == text else \"updated\"", "        how = \"updated\""]
@@ -82,7 +82,7 @@
   swap: ["owner = owner_turn(call) if event == \"UserPromptSubmit\" else bool(said.get(\"owner\"))", "owner = owner_turn(call)"]
   why: "mid-turn the turn keeps the kind of its prompt"
 - file: fieldkit/tokens/rotate.py
-  swap: ["return next_step(row, tp, owner)", "return next_step(row, tp, True)"]
+  swap: ["else next_step(row, tp, owner)", "else next_step(row, tp, True)"]
   why: "the hook passes the turn's kind to the step"
 - file: fieldkit/lifecycle/friction.py
   swap: ["            if not str(s[\"resolved\"].get(c[\"id\"]) or \"\").startswith(\"started\"):", "            if True:"]

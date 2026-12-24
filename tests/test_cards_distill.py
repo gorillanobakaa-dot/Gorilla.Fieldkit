@@ -109,3 +109,11 @@ def test_merge_target_may_be_an_alias_of_a_merged_card():
     rules = [{"match": {"path_re": "Apply-ServiceProfile"}, "group": "merge", "into": "win11-services", "why": "x"}]
     row = distill.sort([{"id": "t", "path": "/x/Apply-ServiceProfile.ps1"}], pub, rules)[0]
     assert (row["group"], row["into"]) == ("merge", "win11-services")
+
+
+def test_a_local_tool_a_public_card_supersedes_is_merged_not_published():
+    pub = PUB + [{"id": "gorilla-size-dupes", "entry": ["gsize", "dupes"], "supersedes": "find-duplicates"}]
+    tool = {"id": "find-duplicates", "harness": "fieldkit", "entry": ["python", "/x/find_duplicates.py"],
+            "path": "/x/find_duplicates.py"}
+    row = distill.sort([tool], pub, rules(), privacy=lambda p: 0)[0]
+    assert row["group"] == "merge" and row["into"] == "gorilla-size-dupes" and row["rule"] == "supersedes"

@@ -34,8 +34,7 @@ WHAT = {
     "code-with-backslashes-in-a-heredoc": "the shell would mangle this heredoc",
 }
 
-#: the largest file the Read tool may open directly, and the most a rewritten `cat` shows
-READ_LIMIT = 256 * 1024
+#: the most a rewritten `cat` shows
 CAT_BYTES = 64 * 1024
 
 #: route examples that are whole commands with nothing invented in them: safe to print for any call of the route
@@ -424,6 +423,9 @@ _WORDS = re.compile(r"(?i)oauth|token|credential|secret")
 _CODE = re.compile(r"(?i)\.(py|pyi|rs|go|c|h|cpp|js|ts)$")
 _DATA = re.compile(r"(?i)\.(ya?ml|toml|json|md|txt)$")
 _STORE_WORDS = re.compile(r"(?i)oauth|credential|secret")
+#: credentials by file name (the harvest walk uses it too)
+SECRET_FILE = re.compile(r"(?i)(^|[._-])(auth|oauth|tokens?|credentials?|secrets?|cookies?|passwords?|accounts?)([._-]|$)"
+                         r"|^\.env($|\.)|\.(key|pem|pfx|p12|kdbx)$|^id_(rsa|ed25519)|^login data")
 
 
 def _tracked(path):
@@ -439,16 +441,15 @@ def _secret(path):
     norm = "/" + path.replace("\\", "/")
     if hardlines.CREDENTIAL.search(norm) or _ACCOUNT.search(norm):
         return True
-    from ..harvest.discover import is_secret
     name = norm.rsplit("/", 1)[-1]       # not os.path.basename: on Linux a backslash path would be one "name" holding the folder words
     if _ACCOUNT_SHAPE.search(norm) and not ((_CODE.search(norm) or _DATA.search(name)) and _tracked(path)):
         return True
-    if not (_WORDS.search(norm) or is_secret(name)):
+    if not (_WORDS.search(norm) or SECRET_FILE.search(name)):
         return False
     # a data file opens only when the one flagged word is `token` in a FOLDER name (fieldkit/tokens/surfaces.yaml: three
     # tracked tables of the session-length check were still refused on 2026-12-22). A file NAMED token.json or
     # secrets.yaml stays closed, and so does any data file under a folder called secrets, credentials or oauth.
-    plain = _CODE.search(norm) or (_DATA.search(name) and not _WORDS.search(name) and not is_secret(name)
+    plain = _CODE.search(norm) or (_DATA.search(name) and not _WORDS.search(name) and not SECRET_FILE.search(name)
                                    and not _STORE_WORDS.search(norm))
     return not (plain and _tracked(path))
 
@@ -558,16 +559,6 @@ def missing_read(command, cwd=""):
     if not read_rewrite(command):
         return None
     return missing(_bare(_READ.fullmatch(command)[3]), cwd)
-
-
-def read_is_safe(tool_input):
-    """True for an agent's own Read of one existing, bounded, non-credential file: it is shown, not refused."""
-    path = str(tool_input.get("file_path") or tool_input.get("path") or "")
-    try:
-        return bool(path) and os.path.isfile(path) and os.path.getsize(path) <= READ_LIMIT and not (
-            _secret(path) or _secret(os.path.realpath(path)))
-    except OSError:
-        return False
 
 
 #: the other guards (P18): how their text starts -> (what happened, the one command). DATA. {why}: the guard's own first

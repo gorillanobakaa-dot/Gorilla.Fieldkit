@@ -46,15 +46,37 @@ def test_background_verbs_are_lowered_and_others_are_not(monkeypatch):
     seen = []
     monkeypatch.setattr(lowprio, "lower", lambda: seen.append(1) or True)
     assert lowprio.lower_for(["privacy", "scan", "."]) is True
-    assert lowprio.lower_for(["--json", "keeper", "run"]) is True
+    assert lowprio.lower_for(["--json", "thermal", "status"]) is True
     assert lowprio.lower_for(["version"]) is False
     assert lowprio.lower_for([]) is False
     assert len(seen) == 2
 
 
 def test_every_background_verb_is_in_the_data():
-    for verb in ("privacy", "capture", "keeper", "dispatch", "thermal", "size", "hookd"):
+    for verb in ("privacy", "capture", "thermal", "size", "hookd"):
         assert verb in lowprio.verbs()
+
+
+def test_the_keeper_is_a_foreman_put_at_normal_priority_and_never_lowered(monkeypatch):
+    """2026-12-23: the Windows timer starts the keeper below normal with LOW disk priority and its jobs run at normal,
+    so the program that hands out the work stood in the disk queue behind its workers: a pass took 12-22 minutes."""
+    calls = []
+    monkeypatch.setattr(lowprio, "foreman", lambda: calls.append("foreman") or True)
+    monkeypatch.setattr(lowprio, "lower", lambda: calls.append("lower") or True)
+    assert lowprio.lower_for(["keeper", "tick", "--scheduled"]) is False
+    assert calls == ["foreman"] and "keeper" not in lowprio.verbs()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the Windows timer lowers the disk priority; a Linux unit says Nice=10 only")
+def test_a_foreman_started_as_the_windows_timer_starts_it_ends_at_normal_processor_and_disk_priority():
+    r = run_py("""
+        import psutil
+        from fieldkit.core import lowprio
+        me = psutil.Process()
+        me.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS); me.ionice(psutil.IOPRIO_LOW)      # task priority 7
+        print(lowprio.foreman(), me.nice() == psutil.NORMAL_PRIORITY_CLASS, int(me.ionice()) == int(psutil.IOPRIO_NORMAL))
+    """)
+    assert r.stdout.split() == ["True", "True", "True"], r.stdout + r.stderr
 
 
 def test_cli_lowers_before_it_runs(monkeypatch):

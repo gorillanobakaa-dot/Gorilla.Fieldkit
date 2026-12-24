@@ -72,12 +72,54 @@ def readers(folder=".github/e2e"):
     return out
 
 
+VERB_LINE = re.compile(r'^\s*if args\[:1\] (?:==|in) ([^\n]*?\]\)?):[^\n]*\n((?:(?!\s*if args)[^\n]*\n){0,4})', re.M)
+VERB_HOME = re.compile(r'from \.([\w.]*) import (\w+)|import_module\("\.([\w.]+)\." \+ args\[0\]')
+VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']""")
+
+
+def verb_files(cli="fieldkit/cli.py"):
+    """-> {verb: the file that answers it}, read from the dispatch lines of fieldkit/cli.py
+    (`if args[:1] == ["permanence"]:` then `from .lifecycle import permanence`). G18.5: a script that only runs the
+    command line (`fieldkit VERB`) imports no file, so readers() cannot tie it to the verb's code. The line may name
+    several verbs, and the module may come from the package itself or from the verb's own name (2026-12-23:
+    `if args[:1] in (["rotate"], ["trim"]):` was not read, so the proof of trim ran only on main and turned it red)."""
+    out = {}
+    try:
+        text = Path(cli).read_text(encoding="utf-8")
+    except OSError:
+        return out
+    for verbs, body in VERB_LINE.findall(text):
+        home = VERB_HOME.search(body)
+        for verb in re.findall(r'\["([\w-]+)"\]', verbs) if home else ():
+            pkg, name = home[1] if home[3] is None else home[3], home[2] or verb.replace("-", "_")
+            base = "/".join(["fieldkit", *pkg.split(".")]).rstrip("/")
+            at = (f"{base}/{name}.py", f"{base}/{name}/__init__.py", f"{base}.py")
+            found = next((a for a in at if Path(a).is_file()), None)
+            if found:
+                out[verb] = found
+    return out
+
+
+def verb_readers(folder=".github/e2e"):
+    """-> {a file of the package: the e2e scripts that run its command line verb}, from `fieldkit VERB` in each script."""
+    files, out = verb_files(), {}
+    for script in sorted(Path(folder).glob("*.py")):
+        for a, b in VERB_USE.findall(script.read_text(encoding="utf-8")):
+            if files.get(a or b):
+                out.setdefault(files[a or b], set()).add(script.as_posix())
+    return out
+
+
 def select(paths):
     """A pull request runs the e2e jobs whose own script it adds or changes, so a new proof proves itself before the
     merge, and the ones whose script imports a file it changes. Every other e2e job runs on main after the merge and
     nightly (the GitHub fast path, G3)."""
     scripts = [p for p in paths or [] if p.startswith(".github/e2e/") and p.endswith(".py")]
-    read = readers() if any(p.startswith("fieldkit/") for p in paths or []) else {}
+    read = {}
+    if any(p.startswith("fieldkit/") for p in paths or []):
+        read = readers()
+        for f, ss in verb_readers().items():                  # G18.5: the scripts that run the verb's command line
+            read.setdefault(f, set()).update(ss)
     for p in paths or []:
         for s in sorted(read.get(p, ())):
             if s not in scripts:
@@ -90,6 +132,12 @@ def select(paths):
             own = f".github/e2e/{parts[1].replace('-', '_')}.py"
             if Path(own).is_file() and own not in scripts:
                 scripts.append(own)
+    # a settings file of the package selects the scripts that name it by its path (2026-12-23: profiles.yaml moved
+    # to a new model, merged green, and jobmodel.py, run only on main, turned main red)
+    data = [p for p in paths or [] if p.startswith("fieldkit/") and not p.endswith(".py")]
+    for script in sorted(Path(".github/e2e").glob("*.py")) if data else ():
+        if script.as_posix() not in scripts and any(p in script.read_text(encoding="utf-8") for p in data):
+            scripts.append(script.as_posix())
     own = ".github/e2e/gorilla_audit.py"
     if own not in scripts and not twins().isdisjoint(paths or []):
         scripts.append(own)

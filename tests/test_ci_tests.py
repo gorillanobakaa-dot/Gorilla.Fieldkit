@@ -265,6 +265,49 @@ def test_merge_after_main_moved_is_tested(tmp_path, monkeypatch):
     assert ci.merged_tree_already_tested() is False
 
 
+def _batch_merge_repo(tmp_path, main_moved=False, subject="Merge pull request #7 from owner/night/batch-20261223-1037"):
+    _merge_repo(tmp_path, main_moved)
+    _git(tmp_path, "commit", "-q", "--amend", "-m", subject)
+
+
+def test_a_push_of_a_green_batch_on_an_unmoved_main_runs_nothing_again(tmp_path, monkeypatch):
+    """G18.82: the batch ran the whole suite on exactly this tree before main moved; the push repeats nothing.
+    The nightly run and a run by hand still ask for everything."""
+    _batch_merge_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert ci.batch_merge_already_proven(full=True) is True
+    monkeypatch.setattr(ci, "batch_merge_already_proven", lambda head="HEAD", full=None: True)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    tests, why = ci.selection("full")
+    assert tests == [] and "exactly this tree" in why
+    for event in ("schedule", "workflow_dispatch"):
+        monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+        assert ci.selection("full")[0] is None, event
+
+
+def test_a_push_runs_the_whole_suite_when_the_batch_did_not_prove_this_tree(tmp_path, monkeypatch):
+    from fieldkit.method import batch
+
+    def unreadable(pol=None):
+        raise OSError("no policy")
+
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    for name, kw, full in (("moved", {"main_moved": True}, True),
+                           ("one-pr", {"subject": "Merge pull request #7 from owner/fix/a-change"}, True),
+                           ("plain", {"subject": "merge"}, True),
+                           ("selected", {}, False),
+                           ("policy-unread", {}, None)):
+        repo = tmp_path / name
+        repo.mkdir()
+        _batch_merge_repo(repo, **kw)
+        monkeypatch.chdir(repo)
+        if full is None:
+            monkeypatch.setattr(batch, "full_suite", unreadable)        # an unreadable policy never skips a test
+        assert ci.batch_merge_already_proven(full=full) is False, name
+        if full is not False:
+            assert ci.selection("full")[0] is None, name
+
+
 def test_merged_flag_is_off_for_pull_requests(monkeypatch):
     monkeypatch.setattr(ci, "merged_tree_already_tested", lambda head="HEAD": pytest.fail("must not be asked"))
     fake(monkeypatch, {"tests": ["tests/test_a.py"], "unmapped": [], "docs_only": False})
@@ -481,6 +524,13 @@ def test_no_short_wall_ends_a_shard_that_still_passes_tests():
         assert wf["jobs"][job]["timeout-minutes"] > 90
 
 
+def test_only_the_no_progress_watch_dumps_a_running_test():
+    """Main red 2026-12-23 (run 51427221884): pytest's own dump at 300 s read the stacks of four sweeps that still
+    worked; one worker died inside its dump and the shard was red, though the same test then passed."""
+    text = (Path(__file__).resolve().parents[1] / ".github" / "ci_tests.py").read_text(encoding="utf-8")
+    assert "faulthandler_timeout" not in text and '"fieldkit.method.cistall"' in text
+
+
 def test_c5_a_shard_whose_tests_all_passed_by_receipt_is_green(capsys):
     """PR 678 run 45107033453: receipts deselected all 95 tests, pytest exited 5 and the shard went red."""
     assert ci.receipt_rc(5, {"tests/test_a.py::test_x"}) == 0
@@ -524,8 +574,9 @@ def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]
     for name in ("shard-windows-latest", "shard-ubuntu-latest"):
-        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly and tags still run all of them
-        assert jobs[name]["strategy"]["fail-fast"] == "${{ contains('pull_request merge_group', github.event_name) }}"
+        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly, tags and a merge batch run all
+        assert jobs[name]["strategy"]["fail-fast"] == (
+            "${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}")
     assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
 
 
@@ -556,6 +607,13 @@ def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monke
     assert tests is None and "whole suite" in why                    # None = every test file; the member selection is ignored
 
 
+def test_a_merge_batch_names_every_fault_in_one_round():
+    """2026-12-24: the first red shard ended the six beside it and each shard stopped at its first failed test."""
+    pr = {"GITHUB_EVENT_NAME": "pull_request"}
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "fix/x"}) == ["-x"] and ci.stop_after({"GITHUB_EVENT_NAME": "push"}) == []
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "night/batch-20261224-0200"}) == ["--maxfail=20"]
+
+
 def test_a_green_run_that_lost_a_planned_test_is_red(capsys):
     assert ci.planned_rc(0, {"planned": 3, "not_run": ["tests/test_a.py::test_b"]}) == 1
     assert "1 of 3 planned tests never ran: tests/test_a.py::test_b" in capsys.readouterr().out
@@ -580,7 +638,9 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
 def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
     """G17.26: a pytest-looking process begun after `since` is a leftover; before it, or this very process, is not."""
     import subprocess, sys, time
-    since = time.time() - 1
+
+    import psutil
+    since = psutil.Process().create_time()      # the same clock as the child's: on Linux time.time() can be 1 s ahead of it
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)  # pytest-leak"])
     try:
         time.sleep(0.5)
@@ -589,3 +649,35 @@ def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
     finally:
         child.kill()
         child.wait()
+
+
+def test_a_pull_request_is_compared_with_the_main_it_is_tested_with(tmp_path):
+    """PR 2872, 2026-12-23: the event's base was main of 22:09, the checked-out merge commit held main of 22:34. All that
+    main gained between counted as the pull request's own: a row check refused it for a commit already on main, and the
+    selection ran the tests of 64 other pull requests."""
+    import shutil
+    import yaml
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    assert "pull_request.base.sha" not in text
+    jobs = yaml.safe_load(text)["jobs"]
+    said = [next(s for s in jobs[j]["steps"] if "PR_BASE=" in s.get("run", "")) for j in ("coverage", "selection")]
+    assert said[0] == said[1] and all("PR_BASE" not in (s.get("env") or {}) for j in jobs.values() for s in j.get("steps", []))
+    if os.name == "nt" or not shutil.which("sh"):
+        return                                        # the step runs on Linux only
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path), *a],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "the event's base")
+    git("branch", "pr")
+    git("commit", "-q", "--allow-empty", "-m", "main moved on")
+    moved = git("rev-parse", "HEAD")
+    git("switch", "-q", "pr")
+    git("commit", "-q", "--allow-empty", "-m", "the pull request")
+    git("switch", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "merge", "pr")
+    for event, want in (("pull_request", moved), ("merge_group", "group")):
+        env = {**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_ENV": str(tmp_path / event), "GROUP_BASE": "group"}
+        subprocess.run(["sh", "-c", said[0]["run"]], cwd=tmp_path, env=env, check=True)
+        assert (tmp_path / event).read_text().strip() == f"PR_BASE={want}"

@@ -110,6 +110,28 @@ def test_every_timer_of_ours_moves_to_the_updated_copy_and_nothing_else_changes(
     assert schedule.move_timers(old, None, "win32", run, scratch=tmp_path) == [], "one plain copy: nothing to move"
 
 
+def test_a_timer_text_whose_small_letters_are_longer_is_moved_whole(tmp_path):
+    """G17.77: the place was counted in the lowered text. A capital I with a dot becomes two characters when lowered, so
+    every place after it was one too far and the task file was written broken."""
+    old, new = "C:\\Work\\Fieldkit", "C:\\Work\\Fieldkit-installed"
+    xml = ("<Task><Author>\u0130rem \u0130</Author><Actions><Exec><WorkingDirectory>{0}</WorkingDirectory></Exec>"
+           "<Exec><WorkingDirectory>{1}</WorkingDirectory></Exec></Actions></Task>")
+    calls = []
+
+    def run(args, **kw):
+        out = ""
+        if "/XML" in args and "/Query" in args:
+            out = xml.format(old.upper(), old)
+        elif "/Query" in args:
+            out = '"\\Fieldkit keeper","N/A","Ready"\n'
+        else:
+            calls.append(args)
+        return types.SimpleNamespace(stdout=out, returncode=0)
+    assert len("\u0130".lower()) == 2
+    assert schedule.move_timers(old, new, "win32", run, scratch=tmp_path) == ["Fieldkit keeper"]
+    assert (tmp_path / "moved-Fieldkit-keeper.xml").read_text(encoding="utf-16") == xml.format(new, new), "both folders, nothing else"
+
+
 def test_linux_and_macos_timers_move_too(tmp_path):
     units, agents = tmp_path / ".config/systemd/user", tmp_path / "Library/LaunchAgents"
     units.mkdir(parents=True)
@@ -127,3 +149,46 @@ def test_linux_and_macos_timers_move_too(tmp_path):
     assert "installed" not in (units / "other.service").read_text() and ran == [["systemctl", "--user", "daemon-reload"]]
     assert schedule.move_timers("/w/Fieldkit", new, "linux", run, home=tmp_path) == [], "already there"
     assert schedule.move_timers("/w/Fieldkit", new, "darwin", run, home=tmp_path) == ["com.fieldkit.net.plist"] and len(ran) == 1
+
+
+def test_a_refused_start_because_the_last_round_still_runs_is_busy_not_failed():
+    """G18.43: 0x800710E0 (unsigned or signed) is a slow round; a real fault code still counts."""
+    names = {"Fieldkit keeper": "2147946720", "Fieldkit net": "-2147020576", "Fieldkit hog": "1"}
+    answers = {n: _row(n, c) for n, c in names.items()}
+    answers["all"] = "".join(f'"\\{n}","N/A","Bereit"\n' for n in names)
+    assert schedule.failing("win32", _run(answers)) == [("Fieldkit hog", "1")]
+
+
+def test_run_now_asks_each_systems_scheduler_for_the_timers_own_start():
+    """G18.115: the next job waited for the timer's beat: 3.4 min at the median, 31 at worst, after a job's end."""
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append(cmd)
+        return types.SimpleNamespace(returncode=0)
+    assert all(schedule.run_now(keeper.JOB, system, run) for system in ("win32", "linux", "darwin"))
+    assert seen[:2] == [["schtasks", "/Run", "/TN", "Fieldkit keeper"],
+                        ["systemctl", "--user", "start", "--no-block", "fieldkit-keeper.service"]]
+    assert seen[2][:2] == ["launchctl", "kickstart"] and seen[2][2].endswith("/com.fieldkit.keeper")
+    assert schedule.run_now(keeper.JOB, "sunos5", run) is False and len(seen) == 3
+
+    def broken(cmd, **kw):
+        raise OSError("no scheduler here")
+    assert schedule.run_now(keeper.JOB, "win32", broken) is False
+    assert schedule.run_now(keeper.JOB, "win32", lambda cmd, **kw: types.SimpleNamespace(returncode=1)) is False
+
+
+def test_a_jobs_report_starts_one_keeper_pass_through_the_scheduler(monkeypatch, capsys):
+    from fieldkit import lifecycle
+    from fieldkit.lifecycle import tasks
+    started = []
+    monkeypatch.setattr(tasks, "report", lambda *a, **k: {"id": "T-1", "status": "blocked"})
+    monkeypatch.setattr(schedule, "run_now", lambda job, *a, **k: started.append(job["task"]))
+    monkeypatch.setenv("FIELDKIT_JOB_DIR", "inside-a-job")       # where a report is made: the scheduler starts the pass
+    say = lambda: lifecycle.cmd_task(["report", "T-1", "--status", "blocked", "--note", "x"])  # noqa: E731
+    monkeypatch.delenv("FIELDKIT_KEEPER_HOOK", raising=False)
+    assert say() == 0 and started == []                          # a computer that only tests starts no pass
+    monkeypatch.setenv("FIELDKIT_KEEPER_HOOK", "on")
+    assert say() == 0 and started == ["Fieldkit keeper"]
+    monkeypatch.setenv("FIELDKIT_KEEPER_HOOK", "off")
+    assert say() == 0 and started == ["Fieldkit keeper"]         # switched off: nothing more

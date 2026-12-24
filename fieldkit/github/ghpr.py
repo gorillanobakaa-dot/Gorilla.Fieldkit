@@ -185,6 +185,11 @@ def render(res, number=None):
 POST_JOB = re.compile(r"^(?:##\[group\])?(?:Post job cleanup|Post Run |Cleaning up orphan processes)")
 NOISE = re.compile(r"(?i)failed to hardlink|node\.js \d+ is deprecated")
 FAILED_ID = re.compile(r"^(?:FAILED|ERROR)\s+(\S+::\S+)", re.M)
+# A job that runs nothing itself and only sums up other jobs prints one "NAME: RESULT" per part (tests.yml, the
+# step "every shard of this OS passed"). Its cause is the part that did not pass, never a lesson from its own text.
+_RESULT = r"(?:success|failure|cancelled|skipped|timed_out)"
+SUM_LINE = re.compile(r"^(?:[A-Za-z][\w .-]{1,40}: " + _RESULT + r"(?:, |$))+$")
+SUM_PART = re.compile(r"([A-Za-z][\w .-]{1,40}): (failure|cancelled|timed_out)")
 
 def clean(text):
     return re.sub(r"(?m)^\d{4}-\d\d-\d\dT\S+Z ", "", ANSI.sub("", text or "").replace("\r", ""))
@@ -211,6 +216,7 @@ def digest(text):
             seen.append(m.group(1))
     out["failed_tests"] = seen[:30]
     out["tail"] = [ln[:200] for ln in lines[-12:] if ln.strip()]
+    parts = [part for ln in lines if SUM_LINE.match(ln.strip()) for part in SUM_PART.findall(ln)]
     try:
         from fieldkit.build import triage
         t = triage.triage_text(text)
@@ -219,12 +225,17 @@ def digest(text):
         # ci-shard-timeout and ci-reuse-stays-zero, after lines that every run of that day printed).
         found = t.get("matches") or []
         own = [m for m in found if m.get("matched_in") == "errors"]
-        pick = own or ([] if out["failed_tests"] else found)
+        pick = own or ([] if out["failed_tests"] or parts else found)
         if pick:
             out["signature"], out["cause"] = pick[0].get("id"), pick[0].get("cause")
         out["also"] = [m.get("id") for m in found if not pick or m is not pick[0]][:3]
     except Exception:                                    # the log page must never fail on a signature file
         pass
+    if parts and not out["failed_tests"] and out["signature"] == "UNRECOGNIZED":
+        out["signature"] = "sum-of-jobs"
+        out["cause"] = ("This job ran no test: it sums up other jobs, and "
+                        + ", ".join(f"{name} ended as {result}" for name, result in parts[:4])
+                        + ". The cause is in that job: read its own lines on this page.")
     return out
 
 def fetch_log(gh, repo, job_id):
@@ -239,20 +250,29 @@ def fetch_log(gh, repo, job_id):
         return "", "the log is empty (the job has not printed anything yet)"
     return out, ""
 
+def _job_pages(gh, repo, run_id, flt):
+    """Every job of the run for one attempt filter, all pages (a matrix run has more than 100 jobs)."""
+    jobs = []
+    for page in range(1, 51):
+        d, why = gh.json("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&filter={flt}&page={page}")
+        if d is None:
+            raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
+        got = d.get("jobs") or []
+        jobs += got
+        if len(got) < 100:
+            break
+    return jobs
+
+
 def failed_jobs(gh, repo, run_id):
-    """Every failed job of the run: all pages (a matrix run has more than 100 jobs), not only the first."""
-    # latest attempt first; if it shows none failed, every attempt, then cancelled/action_required jobs
+    """Every failed job of the run: all pages, not only the first. Latest attempt first; if it shows none failed, every
+    attempt, then cancelled/action_required jobs from the SAME all-attempts list (read once: G19.95)."""
     bad_now = ("failure", "timed_out", "startup_failure")
+    read = {}
     for flt, bad_set in (("latest", bad_now), ("all", bad_now), ("all", bad_now + ("cancelled", "action_required"))):
-        bad = []
-        for page in range(1, 51):
-            d, why = gh.json("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&filter={flt}&page={page}")
-            if d is None:
-                raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
-            jobs = d.get("jobs") or []
-            bad += [j for j in jobs if (j.get("conclusion") or "") in bad_set]
-            if len(jobs) < 100:
-                break
+        if flt not in read:
+            read[flt] = _job_pages(gh, repo, run_id, flt)
+        bad = [j for j in read[flt] if (j.get("conclusion") or "") in bad_set]
         if bad:
             return bad
     return []

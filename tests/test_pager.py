@@ -85,3 +85,10 @@ def test_g18_18_only_the_harness_capture_file_is_trimmed(tmp_path, monkeypatch):
     monkeypatch.setattr(task, "agent_shell", lambda *a, **k: "")
     with open(cap) as c:
         assert pager.agent_capture_file(c, tmp=str(tmp_path)) is False        # a person's terminal: whole
+
+
+def test_the_verdict_of_a_proof_is_never_on_a_hidden_page():
+    """2026-12-24: 26 rows were caught, the total was on page 3, and the script that waited for it did not send the work."""
+    from fieldkit import pager
+    hidden = ["CAUGHT   a.py: one", "SURVIVED a.py: two", "ordinary words", "1 caught, 1 survived, 0 refused"]
+    assert pager.must_keep(hidden) == [hidden[1], hidden[3]]

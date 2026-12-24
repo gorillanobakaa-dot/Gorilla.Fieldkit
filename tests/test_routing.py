@@ -106,12 +106,12 @@ def brief(tmp_path, text):
     p = tmp_path / "b.md"
     if text.strip():                    # G11.39: a job brief opens with a plain title
         text = f"# Alpha bravo {text.strip().splitlines()[0]}\n\n{text}"
-    p.write_text(text + "\nPLAN ITEM: R1\n", encoding="utf-8")
+    p.write_text(text + "\nPLAN ITEM: G15.4\n", encoding="utf-8")
     return str(p)
 
 
 def fake_start(tmp_path, text, **kw):
-    return tasks.start(brief(tmp_path, text), plan="R1", launch=lambda a: {"pid": 99999, "log": "x"},
+    return tasks.start(brief(tmp_path, text), plan="G15.4", launch=lambda a: {"pid": 99999, "log": "x"},
                        worktree=lambda repo, tid: (None, "test"), **kw)
 
 
@@ -188,17 +188,18 @@ def test_floor_above_the_ceiling_parks_instead_of_shrinking():
     assert r["action"] == "park" and r["model"] == "" and "floor sonnet" in r["why"]
 
 
-def test_multi_mode_runs_the_owner_chosen_four_jobs_at_once(monkeypatch):
-    # owner 2026-12-16 20:45 chose 4 (was 6: six overloaded the laptop); a change of this number is an owner decision
+def test_multi_mode_runs_the_owner_chosen_eight_jobs_at_once(monkeypatch):
+    # owner 2026-12-23 11:48: "You can increase the workplace, jobs and the GitHubs" (was 4 since 2026-12-16, 6 before);
+    # a change of this number is an owner decision
     d = routing.load()
-    assert int(d["parallel"]["multi"]) == 4
+    assert int(d["parallel"]["multi"]) == 8
     now = time.time()
     at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
-    three = {f"T{i}": {"id": f"T{i}", "status": "started", "at": at, "on": "peer"} for i in range(3)}
-    ok, _ = routing.admit(three, now=now, data=d, ch={"mode": "multi"}, window={})
+    seven = {f"T{i}": {"id": f"T{i}", "status": "started", "at": at, "on": "peer"} for i in range(7)}
+    ok, _ = routing.admit(seven, now=now, data=d, ch={"mode": "multi"}, window={})
     assert ok
-    ok, why = routing.admit({**three, "T3": dict(three["T0"], id="T3")}, now=now, data=d, ch={"mode": "multi"}, window={})
-    assert not ok and "4 job(s) at once" in why
+    ok, why = routing.admit({**seven, "T7": dict(seven["T0"], id="T7")}, now=now, data=d, ch={"mode": "multi"}, window={})
+    assert not ok and "8 job(s) at once" in why
 
 
 def test_parallel_starts_never_pass_the_cap(tmp_path, monkeypatch):
@@ -255,3 +256,46 @@ def test_a_peer_job_past_its_limit_keeps_its_record_but_not_this_computers_place
     old = job(1, on="peer", at="2026-01-01 00:00:00")
     assert tasks.is_live(old, now, None) and routing.running({"T1": old}, now) == []       # no second copy, no held place
     assert len(routing.running({"T1": job(1, on="peer")}, now)) == 1
+
+
+BIG = {"cores": 12, "ram_gb": 63.7, "free_gb": 44.6, "temp_c": 82.0, "hot": 90.0}      # the laptop of 2026-12-23
+
+
+@pytest.mark.parametrize("name,m,n,word", [
+    ("the laptop it was measured on: the owner's number stands", BIG, 8, ""),
+    ("a 2010 laptop, 2 cores and 4 GiB", dict(BIG, cores=2, ram_gb=3.8, free_gb=2.0), 1, "carries 1 of the 8"),
+    ("two cores with four threads, 4 GiB: memory decides", dict(BIG, cores=4, ram_gb=3.8, free_gb=2.0), 1, "carries 1"),
+    ("four threads, 8 GiB", dict(BIG, cores=4, ram_gb=7.7, free_gb=4.0), 1, "carries 1"),
+    ("eight threads, 16 GiB", dict(BIG, cores=8, ram_gb=15.8, free_gb=9.0), 3, "carries 3 of the 8"),
+    ("at the owner's pause line: one at a time", dict(BIG, temp_c=90.0), 1, "90 C"),
+    ("one degree under it: all of them", dict(BIG, temp_c=89.0), 8, ""),
+    ("no temperature reading is not a hot machine", dict(BIG, temp_c=None), 8, ""),
+    ("memory nearly gone: one at a time", dict(BIG, free_gb=1.2), 1, "1.2 GiB"),
+    ("a machine that cannot be read is the smallest", {"cores": None}, 1, "could not be read"),
+])
+def test_the_place_number_is_an_upper_bound_and_the_machine_decides_under_it(name, m, n, word):
+    got, why = routing.places(routing.load(), "multi", m)
+    assert got == n and word in why and bool(why) == bool(word), (name, got, why)
+
+
+def test_never_no_place_and_solo_or_old_data_ask_no_machine(monkeypatch):
+    monkeypatch.setattr(routing, "MACHINE", lambda: 1 / 0)
+    d = routing.load()
+    assert routing.places(d, "solo") == (1, "")
+    assert routing.places({"parallel": {"multi": 6}}, "multi") == (6, "")            # data without the bound keys
+    assert routing.places(d, "multi") == (1, "this computer's cores and memory could not be read: one job at a time")
+    now = time.time()
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
+    one = {"T0": {"id": "T0", "status": "started", "at": at, "on": "peer"}}
+    hot = dict(BIG, temp_c=91.0)
+    assert routing.admit({}, now=now, data=d, ch={"mode": "multi"}, window={}, machine=hot)[0]       # never none
+    ok, why = routing.admit(one, now=now, data=d, ch={"mode": "multi"}, window={}, machine=hot)
+    assert not ok and "1 job(s) at once" in why and "pause line 90 C" in why
+    assert routing.admit(one, now=now, data=d, ch={"mode": "multi"}, window={}, machine=BIG)[0]
+
+
+def test_the_real_reader_answers_what_the_bound_asks():
+    m = routing.machine_now()
+    assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot"}
+    assert m["cores"] >= 1 and m["ram_gb"] > m["free_gb"] > 0 and m["hot"] == 90.0
+    assert routing.places(routing.load(), "multi", m)[0] >= 1

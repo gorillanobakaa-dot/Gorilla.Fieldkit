@@ -80,15 +80,7 @@ def test_check_is_fast():
 
 
 def test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands():
-    files = subprocess.run(["git", "ls-files", "docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md",
-                            "fieldkit/desk/tools.yaml", "fieldkit"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    bad = []
-    for f in files:
-        if not f.endswith((".md", ".yaml", ".yml", ".py")) or f.startswith("fieldkit/") and not (
-                f.endswith(".py") or f == "fieldkit/desk/tools.yaml"):
-            continue
-        for x in cmdtree.scan_file(ROOT / f):
-            bad.append(f"{f}:{x['line']}: {cmdtree.describe(x)}")
+    bad = cmdtree.named_command_findings(ROOT)                   # the same reader the push gate uses
     assert not bad, "\n".join(bad[:30])
 
 
@@ -179,3 +171,29 @@ def test_cmd_check_reads_a_short_name_line_the_way_the_launcher_does(monkeypatch
     assert cmdtree.find("fk profile show") == []                        # a document scan reads fk lines only when asked
     assert cmdtree.main(["check", "fk profil show"]) == 3               # before: "none found: nothing was judged"
     assert "unknown short name" in capsys.readouterr().out
+
+
+def test_a_blanked_quote_is_a_plain_word_not_a_quote_mark():
+    # relapse audit 2026-12-21: `grep -rn "x" fieldkit tests` read as `grep -rn "" fieldkit tests` made the folder
+    # name look like a call that follows a quote; the blank must carry no quote mark
+    out = cmdtree._unquoted('grep -rn "x" fieldkit tests')
+    assert '"' not in out and "'" not in out
+    assert out == "grep -rn __ fieldkit tests"
+
+
+def test_a_wrong_sub_verb_of_a_hand_routed_verb_is_found(monkeypatch):
+    # G18.7: `plan` hands `master` to masterplan's own parser; its sub-verbs were declared nowhere, so a typo passed
+    from fieldkit import aliases
+    monkeypatch.setattr(aliases, "load_all", lambda *a, **k: ({"master": {"run": "plan master"}}, {}))
+    f = cmdtree.check("fk master lefft", fk=True)
+    assert len(f) == 1 and f[0]["word"] == "lefft" and "fieldkit plan master left" in f[0]["suggest"]
+    assert cmdtree.check("fk master left", fk=True) == []
+    assert cmdtree.check("fieldkit plan rows") == []                    # a choice with no parser of its own still passes
+
+
+def test_a_plain_choice_beside_a_deepened_one_passes():
+    leaf = {"v": {}, "f": {}, "c": ["left"], "open": False}
+    t = {"v": {"plan": {"v": {"master": leaf}, "f": {}, "c": ["master", "masters"], "open": False}}, "f": {}, "c": [],
+         "open": False}
+    assert cmdtree.check_argv(["plan", "masters"], t) is None          # a choice, close to a deepened one: no finding
+    assert cmdtree.check_argv(["plan", "master", "lefft"], t)["word"] == "lefft"

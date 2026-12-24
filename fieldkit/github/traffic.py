@@ -18,6 +18,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 
 def home():
@@ -121,7 +122,7 @@ def compute(gh=None, repo=None, now=None):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / "days.json.tmp"
     tmp.write_text(json.dumps(out), encoding="utf-8", newline="\n")
-    os.replace(tmp, d / "days.json")
+    heldfile.replace_quiet(tmp, d / "days.json")
     return out, err
 
 
@@ -133,6 +134,15 @@ def saved_line(now=None):
         return ""
     age = int(((now or time.time()) - s.get("at", 0)) // 86400)
     return ln + (f" (read {age} d ago)" if age >= 2 else "")
+
+
+def copy_days():
+    """The KPI pass of the keeper calls this: a copy once a day. A failure here never fails that pass."""
+    try:
+        if time.time() - (load().get("at") or 0) >= 86400:
+            compute()
+    except Exception:  # noqa: BLE001 - see above
+        pass
 
 
 def main(argv=None):

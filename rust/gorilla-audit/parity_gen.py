@@ -2,6 +2,7 @@
 
     python rust/gorilla-audit/parity_gen.py          # rewrite parity.yaml, keeping every hand-set field
     python rust/gorilla-audit/parity_gen.py --add    # only put in the rows the code has and the map lacks (a small diff)
+    python rust/gorilla-audit/parity_gen.py --settle NEW LIKE  # row NEW takes status, reason and proof of row LIKE (a helper cut out of it)
     python rust/gorilla-audit/parity_gen.py --check  # exit 1 when parity.yaml is out of date with the code
 
 What is read from the code, never typed: every option ("--word" literal) of each old reader's modules, every function
@@ -252,6 +253,7 @@ KEEP = {
     'kpi:fn:kpi.limit': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.live': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.main_red': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
+    'kpi:fn:kpi.main_red_from_speed': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.model_budget': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.read_batches': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
     'kpi:fn:kpi.read_blocked': "it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved and judges facts it is given",
@@ -485,7 +487,33 @@ def add_missing(text, new):
 KNOWN = ("--add", "--check")
 
 
+def settle(text, new, like):
+    """parity.yaml's text with the status fields of row `like` given to row `new`; no other line moves."""
+    rows = {}
+    for rid in (new, like):
+        rows[rid] = re.search(r"^    - id: " + re.escape(rid) + r"\n(?:      .*\n)+", text, re.M)
+        if not rows[rid]:
+            raise KeyError(rid)
+    fields = re.compile(r"^      status: .*\n(?:      .*\n)*", re.M)
+    row = rows[new].group(0)
+    return text.replace(row, fields.sub(lambda m: fields.search(rows[like].group(0)).group(0), row))
+
+
+def _settle_main(names):
+    try:
+        new, like = names
+        text = settle(OUT.read_text(encoding="utf-8"), new, like)
+    except (ValueError, KeyError) as e:
+        print(f"parity_gen: --settle takes two row ids of parity.yaml, NEW and LIKE ({e}). Nothing was written.", file=sys.stderr)
+        return 2
+    OUT.write_text(text, encoding="utf-8", newline="\n")
+    print(f"parity.yaml: {new} is settled like {like}")
+    return 0
+
+
 def main(argv):
+    if argv[:1] == ["--settle"]:
+        return _settle_main(argv[1:])
     # 2026-12-22: `parity_gen.py --help` rewrote parity.yaml (16 lines): every word it did not know meant "generate"
     if any(a in ("-h", "--help") for a in argv):
         print(__doc__.strip())
@@ -519,7 +547,7 @@ def main(argv):
         for m in msgs:
             print("parity: " + m, file=sys.stderr)
         if msgs:
-            print("parity: NEXT: python rust/gorilla-audit/parity_gen.py --add   (puts in only the missing rows)", file=sys.stderr)
+            print("parity: NEXT: python rust/gorilla-audit/parity_gen.py --add   (puts in only the missing rows), then --settle NEW LIKE", file=sys.stderr)
         return 1 if msgs else 0
     if "--add" in argv:
         text, added = add_missing(OUT.read_text(encoding="utf-8"), new)

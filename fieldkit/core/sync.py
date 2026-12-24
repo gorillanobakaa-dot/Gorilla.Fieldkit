@@ -115,8 +115,8 @@ def missing_os(runs, need, slug, path=None):
                                        for x in runs)]
 
 
-def _git(repo, *a, check=True):
-    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+def _git(repo, *a, check=True, env=None):
+    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True, **({"env": env} if env else {}))
     if check and r.returncode:
         raise RuntimeError(f"git {' '.join(a)}: {(r.stderr or r.stdout).strip()[:200]}")
     return r.stdout.strip()
@@ -169,23 +169,27 @@ def _public_check_runs(slug, sha, timeout=15):
         page += 1
 
 
-def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
-    """-> (ok, evidence): every check run of `sha` completed with success, and NEED_OS each had one. Read with gh;
-    when gh cannot (no login, not installed), from the public API without a credential; neither -> not green."""
+def read_check_runs(slug, sha, run=fkproc.run, public=_public_check_runs):
+    """-> (check runs, why-not): each {name, status, conclusion, url}. Read with gh; when gh cannot (no login, not
+    installed), from the public API without a credential; neither -> None and both reasons."""
     try:
-        r = run(check_runs_cmd(slug, sha, "name, status, conclusion"), capture_output=True, text=True)
-        gh_err = (r.stderr or "").strip()[:160] if r.returncode else ""
+        r = run(check_runs_cmd(slug, sha, "name, status, conclusion, url: .html_url"), capture_output=True, text=True)
+        if not r.returncode:
+            return check_runs(r.stdout), ""
+        err = (r.stderr or "").strip()[:160]
     except OSError as e:
-        r, gh_err = None, str(e)[:160]
-    if gh_err:
-        gh_err = ghhidden.explain(gh_err)
-    if gh_err:
-        try:
-            runs = public(slug, sha)
-        except Exception as e:  # noqa: BLE001 - fail closed, say both
-            return False, f"CI unreadable (gh: {gh_err}; public API: {str(e)[:120]})"
-    else:
-        runs = check_runs(r.stdout)
+        err = str(e)[:160]
+    try:
+        return public(slug, sha), ""
+    except Exception as e:  # noqa: BLE001 - fail closed, say both
+        return None, f"gh: {ghhidden.explain(err)}; public API: {str(e)[:120]}"
+
+
+def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
+    """-> (ok, evidence): every check run of `sha` completed with success, and NEED_OS each had one."""
+    runs, why = read_check_runs(slug, sha, run, public)
+    if runs is None:
+        return False, f"CI unreadable ({why})"
     if not runs:
         return False, f"no CI run for {sha[:10]}"
     bad = [x["name"] for x in runs if x["status"] != "completed" or x["conclusion"] not in ("success", "skipped")]
@@ -306,6 +310,16 @@ def _rows_only(repo):
     return bool(paths) and all(p.replace("\\", "/").startswith(ROW_DIR) for p in paths)
 
 
+def dirty_in_the_way(repo, target, dirty_files):
+    """G18.23/L35: -> the uncommitted files that the commits HEAD..target also change (they block a fast-forward).
+    Files those commits do not touch are carried across by git. If the change list cannot be read: all of them."""
+    try:
+        touched = {p.replace("\\", "/") for p in _git(repo, "diff", "--name-only", f"HEAD..{target}").splitlines() if p}
+    except Exception:  # noqa: BLE001 - cannot say: fail closed, as before
+        return list(dirty_files)
+    return [f for f in dirty_files if f.replace("\\", "/") in touched]
+
+
 def apply(row, ci=None):
     """Fast-forward a BEHIND row when the tree is clean, to the newest upstream first-parent commit CI proved green.
     The walk goes from the tip down, however deep (I-76: with ~70 merges a day a 40-commit window held no green
@@ -314,9 +328,8 @@ def apply(row, ci=None):
     takes the rest)."""
     if row.get("verdict") != "BEHIND":
         return row
-    if row["dirty"] and not _rows_only(row["repo"]):
-        row["why"] += "; refused: uncommitted changes in the tree"
-        return row
+    # G18.23/L35: an uncommitted file stops the take only when the commits to take change it (git itself fast-forwards
+    # over a changed file they do not touch). That is decided below, once the commit to take is known.
     slug = _slug(row["repo"])
     ci = ci or default_ci(slug)
     line = _git(row["repo"], "rev-list", "--first-parent", f"HEAD..{row['upstream']}").split()
@@ -338,21 +351,28 @@ def apply(row, ci=None):
             row["why"] += f"; the walk stopped {len(skipped)} commit(s) down: {ev}; sync again to read the rest"
         return row
     row["ci"] = ev
+    if row["dirty"] and not _rows_only(row["repo"]):
+        hit = dirty_in_the_way(row["repo"], target, row.get("dirty_files") or [])
+        if hit:
+            row["why"] += (f"; refused: uncommitted {', '.join(hit[:3])} is changed by the commits to take: "
+                           "commit or restore it (its owner decides), then sync again")
+            return row
     from . import checkout_hold            # P29: a running build holds this checkout
     held = checkout_hold.busy(row["repo"])
     if held:
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
     old = _git(row["repo"], "rev-parse", "HEAD")
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")       # git's hook leaves the compiling to warm_background below
     if row.get("detached"):
         # asked again now: a branch checked out or a commit made since state() read it stays untouched
         if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(
                 _git(row["repo"], "rev-list", "--count", f"{target}..HEAD")):
             row["why"] += "; refused: the checkout changed while CI was read"
             return row
-        _git(row["repo"], "checkout", "--detach", "--quiet", target)
+        _git(row["repo"], "checkout", "--detach", "--quiet", target, env=later)
     else:
-        _git(row["repo"], "merge", "--ff-only", "--quiet", target)
+        _git(row["repo"], "merge", "--ff-only", "--quiet", target, env=later)
     _journal_take(row["repo"], old, target)
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background

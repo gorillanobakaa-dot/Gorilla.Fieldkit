@@ -1,0 +1,11 @@
+# proof for G17.101 (tests/test_slotfill.py -k fk_queue)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    for b in (reversed(a) if first else a):        # G17.101 (2026-12-23): `queue add A B C` kept A, dropped B and C, said nothing'
+  - '    for b in a[:1]:'
+  why: only the first brief named is queued and the rest are dropped without a word
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    for b in (reversed(a) if first else a):        # G17.101 (2026-12-23): `queue add A B C` kept A, dropped B and C, said nothing'
+  - '    for b in a:'
+  why: two emergencies put at the front end up in the opposite order

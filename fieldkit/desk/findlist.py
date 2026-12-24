@@ -72,7 +72,7 @@ def commands(tree, path=()):
 
 
 def languages(root=ROOT):
-    """{code: one file of find_languages}, the Romance languages, German and Russian that are written so far."""
+    """{code: one file of find_languages}, es, it, pt and ro (English is built in)."""
     return {path.stem: read_yaml(path) for path in sorted((root / "fieldkit" / "desk" / "find_languages").glob("*.yaml"))}
 
 

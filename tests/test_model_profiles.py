@@ -56,16 +56,16 @@ def test_crunch_needs_a_terminal_and_then_jobs_start_on_opus_with_no_question(en
     assert profiles.use("crunch", say=lambda *_: None, isatty=False) == 3          # a model cannot pick it
     assert profiles.read_active() is None
     assert profiles.use("crunch", say=lambda *_: None, isatty=True) == 0           # the owner at a terminal
-    assert profiles.worker_default() == "claude-opus-5-5"
-    assert roles.worker_model() == "claude-opus-5-5"                               # the spend guard lets it through
+    assert profiles.worker_default() == "claude-opus-5-6"
+    assert roles.worker_model() == "claude-opus-5-6"                               # the spend guard lets it through
     assert modelpolicy.worker_choice()["source"] == "models allow until until revoked" or "profile" in modelpolicy.worker_choice()["source"]
-    assert modelexception.active("claude-opus-5-5")
+    assert modelexception.active("claude-opus-5-6")
 
 
 def test_leaving_crunch_closes_what_it_opened(env):
     profiles.use("crunch", say=lambda *_: None, isatty=True)
     assert profiles.use("economy", say=lambda *_: None, isatty=False) == 0
-    assert modelexception.active("claude-opus-5-5") is None
+    assert modelexception.active("claude-opus-5-6") is None
     assert profiles.worker_default() == "claude-sonnet-5-5"
 
 
@@ -79,7 +79,7 @@ def test_unknown_mode_is_refused(env):
 
 
 def test_above_the_ceiling_degrades_and_never_stops():
-    assert profiles.degrade("claude-fable-5-2", "claude", data=D) == "claude-opus-5-5"
+    assert profiles.degrade("claude-fable-5-2", "claude", data=D) == "claude-opus-5-6"
     assert profiles.degrade("gpt-6.3-astra", "codex", data=D) == "gpt-6.2-sol"
     assert profiles.degrade("claude-fable-5-2", "claude", allowed=lambda m: True, data=D) == "claude-fable-5-2"
     assert profiles.degrade("claude-sonnet-5-5", "claude", data=D) == "claude-sonnet-5-5"
@@ -89,7 +89,7 @@ def test_ask_prints_one_command_and_names_what_runs_meanwhile(capsys):
     out = []
     assert profiles.ask("fable", "release is broken", say=out.append, add_inbox=False) == 0
     text = "\n".join(out)
-    assert "fieldkit models allow claude-fable-5-2 --why" in text and "claude-opus-5-5 and goes on" in text
+    assert "fieldkit models allow claude-fable-5-2 --why" in text and "claude-opus-5-6 and goes on" in text
 
 
 def test_a_stale_price_page_is_flagged_never_edited():
@@ -132,6 +132,8 @@ def test_the_cli_runs(env, capsys):
 def test_the_keeper_says_a_stale_price_once_a_day_and_changes_nothing(monkeypatch):
     from fieldkit.lifecycle import keeper
     monkeypatch.setattr(profiles, "check_prices", lambda *a, **k: ["price page X was last checked 2026-01-01"])
+    from fieldkit.tokens import session_cost
+    monkeypatch.setattr(session_cost, "unpriced_models_since", lambda *a, **k: [])
     st, ctx = {}, {"now": 1000.0, "wake": []}
     assert keeper.rule_price_check(None, {"every_h": 24}, st, ctx) == []
     assert len(ctx["wake"]) == 1 and "fk profile check" in ctx["wake"][0]["next"]

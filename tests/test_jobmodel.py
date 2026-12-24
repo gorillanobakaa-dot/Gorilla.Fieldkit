@@ -1,6 +1,9 @@
 """P78: jobmodel.decide is the one model decision. Each check below can fail (see the mutation notes)."""
 import ast
 import itertools
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,7 +12,7 @@ from fieldkit.lifecycle import jobmodel, modelexception as me, profiles, session
 
 D = profiles.load()
 AGENTS = list(D["agents"])
-OPUS, SONNET, FABLE = "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"
+OPUS, SONNET, FABLE = "claude-opus-5-6", "claude-sonnet-5-5", "claude-fable-5-2"   # owner 2026-12-23 (inbox 650)
 
 
 @pytest.fixture(autouse=True)
@@ -126,3 +129,12 @@ def test_menu_text_no_longer_says_task_start_uses_it():
         txt = (root / f).read_text(encoding="utf-8")
         assert "task start uses it" not in txt and "nobody asks" not in txt, f
         assert "GRANT (models allow)" in txt, f
+
+
+def test_the_e2e_proof_passes_on_todays_model_table():
+    """main went red at ff34f03c: profiles.yaml moved Opus, the e2e proof kept the old id and no PR ran it."""
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run([sys.executable, str(root / ".github" / "e2e" / "jobmodel.py")], capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=str(root)), stdin=subprocess.DEVNULL)
+    assert r.returncode == 0, r.stdout + r.stderr
+

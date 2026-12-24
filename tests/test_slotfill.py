@@ -54,6 +54,7 @@ class SlotFake(Fake):
         return p
 
     def pr_merged(self, n): return self.merged.get(n, {"merged": False, "sha": ""})
+    def on_main(self, commit="", paths=()): return getattr(self, "main_says", "yes")     # G17.78: the proof is asked of main
     def wake_zero(self, text): self.woken.append(text)
 
 
@@ -228,7 +229,24 @@ def test_fk_queue_adds_lists_and_removes(tmp_path, capsys):
     capsys.readouterr()
     slotfill.main(["list"], repo=tmp_path)
     out = capsys.readouterr().out
-    assert "1. b.md" in out and "a.md" not in out
+    assert "1. [waits] b.md" in out and "a.md" not in out      # G17.95: every brief says its state
+    assert "1 brief(s) wait, 0 already started or refused" in out
+    slotfill.main(["remove", "b.md"], repo=tmp_path)
+    capsys.readouterr()
+    slotfill.main(["list"], repo=tmp_path)
+    out = capsys.readouterr().out
+    assert "queue is empty" in out and "brief(s) wait" not in out
+
+
+def test_fk_queue_takes_every_brief_it_is_given(tmp_path, capsys):
+    """2026-12-23: four briefs were given in one command; the queue kept the first and said "queue: 1 brief(s)"."""
+    assert slotfill.main(["add", "a.md", "b.md", "c.md"], repo=tmp_path) == 0
+    assert "queue: 3 brief(s)" in capsys.readouterr().out
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["a.md", "b.md", "c.md"]
+    slotfill.main(["add", "--first", "x.md", "y.md"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["x.md", "y.md", "a.md", "b.md", "c.md"], "in the order given"
+    slotfill.main(["remove", "a.md", "y.md"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["x.md", "b.md", "c.md"]
 
 
 def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
@@ -295,6 +313,9 @@ MASTER = """# plan
 
 def _ports(tmp_path, monkeypatch, master):
     monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(master), ""))
+    # the gap rows of the computer the test runs on are not this test's rows (2026-12-23: two tests here failed in a
+    # work folder of a computer whose daily look had found gaps; green in CI, where there are none)
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda root=None: tmp_path)
     return keeper.Ports(tmp_path)
 
 
@@ -416,6 +437,12 @@ def test_the_batch_brief_asks_for_the_rows_line(env):
     cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
     keeper.tick(env, cfg, NOW)
     assert "ROWS: R1=done R2=partly:PR_NUMBER" in env.started[0][0].read_text(encoding="utf-8")
+
+
+def test_the_brief_sends_github_reads_to_zero_not_the_owner_inbox():
+    """G17.80 (3): inbox 649 asked the owner for a GitHub download Zero's session could make."""
+    text = slotfill.brief_text({"row": "R1", "repo": "Fieldkit", "what": "a row", "state": "TODO"})
+    assert "ask Zero through the net, `fieldkit zero send" in text and "never the owner's inbox" in text
 
 
 def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):
@@ -810,6 +837,36 @@ def test_g15_20_the_idle_line_counts_rows_by_reason(env):
     assert "1 closed: done with no PR" in msg and "1 closed: plan_flip" in msg
 
 
+def _idle_line(env, at):
+    asked, look = [], env.pr_merged
+    env.pr_merged = lambda n: asked.append(n) or look(n)
+    msg = slotfill.idle_reasons(env, keeper.load_state(), {"now": at, "led": env.led})
+    assert asked == [], "the line repeats what the rule wrote down: it asks GitHub nothing"
+    return msg
+
+
+def test_g17_87_the_idle_line_names_a_row_whose_pull_request_waits_for_the_merge(env, tmp_path):
+    """2026-12-23: "51 other" of 80 open rows. Most were done rows whose pull request stood in the merge train."""
+    env.free = 20                                            # slots are never the reason below
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    keeper.tick(env, CFG, NOW + 300)
+    msg = _idle_line(env, NOW + 300)
+    assert "1 " + slotfill.WAITS_MERGE in msg, msg       # F5 of the fake plan has a job the fake ledger never lists
+    env.merged = {77: {"merged": False, "state": "CLOSED", "sha": ""}}
+    keeper.tick(env, CFG, NOW + 600)
+    assert slotfill.WAITS_MERGE not in _idle_line(env, NOW + 600), "closed without a merge: it waits for nothing"
+
+
+def test_g17_87_the_idle_line_names_a_row_that_waits_for_a_change_in_its_text(env, tmp_path):
+    env.free = 20
+    _note_job(env, tmp_path, "Filed for the owner. ROWS: F4=blocked:owner-command")
+    keeper.tick(env, CFG, NOW + 600)
+    msg = _idle_line(env, NOW + 600)
+    assert "1 " + slotfill.WAITS_BLOCKED in msg, msg
+
+
 def test_a_merged_part_pr_notes_the_row_and_leaves_it_open(env, tmp_path):
     """G15.21: 'stage 2 of 4' names the row but does not close it."""
     rowfile = tmp_path / "F4.md"
@@ -999,6 +1056,115 @@ def test_g15_2_done_with_evidence_and_no_pr_flips_the_row(env, tmp_path):
     assert "DONE: verified already on main (" in plan and "by job T-new1" in plan
 
 
+def test_g17_78_done_with_a_commit_main_does_not_have_stays_open_and_wakes_zero_once(env, tmp_path):
+    env.main_says = "no"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    assert env.master.read_text(encoding="utf-8") == PLAN, "the row is not closed on a commit main does not have"
+    assert sum("abcdef1234 is not on main" in w for w in env.woken) == 1
+    keeper.tick(env, CFG, NOW + 600)
+    assert sum("abcdef1234 is not on main" in w for w in env.woken) == 1
+    assert [b.name for b, _ in env.started].count("row-F4.md") == 1, "skipped for 24 h, not restarted"
+
+
+def test_g17_78_done_while_main_cannot_be_asked_waits_and_then_closes(env, tmp_path):
+    env.main_says = "later"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    assert env.master.read_text(encoding="utf-8") == PLAN and not any("abcdef1234" in w for w in env.woken)
+    env.main_says = "yes"
+    keeper.tick(env, CFG, NOW + 600)
+    assert "DONE: verified already on main (" in env.master.read_text(encoding="utf-8")
+
+
+def _starts(env, name="row-F4.md"):
+    return [b.name for b, _ in env.started].count(name)
+
+
+def test_g17_79_a_row_its_job_calls_blocked_waits_until_the_row_changes(env, tmp_path):
+    """Row G17.55 (2026-12-22) waits for a command only the owner types: four jobs in two hours, three said so again."""
+    env.free = 20                                            # slots are never the reason below
+    _note_job(env, tmp_path, "Filed for the owner. ROWS: F4=blocked:owner-command")
+    assert _starts(env) == 1 and sum("F4" in w and "owner-command" in w for w in env.woken) == 1
+    for later in (600, 7200, 80000):                         # minutes, hours, most of a day: time alone frees nothing
+        keeper.tick(env, CFG, NOW + later)
+    assert _starts(env) == 1, "the same row text: a new job would only say blocked again"
+    assert sum("owner-command" in w for w in env.woken) == 1, "Zero is told once"
+    env.status.write_text(STATUS.replace("One home for each project", "One home for each project; the owner typed it"),
+                          encoding="utf-8")
+    keeper.tick(env, CFG, NOW + 80300)
+    assert _starts(env) == 2, "the row's text changed: it is given out again"
+
+
+def test_g17_79_only_the_word_blocked_about_this_row_holds_it(env, tmp_path):
+    env.free = 3
+    _note_job(env, tmp_path, "ROWS: F5=blocked:owner-command F4=partly:77")
+    assert not any("blocked" in w and "F4" in w for w in env.woken)
+    assert slotfill.said_blocked(("J", {"note": "ROWS: F4=blocked:week-of-logs"}), "F4") == "week-of-logs"
+    assert slotfill.said_blocked(("J", {"note": "ROWS: F4=blocked"}), "F4") == "no reason given"
+    assert slotfill.said_blocked(("J", {"note": "F4 is blocked, I think"}), "F4") == ""
+    assert slotfill.said_blocked(None, "F4") == ""
+
+
+def test_g17_79_the_newest_ended_job_of_a_row_is_found_in_one_pass(tmp_path):
+    led = {"T1": {"status": "done", "at": "2026-12-22 21:00:00", "brief": "row-F4-F5.md", "note": "ROWS: F4=blocked:x"},
+           "T2": {"status": "done", "at": "2026-12-22 23:00:00", "brief": "row-F4.md", "note": "ROWS: F4=partly:9"},
+           "T3": {"status": "started", "at": "2026-12-22 23:30:00", "brief": "row-F5.md"},
+           "T4": {"status": "done", "at": "2026-12-22 23:40:00", "brief": "by-hand.md", "note": "ROWS: F4=blocked:y"}}
+    assert slotfill.ledger_look(led, "F4")[3][0] == "T2", "the newest row brief that ended"
+    assert slotfill.ledger_look(led, "F4", job="T4")[3][0] == "T4", "or the job the keeper recorded for the row"
+    assert slotfill.ledger_look(led, "F5")[3][0] == "T1" and slotfill.ledger_look(led, "F5")[0] is True
+    assert slotfill.ledger_says(led, "F4") == slotfill.ledger_look(led, "F4")[:3]
+
+
+def _g17_71_ledger(tmp_path):
+    """The two real ledger lines of row G17.71 on 2026-12-23, with the row called F4."""
+    return {"J1": {"status": "blocked", "at": "2026-12-22 23:15:52", "brief": str(tmp_path / "row-F5-F4.md"), "plan": "F5",
+                   "note": "ROWS: F5=blocked:owner-test-2 F4=partly:77", "pr": "https://example.invalid/pull/77",
+                   "branch": "fix/keep-work"},
+            "J2": {"status": "failed", "at": "2026-12-22 23:47:47", "brief": str(tmp_path / "round-2.md"), "plan": "F4",
+                   "verdict": "send_back", "note": "verdict send_back: three mistakes", "note_file": "C:/reports/J2.md",
+                   "pr": "", "branch": ""}}
+
+
+def test_g17_83_the_next_job_of_a_row_gets_the_open_pull_request_and_the_review(env, tmp_path):
+    """Row G17.71, 2026-12-23: an open pull request and a three-point review; the next job got a plain row brief, wrote
+    the same function again and opened a second pull request."""
+    env.led = _g17_71_ledger(tmp_path)
+    env.merged = {77: {"merged": False, "state": "OPEN", "sha": ""}}
+    _run(env, {}, 60)
+    brief, kw = [(b, k) for b, k in env.started if b.name == "row-F4.md"][0]
+    text = brief.read_text(encoding="utf-8")
+    assert "Continue this work: do not start over" in text
+    assert "https://example.invalid/pull/77 (branch fix/keep-work) is open" in text and "open no second one" in text
+    assert "job J2 ended `failed`, and the reviewer sent it back" in text and "C:/reports/J2.md" in text
+    assert text.index("job J2") < text.index("job J1"), "the newest first"
+    assert "continue pull request 77" in kw["again"]
+
+
+def test_g17_83_a_job_names_a_pull_request_only_for_the_row_it_was_for(tmp_path):
+    led = _g17_71_ledger(tmp_path)
+    assert [w["job"] for w in slotfill.earlier_work(led, "F5")] == [], "blocked:owner-test-2 is no pull request 2, nor is 77 F5's"
+    assert [(w["job"], w["pr"], w["verdict"]) for w in slotfill.earlier_work(led, "F4")] == [("J2", 0, "send_back"), ("J1", 77, "")]
+    led["J3"] = {"status": "done", "at": "2026-12-22 22:00:00", "brief": str(tmp_path / "row-F4.md"), "note": "sent",
+                 "pr": "https://example.invalid/pull/9", "branch": "fix/first"}
+    led["J4"] = {"status": "started", "at": "2026-12-22 23:59:00", "brief": str(tmp_path / "row-F4.md"), "pr": "x/pull/5"}
+    assert [(w["job"], w["pr"], w["branch"]) for w in slotfill.earlier_work(led, "F4")][-1] == ("J3", 9, "fix/first")
+    assert slotfill.earlier_work({}, "F4") == [] and slotfill.continue_text(None, {}, ["F4"]) == ("", [])
+
+
+def test_g17_83_a_merged_or_closed_pull_request_is_said_as_it_is(tmp_path):
+    class P:
+        def __init__(self, state): self.state = state
+        def pr_merged(self, n): return {"state": self.state}
+    led = _g17_71_ledger(tmp_path)
+    text, open_prs = slotfill.continue_text(P("MERGED"), led, ["F4"])
+    assert "is merged: that part is on main" in text and open_prs == []
+    text, open_prs = slotfill.continue_text(P("CLOSED"), led, ["F4"])
+    assert "was closed without a merge" in text and open_prs == []
+    text, open_prs = slotfill.continue_text(P(""), led, ["F4"])
+    assert "its state could not be read: look first" in text and open_prs == []
+    assert slotfill.continue_text(P("OPEN"), led, ["F4"])[1] == [77]
+
+
 def test_g15_2_done_without_evidence_stays_open_and_wakes_zero_once(env, tmp_path):
     _note_job(env, tmp_path, "ROWS: F4=done")
     assert env.master.read_text(encoding="utf-8") == PLAN
@@ -1072,3 +1238,103 @@ def test_g12_3_mend_brief_adds_every_missing_line():
     out = slotfill.mend_brief("# F4\n\nDo the thing.\n", "F4", "one home")
     assert "THE REAL QUESTION:" in out and "PLAN ITEM: F4" in out and "ACCEPT:" not in out
     assert slotfill.mend_brief(out, "F4") == out
+
+
+# ---- the row files come from main, wherever the plan table lives (2026-12-22: done rows went to new jobs) -------------
+def _row(folder, row, state, what="What the row asks for."):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{row}.md").write_text(f"---\nstate: {state}\n---\n{what}\n", encoding="utf-8")
+
+
+def _behind_checkout(tmp_path, monkeypatch):
+    """A checkout whose rows say OPEN while main, merged from another computer, says DONE / DROPPED / a new row;
+    the plan table is a file OUTSIDE the repository, as on the owner's laptop."""
+    clone = _w8_repo(tmp_path)
+    rows = clone / "docs" / "plan" / "rows"
+    _row(rows, "G18.21", "OPEN")
+    _row(rows, "G18.17", "OPEN")
+    _git(clone, "add", "-A")
+    _git(clone, "commit", "-qm", "rows")
+    _git(clone, "push", "-q", "origin", "main")
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", "-q", str(tmp_path / "origin.git"), str(other))
+    there = other / "docs" / "plan" / "rows"
+    _row(there, "G18.21", "DONE: PR 2496 (merge 52e873a2)")
+    _row(there, "G18.17", "DROPPED: untrue today")
+    _row(there, "G18.46", "PARTLY: the first stage is merged")
+    _git(other, "add", "-A")
+    _git(other, "commit", "-qm", "three rows moved on")
+    _git(other, "push", "-q", "origin", "main")
+    _row(rows, "G9.9", "OPEN")                                   # written here, never shipped: main does not have it
+    desk = tmp_path / "desk" / "MASTER-PLAN.md"
+    desk.parent.mkdir()
+    desk.write_text(W8_PLAN, encoding="utf-8")
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(desk), ""))
+    return keeper.Ports(repo=clone)
+
+
+def test_rows_are_read_from_main_when_the_plan_table_lives_outside_the_repository(tmp_path, monkeypatch):
+    p = _behind_checkout(tmp_path, monkeypatch)
+    got = {r["row"]: r["state"] for r in p.plan_rows()}
+    assert (got["G18.21"], got["G18.17"], got["G18.46"]) == ("DONE", "DROPPED", "PARTLY"), "main is the truth, not the checkout"
+    assert "G9.9" not in got, "a row main does not have is not given out"
+    free = [r["row"] for r in slotfill.startable(p.plan_rows())]
+    assert "G18.21" not in free and "G18.17" not in free, "a finished or dropped row never goes to a new job"
+
+
+def test_the_rows_of_main_cost_two_git_calls_however_many_they_are(tmp_path, monkeypatch):
+    from fieldkit import proc as fkproc
+    p = _behind_checkout(tmp_path, monkeypatch)
+    p.fetch_main()
+    calls, real = [], fkproc.run
+
+    def run(argv, **kw):
+        calls.append(argv[3])
+        return real(argv, **kw)
+    monkeypatch.setattr(fkproc, "run", run)
+    assert len(slotfill._main_file_rows(p.repo, slotfill.ROWS_REL)) == 3 and calls == ["ls-tree", "cat-file"]
+
+
+def test_rows_come_from_the_checkout_only_when_main_cannot_be_read(tmp_path, monkeypatch):
+    solo = tmp_path / "solo"
+    solo.mkdir()
+    _git(solo, "init", "-q", "-b", "main")
+    _row(solo / "docs" / "plan" / "rows", "G9.9", "OPEN")
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: ("", ""))
+    assert slotfill.main_file_rows(solo) is None                 # no origin/main: said, never an empty plan
+    assert "G9.9" in [r["row"] for r in keeper.Ports(repo=solo).plan_rows()]
+
+
+def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
+    from fieldkit import proc as fkproc
+
+    def run(argv, **kw):
+        if "ls-tree" in argv:
+            out = "100644 blob aaa\tdocs/plan/rows/G1.1.md\n100644 blob bbb\tdocs/plan/rows/G1.2.md\n"
+            return subprocess.CompletedProcess(argv, 0, out, "")
+        text = b"---\nstate: OPEN\n---\nfirst\n"
+        return subprocess.CompletedProcess(argv, 0, b"aaa blob %d\n%s\nbbb missing\n" % (len(text), text), b"")
+    monkeypatch.setattr(fkproc, "run", run)
+    assert slotfill._main_file_rows(tmp_path, slotfill.ROWS_REL) is None, "a plan with a row missing is never used"
+
+
+def test_the_row_brief_warns_of_the_words_the_guard_refuses_in_a_branch_name():
+    """2026-12-23: a finished repair stayed on no branch because its branch name held the word `clean`."""
+    assert "none of the words clean, reset, rebase" in slotfill.BRIEF and "git commit --amend" in slotfill.BRIEF
+
+
+def test_a_pass_reads_the_state_of_every_pull_request_in_one_question():
+    """2026-12-23 22:44: 366 of 420 seconds of a pass were one `gh pr view` after another; job places stood empty."""
+    lists, alone = [], []
+
+    class Port:
+        def pr_states(self): return lists.append(1) or {1: "OPEN", 2: "MERGED", 3: "CLOSED"}
+        def pr_merged(self, n): return alone.append(n) or {"state": "OPEN"}
+    P = Port()
+    slotfill.round_begin()
+    try:
+        assert [slotfill.pr_state(P, n) for n in (1, 2, 3, 1)] == ["OPEN", "MERGED", "CLOSED", "OPEN"]
+        assert slotfill.pr_state(P, 9) == "OPEN" and (lists, alone) == ([1], [9])       # 9 is not in the list: asked alone
+    finally:
+        slotfill.round_end()
+    assert slotfill.pr_state(P, 1) == "OPEN" and (lists, alone) == ([1], [9, 1])        # outside a pass: only the one

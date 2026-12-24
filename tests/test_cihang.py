@@ -1,5 +1,6 @@
 """CI hangs (fieldkit/method/cihang.py, CI-SPEED-PLAN C6): a bounded timeout, one re-run, then quarantine."""
 import importlib.util
+import os
 from pathlib import Path
 
 import pytest
@@ -207,3 +208,33 @@ def test_every_shard_job_uploads_its_log_even_when_cancelled(monkeypatch, tmp_pa
     assert "upload-artifact" in step
     assert "fieldkit-pytest-*.log" in step
     assert ci.shard_log("3/16").name == "fieldkit-pytest-3.log"                # the name the glob matches
+
+
+def test_the_stall_dump_goes_to_the_real_stderr_not_the_captured_one(tmp_path, capfd):
+    """main, 2026-12-23: pytest captured the watchdog's stacks and os._exit lost them; three workers died unexplained."""
+    from fieldkit.method import cistall
+    assert cistall.REAL_STDERR.fileno() != 2
+    left = []
+    with open(tmp_path / "err", "w+", encoding="utf-8") as out:
+        cistall._kill("tests/test_x.py::test_y", 5.0, out=out, leave=left.append)
+        out.seek(0)
+        said = out.read()
+    assert left == [70] and "tests/test_x.py::test_y showed no progress" in said and "most recent call first" in said
+    assert cistall._kill.__defaults__ == (None, os._exit)
+    assert "showed no progress" not in capfd.readouterr().err
+
+
+def test_a_stalled_test_names_the_program_it_waits_for(tmp_path):
+    """Batch 2885, 2026-12-23: four tests waited 120 s for the commit hook; the dump showed only `communicate`."""
+    from fieldkit.method import cistall
+    import subprocess
+    p = subprocess.Popen([_sys.executable, "-c", "import sys; sys.stdin.read()", "the-one-that-waits"], stdin=subprocess.PIPE)
+    try:
+        with open(tmp_path / "err", "w+", encoding="utf-8") as out:
+            cistall._kill("tests/test_x.py::test_y", 5.0, out=out, leave=lambda rc: None)
+            out.seek(0)
+            said = [line for line in out if line.startswith("still waiting for program ")]
+    finally:
+        p.stdin.close()
+        p.wait()
+    assert any(f"program {p.pid} " in line and "the-one-that-waits" in line for line in said), said

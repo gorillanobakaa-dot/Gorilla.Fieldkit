@@ -10,13 +10,16 @@ same session, so the guard can be judged on real sessions (`fieldkit cost reads`
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
+import time
 from pathlib import Path
 
 _DEFAULT = {"limits": {"limit": 8000, "paged": 16000, "few_lines": 20, "max_file": 5000000}, "agents": {}}
 
 
+@functools.lru_cache(maxsize=None)
 def rules():
     try:
         import yaml
@@ -27,6 +30,36 @@ def rules():
 
 
 LIMITS = rules()["limits"]
+
+
+ERRORS_MOST = 200_000        # bytes of the error log; past it the guard stops adding lines (it only has to show it broke)
+
+
+def errors_file():
+    if os.environ.get("FIELDKIT_READGUARD_DIR"):
+        return Path(os.environ["FIELDKIT_READGUARD_DIR"]) / "read-guard-errors.log"
+    from . import rotate
+    return rotate.state_dir().parent / "tokens" / "read-guard-errors.log"
+
+
+def _failed(where, err):
+    """G18.32.24: the guard still passes the read, but says in one line that it broke (`fieldkit cost reads` shows it)."""
+    try:
+        f = errors_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if f.is_file() and f.stat().st_size > ERRORS_MOST:
+            return
+        with open(f, "a", encoding="utf-8") as fh:
+            fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {where}: {type(err).__name__}: {str(err)[:200]}\n")
+    except Exception:  # noqa: BLE001 - a guard that fails never blocks a read
+        pass
+
+
+def error_count():
+    try:
+        return len(errors_file().read_text(encoding="utf-8").splitlines())
+    except OSError:
+        return 0
 
 
 def _pick(args, names):
@@ -75,7 +108,8 @@ def check(agent, tool, args, conversation=None):
                "toolCall": {"name": "read_file", "args": {"path": path, "startline": first, "endline": last}}}
     try:
         return reads.refusal(payload)
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        _failed("reads.refusal", e)
         return None
 
 
@@ -143,7 +177,8 @@ def main(argv=None):
         try:
             req = json.load(sys.stdin)
             why = check(a.check, req.get("tool"), req.get("args") or {}, req.get("session"))
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            _failed("bad payload", e)
             why = None
         if why:
             print(why)
@@ -160,4 +195,6 @@ def main(argv=None):
     else:
         print(f"reads: {tot['sessions']} sessions, {tot['reads']} reads, {tot['chars']:,} characters, "
               f"{tot['reread_chars']:,} of them a re-read ({tot['reread_share']:.0%}); the guard refused {tot['refused']}")
+        if error_count():
+            print(f"the guard itself broke {error_count()} time(s): see {errors_file()}")
     return 0

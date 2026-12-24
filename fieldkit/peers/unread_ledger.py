@@ -17,7 +17,9 @@ anyone read it.
                note; past OWNER_AFTER_MIN (60, FIELDKIT_UNREAD_OWNER_MIN): one row in the owner's inbox. Each note
                escalates once per stage.
     retire     an open note whose owner station is PROVEN gone (lease lapsed twice and its process gone or its session
-               archived; never age alone, never another computer's station, never Zero's role) is closed as `retired`.
+               archived; never another computer's station, never Zero's role) is closed as `retired`.
+    expire     owner 2026-12-23: a note still unread STALE_S (a week) after it was written is closed as `expired`,
+               whoever owns it. Zero and the owner were told in its first hour; its text stays in the net or cable log.
     gates      the room hook shows a station its unread notes; `fieldkit sitrep check` fails and archive_session /
                stop_session are refused while the station has any.
 
@@ -25,6 +27,7 @@ anyone read it.
     fieldkit peers unread check [--station S]            exit 3 while any note is unread (past deadline or not)
     fieldkit peers unread ack ID [ID ...] [--as S]       read; `answer` = answered (ID = M-xxxx or #1234)
     fieldkit peers unread sync | escalate                take in new notes now | send the escalations now
+    fieldkit peers unread clean                          close the old notes now and say how many (every sync does it too)
 
 Plain code, no model, no network of its own: the escalation to Zero goes through the net (its own channels), the one
 to the owner through `fieldkit inbox add`. Windows and Linux alike.
@@ -33,8 +36,8 @@ import argparse
 import json
 import os
 import time
-from pathlib import Path
 
+from ..core import heldfile, oslock
 from . import link
 
 ZERO_AFTER_MIN = 15
@@ -42,6 +45,9 @@ OWNER_AFTER_MIN = 60
 WINDOW_S = 24 * 3600            # a note older than this when first seen is history (no flood on the first run)
 KEEP_CLOSED_S = 2 * 24 * 3600   # closed rows are kept this long (past WINDOW_S, so nothing returns), then dropped; 7 days made a 32 MB ledger
 SYNC_EVERY_S = 30               # the hook syncs at most this often (the ear syncs every round)
+STALE_S = 7 * 24 * 3600         # owner 2026-12-23: old notes do not stay. Zero hears of a note after 15 min and the owner
+                                # after 60; one still unread a week later is closed (`expired`). Counted that day: 46 open
+                                # notes under 2 days old, 1 between 2 and 7 days, 4,226 older. The text stays in the net log.
 SHOW = 5
 TEXT_CHARS = 200
 OPEN = "unread"
@@ -70,32 +76,18 @@ def store_path():
 
 
 class _Lock:
-    """One writer at a time across processes (the hook, the ear, a CLI call): an O_EXCL file, stale after 10 s."""
+    """One writer at a time across processes (the hook, the ear, a CLI call), held by the system for the writer: a slow
+    writer keeps it, one that ended has lost it (G18.32.5, G18.122)."""
 
     def __init__(self, path):
-        self.path = Path(str(path) + ".lock")
+        self.held = oslock.held(str(path) + ".oslock", 10)
 
     def __enter__(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        for _ in range(200):
-            try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                return self
-            except FileExistsError:
-                try:
-                    if time.time() - self.path.stat().st_mtime > 10:
-                        self.path.unlink()
-                        continue
-                except OSError:
-                    pass
-                time.sleep(0.05)
-        raise TimeoutError(f"unread ledger lock held: {self.path}")
+        self.held.__enter__()
+        return self
 
     def __exit__(self, *a):
-        try:
-            self.path.unlink()
-        except OSError:
-            pass
+        return self.held.__exit__(*a)
 
 
 def load(shared=False):
@@ -116,7 +108,7 @@ def save(d):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def _key(channel, note_id, owner):
@@ -247,6 +239,7 @@ def _sync_cable(d, now):
 
 
 RETIRED = "retired"
+EXPIRED = "expired"
 
 
 def gone_proof(owner, stations, now):
@@ -288,9 +281,34 @@ def _retire_gone(d, now, proof=None):
     return n
 
 
+def _expire_old(d, now):
+    """Close every open row older than STALE_S (state `expired`). -> rows closed.
+
+    Owner, 2026-12-23: "They're old. They shouldn't be there. We should have workflows in place to clean that up."
+    4,091 open notes were addressed to stations of a computer switched off seven weeks before: no proof can ever come
+    for them, so no rule closed them, and every hook call read them. The ledger is the list of what still waits for a
+    reader; the note itself stays where it was written (the net log, the cable log)."""
+    n = 0
+    for r in d["notes"].values():
+        if r["state"] == OPEN and now - float(r.get("ts") or now) >= STALE_S:
+            r.update(state=EXPIRED, closed_at=now, closed_by="unread for a week")
+            n += 1
+    return n
+
+
+def _kept(r, now):
+    """An open row stays. A closed row is kept KEEP_CLOSED_S. A RETIRED row (its owner is gone: nobody will ever ack
+    it) is kept only while a sync could take the same note in again, WINDOW_S from the note's own time: 16,292 retired
+    rows kept two more days would hold the ledger at 10 MB, read on every hook call."""
+    if r["state"] == OPEN:
+        return True
+    if r["state"] in (RETIRED, EXPIRED):                 # nobody will ack it: gone station, or unread for a week
+        return now - float(r.get("ts") or now) < WINDOW_S
+    return now - float(r.get("closed_at") or now) < KEEP_CLOSED_S
+
+
 def _prune(d, now):
-    d["notes"] = {k: r for k, r in d["notes"].items()
-                  if r["state"] == OPEN or now - float(r.get("closed_at") or now) < KEEP_CLOSED_S}
+    d["notes"] = {k: r for k, r in d["notes"].items() if _kept(r, now)}
 
 
 def sync(now=None, net_on=True, cable_on=True):
@@ -309,6 +327,7 @@ def sync(now=None, net_on=True, cable_on=True):
             d["meta"]["retired_last"] = _retire_gone(d, now)
         except Exception as e:  # noqa: BLE001 - retiring is housekeeping, never a failed sync
             d["meta"]["error_retire"] = f"{type(e).__name__}: {e}"[:200]
+        d["meta"]["expired_last"] = _expire_old(d, now)
         _prune(d, now)
         d["meta"]["synced_at"] = now
         save(d)
@@ -572,9 +591,34 @@ def archive_refusal(call, records=None):
 
 # ---------------------------------------------------------------- CLI
 
+def _w(key, **kw):
+    """One line of the screen in the person's language (unread_words.yaml, G17.50); English where one is missing."""
+    import yaml
+    from pathlib import Path
+    from ..core import uilang
+    try:
+        d = yaml.safe_load(Path(__file__).with_name("unread_words.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        d = {}
+    text = (d.get(uilang.pick()) or {}).get(key) or (d.get("en") or {}).get(key) or key
+    return text.format(**kw)
+
+
+def _sync_said(n_open, always, as_json):
+    """-> what a sync answers. `always`: the clean verb says what it closed, even nothing."""
+    m = load(True)["meta"]
+    gone, old = int(m.get("retired_last") or 0), int(m.get("expired_last") or 0)
+    if as_json:
+        return json.dumps({"open": n_open, "closed_gone": gone, "closed_old": old})
+    line = _w("unread_n", n=n_open)
+    if always or gone or old:
+        line += "; " + _w("closed", old=old, days=STALE_S // 86400, gone=gone)
+    return line
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
-    ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "escalate"])
+    ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "clean", "escalate"])
     ap.add_argument("ids", nargs="*", help="ack, answer: note ids (M-xxxx, #1234)")
     ap.add_argument("--station", help="list, check: only the notes this station owns")
     ap.add_argument("--as", dest="as_name", help="ack, answer: the owner whose copy is read (default: every owner)")
@@ -590,8 +634,8 @@ def main(argv=None, out=print):
         d = load()
         unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
         out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
-            f"{n} row(s) marked {'acked' if a.action == 'ack' else 'answered'}"
-            + (f"; NO NOTE with id {', '.join(unknown)} (fieldkit peers unread lists the ids)" if unknown else ""))
+            _w("marked_acked" if a.action == "ack" else "marked_answered", n=n)
+            + (_w("no_note", ids=", ".join(unknown)) if unknown else ""))
         if not a.json:
             out("NEXT: fieldkit peers unread check")
         return 3 if unknown else (0 if n else 1)
@@ -599,11 +643,11 @@ def main(argv=None, out=print):
         sync()
         s = escalate()
         res = {k: [r["id"] for r in v] for k, v in s.items()}
-        out(json.dumps(res) if a.json else f"told Zero about {len(res['zero'])}, the owner about {len(res['owner'])}")
+        out(json.dumps(res) if a.json else _w("told", zero=len(res["zero"]), owner=len(res["owner"])))
         return 3 if res["zero"] or res["owner"] else 0
     rows_open = sync()
-    if a.action == "sync":
-        out(json.dumps({"open": len(rows_open)}) if a.json else f"{len(rows_open)} note(s) unread")
+    if a.action in ("sync", "clean"):
+        out(_sync_said(len(rows_open), a.action == "clean", a.json))
         return 0
     d = load()
     if a.mine:
@@ -614,7 +658,7 @@ def main(argv=None, out=print):
         else:
             for r in rows:
                 out(row_line(r))
-            out(f"UNREAD {len(rows)} for this session" if rows else "UNREAD 0 for this session")
+            out(_w("mine_n", n=len(rows)))
             if rows:
                 out(f"NEXT: {ack_line(rows)}")
         return 3 if rows and a.action == "check" else 0
@@ -626,8 +670,8 @@ def main(argv=None, out=print):
             out(("" if r["state"] == OPEN else f"[{r['state']}] ") + row_line(r)
                 + (f"  (+{len(owners) - 1} more owners)" if len(owners) > 1 else ""))
         late = [r for r in rows if r["state"] == OPEN and time.time() - r["ts"] >= zero_after_s()]
-        out(f"UNREAD {len([r for r in rows if r['state'] == OPEN])} open, {len(late)} past the Zero deadline"
-            if rows else "UNREAD 0: every note was acked or answered")
+        out(_w("open_late", n=len([r for r in rows if r["state"] == OPEN]), late=len(late))
+            if rows else _w("all_read"))
         if rows:
             out(f"NEXT: {ACK_HOW}")
     if a.action == "check":

@@ -51,8 +51,12 @@ def _pr(n, state, sha, base="main", fork=False):
 
 def _gh(by_name):
     def gh(args, timeout=60):
+        gh.calls.append(args)
+        if "--head" not in args:                      # the one list call: every PR with its head branch name
+            return json.dumps([dict(p, headRefName=n) for n, ps in by_name.items() for p in ps]), ""
         name = args[args.index("--head") + 1]
         return json.dumps(by_name.get(name, [])), ""
+    gh.calls = []
     return gh
 
 
@@ -104,3 +108,23 @@ def test_unreadable_github_is_unknown_and_offline_reads_no_pr(tmp_path):
     assert not res["ok"] and {r["name"]: r["cls"] for r in res["refs"]}["fix/y"] == "unknown"
     off = shiprefs.classify(w, "main", gh=None, content_on_base=lambda *a: False)
     assert {r["name"]: r["cls"] for r in off["refs"]}["fix/y"] == "unproven"
+
+
+def test_pull_requests_are_listed_once_not_once_per_branch(tmp_path):
+    w = _repo(tmp_path)
+    for n in ("fix/a", "fix/b", "fix/c"):
+        _branch(w, n)
+    _g(w, "fetch", "-q", "origin")
+    gh = _gh({})
+    shiprefs.classify(w, "main", gh=gh, slug=SLUG, content_on_base=lambda *a: False)
+    assert len(gh.calls) == 1 and "--head" not in gh.calls[0]
+
+
+def test_a_cut_list_falls_back_to_one_call_per_branch(tmp_path, monkeypatch):
+    w = _repo(tmp_path)
+    _branch(w, "fix/a")
+    _g(w, "fetch", "-q", "origin")
+    monkeypatch.setattr(shiprefs, "BULK_LIMIT", 1)
+    gh = _gh({"fix/a": [_pr(1, "OPEN", "0" * 40)]})
+    shiprefs.classify(w, "main", gh=gh, slug=SLUG, content_on_base=lambda *a: False)
+    assert any("--head" in c for c in gh.calls)

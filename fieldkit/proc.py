@@ -99,23 +99,6 @@ def _text(kw: dict) -> dict:
     return kw
 
 
-_deadline = None
-
-
-def set_deadline(at):
-    """A program with a wall clock (the dispatcher's tick) gives every `run`, `check_output`, `check_call` and `call`
-    the time that is left as its timeout, so no child can outlive it. `at` is a time.monotonic() value; None ends it."""
-    global _deadline
-    _deadline = at
-
-
-def _bounded(kw: dict) -> dict:
-    if _deadline is None:
-        return kw
-    left = max(1.0, _deadline - time.monotonic())
-    return {**kw, "timeout": min(left, kw.get("timeout") or left)}
-
-
 def _paced(a, kw=None):
     """Every `gh` child waits on the one machine-wide GitHub pace first (fieldkit.ghpace, P59). -> ghpace for a `gh` child,
     else None. A hold is waited for the caller's own limit at most (a hook, a screen, a program with a wall clock): no
@@ -126,8 +109,6 @@ def _paced(a, kw=None):
         if not ghpace.is_gh(argv):
             return None
         most = (kw or {}).get("timeout")
-        if _deadline is not None:                      # a program with a wall clock: what is left of it is the limit
-            most = min(1e9 if most is None else most, max(0.0, _deadline - time.monotonic()))
         ghpace.wait(ghpace.kind(argv[1:]), most=most)
     except Exception:
         return None
@@ -145,9 +126,9 @@ GIT_WAITER = 30.0     # under this many seconds the caller only waits for an ans
 
 
 def _slow_git(a, kw) -> bool:
-    """A git command whose limit must not cut off work that still moves. A deadline of the whole program stays a wall."""
+    """A git command whose limit must not cut off work that still moves. A shorter limit stays a wall."""
     argv = a[0] if len(a) == 1 else None
-    if _deadline is not None or not isinstance(argv, (list, tuple)) or not argv or (kw.get("timeout") or 0) < GIT_WAITER:
+    if not isinstance(argv, (list, tuple)) or not argv or (kw.get("timeout") or 0) < GIT_WAITER:
         return False
     return os.path.basename(str(argv[0])).lower() in ("git", "git.exe")
 
@@ -188,7 +169,7 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 def run(*a, **kw):
     pace = _paced(a, kw)
-    kw = _bounded(_prepare(_text(kw), a))
+    kw = _prepare(_text(kw), a)
     if _slow_git(a, kw):
         return _run_while_moving(a[0], **kw)
     try:
@@ -218,7 +199,7 @@ def check_output(*a, **kw):
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
         kw["stderr"] = subprocess.DEVNULL  # nobody can read an inherited stderr here anyway
-    return subprocess.run(*a, **_bounded(_prepare(_text({**kw, "stdout": subprocess.PIPE}), a)), check=True).stdout
+    return subprocess.run(*a, **_prepare(_text({**kw, "stdout": subprocess.PIPE}), a), check=True).stdout
 
 
 def _has_console() -> bool:
@@ -231,12 +212,12 @@ def _has_console() -> bool:
 
 def check_call(*a, **kw):
     _paced(a, kw)
-    return subprocess.check_call(*a, **_bounded(_prepare(kw, a)))
+    return subprocess.check_call(*a, **_prepare(kw, a))
 
 
 def call(*a, **kw):
     _paced(a, kw)
-    return subprocess.call(*a, **_bounded(_prepare(kw, a)))
+    return subprocess.call(*a, **_prepare(kw, a))
 
 
 def kill_tree(pid) -> int:

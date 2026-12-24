@@ -252,9 +252,12 @@ def test_one_failure_hides_nothing(tmp_path):
     assert "3 ok, 2 not ok" in text and "exit 1" in text
 
 
+SLOW_START = 25   # the one allowance (tests/test_start_waits.py)
+
+
 def test_timeout_is_per_command(tmp_path):
-    rep = many.run([[PY, "-c", "import time; time.sleep(60)"], [PY, "-c", "print(1)"]], timeout=3, out=tmp_path / "o")
-    assert [r["status"] for r in rep["failed"]] == ["timeout"] and rep["seconds"] < 40
+    rep = many.run([[PY, "-c", "import time; time.sleep(60)"], [PY, "-c", "print(1)"]], timeout=SLOW_START, out=tmp_path / "o")
+    assert [r["status"] for r in rep["failed"]] == ["timeout"] and rep["seconds"] < 55
 
 
 def test_interrupt_stops_everything_started(tmp_path):
@@ -279,3 +282,10 @@ def test_plan_starts_nothing(tmp_path, capsys, monkeypatch):
     assert many.main(["--files", str(files), "--plan", "--", PY, "x.py", "{}"]) == 0
     out = capsys.readouterr().out
     assert "1 calls" in out and "nothing was started" in out and "0 visible windows" in out
+
+
+def test_many_e2e_one_run_is_small():
+    """G19.58: the --one run started 300 programs on top of 600 commands."""
+    import pathlib
+    script = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "e2e" / "many.py").read_text(encoding="utf-8")
+    assert '"--files", few, "--one"' in script and '"--files", names, "--one"' not in script

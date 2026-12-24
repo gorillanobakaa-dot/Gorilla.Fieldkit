@@ -92,7 +92,6 @@
     fieldkit release table|verify                the page's file table measured from SHA256SUMS; a published tag checked
     fieldkit lmstudio-log [--day D]              a local model's speed per request (LM Studio log); Vulkan device lost
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
-    fieldkit dispatch tick|status|plan / enqueue PR   the one merge dispatcher: queue, stacked batches, bisect
     fieldkit next-order [leases|release|free]    a worker's next order at the end of its turn: held PR, Zero, oldest row
     fieldkit who NAME | crashed | locks | memory | talks   who started a program and why; why it crashed; who locks a
                                                  file; where the memory went; who talks on the network (fk who)
@@ -1572,6 +1571,8 @@ def cmd_inbox(a):
             print(f"NOT closed: the command failed (exit {code}). {r['next_step']}")
         return 0
     its = inbox.items(None if a.all else "open")
+    if getattr(a, "x_project", None):                    # G15.50: list --project P keeps one project's items
+        its = inbox.for_project(its, a.x_project)
     if a.action == "show" and a.rest:
         its = [i for i in inbox.items(None) if i["n"] == int(a.rest[0])]
         if getattr(a, "json", False):
@@ -2042,7 +2043,7 @@ METHODS = {
     "i18n": ("i18n", "translation tables: complete, unique per language, every used string covered; disjoint word lists"),
     "ship": ("ship", "the git side of shipping: status, sync a squash-merged branch (merge -s ours), push, "
                      "merge into main only under a project mandate; never forces"),
-    "ci-steps": ("cisteps", "the CI workflow's job for this OS, run in this tree: the step runner `fieldkit ship "
+    "ci-steps": ("cilocal", "the CI workflow's job for this OS, run in this tree: the step runner `fieldkit ship "
                             "ci-local` sends over the cable when GitHub's runner is down (--os --base --report)"),
     "lessons": ("lessons", "the lesson loop: CI failure signatures counted per commit; seen twice needs a gate "
                            "(record --log F | check | rate | causes | fixcheck)"),
@@ -2506,10 +2507,6 @@ def build_parser():
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh; read-only)")
     gh_.add_argument("args", nargs=argparse.REMAINDER)
-    dp = sub.add_parser("dispatch", add_help=False,
-                        help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
-                             "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
-    dp.add_argument("args", nargs=argparse.REMAINDER)
     wh = sub.add_parser("who", add_help=False,
                         help="who started a program and why, why it crashed, who locks a file, where the memory went, "
                              "who talks on the network (fieldkit who NAME|started|crashed|locks|memory|talks|record|tools)")
@@ -2522,9 +2519,6 @@ def build_parser():
                         help="a worker's next order at the end of its turn: its held PR, Zero's unread order, an orphaned "
                              "order, the oldest free plan row with a lease (fieldkit next-order [leases|release|free])")
     nx.add_argument("args", nargs=argparse.REMAINDER)
-    eq = sub.add_parser("enqueue", add_help=False,
-                        help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
-    eq.add_argument("args", nargs=argparse.REMAINDER)
     cgp = sub.add_parser("costguard", add_help=False,
                          help="never pay for a cold wake: wake cost, retire idle sessions, optional spend caps")
     cgp.add_argument("args", nargs=argparse.REMAINDER)
@@ -4624,9 +4618,9 @@ def _main(argv=None):
     if args[:1] == ["ciaudit"]:                       # what CI really ran (2026-11-02: 17 of 38 runs, whole suite)
         from .method import ciaudit
         return ciaudit.main(args[1:])
-    if args[:1] == ["dispatch"]:                      # G11.31 the one merge dispatcher (only it merges PRs)
-        from .method import dispatch
-        return dispatch.main(args[1:])
+    if args[:1] in (["dispatch"], ["enqueue"]):       # G18.85: removed 2026-12-24, people may still type the name
+        print(f"{args[0]}: this command is gone; the merge train does its work: fk train", file=sys.stderr)
+        return 2
     if args[:1] == ["who"]:                           # I-63 one command per question about this computer
         from . import who
         return who.main(args[1:])
@@ -4636,9 +4630,6 @@ def _main(argv=None):
     if args[:1] == ["next-order"]:                    # G11.42 no worker sits idle with work left
         from .lifecycle import nextorder
         return nextorder.main(args[1:])
-    if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
-        from .method import dispatch
-        return dispatch.enqueue_main(args[1:])
     if args[:1] == ["costguard"]:                     # G11.40 no cold wakes, retire idle sessions, money brake
         from .lifecycle import costguard
         return costguard.main(args[1:])
@@ -4769,6 +4760,9 @@ def _main(argv=None):
     if args[:1] == ["recyclebin"]:                    # Windows Recycle Bin viewer (fieldkit/desk/recyclebin.py)
         from .desk import recyclebin
         return recyclebin.main(args[1:])
+    if args[:1] == ["ci-steps"]:                      # the step runner lives in cilocal (no module of its own)
+        from .method import cilocal
+        return cilocal.steps_main(args[1:])
     if args[:1] and args[0] in METHODS:              # methods as tools (docs/METHODS.md): each has its own parser
         import importlib
         mod = importlib.import_module(f".method.{METHODS[args[0]][0]}", __package__)

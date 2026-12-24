@@ -25,10 +25,10 @@
   - '        if "blobnotfound" in low or "404" in low or "not found" in low or "410" in low:'
   - '        if False:'
   why: an unreadable log must give the plain line
-- file: fieldkit/github/ghpr.py
+- file: fieldkit/github/ghcore.py
   swap:
-  - '    if r0["core_remaining"] is not None and r0["core_remaining"] < ghnow.RATE_FLOOR:'
-  - '    if False:'
+  - "    if r0[\"core_remaining\"] is not None and r0[\"core_remaining\"] < RATE_FLOOR:"
+  - "    if False:"
   why: a low rate limit must stop the read
 - file: fieldkit/github/ghpr.py
   swap:
@@ -52,6 +52,21 @@
   why: the tail must show the test step's end, not the runner's cleanup
 - file: fieldkit/github/ghpr.py
   swap:
-  - '        pick = own or ([] if out["failed_tests"] else found)'
+  - '        pick = own or ([] if out["failed_tests"] or parts else found)'
   - '        pick = found'
   why: a red that names its failing test gets no cause from another line of the log
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '        pick = own or ([] if out["failed_tests"] or parts else found)'
+  - '        pick = own or ([] if out["failed_tests"] else found)'
+  why: a job that only sums up other jobs gets no cause from its own text
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    if parts and not out["failed_tests"] and out["signature"] == "UNRECOGNIZED":'
+  - '    if False:'
+  why: the summing job names the part that failed
+- file: fieldkit/github/ghpr.py
+  swap:
+  - 'SUM_PART = re.compile(r"([A-Za-z][\w .-]{1,40}): (failure|cancelled|timed_out)")'
+  - 'SUM_PART = re.compile(r"([A-Za-z][\w .-]{1,40}): (failure|cancelled|timed_out|success)")'
+  why: a part that passed is not the cause

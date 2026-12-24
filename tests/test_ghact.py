@@ -176,6 +176,25 @@ def test_supersede_needs_a_newer_same_workflow_run_that_contains_the_commit():
     assert not a.did
 
 
+def test_a_main_run_with_a_failed_job_is_cancelled_only_on_that_proof():
+    """G18.11 (L62): a failed main run keeps ~60 queued jobs ahead of the good run. A running run is cancelled only when
+    GitHub reports a failed job in it; a slow run, or one with no failed job, is never touched."""
+    nw = [main_run(101, "in_progress", "b2", "2026-12-13T06:00:00Z")]
+
+    def run_with(jobs):
+        r = sup(main_run(100, "in_progress"), nw)
+        r.answers = {"repos/acme/App/actions/runs/100/jobs": {"jobs": jobs}, **r.answers}
+        return r
+    a = Actor()
+    r = ghact.supersede(100, "acme/App", gh=run_with([{"name": "lint", "conclusion": "failure"}]), act=a)
+    assert r["result"] == "done" and "already failed" in r["why"]
+    assert a.did == [("gh", "run", "cancel", "100", "-R", "acme/App")]
+    b = Actor()
+    for jobs in ([], [{"name": "t", "conclusion": None}], [{"name": "t", "conclusion": "success"}]):
+        assert ghact.supersede(100, "acme/App", gh=run_with(jobs), act=b)["result"] == "refused"
+    assert not b.did
+
+
 def test_supersede_dry_run_changes_nothing():
     a = Actor()
     g = sup(main_run(100), [main_run(101, "queued", "b2", "2026-12-13T06:00:00Z")])
@@ -191,3 +210,23 @@ def test_an_empty_request_closes_with_a_reason_alone_and_a_full_one_never():
         with pytest.raises(Stop):
             ghact.close(5, "acme/App", "equals main", None, gh=Reader({"repos/acme/App/pulls/5": facts}), act=a)
         assert not a.did
+
+
+def test_done_before_skips_other_heads_and_bad_lines(state):
+    (state / "actions.jsonl").write_text(
+        json.dumps({"action": "rerun", "repo": "a/b", "head": "h1", "result": "done"}) + "\nnot json h2\n"
+        + json.dumps({"action": "rerun", "repo": "a/b", "head": "h2", "result": "refused"}) + "\n", encoding="utf-8")
+    assert ghact.done_before("rerun", "a/b", "h1")["head"] == "h1"
+    assert ghact.done_before("rerun", "a/b", "h2") is None
+
+
+def test_supersede_asks_for_one_compare_when_the_newest_run_contains_the_commit(state):
+    calls = []
+    inner = sup(main_run(100), [main_run(101 + i, "queued", f"b{i}", f"2026-12-13T0{6 + i}:00:00Z") for i in range(3)])
+
+    class Counting:
+        def json(self, *a):
+            calls.append(a[1])
+            return inner.json(*a)
+    r = ghact.supersede(100, "acme/App", gh=Counting(), act=Actor())
+    assert r["superseded_by"] == 103 and len([c for c in calls if "/compare/" in c]) == 1   # G19.93: was one per older run first

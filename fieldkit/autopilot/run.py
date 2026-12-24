@@ -66,11 +66,26 @@ def isolated_env(base=None):
     return env
 
 
+def hook_command(name="claude_hook", python=None):
+    """The command of a guard hook: the hook FILE of this copy, by its path. `python -m fieldkit.autopilot.NAME` takes
+    the code of the folder the session stands in, which for a job is its own work folder. 2026-12-23: a merge left
+    conflict marks in one file there, the guard no longer started, and with "block on failure" the job could run
+    nothing at all, not even the commands that settle a conflict (4 plan rows lost for the night). A guard is also
+    never the code the job is changing."""
+    return f'"{python or sys.executable}" "{Path(__file__).resolve().parent / (name + ".py")}"'
+
+
+def module_hook_command(module, args="", python=None):
+    """The command of a hook MODULE started from this copy by hook_launch.py (G17.86), not by `-m` from the work folder."""
+    launch = Path(__file__).resolve().parent / "hook_launch.py"
+    return f'"{python or sys.executable}" "{launch}" {module}' + (f" {args}" if args else "")
+
+
 def settings(path=None):
     """The per-run Claude Code settings: bypass mode, the hard-line hook (blocking on failure), deny rules as a
     second copy of the worst lines. Written fresh each run; ~/.claude/settings.json is not touched."""
     path = Path(path or state_dir() / "claude-autopilot-settings.json")
-    hook = f'"{sys.executable}" -m fieldkit.autopilot.claude_hook'
+    hook = hook_command()
     data = {
         "permissions": {
             "defaultMode": "bypassPermissions",

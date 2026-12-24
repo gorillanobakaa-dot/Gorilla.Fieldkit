@@ -38,6 +38,8 @@ clone's git folder (<git common dir>/fieldkit/train.json). Exit 0 done, 3 someth
 input.
 """
 import argparse
+import datetime
+import hashlib
 import json
 import os
 import re
@@ -118,6 +120,7 @@ def _now():
 
 
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------
+FILES_PAGE = 100                        # files GitHub sends per PR in a list
 SNAPSHOT_ENV = "FIELDKIT_GH_SNAPSHOT"   # a folder: read-only gh answers kept once per CI run, shared between jobs
 
 
@@ -150,6 +153,44 @@ def _snapshot_write(args, out):
             f.write_text(out, encoding="utf-8")
         except OSError:
             pass                                      # a snapshot that cannot be written only costs the next call
+
+
+REASON = re.compile(r"\bE {3}(\S.*)")          # pytest's own line for what a failed test said
+REASONS = 40
+
+
+def reasons(log_lines, most=REASONS):
+    """-> the distinct `E   ...` lines of a failed log, each once, at most `most`, each cut at 300 characters: what the
+    failed tests SAID. The tail of a log holds the names of the failed tests; the file a test blames is in these lines
+    (2026-12-23, batch PR 2731: the reason named the one bad file of 35 members; `batch.named_members` reads it)."""
+    seen = {}
+    for x in log_lines or ():
+        m = REASON.search(str(x))
+        if m:
+            seen.setdefault(m.group(1).strip()[:300], None)
+    return [f"E   {t}" for t in list(seen)[:most]]
+
+
+JOB_HEAD, TWO_SYSTEMS = "-- job ", "RED ON TWO SYSTEMS "
+JOB_SYSTEM = re.compile(r"^(?:-- job )?[^\t(]*\((?:[^)\t]*[ ,])?(ubuntu|windows|macos)-")
+
+
+def _job_rows(out):
+    """-> [[job id, job name]] of the pages `gh api --paginate --jq` printed; a bare id has no name."""
+    rows = [i for page in (out or "").splitlines() if page.strip() for i in json.loads(page)]
+    return [i if isinstance(i, list) else [i, ""] for i in rows]
+
+
+def on_two_systems(log_lines):
+    """-> the tests that failed on more than one system in ONE run. That is no accident of a runner: a re-run gives the
+    same answer (2026-12-23, batch PR 2922: 27 members waited 12 minutes for a second red the first log had proven)."""
+    seen, system = {}, ""
+    for x in map(str, log_lines or ()):
+        at = JOB_SYSTEM.match(x)
+        system = at.group(1) if at else "" if x.startswith(JOB_HEAD) else system
+        for t in strikes.failed_tests([x]) if system else ():
+            seen.setdefault(t.replace("\\", "/"), set()).add(system)
+    return sorted(t for t, on in seen.items() if len(on) > 1)
 
 
 class GH:
@@ -189,7 +230,16 @@ class GH:
         return json.loads(out or "null")
 
     def prs(self):
-        return self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "100", "--json", self.FIELDS)
+        return self.keep_files(self._json("pr", "list", "-R", self.slug, "--state", "open", "--limit", "100", "--json",
+                                          self.FIELDS + ",files"))
+
+    def keep_files(self, rows):
+        """Remember the files of every listed PR: the list call brings them, so files(n) starts no program. 2026-12-23:
+        `ship overlap` asked `gh pr view N` once per open PR, 46 calls and 28 s of every push, against 1.1 s for one
+        list. A list of 100 files may be cut short by GitHub: that PR is asked alone."""
+        self.listed = {p["number"]: [f["path"] for f in p["files"] or []] for p in rows or []
+                       if "files" in p and len(p["files"] or []) < FILES_PAGE}
+        return rows
 
     def pr(self, n):
         return self._json("pr", "view", str(n), "-R", self.slug, "--json", self.FIELDS)
@@ -203,10 +253,12 @@ class GH:
         return rc == 0, err.strip()[-200:]
 
     def label(self, n, add=True):
-        if add:
+        flag = "--add-label" if add else "--remove-label"
+        rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, flag, LABEL)
+        if add and rc != 0:                         # label missing: make it once, then add
             self._gh("label", "create", LABEL, "-R", self.slug, "--color", "0E8A16",
                      "--description", "fieldkit ship ready: the session declared this PR final")
-        rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", LABEL)
+            rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, flag, LABEL)
         return rc == 0, err.strip()[-200:]
 
     def leave(self, n):
@@ -251,7 +303,7 @@ class GH:
     def _ci_pages(self, endpoint, key):
         # Emit a JSON object per item. With --paginate, selecting an array would emit a separate array per page.
         rc, out, err = self._gh("api", "--paginate", f"repos/{self.slug}/{endpoint}", "--jq",
-                                f".{key}[] | {{name,status,conclusion}}")
+                                f".{key}[] | {{name,status,conclusion,completed_at}}")
         if rc:
             raise RuntimeError(err.strip())
         return [json.loads(line) for line in out.splitlines() if line]
@@ -278,13 +330,14 @@ class GH:
         "unproven" and no culprit could be named. One job's log is small and is read through the API; gh prints
         nothing for a log with colour codes unless --allow-escape-sequences is given."""
         rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
-                              "--jq", "[.jobs[] | select(.conclusion == \"failure\") | .id]")
-        ids = [i for page in (out or "").splitlines() if page.strip() and rc == 0 for i in json.loads(page)]
-        parts, unread = [], [str(i) for i in ids[self.FAILED_JOBS:]]
-        for job_id in ids[:self.FAILED_JOBS]:
+                              "--jq", "[.jobs[] | select(.conclusion == \"failure\") | [.id, .name]]")
+        ids = _job_rows(out if rc == 0 else "")
+        parts, unread = [], [str(i) for i, _ in ids[self.FAILED_JOBS:]]
+        for job_id, name in ids[:self.FAILED_JOBS]:
             rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs")
             if rc2 == 0 and log.strip():
-                parts.append(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))      # colour codes would hide the names from \b matches
+                # colour codes would hide the names from \b matches; the job's name says which system spoke (on_two_systems)
+                parts.append(f"{JOB_HEAD}{name}\n" + re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))
             else:
                 unread.append(str(job_id))
         if parts and unread:              # a slow link or the limit of FAILED_JOBS: say which, never drop them silently
@@ -292,14 +345,29 @@ class GH:
                          f"gh api --allow-escape-sequences repos/{self.slug}/actions/jobs/ID/logs)")
         return "\n".join(parts)
 
+    RED_RUN = ("failure", "timed_out", "cancelled")
+
+    def red_runs(self, sha):
+        """-> (rc, error, [(run id, conclusion)]): the newest run of each workflow of `sha` that ended red, three at most.
+        Why (2026-12-23, run 51398499851, a batch of 31): one job reached its own time limit, GitHub called the whole run
+        "cancelled", and the two readers below asked only for "failure": no log ("no failed test id could be read"), no
+        re-run ("no failed run to re-run"), 31 pull requests not merged. Only the newest run of a workflow counts: one
+        that a later run replaced is cancelled too, and is nobody's red."""
+        rc, out, err = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}&per_page=100", "--jq",
+                                "[.workflow_runs[] | {id, workflow_id, run_number, conclusion}]")
+        newest = {}
+        for run in (json.loads(out or "[]") if rc == 0 else []):
+            if run["run_number"] >= newest.get(run["workflow_id"], run)["run_number"]:
+                newest[run["workflow_id"]] = run
+        return rc, err, [(r["id"], r["conclusion"]) for r in newest.values() if r["conclusion"] in self.RED_RUN][:3]
+
     def failed_log(self, sha, lines=30):
         """Keep failing pytest IDs alongside the tail, even when aggregate jobs log last."""
-        rc, out, _ = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
-                              "[.workflow_runs[] | select(.conclusion == \"failure\") | .id]")
         out_lines = []
-        for rid in (json.loads(out or "[]") if rc == 0 else [])[:3]:
+        for rid, how in self.red_runs(sha)[2]:
             rc2, log, _ = self._gh("run", "view", str(rid), "-R", self.slug, "--log-failed", timeout=300)
-            out_lines.append(f"-- run {rid}")
+            out_lines.append(f"-- run {rid}" + ("" if how == "failure" else
+                                                f" (GitHub says {how}: a job stopped by its time limit ends a run so)"))
             if rc2 or not log.strip():
                 log = self.failed_job_logs(rid)
             if not log.strip():
@@ -311,17 +379,18 @@ class GH:
             out_lines.extend(f"FAILED {test_id}" for test_id in sorted(omitted))
             packed = strikes.failed_e2e(log_lines) - strikes.failed_e2e(tail)      # a red script of an e2e pack, by name
             out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))
+            out_lines.extend(TWO_SYSTEMS + t for t in on_two_systems(log_lines))
+            out_lines.extend(reasons(log_lines[:-lines]))                          # what the failed tests said, cut away with the rest
             out_lines.extend(tail)
         return out_lines
 
     def rerun_failed(self, sha):
         """Plan P9: re-run the failed jobs of each failed workflow run of `sha` (gh run rerun ID --failed).
         -> (ok, [run ids], message)."""
-        rc, out, err = self._gh("api", f"repos/{self.slug}/actions/runs?head_sha={sha}", "--jq",
-                                "[.workflow_runs[] | select(.conclusion == \"failure\") | .id]")
+        rc, err, runs = self.red_runs(sha)
         if rc:
             return False, [], f"failed runs unreadable (gh): {err.strip()[:160]}"
-        ids, bad = json.loads(out or "[]")[:3], []
+        ids, bad = [rid for rid, _ in runs], []
         for rid in ids:
             rc2, _, err2 = self._gh("run", "rerun", str(rid), "-R", self.slug, "--failed")
             if rc2:
@@ -360,7 +429,8 @@ class GH:
         return set(required_contexts(*got))
 
     def check_runs(self, sha):
-        """-> [{name, status, conclusion}] of the check runs GitHub has registered for exactly `sha`."""
+        """-> [{name, status, conclusion, completed_at}] of the check runs GitHub has registered for exactly `sha`.
+        `completed_at` is what `train_takes` counts the wait from: without it the waiter never gave up (G18.100)."""
         try:
             return self._ci_pages(f"commits/{sha}/check-runs?per_page=100", "check_runs")
         except (RuntimeError, ValueError):
@@ -389,6 +459,8 @@ class GH:
         return rc == 0, (out + err).strip()[-300:]
 
     def files(self, n):
+        if n in getattr(self, "listed", {}):
+            return list(self.listed[n])
         return [f["path"] for f in (self._json("pr", "view", str(n), "-R", self.slug, "--json", "files")
                                     or {}).get("files") or []]
 
@@ -653,18 +725,165 @@ def overlap(repo, gh, base="main", files=None, prs=None, stations=None):
     gens = mp.generators(repo)
     mine = {f for f in files if f not in gens and f not in mp.DRIVER_FILES}
     me = _git(repo, "branch", "--show-current").stdout.strip()
-    out = []
+    out, told = [], {}                      # told: {branch: files its pull request already reported}
     for pr in (gh.prs() if prs is None else prs):
         if pr["headRefName"] == me:
             continue
         hit = sorted(mine & set(gh.files(pr["number"])))
         if hit:
+            told.setdefault(pr["headRefName"], set()).update(hit)
             out.append({"who": f"PR #{pr['number']} ({pr['headRefName']})", "files": hit})
     for s, rep in (live_stations() if stations is None else stations) or []:
         text = str(rep.get("shared") or "")
         hit = sorted(f for f in mine if f in text or Path(f).name in text.split())
         if hit and me not in str(rep.get("branch") or ""):
             out.append({"who": f"station {s}", "files": hit})
+    out.extend(folder_overlap(repo, base, mine, told))
+    return out
+
+
+RECENT_S = 24 * 3600                       # ~380 work folders on old hardware: only recently touched ones are read
+ARGS_MAX = 20000                           # Windows refuses a command line over 32,767 characters
+_NOT_READ = {"n": 0}                       # how many older folders the last call did not read
+
+
+def _work_folders(repo):
+    """Every work folder of this repository: [(path, branch, commit)]."""
+    r = _git(repo, "worktree", "list", "--porcelain")
+    out, cur = [], {}
+    for line in (r.stdout or "").splitlines() + [""]:
+        if not line.strip():
+            if cur.get("worktree"):
+                out.append((cur["worktree"], cur.get("branch", "").replace("refs/heads/", ""), cur.get("HEAD", "")))
+            cur = {}
+        elif " " in line:
+            k, v = line.split(" ", 1)
+            cur[k] = v
+    return out
+
+
+def _index_mtime(folder):
+    """File time of the folder's git index (one stat); 0 when unreadable."""
+    g = Path(folder) / ".git"
+    try:
+        if g.is_file():                    # a linked work folder: .git holds `gitdir: PATH`
+            d = g.read_text(encoding="utf-8").split(":", 1)[1].strip()
+            g = Path(d) if os.path.isabs(d) else Path(folder) / d
+        return (g / "index").stat().st_mtime
+    except (OSError, IndexError, ValueError):
+        return 0
+
+
+def _run(path, *args):
+    try:
+        r = fkproc.run(["git", "-C", path, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def not_read_line():
+    """What the last call left out, in one line; [] when every folder was read."""
+    n = _NOT_READ["n"]
+    return [f"{n} older work folders (git index unchanged for {RECENT_S // 3600} h) were not read"] if n else []
+
+
+def _maybe_edited(repo, folders, mine):
+    """The folders whose copy of a `mine` file is not what their commit holds, with ONE git call for all of them (one
+    `git status` per folder took 14 to 23 s for 100 folders, all of it process starts). A copy that differs only by
+    line ends is the same. It may name too many (git status then decides); None = git refused: ask every folder."""
+    asked = [(path, f, f"{head}:{f}") for _, path, _, head in folders for f in sorted(mine)]
+    r = fkproc.run(["git", "-C", str(repo), "cat-file", "--batch-check=%(objectname)"], capture_output=True,
+                   input="".join(name + "\n" for *_, name in asked).encode("utf-8"))
+    said = r.stdout.decode("utf-8", "replace").splitlines()
+    if r.returncode or len(said) != len(asked):
+        return None
+    out = set()
+    for (path, f, _), line in zip(asked, said):
+        try:
+            data = (Path(path) / f).read_bytes()
+        except OSError:
+            data = None
+        if data is None:
+            same = line.endswith(" missing")
+        else:
+            same = any(hashlib.sha1(b"blob %d\0" % len(d) + d, usedforsecurity=False).hexdigest() == line
+                       for d in (data, data.replace(b"\r\n", b"\n")))
+        if not same:
+            out.add(path)
+    return out
+
+
+def _heads_touching(repo, base, heads, only):
+    """The commits of `heads` that carry a change of these files origin/BASE lacks, in two git calls for all folders
+    (with or without a branch). It may name too many (git diff then decides); None = not known: ask every folder."""
+    heads = sorted({h for h in heads if h.strip("0")})
+    if not heads:
+        return set()
+    if sum(len(h) + 1 for h in heads) > ARGS_MAX // 2:
+        return None
+    ask = ("--literal-pathspecs", "rev-list", "--ignore-missing")
+    touching = _run(repo, *ask, "--full-history", *heads, "--not", f"origin/{base}", *only)
+    tree = _run(repo, *ask, "--parents", *heads, "--not", f"origin/{base}") if touching else touching
+    if touching is None or tree is None:
+        return None
+    touching = set(touching.split())
+    parents = {c: rest for c, *rest in (line.split() for line in tree.splitlines())}
+    out = set()
+    for head in heads:
+        todo, met = [head], set()
+        while todo:
+            c = todo.pop()
+            if c in touching:
+                out.add(head)
+                break
+            if c not in met:
+                met.add(c)
+                todo.extend(parents.get(c, ()))
+    return out
+
+
+def folder_overlap(repo, base, mine, told=None, now=None):
+    """Other work folders of this repository whose uncommitted or unpushed changes touch `mine` -> [{who, files}].
+    `told` = {branch: files its pull request already reported}: only those files are left out, so an edit made after
+    the push is still seen. git is asked about `mine` alone, and only in a folder whose copy differs.
+    A folder git cannot read is skipped. G17.90: work that is not pushed is invisible to the pull-request list."""
+    _NOT_READ["n"] = 0
+    if not mine:
+        return []
+    now = now or time.time()
+    try:
+        here = os.path.normcase(os.path.realpath(_git(repo, "rev-parse", "--show-toplevel").stdout.strip() or str(repo)))
+        folders = _work_folders(repo)
+    except Exception:  # noqa: BLE001
+        return []
+    cands = []
+    for path, branch, head in folders:
+        if os.path.normcase(os.path.realpath(path)) == here:
+            continue
+        cands.append((_index_mtime(path), path, branch, head))
+    fresh = sorted((c for c in cands if c[0] and now - c[0] < RECENT_S), reverse=True)
+    broken = [c for c in cands if not c[0]]          # no readable index: still try once (cheap), it may be a bare state
+    _NOT_READ["n"] = len(cands) - len(fresh) - len(broken)
+    only = ["--", *sorted(mine)] if sum(len(f) + 3 for f in mine) < ARGS_MAX else []
+    ahead = _heads_touching(repo, base, [c[3] for c in fresh + broken], only) if only else None
+    edited = _maybe_edited(repo, fresh + broken, mine) if only else None
+    out = []
+    for _, path, branch, head in fresh + broken:
+        st = ""
+        if edited is None or path in edited:
+            # --no-optional-locks: never take the other session's index lock or change the file time read above
+            st = _run(path, "--no-optional-locks", "--literal-pathspecs", "status", "--porcelain",
+                      "--untracked-files=all", "--no-renames", "-z", *only)
+        if st is None:
+            continue
+        files = {e[3:] for e in st.split("\0") if len(e) > 3}
+        if ahead is None or head in ahead:
+            files.update((_run(path, "--literal-pathspecs", "diff", "--name-only", "--no-renames", "-z",
+                               f"origin/{base}...HEAD", *only) or "").split("\0"))
+        hit = sorted((mine & files) - set((told or {}).get(branch, ())))
+        if hit:
+            out.append({"who": f"work folder {path} (branch {branch or 'detached'})", "files": hit})
     return out
 
 
@@ -868,6 +1087,27 @@ def _mains_failure(gh, head, log, base):
         return strikes.mains_failure(log, gh.failed_log(base_sha), gh.failed_checks(head), gh.failed_checks(base_sha))
     except Exception:  # noqa: BLE001 - a fake or partial GH: the strike counts
         return ""
+
+
+def red_stays(gh, head, base):
+    """-> why no branch update is bought for `head`, "" when it may be updated. G17.110, read from train.json on
+    2026-12-23: of 8 branch updates in one run (a whole PR run each, 36 to 39 machine-minutes), 5 went to PRs whose
+    head was red before the update and read red after it, and each moved the head under that PR's repair job.
+    A red head is its repair's: a fix pushed to the branch starts CI by itself. The one red an update does repair is
+    main's own, since fixed: every failure of the head is also a failure of main at the merge base and main's head
+    is green now. Anything unread leaves the PR as it is (nothing is closed, stopped or lost: it only waits)."""
+    state, why = gh.ci_state(head)
+    if state != "red":
+        return ""
+    try:
+        mb, now = gh.merge_base(base, head), gh.base_head(base)
+        if mb and now and mb != head and gh.ci_state(now)[0] == "green" and strikes.mains_failure(
+                gh.failed_log(head), gh.failed_log(mb), gh.failed_checks(head), gh.failed_checks(mb)):
+            return ""
+    except Exception:  # noqa: BLE001 - a fake or partial GH, or GitHub unread: the red stays the repair's
+        pass
+    return (f"its CI is red at {head[:10]} ({why}): no branch update, a new run of a red head repairs nothing; "
+            "the fix is pushed to the branch and starts CI by itself")
 
 
 def _plan_only_red(gh, n, head):
@@ -1319,6 +1559,42 @@ def _reuse_line(gh, r):
         return ""
 
 
+def train_takes(gh, n, now=None, pol=None):
+    """-> {"waited_min", "limit_min", "next"} when the merge train merges PR `n`, else None: merge it here.
+    G18.83, measured 2026-12-23 (every job of the day's runs): 101 of 112 merges went in one at a time through
+    `ci-wait --merge`. Each moved main under the batch in flight and asked main for the whole suite again: main took
+    7,931 of about 16,700 machine minutes, 148 per merge, a ceiling near 330 merges a day on 34 machines.
+    The train takes a PR that carries the train label in a train repository (batch.yaml train). Merged here as before:
+    another repository, no label, a `fix/main-` branch (main's repair never waits), no `train.direct_after_min`, and
+    a PR whose checks all ended `direct_after_min` minutes ago or more: the WAITER gives up on a train that did not
+    come, nothing is stopped."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":        # asked before batch loads: it builds a class on train.GH then
+        return None
+    from . import batch
+    if not batch.train_on(getattr(gh, "slug", ""), pol):
+        return None
+    limit = batch.train_cfg(pol).get("direct_after_min")
+    pr = gh.pr(n) or {}
+    if (isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr, pol)
+            or str(pr.get("headRefName") or "").startswith("fix/main-")):
+        return None
+    runs = gh.check_runs(pr.get("headRefOid") or "")
+    ends = [str(c.get("completed_at") or "") for c in runs]
+    waited = 0.0
+    if ends and all(ends):                              # one check still running: nothing has waited yet
+        try:
+            last = max(datetime.datetime.strptime(e, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+                       for e in ends)
+            waited = max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
+        except ValueError:
+            waited = 0.0
+    if waited >= limit:
+        return None
+    return {"waited_min": int(waited), "limit_min": limit,
+            "next": f"the merge train merges #{n} with the other green PRs; nothing more to do (asked again after "
+                    f"{limit} min green, ci-wait merges it here)"}
+
+
 def _ci_wait_lines(d):
     out = [f"#{d['pr']} {d['branch']} {d['head'][:10]}: {d['state'].upper()} - {d.get('why', '')}"]
     return out + d.get("log", []) + ([d["reuse"]] if d.get("reuse") else [])
@@ -1440,6 +1716,11 @@ def _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_upda
         if not row["ready"]:
             left.append({"pr": n, "why": row["why"]})
             continue
+        if takes := train_takes(gh, n):
+            # G18.83 (train.json, 2026-12-23): this one-at-a-time run, started by the keeper beside the merge train,
+            # merged 32 PRs after 70 branch updates (a whole PR run each), members of the batch in flight among them
+            left.append({"pr": n, "why": takes["next"]})
+            continue
         waits = [d for d in row["after"] if d not in merged]
         if waits:
             left.append({"pr": n, "why": f"waits for #{', #'.join(map(str, waits))}"})
@@ -1553,6 +1834,9 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
         _log(repo, st, n, "skip-update", head=head[:10], why="main changed nothing this PR touches")
         need = "up-to-date"
     if need in ("update-api", "update-local"):
+        if stays := red_stays(gh, head, base):
+            _log(repo, st, n, "red-left", head=head[:10])
+            return {"pr": n, "why": stays}
         ok, why = may_update(repo, branch)
         if not ok:
             _log(repo, st, n, "refused", why=why)
@@ -1687,6 +1971,8 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
     ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
+    ap.add_argument("--direct", action="store_true", help="ci-wait --merge: merge here now, even where the merge train "
+                                                           "would take the PR")
     ap.add_argument("--main", action="store_true", help="ci-wait: wait for main's own run of its head (or --sha), "
                                                          "following a run the queue replaced to the newer one")
     ap.add_argument("--run", help="ci-wait: wait for this workflow run id (or `latest` with --workflow); 0 ok, 1 failed")
@@ -1749,15 +2035,11 @@ def main(argv=None, prog="fieldkit ship"):
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())
-            queued = None
-            if a.merge:                               # G11.31: where the dispatcher is live, only it merges
-                from . import dispatch
-                if dispatch.live(getattr(gh_, "slug", "")):
-                    queued = dispatch.route(a.repo, a.pr)
-            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None)
+            takes = train_takes(gh_, a.pr) if a.merge and not a.direct else None      # G18.83
+            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and takes is None)
+            if takes is not None and r.get("ok") and r.get("state") != "merged":
+                r = dict(r, train=takes, next=takes["next"])
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
-            if queued is not None:
-                r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
             return 0 if r["ok"] else strikes.PARKED_EXIT if r["state"] == "parked" else 3
@@ -1767,10 +2049,10 @@ def main(argv=None, prog="fieldkit ship"):
             return 0 if r["ok"] else 3
         if a.action == "overlap":
             hits = overlap(a.repo, GH(a.repo), a.base, a.files)
-            r = {"ok": not hits, "overlap": hits,
+            r = {"ok": not hits, "overlap": hits, "older_folders_not_read": _NOT_READ["n"],
                  "next": "agree who goes first (the later branch merges main after the first lands)" if hits else ""}
-            emit(r, a.json, lambda d: [f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in d["overlap"]]
-                 or ["no open PR or live station touches these files"])
+            emit(r, a.json, lambda d: ([f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in d["overlap"]]
+                 or ["no open PR, live station or work folder touches these files"]) + not_read_line())
             return 0 if r["ok"] else 3
         if a.action == "freeze":
             if not a.reason:
@@ -1788,3 +2070,28 @@ def main(argv=None, prog="fieldkit ship"):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def rollup_runs(rollup):
+    """GitHub's statusCheckRollup of a pull request head (one `gh pr list` answer) in the shape of check runs."""
+    out = []
+    for x in rollup or ():
+        if x.get("__typename") == "StatusContext":
+            st = str(x.get("state") or "").upper()
+            done = st not in ("PENDING", "EXPECTED")
+            out.append({"name": x.get("context") or "status", "status": "completed" if done else "in_progress",
+                        "conclusion": "success" if st == "SUCCESS" else ("failure" if done else None)})
+        else:
+            out.append({"name": x.get("name") or x.get("workflowName") or "check", "status": str(x.get("status") or "").lower(),
+                        "conclusion": str(x.get("conclusion") or "").lower() or None})
+    return out
+
+
+def rollup_verdict(rollup, sha, slug=""):
+    """The verdict the list answer proves alone, or None when only the two per-commit questions can say. Only 'pending'
+    and 'red' are taken from here: 'green' decides a merge and a re-run in progress is seen only by the workflow runs."""
+    runs = rollup_runs(rollup)
+    if not runs:
+        return None
+    state, why = ci_verdict(runs, sha, slug=slug)
+    return (state, why) if state in ("pending", "red") else None

@@ -1,0 +1,132 @@
+# G18.113: a row is looked at again right before its job starts; each rule broken once, all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/row_rechecked_before_start_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_row_rechecked_before_start.py
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    return _once((\"pr_state\", n), ask)"
+  - "    return ask()"
+  "why": "GitHub is asked about the same pull request again for every row of the pass"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    if any(t.get(\"status\") == \"started\" for t in jobs):"
+  - "    if False:"
+  "why": "a row that got a job while the pass ran gets a second one"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        if t.get(\"status\") != \"done\":\n            return \"\"\n        n = pr_of_row(t, row)"
+  - "        if False:\n            return \"\"\n        n = pr_of_row(t, row)"
+  "why": "a row whose job failed after the pull request is held: nobody continues that pull request"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "            return WAITS_MERGE if pr_state(p, n) == \"OPEN\" else \"\""
+  - "            return WAITS_MERGE if pr_state(p, n) != \"CLOSED\" else \"\""
+  "why": "a merged or unreadable pull request holds the row here too: a part merged long ago blocks the rest for ever"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "            return WAITS_MERGE if pr_state(p, n) == \"OPEN\" else \"\""
+  - "            return \"\""
+  "why": "a row whose pull request waits for the merge gets a new job"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    for t in (t for t in jobs if _epoch(t.get(\"at\")) > since):"
+  - "    for t in jobs:"
+  "why": "tries given back by hand (fk queue retry) are refused because of an older pull request"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        return int(detail) if word == \"done\" and (detail or \"\").isdigit() else 0"
+  - "        return pr_number(t.get(\"pr\"))"
+  "why": "a row the job called blocked is held by the pull request of the row beside it"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    return pr_number(t.get(\"pr\")) if len(_row_ids_cached(str(t.get(\"brief\") or \"\"))) <= 1 else 0"
+  - "    return pr_number(t.get(\"pr\"))"
+  "why": "a job of several rows that names no row holds every one of them with one pull request"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "mine.get(\"looked\") != mark and _still_free(p, ctx, [r], rows, waits):"
+  - "mine.get(\"looked\") != mark:"
+  "why": "a row whose pull request waits gets its tries back and the idle slot's fresh look"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        if why_not:\n            waits[r[\"row\"]] = why_not\n"
+  - "        if why_not:\n            pass\n"
+  "why": "the idle line cannot say why the row got no fresh look"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        if len(out) >= want:\n            break\n"
+  - ""
+  "why": "every used-up row gets a fresh look at once instead of one per free slot"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again\n            ctx[\"led\"] = p.ledger()"
+  - "        with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again\n            pass"
+  "why": "the starts are judged on the ledger the pass began with, minutes old"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "        group = _still_free(p, ctx, chosen, rows, waits)\n"
+  - "        group = chosen\n"
+  "why": "a row is not looked at again before its job starts"
+- "file": "fieldkit/lifecycle/jobtruth.py"
+  "swap":
+  - "            and x.get(\"status\") in (\"started\", \"done\"))"
+  - "            and True)"
+  "why": "a later job that failed answers for the work: the older claim is never checked"
+- "file": "fieldkit/lifecycle/jobtruth.py"
+  "swap":
+  - " and str(x.get(\"brief\") or \"\") == brief and "
+  - " and "
+  "why": "a later job of any other brief answers for this one"
+- "file": "fieldkit/lifecycle/jobtruth.py"
+  "swap":
+  - " and str(x.get(\"at\") or \"\") > str(t.get(\"at\") or \"\")\n"
+  - " and True\n"
+  "why": "an earlier job answers for a later one: the newest claim is never checked"
+- "file": "fieldkit/lifecycle/jobtruth.py"
+  "swap":
+  - "    return (bool(brief) and str("
+  - "    return (str("
+  "why": "jobs with no brief answer for each other"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - "    if jobtruth.superseded(ctx[\"led\"], t):   # G18.113"
+  - "    if False:   # G18.113"
+  "why": "every old job that said done with no pull request is started again, one by one"
+- "file": "fieldkit/gaps/__init__.py"
+  "swap":
+  - "        if f.stem not in live:\n"
+  - "        if False:\n"
+  "why": "the row file of a gap that is gone stays an open plan row for good"
+- "file": "fieldkit/gaps/__init__.py"
+  "swap":
+  - "        if f.stem not in live:\n"
+  - "        if True:\n"
+  "why": "the row of a gap that is still there is moved away at every look"
+- "file": "fieldkit/gaps/__init__.py"
+  "swap":
+  - "    closed = close_gone(d, {g[\"id\"] for g in found})\n"
+  - "    closed = []\n"
+  "why": "the daily look never closes a row: only a person calling the function would"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    return [r for r in open_rows if r[\"row\"] not in held]"
+  - "    return open_rows"
+  "why": "a row finished in an open pull request gets a new job"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)"
+  - "    open_rows_now = startable(p.plan_rows())"
+  "why": "nobody asks which rows the open pull requests change"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    waits.update({r[\"row\"]: WAITS_MERGE for r in open_rows if r[\"row\"] in held})"
+  - "    pass"
+  "why": "the idle line cannot say that the row waits for its merge"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - " if not self.parked(r.get(\"headRefName\") or \"\")\n"
+  - "\n"
+  "why": "a parked pull request holds its row for good"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - " if f[\"path\"].startswith(\"docs/plan/rows/\")}"
+  - "}"
+  "why": "any changed file counts as a plan row"

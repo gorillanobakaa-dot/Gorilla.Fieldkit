@@ -246,7 +246,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
         if r.returncode == 0:
             if verdict == "allow":
                 _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
-            return pushed_report(repo, base, st, why if verdict == "allow" else "")
+            return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))
         last = (r.stderr or r.stdout).strip()
         if refused_not_network(last):
             return dict(st, ok=False, pushed=False, error=last[-1500:],
@@ -294,36 +294,6 @@ def _own_reds(run, repo, branch, pr, runs, base, runner=None):
         strikes.count_red(branch, sha, log, strikes.merge_base(sha, base, repo), rn.get("name") or "red", pr=pr,
                           job=rn.get("name") or "", runner=runner, inbox=lambda *a, **k: None)
     return len(strikes.load()["strikes"].get(branch, {}).get("rounds", []))
-
-
-def _waiting_rows(run, repo):
-    """Open PR rows (best effort: any gh trouble -> [])."""
-    try:
-        ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
-                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup,labels")
-        rows = json.loads(out or "[]") if ok else []
-        return [r for r in rows if isinstance(r, dict)]
-    except Exception:
-        return []
-
-def green_heads(rows):
-    """-> green(sha): only a PR whose checks are all green at its head counts toward a batch (lessons-loop G11.27).
-    Before this, the PR just pushed (CI pending) counted, the batch started, and `collect` answered "fewer than 2 PRs
-    are ready" (the batch journal: about 180 pending/none refusals against 24 joins)."""
-    from .ciwatch import rollup_state
-    ok = {r.get("headRefOid") for r in rows if r.get("headRefOid") and r.get("statusCheckRollup")
-          and rollup_state(r.get("statusCheckRollup") or []) == "green"}
-    return lambda sha: sha in ok
-
-
-def _waiting_prs(run, repo):
-    """Open PRs with auto-merge on (best effort: any gh trouble -> 0, the hint is only a hint)."""
-    try:
-        ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--json", "number,isDraft,autoMergeRequest")
-        rows = json.loads(out or "[]") if ok else []
-        return sum(1 for r in rows if isinstance(r, dict) and r.get("autoMergeRequest") and not r.get("isDraft"))
-    except Exception:
-        return 0
 
 
 REQUIRED_CONTEXTS = ("test (ubuntu-latest)", "test (windows-latest)")
@@ -460,7 +430,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if title or body_file:                         # gh wants a title and a body, or --fill
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
-            cmd += ["--fill"]
+            from . import codegate
+            cmd += codegate.fill(repo, f"origin/{base}", sha)
         from . import shipjournal as sj
 
         def _find():
@@ -509,17 +480,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
-    # G11.45: GitHub's native auto-merge is the path. The dispatcher is off (dispatch.yaml live_repos is empty); a
-    # repository listed there again is queued instead. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
-    if run is fkproc.run:
-        from ..core import sync as _sync
-        from . import dispatch as _dispatch
-        if _dispatch.live(_sync._slug(repo)):
-            q = _dispatch.route(repo, pr["number"])
-            return dict(rep, ok=True, auto=True, queued=q.get("queued", False), dispatch=q,
-                        said=f"{st.get('said', 'pushed')}; {pr['url']} queued for the dispatcher" if q.get("queued")
-                        else f"{st.get('said', 'pushed')}; {pr['url']} NOT queued: {q.get('error')}",
-                        next=q.get("next"))
+    # G11.45: GitHub's native auto-merge is the path. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)
@@ -556,9 +517,11 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
                 and batch.keeper_runs_train(slug))
     if by_train:
         label, number = batch.train_label(), str(pr["number"])
-        _gh(run, repo, "label", "create", label, "--color", "1D76DB", "--description",
-            "waits for the merge train (fieldkit ship batch)")             # already there is fine
         ok, out, err = _gh(run, repo, "pr", "edit", number, "--add-label", label)
+        if not ok:                                  # label missing: make it once, then add (was a create on every push)
+            _gh(run, repo, "label", "create", label, "--color", "1D76DB", "--description",
+                "waits for the merge train (fieldkit ship batch)")
+            ok, out, err = _gh(run, repo, "pr", "edit", number, "--add-label", label)
         if not ok:
             return fail("gh pr edit --add-label", err)
         _gh(run, repo, "pr", "merge", number, "--disable-auto")            # an earlier push may have left it on
@@ -589,6 +552,29 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             nxt += f". Keeper timer NOT on ({type(e).__name__}): run `fieldkit keeper install`"
     how = "waits for the merge train" if by_train else "auto-merge on"
     return dict(rep, ok=True, auto=True, train=by_train, said=f"{st.get('said', 'pushed')}; {pr['url']} {how}", next=nxt)
+
+
+def overlap_note(repo, base, rep, check=None, say=None):
+    """G17.90: after a push that worked, tell who else touches the same files (PRs, stations, other work folders).
+    It informs: the result of the push is never changed. -> rep with `overlap_lines` (OVERLAP ... lines)."""
+    try:
+        from . import train
+        from ..autopilot import room
+        train._NOT_READ["n"] = 0
+        hits = (check or (lambda: train.overlap(repo, train.GH(repo), base)))()
+        lines = [f"OVERLAP {h['who']}: {', '.join(h['files'])}" for h in hits]
+        lines += [f"overlap: {x}" for x in train.not_read_line()]      # silence is never read as "nobody else"
+        if hits:
+            note = "; ".join(f"{', '.join(h['files'][:3])} also in {h['who']}" for h in hits)[:500]
+            line = room.line_for(None, str(repo), "overlap", rep.get("branch") or "?", note)
+            (say or room.append)(line)
+        return dict(rep, overlap=hits, overlap_lines=lines)
+    except Exception as e:  # noqa: BLE001 - the push stands
+        return dict(rep, overlap=[], overlap_lines=[f"OVERLAP check not run: {type(e).__name__}: {e}"[:300]])
+
+
+def _overlap_out(d):
+    return list(d.get("overlap_lines") or [])
 
 
 def pushed_report(repo, base, before, mandate_why=""):
@@ -1322,7 +1308,7 @@ def main(argv=None, prog="fieldkit ship"):
             else:
                 r = auto(a.repo, a.base, a.title, a.body_file)
             emit(r, a.json, lambda d: [d["said"] if d.get("auto") or d.get("state") == "held" else f"{d.get('branch', '?')}: {d.get('state')}"]
-                 + ([f"error: {d['error']}"] if d.get("error") else []))
+                 + ([f"error: {d['error']}"] if d.get("error") else []) + _overlap_out(d))
             return 0 if r.get("ok") else 1 if r.get("gh_failed") else 3
         r = {"status": status, "sync": sync, "push": push, "merge": merge}[a.action](a.repo, a.base)
     except RuntimeError as e:
@@ -1331,5 +1317,5 @@ def main(argv=None, prog="fieldkit ship"):
                                [f"{d.get('branch', '?')}: {d.get('state', 'error')}"
                                 + (" (synced)" if d.get("synced") else "")])
          + ([f"error: {d['error']}"] if d.get("error") else [])
-         + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []))
+         + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []) + _overlap_out(d))
     return 0 if r.get("ok") else 3

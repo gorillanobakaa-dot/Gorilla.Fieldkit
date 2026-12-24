@@ -27,20 +27,29 @@ from pathlib import Path
 
 from . import rotate
 from . import session_cost as sc
+from ..core import heldfile
 
 HALF, STOP = 0.5, 0.9
 HALF_TEXT = "you are at half the budget"
 STOP_TEXT = "you used {used}, stop writing: I am preparing the handover and starting a new VISIBLE session automatically"
-BRAIN_TEXT = ("you are the brain of extreme fable (${usd:.2f} of the owner's ${line:g} ceiling): no handover, no other "
+BRAIN_TEXT = ("you are the brain of extreme fable ({at_most}${usd:.2f} of the owner's ${line:g} ceiling): no handover, no other "
               "model. At the ceiling you pause and the owner is asked. Write your notes down now and keep the turns short")
 
+
+def spent(row):
+    """Session dollars at their upper bound: a model with no price row never counts as 0 dollars."""
+    return float(row.get("usd_at_most") or row.get("usd") or 0.0)
+
+def at_most(row):
+    """'at most ' when the upper bound is above the priced figure, else ''."""
+    return "at most " if spent(row) > float(row.get("usd") or 0.0) + 1e-9 else ""
 
 def used_text(row, cfg=None):
     """What was used, by the meter that tripped: dollars when the money line is the worse one, else tokens."""
     cfg = rotate.cfg_for_source(row.get("source"), cfg)
-    dollars = (row.get("usd") or 0.0) / (row.get("ceiling") or cfg["usd_rotate"])
+    dollars = spent(row) / (row.get("ceiling") or cfg["usd_rotate"])
     if row.get("compactable") or row.get("ceiling") or dollars >= row.get("context_last", 0) / rotate.ctx_lines(row.get("window"), cfg)[1]:
-        return f"${row.get('usd') or 0.0:.2f} of the ${row.get('ceiling') or cfg['usd_rotate']:g} money line"
+        return f"{at_most(row)}${spent(row):.2f} of the ${row.get('ceiling') or cfg['usd_rotate']:g} money line"
     return f"{row.get('context_last', 0):,} tokens"
 #: how many finished sessions the STOP line names for archiving (the rest stay in `rotate finished`)
 ARCHIVE_MAX = 12
@@ -49,7 +58,7 @@ ARCHIVE_MAX = 12
 def fraction(row, cfg=None):
     """The share of the budget (the ROTATE line) this session has used: the worse of its two meters, 0.0 .. n."""
     cfg = rotate.cfg_for_source(row.get("source"), cfg)
-    dollars = (row.get("usd") or 0.0) / (row.get("ceiling") or cfg["usd_rotate"])   # the brain: the owner's ceiling
+    dollars = spent(row) / (row.get("ceiling") or cfg["usd_rotate"])   # the brain: the owner's ceiling
     if row.get("compactable") or row.get("ceiling"):   # a session that compacts itself never hands over for context (P28 C)
         return dollars
     _warn, rot = rotate.ctx_lines(row.get("window"), cfg)
@@ -85,7 +94,7 @@ def numbered_title(job, now=None, tag=None, state=None):
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps({"n": n}), encoding="utf-8")
-    os.replace(tmp, f)
+    heldfile.replace_quiet(tmp, f)
     tag = machine.current() if tag is None else tag
     head = f"{tag} " if tag else ""
     return f"{head}#{n:02d} {time.strftime('%H:%M', time.localtime(now))} {job}".strip()
@@ -156,7 +165,7 @@ def state_facts(row, transcript):
         return out + ["git: no working folder on record"]
 
     def git(*args):
-        try:                                           # no clock of its own: the hook's deadline is proc.set_deadline
+        try:
             r = proc.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, encoding="utf-8",
                          errors="replace")
         except (OSError, ValueError, proc.subprocess.SubprocessError):
@@ -219,7 +228,7 @@ def lines(row, transcript, cfg=None, now=None, owner=False):
         return f"BUDGET {pct}%: you are Zero, which never rotates (owner 2026-11-10): keep the turns short."
     if row.get("ceiling"):                 # owner 2026-12-22: the brain is never replaced; no handover is written for it
         _set_mark(sid, {**m, "told": "STOP"})
-        return f"BUDGET {pct}%: {BRAIN_TEXT.format(usd=row.get('usd') or 0.0, line=row['ceiling'])}."
+        return f"BUDGET {pct}%: {BRAIN_TEXT.format(at_most=at_most(row), usd=spent(row), line=row['ceiling'])}."
     res = prepare_successor(row, transcript, now, cfg)
     start = rotate.start_text(row, owner).replace("<the brief file>", res["brief"]).replace("<job>", res["title"])
     desktop = (row.get("entrypoint") or "").startswith("claude-desktop")

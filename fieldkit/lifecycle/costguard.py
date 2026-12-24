@@ -20,7 +20,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..core import filecache
+from ..core import filecache, heldfile
 
 HERE = Path(__file__).resolve().parent
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cached_tokens")
@@ -54,7 +54,7 @@ def _write(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def log(kind, now=None, **kw):
@@ -497,6 +497,9 @@ def _day(ts):
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
 
 
+#: version of the rule that made a cached entry; 2 = an unpriced call counts at its upper bound (G17.74)
+SPEND_RULE = 2
+
 def read_spend(now=None, adapters=None):
     """-> {provider: {day: usd}} for this month and the last week. Only changed transcripts are read again."""
     from ..tokens import session_cost as sc
@@ -511,23 +514,23 @@ def read_spend(now=None, adapters=None):
         for p in a.sessions():
             try:
                 files = a.files(p) if hasattr(a, "files") else [p]
-                stamp = [[str(f), f.stat().st_size, int(f.stat().st_mtime)] for f in files]
+                stamp = [[str(f), f.stat().st_size, int(f.stat().st_mtime), f.stat().st_mtime_ns] for f in files]   # G18.27: whole seconds hid a rewrite
             except OSError:
                 continue
             if max(s[2] for s in stamp) < since:
                 continue
             hit = cache.get(str(p))
-            if not hit or hit["stamp"] != stamp:
+            if not hit or hit["stamp"] != stamp or hit.get("rule") != SPEND_RULE:
                 days = {}
                 try:
                     for c in a.read(p, {}):
                         sc.price_call(c, prices)
                         d = (c.get("ts") or "")[:10] or _day(stamp[0][2])
                         slot = days.setdefault(c.get("provider") or a.name, {})
-                        slot[d] = slot.get(d, 0.0) + c.get("usd", 0.0)
+                        slot[d] = slot.get(d, 0.0) + c.get("usd_at_most", c.get("usd", 0.0))
                 except Exception:  # noqa: BLE001 - one unreadable session never blinds the brake to the rest
                     continue
-                hit = {"stamp": stamp, "days": days}
+                hit = {"stamp": stamp, "days": days, "rule": SPEND_RULE}
             keep[str(p)] = hit
             for prov, days in hit["days"].items():
                 for d, v in days.items():

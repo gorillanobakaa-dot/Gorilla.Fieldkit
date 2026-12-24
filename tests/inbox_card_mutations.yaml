@@ -27,11 +27,11 @@
   why: a command naming a plan row that does not exist is refused at add
 - file: fieldkit/review.py
   swap:
-  - '            if ran and ran.get("failed"):'
-  - '            if False:'
+  - "            if ran and ran.get(\"ran\") and rc == 0:"
+  - "            if ran and ran.get(\"ran\"):"
   why: a failed command keeps the item open
 - file: fieldkit/review.py
   swap:
-  - '    elif _ib_again(cmd):'
-  - '    elif False:'
+  - "    elif _review_again(cmd):"
+  - "    elif False:"
   why: review never runs review

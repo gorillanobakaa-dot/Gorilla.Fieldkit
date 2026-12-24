@@ -174,3 +174,46 @@ def test_last_merge_rereads_the_journal_only_when_it_changed(monkeypatch, tmp_pa
     with open(j, "a", encoding="utf-8") as f:
         f.write(json.dumps({"kind": "merged", "at": "2026-12-22T11:00:00Z"}) + "\n")
     assert ports.last_merge("r") > a and len(reads) == 2
+
+
+def test_strikes_file_is_read_once_per_round_and_again_after_a_write(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import slotfill
+    from fieldkit.method import strikes
+    monkeypatch.setenv(strikes.ENV, str(tmp_path / "parked.json"))
+    strikes.save({"strikes": {}, "parked": {"b1": {"x": 1}}})
+    reads, orig = [], strikes.load
+    monkeypatch.setattr(strikes, "load", lambda p=None: reads.append(1) or orig(p))
+    ports = keeper.Ports()
+    slotfill.round_begin()
+    try:
+        for _ in range(20):
+            assert ports.parked("b1") and ports.parked("b2") is None and ports.own_red_heads("b1") == []
+        assert len(reads) == 1
+        strikes.save({"strikes": {"b1": {"rounds": [{"head": "h" * 40}]}}, "parked": {}})
+        assert ports.own_red_heads("b1") == ["h" * 40] and ports.parked("b1") is None
+        assert len(reads) == 2
+    finally:
+        slotfill.round_end()
+
+
+def test_a_pull_request_is_asked_about_once_in_a_round_and_again_in_the_next(monkeypatch):
+    """2026-12-23: 149 rows asked about 31 pull requests, one `gh pr view` a row, 158 s of the pass."""
+    from fieldkit.lifecycle import slotfill
+    asked = []
+
+    class GH:
+        slug = "o/r"
+
+        def _json(self, *a):
+            asked.append(a[2])
+            return {"state": "MERGED", "mergeCommit": {"oid": "abc"}, "title": "G1.1"}
+    p = keeper.Ports.__new__(keeper.Ports)
+    monkeypatch.setattr(p, "gh", GH, raising=False)
+    slotfill.round_begin()
+    try:
+        assert all(p.pr_merged(n)["merged"] for n in (7, 7, 8, "7"))
+        assert asked == ["7", "8"]
+    finally:
+        slotfill.round_end()
+    p.pr_merged(7)
+    assert asked == ["7", "8", "7"], "the next round asks again"

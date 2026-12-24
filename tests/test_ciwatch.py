@@ -1,9 +1,7 @@
 """Lessons-loop G11.23 c and d: one shared CI board per computer; a red main stops the line."""
-import json
-import os
-
 import pytest
 
+from fieldkit.core import oslock
 from fieldkit.method import ciwatch as cw
 
 
@@ -12,14 +10,41 @@ def _dir(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_CIWATCH_DIR", str(tmp_path / "watch"))
 
 
-def test_rollup_states():
-    assert cw.rollup_state([]) == "pending"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"}]) == "green"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"},
-                            {"status": "IN_PROGRESS", "conclusion": ""}]) == "pending"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "FAILURE"},
-                            {"status": "IN_PROGRESS"}]) == "red"
-    assert cw.rollup_state([{"__typename": "StatusContext", "state": "SUCCESS"}]) == "green"
+def test_head_states_trust_only_what_the_runs_say():
+    def row(sha, status, conclusion=None):
+        return {"headSha": sha, "status": status, "conclusion": conclusion}
+    got = cw.head_states([row("a", "completed", "success"), row("a", "in_progress"), row("b", "completed", "failure"),
+                          row("b", "completed", "success"), row("c", "completed", "skipped"), row("d", "completed", "cancelled")])
+    assert got == {"a": "pending", "b": "red", "c": "green", "d": "open"} and cw.head_states(None) == {}
+
+
+def test_the_board_never_asks_for_every_check_of_every_pull_request():
+    """2026-12-23, 93 open: GitHub refused that question every time, so no board was kept and every push asked again."""
+    import json
+    from types import SimpleNamespace
+    asked = []
+
+    def run(cmd, **kw):
+        asked.append(" ".join(cmd))
+        prs = [{"number": 5, "headRefOid": "h", "headRefName": "x"}, {"number": 6, "headRefOid": "old", "headRefName": "y"}]
+        rows = [{"headSha": "h", "status": "queued", "conclusion": None, "workflowName": "tests", "event": "push", "databaseId": 1}]
+        return SimpleNamespace(returncode=0, stdout=json.dumps(prs if cmd[1] == "pr" else rows), stderr="")
+    b = cw.fetch("o/r", run)
+    assert not any("statusCheckRollup" in c for c in asked)
+    assert (b["prs"]["5"]["state"], b["prs"]["6"]["state"]) == ("pending", "open")
+    assert cw.pr_hint(dict(b, fresh=True), 6, "old") == "", "a state that is not known is looked at exactly"
+
+
+def test_the_push_gate_asks_about_main_only_and_uses_a_fresh_board():
+    asked = []
+
+    def ask():
+        asked.append(1)
+        return {"state": "green"}
+    assert cw.main_now("o/r", now=lambda: 1000.0, ask=ask)["main"] == {"state": "green"} and asked == [1]
+    cw.board("o/r", now=lambda: 1000.0, fetcher=lambda s: {"slug": s, "prs": {}, "main": {"state": "red"}})
+    assert cw.main_now("o/r", now=lambda: 1010.0, ask=ask)["main"]["state"] == "red" and asked == [1]
+    assert cw.main_now("o/r", now=lambda: 1000.0 + cw.TTL_S, ask=ask)["main"]["state"] == "green" and asked == [1, 1]
 
 
 def test_main_state_reads_the_newest_commit_only():
@@ -51,20 +76,22 @@ def test_someone_else_polling_means_read_the_old_board_never_a_second_poll(tmp_p
     t = 1000.0
     cw.board("o/r", now=lambda: t, fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
     f = cw._file("o/r")
-    f.with_suffix(".lock").write_text("other", encoding="utf-8")
-    b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
+    with oslock.held(f.with_suffix(".lock"), 1):
+        b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
     assert not b["fresh"] and b["main"]["state"] == "green"
 
 
-def test_a_dead_pollers_lock_is_taken_over():
+@pytest.mark.parametrize("left", ["4242", ""])
+def test_a_lock_file_left_on_disk_never_stops_the_polling(left):
+    """2026-12-23: Windows kept the file while another program read it, and the board stayed old until its owner ended."""
     f = cw._file("o/r")
     f.parent.mkdir(parents=True)
-    lock = f.with_suffix(".lock")
-    lock.write_text("dead", encoding="utf-8")
-    old = os.path.getmtime(lock) - cw.LOCK_STALE_S - 5
-    os.utime(lock, (old, old))
-    b = cw.board("o/r", fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
-    assert b["fresh"] and not lock.exists()
+    f.with_suffix(".lock").write_text(left, encoding="utf-8")
+    polls = []
+    for t in (1000.0, 1000.0 + cw.TTL_S + 1):              # the second poll proves the first one gave the lock back
+        b = cw.board("o/r", now=lambda t=t: t, fetcher=lambda s: polls.append(1) or {"prs": {}, "main": {"state": "green"}})
+        assert b["fresh"]
+    assert len(polls) == 2
 
 
 def test_github_trouble_keeps_the_old_board_and_never_raises():
@@ -171,3 +198,36 @@ def test_main_runs_come_through_the_cached_core_in_gh_run_list_shape(monkeypatch
     assert cw.main_runs_cached("acme/App", reader=Down()) is None
     monkeypatch.setenv("FIELDKIT_GH", "fake-gh")
     assert cw.main_runs_cached("acme/App", reader=R()) is None
+
+
+def test_a_main_run_replaced_by_a_newer_merge_is_not_red():
+    """G18.52: every newer merge cancels the waiting main run. The board called that commit red and told Zero to assign
+    a fix of main (seen 2026-12-23 at d928d9411, a run with no job at all). A cancelled main run is red only when one
+    of its jobs failed before the cancel; a run that failed outright stays red without asking."""
+    import json
+    from types import SimpleNamespace
+    from fieldkit.method import ciwatch as cw
+    row = {"headSha": "s", "status": "completed", "conclusion": "cancelled", "workflowName": "tests", "event": "push",
+           "databaseId": 7}
+    assert cw.main_state([row])["state"] == "replaced"
+    assert cw.main_state([dict(row, conclusion="failure")])["state"] == "red"
+    assert cw.main_state([row, dict(row, conclusion="failure", workflowName="e2e", databaseId=8)])["state"] == "red"
+
+    def gh_with(job_names):
+        asked = []
+
+        def run(cmd, **kw):
+            asked.append(cmd)
+            out = "[]" if cmd[1] == "pr" else json.dumps([row]) if cmd[1] == "run" else json.dumps(job_names)
+            return SimpleNamespace(returncode=0, stdout=out, stderr="")
+        return run, asked
+    run, asked = gh_with([])
+    main = cw.fetch("acme/App", run)["main"]
+    assert main["state"] == "pending" and "replaced" not in main, main
+    assert any("actions/runs/7/jobs" in " ".join(c) for c in asked), "the jobs of the cancelled run are read"
+    assert cw.main_red_warning(".", board_fn=lambda: {"main": main}, branch_fn=lambda r: "feat/x",
+                               tell=lambda *a: 1 / 0) is None
+    run, _ = gh_with(["shard (ubuntu-latest, 2)"])
+    main = cw.fetch("acme/App", run)["main"]
+    assert (main["state"], main["failed"], main["failed_jobs"], main["run_ids"]) == \
+        ("red", ["tests"], ["shard (ubuntu-latest, 2)"], [7]), main

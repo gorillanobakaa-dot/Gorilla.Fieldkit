@@ -1,9 +1,9 @@
-# P23: fieldkit mutate --plan tests/main_red_causes_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_main_red_causes.py tests/test_checkout_hold.py
+# P23: fieldkit mutate --plan tests/main_red_causes_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_main_red_causes.py tests/test_main_fix_names_its_prefix.py tests/test_checkout_hold.py
 - file: fieldkit/method/mainfix.py
   swap: ['if not why or touches_library(files):', 'if True:']
   why: a fix of a red main is never refused
 - file: fieldkit/method/mainfix.py
-  swap: ['if branch.startswith(ciwatch.FIX_PREFIXES):', 'if False:']
+  swap: ["    prefix = next((x for x in ciwatch.FIX_PREFIXES if branch.startswith(x)), \"\")", "    prefix = \"\""]
   why: a fix/main-* branch is not seen as a fix of main
 - file: fieldkit/method/mainfix.py
   swap: ['return any(str(f).replace("\\", "/").startswith(SIGNATURES) for f in files)', 'return True']
@@ -15,7 +15,7 @@
   swap: ['state = "gate" if gate_exists(gate, root=root, gates=gates) else ("missing" if gate else "none")', 'state = "gate"']
   why: a cause with no gate is reported as held
 - file: fieldkit/core/checkout_hold.py
-  swap: ['return born is None or abs(p.create_time() - float(born)) < 2', 'return True']
+  swap: ["        return abs(p.create_time() - float(born)) < 2", "        return True"]
   why: a reused PID makes a dead run's lock look live
 - file: fieldkit/build/signatures/ci-gates.yaml
   swap: ['shadow the standard library|', 'zzzzzz|']
@@ -29,3 +29,6 @@
 - file: fieldkit/method/mainfix.py
   swap: ['    return bool(MARK.search(subject) or _DECLARED.search(subject))', '    return bool(_DECLARED.search(subject))']
   why: a subject line that says main was red is no longer seen as a fix of main
+- file: fieldkit/method/mainfix.py
+  swap: ['"log", "--no-merges", f"{ref}..HEAD"', '"log", f"{ref}..HEAD"']
+  why: G18.96 - merging main into a branch whose name says main-red is refused as a fix without a lesson

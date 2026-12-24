@@ -19,6 +19,9 @@ one day). Both files are lists of independent entries; a conflict between two NE
   parity.yaml           the Rust map (rust/gorilla-audit): capability rows by id; a judged row wins over the same row still open.
   tests/testmap.yaml, tests/*mutations*.yaml   rows with no id: a row is its own text; both sides' new rows are kept. One
                         row changed on both sides (same glob or same file: one gone, one new on each side) stays a conflict.
+  docs/plan/rows/*.md   one plan row: its head field by field, its notes when both sides only add at the end. The further
+                        state wins (OPEN, then PARTLY, then DONE); two PARTLY notes are both kept. DONE against DROPPED,
+                        or a row one side opened again, stays a conflict.
 
 For the YAML files git's own line merge runs first and wins when it is clean. Only when it conflicts are the files
 cut into blocks (a block = its start line, its body, and the comment lines just above it), and merged block by block:
@@ -52,9 +55,14 @@ FILES = {
     # by two or more, the test map 10 times; each collision stopped a pull request until its session came back)
     "tests/testmap.yaml": "testmap",
     "tests/*mutations*.yaml": "mutations",
+    # every repair adds a rule to this one file (2026-12-23 14:48: the train left PR 2707 out, "a real conflict in
+    # fieldkit/method/dont.yaml"; that PR then waits a whole further batch)
+    "fieldkit/method/dont.yaml": "dont",
+    # two jobs each write the state of one plan row (2026-12-24: 5 of the 6 pull requests a batch would leave out)
+    "docs/plan/rows/*.md": "planrow",
 }
 STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
-          "signatures": re.compile(r"^- id:\s*(\S+)"),
+          "signatures": re.compile(r"^- id:\s*(\S+)"), "dont": re.compile(r"^  - id:\s*(\S+)"),
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
 ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
@@ -63,9 +71,12 @@ SECTIONS = {"aliases": "aliases", "pages": "pages"}
 ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
 # entries with no id of their own: an entry is its own text; group 1 is what the entry is about (two edits of ONE entry
 # share it), so a merge can tell "two new entries" from "one entry changed on both sides"
-SETS = {"testmap": re.compile(r'^- \{?glob:\s*"?([^",}\s]+)'), "mutations": re.compile(r'^- \{?file:\s*"?([^",}\s]+)')}
+# (YAML reads `- "file": x` as `- file: x`; a row written that way was cut into 0 rows, PR 2711, 2026-12-23)
+SETS = {"testmap": re.compile(r"""^- \{?["']?glob["']?:\s*["']?([^"',}\s]+)"""),
+        "mutations": re.compile(r"""^- \{?["']?file["']?:\s*["']?([^"',}\s]+)""")}
 # the top-level key that holds a file's list of entries, and the field that names one entry
-LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id")}
+LISTS = {"cards": ("tools", "id"), "groups": ("groups", "name"), "signatures": ("signatures", "id"),
+         "dont": ("rules", "id")}
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 
@@ -192,6 +203,47 @@ def merge_blocks(base, ours, theirs, start, rule=pick):
     return pick(pb, po, pt) + "".join(merged[k] for k in order) + pick(eb, eo, et)
 
 
+def _state_rank(state):
+    word = re.match(r"\W*([A-Z]*)", state or "").group(1)
+    return word, {"OPEN": 0, "DOING": 1, "WAITING": 1, "PARTLY": 1, "DONE": 2, "DROPPED": 2}.get(word, 9)
+
+
+def _head_and_notes(text):
+    head, line, notes = text.partition("\n---\n")
+    if not line or not head.startswith("---\n"):
+        raise Conflict
+    return dict(ln.split(":", 1) for ln in head.splitlines()[1:]), notes
+
+
+def _pick_notes(base, ours, theirs):
+    if base not in (ours, theirs) and ours != theirs and ours.startswith(base) and theirs.startswith(base):
+        return ours.rstrip("\n") + "\n\n" + theirs[len(base):].lstrip("\n")
+    return pick(base, ours, theirs)
+
+
+def _pick_state(base, ours, theirs):
+    """The state both sides changed: the further one; two PARTLY notes joined; two DONE: the first proof holds."""
+    try:
+        return pick(base, ours, theirs)
+    except Conflict:
+        pass
+    (_, b), (ow, o), (tw, t) = map(_state_rank, (base, ours, theirs))
+    unclear = o == t and (ow != tw or ow == "OPEN")
+    if unclear or min(o, t) < b or 9 in (o, t):
+        raise Conflict
+    if o == t and ow == "PARTLY":
+        return ours + "; also:" + theirs.split("PARTLY", 1)[1].lstrip(":")
+    return ours if o >= t else theirs
+
+
+def merge_planrow(base, ours, theirs):
+    """One plan row (docs/plan/rows/ID.md): `key: value` lines between two `---`, then the notes."""
+    (hb, b), (ho, o), (ht, t) = map(_head_and_notes, (base, ours, theirs))
+    out = {k: (_pick_state if k == "state" else pick)(hb.get(k), ho.get(k), ht.get(k)) for k in {**ho, **ht}}
+    body = _pick_notes(b, o, t)
+    return "---\n" + "".join(f"{k}:{v}\n" for k, v in out.items() if v is not None) + "---\n" + body
+
+
 def merge_set(base, ours, theirs, start):
     """Entries with no id (a test-map row, a mutation row): an entry is its own text. Kept unless one side removed it,
     added from either side, each in its place. Fail closed: the same entry twice on one side, or one group (the same
@@ -288,9 +340,31 @@ def merge_section(base, ours, theirs, section):
     return pick(hb, ho, ht) + merge_blocks(bb, bo, bt, ENTRY)
 
 
+def rowset_gate(root, files=None):
+    """Push gate: every changed test map or proof-row file is cut into exactly the rows YAML loads. -> "" or the files.
+    2026-12-23, PR 2711: its proof file was green alone (no test of its own change reads it) and red in a batch of 35."""
+    root = Path(root)
+    if files is None:
+        from . import shippreflight
+        files = shippreflight.changed_files(root)
+    bad = []
+    for rel in files:
+        kind, f = kind_of(rel), root / rel
+        if kind in SETS and f.is_file():
+            text = f.read_bytes().decode("utf-8", "replace")
+            pre, cut, epi = _cut(text, SETS[kind])
+            if pre + "".join(t for _, t in cut) + epi != text or not _parses(text, kind):
+                bad.append(str(rel).replace("\\", "/"))
+    return "; ".join(f"{b}: not a list of rows that loads" for b in bad)
+
+
+NOT_YAML = {*ROWS, "planrow"}
+BY_ENTRY = {*STARTS, *SECTIONS, *SETS, *NOT_YAML}
+
+
 def _parses(text, kind):
     """The merged YAML still loads and holds every block once (skipped when PyYAML is not installed)."""
-    if kind in ROWS:
+    if kind in NOT_YAML:
         return True
     try:
         import yaml
@@ -300,8 +374,6 @@ def _parses(text, kind):
         data = yaml.safe_load(text)
     except yaml.YAMLError:
         return False
-    if kind in ROWS:
-        return True
     if kind in SECTIONS:
         return isinstance((data or {}).get(SECTIONS[kind]), dict)
     if kind in SETS:                            # a list of entries, each one cut out once
@@ -371,6 +443,18 @@ def merge(o, a, b, path):
         sweep_temp_files(Path(a).resolve().parent, keep=(o, a, b))
 
 
+def _by_entry(kind, base, ours, theirs):
+    if kind in ROWS:
+        return merge_rows(base, ours, theirs, ROWS[kind])
+    if kind == "planrow":
+        return merge_planrow(base, ours, theirs)
+    if kind in SECTIONS:
+        return merge_section(base, ours, theirs, SECTIONS[kind])
+    if kind in SETS:
+        return merge_set(base, ours, theirs, SETS[kind])
+    return merge_blocks(base, ours, theirs, STARTS[kind], pick_done if kind == "parity" else pick)
+
+
 def _merge(o, a, b, path):
     kind = kind_of(path)
     try:
@@ -378,20 +462,13 @@ def _merge(o, a, b, path):
         if kind == "index":
             text = dump_index(merge_index(json.loads(base or "{}"), json.loads(ours or "{}"),
                                           json.loads(theirs or "{}")))
-        elif kind in STARTS or kind in ROWS or kind in SECTIONS or kind in SETS:
+        elif kind in BY_ENTRY:
             # git's line merge first: a clean one is what git would have done anyway
             saved = Path(a).read_bytes()
             if _line_merge(o, a, b) == 0:
                 return 0
             Path(a).write_bytes(saved)
-            if kind in ROWS:
-                text = merge_rows(base, ours, theirs, ROWS[kind])
-            elif kind in SECTIONS:
-                text = merge_section(base, ours, theirs, SECTIONS[kind])
-            elif kind in SETS:
-                text = merge_set(base, ours, theirs, SETS[kind])
-            else:
-                text = merge_blocks(base, ours, theirs, STARTS[kind], pick_done if kind == "parity" else pick)
+            text = _by_entry(kind, base, ours, theirs)
             if not _parses(text, kind):
                 raise Conflict
         else:

@@ -32,6 +32,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: The main this run is tested with (the first parent of GitHub's merge commit; the event's base is older)
+        env:
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then b="$(git rev-parse HEAD^1)"; else b="$GROUP_BASE"; fi
+          echo "PR_BASE=$b" >> "$GITHUB_ENV"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
@@ -39,8 +45,6 @@ jobs:
       - run: python -m pip install -e .
       - name: Plan-only diff (W8; fieldkit/method/planonly.py) - only plan text changed, so only the plan gates below run
         id: planonly
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then python -m fieldkit.method.planonly "$PR_BASE" | sed 's/^/plan_only=/' >> "$GITHUB_OUTPUT"; else echo plan_only=false >> "$GITHUB_OUTPUT"; fi
       - name: Generated files are built, never committed (G4)
@@ -48,8 +52,6 @@ jobs:
         run: python -m fieldkit ci generated check && python -m fieldkit ci generated build
       - name: A plan row is one file, not a line in a shared table (G4)
         if: github.event_name == 'pull_request'
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: python -m fieldkit plan rows --check "$PR_BASE"
       - name: One master plan, no second list (P77)
         run: python -m fieldkit plan master check
@@ -58,13 +60,16 @@ jobs:
         run: python -m fieldkit testcost unmapped --all
       - name: Only the owner's identity on commits (R9; a placeholder email is credited to a stranger account)
         if: github.event_name == 'pull_request'
-        run: python -m fieldkit.method.identity range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+        run: python -m fieldkit.method.identity range "$PR_BASE..${{ github.event.pull_request.head.sha }}"
       - name: No new loop starts a program per item
         if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit.loop_gate
+      - name: Every dependency has a card, no Rust crate leaves default features on (G18.89)
+        if: steps.planonly.outputs.plan_only != 'true'
+        run: python -m fieldkit.method.depgate
       - name: No new fixed time limit gives up on working code (old laptops, slow networks; rules LONG HORIZON)
         if: github.event_name == 'pull_request' && steps.planonly.outputs.plan_only != 'true'
-        run: python -m fieldkit.limit_gate --base "${{ github.event.pull_request.base.sha }}"
+        run: python -m fieldkit.limit_gate --base "$PR_BASE"
       - name: No program opens a window on the screen
         if: steps.planonly.outputs.plan_only != 'true'
         run: python -m fieldkit hog consoles --scan-repo .
@@ -90,6 +95,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: The main this run is tested with (the first parent of GitHub's merge commit; the event's base is older)
+        env:
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then b="$(git rev-parse HEAD^1)"; else b="$GROUP_BASE"; fi
+          echo "PR_BASE=$b" >> "$GITHUB_ENV"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
@@ -103,11 +114,17 @@ jobs:
           python3 .github/ci_rate.py start
           # A 403 (hourly limit used up) or any fetch error only loses the shard balance: the same tests still run.
           python -m fieldkit ci durations fetch --out "$RUNNER_TEMP/durations.json" --repo "${{ github.repository }}"             || echo "::warning::ci-durations not fetched: plan without durations (same tests, only the shard balance changes)"
+          # The nightly coverage map (covmap.yml): with it the selection ALSO runs the tests that ran a changed line
+          # (.github/ci.yaml selection_gate union). No map kept or a fetch error: the import rule alone, said loudly.
+          case "$GITHUB_EVENT_NAME" in
+            pull_request|merge_group)
+              python -m fieldkit ci covmap fetch --out "$RUNNER_TEMP/covmap.json" --repo "${{ github.repository }}" || echo "::warning::coverage map not fetched: the tests are chosen by the import rule alone" ;;
+          esac
       - name: Select the tests once for this checkout
         id: plan
         shell: bash
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          FIELDKIT_COVMAP: ${{ runner.temp }}/covmap.json
         run: |
           case "$GITHUB_EVENT_NAME" in
             pull_request|merge_group) base="$PR_BASE" ;;
@@ -185,8 +202,9 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: 120
     strategy:
-      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
-      fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main, tags and a merge batch run
+      # every shard: 30 pull requests wait for a batch, and one red round must name every fault, not the first
+      fail-fast: ${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}
       # how many at once, never which: after a merge main takes half its machines at a time (2026-12-22: 91 of 121
       # waiting jobs were one main run, pull requests of 6-11 checks waited behind it)
       max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}
@@ -293,8 +311,9 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: 120
     strategy:
-      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
-      fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main, tags and a merge batch run
+      # every shard: 30 pull requests wait for a batch, and one red round must name every fault, not the first
+      fail-fast: ${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}
       max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}      # as on Windows above
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}

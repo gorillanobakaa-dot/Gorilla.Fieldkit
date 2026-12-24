@@ -40,8 +40,9 @@ _LOADED = {}          # path -> (size, mtime_ns, parsed): the YAML is parsed onc
 
 def _parsed(p):
     try:
-        st = p.stat()
-        key = (st.st_size, st.st_mtime_ns)
+        p.stat()
+        from .. import filesig
+        key = filesig.sig(p)                          # G18.27: content too inside one clock tick
         hit = _LOADED.get(str(p))
         if hit and hit[0] == key:
             return copy.deepcopy(hit[1])              # callers may change what they get
@@ -833,6 +834,9 @@ def validate_agent_choice(
     if t not in acfg["thinking_levels"]:
         return {"ok": False, "verdict": "invalid-thinking", "prompt": CHOICE_PROMPT,
                 "why": f"REFUSED: reasoning {t!r} is not one of {a}'s: {', '.join(acfg['thinking_levels'])}"}
+    # G18.15: resolve the name BEFORE the agent-spelling rewrite: start_name turns claude-opus-5-6 into the family
+    # word 'opus', and a family word resolves to the first entry (5.5), so the newer id was recorded as the older one
+    given = modelnames.resolve(m)
     try:                                                  # G13.11: a model of the roles table, in the agent's own spelling
         from . import profiles
         m = profiles.start_name(a, m)
@@ -842,6 +846,8 @@ def validate_agent_choice(
     # G10.5: any spelling of a model the agent offers is the same model (claude-opus-5-5 = opus-5-5 = opus); the
     # canonical id is what is recorded, checked and passed on
     ent = modelnames.resolve(m)
+    if given and ent and given["family"] == ent["family"] and given["agent"] == ent["agent"]:
+        ent = given                                       # the exact id the caller named, not the family's first
     if ent and (not ent["agent"] or ent["agent"] == a) and (
             m.lower() in known or any(modelnames.same(x, m) for x in known)):
         m = ent["id"]

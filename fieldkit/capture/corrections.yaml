@@ -4,7 +4,7 @@
 # Data first: add a kind here, then the gate it names. Patterns are case-insensitive regular expressions.
 marker: '\b(don''t|do not|never|stop|again|i told you|i said|wrong|why did you|not what i|instead)\b'
 # Not owner corrections: a job title or step an agent wrote, a hook echo, a plain approval.
-ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart|brief:|p\d+:|g\d+[.\d]*)\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button|^\s*(side job [a-z]:|a sitrep in one step|rule: a new install|the worker failed this task|stop counting installers|stop my own stuck)'
+ignore: '^\s*("|(stop hook feedback|your response above|check|read|inspect|find|ask|withdraw|start|build|use|apply|handle|test|fix the|give|commit|register|restart)\b|brief:|p\d+:|g\d+[.\d]*\b)|^\s*(yes|ok|okay|go ahead)\b|wrong button|^\s*(side job [a-z]:|a sitrep in one step|rule: a new install|the worker failed this task|stop counting installers|stop my own stuck)'
 kinds:
   - name: thermal-first
     pattern: '\b(noise|temperat|thermal)'
@@ -84,3 +84,29 @@ kinds:
   - name: rules-visibility
     pattern: '\b(how many rules|which one to shorten|rule files)'
     gate: fieldkit rules show and rules build (one source, rules/rules.yaml)
+  - name: idle-no-progress
+    pattern: '\b(idle|bottleneck|only \d+ merges|progress(ing)? (is )?(so )?slow|not doing anything)'
+    gate: keeper slot fill (Zero never leaves slots idle) and the merges/2000 KPI in every sitrep
+  - name: owner-anger
+    pattern: '\b(fuck|bullshit|cunt|motherfuck)'
+    gate: rules CORE.md SABOTAGE (fk gh-findings logs each roadblock) and HONESTY (claim only real actions)
+# G15.4 review (2026-12-23): the last ungated lines, read one by one. Each is a one-off order (a test to
+# run again, a release to make, a folder to copy) or a step an agent wrote, not a repeatable mistake, so no
+# new gate is due. Matched by the start of the line, case-insensitive. A new ungated line is NOT on this list
+# and is still reported: the list never grows by itself.
+reviewed:
+  - "yeah, about that, we're on uk time"
+  - "it may not have been visible or playing"
+  - "before you go ahead with the adoption"
+  - "run the full test on gorilla.5 again"
+  - "copy the scripts there"
+  - "right , let's  fix all the 50 defects"
+  - "stop the relay"
+  - "make sure everytthing you just told me goes to the new zero"
+  - "it turns out that i was working in the wrong place"
+  - "yeah, that makes sense. github harness overhaul"
+  - "same about item 601?"
+  - "has he committed?"
+  - "3\tcheia ta de st"
+  - "we have tons of procedures"
+  - "repair pr "

@@ -1,0 +1,26 @@
+# G17.88: the queue for heavy commands is first come, first served. Run:
+#   python -m fieldkit guard -- python -m fieldkit mutate --plan tests/admission_first_come_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_admission.py
+- file: fieldkit/admission.py
+  swap: ["    if ahead(marker, root):\n        return None\n    return try_take(n, kind, label, root)", "    return try_take(n, kind, label, root)"]
+  why: a job that came later takes the slot before one that waited
+- file: fieldkit/admission.py
+  swap: ["            slot = take_in_turn(marker, offered(base, temp_fn(), hot), kind, label, root)", "            slot = try_take(offered(base, temp_fn(), hot), kind, label, root)"]
+  why: a new heavy command takes a free slot past the queue
+- file: fieldkit/admission.py
+  swap: ["lambda m: take_in_turn(m, offered(base, temp_fn(), hot), kind, label, root)", "lambda m: try_take(offered(base, temp_fn(), hot), kind, label, root)"]
+  why: a job that rested takes its slot back past the queue
+- file: fieldkit/admission.py
+  swap: ["        elif now() - seen <= SILENT_S and lives(str(w.get(\"who\") or \"\")):", "        elif now() - seen <= SILENT_S:"]
+  why: the marker of a dead process holds the queue for ever
+- file: fieldkit/admission.py
+  swap: ["        elif now() - seen <= SILENT_S and lives(str(w.get(\"who\") or \"\")):", "        elif lives(str(w.get(\"who\") or \"\")):"]
+  why: a stopped or hung waiter holds the queue for ever
+- file: fieldkit/admission.py
+  swap: ["            os.utime(marker)", "            pass"]
+  why: a waiter that looks every two seconds is taken for a silent one and passed
+- file: fieldkit/admission.py
+  swap: ["if me is None or key < me]", "if me is None or key > me]"]
+  why: the last in line goes first
+- file: fieldkit/orchestrate_load.py
+  swap: ["        slot = None if earlier else admission.try_take(", "        slot = admission.try_take("]
+  why: place says 'a slot is free here' and runs past jobs that queued earlier

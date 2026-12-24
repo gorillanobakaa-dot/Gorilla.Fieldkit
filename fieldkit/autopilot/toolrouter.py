@@ -16,6 +16,8 @@ import json
 import os
 import re
 import sys
+import time
+from pathlib import Path
 
 FK = "python -m fieldkit"                       # examples for a model; no personal path is published
 
@@ -136,7 +138,9 @@ _WRAP = (r"(?:(?:nohup|command|sudo|time|exec|setsid|call|builtin|xargs|env|star
 GIT_PUSH = re.compile(r"(^|[;&|(]\s*|\bthen\s+|\bdo\s+|\s(?:-c|-Command|/c)\s+[\"']\s*)" + _WRAP +
                       r"(?:[\w]+=\S*\s+)*(?:[\"'][^\"']*[\\/]|[^\s\"';&|]*[\\/])?"
                       r"[\"']?git(\.exe)?[\"']?"
-                      r"((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+)|\s+-c\s+\S+|\s+--[\w-]+(=\S+)?)*)\s+push\b", re.I | re.M)
+                      r"((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+)|\s+-c\s+\S+|\s+--[\w-]+(=\S+)?)*)\s+push\b(?!:)", re.I | re.M)
+#: G18.49: `push:` is not git's push verb (`git push:x` is an unknown command to git); the text of a permission rule,
+#: "Bash(git push:*)", in a file a command names was read as a push in a subshell
 CD = re.compile(r"(?:^|[;&|]\s*)(?:cd|Set-Location|pushd)\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)", re.I | re.M)
 SHIP_PUSH = {"route": "git-push-by-hand",
              "use": "fieldkit ship push (under the owner-wide mandate: the pre-push gate, the log, fast-forward only; "
@@ -253,6 +257,46 @@ def read_only_spans(command):
     return spans
 
 
+#: G18.49: the ways a Python file reaches its own docstrings, comments or source; any of them and nothing is removed
+SELF_READ = re.compile(r"\b(?:exec|eval|compile)\s*\(|__doc__|__file__|__loader__|__spec__|\blinecache\b|"
+                       r"\b(?:getdoc|get_docstring|getcomments|get_source|getsource\w*)\b|\bargv\s*\[\s*0\s*\]")
+
+
+def python_code_text(text):
+    """G18.14: -> the text of a Python file with its comments and docstrings removed, so a prose line that starts with
+    the words of a push is not judged as a shell line. A file it cannot parse (or any doubt) gives the whole text back:
+    the narrow reading says 'safe' only when it saw everything (DON'T guard.a-narrow-reading-falls-back-when-unsure)."""
+    import ast
+    import io
+    import tokenize
+    if SELF_READ.search(text):
+        return text   # the file may run its own text: the whole text decides
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError):
+        return text
+    lines = text.split("\n")
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                    and isinstance(first.value.value, str) and first.end_lineno):
+                head = lines[first.lineno - 1].encode()[:first.col_offset]
+                tail = lines[first.end_lineno - 1].encode()[first.end_col_offset or 0:].strip()
+                if head.strip() or (tail and not tail.startswith(b"#")):
+                    return text   # G18.49: code shares a line with the docstring: the whole text decides
+                for n in range(first.lineno - 1, first.end_lineno):
+                    lines[n] = ""
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO("\n".join(lines)).readline):
+            if tok.type == tokenize.COMMENT:
+                r, c = tok.start
+                lines[r - 1] = lines[r - 1][:c]
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return text
+    return "\n".join(lines)
+
+
 def script_push_folder(command, cwd=""):
     """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
     in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes.
@@ -271,6 +315,8 @@ def script_push_folder(command, cwd=""):
                 text = fh.read(SCRIPT_MAX)
         except OSError:
             continue
+        if f.lower().endswith(".py"):
+            text = python_code_text(text)
         if GIT_PUSH.search(text) or PY_PUSH.search(text):
             return _folder(command, ref.start(), where)
     return None
@@ -445,6 +491,12 @@ def _inner_script(m):
     return code
 
 
+#: a statement that is ONLY the text check of the proof plans: `--check-plans` is the first word after `mutate` (the
+#: tool then never reaches its test runner) and nothing in the statement starts another program ($( ... ) or backticks)
+PLANS_CHECK = re.compile(r"\s*(?:\w+=\S*\s+)*(?:[\"']?[^\s\"';&|]*[\\/])?(?:fieldkit(?:\.exe)?|" + _PY +
+                         r"fieldkit)\s+mutate\s+--check-plans\b(?![^\n]*(?:\$\(|`))", re.I)
+
+
 def heavy_refusal(command, cwd="", platform=None):
     """-> HEAVY_GUARD when, on Windows, the command runs heavy work outside `fieldkit guard` and not on the other
     computer; else None. Heavy: a pytest suite (no path, a folder, more than 3 files, -n), fieldkit mutate, fieldkit
@@ -461,7 +513,9 @@ def heavy_refusal(command, cwd="", platform=None):
     # 2026-10-27 (#108 fix 5): the words of a search are its pattern, not a command (`grep -n -- pytest f`); a
     # search statement is dropped whole, the statements around it are still judged (`grep x f; pytest` is heavy)
     # relapse audit 2026-12-21: asking a heavy tool for its help (`fieldkit mutate --help | grep plan`) runs nothing
-    command = "".join("" if SEARCH.match(p) or HELP.search(p) else p
+    # G17.102 (2026-12-23): `fieldkit mutate --check-plans [BASE]` reads the proof plans as text and runs nothing (about
+    # a second); refused as heavy, the check of 266 dead proof rows would have waited for a place behind real test runs
+    command = "".join("" if SEARCH.match(p) or HELP.search(p) or PLANS_CHECK.match(p) else p
                       for p in re.split(r"(;|&&|\|\||\||\n)", command))
     if any(p.search(command) for _, p in HEAVY):
         return HEAVY_GUARD
@@ -1650,13 +1704,37 @@ GH_READ = re.compile(r"(?:^|[;&|(`\s]|\$\()gh(?:\.exe)?\s+(?:api\b(?![^;&|\n]*-X
                      r"run\s+(?:view|list)\b|pr\s+(?:view|list|checks|status)\b)", re.I | re.M)
 
 
+def hint_once(call, key, text, now=time.time, seen_dir=None, again=6 * 3600):
+    """-> `text` the first time this session sees `key`, again only after `again` seconds (a compacted session forgot);
+    "" in between. G18.92: the same hint on every call was 456 repeats of one line in one day's record. Never raises."""
+    if not text or not call.get("session_id"):          # no session to remember: show it
+        return text
+    try:
+        d = Path(seen_dir or (Path(os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot"))
+                              / "hint-seen"))
+        f = d / (re.sub(r"[^\w.-]", "_", str(call.get("session_id") or "no-session"))[:80] + ".json")
+        try:
+            seen = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            seen = {}
+        t = now()
+        if key in seen and t - float(seen[key]) <= again:
+            return ""
+        seen[key] = t
+        d.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(seen), encoding="utf-8")
+    except Exception:  # noqa: BLE001 - a hint never stops a command
+        pass
+    return text
+
+
 def gh_state_hint(call):
     """-> one plain line pointing at `fk gh` when a shell command reads GitHub state by hand; "" otherwise."""
     ti = call.get("tool_input") or {}
     if (call.get("tool_name") or "").lower() not in ("bash", "powershell") or not GH_READ.search(ti.get("command", "")):
         return ""
-    return ("TOOL ROUTER HINT: GitHub state: fk gh (never a hand-made script). One cached read answers every session: "
-            f"{FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
+    return hint_once(call, "gh", "TOOL ROUTER HINT: GitHub state: fk gh (never a hand-made script). One cached read answers "
+                     f"every session: {FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
 
 
 #: a scripted file write that changes line endings on Windows (memory windows-file-writes-keep-line-endings): hint only
@@ -1676,8 +1754,8 @@ def eol_hint(call):
     """-> one plain line when a shell command rewrites files by script (line endings may flip on Windows); else ""."""
     if not EOL_WRITE.search(_shell_command(call)):
         return ""
-    return ("TOOL ROUTER HINT: a scripted file write can flip LF to CRLF on Windows (a two-line edit became a whole-file "
-            "rewrite). Prefer the Edit/Write tools, or read_bytes/write_bytes; then check `git diff --stat` is small.")
+    return hint_once(call, "eol", "TOOL ROUTER HINT: a scripted file write can flip LF to CRLF on Windows (a two-line edit became "
+                     "a whole-file rewrite). Prefer the Edit/Write tools, or read_bytes/write_bytes; then check `git diff --stat` is small.")
 
 
 def keyboard_hint(call):
@@ -1729,6 +1807,9 @@ def hook(stdin=None):
         else:
             again = repeatrefused.repeat_reason(call)
             deny = _deny(again) if again else None
+            if again:                                # the place the first gate reserved goes back (L02)
+                from ..lifecycle import sessionmode
+                sessionmode.release(call)
     except Exception:  # noqa: BLE001 - fails open
         pass
     if deny:

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from fieldkit.tidy import actions, cli, inventory, ports
+from fieldkit.tidy import actions, cli, inventory
 
 
 def row(item, kind, state=""):
@@ -65,8 +65,6 @@ def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
     parents = [tip, release]
 
     def evidence(repo, args):
-        if args[:2] == ["gh", "repo"]:
-            return "example/repo"
         if args[:2] == ["gh", "run"]:
             return json.dumps(run)
         if args[:2] == ["gh", "api"]:
@@ -76,16 +74,18 @@ def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
         assert args[:2] == ["git", "rev-parse"]
         return str(tmp_path)
 
-    monkeypatch.setattr(ports, "call", evidence)
+    monkeypatch.setattr(inventory, "call", evidence)
     with pytest.raises(inventory.Unverified):
-        ports.record(tmp_path, 17, release, "build", "permissions")
+        inventory.record_port(tmp_path, "example/repo", 17, release, "build", "permissions")
     parents.reverse()
-    ports.record(tmp_path, 17, release, "build", "permissions")
+    with pytest.raises(inventory.Unverified, match="repository name"):
+        inventory.record_port(tmp_path, None, 17, release, "build", "permissions")
+    inventory.record_port(tmp_path, "example/repo", 17, release, "build", "permissions")
     receipt = json.loads((tmp_path / f"fieldkit/tidy/ports/{tip}-{release}.json").read_text())
     assert receipt["merge"] == merge and receipt["files"] == ["permissions.py"]
     run["jobs"][1]["conclusion"] = "cancelled"
     with pytest.raises(inventory.Unverified):
-        ports.record(tmp_path, 17, release, "build", "permissions")
+        inventory.record_port(tmp_path, "example/repo", 17, release, "build", "permissions")
 
 
 def test_the_report_is_short_however_long_the_proof_is():
@@ -98,3 +98,30 @@ def test_the_report_is_short_however_long_the_proof_is():
     assert sum("NEXT:" in x for x in out) == 1
     assert out[1] == "items: MERGED 10, REAL-WORK 10"
     assert [x for x in out if x.startswith("open: ")] == ["open: REAL-WORK worktree 1", "open: NOT VERIFIED: x"]
+
+
+def test_counts_use_one_git_process_and_fall_back_on_old_git(monkeypatch):
+    """G18.64: ahead/behind for every branch comes from ONE for-each-ref; an old git without
+    %(ahead-behind) falls back to one rev-list per branch."""
+    seen = []
+    branches = {"refs/heads/a": "1" * 40, "refs/heads/b": "2" * 40}
+
+    def new_git(repo, args, **kw):
+        seen.append(args[1])
+        return "refs/heads/a 0 3\nrefs/heads/b 2 1\nrefs/remotes/origin/main 0 0\n"
+
+    monkeypatch.setattr(inventory, "call", new_git)
+    assert inventory.counts("r", branches) == {"refs/heads/a": [0, 3], "refs/heads/b": [2, 1]}
+    assert seen == ["for-each-ref"]
+
+    seen.clear()
+
+    def old_git(repo, args, **kw):
+        seen.append(args[1])
+        if args[1] == "for-each-ref":
+            raise inventory.Unverified("git for-each-ref: exit 128")
+        return "4 5\n"
+
+    monkeypatch.setattr(inventory, "call", old_git)
+    assert inventory.counts("r", branches) == {"refs/heads/a": [4, 5], "refs/heads/b": [4, 5]}
+    assert seen == ["for-each-ref", "rev-list", "rev-list"]

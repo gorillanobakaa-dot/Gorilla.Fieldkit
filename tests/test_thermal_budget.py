@@ -80,6 +80,18 @@ def test_the_gate_line_is_one_plain_sentence(tmp_path, monkeypatch):
     assert budget.gate("fix-ci", tpfan=lambda: 50.0, sample=lambda: 10) == ""
 
 
+def test_running_work_waits_for_a_measured_heat_never_for_a_busy_processor(tmp_path, monkeypatch):
+    """2026-12-23: no sensor on a CI machine, so a commit's privacy scan waited for the other tests until it was killed."""
+    from fieldkit.core import lowprio
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(budget, "config", lambda *a, **k: CFG)
+    monkeypatch.setattr(budget, "_folder", lambda: tmp_path)
+    gate = lowprio._budget_gate()
+    assert budget.gate("a start", tpfan=lambda: None, sample=lambda: 99) != ""        # a START still waits for the load
+    assert gate("privacy scan", tpfan=lambda: None, sample=lambda: 99) == ""
+    assert "hot (82 °C)" in gate("privacy scan", tpfan=lambda: 82.0, sample=lambda: 5)
+
+
 def test_a_broken_reader_never_blocks_a_job(tmp_path, monkeypatch):
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)      # pytest sets it again for the call phase
     monkeypatch.setattr(budget, "config", lambda *a, **k: CFG)
@@ -110,6 +122,22 @@ def test_defaults_are_for_a_normal_laptop_and_owner_overrides_win():
     assert "bogus" not in budget.config(local={"bogus": 1})
 
 
+def test_budget_yaml_is_parsed_once_until_the_file_changes(tmp_path, monkeypatch):
+    # G19.43: every gate call used to parse budget.yaml again; five reads now make one parse (before the cache: five)
+    import yaml
+    parses = []
+    real = yaml.safe_load
+    monkeypatch.setattr(yaml, "safe_load", lambda s: parses.append(1) or real(s))
+    budget._YAML.clear()
+    p = tmp_path / "budget.yaml"
+    p.write_text("defer_above_c: 80\n", encoding="utf-8")
+    for _ in range(5):
+        assert budget._read_yaml(p)["defer_above_c"] == 80
+    assert len(parses) == 1
+    p.write_text("defer_above_c: 900\n", encoding="utf-8")          # a new size: the file changed, so it is parsed again
+    assert budget._read_yaml(p)["defer_above_c"] == 900
+    assert len(parses) == 2
+
 def _iso(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
     monkeypatch.setenv("FIELDKIT_ROOM_DIR", str(tmp_path / "room"))
@@ -121,7 +149,7 @@ def _iso(tmp_path, monkeypatch):
 
 def _brief(tmp_path):
     p = tmp_path / "brief.md"
-    p.write_text(chr(10).join(["# Alpha bravo Do the job.", "", "Do the job.", "More. Plan O3."]), encoding="utf-8")
+    p.write_text(chr(10).join(["# Alpha bravo Do the job.", "", "Do the job.", "More. Plan G15.4."]), encoding="utf-8")
     return p
 
 

@@ -1,0 +1,118 @@
+"""A place that comes free in the middle of a keeper pass is filled from the queue and the plan in that pass, and the
+"slots empty" alarm counts from the newest start (2026-12-23, 08:30-10:30: a job lasted 6.5 minutes, a place was filled
+from the plan once per pass, about every 15 minutes: 286 of 480 place-minutes were used, and the alarm said "SLOTS
+EMPTY 60 min: 4 free slots" in an hour in which 15 jobs had started)."""
+import time
+
+from fieldkit.lifecycle import keeper
+
+
+class _Ports:
+    def __init__(self, repo, free=1):
+        self.repo, self.free = str(repo), free
+
+    def __getattr__(self, name):
+        return lambda *a, **k: []
+
+    def ledger(self):
+        return {}
+
+    def free_slots(self, led):
+        return self.free
+
+
+def _setup(tmp_path, monkeypatch, wake=lambda: []):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    clock, ran = {"t": 0.0}, []
+
+    def slow(p, rc, st, ctx):
+        clock["t"] += 61                                               # one slow rule: the pass looks for a free place after it
+        ran.append("slow")
+        return []
+
+    def starter(name):
+        return lambda p, rc, st, ctx: ran.append(name) or []
+    rules = {"waiting_start": lambda *a: [], "slow": slow, "died_restart": starter("died_restart"),
+             "queue_start": starter("queue_start"), "slot_fill": starter("slot_fill"), "wake": lambda *a: wake()}
+    from fieldkit.lifecycle import waiting
+    monkeypatch.setattr(waiting, "items", lambda: [])                  # no job `task start` saved: only the other starters
+    monkeypatch.setattr(keeper, "slots_alarm", lambda *a: None)
+    monkeypatch.setattr(keeper, "is_open", lambda *a: False)
+    monkeypatch.setattr(time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(keeper, "RULES", rules)
+    return {"every_min": 5, "hours": 24, "rules": {n: {"enabled": True} for n in rules}}, ran
+
+
+STARTERS = ["died_restart", "queue_start", "slot_fill"]
+
+
+def test_g17_93_a_free_place_is_filled_from_the_queue_and_the_plan_inside_the_pass(tmp_path, monkeypatch):
+    cfg, ran = _setup(tmp_path, monkeypatch)
+    keeper.tick(_Ports(tmp_path, free=1), cfg)
+    assert ran == STARTERS + ["slow"] + STARTERS + STARTERS, "at the first look, before the slow rule (G18.102); at the look after it; at their own place in the pass"
+
+
+def test_g17_93_a_full_computer_is_asked_for_nothing_more(tmp_path, monkeypatch):
+    cfg, ran = _setup(tmp_path, monkeypatch)
+    keeper.tick(_Ports(tmp_path, free=0), cfg)
+    assert ran == ["slow"] + STARTERS
+
+
+def test_g17_93_a_starter_that_is_switched_off_stays_off_at_the_look(tmp_path, monkeypatch):
+    cfg, ran = _setup(tmp_path, monkeypatch)
+    cfg["rules"]["slot_fill"]["enabled"] = False
+    keeper.tick(_Ports(tmp_path, free=1), cfg)
+    assert ran == ["died_restart", "queue_start", "slow", "died_restart", "queue_start", "died_restart", "queue_start"]
+
+
+def test_g17_93_a_repair_that_found_no_place_keeps_its_turn_until_one_started(tmp_path, monkeypatch):
+    refused = [keeper._act("red_fix", "red-unproven:1:abc", "woke a headless sonnet job for red-unproven:1:abc: no free slot (4 run)", False)]
+    cfg, ran = _setup(tmp_path, monkeypatch, wake=lambda: list(refused))
+    keeper.tick(_Ports(tmp_path, free=1), cfg, now=1000.0)             # this pass: the repair is told "no free slot"
+    assert keeper.load_state()["repair_waits"] is True
+    st = keeper.load_state()
+    st["own"] = {"T1": {"rule": "slot_fill", "key": "row:G1:1", "at": 1000.0}}   # the newest start was a plan row
+    keeper.save_state(st)
+    ran.clear()
+    keeper.tick(_Ports(tmp_path, free=1), cfg, now=2000.0)
+    assert ran == ["slow"] + STARTERS, "the place that came free is left for the repair: nothing started at the look"
+    st = keeper.load_state()
+    st["own"]["T2"] = {"rule": "red_fix", "key": "red-unproven:1:abc", "at": 2000.0}   # the repair got its place
+    keeper.save_state(st)
+    ran.clear()
+    keeper.tick(_Ports(tmp_path, free=1), cfg, now=3000.0)
+    assert ran == STARTERS + ["slow"] + STARTERS + STARTERS, "after the repair started, a free place goes to the queue and the plan again"
+    refused.clear()
+    keeper.tick(_Ports(tmp_path, free=1), cfg, now=4000.0)
+    assert keeper.load_state()["repair_waits"] is False, "no repair was refused in this pass: nobody is waited for"
+
+
+class _Pool:
+    """Two free places and one red pull request: work exists."""
+
+    def free_slots(self, led):
+        return 2
+
+
+def _alarm(tmp_path, monkeypatch, since, newest_start, now=1_800_000_000.0):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    st = {"slots_empty_since": now - since}
+    led = {"T1": {"at": keeper._stamp(now - newest_start)}} if newest_start is not None else {}
+    ctx = {"led": led, "now": now, "wake": [], "prs": [{"headRefName": "fix/x", "headRefOid": "s1"}], "ci": lambda sha: ("red", "")}
+    keeper.slots_alarm(_Pool(), {}, st, ctx)
+    return keeper.slots_alarm_text(), ctx["wake"]
+
+
+def test_g17_93_the_alarm_counts_from_the_newest_start_not_from_the_first_free_place_seen(tmp_path, monkeypatch):
+    text, wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=120)
+    assert text == "" and wake == [], "a job started two minutes ago: the pool is working, no alarm"
+    text, wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=900)
+    assert "SLOTS EMPTY: no job started for 15 min: 2 free slot(s)" in text and wake[0]["key"] == "slots-empty"
+
+
+def test_g17_93_with_no_start_at_all_the_alarm_counts_from_the_first_free_place_seen(tmp_path, monkeypatch):
+    text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=None)
+    assert "no job started for 60 min" in text
+    text, _wake = _alarm(tmp_path, monkeypatch, since=3600, newest_start=7200)
+    assert "no job started for 60 min" in text, "an older start changes nothing"

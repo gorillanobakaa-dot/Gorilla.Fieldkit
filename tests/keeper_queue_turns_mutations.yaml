@@ -1,0 +1,36 @@
+# proof for tests/test_keeper_queue_turns.py: each line changed on purpose must be caught
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'for name in turn_order(RULES, st["own"], queue_waits(p, cfg, st)):'
+  - 'for name in RULES:'
+  why: every free place goes to a repair again and the queue starves
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if newest.get("rule") == "queue_start" or not before:'
+  - 'if not before:'
+  why: the queue would always go first and the repairs would starve instead
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'if not waits or "queue_start" not in names:'
+  - 'if "queue_start" not in names:'
+  why: the order would change with nothing queued
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'not in st["done"] and f"queue:{it[''brief'']}" not in st["queue"] for it in briefs)'
+  - 'not in st["done"] for it in briefs)'
+  why: a brief that already runs would count as waiting for ever
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    elif r.get("held") is False:'
+  - '    elif False:'
+  why: a pass that looked at nothing says "nothing to move on" again
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "{places_line(led)}\\n{place_use_line(led)}\\n\" +"
+  - "{len([t for t in led.values() if t.get(\"status\") == \"started\"])} task(s) running\\n{place_use_line(led)}\\n\" +"
+  why: status counts old ledger rows as running jobs again
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - 'hold no place" if marked > live else ""'
+  - 'hold no place" if False else ""'
+  why: the older rows marked started are not named

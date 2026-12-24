@@ -25,7 +25,38 @@ _os_root.environ["FIELDKIT_BUDGET"] = "off"
 _os_root.environ["FIELDKIT_TRAIN"] = "off"
 _os_root.environ["FIELDKIT_AUTOWATCH"] = "off"   # task start must not spawn a real watcher in tests
 
+# Job places are bounded by the machine (routing.places) and a CI runner has 4 cores: the older tests count against
+# the configured number, on a machine that carries it. tests/test_routing.py passes small machines itself.
+from fieldkit.lifecycle import routing as _routing  # noqa: E402
+_routing.MACHINE = lambda: {"cores": 64, "ram_gb": 256.0, "free_gb": 128.0, "temp_c": None, "hot": None}
+
 from fieldkit.core.host import host  # noqa: E402
+
+
+def own_temproot(temp, user):
+    """-> a temp root of our own when pytest's shared `pytest-current` link cannot be read, else "".
+
+    A run started as administrator leaves a link the person's own runs may not even look at; every later run then ends
+    in "Access is denied" and every proof on that computer is refused (2026-12-18 to 23, the L15)."""
+    try:
+        os.stat(os.path.join(temp, f"pytest-of-{user}", "pytest-current"))
+    except PermissionError:
+        own = os.path.join(temp, "fk-pytest")
+        os.makedirs(own, exist_ok=True)
+        return own
+    except OSError:
+        pass                                               # no link, or it points at nothing: pytest replaces it itself
+    return ""
+
+
+def _use_own_temproot():
+    import getpass
+    import tempfile
+    if not os.environ.get("PYTEST_DEBUG_TEMPROOT") and (own := own_temproot(tempfile.gettempdir(), getpass.getuser())):
+        os.environ["PYTEST_DEBUG_TEMPROOT"] = own
+
+
+_use_own_temproot()
 
 windows_only = pytest.mark.skipif(not host()["is_windows"], reason="Windows-only behaviour")
 linux_only = pytest.mark.skipif(not host()["is_linux"], reason="Linux-only behaviour")
@@ -104,6 +135,13 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
+# The STOP file fieldkit works with when nothing is replaced: the one a test meets when another test left it behind
+# (2026-12-23, run 51215873853: a guard test answered "STOPPED by the owner"). Read here, before any test changes
+# the home folder. The state folder itself is NOT moved for every test: many tests keep apart by their home folder,
+# and one shared folder joined their inboxes (the first try of this repair turned three Windows tests red).
+_HOME_AT_START = _os.path.expanduser("~")          # the machine's own home: every test gets another one (_own_home_folder)
+_STOP_LEFT = _os.path.join(_os.environ.get("FIELDKIT_AUTOPILOT_STATE")
+                           or _os.path.join(_HOME_AT_START, ".fieldkit", "autopilot"), "STOP")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
@@ -208,6 +246,40 @@ def _no_leaked_state_root():
     if len(_sys.modules) != len(before):
         import _patchleak
         _patchleak.rebind(before, _real_state_root)
+
+
+def _stop_file_left(was_there, path=None):
+    """-> True when the STOP file appeared during a test; it is removed, so the next test never meets it. A file that
+    was there BEFORE the test is a person's own stop and is never touched."""
+    path = path or _STOP_LEFT
+    if was_there or not _os.path.exists(path):
+        return False
+    _os.remove(path)
+    return True
+
+
+def _stop_text(was_there, path=None):
+    """-> what a STOP file that appeared during the test says: its time and its reason name the writer. '' otherwise."""
+    if was_there:
+        return ""
+    try:
+        with open(path or _STOP_LEFT, encoding="utf-8", errors="replace") as f:
+            return f.read(300).strip()
+    except OSError:
+        return ""
+
+
+@pytest.fixture(autouse=True)
+def _no_stop_file_left():
+    """A test that leaves the owner's STOP file behind fails by name (two looks at one file per test). A test of the
+    stop gives the guard a STOP file of its own under tmp_path."""
+    was_there = _os.path.exists(_STOP_LEFT)
+    yield
+    said = _stop_text(was_there)
+    if _stop_file_left(was_there):
+        pytest.fail("the owner's STOP file appeared while this test ran (`fieldkit autopilot stop` with no resume), "
+                    "written by it or by a test running beside it: monkeypatch hardlines.STOP_FILE to a file under "
+                    f"tmp_path, or resume before the test ends. The file is {_STOP_LEFT} and says: {said!r}")
 
 
 @pytest.fixture(autouse=True)
@@ -518,6 +590,7 @@ def _own_admission_gate(tmp_path_factory, monkeypatch):
     # run inside the pre-commit's slot (FIELDKIT_ADMITTED inherited) still exercises the gate, not the nested pass
     monkeypatch.setenv("FIELDKIT_ADMISSION_HOME", str(tmp_path_factory.mktemp("admission")))
     monkeypatch.delenv("FIELDKIT_ADMITTED", raising=False)
+    monkeypatch.delenv("FIELDKIT_ADMITTED_UNIT", raising=False)
     yield
 
 
@@ -771,3 +844,18 @@ def _code_counts_as_current(request, monkeypatch):
         return
     from fieldkit.core import installed
     monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "")
+
+
+# G18.41 (2026-12-22): a test that wrote skills or agent files into the worker's real home folder made the next
+# test's room line show 44 skills (tests/test_plan.py failed in every whole run on Windows). Every test gets a home
+# folder of its own: HOME and USERPROFILE point at an empty temp folder for that test only.
+@pytest.fixture(autouse=True)
+def _own_home_folder(monkeypatch, tmp_path_factory):
+    # The Rust tools live under the real home: without these, rustup in a child finds no toolchain
+    # (tests/test_tidy_proof.py builds with cargo).
+    for var, folder in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
+        monkeypatch.setenv(var, os.environ.get(var) or os.path.join(os.path.expanduser("~"), folder))
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    yield home

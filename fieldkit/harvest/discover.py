@@ -14,7 +14,9 @@ import stat
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
+from ..autopilot.say import SECRET_FILE
 from . import agents
+from ..core import heldfile
 
 SQLITE = b"SQLite format 3\x00"
 ZSTD = b"\x28\xb5\x2f\xfd"
@@ -23,10 +25,8 @@ HINTS = {"brain", "scratch", "sessions", "conversations", "projects", "tmp"}
 # Folders that hold builds and caches, never an agent's session data.
 SKIP_DIRS = {"node_modules", ".git", "__pycache__", "cache", "code cache", "gpucache", "blob_storage",
              "site-packages", ".venv", "venv", "$recycle.bin", "windowsapps", "go-build"}
-# Secret stores (never opened): browser state by folder, credentials by name.
+# Secret stores (never opened): browser state by folder; credentials by name (SECRET_FILE).
 SECRET_DIRS = {"local storage", "network", "session storage", "cookies", "identities", "keychain", ".ssh", ".gnupg"}
-SECRET_FILE = re.compile(r"(?i)(^|[._-])(auth|oauth|tokens?|credentials?|secrets?|cookies?|passwords?|accounts?)([._-]|$)"
-                         r"|^\.env($|\.)|\.(key|pem|pfx|p12|kdbx)$|^id_(rsa|ed25519)|^login data")
 MARKED = re.compile(r"(?i)\.(jsonl|jsonl\.zst|pb|pbtxt|db-wal|sqlite-wal|db|sqlite|sqlite3|vscdb)$")
 CLOUD = 0x00400000 | 0x00040000          # Windows: a placeholder whose read would download it
 
@@ -245,7 +245,7 @@ def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)
 
 
 def load_saved(path):

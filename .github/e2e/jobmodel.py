@@ -1,5 +1,7 @@
 """e2e (P78): jobmodel on a real runner, from the installed package: nothing said starts the cheap normal row, hard
-starts Opus, extreme without the owner's allow is refused (exit 3) and names the cheaper model. Linux and Windows."""
+starts Opus, extreme without the owner's allow is refused (exit 3) and names the cheaper model. Linux and Windows.
+The two model names are read from the table the tool reads (fieldkit/lifecycle/profiles.yaml): 2026-12-23 the owner
+moved the table to a new Opus, this script still named the old one, and main was red after a batch of 17."""
 import json
 import os
 import subprocess
@@ -7,6 +9,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+import yaml
+
+TABLE = Path(__file__).resolve().parents[2] / "fieldkit/lifecycle/profiles.yaml"
+ROLES = yaml.safe_load(TABLE.read_text(encoding="utf-8"))["agents"]["claude"]["roles"]
+assert ROLES["executor"].startswith("claude-sonnet-") and ROLES["orchestrator"].startswith("claude-opus-"), ROLES
 root = Path(tempfile.mkdtemp())
 env = dict(os.environ, FIELDKIT_MODEL_PROFILE=str(root / "active.json"), FIELDKIT_MODEL_EXCEPTIONS=str(root / "ex.json"))
 for k in ("FIELDKIT_AUTOPILOT", "FIELDKIT_JOB_DIR"):
@@ -20,9 +27,9 @@ def fk(*args):
 
 
 rc, out = fk("--json")
-assert rc == 0 and json.loads(out)["model"] == "claude-sonnet-5-5", out
+assert rc == 0 and json.loads(out)["model"] == ROLES["executor"], out
 rc, out = fk("--difficulty", "hard", "--json")
-assert rc == 0 and json.loads(out)["model"] == "claude-opus-5-5", out
+assert rc == 0 and json.loads(out)["model"] == ROLES["orchestrator"], out
 rc, out = fk("--difficulty", "extreme", "--json")
 d = json.loads(out)
 assert rc == 3 and d["refused"] and d["model"] != "claude-fable-5-2", out

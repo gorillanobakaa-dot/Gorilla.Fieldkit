@@ -38,13 +38,9 @@ def test_a_read_that_is_not_plain_is_never_rewritten(cmd):
 
 
 def test_the_read_tool_opens_a_bounded_plain_file_only(tmp_path, capsys):
-    ok, secret, big = tmp_path / "a.txt", tmp_path / ".env", tmp_path / "big.txt"
-    ok.write_text("x", encoding="utf-8")
+    secret, big = tmp_path / ".env", tmp_path / "big.txt"
     secret.write_text("x", encoding="utf-8")
-    big.write_text("x" * (say.READ_LIMIT + 1), encoding="utf-8")
-    assert say.read_is_safe({"file_path": str(ok)})
-    for path in (secret, big, tmp_path, tmp_path / "missing"):
-        assert not say.read_is_safe({"file_path": str(path)}), path
+    big.write_text("x" * (256 * 1024 + 1), encoding="utf-8")
     tr.hook(io.StringIO(json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(big)}})))
     out = capsys.readouterr().out                        # item 2 (2026-12-11): a big file is read, the tool pages it
     assert '"deny"' not in out

@@ -157,6 +157,19 @@ def plan_text(rel, root=None):
     return overlay(text, rel, load(root)) if rel in PLANS else text
 
 
+def standing_in(cwd=None):
+    """-> the Fieldkit checkout the caller stands in (the nearest folder above with docs/plan/rows and .git), or None.
+    Why (2026-12-23 17:19): a job in its own work folder typed `fieldkit plan row G17.104 --state ...` with no --repo.
+    The row was written into the folder of the running code, the installed copy; when the job's pull request merged and
+    changed the same row, the copy refused its update ("uncommitted changes in the installed tree") and the keeper
+    and the merge train would have kept running old code."""
+    here = Path(cwd or Path.cwd()).resolve()
+    for folder in (here, *here.parents):
+        if (folder / FOLDER).is_dir() and (folder / ".git").exists():
+            return folder
+    return None
+
+
 def put(ident, state=None, text=None, plan=None, root=None):
     """Write one row file. -> (path, row). A row already in a table needs only --state."""
     p = path_of(ident, root)
@@ -210,9 +223,58 @@ def must_use_files(mb, root=None, run=fkproc.run):
     return _git(root, "cat-file", "-e", f"{own.split()[0]}^:{MARK}", run=run)[0] == 0
 
 
+#: a subject line that begins with row ids: "G17.96: ...", "G17.94, G17.95: ...", "G15.38 slice 5: ..."
+_SUBJECT_ID = r"[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*(?:-[a-z0-9]+)*"   # a gap row id keeps its suffix: G11.45-skill-trash-9a96cb
+SUBJECT_IDS = re.compile(rf"^((?:{_SUBJECT_ID})(?:(?:\s*,\s*|\s+and\s+|\s*\+\s*){_SUBJECT_ID})*)\b[^:]{{0,24}}:")
+#: the rule's own row: a branch that began before main had it is let through (nothing older may turn red)
+NAMED_MARK = f"{FOLDER}/G17.98.md"
+
+
+def named_rows(subject):
+    """Pure: the row ids a commit subject begins with."""
+    m = SUBJECT_IDS.match(subject or "")
+    return re.findall(_SUBJECT_ID, m.group(1)) if m else []
+
+
+def named_unchanged(subjects, changed, has_row):
+    """Pure: -> [(row, subject)] for every row a subject names whose file exists and is not among the changed files.
+    2026-12-23: PR 2570 ("G17.84: ...") merged and left its row PARTLY; ten minutes later the keeper gave the row a job
+    for work that was already on main, and another for G17.93 while its change was in CI. The change that does a row's
+    work says so in the row (DONE, or PARTLY and what is left); the row then needs no model job to be read again."""
+    out, seen = [], set()
+    for s in subjects:
+        for row in named_rows(s):
+            if row not in seen and has_row(row) and f"{FOLDER}/{row}.md" not in changed:
+                seen.add(row)
+                out.append((row, s))
+    return out
+
+
+def check_named(mb, root=None, run=fkproc.run):
+    """-> (exit code, lines) for the rows this branch's commits name."""
+    root = Path(root or ROOT)
+    rc, own = _git(root, "rev-list", "--reverse", "--topo-order", "--no-merges", f"{mb}..HEAD", run=run)
+    if rc or not own.split() or _git(root, "cat-file", "-e", f"{own.split()[0]}^:{NAMED_MARK}", run=run)[0]:
+        return 0, []
+    subjects = _git(root, "log", "--no-merges", "--format=%s", f"{mb}..HEAD", run=run)[1].splitlines()
+    changed = set(_git(root, "diff", "--name-only", f"{mb}...HEAD", run=run)[1].splitlines())
+    bad = named_unchanged(subjects, changed, lambda row: path_of(row, root).is_file())
+    if not bad:
+        return 0, []
+    row, s = bad[0]
+    more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
+    return 3, [f"plan rows: the commit \"{s[:80]}\" names row {row}{more} and this branch does not change {FOLDER}/{row}.md",
+               f"NEXT: python -m fieldkit plan row {row} --state \"DONE: what is on main once this merges\"   "
+               "(or \"PARTLY: what is left\"; then commit)"]
+
+
 def check(base, root=None, run=fkproc.run):
-    """-> (exit code, lines). 3 = this branch must move its table edits into row files."""
+    """-> (exit code, lines). 3 = this branch must move its table edits into row files, or say in a row it names what
+    is now true."""
     mb, found = edits(base, root, run)
+    named = check_named(mb, root, run)
+    if named[0]:
+        return named
     if not found:
         return 0, ["plan rows: no row edited inside a plan table"]
     names = " ".join(sorted({i for _, i, _ in found}, key=natural))

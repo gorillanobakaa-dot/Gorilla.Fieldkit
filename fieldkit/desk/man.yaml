@@ -1,5 +1,5 @@
 # The data of `fk man` (I-41): folder, examples, errors and see-also per short name. The `out` of an example is
-# its real output: after changing a command run  python -m fieldkit.man --record  (tests/test_man.py checks it).
+# its real output: after changing a command run  python -m fieldkit.man --record NAME  (tests/test_man.py checks it; no NAME = every page).
 errors:
 - when: 'fk: no short name ''NAME''.'
   next: fk
@@ -397,6 +397,61 @@ pages:
       next: fk step
     see:
     - fk step
+  step-add:
+    examples:
+    - args:
+      - step-add
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-add = add a step to a project''s procedure; refused unless it is sound and proven (full command:
+        fieldkit cookbook add gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: the step is not sound, is a copy of another one, or names no evidence'
+      next: fk step-audit
+    see:
+    - fk step-update
+    - fk step
+  step-update:
+    examples:
+    - args:
+      - step-update
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-update = change a step, or record that the procedure was seen working today (full command: fieldkit
+        cookbook update gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: no step with that name in the procedure'
+      next: fk step
+    see:
+    - fk step-add
+    - fk step-stale
+  step-retire:
+    examples:
+    - args:
+      - step-retire
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-retire = say that a procedure is not to be used any more, and which one to use (full command: fieldkit
+        cookbook deprecate gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: the project has no procedure with that name'
+      next: fk step
+    see:
+    - fk step-update
+  step-stale:
+    examples:
+    - args:
+      - step-stale
+      - --show
+      out: 'step-stale = the procedures nobody has proved in the last 90 days (full command: fieldkit cookbook stale)'
+    errors:
+    - when: 'a procedure is listed: nobody proved it in the last 90 days'
+      next: fk step-update
+    see:
+    - fk step-audit
   step-audit:
     examples:
     - args:
@@ -676,22 +731,6 @@ pages:
     see:
     - fk audit
     - fk overhead
-  dispatch:
-    folder: any clone of the repository
-    examples:
-    - args:
-      - dispatch
-      - --show
-      out: 'dispatch = the old merge dispatcher (off: GitHub merges by itself); shows what is left in it (full command:
-        fieldkit dispatch status)'
-    errors:
-    - when: 'budget-hold (dispatcher budget: N of M REST calls used this hour)'
-      next: nothing; the next keeper pass tries again after the hour resets
-    - when: another dispatcher's batch is open
-      next: nothing; one dispatcher per repository, this one only watches
-    see:
-    - fk enqueue
-    - fk ci-board
   flaky:
     folder: any clone of Fieldkit
     examples:
@@ -704,21 +743,7 @@ pages:
     - when: 'FLAKY: not on the list'
       next: run fk flaky and copy the test id exactly
     see:
-    - fk dispatch
-  enqueue:
-    folder: any clone of the repository
-    examples:
-    - args:
-      - enqueue
-      - '1021'
-      - --show
-      out: 'enqueue = the old queue (off): switches GitHub auto-merge on for your PR (full command: fieldkit enqueue
-        1021)'
-    errors:
-    - when: 'held: culprit of batch #N'
-      next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
-    see:
-    - fk dispatch
+    - fk train
   heavy:
     folder: any folder
     examples:
@@ -787,7 +812,6 @@ pages:
     - when: row:ID is held by SESSION
       next: fieldkit next-order leases; the holder gives it back with fieldkit next-order release row:ID --why WHY
     see:
-    - fk dispatch
     - fieldkit next-order leases
   crashed:
     folder: any folder; it reads this computer and writes nothing
@@ -1596,6 +1620,21 @@ pages:
       next: do what its FIX line says, commit, then fk preflight again
     see:
     - fk push
+  proofs:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - proofs
+      - --show
+      out: 'proofs = which proof rows can no longer run because the code moved on? (fk proofs origin/main: only
+        the ones your branch killed) (full command: fieldkit mutate --check-plans)'
+    errors:
+    - when: a row can no longer run (the text it swaps is not in the file exactly once)
+      next: give the row its new text (the same rule broken), then prove the plan with fieldkit mutate --plan PLAN
+        -- TEST
+    see:
+    - fk preflight
+    - fk man mutate
   weaken:
     folder: the worktree of the branch you want to send
     examples:
@@ -1755,8 +1794,8 @@ pages:
     - args:
       - dont
       - --show
-      out: 'dont = what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost (full
-        command: fieldkit lessons dont)'
+      out: 'dont = what NOT to build (hooks, loops, guards, CI, ports) and what works instead, with what it cost
+        (full command: fieldkit lessons dont)'
     errors:
     - when: no rule holds your words
       next: fk dont (every rule, one line each), then fk dont AREA
@@ -1903,6 +1942,19 @@ pages:
     see:
     - fk gh
     - fk ship-tags
+  where:
+    examples:
+    - args:
+      - where
+      - --show
+      out: 'where = the ONE narrowest place now (merging, starting jobs, job length) from files here; kpi compare
+        --at TIME = before and after; kpi batch = one batch step by step (full command: fieldkit kpi where)'
+    errors:
+    - when: no batch in the journal
+      next: fk train
+    see:
+    - fk kpi compare --at "2026-12-23 21:30"
+    - fk kpi batch
   kpi:
     examples:
     - args:
@@ -4647,8 +4699,8 @@ pages:
     - args:
       - session.flow
       - --show
-      out: 'session.flow = audit the whole week end to end, by itself, with resume (full command: fieldkit flow run
-        audit-week)'
+      out: 'session.flow = audit the whole week end to end, by itself, with resume (full command: fieldkit flow
+        run audit-week)'
     errors:
     - when: a step failed
       next: 'fk flow run NAME again: it resumes at the failed step'

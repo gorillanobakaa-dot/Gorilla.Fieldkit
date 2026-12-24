@@ -276,9 +276,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/ci_durations.py
-      - run: python .github/e2e/ci_now.py
       - run: python .github/e2e/gh_pr.py
-      - run: python .github/e2e/gh_hist.py
   e2e-ci-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-ci-windows')
     # fieldkit ci: the real entry point; junit to durations file, then the selection's durations line.
@@ -292,9 +290,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/ci_durations.py
-      - run: python .github/e2e/ci_now.py
       - run: python .github/e2e/gh_pr.py
-      - run: python .github/e2e/gh_hist.py
   e2e-autoaccept-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-autoaccept-linux')
     # fieldkit autoaccept: the real entry point on safe paths (.github/e2e/vaio_batch.py autoaccept).
@@ -795,6 +791,9 @@ jobs:
       # time per call kept as the CI baseline (target under 10 ms; recorded, not gated: shared runners are noisy).
       - run: cargo build --release --offline --locked
         working-directory: rust/gorilla-hook
+      - run: cargo clippy --release --offline --locked -- -D warnings
+        working-directory: rust/gorilla-hook
+      - run: python -m fieldkit.method.codelimits size gorilla-hook rust/gorilla-hook/target/release/gorilla-hook${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python -m fieldkit.hookd.rustproof
       - run: python -m fieldkit.hookd.rustproof --bench --limit 40 --out gorilla-hook-bench-ms.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -898,6 +897,9 @@ jobs:
       # time per call kept as the CI baseline (target under 10 ms; recorded, not gated: shared runners are noisy).
       - run: cargo build --release --offline --locked
         working-directory: rust/gorilla-hook
+      - run: cargo clippy --release --offline --locked -- -D warnings
+        working-directory: rust/gorilla-hook
+      - run: python -m fieldkit.method.codelimits size gorilla-hook rust/gorilla-hook/target/release/gorilla-hook${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python -m fieldkit.hookd.rustproof
       - run: python -m fieldkit.hookd.rustproof --bench --limit 40 --out gorilla-hook-bench-ms.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -7,16 +7,16 @@
   swap: ['                    if live and not self.keep_leftovers:', '                    if False:']
   why: FM-1 the orphan of a finished step is stopped and named as a leftover
 - file: fieldkit/core/contain.py
-  swap: ['                    if deadline_s and time.monotonic() - t0 >= deadline_s:', '                    if False:']
+  swap: ["                    if deadline_s and time.perf_counter() - t0 >= deadline_s:", "                    if False:"]
   why: FM-2 a step is stopped at its wall deadline
 - file: fieldkit/core/contain.py
   swap: ['                        status, rc = "timeout", 124', '                        status, rc = "fail", 124']
   why: a deadline is TIMEOUT, not FAIL
 - file: fieldkit/core/contain.py
-  swap: ['    return now is not None and ct is not None and abs(now - float(ct)) <= CT_TOL', '    return now is not None']
+  swap: ["    now = ctime(pid)\n    return now is not None and ct is not None and abs(now - float(ct)) <= CT_TOL", "    now = ctime(pid)\n    return now is not None"]
   why: FM-7 a reused PID is never ours
 - file: fieldkit/core/contain.py
-  swap: ['                if deadline_s and time.monotonic() >= t0 + deadline_s:', '                if False:']
+  swap: ["                if deadline_s and time.perf_counter() >= t0 + deadline_s:", "                if False:"]
   why: FM-5 the guarded command (pre-commit suite) stops at its deadline
 - file: fieldkit/core/contain.py
   swap: ['                self.beacon.add_members(new, self.sid)', '                self.beacon.add_members(new, None)']
@@ -28,8 +28,8 @@
   swap: ['        if d and now > d + GRACE_S:', '        if False:']
   why: FM-2/FM-4 a step past deadline + grace is STALLED even with a fresh heartbeat
 - file: fieldkit/core/liveness.py
-  swap: ['            ks = [[p, m["ctime"]] for p, m in sorted(live.items()) if str(m.get("step")) == str(sid)]', '            ks = []']
-  why: the overdue step's processes are stopped
+  swap: ["\"left running, only its owner's exit or a gone process is proof\", \"kill\": []})", "\"left running, only its owner's exit or a gone process is proof\", \"kill\": [[p, m[\"ctime\"]] for p, m in sorted(live.items()) if str(m.get(\"step\")) == str(sid)]})"]
+  why: "an overdue step is reported, its processes are not stopped (B026-01)"
 - file: fieldkit/core/liveness.py
   swap: ['    ended = [(p, m) for p, m in sorted(live.items()) if m.get("step") is not None and str(m["step"]) not in steps]', '    ended = []']
   why: a member that outlived its step is ORPHAN
@@ -43,8 +43,8 @@
   swap: ['        if not act:', '        if False:']
   why: check without --act stops nothing
 - file: fieldkit/core/liveness.py
-  swap: ['                       if s.get("deadline_at") and self.now() > s["deadline_at"] + self.grace]', '                       if False]']
-  why: FM-8 the beacon thread stops its own overdue step
+  swap: ["                       if s.get(\"deadline_at\") and self.now() > s[\"deadline_at\"] + self.grace and not s.get(\"overdue_said\")]", "                       if False]"]
+  why: "FM-8: the beacon thread reports its overdue step once and stops nothing (B026-02)"
 - file: fieldkit/core/liveness.py
   swap: ['    return float(max(floor, min(cap, factor * max(hist))))', '    return float(cap)']
   why: a deadline is derived from measured history
@@ -61,7 +61,7 @@
   swap: ['        return time.monotonic() - self.at >= self.idle_s', '        return False']
   why: FM-9 no progress for idle_s is a stall
 - file: fieldkit/core/contain.py
-  swap: ['        if size > self.size or cpu - self.cpu >= IDLE_CPU_S:', '        if size > self.size:']
+  swap: ["        if size > self.size or abs(cpu - self.cpu) >= IDLE_CPU_S:", "        if size > self.size:"]
   why: FM-9 CPU use is progress (a quiet test suite is not a stall)
 - file: fieldkit/core/contain.py
   swap: ['                o.tail_file = keep_tail_file(self.label, out, err, why)', '                o.tail_file = None']
@@ -73,10 +73,10 @@
   swap: ['        if idle and since and now - since > idle + GRACE_S:', '        if False:']
   why: FM-9 liveness check reports a step with no progress
 - file: fieldkit/core/contain.py
-  swap: ['    if not _SUBREAPER:\n        return 0\n    n = 0', '    return 0\n    n = 0']
+  swap: ["    if not _SUBREAPER:\n        return 0\n    n = 0", "    return 0\n    n = 0"]
   why: P37 the subreaper reaps every exited orphan each tick (no zombie pile)
 - file: fieldkit/core/contain.py
-  swap: ['        if _direct(r.si_pid):\n            break', '        if False:\n            break']
+  swap: ["        if _direct(r.si_pid):\n            break", "        if False:\n            break"]
   why: P37 the reaper never takes the exit status of a Popen child of the supervisor
 - file: fieldkit/core/liveness.py
   swap: ['    if zombies > ZOMBIE_LIMIT:', '    if False:']

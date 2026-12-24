@@ -59,11 +59,46 @@
   why: a row one side removed must stay removed
 - file: fieldkit/method/mergedriver.py
   swap:
-  - '            elif kind in SETS:'
-  - '            elif False:'
+  - '        return merge_set(base, ours, theirs, SETS[kind])'
+  - '        raise Conflict'
   why: two changes that each add a test row merge (152 commits in 7 days touched these files)
 - file: .gitattributes
   swap:
   - 'tests/*mutations*.yaml merge=fieldkit-generated'
   - 'tests/*mutations*.yaml text'
   why: git must send the mutation files to the driver
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '         "dont": ("rules", "id")}'
+  - '         "dont": ("rules", "dont")}'
+  why: the merged don't list must still hold every rule id once (2026-12-23, PR 2707 left out of the train)
+- file: .gitattributes
+  swap:
+  - 'fieldkit/method/dont.yaml merge=fieldkit-generated'
+  - 'fieldkit/method/dont.yaml text'
+  why: git must send the don't list to the driver, or two repairs that each add a rule conflict
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '"mutations": re.compile(r"""^- \{?["'']?file["'']?:\s*["'']?([^"'',}\s]+)""")}'
+  - '"mutations": re.compile(r"""^- \{?file:\s*["'']?([^"'',}\s]+)""")}'
+  why: a proof file written with quoted keys is cut into its rows (2026-12-23, PR 2711 made a batch of 35 red twice)
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '    return "; ".join(f"{b}: not a list of rows that loads" for b in bad)'
+  - '    return ""'
+  why: the push gate names the row file that does not load, before CI does
+- file: fieldkit/method/preflight.yaml
+  swap:
+  - '  fn: fieldkit.method.mergedriver:rowset_gate'
+  - '  fn: fieldkit.method.ciwatch:main_red_gate'
+  why: the row-sets gate of the push asks the row-set check
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - '    return ours if o >= t else theirs'
+  - '    return ours'
+  why: the further state of a plan row wins, whichever side it is on
+- file: fieldkit/method/mergedriver.py
+  swap:
+  - 'min(o, t) < b or 9'
+  - '9'
+  why: a plan row one side opened again is never closed by the merge

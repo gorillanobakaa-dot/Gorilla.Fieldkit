@@ -127,6 +127,32 @@ def plan_row_problem(command, root=None):
             "would fail with 'no row'. Use a row id that exists (fk rows lists them).") if missing else ""
 
 
+REPO_FLAG = re.compile(r"(?:--repo|-R)[ =]+([\w.-]+/[\w.-]+)")
+
+
+def _repo_state(slug):
+    """-> "own", "found", "missing" or "unknown" (G17.80: inbox 648 named a repository that answers 404)."""
+    try:
+        out = fkproc.run(["git", "remote", "-v"], capture_output=True, text=True).stdout
+        if re.search(r"github\.com[:/]" + re.escape(slug) + r"(?:\.git)?\s", out, re.I):
+            return "own"
+        r = fkproc.run(["gh", "api", "repos/" + slug, "--jq", ".id"], capture_output=True, text=True)
+        if r.returncode == 0:
+            return "found"
+        return "missing" if "404" in (r.stderr + r.stdout) else "unknown"
+    except Exception:  # noqa: BLE001 - no network or no gh: a check, never a stop
+        return "unknown"
+
+
+def repo_problem(command, state=None):
+    """-> why `command` may not be filed (a `--repo OWNER/NAME` that is not this project's remote and answers 404), or ''."""
+    for slug in dict.fromkeys(REPO_FLAG.findall(str(command or ""))):
+        if (state or _repo_state)(slug) == "missing":
+            return (f"COMMAND names repository {slug}, which does not exist on GitHub (404), so approving it could only "
+                    "fail. Use this project's own remote (git remote -v) and file it again.")
+    return ""
+
+
 def command_unknown(command):
     """-> '' or what is wrong with the fieldkit commands in `command` (every verb, sub-verb and flag is looked up in the
     live command tree, fieldkit/core/cmdtree.json). A command that does not exist must never reach the owner."""
@@ -389,7 +415,7 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
     bad = read_only_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
-    bad = review_again_problem(command) or plan_row_problem(command)
+    bad = review_again_problem(command) or plan_row_problem(command) or repo_problem(command)
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
     bad = command_unknown(command)
@@ -468,7 +494,9 @@ def example_add():
     """ONE complete `inbox add` command with every required flag filled in, plus the allowed values (P54)."""
     return ("fieldkit inbox add \"TITLE in plain words\" \"WHY in one sentence\" --kind hardline --project Fieldkit "
             "--touches program --plain \"what this is, plain words\" --approve-effect \"what yes changes\" "
-            "--leave-effect \"what no leaves as is\" --recommend \"yes, because ...\" "
+            "--drop-effect \"what f (drop) does\" --leave-effect \"what no leaves as is\" "
+            "--ties-to \"what it ties you to\" --worst-case \"the worst that can happen\" "
+            "--undo \"how to take it back\" --story \"why it came up\" --recommend \"yes, because ...\" "
             "--owner-only-because \"only the owner can sign this\"\n"
             f"  allowed --touches: {', '.join(TOUCHES)} (comma between); allowed --kind: hardline, roadblock")
 
@@ -774,6 +802,17 @@ def steps(it, here=False):
     return out
 
 
+def project_of(it):
+    """The project an item belongs to; an item filed before projects were named is Fieldkit's."""
+    return str(it.get("project") or "Fieldkit").strip() or "Fieldkit"
+
+
+def for_project(its, name):
+    """Only the items of one project (G15.50: 20 projects x 50 jobs); the name is matched without case."""
+    want = str(name).strip().lower()
+    return [i for i in its if project_of(i).lower() == want]
+
+
 def lines(its):
     """The list: one short paragraph per item. The command and the rest are one item at a time (detail).
 
@@ -782,14 +821,21 @@ def lines(its):
     if not its:
         return [_w("empty")]
     out = [_w("count", n=len(its))]
+    groups = len({project_of(i).lower() for i in its}) > 1   # G15.50: grouped by project when there is more than one
+    head = None
+    its = sorted(its, key=lambda i: (project_of(i).lower(), i["n"])) if groups else its
     for it in its:
+        if groups and project_of(it).lower() != head:
+            head = project_of(it).lower()
+            n = sum(1 for i in its if project_of(i).lower() == head)
+            out += [f"== {project_of(it)} ({n}) ==  fk inbox list --project \"{project_of(it)}\"", ""]
         again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
         mark = _w("laptop_tag") if at_laptop(it) else ""
         if it.get("approved") and it.get("state") == "open":
             mark = _w("approved_tag") + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
         kind = "DECIDE" if it.get("options") else "JOB"       # G15.50: kind, project, date on their own line
-        out += [f"      {kind:<6} {(it.get('project') or 'Fieldkit')[:16]:<16} {str(it.get('added') or '')[:10]}"]
+        out += [f"      {kind:<6} {project_of(it)[:16]:<16} {str(it.get('added') or '')[:10]}"]
         out += _wrap(_summary(it["why"]), "      ") + [""]
     out += [_w("read_one"), f"  fk inbox show {its[0]['n']}"]
     done = done_for_you()

@@ -454,6 +454,7 @@ def _sync_sibling_installed(tree, target_sha):
         return f"; Fieldkit-installed skipped ({srow['verdict']})"
     if srow.get("head") == target_sha:
         return ""
+    _new_files_aside(sib, target_sha)
     code, _, err = _git(sib, "checkout", "--detach", "--quiet", target_sha)
     if code:
         return f"; Fieldkit-installed checkout failed ({err[:80]})"
@@ -484,6 +485,17 @@ def _wheel_level(run=fkproc.run, check=None, fix=None, tree=None):
     return "; wheel rebuilt (it ran " + row["detail"].split("built from ")[-1].split(",")[0] + ")" + (" FAILED" if code else "")
 
 
+def _dirty_in_the_way(tree, row):
+    """The uncommitted files that the commits HEAD..origin/main also change; None when that cannot be read (fail closed)."""
+    code, porc, _ = _git(tree, "status", "--porcelain", "--untracked-files=no")
+    code2, touched, _ = _git(tree, "diff", "--name-only", f"HEAD..origin/{BRANCH}")
+    if code or code2:
+        return None
+    dirty = [ln.split(None, 1)[1].strip().strip('"') for ln in porc.splitlines() if len(ln.split(None, 1)) == 2]
+    touched = {t.replace("\\", "/") for t in touched.splitlines() if t}
+    return [f for f in dirty if f.replace("\\", "/") in touched]
+
+
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
@@ -494,8 +506,21 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         row["parked"] = parked
     elif row["verdict"] in ("NOT-FOUND", "ERROR", "DIVERGED"):
         return _fail(row, "refused: " + row["why"])
+    carried, aside = [], ""
     if row["verdict"] == "DIRTY" or row.get("dirty"):
-        return _fail(row, "refused: uncommitted changes in the installed tree (left alone)")
+        # An uncommitted file stops the update only when the update also changes it; git carries the others across
+        # (the main checkout has the same rule, G18.23). 2026-12-23: one line the keeper wrote into a plan row held
+        # the installed copy on old code, and the repairs merged that night did not run.
+        dirty = _dirty_files(tree)
+        from . import sync as _sync
+        hit = _sync.dirty_in_the_way(str(tree), row.get("main") or "", dirty) if row["verdict"] == "BEHIND" else dirty
+        # G18.116: a change in a file the update also changes held this copy on old code until a person looked. Nobody
+        # works here: the change is kept as a patch beside the tree, proven whole, and only then the file is put back.
+        aside = _put_aside(tree, hit, row["head"]) if hit and row["verdict"] == "BEHIND" else ""
+        if (hit and not aside) or not dirty:
+            return _fail(row, "refused: uncommitted changes in the installed tree (left alone)"
+                         + (": " + ", ".join(hit[:5]) + (f" and {len(hit) - 5} more" if len(hit) > 5 else "") if hit else ""))
+        carried = [f for f in dirty if f not in hit]
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     fixed = ""
@@ -515,6 +540,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if held:
         return _fail(row, f"refused: {held}; the build reads it, sync again when it ends")
     old, new = row["head"], row["main"]
+    moved = _new_files_aside(tree, new)
     code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
     if code:
         return _fail(row, f"refused: checkout of {new[:10]} failed: {err[:160]}")
@@ -540,7 +566,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         pip = _wheel_level(run, tree=tree)             # any moved commit: a wheel copy is rebuilt, not only on pyproject
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)
-    sib = _sync_sibling_installed(tree, head)
+    sib = _sync_sibling_installed(tree, head) + moved
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
@@ -548,6 +574,13 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         _join_hook_server(tree)
         sib += _hook_program(tree)
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
+    if aside:
+        row["aside"] = aside
+        sib += f"; {len(hit)} changed file(s) the update also changes were put aside, nothing thrown away: {aside} (put back: git apply FILE)"
+    if carried:
+        row["carried"] = carried
+        sib += (f"; {len(carried)} uncommitted file(s) the update does not change were kept as they are: "
+                + ", ".join(carried[:5]) + (f" and {len(carried) - 5} more" if len(carried) > 5 else ""))
     return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}{pyc}{sib}; {ver}"
                  if ok else f"moved to {new[:10]} but fieldkit does not load: {ver}")
 
@@ -571,6 +604,43 @@ def _hook_program(tree):
                                      for r in hookprogram.PROGRAMS for t in trees))
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return f"; hook program not checked ({str(e)[:80]})"
+
+
+def _put_aside(tree, files, head):
+    """The uncommitted change of `files` written as a patch beside the tree, proven to be that whole change (it comes off
+    again cleanly), and only then the files put back to HEAD. -> the patch's path; '' when a step failed: nothing lost,
+    the caller refuses as before."""
+    patch = Path(str(tree) + ".stray") / f"{time.strftime('%Y%m%d-%H%M%S')}-{head[:10]}.patch"
+    with contextlib.suppress(OSError):
+        patch.parent.mkdir(parents=True, exist_ok=True)
+    kept = not _git(tree, "diff", "--binary", f"--output={patch}", "HEAD", "--", *files)[0] and patch.is_file() and patch.stat().st_size
+    if not kept or _git(tree, "apply", "--check", "--reverse", str(patch))[0]:
+        return ""
+    return "" if _git(tree, "checkout", "HEAD", "--", *files)[0] else str(patch)
+
+
+def _new_files_aside(tree, new):
+    """Files git does not track here but `new` brings: moved whole into a folder beside the tree. -> the words that
+    say where, '' for none. 2026-12-23: a plan row written into this copy an hour before the same row reached main refused every update,
+    twice in one evening."""
+    ours = set(_git(tree, "ls-files", "--others", "--exclude-standard", "-z")[1].split("\0")) - {""}
+    ours &= set(_git(tree, "ls-tree", "-r", "-z", "--name-only", new)[1].split("\0")) if ours else set()
+    folder = Path(str(tree) + ".stray") / f"{time.strftime('%Y%m%d-%H%M%S')}-new"
+    for rel in sorted(ours):
+        with contextlib.suppress(OSError):            # held open: the checkout then refuses and names it, as before
+            (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+            (Path(tree) / rel).rename(folder / rel)
+    return f"; {len(ours)} file(s) the update brings itself were here already: the old ones are in {folder}" if ours else ""
+
+
+def _dirty_files(tree):
+    """-> the tracked files with uncommitted changes, as git names them (a rename: its new name)."""
+    out = []
+    for ln in _git(tree, "status", "--porcelain", "--untracked-files=no")[1].splitlines():
+        parts = ln.strip().split(None, 1)
+        if len(parts) == 2:
+            out.append(parts[1].split(" -> ")[-1].strip().strip('"'))
+    return out
 
 
 def _fail(row, why):

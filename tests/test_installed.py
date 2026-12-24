@@ -79,12 +79,59 @@ def test_sync_reruns_pip_when_pyproject_changed(repos):
     assert any("pip" in c for c in fake.calls)
 
 
-def test_dirty_tree_refused_and_untouched(repos):
+def test_dirty_tree_refused_and_untouched_when_the_change_cannot_be_kept(repos, tmp_path):
     _, _, tree, advance = repos
     advance()
     (tree / "a.txt").write_text("mine")
+    (tmp_path / "inst.stray").write_text("a file where the folder of kept changes would go")
     row = inst.sync(tree, run=FakeRun())
     assert not row["ok"] and "uncommitted" in row["why"] and (tree / "a.txt").read_text() == "mine"
+
+
+def test_an_uncommitted_file_the_update_does_not_change_is_carried(repos):
+    """2026-12-23: one line written into a plan row held the installed copy on old code for the night."""
+    _, work, tree, advance = repos
+    (work / "b.txt").write_text("1")
+    advance()                                          # main now has b.txt and a new a.txt
+    git(tree, "fetch", "-q", "origin", "main"); git(tree, "checkout", "-q", "--detach", "origin/main")
+    (tree / "b.txt").write_text("mine")                # a person's (or a program's) own change, not committed
+    advance("3")                                       # the update changes a.txt only
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"] and git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main")
+    assert (tree / "b.txt").read_text() == "mine" and (tree / "a.txt").read_text() == "3"
+    assert row["carried"] == ["b.txt"] and "b.txt" in row["why"]
+
+
+def test_an_uncommitted_file_the_update_changes_is_put_aside_whole_and_the_copy_moves(repos, tmp_path):
+    """G18.116: a line a program wrote into the installed copy held it on old code until a person looked (18:38)."""
+    _, work, tree, advance = repos
+    (work / "b.txt").write_text("1")
+    advance()
+    git(tree, "fetch", "-q", "origin", "main"); git(tree, "checkout", "-q", "--detach", "origin/main")
+    (tree / "a.txt").write_text("mine")                # the update changes this one
+    (tree / "b.txt").write_text("also mine")           # and not this one: carried as before
+    advance("3")
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"] and git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main")
+    assert (tree / "a.txt").read_text() == "3" and (tree / "b.txt").read_text() == "also mine"
+    kept = list((tmp_path / "inst.stray").glob("*.patch"))
+    assert len(kept) == 1 and row["aside"] == str(kept[0]) and str(kept[0]) in row["why"] and row["carried"] == ["b.txt"]
+    text = kept[0].read_text()
+    assert "+mine" in text and "a.txt" in text and "b.txt" not in text      # the whole change of that file, only that file
+
+
+def test_a_new_file_the_update_brings_too_does_not_hold_the_copy(repos, tmp_path):
+    """2026-12-23: a plan row written here before it reached main refused the update twice in one evening."""
+    _, work, tree, advance = repos
+    (tree / "row.md").write_text("written here first")
+    (tree / "other.md").write_text("only here")
+    (work / "row.md").write_text("from main")
+    advance("2")
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"] and git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main"), row["why"]
+    assert (tree / "row.md").read_text() == "from main" and (tree / "other.md").read_text() == "only here"
+    kept = list((tmp_path / "inst.stray").rglob("*.md"))
+    assert [k.read_text() for k in kept] == ["written here first"] and str(kept[0].parent) in row["why"]
 
 
 def test_diverged_refused(repos):

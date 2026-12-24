@@ -119,12 +119,21 @@ def _run_fn(gate, repo, run=fkproc.run):
     return ok, str(said)[-1200:], round(time.monotonic() - t0, 1)
 
 
-def worker_limit():
-    """Respect local admission and the physical machine limit even with a higher configured slot count."""
+def worker_limit(cores=None, ram_gb=None, temp_c=None):
+    """How many gates run side by side: half the cores, one per 4 GiB, at most WORKERS; two cores or 4 GiB give one,
+    and so does a machine at its hot line. The gates are short checks (0.1 to 8 s), not heavy jobs, so the heavy-job
+    setting (admission slots: one build at a time) does not bound them. 2026-12-23: that setting was 1 on a laptop with
+    10 cores, 64 GiB, 43 C; every push ran 28 checks one after another (38 s) while four jobs pushed side by side."""
     from .. import admission
     try:
-        # With two cores or 4 GiB this is one. Do not multiply heavy scans on an unprobed host.
-        return min(WORKERS, admission.base_slots(local={}), admission.base_slots())
+        if cores is None or ram_gb is None:
+            import psutil
+            cores = cores or psutil.cpu_count(logical=False) or psutil.cpu_count() or 1
+            ram_gb = ram_gb or psutil.virtual_memory().total / 2 ** 30
+        temp_c = admission.temperature() if temp_c is None else temp_c
+        if temp_c is not None and temp_c >= admission.hot_line():
+            return 1
+        return max(1, min(WORKERS, int(cores) // 2, int(ram_gb) // 4))
     except Exception:  # noqa: BLE001 - loss of telemetry serializes checks, it cannot waive a check
         return 1
 
@@ -155,6 +164,7 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
             return {"id": g["id"], "what": g["what"], "ok": not said, "secs": round(time.monotonic() - t0, 1),
                     "said": said, "fix": g["fix"]}
         ok, said, secs = _run_fn(g, repo, run) if g.get("fn") else _run_cmd(g, repo, run, listed)
+        ok = ok or bool(g.get("advisory"))               # G18.130: a gate that only warns cannot refuse by being slow
         return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
     try:
         with ThreadPoolExecutor(max_workers=worker_limit()) as ex:

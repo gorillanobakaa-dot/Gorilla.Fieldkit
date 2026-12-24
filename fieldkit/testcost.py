@@ -242,6 +242,49 @@ def _imports(test_file):
     return mods
 
 
+SCAN_FILE = "imports.json"       # {sha1 of a test file's bytes: the modules it imports}, in state_dir()
+SCAN_KEEP = 4                    # the file is thinned to the hashes in use once it holds this many times the tests
+SCAN_V = b"1"                    # raise it when _imports answers differently: older kept answers are parsed again
+
+
+def imports_of(test_files, scan=_imports, path=None):
+    """{test file: the modules it imports}. A file is parsed only when its content was never seen before: the answer
+    is kept by the hash of the file's bytes (and the scanner's version, SCAN_V), so every worktree shares it and a
+    kept answer is never older than the file or the scanner.
+
+    2026-12-23: the commit hook parsed and walked all 1,098 test files on EVERY commit (2.7 s on an idle laptop, 5.5 s
+    beside four jobs) to print the list of covering tests. Reading and hashing them takes a tenth of that."""
+    try:
+        path = Path(path) if path else state_dir() / SCAN_FILE
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        kept = kept if isinstance(kept, dict) else {}
+    except (OSError, ValueError):
+        kept = {}
+    out, used, fresh = {}, {}, False
+    for t in test_files:
+        try:
+            h = hashlib.sha1(SCAN_V + Path(t).read_bytes()).hexdigest()
+        except OSError:
+            out[t] = scan(t)
+            continue
+        if isinstance(kept.get(h), list):
+            mods = set(kept[h])
+        else:
+            mods, fresh = set(scan(t)), True
+        used[h] = sorted(mods)
+        out[t] = mods
+    if fresh and path:
+        keep = used if len(kept) > SCAN_KEEP * max(len(used), 1) else {**kept, **used}
+        try:
+            tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(keep), encoding="utf-8")
+            from .core import heldfile
+            heldfile.replace_quiet(tmp, path)          # a file someone has open never stops the commit hook
+        except OSError:
+            pass                                       # nothing kept: the next run parses again, the answer is the same
+    return out
+
+
 POLICY_FILE = "fieldkit/testcost_policy.yaml"
 POLICY_DEFAULT = {"max_files": 40, "budget_seconds": 120, "est_seconds_per_file": 3}
 
@@ -320,6 +363,21 @@ def testmap_also(repo):
     return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and r.get("also")]
 
 
+def project_commands(repo, paths):
+    """P41f: the test commands the project's own record names for these files (projects/ID/project.yaml, `tests:` with
+    a command and the paths it covers): a Go or Rust project has no pytest file to list. [] for a folder no record
+    claims; Fieldkit's own record names this very command, which is left out."""
+    from .cookbook import registry
+    proj = registry.by_cwd(Path(repo).resolve()) or {}
+    return [t["cmd"] for t in proj.get("tests") or []
+            if "fieldkit testcost" not in t["cmd"] and any(p.startswith(tuple(t["paths"])) for p in paths)]
+
+
+def say_project_commands(repo, paths):
+    for cmd in project_commands(repo, paths):
+        print(f"testcost: this project tests the staged files with: {cmd}", file=sys.stderr)
+
+
 def _glob_match(path, pattern):
     from fnmatch import fnmatchcase
     return fnmatchcase(path, pattern) or (pattern.endswith("/**") and path.startswith(pattern[:-2]))
@@ -383,7 +441,7 @@ REGISTRY_CLI = "fieldkit/cli.py"
 # What proves the registry file still loads and dispatches, whatever entry changed (each exists; a missing one is skipped).
 REGISTRY_INTEGRITY = {
     REGISTRY_TOOLS: ("tests/test_cards.py", "tests/test_cards_catalogue.py", "tests/test_platform_gate.py",
-                     "tests/test_registry_cli.py", "tests/test_tools_find.py"),
+                     "tests/test_registry_cli.py", "tests/test_tools_find.py", "tests/test_methods.py"),
     REGISTRY_CLI: ("tests/test_core.py", "tests/test_methods_help.py", "tests/test_registry_cli.py",
                    "tests/test_integration.py", "tests/test_tools_find.py"),
 }
@@ -508,7 +566,7 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
     paths = changed_files(repo, base) if paths is None else paths
     tests_dir = repo / "tests"
     test_files = sorted(tests_dir.rglob("test_*.py")) if tests_dir.is_dir() else []   # tests/capture/ too
-    imports = {t: _imports(t) for t in test_files}
+    imports = imports_of(test_files)
     if own_base and not diff_lines:                    # a merge in progress: only the branch's own change counts, what
         base = own_base                                # arrives from the other side already passed its CI (TESTS ONCE)
         diff_lines = lambda path: [l for l in _git(repo, "diff", "-U0", own_base, "HEAD", "--", path).splitlines()
@@ -525,8 +583,11 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
         if q.startswith(NON_CODE_TREES) or is_version_only(q, diff_lines(q) if q in VERSION_FILES else []):
             continue
         if q.startswith("tests/") and Path(q).name.startswith("test_") and q.endswith(".py"):
-            chosen.add(str(repo / q))
-            direct.add(str(repo / q))
+            # the test itself, AND the checks that read every test file (an `also: true` row for tests/test_*.py):
+            # main red 2026-12-22 and 23, a new test file ran alone and the two lists that count it never saw it
+            counted = {str(repo / q)} | {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
+            chosen |= counted
+            direct |= counted
             continue
         if Path(q).suffix.lower() in DOC_SUFFIXES and not q.startswith(CODE_TREES):
             # documentation runs no test, EXCEPT the tests that read it: a map row, or a test that has its name
@@ -585,8 +646,8 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             hits = _package_tests(q, imports)
         if hits:
             chosen |= hits
-        else:
-            unmapped.append(q)
+        elif (repo / q).is_file():                     # G18.57: a file that is gone and that no test names any more has
+            unmapped.append(q)                         # nothing left to cover; calling it untested refused every delete
     # "nothing to test" is true only when nothing was selected: a document a test reads selected that test above
     return {"tests": sorted(chosen), "direct": sorted(direct & chosen), "unmapped": unmapped,
             "docs_only": is_docs_only(paths) and not chosen,
@@ -634,8 +695,14 @@ def plan_selected(repo=".", base=None, covmap=None, gate=None, **kw):
                     return _git(repo, "show", f"{mb}:{q}")
                 except RuntimeError:
                     return None
+            def new_source_of(q):                                    # hunks_of refuses a dirty file: the tree is HEAD
+                try:
+                    return (Path(repo) / q).read_text(encoding="utf-8")
+                except (OSError, ValueError):
+                    return None
             cov = covsel.coverage_plan(imp["changed"], cmap, hunks_of, old_source_of,
-                                       lambda files: plan(repo, base, paths=files, diff_lines=kw.get("diff_lines")))
+                                       lambda files: plan(repo, base, paths=files, diff_lines=kw.get("diff_lines")),
+                                       new_source_of)
             for q in list(cov["unmapped"]):                           # same mutation-plan carve-out as ci_tests.py
                 if MUTATION_PLAN.match(q):
                     cov["unmapped"].remove(q)
@@ -749,7 +816,9 @@ def main(argv=None, prog="fieldkit testcost"):
         return 0
     if a.cmd == "staged":
         # owner 2026-10-27 (verbatim): "Da: pe laptop doar testele fișierelor atinse, suita completă doar în CI."
-        pl = plan(a.repo, paths=staged_files(a.repo), own_base=merge_base(a.repo))
+        staged = staged_files(a.repo)
+        say_project_commands(a.repo, staged)
+        pl = plan(a.repo, paths=staged, own_base=merge_base(a.repo))
         key = tree_key(a.repo)
         sel = select_local(pl, local_policy(a.repo), passed_files(key), a.repo)
         for t in sel["local"]:

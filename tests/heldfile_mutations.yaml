@@ -19,8 +19,23 @@
   swap: ["and Path(exe).stem.lower() not in allow:", "and False:"]
   why: "a program on the never-close list is never a candidate"
 - file: fieldkit/core/heldfile.py
-  swap: ["target, tries=5)", "target, tries=1)"]
+  swap: ["for a held file.\"\"\"\n    tmp, target = Path(tmp), Path(target)\n    if _try_replace(tmp, target, tries=5):", "for a held file.\"\"\"\n    tmp, target = Path(tmp), Path(target)\n    if _try_replace(tmp, target, tries=1):"]
   why: "a reader that is gone in a moment is waited for"
 - file: fieldkit/core/heldfile.py
   swap: ["return isinstance(e, PermissionError) or ", "return "]
   why: "a refusal without a Windows number is a held file too"
+- file: fieldkit/core/heldfile.py
+  swap: ["int(r[2]) in pids and needle in r[4].lower()", "needle in r[4].lower()"]
+  why: "Linux: only a window of the holder is asked to close, never any window with the name in its title"
+- file: fieldkit/core/heldfile.py
+  swap: ["            if o.st_size == st.st_size and abs(o.st_mtime - st.st_mtime) < 2:", "            if False:"]
+  why: "the same text is copied once, not at every run while the file stays open"
+- file: fieldkit/core/heldfile.py
+  swap: ["    if not waited:", "    if True:"]
+  why: "a parked file is said and logged once, not at every run"
+- file: fieldkit/core/heldfile.py
+  swap: ["            continue                                      # whose program it is cannot be read: never touched", "            pass"]
+  why: "a program whose owner cannot be read is never a candidate"
+- file: fieldkit/core/heldfile.py
+  swap: ["    if not holders and target.exists() and not os.access(target, os.W_OK):", "    if False:"]
+  why: "a read-only file is called read-only, never open in a program"

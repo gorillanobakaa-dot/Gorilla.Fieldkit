@@ -400,10 +400,17 @@ def _edited_since(brief, t):
         return False
 
 
-def finished_twin(h, brief, plan="", tasks=None, root=None):
+def _is_repair(title):
+    """A repair job names itself so ("Repair red pull request N"): another subject than the row's own work."""
+    return bool(re.search(r"\brepair\b", title or "", re.I))
+
+
+def finished_twin(h, brief, plan="", tasks=None, root=None, title=""):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
-    The same plan row counts only while the row is not known to be open: a stage of an open row is new work."""
+    The same plan row counts only while the row is not known to be open: a stage of an open row is new work, and a REPAIR
+    job with another title (a repair of a pull request that carries the row's id) is another subject; any other
+    job of a done row is refused (L09, G18.31)."""
     tasks = ledger() if tasks is None else tasks
     want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
     row_counts = bool(plan and ROW_ID.match(plan)) and not row_still_open(plan, root)
@@ -412,7 +419,7 @@ def finished_twin(h, brief, plan="", tasks=None, root=None):
             continue
         same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
             and not _edited_since(brief, t)
-        same_row = row_counts and t.get("plan") == plan
+        same_row = row_counts and t.get("plan") == plan and (not _is_repair(title) or t.get("title") == title)
         if t.get("hash") == h or same_file or same_row:
             return t
     return None
@@ -517,7 +524,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
                              "--again WHY starts it anyway")
     why_again = again_why(again)
     row = plan or (re.search(r"PLAN ITEM:\s*(\S+)", text) or [None, ""])[1]
-    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd)
+    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row, root=cwd, title=title)
     if done:                                           # I-59: a finished job is never run twice by accident
         raise AlreadyDone(f"already done: {done['id']} at {done.get('at')} ({done.get('title', '')[:60]})"
                           + (f", branch {done['branch']}" if done.get("branch") else "")
@@ -702,6 +709,8 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
                 except joblease.Held as e:              # a runner won the race between check and launch: said
                     rec["lease"] = str(e)[:300]
             if not launch_given and rec.get("pid"):     # P9: a real job runs, so the keeper timer is there to move work on
+                from . import spares
+                spares.stock_later(wt)
                 try:
                     from . import keeper
                     rec["keeper"] = keeper.ensure_timer()
@@ -1021,13 +1030,19 @@ def honesty_of(task, note):
     return [f"{x['kind']}: {x['detail']}"[:200] for x in found]
 
 
+ATTACH_NEWEST = 30       # G18.25/L30: the status counts owner actions for the newest jobs only (measured below)
+
+
 def attach_owner_actions(tasks, jobs=None):
     """Each task whose job ran on this computer gets `owner_actions` (its count) and `owner_causes` (HARNESS-PLAN I9;
-    owner_actions.py). In place; a task that ran elsewhere is counted there and keeps no number here."""
+    owner_actions.py). In place; a task that ran elsewhere is counted there and keeps no number here.
+    G18.25/L30: the count reads every session record since the OLDEST job's day; with months of jobs in the ledger
+    `fieldkit task status` took 115 s (measured 2026-12-22, 0.1 s of it the ledger). It now reads since the day of
+    the ATTACH_NEWEST-th newest job; older jobs show no number here (`fieldkit friction jobs` counts them all)."""
     if jobs is None:
         try:
             from . import owner_actions
-            starts = [t.get("at") for t in tasks.values() if t.get("at")]
+            starts = sorted((t.get("at") for t in tasks.values() if t.get("at")), reverse=True)[:ATTACH_NEWEST]
             jobs = owner_actions.count(min(starts)[:10]) if starts else []
         except Exception:  # noqa: BLE001 - the count is a courtesy on the status; `friction jobs` says why
             return tasks
@@ -1213,6 +1228,18 @@ def pr_is_merged(url):
     except (OSError, subprocess.SubprocessError):
         return False
     return r.returncode == 0 and r.stdout.strip() == "MERGED"
+
+
+def budgeted_merged(seconds=20, check=None, clock=None):
+    """G18.25 (finding L30): `task status` asked GitHub once per dead job (30 s each) and did not answer in 120 s.
+    -> a merged-check that stops asking after `seconds` in total; later PRs read as not merged (fail closed, the
+    keeper judges them with no time limit). Looking is not acting: the list answers at once."""
+    check, clock = check or pr_is_merged, clock or time.monotonic
+    start = clock()
+
+    def one(url):
+        return clock() - start < seconds and check(url)
+    return one
 
 
 def merged_pr(log, merged=None, read=None):

@@ -112,15 +112,18 @@ def measure_day(day, adapters=None, plan=None):
     usd = round(sum(s["usd"] for _, _, s in rows), 2)
     out = {"date": day.isoformat(), "machine": _machine(), "since": since.isoformat(), "until": until.isoformat(),
            "usd": usd, "sessions": len(rows), "calls": sum(s["calls"] for _, _, s in rows),
+           "usd_at_most": round(max(sum(s.get("usd_at_most", s["usd"]) for _, _, s in rows), usd), 2),
+           "unpriced_models": sorted({m for _, _, s in rows for m in s["unpriced"]}),
            "unpriced_calls": sum(u["calls"] for _, _, s in rows for u in s["unpriced"].values()), "top": None}
     if rows:
-        ad, path, s = max(rows, key=lambda r: r[2]["usd"])
+        ad, path, s = max(rows, key=lambda r: r[2].get("usd_at_most", r[2]["usd"]))
         plan = plan if plan is not None else _plan()
         title = _title(ad, path, s)
         what, src = (board_row(s["session"], plan, title), "board") if plan else ("", "")
         if not what and ad.name == "claude-code":
             what, src = first_prompt(path), "first prompt"
         out["top"] = {"session": s["session"], "source": ad.name, "title": title, "usd": round(s["usd"], 2),
+                      "usd_at_most": round(s.get("usd_at_most", s["usd"]), 2),
                       "calls": s["calls"], "what": _cut(what) if what else "", "what_from": src if what else ""}
     return out
 
@@ -194,6 +197,9 @@ def peer_name():
         return ""
 
 
+KEEP_S = 3600                          # a kept copy this young answers without asking the link
+
+
 def from_cable(req, call=None, now=None, cache_dir=None):
     """Ask the other machine for its numbers over the link (`fieldkit cost ... --json` there), keep the answer in
     state/cost and use it when it is fresher than a day. No cable: the kept copy, if it is fresher than a day.
@@ -202,6 +208,17 @@ def from_cable(req, call=None, now=None, cache_dir=None):
     key = "-".join(str(req[k]).replace(":", "").replace("/", "-") for k in sorted(req) if k != "verb")
     cdir = Path(cache_dir) if cache_dir else settings.state_root() / "state" / "cost"
     f = cdir / ("cable-%s.json" % key)
+
+    def kept():
+        try:
+            at = float(json.loads(f.read_text(encoding="utf-8"))["measured_at"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None, None
+        return (str(f), at) if 0 <= now - at < FRESH_S else (None, None)
+
+    p, at = kept()
+    if p and now - at < KEEP_S:         # a copy under an hour old is used first: no wait of up to 120 s on the link
+        return p, at
     try:
         if call is None:
             from ..peers import link
@@ -215,12 +232,7 @@ def from_cable(req, call=None, now=None, cache_dir=None):
             f.write_text(json.dumps(dict(r["data"], measured_at=r["measured_at"])), encoding="utf-8")
         except OSError:
             pass
-    try:
-        d = json.loads(f.read_text(encoding="utf-8"))
-        at = float(d["measured_at"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return None, None
-    return (str(f), at) if 0 <= now - at < FRESH_S else (None, None)
+    return kept()
 
 
 def when_text(at):
@@ -231,11 +243,14 @@ def line(r):
     tag = r["machine"] or "this machine"
     head = "cost %s %s: $%.2f in %d session(s)" % (r["date"], tag, r["usd"], r["sessions"])
     if r["unpriced_calls"]:
-        head += " (+%d unpriced call(s))" % r["unpriced_calls"]
+        head += " (+%d unpriced call(s)" % r["unpriced_calls"]
+        if r.get("usd_at_most", r["usd"]) > r["usd"]:
+            head += "; at most $%.2f counting models with no price yet: %s" % (r["usd_at_most"], ", ".join(r.get("unpriced_models") or []))
+        head += ")"
     t = r["top"]
     if t:
-        head += "; most expensive: \"%s\" $%.2f (%s %s)" % (_cut(t["title"] or "untitled", 70), t["usd"], t["source"],
-                                                             t["session"][:8])
+        head += "; most expensive: \"%s\" %s (%s %s)" % (_cut(t["title"] or "untitled", 70), sc.dollars(t), t["source"],
+                                                           t["session"][:8])
         if t["what"]:
             head += ", did: %s" % t["what"]
     p = r.get("peer")

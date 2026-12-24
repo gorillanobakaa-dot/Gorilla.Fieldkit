@@ -28,7 +28,6 @@ HERE = Path(__file__).parent
 CACHE_TTL = 30
 READERS = 4
 OS_NAMES = {"linux": "Linux", "windows": "Windows", "macos": "macOS"}
-RATE_FLOOR = 100                      # fewer REST calls left than this: say so and stop, never retry in a loop
 FULL_PCT = 90                          # GitHub hands a freed computer on after a few seconds, short jobs (median 64 s)
                                        # never let the count touch the total: 36 of 40 with 102 waiting (05:52) is full
 STALL_MIN = 10                         # jobs waiting this long with the account under half used: name it a STALL
@@ -102,7 +101,7 @@ def pr_state(pr, running_branches, waiting_branches):
 # ---- reading GitHub -----------------------------------------------------------------------------------------------
 # The transport, the rate limit and the repository list live in ghcore.py (the one door); the old names stay importable.
 from fieldkit.github import ghcore  # noqa: E402
-from fieldkit.github.ghcore import GhReader as Reader, Stop, gh_command, rate  # noqa: E402,F401
+from fieldkit.github.ghcore import Stop, rate  # noqa: E402
 
 
 def read_repo(gh, full, since, want_recent, cool=lambda: None):
@@ -137,7 +136,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
 PR_QUERY = ("query($q:String!,$m:String!,$after:String){"
             "open:search(query:$q,type:ISSUE,first:100,after:$after){issueCount pageInfo{hasNextPage endCursor} "
             "nodes{... on PullRequest{number title isDraft mergeable headRefName repository{nameWithOwner} "
-            "commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}} "
+            "commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}}}}} "
             "merged:search(query:$m,type:ISSUE,first:1){issueCount}}")
 
 
@@ -160,7 +159,8 @@ def read_prs(gh, scope, since, pages=5):
             items.append({"repo": (n.get("repository") or {}).get("nameWithOwner"), "number": n.get("number"),
                           "title": (n.get("title") or "")[:60], "branch": n.get("headRefName"),
                           "mergeable": n.get("mergeable"), "draft": bool(n.get("isDraft")),
-                          "rollup": (c.get("statusCheckRollup") or {}).get("state")})
+                          "rollup": (c.get("statusCheckRollup") or {}).get("state"),
+                          "pushed": ts(c.get("committedDate"))})
         pi = o.get("pageInfo") or {}
         if not pi.get("hasNextPage"):
             break
@@ -258,7 +258,8 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
         c = by_repo.setdefault(p["repo"], {"open": 0, **{k: 0 for k in PR_STATES}})
         c["open"] += 1
         c[st] += 1
-        items.append({"repo": p["repo"], "number": p["number"], "title": p["title"], "state": st})
+        items.append({"repo": p["repo"], "number": p["number"], "title": p["title"], "state": st,
+                      "draft": bool(p.get("draft")), "pushed": p.get("pushed")})
     red = sorted({k[0] for k, v in red_main.items() if v[1] in ("failure", "timed_out")})
     res = {"owner": owner, "at": iso(now), "read_at": now, "repos_read": len(reads), "repos_filter": scope_repos or [],
            "runners": runners, "per_repo": per_repo,

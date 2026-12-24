@@ -32,6 +32,8 @@ of each one:
                                                                             generated from the failing test names
     died_restart    task died/blocked with work in its worktree          -> restart once (--again, RESUME note naming
                                                                             the worktree and its HANDOFF); second death: parked
+    sent_back       a job the reviewer sent back, with no later job on its row -> ONE second round, the finding in its
+                                                                            brief (G17.111); a second send-back: said once
     queue_start     first unstarted brief of the queue file + a free slot -> task start
     silent_child    a worker with an open order from Zero that is silent past silent_after_min (no report, no room
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
@@ -41,7 +43,7 @@ of each one:
                     brief, and one net note to Zero; closed there when the item is done
     roadmap         each page of state/roadmaps.yaml older than 15 min is rewritten (fieldkit roadmap tick, G17.34); reads only
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
-    throughput      main had no merge for after_min while the dispatcher queue is not empty -> once per stall: a room
+    throughput      main had no merge for after_min while the merge train has work -> once per stall: a room
                     line, an item in the agent ledger, one headless diagnosis job (method/throughput.py)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
@@ -113,7 +115,8 @@ def save_state(d):
     p = _state_path()
     tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, p)
+    from ..core import heldfile    # G17.51: another program may be reading it (WinError 5)
+    heldfile.replace_quiet(tmp, p)
 
 
 def _stamp(now):
@@ -146,6 +149,67 @@ def _free_if_owner_gone(p, now, alive=None):
     elif not old and mark.exists():
         with contextlib.suppress(OSError):
             mark.unlink()
+
+
+def lock_holder():
+    """-> "process N, since HH:MM" of the pass that holds the lock now, '' when nobody does."""
+    p = state_dir() / "keeper.lock"
+    try:
+        return f"process {int(p.read_text(encoding='utf-8').strip() or 0)}, since {time.strftime('%H:%M', time.localtime(p.stat().st_mtime))}"
+    except (OSError, ValueError):
+        return ""
+
+
+def busy_pass_line(r):
+    """What a pass run by hand says when another pass was at work: it looked at nothing, so it claims nothing
+    (2026-12-23: it said "open work, nothing to move on" and a reader took that for the keeper's answer)."""
+    who = f" ({r['holder']})" if r.get("holder") else ""
+    return f"keeper: another pass is running now{who}: this one looked at nothing and changed nothing. Ask again when it ends."
+
+
+def places_line(led, cap=None, live=None):
+    """What `keeper status` says about running jobs: the places that are busy, counted as the starter counts them, and
+    apart from that the older jobs the ledger still calls started (2026-12-23: "38 task(s) running" with 4 of 4 at work)."""
+    from . import routing
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    live = len(routing.running(led)) if live is None else live
+    marked = sum(1 for t in led.values() if t.get("status") == "started")
+    more = f"; {marked - live} older job(s) are still marked started in the ledger and hold no place" if marked > live else ""
+    return f"{live} of {cap} job place(s) busy{more}"
+
+
+def place_use(led, now, cap, hours=2.0, live=None):
+    """Pure: -> (used, offered) place-minutes of the last `hours`. A job counts from its start to its report; a job
+    still marked started counts to `now` only when it holds a place (`live`: its ids), so the older jobs the ledger
+    still calls started add nothing. 2026-12-23: this number was worked out by hand from the ledger (286 of 480, 60 %)
+    and nothing in the program said it; `keeper status` says it now, so the next reader does not count."""
+    since, used = now - hours * 3600, 0.0
+    for i, t in led.items():
+        start = watch._t(t.get("at"))
+        if not start:
+            continue
+        if t.get("status") == "started":
+            end = now if (live is None or i in live) else 0
+        else:
+            end = watch._t(t.get("reported"))
+        used += max(0.0, min(end, now) - max(start, since))
+    offered = cap * hours * 60
+    return min(round(used / 60), round(offered)), round(offered)
+
+
+def place_use_line(led, now=None, cap=None, hours=2.0):
+    """One line for `keeper status`: the share of the offered job places that did work in the last two hours."""
+    from . import routing
+    now = time.time() if now is None else now
+    if cap is None:
+        d = routing.load()
+        cap = int(d["parallel"][routing.choice(d)["mode"]])
+    held = [id(t) for t in routing.running(led)]
+    live = {i for i, t in led.items() if id(t) in held}
+    used, offered = place_use(led, now, cap, hours, live)
+    return f"job places used in the last {hours:g} h: {round(100 * used / offered) if offered else 0} % ({used} of {offered} place-minutes)"
 
 
 @contextlib.contextmanager
@@ -191,6 +255,64 @@ class HookPorts:
 
     def timer_stale(self):
         return timer_stale()
+
+
+def flip_pr(run, files, rows, stamp, root=None):
+    """G15.19: the plan-file changes {repo-relative path: text} become ONE pull request ("Plan: ROWS DONE by their merged
+    PRs") from a scratch worktree of origin/main; the main checkout is never written. -> (ok, plain line).
+    G17.113: the folder carries this run's name and is removed when the run ends, pushed or not. From 2026-12-15 to
+    2026-12-23 the folder the first run left refused all 44 later runs ("job plan-flip already exists", printed on the
+    output nobody read), and no row the keeper judged done was ticked on main. A failed run loses nothing: the next
+    pass works the same flips out again."""
+    from .. import scratch
+
+    def said(r):                                         # git and Fieldkit refuse on either output
+        return " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())[-200:]
+    try:
+        base = scratch.new("plan-flip-" + stamp, purpose="plan rows ticked by their merged PRs", r=root)[0]
+    except (scratch.Refused, OSError) as e:
+        return False, f"no scratch folder: {e}"[:220]
+    wt = str(base / "wt")
+    try:
+        run("git", "fetch", "origin", "main")
+        r = run("git", "worktree", "add", "-b", "plan/flip-" + stamp, wt, "origin/main")
+        if r.returncode:
+            return False, "worktree: " + said(r)
+        for rel, text in files.items():
+            dest = Path(wt) / rel
+            if dest.is_file():
+                dest.write_text(text, encoding="utf-8")
+        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
+        run("git", "add", "-A", cwd=wt)
+        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
+            return True, "origin/main already has these flips"
+        c = run("git", "commit", "-m", title, cwd=wt)
+        if c.returncode:
+            return False, "commit: " + said(c)
+        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
+        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + said(r)
+    finally:
+        run("git", "worktree", "remove", "--force", wt)
+        with contextlib.suppress(Exception):
+            scratch.clean([str(base)], claim=True, r=root)
+
+
+
+def detached(argv, cwd, out=None, env=None):
+    """-> pid of `argv` started detached in `cwd` (the updated folder, never the checkout), no window, stdin closed.
+    One copy for every detached start of the keeper (G17.57: five hand copies had drifted, one without cwd)."""
+    out = subprocess.DEVNULL if out is None else out
+    kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(cwd)}
+    if env is not None:
+        kw["env"] = env
+    kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
+    return fkproc.Popen(argv, **kw).pid
+
+def _pr_text(r):
+    """Every word of a pull request that may name a plan row: title, body, branch, commit messages."""
+    commits = [c for c in (r.get("commits") or []) if isinstance(c, dict)]
+    return "\n".join([str(r.get(k) or "") for k in ("title", "body", "headRefName")]
+                     + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in commits])
 
 
 class Ports(HookPorts):
@@ -243,12 +365,7 @@ class Ports(HookPorts):
         log = tasks.state_dir() / "judging" / f"{tid}.log"
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "ab") as out:                   # a check that breaks says why there
-            kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(updated_folder(self.repo))}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            return fkproc.Popen(argv, **kw).pid
+            return detached(argv, updated_folder(self.repo), out=out)
 
     def start(self, brief, **kw):
         kw["cwd"] = kw.get("cwd") or self.repo
@@ -283,7 +400,7 @@ class Ports(HookPorts):
                 return str(h)
         return ""
 
-    labelled = ()                  # open PRs still carrying the dispatcher's queue label (set by prs())
+    train_green = ()               # open PRs with the train label and green CI (set by prs())
 
     def settings_doctor(self):
         from ..method import shipdoctor
@@ -305,13 +422,31 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
+        self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
-        self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
+                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
+        self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
+        self.train_green = self._train_green(g, rows or [])
         return rows
 
+    def _train_green(self, g, rows):
+        """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
+        from ..method import batch, train
+        label = batch.train_label()
+        out = []
+        for r in rows:
+            if r.get("isDraft") or not any(x.get("name") == label for x in r.get("labels") or []):
+                continue
+            runs = train.rollup_runs(r.get("statusCheckRollup"))
+            if runs and train.ci_verdict(runs, r.get("headRefOid") or "", slug=g.slug)[0] == "green":
+                out.append(r["number"])
+        return out
+
     def ci_state(self, sha):
-        return self.gh().ci_state(sha)
+        from ..method import train
+        g = self.gh()
+        known = train.rollup_verdict((getattr(self, "_rollups", None) or {}).get(sha), sha, g.slug)
+        return known or g.ci_state(sha)            # the list answer settles red and pending; green asks the two questions
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
@@ -338,13 +473,13 @@ class Ports(HookPorts):
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
     def folders_clean(self):                             # rule job_folders
-        """Remove the folders of finished jobs, in a process of its own: git looks into each, and the round never waits."""
-        argv = [sys.executable, "-c", "import sys; from fieldkit import lifecycle as l; from fieldkit.lifecycle import worktrees; "
-                                      "l._reap_now(worktrees, sys.argv[1])", str(self.repo)]
-        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
-              "cwd": str(updated_folder(self.repo))}
-        kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
-        return fkproc.Popen(argv, **kw).pid
+        """Remove the folders of finished jobs, of every project, in a process of its own: git looks into each, and the
+        round never waits. Its own beat (the rule's every_min) and its own lock: the ten-minute stamp of a status read
+        is not asked, or a person who reads the job list makes this pass leave with nothing done. Below-normal priority,
+        git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable."""
+        argv = [sys.executable, "-c", "import sys; from fieldkit.core import lowprio; from fieldkit.lifecycle import worktrees; "
+                                      "lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
+        return detached(argv, updated_folder(self.repo))
 
     def timers_failing(self):                            # rule timer_failed
         from ..zero import schedule
@@ -355,6 +490,12 @@ class Ports(HookPorts):
         from ..zero import schedule
         return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
 
+    def rules_follow(self):
+        """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
+        Only a hand-typed `fieldkit sync --apply` did it, so on 2026-12-24 five agents still had old rules."""
+        return detached([sys.executable, "-c", "from fieldkit.core import sync; sync.rules_row(); sync.portable_row()"],
+                        updated_folder(self.repo))
+
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
         rows = []
@@ -364,6 +505,8 @@ class Ports(HookPorts):
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
+        if any(x.get("verdict") == "TAKEN" and Path(x["repo"]) == Path(self.repo) for x in rows):
+            self.rules_follow()
         return rows
 
     def main_state(self):                                # rule main_red
@@ -371,29 +514,46 @@ class Ports(HookPorts):
         return mainred.read(self.gh())
 
     # the batch (rule batch_join)
+    RUNS_MAX = 1000                # runs in progress at one moment: the runners bound it far below this
+    _runs_now = None
+
+    def runs_in_progress(self):
+        """-> every run GitHub lists as in progress: ONE question for all the PRs of a pass (G18.70: it was one question
+        per waiting PR, 0.8 s each on a quiet line, so 1,000 queued PRs made every pass 13 minutes longer). Kept while
+        this object lives, which is one pass (`_tick` makes its own Ports); `prs()` forgets it."""
+        if self._runs_now is None:
+            g = self.gh()
+            self._runs_now = g._json("run", "list", "-R", g.slug, "--status", "in_progress", "--limit", str(self.RUNS_MAX),
+                                     "--json", "databaseId,status,createdAt,headSha") or []
+        return self._runs_now
+
+    @staticmethod
+    def _run_start(r):
+        """-> the epoch a run was created at, or None when GitHub's row has no readable time (then nothing is skipped)."""
+        import datetime as _dt
+        try:
+            return _dt.datetime.fromisoformat(str(r.get("createdAt")).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+
     def stuck_runs(self, pr, after_min=None, now=None):
         """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml).
         Also sets self.stuck_recheck[(number, head)] = the epoch before which asking again cannot find a stuck run
-        (an in-progress run turns stuck only at its start + after_min), or None when every run of the head has ended (no wait
-        can be kept: a re-run or a later workflow may open one on the same commit)."""
+        (an in-progress run turns stuck only at its start + after_min), or None when the head has no run in progress
+        (queued, not started or ended: no wait can be kept, a run may open before the next pass, and looking again
+        asks GitHub nothing more). Reads the pass's one list (`runs_in_progress`), never GitHub per PR."""
         from ..method import batchwatch
-        g = self.gh()
         now = time.time() if now is None else now
         after = batchwatch.STUCK_AFTER_MIN if after_min is None else after_min
-        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
-                       "databaseId,status,createdAt,headSha") or []
-        mine = [r for r in runs if r.get("headSha") == pr["headRefOid"]]
+        mine = [r for r in self.runs_in_progress()
+                if r.get("headSha") == pr["headRefOid"] and r.get("status") == "in_progress"]
         ids = batchwatch.stuck(mine, now=now, after_min=after)
-        wait, open_runs = None, [r for r in mine if r.get("status") != "completed"]
-        for r in open_runs:
-            if r.get("status") == "in_progress" and (r["databaseId"] not in ids):
+        wait = None
+        for r in mine:
+            if r["databaseId"] not in ids:
                 with contextlib.suppress(ValueError):
                     t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
                     wait = min(wait, t + after * 60) if wait is not None else t + after * 60
-            elif r.get("status") != "in_progress":
-                wait = now                                    # queued: it may start before the next tick: ask again then
-        if not mine:
-            wait = now                                        # no run yet for this head
         self.stuck_recheck = getattr(self, "stuck_recheck", {})
         self.stuck_recheck[(pr["number"], pr["headRefOid"])] = wait
         return ids
@@ -416,13 +576,17 @@ class Ports(HookPorts):
 
     def ghost_runs(self, pr, limit_min=360):
         """-> [(run id, ghost jobs)] for this PR's CURRENT head, whatever the run's own status: a run GitHub calls
-        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted."""
+        completed can still list a job as in_progress (2026-12-15, PR 1711), so the run status is never trusted.
+        A run younger than the limit is not asked for its jobs: no job runs longer than its run exists (G18.70)."""
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "10", "--json",
-                       "databaseId,headSha") or []
-        out = []
+                       "databaseId,headSha,createdAt") or []
+        out, now = [], time.time()
         for r in runs:
             if r.get("headSha") == pr["headRefOid"] and r.get("databaseId"):
+                born = self._run_start(r)
+                if born is not None and now - born < limit_min * 60:
+                    continue
                 jobs = self.ghost_jobs(r["databaseId"], limit_min)
                 if jobs:
                     out.append((r["databaseId"], jobs))
@@ -432,12 +596,6 @@ class Ports(HookPorts):
         g = self.gh()
         rc, _, err = g._gh("run", "rerun", str(run_id), "-R", g.slug)
         return rc == 0, (err or "").strip()[:120]
-
-    def rerun(self, ids):
-        """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
-        hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
-        counts only while it runs; the infrastructure rule then re-runs its failed jobs. -> (ok, text)."""
-        return True, "not cancelled: GitHub's per-job time limit ends a hung job"
 
     def comment(self, n, body):
         return self.gh().comment(n, body)
@@ -458,19 +616,6 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
-    def dispatch_start(self):
-        from ..core import sync
-        from ..method import dispatch
-        slug = sync._slug(self.repo)
-        dispatch.sweep_overdue(slug)                     # a tick past twice its wall clock is stopped (heat emergency)
-        if not dispatch.live(slug):
-            return dispatch.release_queue(self.repo, slug, labelled=self.labelled)
-        board = dispatch.status(slug)
-        if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
-            return None                                  # nothing queued, nothing in flight: no tick, no API call
-        r = dispatch.start_detached(self.repo, slug=slug)
-        return None if r.get("skipped") else r
-
     def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
         from ..method import train
         return train.running(self.repo)
@@ -478,13 +623,7 @@ class Ports(HookPorts):
     def train_start(self):                               # rule train_run: `fieldkit ship train` detached, no model
         argv = [sys.executable, "-m", "fieldkit", "ship", "train"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo)),
-                  "env": {**os.environ, "FIELDKIT_BUDGET": "off"}}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            pid = fkproc.Popen(argv, **kw).pid
+            pid = detached(argv, updated_folder(self.repo), env={**os.environ, "FIELDKIT_BUDGET": "off"})
             with contextlib.suppress(Exception):
                 from ..core import procs
                 procs.record(pid, "ship-train", "fieldkit ship train started by the keeper (rule train_run)")
@@ -496,15 +635,10 @@ class Ports(HookPorts):
         from ..method import train
         return train.ready(self.repo, n, self.gh(), remote=True)
 
-    def merge_start(self, n):                            # rule clean_merge
-        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
+    def merge_start(self, n):                            # rules clean_merge, job_truth: the rule has waited, so --direct
+        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge", "--direct"]
         try:
-            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(updated_folder(self.repo))}
-            if os.name == "nt":
-                kw["creationflags"] = fkproc.BACKGROUND
-            else:
-                kw["start_new_session"] = True
-            return {"ok": True, "pid": fkproc.Popen(argv, **kw).pid}
+            return {"ok": True, "pid": detached(argv, updated_folder(self.repo))}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
@@ -514,38 +648,48 @@ class Ports(HookPorts):
         return sync._slug(self.repo)
 
     def throughput(self, now, after_min):
-        from ..method import dispatch, throughput
+        from ..method import batch, throughput
         slug = self._slug()
-        if not dispatch.live(slug) or not dispatch.load_queue(slug)["prs"]:
-            return None
-        with contextlib.suppress(Exception):                 # gh down: the dispatcher's own journal still says
+        with contextlib.suppress(Exception):                 # gh down: the train's own journal still says
             head = self.gh()._json("api", f"repos/{slug}/commits/main")
             throughput.note_merge(slug, head["commit"]["committer"]["date"])
-        return throughput.stall(slug, now, after_min)
+        return throughput.stall(slug, now, after_min, batch.read_journal(self.repo), self.train_green)
 
     def stall_brief(self, found, plan, title):
         from ..method import throughput
-        return throughput.brief(self._slug(), found, plan, title)
+        from ..method import batch
+        return throughput.brief(self._slug(), found, plan, title, batch.read_journal(self.repo))
 
     def stall_inbox(self, title, why):
         from ..autopilot import inbox
-        return inbox.add(title, why, "fk dispatch status", kind="failed")
+        return inbox.add(title, why, "fk train", kind="failed")
 
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
-    def retire_idle(self):
+    def start_pending(self):
         from . import costguard
-        return costguard.sweep()
+        return costguard.start_pending()
 
     # strikes
-    def parked(self, branch):
+    def _strikes(self):
+        """G17.53: the strikes file is read once per round (and again when its size or time changed: count_red wrote it);
+        red_fix, clean_merge and the rest ask it once per open PR."""
         from ..method import strikes
-        return strikes.parked_for(branch)
+        from . import slotfill
+        p = strikes.path()
+        try:
+            st = p.stat()
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        return slotfill._once(("strikes", str(p), stamp), strikes.load)
+
+    def parked(self, branch):
+        return self._strikes()["parked"].get(branch)
 
     def own_red_heads(self, branch):
-        from ..method import strikes
-        return [r["head"] for r in strikes.load()["strikes"].get(branch, {}).get("rounds", [])]
+        return [r["head"] for r in self._strikes()["strikes"].get(branch, {}).get("rounds", [])]
 
     def count_red(self, branch):
         from ..method import strikes
@@ -592,8 +736,17 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
-        """G15.19: write plan-file changes {repo-relative path: text} in a scratch worktree of origin/main and ship them as
-        ONE PR ("Plan: ROWS DONE by their merged PRs"); the main checkout is never written. -> (ok, plain line)."""
+        """Hand the plan changes to a process of their own (flipship): the loop does not wait for the push."""
+        from . import flipship
+        return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def permanence(self, now=None):
+        """What the scan of the work folders found, read by a process of its own (permscan); None = no new answer yet."""
+        from . import permscan
+        return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def ship_flips_now(self, files, rows):
+        """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
 
@@ -605,29 +758,7 @@ class Ports(HookPorts):
         rows = [r for r in rows if not re.search(rf"(?<![\w.]){re.escape(r)}(?![\w.])", blob)]
         if not rows:
             return True, "an open Plan PR already names these rows"
-        r = run(sys.executable, "-m", "fieldkit", "scratch", "new", "plan-flip", "--print-path")
-        base = (r.stdout or "").strip().splitlines()
-        if r.returncode or not base:
-            return False, "no scratch folder: " + (r.stderr or "")[-200:]
-        wt = str(Path(base[-1]) / "wt")
-        branch = "plan/flip-" + time.strftime("%Y%m%d-%H%M%S")
-        run("git", "fetch", "origin", "main")
-        r = run("git", "worktree", "add", "-b", branch, wt, "origin/main")
-        if r.returncode:
-            return False, "worktree: " + (r.stderr or "")[-200:]
-        for rel, text in files.items():
-            dest = Path(wt) / rel
-            if dest.is_file():
-                dest.write_text(text, encoding="utf-8")
-        title = f"Plan: {', '.join(rows)} DONE by their merged PRs"
-        run("git", "add", "-A", cwd=wt)
-        if not run("git", "status", "--porcelain", cwd=wt).stdout.strip():
-            return True, "origin/main already has these flips"
-        c = run("git", "commit", "-m", title, cwd=wt)
-        if c.returncode:
-            return False, "commit: " + (c.stderr or c.stdout)[-200:]
-        r = run(sys.executable, "-m", "fieldkit", "ship", "push", "--auto", cwd=wt)
-        return r.returncode == 0, ("PR opened: " + title) if r.returncode == 0 else "ship push: " + (r.stdout + r.stderr)[-200:]
+        return flip_pr(run, files, rows, time.strftime("%Y%m%d-%H%M%S"))
 
     def plan_rows(self):
         """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
@@ -640,10 +771,13 @@ class Ports(HookPorts):
         on_main = slotfill.git_main_text(self.repo, master) if master else None   # W8: GitHub is the truth, not this checkout
         if on_main is not None:
             text = on_main
+        # the row files are read from origin/main WHEREVER the plan table lives: the table of this project is a file
+        # outside the repository, so `on_main` was None and the rows came from the checkout, which is behind main for
+        # up to an hour (2026-12-22: rows merged DONE were given to new jobs). The checkout only when main is unreadable.
         files = Path(self.repo) / slotfill.ROWS_REL
-        file_rows = slotfill.file_rows(files) if files.is_dir() else []
-        if on_main is not None and files.is_dir():
-            file_rows = self._main_row_files(file_rows)
+        file_rows = slotfill.main_file_rows(self.repo)
+        if file_rows is None:
+            file_rows = slotfill.file_rows(files) if files.is_dir() else []
         # G15.2: each gap the daily look wrote (state/gaps/rows, untracked) is an open row too; a tracked file wins
         from ..core import settings
         found = settings.state_root() / "state" / "gaps" / "rows"
@@ -661,19 +795,11 @@ class Ports(HookPorts):
             fkproc.run(["git", "-C", str(self.repo), "fetch", "origin", "main"], capture_output=True, text=True,
                        stdin=subprocess.DEVNULL, timeout=300)
 
-    def _main_row_files(self, local):
-        """Row files as they are on origin/main: a local file origin/main does not have is dropped, the rest read from main."""
+    def on_main(self, commit="", paths=()):
+        """Is a proof a job names on origin/main of this project (slotfill.on_main)? Asked after the round's one fetch."""
         from . import slotfill
-        out = []
-        for r in local:
-            t = slotfill.git_main_text(self.repo, Path(self.repo) / slotfill.ROWS_REL / f"{r['row']}.md")
-            if t is None:
-                continue
-            import tempfile
-            with tempfile.TemporaryDirectory() as d:
-                (Path(d) / f"{r['row']}.md").write_text(t, encoding="utf-8")
-                out += slotfill.file_rows(d)
-        return out
+        self.fetch_main()
+        return slotfill.on_main(self.repo, commit, paths)
 
     def row_hits(self, row):
         """W8: -> short ids of merged commits on origin/main naming the row id as a whole word (no model)."""
@@ -698,14 +824,36 @@ class Ports(HookPorts):
         (d / name).write_text(text, encoding="utf-8")
         return d / name
 
+    def pr_states(self):
+        """-> {number: OPEN, MERGED or CLOSED} of the newest 1,000 pull requests: one question, 5 s. An older one, or
+        every one when the list cannot be read, is asked alone (pr_merged)."""
+        g = self.gh()
+        try:
+            rows = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json", "number,state")
+        except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
+            return {}
+        return {r["number"]: r["state"] for r in rows or []}
+
+    def row_requests(self):
+        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
+        A parked one holds no row: nobody works on it."""
+        g = self.gh()
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
+                       "--json", "number,headRefName,files") or []
+        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+                for f in r.get("files") or [] if f["path"].startswith("docs/plan/rows/")}
+
     def pr_merged(self, n):
+        """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
+        same pull request, 149 questions for 31 of them, 158 s of the pass."""
+        from . import slotfill
+        return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))
+
+    def _ask_pr(self, n):
         g = self.gh()
         r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
-        text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
-                         + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
-                            for c in (r.get("commits") or []) if isinstance(c, dict)])
-        return {"merged": r.get("state") == "MERGED", "state": r.get("state") or "", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
-                "text": text}
+        state = r.get("state") or ""
+        return {"merged": state == "MERGED", "state": state, "sha": (r.get("mergeCommit") or {}).get("oid") or "", "text": _pr_text(r)}
 
     def wake_zero(self, text):
         from . import prwake
@@ -990,6 +1138,13 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for pr in ctx["prs"] if not pr.get("isDraft") and not p.parked(pr.get("headRefName") or "")
              and any((x or {}).get("name") == _train.LABEL for x in pr.get("labels") or [])
              and ctx["ci"](pr["headRefOid"])[0] == "green"]
+    # G17.110: a green PR inside the merge train's window is the merge train's (train.train_takes leaves it), so a
+    # run started for it found nothing and ended, every again_after_min. Counted from the pass that first saw it green.
+    first = st.setdefault("train_green", {})
+    keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
+    for k in [k for k in first if k not in keys]:
+        del first[k]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
     if not ready:
         return []
     if p.train_running():
@@ -1119,22 +1274,8 @@ def rule_timer_failed(p, cfg, st, ctx):
         _act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False) for n, c in fresh.items()]
 
 
-def rule_dispatch(p, cfg, st, ctx):
-    """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
-    model. It merges the highest green batch, bisects a red one and builds the next; a culprit goes to its session."""
-    start = getattr(p, "dispatch_start", None)
-    r = start() if start else None
-    if not r:
-        return []
-    if "released" in r:
-        return [_act("dispatch", f"released:{n}", f"PR {n}: left the dispatcher queue, GitHub auto-merge on")
-                for n in r["released"]]
-    return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
-                 (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
-
-
 def rule_throughput(p, cfg, st, ctx):
-    """No merge for after_min while the dispatcher queue is not empty (method/throughput.py): once per stall, one room
+    """No merge for after_min while the merge train has work (method/throughput.py): once per stall, one room
     line, one item in the agent ledger and one headless diagnosis job."""
     read = getattr(p, "throughput", None)
     found = read(ctx["now"], float(cfg.get("after_min", 45))) if read else None
@@ -1148,11 +1289,11 @@ def rule_throughput(p, cfg, st, ctx):
     line = f"THROUGHPUT ALARM: no merge for {found['min']} min with {len(found['queue'])} PR(s) queued"
     if not seen.get("said"):
         seen["said"] = True
-        p.stall_inbox("Merges stalled: the dispatcher queue does not move", line + " (fk dispatch status)")
+        p.stall_inbox("Merges stalled: the merge train does not move", line + " (fk train)")
         out.append(_act("throughput", key, line))
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
-        bp.write_text(p.stall_brief(found, cfg.get("plan", "R17"), OWN_TITLE), encoding="utf-8")
+        bp.write_text(p.stall_brief(found, cfg.get("plan", "G12.1"), OWN_TITLE), encoding="utf-8")
         a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
                    model=cfg.get("model", "sonnet"))
         if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
@@ -1161,20 +1302,27 @@ def rule_throughput(p, cfg, st, ctx):
     return out
 
 
+def _start_with_no_pr(p, t, st, ctx):
+    """A job that said done with no pull request and no passing acceptance is started again, once."""
+    from . import jobtruth
+    key = f"truth:{t['id']}:nopr"
+    if key in st["done"] or not t.get("brief"):
+        return []
+    st["done"][key] = ctx["stamp"]
+    if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
+        return []
+    why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
+    return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
+
+
 def rule_job_truth(p, cfg, st, ctx):
     """G15.4: a job that said done and whose PR is not merged after after_min: green PR -> `ship ci-wait N --merge`; red or
     conflicting -> one repair job; no PR and no passing acceptance -> restarted once with --again. Once per PR head, once per
     job; nothing is killed, nothing repeats, an unreadable GitHub is skipped (unknown is not 'no PR')."""
     from . import jobtruth
-    after, out = float(cfg.get("after_min", 60)) * 60, []
-    find = getattr(p, "truth_lookup", None) or jobtruth.lookup
+    out = []
     settled = st.setdefault("truth_settled", {})
-    for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE)):
-        if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) < after:
-            continue
-        if t.get("on") not in (None, "here") or t["id"] in settled:
-            continue
-        prs = find(t)
+    for t, prs in _truth_answers(p, cfg, st, ctx):
         if prs is None:
             continue
         kind, ok = jobtruth.classify(t, prs)
@@ -1183,12 +1331,7 @@ def rule_job_truth(p, cfg, st, ctx):
         if ok or kind in ("merged", "acceptance failed"):
             continue
         if kind == "no PR":
-            key = f"truth:{t['id']}:nopr"
-            if key in st["done"] or not t.get("brief"):
-                continue
-            st["done"][key] = ctx["stamp"]
-            why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
-            out.append(_start(p, "job_truth", key, t["brief"], why, ctx, again=why))
+            out += _start_with_no_pr(p, t, st, ctx)
             continue
         for pr in prs:
             if pr["state"] != "OPEN":
@@ -1196,6 +1339,8 @@ def rule_job_truth(p, cfg, st, ctx):
             key = f"truth:{pr['url']}:{pr.get('head') or ''}"
             if key in st["done"]:
                 continue
+            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):
+                continue                                 # G18.83: the merge train's; `ship train` takes it after the limit
             st["done"][key] = ctx["stamp"]
             green = ctx["ci"](pr.get("head") or "")[0] == "green"
             if green and getattr(p, "merge_start", None):
@@ -1211,14 +1356,29 @@ def rule_job_truth(p, cfg, st, ctx):
                                   again=f"repair of the PR of {t['id']}"))
     return out
 
-def rule_retire_idle(p, cfg, st, ctx):
-    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
-    sweep = getattr(p, "retire_idle", None)
-    done = sweep() if sweep else []
+
+def _truth_answers(p, cfg, st, ctx):
+    """-> [(job, its PRs)] for each job whose word is still open, GitHub asked a few at a time. A job already started
+    again for having no PR is not asked about: the newer job answers for it (40 jobs asked one by one took 153 s)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import jobtruth
+    after = float(cfg.get("after_min", 60)) * 60
+    jobs = [t for t in jobtruth.done_jobs(ctx["led"], cfg.get("since", jobtruth.SINCE))
+            if ctx["now"] - (watch._t(t.get("reported")) or watch._t(t.get("at"))) >= after
+            and t.get("on") in (None, "here") and t["id"] not in st["truth_settled"]
+            and f"truth:{t['id']}:nopr" not in st["done"]]
+    with ThreadPoolExecutor(max_workers=4) as pool:      # they wait on GitHub, not on the processor
+        return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
+
+
+def rule_start_pending(p, cfg, st, ctx):
+    """G14.47: a note whose fresh job found no place is started when one is free. No session is ever retired here: idle
+    time alone is no proof that a session is finished (audit B021-03; `fieldkit costguard sweep` is the person's own)."""
+    start = getattr(p, "start_pending", None)
+    done = start() if start else []
     if not done:
         return []
-    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
-                 + ", ".join(done[:6]))]
+    return [_act("start_pending", f"pending:{int(ctx['now']) // 60}", f"started {len(done)} waiting note(s) as fresh jobs")]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -1260,6 +1420,18 @@ def rule_combo_guard(p, cfg, st, ctx):
     return out
 
 
+def train_wait_s(pr):
+    """G18.83: the seconds a pull request that carries the train label is left to the merge train before the keeper
+    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":
+        return 0.0
+    from ..method import batch
+    limit = batch.train_cfg().get("direct_after_min")
+    if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr or {}):
+        return 0.0
+    return float(limit) * 60
+
+
 def rule_clean_merge(p, cfg, st, ctx):
     """P59 merge sweeper: a PR that is CLEAN, has auto-merge on and green CI, and is STILL open after after_min minutes (GitHub
     did not re-fire its auto-merge, e.g. after a ruleset was restored) is merged by `fieldkit ship ci-wait N --merge` (inside
@@ -1273,7 +1445,7 @@ def rule_clean_merge(p, cfg, st, ctx):
         key = f"clean:{n}:{head}"
         live.add(key)
         first = seen.setdefault(key, ctx["now"])
-        if ctx["now"] - first < after or key in st["done"] or ctx["ci"](head)[0] != "green":
+        if ctx["now"] - first < max(after, train_wait_s(pr)) or key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
         start = getattr(p, "merge_start", None)
         r = start(n) if start else None
@@ -1334,11 +1506,12 @@ def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
              f"The current model used its {strikes.LIMIT} tries" + (f"; you ({model}) are the next stronger model." if model
              else "; no stronger model is allowed now."))
     names = "\n".join(f"- {t}" for t in sorted(tests)) or "- (no pytest ids in the log: read the tail below)"
+    from . import slotfill
     return (f"# Fix the red CI of PR {pr['number']} ({pr['headRefName']}), generated by the keeper\n\n"
             f"The head {pr['headRefOid'][:10]} of branch {pr['headRefName']} failed CI by its own change (strikes counted it).\n"
             f"Failing tests:\n{names}\n\nLog tail:\n```\n" + "\n".join(log_tail[-25:]) + "\n```\n\n"
             f"Do: `git fetch origin {pr['headRefName']} && git switch -C {pr['headRefName']} origin/{pr['headRefName']}`, fix the cause "
-            "(never weaken the test), run only the tests that failed, commit, `fieldkit ship push --auto`. " + tries + "\n"
+            "(never weaken the test), run only the tests that failed; " + slotfill.PUSH_ALONE + ". " + tries + "\n"
             f"PLAN ITEM: {plan}\n")
 
 
@@ -1381,7 +1554,7 @@ def rule_red_fix(p, cfg, st, ctx):
                 continue
         if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue                                     # its own job is at work and sees the red; looked at again next pass
-        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")   # a red PR is plan work: no job row is no reason to wait
+        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
         kw, left, up = {}, strikes.LIMIT - 1, None
@@ -1445,7 +1618,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
-        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "P9")), encoding="utf-8")
+        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
         a = _start(p, "red_fix", key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)
@@ -1615,6 +1788,76 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
+_plan_id = watch.plan_id
+
+
+def rule_sent_back(p, cfg, st, ctx):
+    """G17.111: a job the reviewer sent back (status failed, verdict send_back) gets ONE more round by itself, with the
+    reviewer's finding written into its brief. Read from the ledger on 2026-12-23: 12 jobs ended that way in 21 hours
+    and no rule followed them (died_restart takes a failed job only when its acceptance command failed, and only with
+    work left in its folder; these folders were gone, their work was on GitHub). Three had no later job at all, one for
+    17 hours. Not followed here: a job whose plan row got a later job that runs or ended done (the row filler gives an
+    open row out again and names the reviewer's finding), a keeper wake job (one try), a second send-back of the same
+    root (said once: Zero reads the finding). It is ordered work that is not finished, so the daily limit of jobs
+    nobody asked for does not count it; a full computer makes it wait for the next pass, nothing is dropped."""
+    out, limit = [], int(cfg.get("max_rounds", 1))
+    for t in list(ctx["led"].values()):
+        if t.get("status") != "failed" or t.get("verdict") != "send_back" or t.get("accept_failed") \
+                or t.get("on") != "here" or watch.closed(t):
+            continue
+        ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
+        if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
+            continue
+        if OWN_TITLE in (t.get("title") or "") or (st.get("own") or {}).get(t["id"], {}).get("rule") == "wake":
+            continue
+        key = f"sentback:{t['id']}"
+        if key in st["done"]:
+            continue
+        pid = _plan_id(t)
+        if pid and any(o["id"] != t["id"] and _plan_id(o) == pid and o.get("status") in ("started", "done")
+                       and watch._t(o.get("at")) >= watch._t(t.get("at")) for o in ctx["led"].values()):
+            st["done"][key] = ctx["stamp"]                # a later job took the row: it carries the finding
+            continue
+        why = str(t.get("verdict_why") or "").strip() or "the reviewer gave no reason; read the report"
+        root = _root(st, t)
+        if limit <= st["restarts"].get(root, 0):           # the rounds this job's first brief already had
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("sent_back", key, f"{t['id']} was sent back again after its second round: no third by itself, "
+                            f"Zero reads the finding ({why[:120]})", False))
+            continue
+        try:
+            text = Path(t["brief"]).read_text(encoding="utf-8").strip()
+        except (OSError, KeyError):
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("sent_back", key, f"{t['id']} was sent back and its brief is gone ({t.get('brief')}): "
+                            f"no second round by itself, Zero reads the finding ({why[:120]})", False))
+            continue
+        where = ", ".join(x for x in (f"pull request {t['pr']}" if t.get("pr") else "",
+                                      f"branch {t['branch']}" if t.get("branch") else "") if x)
+        note = (f"\n\nROUND 2 (keeper, {ctx['stamp']}): the reviewer sent task {t['id']} back. This is NOT a new job: the "
+                "work above was done once and judged unfinished. The first job's folder is gone; its work is on GitHub"
+                + (f" ({where})" if where else "") + ". Start from the newest main, read what was merged or pushed, and "
+                "repair exactly what the reviewer found. Do not start over, do not widen the job.\n"
+                f"THE REVIEWER FOUND:\n{why}\n"
+                + (f"THE WHOLE REPORT: {t['note_file']}\n" if t.get("note_file") else "")
+                + "Done means: the finding is repaired, proven the way the brief asks, and named in your report.")
+        if pid and "PLAN ITEM" not in text:
+            note += f"\nPLAN ITEM: {pid}"
+        bp = _brief_dir() / f"round2-{t['id']}.md"
+        bp.write_text(text + note + "\n", encoding="utf-8")
+        st["done"][key] = ctx["stamp"]
+        title = jobcard.plain_title(text, t.get("title"))[0] or f"Second round of the job {t['id']} the reviewer sent back"
+        a = _start(p, "sent_back", key, bp, f"second round for {t['id']} (the reviewer sent it back: {why[:80]})", ctx,
+                   again=f"the reviewer sent {t['id']} back", title=title)
+        if a["ok"]:
+            st["restarts"][root] = st["restarts"].get(root, 0) + 1
+            m = re.search(r"task (T-\S+) ", a["what"])
+            if m:
+                st["roots"][m.group(1)] = root
+        out.append(a)                                     # no free place: _start asks again at the next pass; a named
+    return out                                            # refusal is said once (never retried blind)
+
+
 def rule_waiting_start(p, cfg, st, ctx):
     """Start the jobs that `task start` saved, oldest first, as many as there are free slots in one pass; a job that is still refused never holds up the next. It leaves the list only when it runs,
     or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
@@ -1647,8 +1890,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
-    from . import slotfill
-    return slotfill.rule_plan_flip(p, cfg, st, ctx)
+    from . import flipship, slotfill
+    return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
 def _brief_rewritten(p, brief, stamp):
     """Is the brief file newer than the stamp of its last start?"""
@@ -1658,6 +1901,16 @@ def _brief_rewritten(p, brief, stamp):
         return bp.stat().st_mtime > time.mktime(time.strptime(str(stamp), "%Y-%m-%d %H:%M:%S"))
     except (OSError, ValueError):
         return False
+
+
+def _leave_queue(p, cfg, brief):
+    from . import slotfill
+    path = Path(getattr(p, "repo", ".")) / cfg.get("file", "state/coordination/QUEUE.yaml")
+    try:
+        keep = [x for x in slotfill.read_lines(path) if x != str(brief)]
+        path.write_text("".join(f"- {x}\n" for x in keep), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def rule_queue_start(p, cfg, st, ctx):
@@ -1674,6 +1927,10 @@ def rule_queue_start(p, cfg, st, ctx):
             if ran and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], st["queue"][key]):
                 st["queue"].pop(key)                      # queued again with a new round written in it, and no job of it runs: start again
                 why.append(f"queued {it['brief']}: file is newer than its last start, started again")
+            elif ran and all(t.get("status") == "done" for t in ran):
+                _leave_queue(p, cfg, it["brief"])         # G17.95: its job ended well: the brief leaves the file
+                why.append(f"queued {it['brief']}: job done, taken out of the queue")
+                continue
             elif ran:                                     # a job of this brief is in the ledger: died_restart owns it
                 why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
                 continue
@@ -1854,17 +2111,34 @@ def rule_approved_stale(p, cfg, st, ctx):
     return out
 
 
+def _permanence_again(st, ctx):
+    """No new scan to read: what the last one found is said again, so no finding is dropped."""
+    ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+    return []
+
+
 def rule_permanence(p, cfg, st, ctx):
     """UNPUSHED or UNMERGED work older than stale_after_h (fieldkit/lifecycle/permanence.py): said in the room and in
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
     from . import permanence
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
-    scan = getattr(p, "permanence", None)
-    findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+    # G18.71: the scan took 28-74 s and found nothing new in 11 of 12 passes: it runs every every_min minutes; between
+    # scans the entries of the last one are said again from the state file, so no finding is dropped.
+    last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
+    if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
+        return _permanence_again(st, ctx)
+    scan = getattr(p, "permanence", None) or (lambda now: permanence.scan(now=now, keeper=True))
+    findings = scan(now=ctx["now"])
+    if findings is None:                         # its own process is still reading: the last findings are said again
+        return _permanence_again(st, ctx)
+    wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
-        ctx["wake"].append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
-                            "next": f["next"]})
+        wake.append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
+                     "next": f["next"]})
+    st["permanence_scanned_at"] = ctx["now"]
+    st["permanence_wake"] = wake
+    ctx["wake"].extend(dict(w) for w in wake)
     return []
 
 
@@ -1915,6 +2189,19 @@ def rule_price_check(p, cfg, st, ctx):
     for i, text in enumerate(profiles.check_prices()):
         ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
                             "next": "fk profile check   (then add a plan row to re-read the page)"})
+    from ..tokens import session_cost
+    said = st.setdefault("done", {}).setdefault("unpriced_said", {})        # said once per name; forgotten only when a price row exists
+    now_unpriced = session_cost.unpriced_models_since(24)
+    # a row in another provider's table, or for another date or speed, does not price this name: still unpriced = still said
+    for name in [n for n in said if n not in now_unpriced and session_cost.has_price_row(n)]:
+        del said[name]
+    for name in now_unpriced:                                # a new model name runs under its upper bound until a row exists
+        if name in said:
+            continue
+        said[name] = ctx["now"]
+        ctx["wake"].append({"key": f"unpriced:{name}", "state": "STALE",
+                            "line": f"model {name} has no price yet: its calls count at the dearest row of the provider's table",
+                            "next": "re-read the provider's price page, add the row to fieldkit/tokens/prices.json"})
     return []
 
 
@@ -2034,10 +2321,49 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
-         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
+RULES = {
+    "main_red": rule_main_red,
+    "waiting_start": rule_waiting_start,
+    "batch_join": rule_batch_join,
+    "plan_flip": rule_plan_flip,
+    "job_truth": rule_job_truth,
+    "master_copy": rule_master_copy,
+    "installed_sync": rule_installed_sync,
+    "stale_checkout": rule_stale_checkout,
+    "timer_failed": rule_timer_failed,
+    "job_folders": rule_job_folders,
+    "kpi": rule_kpi,
+    "ci_reuse": rule_ci_reuse,
+    "throughput": rule_throughput,
+    "start_pending": rule_start_pending,
+    "train_run": rule_train_run,
+    "behind_update": rule_behind_update,
+    "combo_guard": rule_combo_guard,
+    "clean_merge": rule_clean_merge,
+    "ready_done": rule_ready_done,
+    "red_fix": rule_red_fix,
+    "died_restart": rule_died_restart,
+    "sent_back": rule_sent_back,
+    "queue_start": rule_queue_start,
+    "slot_fill": rule_slot_fill,
+    "silent_child": rule_silent_child,
+    "prompt_hung": rule_prompt_hung,
+    "approved_stale": rule_approved_stale,
+    "permanence": rule_permanence,
+    "pr_events": rule_pr_events,
+    "zero_heartbeat": rule_zero_heartbeat,
+    "settings_doctor": rule_settings_doctor,
+    "gaps": rule_gaps,
+    "tidy": rule_tidy,
+    "inbox_clean": rule_inbox_clean,
+    "device_pending": rule_device_pending,
+    "price_check": rule_price_check,
+    "roadmap": rule_roadmap,
+    "progress": rule_progress,
+    "milestone_aar": rule_milestone_aar,
+    "enforcement": rule_enforcement,
+    "wake": rule_wake,
+}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -2107,9 +2433,14 @@ def slots_alarm(p, cfg, st, ctx):
             alarm_file().unlink()
         return
     since = st.setdefault("slots_empty_since", ctx["now"])
+    started = max((s for s in (watch._t(t.get("at")) or 0 for t in ctx["led"].values()) if s <= ctx["now"]), default=0)
+    if started > since:
+        # 2026-12-23: "SLOTS EMPTY 60 min: 4 free slots" while 15 jobs had started in that hour. This look comes before
+        # the starters of its own pass, so it met a free place every time and never began to count again.
+        since = st["slots_empty_since"] = started
     if ctx["now"] - since <= float(cfg.get("slots_alarm_s", ALARM_AFTER_S)):
         return
-    line = (f"SLOTS EMPTY {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} startable row(s), {reds} red or "
+    line = (f"SLOTS EMPTY: no job started for {int((ctx['now'] - since) // 60)} min: {free} free slot(s), {rows} startable row(s), {reds} red or "
             "conflicting PR(s); the keeper starts them this tick (fk queue)")
     with contextlib.suppress(OSError):
         alarm_file().write_text(json.dumps({"line": line, "since": since}), encoding="utf-8")
@@ -2122,6 +2453,40 @@ SLOW_RULE_WALL_S = 20         # a note in the state file, nothing is stopped
 
 STARTS_FIRST = ("main_red", "waiting_start")      # these run before anything that reads the CI of every open PR
 REFILL_EVERY_S = 60                               # how often a long pass looks again for a place that came free
+
+
+TURN_WITH = UNASKED + ("red_fix",)                  # the rules that start a repair nobody ordered
+
+
+def queue_waits(p, cfg, st):
+    """True when the queue file holds a brief the keeper has never started."""
+    rc = cfg["rules"].get("queue_start") or {}
+    if not rc.get("enabled"):
+        return False
+    from . import slotfill
+    try:
+        briefs = slotfill.norm_queue(p.queue(rc.get("file", "state/coordination/QUEUE.yaml")))
+    except Exception:  # noqa: BLE001 - an unreadable queue file changes no order; rule_queue_start says why
+        return False
+    return any(f"queue:{it['brief']}" not in st["done"] and f"queue:{it['brief']}" not in st["queue"] for it in briefs)
+
+
+def turn_order(names, own, waits):
+    """-> the order of the rules for this pass. The queue of ordered work stands behind the repair rules, so while red
+    pull requests kept coming every free place went to a repair (2026-12-23: 15 queued briefs, none started in 45
+    minutes, each pass said "no free slot"). They take turns: when a queued brief waits and the newest job the keeper
+    started did not come from the queue, the queue is asked before the repairs in this pass. Nothing is dropped: the
+    repair takes the place after that one."""
+    names = list(names)
+    if not waits or "queue_start" not in names:
+        return names
+    newest = max((own or {}).values(), key=lambda r: r.get("at", 0), default={})
+    at = names.index("queue_start")
+    before = [i for i, r in enumerate(names) if r in TURN_WITH and i < at]
+    if newest.get("rule") == "queue_start" or not before:
+        return names
+    names.insert(before[0], names.pop(at))
+    return names
 
 
 def read_ci(cache, prs, ask):
@@ -2141,21 +2506,66 @@ def read_ci(cache, prs, ask):
             cache.update(pool.map(one, want))
 
 
+REFILL_WITH = ("waiting_start", "died_restart", "queue_start", "slot_fill")   # the starters, in the order of a pass
+
+
+def repair_refused(actions):
+    """True when a repair nobody ordered asked for a place in these actions and was told there is none."""
+    return any(a.get("rule") in TURN_WITH and not a.get("ok") and "no free slot" in str(a.get("what")) for a in actions)
+
+
 def refill(p, cfg, st, ctx):
-    """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: the oldest
-    waiting job takes that place now, not at the next pass (2026-12-22: places stood empty up to 35 minutes)."""
+    """A pass can last many minutes (git and GitHub answer slowly) and a job can end in the middle of it: that place is
+    taken now, not at the next pass (2026-12-22: places stood empty up to 35 minutes). First the jobs `task start`
+    saved; then a job that died with work left, the owner's queue and the open plan rows, in the order of a pass
+    (2026-12-23, 08:30-10:30: a job lasted 6.5 minutes, a place was filled from the plan once per pass, every 15
+    minutes: 286 of 480 place-minutes were used). A repair that found no place in the pass before keeps its turn: until
+    one started, a place that comes free is left for it, as before this change."""
     from . import waiting
-    rc = cfg["rules"].get("waiting_start") or {}
-    if not rc.get("enabled") or not getattr(p, "free_slots", None):
+    if not getattr(p, "free_slots", None):
+        return
+    newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
+    for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
+    for name in names:
+        rc = cfg["rules"].get(name) or {}
+        if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
+            continue
+        try:
+            ctx["led"] = p.ledger()
+            if p.free_slots(ctx["led"]) > 0:
+                ctx["actions"] += (rule_waiting_start if name == "waiting_start" else RULES[name])(p, rc, st, ctx)
+            else:
+                return
+        except Exception as e:  # noqa: BLE001 - the pass goes on; the next look or the next pass starts it
+            ctx["actions"].append(_act(name, "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
+
+
+def between_rules(p, cfg, st, ctx):
+    """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
+    `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
+    t0 = time.monotonic()
+    try:
+        _look_between(p, cfg, st, ctx)
+    finally:
+        looks, spent = ctx.get("between", (0, 0.0))
+        ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
+        st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+def _look_between(p, cfg, st, ctx):
+    """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
+    (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
+    is read again here: the pass's own list still shows the batch that has closed."""
+    refill(p, cfg, st, ctx)
+    rc = cfg["rules"].get("batch_join") or {}
+    if not (rc.get("enabled") and rc.get("run", True) and "batch_join" in RULES):
         return
     try:
-        if not waiting.items():
-            return
-        ctx["led"] = p.ledger()
-        if p.free_slots(ctx["led"]) > 0:
-            ctx["actions"] += rule_waiting_start(p, rc, st, ctx)
-    except Exception as e:  # noqa: BLE001 - the pass goes on; the next look or the next pass starts it
-        ctx["actions"].append(_act("waiting_start", "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
+        fresh = dict(ctx, prs=p.prs())
+        ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
+    except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
+        ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -2174,7 +2584,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
     now = time.time() if now is None else now
     with lock(now) as held:
         if not held:
-            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running"}
+            return {"actions": [], "open": True, "timer": "", "held": False, "note": "another tick is running",
+                    "holder": lock_holder()}
         st = load_state()
         from . import slotfill as _sf
         if _sf.apply_retry_requests(st, now):              # `fk queue retry` asks through a file (no lost update)
@@ -2219,11 +2630,14 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
                     "findings": found, "gh": gh_err}
         alarmed, looked = False, time.monotonic()
-        for name, fn in RULES.items():
+        for name in turn_order(RULES, st["own"], queue_waits(p, cfg, st)):
+            fn = RULES[name]
             if not alarmed and name not in STARTS_FIRST:
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
                 alarmed = True
+                refill(p, cfg, st, ctx)                  # a free place is taken before the slow rules (2026-12-23: the
+                looked = time.monotonic()                # first start came 4 min 43 s into the pass, behind plan_flip's 193 s)
                 read_ci(cache, prs, lambda sha: p.ci_state(sha))
                 slots_alarm(p, cfg, st, ctx)
             rc = cfg["rules"].get(name) or {}
@@ -2231,7 +2645,10 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 continue
             cpu0, wall0 = time.process_time(), time.monotonic()
             try:
-                ctx["actions"] += fn(p, rc, st, ctx)
+                new = fn(p, rc, st, ctx)
+                ctx["actions"] += new
+                if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
+                    save_state(st)                       # G17.94: a pass cut off later still remembers this start
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
             used = time.process_time() - cpu0
@@ -2245,10 +2662,11 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             else:
                 st.get("slow_walls", {}).pop(name, None)
             if name not in STARTS_FIRST and time.monotonic() - looked >= REFILL_EVERY_S:
-                refill(p, cfg, st, ctx)
+                between_rules(p, cfg, st, ctx)
                 looked = time.monotonic()
         for k in ctx["retry"]:
             st["done"].pop(k, None)
+        st["repair_waits"] = repair_refused(ctx["actions"])   # read by refill() in the next pass: the repair's turn
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])
         st["ticked"], st["open"] = now, bool(open_)          # the hook's pulse and watchdog read these (hook_tick)
         timer = ""
@@ -2302,15 +2720,25 @@ DUE_S = 300          # a tick is due when the last one is this old
 DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
 
 
+def hook_off(env):
+    """True when a hook starts no keeper pass here: switched off, inside a job, or on a computer that only tests (pytest,
+    a CI runner) unless the test says FIELDKIT_KEEPER_HOOK=on. 2026-12-23, main red (run 51315273834): the end-to-end
+    install test ran the installed hooks on a CI runner; the hook started a real pass in the background; that pass saw
+    the tested checkout behind GitHub's main and moved it forward in the middle of the test, so the file installed a few
+    seconds before no longer matched the source. A runner is nobody's computer: no pass looks after it."""
+    flag = env.get("FIELDKIT_KEEPER_HOOK")
+    testing = env.get("PYTEST_CURRENT_TEST") or env.get("GITHUB_ACTIONS") == "true" or str(env.get("CI") or "").lower() in ("true", "1")
+    return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
        so the loop runs with no timer and no agent deciding.
     2. WATCHDOG: last tick >= DEAD_S ago while the last tick saw open work: the timer is restarted (install) once per
        DEAD_S, and the returned line is loud. -> a line for the session, or ''. Never raises."""
-    flag = os.environ.get("FIELDKIT_KEEPER_HOOK")
-    if flag == "off" or os.environ.get("FIELDKIT_JOB_DIR") or (os.environ.get("PYTEST_CURRENT_TEST") and flag != "on"):
-        return ""                                        # inside pytest only a test that sets FIELDKIT_KEEPER_HOOK=on runs it
+    if hook_off(os.environ):
+        return ""
     try:
         now = time.time() if now is None else now
         st = load_state()
@@ -2329,11 +2757,9 @@ def hook_tick(now=None, spawn=None, port=None):
             if spawn:
                 spawn(argv)
             else:
+                # stays inline, not keeper.detached: the churn gate reads this hook-path start by its name
                 kw = {"cwd": updated_folder(), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-                if os.name == "nt":
-                    kw["creationflags"] = fkproc.BACKGROUND
-                else:
-                    kw["start_new_session"] = True
+                kw.update({"creationflags": fkproc.BACKGROUND} if os.name == "nt" else {"start_new_session": True})
                 from ..core import procs
                 procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
@@ -2392,7 +2818,7 @@ def main(argv=None):
         d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
              "last": last_actions(5)}
         print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {len(d['running'])} task(s) running\n" +
+              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
     try:
@@ -2411,6 +2837,9 @@ def main(argv=None):
         return 0
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
+    elif r.get("held") is False:
+        print(busy_pass_line(r))
+        print("NEXT: fieldkit keeper status")
     elif r["actions"] or not a.scheduled:
         print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]
                         + [f"keeper why: {x}" for x in r.get("why") or []]) or

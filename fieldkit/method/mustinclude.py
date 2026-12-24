@@ -61,7 +61,20 @@ def _ancestor(repo, commit, release):
     return _git(repo, "merge-base", "--is-ancestor", commit, release).returncode == 0
 
 
+_MERGED = {}  # (slug, PR number) -> merge commit. Only a MERGED PR is kept: a merged pull request never changes back.
+
+
 def _pr_merge(slug, n):
+    """A merged PR answers from memory after the first gh call; an open or unreadable one asks GitHub again."""
+    if (slug, n) in _MERGED:
+        return _MERGED[(slug, n)], ""
+    oid, why = _pr_merge_gh(slug, n)
+    if oid:
+        _MERGED[(slug, n)] = oid
+    return oid, why
+
+
+def _pr_merge_gh(slug, n):
     r = fkproc.run(["gh", "pr", "view", str(n), "-R", slug, "--json", "state,mergeCommit"], capture_output=True, text=True)
     if r.returncode != 0:
         return None, "unreadable on GitHub"
@@ -79,7 +92,9 @@ def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
                 "say": f"no must-include list at {p}: that check was skipped"}
     if _git(repo, "rev-parse", "--verify", "--quiet", f"{release}^{{commit}}").returncode != 0:
         release = "HEAD"
-    pr_merge = pr_merge or (lambda n: _pr_merge(slug, n))
+    asked = {}                                       # one gh call per PR number, however many rows name it
+    raw = pr_merge or (lambda n: _pr_merge(slug, n))
+    pr_merge = lambda n: asked.setdefault(n, raw(n))  # noqa: E731
     failed, skipped = [], []
     for row in parse(p.read_text(encoding="utf-8", errors="replace")):
         if row["skip"]:

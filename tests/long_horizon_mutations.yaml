@@ -71,10 +71,10 @@
   why: the owner's STOP file pauses a job
 # run.py
 - file: fieldkit/autopilot/run.py
-  swap: ['deadline_s=timeout, cwd=cwd or os.getcwd()', 'deadline_s=None, cwd=cwd or os.getcwd()']
+  swap: ["        o = contain.run(args, label=label, deadline_s=timeout, cwd=cwd or os.getcwd(), env=env,\n                        stdin_text=prompt if via_stdin else None, popen=popen, idle_s=idle)\n        if advisor", "        o = contain.run(args, label=label, deadline_s=None, cwd=cwd or os.getcwd(), env=env,\n                        stdin_text=prompt if via_stdin else None, popen=popen, idle_s=idle)\n        if advisor"]
   why: a stuck run is stopped at its wall deadline, its whole container with it
 - file: fieldkit/autopilot/run.py
-  swap: ['via_stdin = len(prompt) > 8000', 'via_stdin = False']
+  swap: ["    via_stdin = True", "    via_stdin = False"]
   why: a long prompt goes on stdin (32k command line)
 - file: fieldkit/autopilot/claude_hook.py
   swap: ['if decision == "allow" and job:', 'if False:']
@@ -91,10 +91,10 @@
   why: an autopilot claude run step gets its job folder
 # step 0: goals
 - file: fieldkit/autopilot/goal.py
-  swap: ['            if all_pass(st):', '            if True:']
+  swap: ["            if all_pass(st, goal):\n                _actions(", "            if True:\n                _actions("]
   why: the planner saying done is not done; the verifier decides
 - file: fieldkit/autopilot/goal.py
-  swap: ['        if all(x["verdict"] == "PASS" for x in own):', '        if True:']
+  swap: ["v = roles.verdict_from_checks(own, j[\"attempts\"] - 1)", "v = roles.verdict_from_checks([], j[\"attempts\"] - 1)"]
   why: a worker's claim of success does not verify its job
 - file: fieldkit/autopilot/goal.py
   swap: ['return {"verdict": "FAIL", "rc": r.get("rc"), "why": "the verifier printed no VERDICT line",', 'return {"verdict": "PASS", "rc": r.get("rc"), "why": "the verifier printed no VERDICT line",']

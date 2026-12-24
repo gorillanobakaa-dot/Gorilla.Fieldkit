@@ -40,6 +40,7 @@ import sys
 import time
 from pathlib import Path
 from .roles import kept
+from ..core import heldfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -72,7 +73,7 @@ def _write(p, data):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def log(kind, **kw):
@@ -90,32 +91,10 @@ def _safe(key):
 
 
 # -- leases: one holder per plan row or orphaned order ------------------------------------------------------------------
-@contextlib.contextmanager
 def _locked(name="leases", wait_s=5.0):
-    """A cross-process lock file (O_EXCL) with the holder's PID; it is broken only when that process is gone."""
-    from .jobpid import lock_left
-    p = home() / f".{name}.lock"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    end = time.time() + wait_s
-    while True:
-        try:
-            fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            break
-        except FileExistsError:
-            with contextlib.suppress(OSError):
-                if lock_left(p):
-                    p.unlink()
-                    continue
-            if time.time() > end:
-                raise TimeoutError(f"lock {p} held")
-            time.sleep(0.05)
-    try:
-        yield
-    finally:
-        with contextlib.suppress(OSError):
-            p.unlink()
+    """One process at a time; the system frees it when its holder ends."""
+    from ..core import oslock
+    return oslock.held(home() / f".{name}.oslock", wait_s, 0.05)
 
 
 def _lease_file(key):
@@ -270,7 +249,8 @@ class Ports:
                 return {"prs": set(), "usd": 0.0, "task": ""}
             m = rotate.measure(a, p)
             prs = {int(x) for u in m.get("pushed_prs") or [] for x in re.findall(r"/pull/(\d+)", u)}
-            return {"prs": prs, "usd": float(m.get("usd") or 0), "task": m.get("task") or ""}
+            return {"prs": prs, "usd": float(m.get("usd") or 0), "task": m.get("task") or "",
+                    "usd_at_most": float(m.get("usd_at_most") or m.get("usd") or 0)}
         except Exception:  # noqa: BLE001 - an unreadable transcript: no PRs, no spend, no task
             return {"prs": set(), "usd": 0.0, "task": ""}
 
@@ -295,8 +275,8 @@ class Ports:
         """-> {pr: {why, at, slug}} from every dispatcher state on this computer (it never asks GitHub)."""
         out = {}
         try:
-            from ..method import duration as dur
-            for st in Path(dur.ledger_dir()).glob("*/state.json"):
+            from ..method import flaky
+            for st in flaky.ledger_dir().glob("*/state.json"):
                 for pr, h in (_read(st, {}).get("held") or {}).items():
                     with contextlib.suppress(ValueError, TypeError):
                         out[int(pr)] = dict(h, slug=st.parent.name)
@@ -433,8 +413,7 @@ def src_own_pr(ctx):
         if h:
             return {"kind": "own_pr", "key": f"held:{pr}:{h.get('at')}",
                     "text": (f"your PR #{pr} is HELD by the dispatcher: {h.get('why', '?')}. Fix it on its branch and "
-                             "push; the dispatcher takes it back when its head changes. Read why: `fk dispatch status "
-                             f"{pr}`.")}
+                             "push; the dispatcher takes it back when its head changes. Read why: `fk train`.")}
     return None
 
 
@@ -598,9 +577,10 @@ def decide(session_id, transcript="", cwd=None, now=None, ports=None, pol=None, 
     if len(given) >= int(pol.get("max_per_hour", 6)):
         log("brake", session=session_id, why="max_per_hour", n=len(given))
         return {"action": "brake", "why": f"{len(given)} orders in the last hour (max_per_hour): this stop happens"}
-    if facts.get("usd", 0) > float(pol.get("usd_line", 40)):
-        log("brake", session=session_id, why="usd_line", usd=facts["usd"])
-        return {"action": "brake", "why": f"${facts['usd']:.0f} spent (usd_line {pol.get('usd_line')}): no new order; "
+    spent = facts.get("usd_at_most", facts.get("usd", 0))      # an unpriced model counts at its upper bound
+    if spent > float(pol.get("usd_line", 40)):
+        log("brake", session=session_id, why="usd_line", usd=spent)
+        return {"action": "brake", "why": f"${spent:.0f} spent (usd_line {pol.get('usd_line')}): no new order; "
                                           "a fresh small session takes the next row"}
     try:
         gone = ports.gone()

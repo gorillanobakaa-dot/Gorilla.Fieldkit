@@ -1,0 +1,82 @@
+# keep_work: every proof and guard must be CAUGHT.
+#   fieldkit mutate --plan tests/keep_work_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keep_work.py
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if rc != 0 or tree2.decode().strip() != tree1:'
+  - '            if rc != 0:'
+  why: the patch is not proved to rebuild the same tree
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if rc != 0 or head not in heads.decode("utf-8", "replace"):'
+  - '            if rc != 0:'
+  why: the bundle is not proved to hold the commit
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        if kj.exists():'
+  - '        if False:'
+  why: the old KEPT.json is not removed first, so a failed rewrite leaves a proof of old work
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        return v is True'
+  - '        return True'
+  why: a folder whose work is not on GitHub goes without the owner's setting
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if any(ln.startswith(b"160000") for ln in staged.splitlines()):'
+  - '            if False:'
+  why: a folder with another git repository inside is kept as a link only
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)) and not name.endswith(".pyc"):'
+  - '            if name and not name.endswith(".pyc"):'
+  why: cache folders are copied as ignored files
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)) and not name.endswith(".pyc"):'
+  - '            if name and not (set(name.replace("\\", "/").split("/")) & set(CACHE_PARTS)):'
+  why: compiled files are copied as ignored files
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if old.get("key") == key and old.get("proved") is True and _all_there(out, old.get("files")):'
+  - '            if False:'
+  why: an unchanged folder is bundled again on every pass
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '            if not (remove_kept_work_allowed() if remove_kept is None else remove_kept):'
+  - '            if False:'
+  why: reap removes a kept folder with the setting off
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        for name, xy in sorted(changed):'
+  - '        for name, xy in []:'
+  why: a second edit of a changed or new file is not kept, and the old patch counts as proved
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - ' and _all_there(out, old.get("files")):'
+  - ':'
+  why: a kept set with a file missing still counts as proved
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - ' + dirty + b"\0" + commits)'
+  - ' + dirty)'
+  why: commits whose branch was deleted on origin are not bundled
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        (out / "RESTORE.txt").write_text('
+  - "        kj.write_text(json.dumps({\"key\": key, \"proved\": True}), encoding=\"utf-8\")\n        (out / \"RESTORE.txt\").write_text("
+  why: KEPT.json is not written last, so a half-written set counts as proved
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - 'git -c core.autocrlf=false -C "{Path(main).as_posix()}" worktree add'
+  - 'git -C "{Path(main).as_posix()}" worktree add'
+  why: the restore changes line endings under core.autocrlf=true
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '    if kept_at:  '
+  - '    if False:  '
+  why: the removal line says the work is on GitHub when it is only in the kept files
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '                     "kept_work": dict(out["kept_work"]),'
+  - '                     "kept_work": {},'
+  why: the summary of the pass does not say where the kept work is

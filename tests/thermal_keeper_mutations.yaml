@@ -17,8 +17,8 @@
   why: heavy work refuses while the governor is down
 - file: fieldkit/thermal/buildguard.py
   swap:
-  - '    if why:'
-  - '    if False:'
+  - "    why = keeper.refusal()                                # 2026-11-02: no heavy job while the machine governor is down\n    if why:"
+  - "    why = keeper.refusal()                                # 2026-11-02: no heavy job while the machine governor is down\n    if False:"
   why: the guard refuses
 - file: fieldkit/autopilot/goal.py
   swap:
@@ -40,3 +40,8 @@
   - '    <LogonTrigger><Enabled>true</Enabled><UserId>{q(user)}</UserId></LogonTrigger>'
   - '    <LogonTrigger><Enabled>true</Enabled></LogonTrigger>'
   why: the logon trigger names the user (else Access is denied without admin)
+- file: fieldkit/thermal/keeper.py
+  swap:
+  - '    if watch.no_sensor_recent(folder, now()):'
+  - '    if False:'
+  why: a computer proven to have no sensor gets no new governor process on every call

@@ -27,6 +27,11 @@
   why: bottleneck (4) a headless run stopped
 - file: fieldkit/rules_lint.py
   swap:
+  - '    if ro:'
+  - '    if False:'
+  why: bottleneck (6) a rule asks for the model's reasoning in the reply
+- file: fieldkit/rules_lint.py
+  swap:
   - '    if sig and not OWN.search(text):'
   - '    if False:'
   why: bottleneck (5) counting failures outside the job's control
@@ -42,8 +47,8 @@
   why: per-rule byte budget
 - file: fieldkit/rules_lint.py
   swap:
-  - '        if size + LOCAL_RESERVE > FILE_LIMIT:'
-  - '        if False:'
+  - "        if size > FILE_LIMIT:"
+  - "        if False:"
   why: per-file byte budget
 - file: fieldkit/rules_lint.py
   swap:

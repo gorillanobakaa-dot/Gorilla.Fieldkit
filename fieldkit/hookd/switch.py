@@ -15,6 +15,8 @@ from .. import proc as fkproc
 from .client import HOOKS, argv_of
 
 CLIENT = Path(__file__).resolve().with_name("client.py")
+#: G17.86: a hook starts from this copy (autopilot/hook_launch.py), never by `-m` from the folder the session stands in
+LAUNCH = Path(__file__).resolve().parent.parent / "autopilot" / "hook_launch.py"
 INSTALLED = "Fieldkit-installed"
 OLD_RUST = ("fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room")     # what every Rust client takes
 
@@ -25,7 +27,8 @@ def convert(command, on, client=CLIENT, rust=None):
     for key in HOOKS:
         words = argv_of(key)
         tail = r"\s+".join(re.escape(w) for w in words) + "$"
-        direct = re.match(r'^("[^"]+")\s+(?:-P\s+)?-m\s+' + tail, command)
+        direct = (re.match(r'^("[^"]+")\s+(?:-P\s+)?-m\s+' + tail, command)
+                  or re.match(r'^("[^"]+")\s+"[^"]*hook_launch\.py"\s+' + tail, command))
         thin = re.match(r'^("[^"]+")\s+-S\s+"[^"]*client\.py"\s+' + tail, command)
         fast = re.match(r'^"[^"]*gorilla-hook(?:\.exe)?"\s+--python\s+("[^"]+")\s+--client\s+"[^"]*client\.py"\s+' + tail, command)
         python = (direct or thin or fast)
@@ -34,9 +37,8 @@ def convert(command, on, client=CLIENT, rust=None):
             return f'"{rust}" --python {python[1]} --client "{client}" {args}'
         if on and python:
             return f'{python[1]} -S "{client}" {args}'
-        if not on and (thin or fast):
-            safe = "-P " if key == "fieldkit.tokens.trim" else ""
-            return f"{(thin or fast)[1]} {safe}-m {args}"
+        if not on and (thin or fast):          # back to this copy's launcher, not `-m` from the session's folder
+            return f'{(thin or fast)[1]} "{LAUNCH}" {args}'
     return command
 
 def knows(binary):
@@ -179,6 +181,45 @@ def cpu_line(path=None, now=None):
 
 
 HOT_CPU_S_PER_H = 120
+SHORT_LIVES = 3          # this many servers in a row ...
+SHORT_CALLS = 2          # ... each ending by itself after this many calls or fewer: no server is really running
+
+
+def short_lives(path=None):
+    """-> (count, why) when the last SHORT_LIVES servers each ended by themselves after SHORT_CALLS calls or fewer, else
+    (0, ""). Then every hook call pays the cold start and starts one more server. Never raises."""
+    import os
+    from . import client
+    try:
+        with open(path or os.path.join(client.home(), "stats.json"), encoding="utf-8") as f:
+            past = list(json.load(f).get("past") or [])[-SHORT_LIVES:]
+        short = [p for p in past if int(p[0]) <= SHORT_CALLS and str(p[1]) not in ("", "idle")]
+    except (OSError, ValueError, TypeError, IndexError):
+        return 0, ""
+    if len(past) < SHORT_LIVES or len(short) < SHORT_LIVES:
+        return 0, ""
+    return len(short), str(short[-1][1])
+
+
+def lives_line(path=None):
+    n, why = short_lives(path)
+    if not n:
+        return "hookd lives: GO: the server stays up between calls"
+    return (f"hookd lives: NO-GO: the last {n} servers each ended after {SHORT_CALLS} call(s) or fewer ({why}): every "
+            "hook call pays a cold start and starts one more server; what the hooks read is too big")
+
+
+def lives_exit(path=None):
+    return 3 if short_lives(path)[0] else 0
+
+
+def hog_findings(path=None):
+    """The hog's row (fieldkit hog check calls this on its live pass): one small file read."""
+    from ..hog import rules
+    n, why = short_lives(path)
+    if not n:
+        return []
+    return [rules._f("hookd", "warn", lives_line(path) + ": fieldkit hookd status", {"servers": n, "why": why})]
 
 
 def main(argv=None):
@@ -204,7 +245,8 @@ def main(argv=None):
         print(f"{text.count('client.py')} hook command(s) use the thin client, {text.count('gorilla-hook')} of them through "
               f"the Rust client, in {settings}")
         print(cpu_line())
-        return 0
+        print(lives_line())
+        return lives_exit()
     if argv in (["rust"], ["proof"]):
         from . import rustproof
         binary = binary or rustproof.binary_path()

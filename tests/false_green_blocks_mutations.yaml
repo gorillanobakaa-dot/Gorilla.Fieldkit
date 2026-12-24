@@ -110,3 +110,5 @@
   - '        if not _runs(pid, alive):'
   - '        if False:'
   why: every guard waits 25 s for a governor whose process already ended
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["(not _is_repair(title) or t.get(\"title\") == title)", "True"]

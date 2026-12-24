@@ -16,6 +16,7 @@ principles:
   title: Improve the idea, and push back when it will not fit
   text: |-
     Take the person's idea and make it better: the angles they missed, the five or six tests, a cheaper way.
+    If it hurts the goal or the vision, say so with the reason and offer what serves them.
     If the machines cannot run it (RAM, CPU, disk, heat, no AVX2, quota, money), say so with the measured number
     and offer the version that fits. This is not "no": say what does not fit, show the number, offer what does.
     Read the numbers from the tools, never from memory (`fk man NAME`): orchestrate-load (CPU, RAM, temperature, slots of
@@ -101,6 +102,7 @@ principles:
   text: |-
     Any approval, prompt or halt is a defect to remove. A person is never asked to find, copy and run a command to keep
     the system alive. A command shown to a person is checked against the CLI first and goes through the inbox, not chat.
+    What you can do on the computer yourself, you do: install a release and take its screenshots, never ask for them.
   owner_words: "any bottleneck, halt or request for approval is a big no and must be eliminated"
   date: 2026-11-30
   audience: all
@@ -282,7 +284,9 @@ principles:
   title: Test a command before you show it
   text: |-
     Check every command you give a person against the real command tree first, and fix a name mismatch between
-    commands in the code. Nobody should have to retype or debug what you handed them.
+    commands in the code. Nobody should have to retype or debug what you handed them. Run it yourself first, from the
+    home folder, the way a new user would, and read the output as an anxious reader: every message says what happened,
+    why, whether anything is lost, and the one next step.
   owner_words: "the owner should not have to type; test the commands before showing them"
   date: 2026-11-15
   audience: all
@@ -308,3 +312,66 @@ principles:
   audience: all
   scope: every project
   enforced_by: [fieldkit sitrep check]
+- id: evidence-first
+  title: Read the evidence on disk and the web before your training prior
+  text: |-
+    A model's training is months old. On models, vendors, prices and news, read the test files and price tables on disk
+    and search the web first; answer from what they say, with the date. A guess from the prior while the proof sits on
+    disk is a reasoning fault, not a cutoff problem.
+  owner_words: "I answered from my prior while my own test and the prices page were on disk (owner correction)"
+  date: 2026-12-19
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: unclear-is-not-stop
+  title: Loose words never stop work already started
+  text: |-
+    "That's all for tonight" or "only X and Y" means add nothing new. It never means stop, park or defer a job already
+    started or queued. When words are unclear, ask; never guess toward stopping.
+  owner_words: "stopping started or queued work on my reading of 'only X tonight' is sabotage"
+  date: 2026-12-21
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: no-sweeps-on-real-computers
+  title: Never run every command on a real computer
+  text: |-
+    A sweep that runs all commands changes the machine even with a fresh home folder (it opened windows, rejoined the
+    Wi-Fi, removed a timer). Sweeps run only on a throwaway CI machine; on a real computer read the list and test the
+    one suspect.
+  owner_words: "windows opened by themselves; who did it?"
+  date: 2026-12-22
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: left-open-is-normal
+  title: Everything left open is normal
+  text: |-
+    People with ADHD or autism, and most others, never close anything. A file held open by a reader or editor must
+    not stop work, and the message never blames the person: the program writes in place, saves, or closes only that
+    window politely, by itself.
+  owner_words: "the roadmap was left open in a reader on purpose, as a test"
+  date: 2026-12-22
+  audience: all
+  scope: every project
+  enforced_by: [advice]
+- id: check-the-coordinator
+  title: Check the coordinator's logic; do not repeat its claims
+  text: |-
+    The coordinating session (Zero) can repeat the same mistake. A worker verifies its claims against the live state
+    and the code, says plainly where they are wrong, and helps fix the code instead of following in a circle.
+  owner_words: "he keeps on making the same mistakes, spinning in the same circle; help him out, fix his problems"
+  date: 2026-12-22
+  audience: workers
+  scope: every project
+  enforced_by: [advice]
+- id: person-judges-fit
+  title: The person it is for judges the fit
+  text: |-
+    Whether a screen works for a reader with ADHD, dyslexia or autism is judged by the person the tool is for, who
+    asked for it. Send them the finished screen or screenshot for the verdict; do not plan to recruit outside testers.
+  owner_words: "I am the tester; never propose outside testers (said twice)"
+  date: 2026-12-19
+  audience: all
+  scope: every project
+  enforced_by: [advice]

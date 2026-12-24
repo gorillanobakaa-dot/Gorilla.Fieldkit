@@ -10,7 +10,7 @@
   swap: ['    return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY', '    return None']
   why: "a coder session started with no effort or high effort is refused (P49 G3)"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["            if modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\")):", "            if False:"]
+  swap: ["            if not MODEL_OK.search(str(w)) and modelpolicy.canonical(w) == modelpolicy.canonical(ti.get(\"model\")):", "            if False:"]
   why: "the guard accepts the standing worker model its own DEGRADE line names (G14.77)"
 - file: fieldkit/autopilot/say.py
   swap: ["                                   and not _STORE_WORDS.search(norm))", "                                   )"]
@@ -44,3 +44,14 @@
   - '        return bool((SORT_READ if word == "sort" else UNIQ_READ).fullmatch(stage))'
   - '        return True'
   why: sort -o and a second file of uniq write, so they are not plain reads
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '                if head.strip() or (tail and not tail.startswith(b"#")):'
+  - '                if False:'
+  why: G18.49 - code that shares a line with a docstring is removed with it again
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['r"\b(?:getdoc|get_docstring|', 'r"\b(?:get_docstring|']
+  why: G18.49 - a file that reads its own docstring with getdoc is judged without the docstring
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['push\b(?!:)"', 'push\b"']
+  why: G18.49 - the text of a permission rule is read as a hand-typed shipment again

@@ -35,6 +35,9 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .governor import _powercfg
+from ..core import heldfile
+
 BOOST_OFF = 0
 LEASE_S = 15.0           # the machine governor rewrites its lease every 3 s
 
@@ -61,11 +64,6 @@ def fan_flag(on, label=""):
         return True
     except OSError:
         return False
-
-
-def _powercfg(*args):
-    r = fkproc.run(["powercfg", *args], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), text=True, errors="replace")
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
 def _linux_boost(root="/sys/devices/system/cpu"):
@@ -193,7 +191,7 @@ def lease_write(folder=None, pid=None, now=None, temp=None):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f"machine-governor.json.{os.getpid()}.{threading.get_ident()}.tmp"   # atomic: a reader never sees it empty
     tmp.write_text(json.dumps({"pid": pid or os.getpid(), "t": now or time.time(), **({"temp_c": temp} if temp is not None else {})}), encoding="utf-8")
-    os.replace(tmp, d / "machine-governor.json")
+    heldfile.replace_quiet(tmp, d / "machine-governor.json")
 
 
 def lease_clear(folder=None, pid=None):

@@ -67,6 +67,17 @@ def test_a_gate_that_cannot_start_fails_never_skipped(tmp_path):
     assert not rep["ok"] and "ModuleNotFoundError" in rep["failed"][0]["said"]
 
 
+def test_a_gate_that_only_warns_never_refuses_when_its_time_runs_out(tmp_path):
+    """G18.130: main-red only warns, yet its slow answer refused a push of 21 green pull requests."""
+    def slow(*a, **k):
+        raise TimeoutError("slow")
+    gate = {"id": "w", "what": "warns", "cmd": ["python", "x.py"], "fix": "none", "source": "test"}
+    told = sp.preflight(tmp_path, gates=[dict(gate, advisory=True)], files=["a"], run=slow)
+    judged = sp.preflight(tmp_path, gates=[gate], files=["a"], run=slow)
+    assert told["ok"] and not judged["ok"]
+    assert [g["id"] for g in sp.load() if g.get("advisory")] == ["main-red"]
+
+
 def test_a_repository_without_gates_runs_none(tmp_path):
     rep = sp.preflight(tmp_path, files=["a.py"], run=_ran(0, str(tmp_path)))
     assert rep["ok"] and rep["ran"] == []
@@ -175,11 +186,14 @@ def test_the_find_plain_gate_reads_the_cards_of_the_branch_it_checks(tmp_path, m
 def test_preflight_respects_small_machine_capacity_without_skipping_failures(tmp_path, monkeypatch):
     from fieldkit import admission
 
-    actual = admission.base_slots
-    assert actual(local={}, cores=2, ram_gb=16) == 1
-    assert actual(local={}, cores=8, ram_gb=4) == 1
-    monkeypatch.setattr(admission, "base_slots", lambda local=None: 8 if local is None else 1)
-    assert sp.worker_limit() == 1
+    assert sp.worker_limit(cores=2, ram_gb=16, temp_c=40) == 1            # the 2010 laptop: one check at a time
+    assert sp.worker_limit(cores=8, ram_gb=4, temp_c=40) == 1             # 4 GiB: one
+    assert sp.worker_limit(cores=10, ram_gb=64, temp_c=43) == sp.WORKERS  # 2026-12-23: this machine ran them one by one
+    assert sp.worker_limit(cores=10, ram_gb=64, temp_c=admission.hot_line()) == 1     # hot: one
+    # the heavy-job setting (one build at a time) is not the limit of a short check
+    monkeypatch.setattr(admission, "base_slots", lambda *a, **k: 1)
+    assert sp.worker_limit(cores=10, ram_gb=64, temp_c=43) == sp.WORKERS
+    monkeypatch.setattr(sp, "worker_limit", lambda: 1)
     gates = [{"id": name, "cmd": [name], "fix": "repair"} for name in ("a", "b", "c")]
     calls = []
 
@@ -199,5 +213,5 @@ def test_missing_capacity_probe_serializes_preflight(monkeypatch):
     def unavailable(**kw):
         raise OSError("probe unavailable")
 
-    monkeypatch.setattr(admission, "base_slots", unavailable)
-    assert sp.worker_limit() == 1
+    monkeypatch.setattr(admission, "temperature", unavailable)
+    assert sp.worker_limit(cores=10, ram_gb=64) == 1

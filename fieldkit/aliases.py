@@ -26,6 +26,7 @@ import shlex
 import subprocess
 from fieldkit import proc as fkproc
 from fieldkit.core import generated, nowindow
+from fieldkit import readable
 import os
 import sys
 from pathlib import Path
@@ -40,10 +41,28 @@ FRONT = ("what", "primer")                         # the front door (fieldkit/fr
 SLOT = re.compile(r"\{(\w+)(?:=([^}]*))?\}")
 
 
+_READ = {}                                          # file -> (digest of its bytes, parsed)
+
+
+def _yaml(path):
+    """One file of names, parsed once per process while its bytes are the same, with libyaml where it is built in.
+    Every `fieldkit NAME` call parsed 159 KB of names in pure Python (0.25 s on a fast laptop), and one build of the
+    command tree parsed them 85 times, 60 of its 70 s (2026-12-23). The key is the content, never the file's time: two
+    writes in one clock tick are two contents. The caller gets a copy, so a changed entry never reaches the next reader."""
+    import copy
+    import hashlib
+    raw = Path(path).read_bytes()
+    key = hashlib.blake2b(raw, digest_size=16).digest()
+    hit = _READ.get(str(path))
+    if hit is None or hit[0] != key:
+        hit = _READ[str(path)] = (key, yaml.load(raw, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {})
+    return copy.deepcopy(hit[1])
+
+
 def load(public=PUBLIC, local=LOCAL):
     """-> (aliases, defaults). A local alias of the same name wins."""
-    pub = yaml.safe_load(Path(public).read_text(encoding="utf-8")) or {}
-    loc = (yaml.safe_load(Path(local).read_text(encoding="utf-8")) or {}) if Path(local).is_file() else {}
+    pub = _yaml(public)
+    loc = _yaml(local) if Path(local).is_file() else {}
     aliases = dict(pub.get("aliases") or {})
     aliases.update(loc.get("aliases") or {})
     return aliases, dict(loc.get("defaults") or {})
@@ -58,7 +77,7 @@ def load_all(public=PUBLIC, local=LOCAL, generated=GENERATED):
     aliases, defaults = load(public, local)
     gen = {}
     if Path(generated).is_file():
-        gen = (yaml.safe_load(Path(generated).read_text(encoding="utf-8")) or {}).get("aliases") or {}
+        gen = _yaml(generated).get("aliases") or {}
     return {**gen, **aliases}, defaults
 
 
@@ -340,7 +359,7 @@ def picker_word(word):
 def refusal(name, near=()):
     """The screen for a name fk does not know: what is wrong, then what to type. 3 lines at most, nothing else first."""
     return (f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
-            "\nType: fk (the groups to pick from)   or   fk ask WORDS (say what you want)")
+            "\nNext: type fk (the groups to pick from)   or   fk ask WORDS (say what you want)")
 
 def _spoken_screen(name, rest, sentence):
     """The search answers words that are no command. -> its exit code, or None when it had nothing to show (the caller then
@@ -429,16 +448,16 @@ def _main(argv, run):
             return answered
     if name not in aliases:
         near = difflib.get_close_matches(name, list(aliases), n=3, cutoff=0.5)
-        print(refusal(name, near))                       # the error and what to type come first: 3 lines, no rule, no blanks
+        readable.err(refusal(name, near), stream=sys.stdout)    # the error and what to type come first, the Next line stands out (G15.34)
         return 2
     if name == "sitrep" and not show:
         rest = sitrep_words(rest)
     words, missing = expand(aliases[name], rest, defaults)
     full = "fieldkit " + shlex.join(words)
     if missing:
-        print(f"fk {name} needs: {', '.join(missing)}.  Full command: fieldkit {aliases[name]['run']}")
-        print(f"  type it after the name (fk {name} {' '.join('<' + m + '>' for m in missing)}), "
-              f"or set it once in {LOCAL} under defaults:")
+        readable.err(f"fk {name} needs: {', '.join(missing)}.  Full command: fieldkit {aliases[name]['run']}\n"
+                     f"Next: type it after the name (fk {name} {' '.join('<' + m + '>' for m in missing)}), "
+              f"or set it once in {LOCAL} under defaults:", stream=sys.stdout)
         return 2
     does = aliases[name].get("does", "").rstrip(".")
     echo = f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})"
@@ -470,7 +489,7 @@ def _main(argv, run):
     os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text
     rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
     if rc and "--json" not in rest:
-        print(ending(name, rc), file=sys.stderr, flush=True)
+        readable.err(ending(name, rc))
     return rc
 
 

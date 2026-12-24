@@ -10,6 +10,7 @@ import pytest
 from fieldkit import plan
 from fieldkit.core import sync
 from fieldkit.lifecycle import tasks
+from fieldkit.lifecycle import worktrees
 from fieldkit.lifecycle.worktrees import Refused, make as real_make, reap as real_reap   # before conftest stubs them
 
 NOW = 1_790_000_000
@@ -44,7 +45,7 @@ def _repo(tmp_path):
     return co
 
 
-def brief(tmp_path, text="Do the job.\nMore. Plan O3.", name="brief.md"):
+def brief(tmp_path, text="Do the job.\nMore. Plan G15.4.", name="brief.md"):
     p = tmp_path / name
     if text.strip():                    # G11.39: a job brief opens with a plain title
         text = f"# Alpha bravo {text.strip().splitlines()[0]}\nTHE REAL QUESTION: does the job ship?\nACCEPT: file brief.md exists\n\n{text}"
@@ -71,15 +72,15 @@ def test_a_job_gets_its_own_worktree_at_origin_main_and_it_goes_once_its_branch_
     (a / "b.txt").write_text("2\n")
     _g(a, "add", "-A")
     _g(a, "commit", "-qm", "job a")
-    r = real_reap(co, root=root, alive=lambda pid: pid == 98)
-    assert r["removed"] == [] and any("not on origin" in w for p, w in r["kept"] if Path(p).name == a.name)
+    r = real_reap(co, root=root, alive=lambda pid: pid == 98, remove_kept=False)
+    assert r["removed"] == [] and any(w == worktrees.KEPT_STAYS for p, w in r["kept"] if Path(p).name == a.name)
     assert any("running" in w for p, w in r["kept"] if Path(p).name == b.name)
     _g(a, "push", "-q", "origin", "feat/job-a")                  # shipped
     (a / "c.txt").write_text("dirty\n")
     _g(a, "add", "c.txt")
-    r = real_reap(co, root=root, alive=lambda pid: False)
+    r = real_reap(co, root=root, alive=lambda pid: False, remove_kept=False)
     assert [Path(p).name for p in r["removed"]] == [b.name] and not b.exists()      # clean at origin/main, ended
-    assert any("uncommitted" in w for p, w in r["kept"] if Path(p).name == a.name)
+    assert any(w == worktrees.KEPT_STAYS for p, w in r["kept"] if Path(p).name == a.name)
     _g(a, "reset", "-q", "--hard")
     r = real_reap(co, root=root, alive=lambda pid: False)
     assert [Path(p).name for p in r["removed"]] == [a.name] and not a.exists() and not b.exists()
@@ -145,10 +146,11 @@ def test_a_stopped_job_keeps_its_folder_until_its_commits_are_in_main(tmp_path):
     a, _ = real_make(co, "T-1-a", root=root)
     _shipped(a, "feat/job-a")
     _row(id="T-1-a", status="failed")
-    r = real_reap(co, root=root, alive=lambda pid: False)
-    assert r["removed"] == [] and "a repair may need it" in _kept(r, a)  # on origin, not in main: its repair works here
+    kw = {"root": root, "alive": lambda pid: False, "remove_kept": False, "keep_dest": tmp_path / "kept"}
+    r = real_reap(co, **kw)
+    assert r["removed"] == [] and worktrees.KEPT_STAYS in _kept(r, a) and a.exists()   # on origin, not in main
     _g(a, "push", "-q", "origin", "feat/job-a:main")                     # merged
-    r = real_reap(co, root=root, alive=lambda pid: False)
+    r = real_reap(co, **kw)
     assert [Path(p).name for p in r["removed"]] == [a.name]
 
 def test_a_job_whose_result_is_not_judged_yet_keeps_its_folder(tmp_path):
@@ -224,6 +226,120 @@ def test_origin_is_asked_once_a_pass_and_no_answer_deletes_nothing(tmp_path):
     del asked[:]
     r = real_reap(co, root=root, alive=lambda pid: False, run=up)
     assert len(r["removed"]) == 3 and len(asked) == 1                    # 39 s for 63 folders when each one asked
+
+def _two_projects(tmp_path, monkeypatch, each=1):
+    """Two projects with ended, merged jobs whose folders stand in one scratch root -> (checkout 1, root, the folders)."""
+    monkeypatch.setattr(worktrees, "reap", real_reap)
+    (tmp_path / "p1").mkdir()
+    (tmp_path / "p2").mkdir()
+    co1, co2, root, wts = _repo(tmp_path / "p1"), _repo(tmp_path / "p2"), tmp_path / "scratch", []
+    for co, tag in ((co1, "a"), (co2, "b")):
+        for i in range(each):
+            wts.append(real_make(co, f"T-{i}-{tag}", root=root)[0])
+            _row(id=f"T-{i}-{tag}", status="done")
+    return co1, root, wts
+
+
+def test_the_background_pass_cleans_the_job_folders_of_every_project(tmp_path, monkeypatch):
+    """2026-12-22: the keeper cleaned for one project; 43 of 229 job folders were another project's and stayed for good."""
+    co1, root, wts = _two_projects(tmp_path, monkeypatch)
+    assert [p.parent.name for p in worktrees.repos_of(root)] == ["p1", "p2"]
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+    assert sorted(Path(p).name for p in r["removed"]) == sorted(w.name for w in wts) and len(r["repos"]) == 2
+    assert not any(w.exists() for w in wts)
+    said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
+    assert said["removed"] == 2 and len(said["repos"]) == 2
+
+
+def test_the_background_pass_has_one_budget_for_all_projects_and_says_why_folders_stay(tmp_path, monkeypatch):
+    co1, root, wts = _two_projects(tmp_path, monkeypatch, each=2)
+    (wts[0] / "new.txt").write_text("unshipped\n")                      # the first folder can never go
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False, limit=2, remove_kept=False)
+    assert len(r["removed"]) == 2 and sum(w.exists() for w in wts) == 2, "2 for the pass, not 2 for each project"
+    said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
+    assert said["kept_why"].get(worktrees._why(worktrees.KEPT_STAYS)) == 1, said
+
+
+def test_a_second_background_pass_leaves_at_once_while_the_first_still_runs(tmp_path, monkeypatch):
+    """The lock is the system's: held while the first pass's process lives, gone with it; no clock decides."""
+    from fieldkit.desk import saferemove
+    co1, root, wts = _two_projects(tmp_path, monkeypatch)
+    lock = tmp_path / "lc" / "reap.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock, "a+b") as held:
+        assert saferemove._try_lock(held)
+        r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+        assert r.get("busy") and r["removed"] == [] and all(w.exists() for w in wts)
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+    assert not r.get("busy") and len(r["removed"]) == 2
+
+
+def test_each_pass_begins_at_another_project_so_none_starves(tmp_path, monkeypatch):
+    """The budget is shared; with the same project always first, a project with many folders took all of it."""
+    co1, root, wts = _two_projects(tmp_path, monkeypatch, each=2)
+    gone = []
+    for _ in range(2):
+        r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False, limit=1)
+        gone += [Path(p).name[-1] for p in r["removed"]]
+    assert sorted(gone) == ["a", "b"], gone                              # one folder of each project, not two of the first
+
+
+def test_a_stopped_job_is_judged_by_the_default_branch_of_its_own_project(tmp_path, monkeypatch):
+    """2026-12-22: Gorilla.firefox has no origin/main; every stopped job there read as 'commits that are not in main'."""
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    _g(co, "push", "-q", "origin", "HEAD:trunk")
+    _g(tmp_path / "hub.git", "symbolic-ref", "HEAD", "refs/heads/trunk")  # the project's default branch is trunk
+    _g(co, "push", "-q", "origin", "--delete", "main")
+    _g(co, "fetch", "-q", "--prune", "origin")
+    _g(co, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+    a, _ = real_make(co, "T-1-a", root=root)
+    _shipped(a, "feat/job-a")
+    _row(id="T-1-a", status="failed")
+    monkeypatch.setattr(worktrees, "keep_work", lambda *x, **k: (None, "a repair may need it"))   # not judged merged: it would need its work kept
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and "a repair may need it" in _kept(r, a)  # on origin, not in trunk
+    _g(a, "push", "-q", "origin", "feat/job-a:trunk")                    # merged into the project's default branch
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [a.name]
+
+
+def test_a_stopped_job_of_a_project_with_no_default_branch_is_kept_with_true_words(tmp_path):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    a, _ = real_make(co, "T-1-a", root=root)
+    _row(id="T-1-a", status="failed")
+    _g(co, "config", "--unset-all", "remote.origin.fetch")               # like Gorilla.firefox: no remote-tracking refs
+    _g(co, "update-ref", "-d", "refs/remotes/origin/main")
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and a.exists()
+    assert "default branch of the project cannot be told" in _kept(r, a) and "not in main" not in _kept(r, a)
+
+
+def test_a_project_the_pass_cannot_read_does_not_stop_the_others_and_is_said(tmp_path, monkeypatch):
+    co1, root, wts = _two_projects(tmp_path, monkeypatch)
+    def one_broken(repo, **kw):
+        if Path(repo).parent.name == "p1":
+            raise RuntimeError("its git answers nothing")
+        return real_reap(repo, **kw)
+    monkeypatch.setattr(worktrees, "reap", one_broken)
+    r = worktrees.reap_everywhere(co1, root=root, alive=lambda pid: False)
+    assert [Path(p).name for p in r["removed"]] == [wts[1].name] and wts[0].exists()
+    assert any("failed for this project: RuntimeError" in w for _, w in r["kept"])
+    said = json.loads((tmp_path / "lc" / "reap-last.json").read_text(encoding="utf-8"))
+    assert said["removed"] == 1 and any("failed for this project" in k for k in said["kept_why"])
+
+
+def test_the_keepers_pass_is_the_one_for_every_project_and_asks_no_status_stamp(tmp_path, monkeypatch):
+    """2026-12-22: the keeper's pass went through the ten-minute stamp of a status read, so a person reading the job
+    list made it leave with nothing done; and it looked at 16 folders a pass, most of them folders that must stay."""
+    from fieldkit.lifecycle import keeper
+    seen = []
+    monkeypatch.setattr(keeper.fkproc, "Popen", lambda argv, **kw: seen.append(argv) or type("P", (), {"pid": 5})())
+    assert keeper.Ports(repo=tmp_path).folders_clean() == 5
+    assert "worktrees.reap_everywhere(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
+    assert "lowprio.lower(); worktrees.reap_everywhere" in seen[0][2], "the pass is polite before it deletes"
+    assert seen[0][-1] == str(tmp_path)
+    assert worktrees.LOOK_BG >= worktrees.REAP_BG and worktrees.REAP_BG * 144 >= 2 * 2000   # a pass deletes only what it looked at
+
 
 def test_the_reap_stamp_lies_with_the_ledger_not_in_a_new_folder_of_the_checkout(tmp_path):
     from fieldkit import lifecycle

@@ -1,5 +1,8 @@
 # no code, no tests (R7): every rule broken once; all CAUGHT.
 #   python -m fieldkit mutate --plan tests/testcost_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_testcost.py
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"docs/plan/rows/*.md\", tests: [tests/test_cmdtree.py], also: true}\n", ""]
+  why: "a plan row naming a command that does not exist reaches main again: nothing checks it (main red 2026-12-23)"
 - file: fieldkit/testcost.py
   swap: ["    return path in VERSION_FILES and bool(lines) and", "    return bool(lines) and"]
   why: "only the version files may be version-only"
@@ -81,3 +84,42 @@
 - file: tests/testmap.yaml
   swap: ["- {glob: \"fieldkit/lifecycle/*.py\", tests: [tests/test_jobmodel.py], also: true}\n", ""]
   why: "a test that reads a whole folder runs for a change in that folder (main red 2026-12-22, lifecycle/tune.py)"
+
+# G17.81: a changed test file also runs the checks that read every test file
+- file: fieldkit/testcost.py
+  swap:
+  - "counted = {str(repo / q)} | {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}"
+  - "counted = {str(repo / q)}"
+  why: a new test file runs alone; the checks that count every test file meet it only on main (red twice, 2026-12-22 and 23)
+- file: tests/testmap.yaml
+  swap:
+  - "    - tests/test_slow_first_sign.py\n    - tests/test_start_waits.py\n    - tests/test_testcost.py\n"
+  - "    - tests/test_start_waits.py\n    - tests/test_testcost.py\n"
+  why: the list of short waits is not run for a changed test file, so a file over its allowance reaches main
+- file: tests/testmap.yaml
+  swap: ["    - tests/test_hog_churn.py\n", ""]
+  why: "a code change does not run the scan of what the hook starts (main red 2026-12-23, a stale allow line)"
+- file: fieldkit/testcost.py
+  swap: ["        elif (repo / q).is_file():", "        else:"]
+  why: "a deleted file that no test names is called untested again and no dead file can be pushed away (G18.57)"
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"fieldkit/build/triage.py\", tests: [tests/test_ghpr.py], also: true}\n", ""]
+  why: "a change of the failure reader does not run the summary reader's test (main red 2026-12-23)"
+- file: tests/testmap.yaml
+  swap: ["- {glob: \"fieldkit/build/signatures/*.yaml\", tests: [tests/test_ghpr.py], also: true}\n", ""]
+  why: "a changed lesson does not run the summary reader's test, whose logs are read with the real lessons"
+- file: fieldkit/testcost.py
+  swap: ['"tests/test_tools_find.py", "tests/test_methods.py"),', '"tests/test_tools_find.py"),']
+  why: a changed card runs the test that compares it with its command (kpi, 2026-12-23)
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: ["    for cmd in project_commands(repo, paths):", "    for cmd in ():"]
+  why: "a change in a Go or Rust project is told no test command, though its record names one"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: [" and any(p.startswith(tuple(t[\"paths\"])) for p in paths)]", "]"]
+  why: "every change runs every command of the project"
+- file: fieldkit/testcost.py
+  tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
+  swap: ["\"fieldkit testcost\" not in t[\"cmd\"] and ", ""]
+  why: "Fieldkit's own record names this command: it would tell a person to run itself"

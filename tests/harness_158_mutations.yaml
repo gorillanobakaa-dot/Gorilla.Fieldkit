@@ -37,8 +37,8 @@
   why: a peer task is the peer's to report, never marked died here
 - file: fieldkit/lifecycle/tasks.py
   swap:
-  - '                gone = not alive(int(t["pid"]))'
-  - '                gone = alive(int(t["pid"]))'
+  - "                gone = not jobpid.alive(t, alive)"
+  - "                gone = jobpid.alive(t, alive)"
   why: died only when the process is gone
 - file: fieldkit/lifecycle/tasks.py
   swap:
@@ -52,13 +52,13 @@
   why: only a started task can die; a reported one keeps its status
 - file: fieldkit/lifecycle/tasks.py
   swap:
-  - if t.get("status") in ("not-started", "died") else ""
-  - if t.get("status") == "not-started" else ""
+  - "if t.get(\"status\") in (\"not-started\", \"died\", \"waiting-auth\") else \"\""
+  - "if t.get(\"status\") == \"not-started\" else \"\""
   why: task status shows why a task died
 - file: fieldkit/lifecycle/__init__.py
   swap:
-  - '    tasks.settle(led)'
-  - '    pass'
+  - "    tasks.settle(led, merged=tasks.budgeted_merged())"
+  - "    pass"
   why: fieldkit task status settles the ledger before printing it
 - file: fieldkit/autopilot/inbox.py
   swap:
@@ -86,9 +86,7 @@
   - '            it.update(command=command or it.get("command", ""),'
   why: an update carries the newest why
 - file: fieldkit/autopilot/inbox.py
-  swap:
-  - "            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding=\"utf-8\")\n            return it"
-  - '            return it'
+  swap: ["            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding=\"utf-8\")\n            _refresh()\n            return _by_mandate(it)", "            _refresh()\n            return _by_mandate(it)"]
   why: the updated item is written back to disk
 - file: fieldkit/autopilot/inbox.py
   swap:

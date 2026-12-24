@@ -7,10 +7,18 @@
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py, tests/test_ci_slots.py]}   # a new workflow must pass the concurrency rules (flaky-repeat, 2026-12-21)
 # a new or changed e2e job must still be run by a whole run, packed or alone (tests/test_ci_e2e_pack.py, 2026-12-22)
 - {glob: ".github/workflows/e2e*.yml", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
+# the selection job, the gate and the nightly map are read as text by these two (2026-12-23: neither was chosen)
+- {glob: ".github/workflows/tests.yml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
+- {glob: ".github/workflows/covmap.yml", tests: [tests/test_covmap.py], also: true}
+- {glob: ".github/ci.yaml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
 - {glob: ".github/ci_e2e*.py", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# 2026-12-23 (main red): docs/plan/rows/G17.88.md reached main naming a command that does not exist. A row file
+# is a document, no test has its name, so nothing ran; tests/test_cmdtree.py reads every row and failed in every
+# later pull request that selected it.
+- {glob: "docs/plan/rows/*.md", tests: [tests/test_cmdtree.py], also: true}
 # tests/test_procs.py reads every file of these folders for a background start with no record (main red 2026-12-22:
 # lifecycle/tune.py got one, and its pull request ran other tests only)
 - {glob: "fieldkit/autopilot/*.py", tests: [tests/test_procs.py], also: true}
@@ -20,6 +28,11 @@
 - {glob: "fieldkit/peers/*.py", tests: [tests/test_procs.py], also: true}
 # every command a signature's fix names must exist (main red 2026-12-22, run 51113479403: the PR ran 7 other files)
 - {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_signature_commands.py], also: true}
+# 2026-12-23 (main red, run 51268769032): the failure reader stopped reading the echoed list of chosen jobs. The
+# summary reader (fieldkit/github/ghpr.py) imports the failure reader inside a function and tests/test_ghpr.py
+# names only ghpr, so the pull request ran 22 other test files and not the one whose log held that list.
+- {glob: "fieldkit/build/triage.py", tests: [tests/test_ghpr.py], also: true}
+- {glob: "fieldkit/build/signatures/*.yaml", tests: [tests/test_ghpr.py], also: true}
 # a card completed in tools.yaml must leave the debt list (main red twice: 2026-12-14 a7726766 and after G8.1 safety
 # classes, because only the registry tests ran)
 - {glob: "fieldkit/desk/tools.yaml", tests: [tests/test_card_debt.py], also: true}
@@ -27,6 +40,9 @@
 # was not run for lifecycle/tune.py; tests/test_testcost.py now refuses such a test with no row here)
 - {glob: "fieldkit/lifecycle/*.py", tests: [tests/test_jobmodel.py], also: true}
 - {glob: "fieldkit/github/*.py", tests: [tests/test_main_red_causes.py], also: true}
+# the overlap check reads other work folders and runs after every push (G17.90)
+- {glob: "fieldkit/method/train.py", tests: [tests/test_ship_overlap_live.py], also: true}
+- {glob: "fieldkit/method/ship.py", tests: [tests/test_ship_overlap_live.py], also: true}
 - {glob: ".github/e2e/*.py", tests: [tests/test_main_red_causes.py], also: true}
 - {glob: "fieldkit/leakgate/*.py", tests: [tests/test_leakgate.py], also: true}
 - {glob: "fieldkit/web/*.py", tests: [tests/test_web_fetch.py], also: true}
@@ -44,7 +60,7 @@
 - {glob: "fieldkit/autopilot/inbox.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/ui/message.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/core/settings.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
-- {glob: "fieldkit/method/tester_path.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/method/tester_path.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py, tests/test_stop_file_isolation.py], also: true}
 # repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
 # fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
 # (2026-12-22: a second `gh release create` line reached main the same way; tests/test_testcost.py now refuses a test that
@@ -55,18 +71,30 @@
     - tests/test_command_strings.py
     - tests/test_compaction_automatic.py
     - tests/test_counsel.py
+    - tests/test_hog_churn.py
     - tests/test_next_lines.py
     - tests/test_onestart.py
     - tests/test_console_launcher.py
     - tests/test_os_aware_rows.py
     - tests/test_override.py
     - tests/test_package_wide_scans.py
+    - tests/test_python_floor.py
     - tests/test_readable.py
     - tests/test_releasegate.py
     - tests/test_subcommand_help.py
     - tests/test_timers.py
     - tests/test_winonly_gate.py
 - {glob: ".github/ci_file_proof.py", tests: [tests/test_releasecandidate.py, tests/test_emerge_repair.py]}
+# The checks that read EVERY test file run for any changed test file. (main red 2026-12-22 23:23 and 2026-12-23 00:00: a
+# new test file ran alone in its pull request; the list of short waits and the list of scan tests never saw it, and the
+# two met on main. tests/test_testcost.py refuses a test that reads every test file and is not in this row.)
+- glob: "tests/test_*.py"
+  also: true
+  tests:
+    - tests/test_gather.py
+    - tests/test_slow_first_sign.py
+    - tests/test_start_waits.py
+    - tests/test_testcost.py
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/session-review.json", tests: [tests/test_session_review.py]}
@@ -108,7 +136,7 @@
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
-- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py]}     # the map reads every module's help text
+- {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py, tests/test_session_parity.py, tests/test_session_parity_callers.py]}     # the map reads every module's help text
 # the parity map lists every option and function of these readers: a new one with no row reddened main on 2026-12-22
 - {glob: "fieldkit/agentsessions/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/capture/cli.py", tests: [tests/test_session_parity.py], also: true}
@@ -123,6 +151,9 @@
 - {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py, tests/test_desk_findbin.py]}
+- {glob: "fieldkit/desk/auditbin.py", tests: [tests/test_auditbin.py]}
+- {glob: "fieldkit/desk/audit_bin/**", tests: [tests/test_auditbin.py]}
+- {glob: ".github/workflows/audit-binaries.yml", tests: [tests/test_auditbin.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/desk/find_languages/*.yaml", tests: [tests/test_desk_finder.py]}
@@ -152,7 +183,16 @@
 - {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py, tests/test_kits_batch2.py]}
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}
 - {glob: "fieldkit/masterplan_allow.yaml", tests: [tests/test_masterplan.py]}
+- {glob: "fieldkit/plan_labels.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "docs/release/defaults/**", tests: [tests/test_release_defaults.py]}
 # the labels every test-filed owner inbox item carries; the tests that import it are the ones that prove it
 - {glob: "tests/inbox_labels.py", tests: [tests/test_inbox_index.py, tests/test_inbox_explain.py, tests/test_review.py]}
 - {glob: "site/*.html", tests: [tests/test_pages_site.py]}
+# G16.1: the first-run walk-through (tests/test_deadend.py) runs the real screens; it must run when the code behind
+# a screen changes, not only when fieldkit/deadend.py does (ci.proof-follows-the-code, 2026-12-23)
+- {glob: "fieldkit/aliases.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/man.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/review*.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/ui/theme.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/autopilot/inbox*.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/inbox*.py", tests: [tests/test_deadend.py], also: true}

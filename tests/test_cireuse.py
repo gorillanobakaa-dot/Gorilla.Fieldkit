@@ -155,3 +155,34 @@ def test_the_signature_matches_the_shard_line():
     assert re.search(sig["pattern"], "ci-tests: nothing reused from 2 earlier result file(s) of heads abc - "
                                      "other runner image or packages: 2")
     assert not re.search(sig["pattern"], "ci-tests: nothing reused from 2 earlier result file(s) of heads abc - sources changed")
+    # G18.44: the first run of every pull request prints this line; it is no fault and no cause of a red
+    assert not re.search(sig["pattern"], "ci-tests: nothing reused from 0 earlier result file(s) of heads abc - "
+                                         "no earlier run of this pull request left results")
+
+
+def test_a_rerun_runs_only_what_did_not_pass():
+    """G18.131: batch 2959 ran 1,596 tests again, three times, for one failed test each time."""
+    proof = _proof()
+    files = ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"]
+    first = {"context": CTX, "nodes": ["tests/test_a.py::t1", "tests/test_b.py::t1"], "reused": {"tests/test_c.py": "5"}}
+    assert proof.rerun_plan(files, CTX, [first]) == (files[:2], {"tests/test_a.py::t1", "tests/test_b.py::t1"})
+    moved = {**first, "context": {**CTX, "tree": "t2"}}
+    assert proof.rerun_plan(files, CTX, [moved]) == (files, set())           # other files on disk: everything runs
+
+
+def test_only_a_rerun_has_earlier_attempts(monkeypatch):
+    proof = _proof()
+    monkeypatch.setenv("GITHUB_RUN_ID", "7")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "3")
+    assert (proof.earlier_attempts()[0], list(proof.earlier_attempts()[1])) == ("7", [1, 2])
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    assert list(proof.earlier_attempts()[1]) == []
+
+
+def test_a_file_a_red_run_stopped_in_is_not_recorded_as_passed(tmp_path):
+    proof = _proof()
+    report, out = tmp_path / "r.xml", tmp_path / "proof.json"
+    report.write_text('<testsuite><testcase file="tests/test_a.py" name="t1"/><testcase file="tests/test_b.py" name="t1"/>'
+                      '</testsuite>', encoding="utf-8")
+    proof.write_receipt(out, report, ["tests/test_a.py", "tests/test_b.py"], CTX, {}, unrun=["tests/test_b.py::t2"])
+    assert json.loads(out.read_text(encoding="utf-8"))["passed"] == ["tests/test_a.py"]
