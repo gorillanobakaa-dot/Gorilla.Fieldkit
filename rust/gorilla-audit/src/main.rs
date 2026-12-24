@@ -1111,7 +1111,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                 "check" | "verify" | "need" => {
                     let p = arg.unwrap_or_else(|| ".".into());
                     if !deps::exists(&p) { return Err((2, format!("{p}: no such path"))); }
-                    let n = deps::needs(&p);
+                    let (n, whole) = deps::needs(&p, deps::LOOK_AT);
                     let mut missing = Vec::new();
                     for name in &n {
                         let d = deps::CATALOG.iter().find(|c| c.name == *name).unwrap();
@@ -1119,12 +1119,17 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                         println!("{} {:<8} for {}", if st.is_some() { "OK     " } else { "MISSING" }, name, d.why);
                         if st.is_none() { missing.push(*name); }
                     }
-                    if n.is_empty() { println!("this path needs no external tool"); }
+                    if !whole { println!("NOT FULLY LOOKED AT: stopped after {} files; name a smaller folder", deps::LOOK_AT); }
+                    else if n.is_empty() { println!("this path needs no external tool"); }
                     println!("NEXT: {}", if missing.is_empty() { "nothing to install".to_string() } else { format!("ga deps plan {p}") });
-                    Ok(if missing.is_empty() { 0 } else { 3 })
+                    Ok(if missing.is_empty() && whole { 0 } else { 3 })
                 }
                 "plan" | "missing" => {
-                    let only: Option<Vec<&str>> = arg.as_deref().map(deps::needs);
+                    let only: Option<Vec<&str>> = arg.as_deref().map(|p| {
+                        let (n, whole) = deps::needs(p, deps::LOOK_AT);
+                        if !whole { println!("NOT FULLY LOOKED AT: stopped after {} files; name a smaller folder", deps::LOOK_AT); }
+                        n
+                    });
                     let p = deps::make_plan(only.as_deref(), machine);
                     let f = deps::save(&p).map_err(|e| (1, e))?;
                     print!("{}", deps::describe(&p));
