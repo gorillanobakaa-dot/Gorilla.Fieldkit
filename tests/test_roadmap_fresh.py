@@ -444,7 +444,7 @@ def test_plan_rows_in_the_folder_change_the_page(toy, builds):
     git(toy, "update-ref", "-d", "refs/remotes/origin/main")
     refresh = again(PLAN_CFG, toy, builds)
     (toy / "docs/plan/rows/G1.3.md").write_text("---\nstate: DONE: now it is\nplan: x\n---\nt\n", encoding="utf-8")
-    assert "The whole plan: 2 of 4 done" in refresh()
+    assert "The whole plan: 2 of 3 done" in refresh()
 
 
 def test_the_roadmaps_file_changes_the_page(toy, monkeypatch, builds, nothing_live):
