@@ -178,9 +178,10 @@ def _tree_found(sess, sid, owner, me, classes, now, out):
     """The orphan-class processes in the session's child tree (when a walk is due, see _walk_due)."""
     if not _walk_due(sid, now, out):
         return []
+    from .. import proc
     direct = {c.pid for c in sess.children()}               # the agent's own shells and MCP servers
     found = []
-    for p in sess.children(recursive=True):
+    for p in proc.tree(sess.pid)[1:]:                       # what is written down here is stopped later: only its own
         if p.pid == me or p.pid in direct:
             continue
         c = _cls(p, classes)
