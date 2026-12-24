@@ -310,9 +310,9 @@ fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
     if help || pos.is_empty() { print!("{HELP}"); return Ok(if help { 0 } else { 2 }); }
     let action = pos[0].clone();
     let load_rows = |p: &Option<String>| -> Result<Vec<Json>, (u8, String)> {
-        match p { Some(f) => Ok(load(f)?.arr().to_vec()), None => Ok(crate::roundup_w5b::gather(all, dirs.as_deref(), host.clone())) }
+        match p { Some(f) => Ok(load(f)?.arr().to_vec()), None => Ok(crate::roundup_w5b::gather(all, dirs.as_deref(), host)) }
     };
-    let state_dir = PathBuf::from(state.clone().unwrap_or_else(|| "state/roundup".into()));
+    let state_dir = PathBuf::from(state.unwrap_or_else(|| "state/roundup".into()));
     match action.as_str() {
         "sitreps" => {
             let rows = load_rows(&rows)?;
