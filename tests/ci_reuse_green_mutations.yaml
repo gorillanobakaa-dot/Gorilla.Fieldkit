@@ -15,3 +15,8 @@
 - file: .github/ci_file_proof.py
   swap: ['                elif now - since >= idle:', '                elif False:']
   why: a helper that makes no progress at all is waited on forever
+- file: .github/ci_tests.py
+  swap:
+  - 'return ["--maxfail=20"] if env'
+  - 'return ["-x"] if env'
+  why: a red merge batch names every fault in one round
