@@ -64,13 +64,41 @@ def _ancestor(repo, commit, release):
 _MERGED = {}  # (slug, PR number) -> merge commit. Only a MERGED PR is kept: a merged pull request never changes back.
 
 
+def _state_file():
+    return Path.home() / ".fieldkit" / "must-include-merged.json"
+
+
+def _load_merged():
+    """The merged PRs seen on an earlier release run, read once per process (one small file, bounded by the list)."""
+    if not _MERGED.get("_loaded"):
+        _MERGED["_loaded"] = True
+        try:
+            for k, oid in json.loads(_state_file().read_text(encoding="utf-8")).items():
+                slug, _, n = k.rpartition("#")
+                _MERGED.setdefault((slug, n), oid)
+        except (OSError, ValueError):
+            pass
+
+
+def _remember(slug, n, oid):
+    _MERGED[(slug, n)] = oid
+    try:
+        rows = {f"{s}#{k}": v for (s, k), v in _MERGED.items() if s != "_loaded"}
+        _state_file().parent.mkdir(parents=True, exist_ok=True)
+        _state_file().write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    except OSError:
+        pass                                              # the file is a cache: a failed write only costs a gh call
+
+
 def _pr_merge(slug, n):
-    """A merged PR answers from memory after the first gh call; an open or unreadable one asks GitHub again."""
+    """A merged PR answers from memory or the state file; an open or unreadable one asks GitHub again."""
+    n = str(n)
+    _load_merged()
     if (slug, n) in _MERGED:
         return _MERGED[(slug, n)], ""
     oid, why = _pr_merge_gh(slug, n)
     if oid:
-        _MERGED[(slug, n)] = oid
+        _remember(slug, n, oid)
     return oid, why
 
 
