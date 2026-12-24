@@ -97,6 +97,14 @@ def test_a_changed_script_is_never_run(tmp_path, monkeypatch):
     assert code == 3 and elevated == [] and "NOT applied" in lines[0]
 
 
+def test_the_checks_run_again_only_after_a_step_ran(tmp_path, monkeypatch):
+    """G19.118: a start where nothing was applied reads each check once, not twice (each Windows check is a program)."""
+    monkeypatch.setattr(machine, "_state", lambda: tmp_path)
+    reads = []
+    code, _ = machine.apply(_m(dict(lp(), sha256="1" * 64)), True, verify={"lp": lambda: reads.append(1) or False})
+    assert code == 3 and len(reads) == 1
+
+
 def test_an_unknown_check_is_never_present():
     rows = machine.check(_m(dict(lp(), verify="nope")), verify={})
     assert rows[0]["present"] is None
