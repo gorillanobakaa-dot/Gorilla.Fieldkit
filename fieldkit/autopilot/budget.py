@@ -155,6 +155,25 @@ def _transcript_changed(m, transcript):
     return True
 
 
+def _measure(b, m, transcript):
+    """Cost and rotate readings of the transcript: every 10th call, and in between only when the file changed."""
+    if not transcript:
+        return
+    changed = _transcript_changed(m, transcript)
+    tenth = m["calls"] % COST_EVERY == 1
+    if (tenth or (m.get("usd") is None and changed)) and b.get("cost_usd"):
+        m.update(transcript_dollars(transcript))          # unreadable: the last reading stays
+    # R19: every 10th call, and every call once the last reading was WARN: a session near the line must not run up to
+    # nine more calls past it (Zero 21 ran at 364k per call against ROTATE 350k)
+    warn = m.get("rotate_level") == "WARN" and changed
+    if m.get("exhausted") != "rotate" and (tenth or warn):
+        row = rotate_verdict(transcript)
+        m["rotate_level"] = row["level"] if row else None
+        if row and row["level"] == "ROTATE":
+            m["exhausted"] = "rotate"
+            m["rotate_why"] = "; ".join(row["why"])
+
+
 def hook_pre(job_dir, tool, args, transcript=None, now=None, read_tool=False):
     """The budget part of the PreToolUse hook. -> None (allow) or the deny reason. Counts the call."""
     d = Path(job_dir)
@@ -163,17 +182,7 @@ def hook_pre(job_dir, tool, args, transcript=None, now=None, read_tool=False):
         return None
     now = now or time.time()
     m["calls"] = m.get("calls", 0) + 1
-    changed = _transcript_changed(m, transcript)
-    if transcript and (m["calls"] % COST_EVERY == 1 or (m.get("usd") is None and changed)) and b.get("cost_usd"):
-        m.update(transcript_dollars(transcript))          # unreadable: the last reading stays
-    # R19: every 10th call, and every call once the last reading was WARN: a session near the line must not run up to
-    # nine more calls past it (Zero 21 ran at 364k per call against ROTATE 350k)
-    if transcript and m.get("exhausted") != "rotate" and (m["calls"] % COST_EVERY == 1 or (m.get("rotate_level") == "WARN" and changed)):
-        row = rotate_verdict(transcript)
-        m["rotate_level"] = row["level"] if row else None
-        if row and row["level"] == "ROTATE":
-            m["exhausted"] = "rotate"
-            m["rotate_why"] = "; ".join(row["why"])
+    _measure(b, m, transcript)
     share, which = used(b, m, now)
     why = None
     if share >= 0.8 and m.get("mark80") is None:
