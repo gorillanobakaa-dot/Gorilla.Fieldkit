@@ -68,7 +68,7 @@ class FakeGitHub:
         if p == base + "/branches":
             return [{"name": b} for b in self.branches]
         if p == base + "/pulls":
-            return self.closed_prs
+            return [{"state": "closed", **p} for p in self.closed_prs]          # as GitHub names them
         if p.endswith("/check-runs"):
             sha = p.rsplit("/", 2)[-2]
             return {"check_runs": [{"name": n} for n in self.ran_by_sha.get(sha, self.ran)]}
