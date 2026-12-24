@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # in this order: the short names are written from the command tree
 FILES = ("fieldkit/core/cmdtree.json", "fieldkit/desk/aliases_generated.yaml", "fieldkit/desk/platform_index.json")
 BUSY = "FIELDKIT_GENERATING"
+LATER = "FIELDKIT_GENERATE_LATER"       # the start of a job sets it: 274 s of the keeper for one job (2026-12-24, G18.108)
 
 
 def _put(path, text):
@@ -106,10 +107,12 @@ def _keep(shelf, root=None):
 
 def build_here(missing_only=False, fresh=False):
     """Write this checkout's generated files: copied when this very commit was built before, else made here. -> the paths
-    written."""
+    written. With LATER set nothing is made: the caller has a process of its own that makes them right after."""
     shelf = _shelf()
     if shelf and not fresh:
         done = _take(shelf)
+        if done is None and os.environ.get(LATER):
+            return []
         done = _build_alone(shelf, missing_only) if done is None else done
         if done is not None:
             return done

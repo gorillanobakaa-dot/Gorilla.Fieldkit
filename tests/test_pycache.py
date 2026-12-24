@@ -194,13 +194,14 @@ def test_a_new_job_worktree_is_warmed(tmp_path, monkeypatch):
     seen, later = [], []
 
     def run(cmd, **kw):
-        later.extend((kw.get("env") or {}).get("FIELDKIT_COMPILE_LATER") for _ in cmd if _ == "worktree")
+        later.extend((kw["env"].get("FIELDKIT_COMPILE_LATER"), kw["env"].get("FIELDKIT_GENERATE_LATER"))
+                     for _ in cmd if _ == "worktree")
         return subprocess.run(cmd, **kw)
     monkeypatch.setattr(core, "warm_background", lambda p: seen.append(str(p)))
     path, why = real_make(repo, "pyc-test", root=tmp_path / "wt", fetch=False, run=run)
     assert path is not None, why
     assert seen == [str(path)]
-    assert later == ["1"]              # G18.107: the checkout hook is told the one compile comes from that warm
+    assert later == [("1", "1")]       # G18.107: the checkout hook is told both come from that warm
 
 
 @pytest.mark.skipif(shutil.which("sh") is None, reason="no POSIX sh")
@@ -231,7 +232,12 @@ def test_the_warm_starts_the_hooks_own_build_once_from_the_running_code(tmp_path
     started = []
     monkeypatch.setattr(core.proc, "Popen", lambda cmd, **kw: started.append((cmd, kw["cwd"])))
     assert real_warm_background(r) is True
-    assert started == [([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(r)], str(core.REPO))]
+    assert started == [([sys.executable, "-c", core.WARM, str(r)], str(core.REPO))]
+    ran = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: ran.append((cmd[2:4], kw.get("cwd"))))
+    monkeypatch.setattr(sys, "argv", ["-c", str(r)])
+    exec(core.WARM, {})
+    assert ran == [(["fieldkit.core.generated", "build"], str(r)), (["fieldkit.compileonce", "build"], None)]
 
 
 def test_profile_of_an_import_and_of_a_function(capsys):

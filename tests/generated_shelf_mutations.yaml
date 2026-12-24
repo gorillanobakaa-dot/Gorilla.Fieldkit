@@ -28,3 +28,6 @@
 - file: fieldkit/core/generated.py
   swap: ['                Path(f"{x}.oslock").unlink()', '                pass']
   why: a lock file stays for ever for every commit ever pushed
+- file: fieldkit/core/generated.py
+  swap: ["        if done is None and os.environ.get(LATER):", "        if False:"]
+  why: a job start makes the generated files itself and the keeper stands still for minutes
