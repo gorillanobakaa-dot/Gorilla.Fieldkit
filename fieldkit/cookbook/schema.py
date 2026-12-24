@@ -140,13 +140,15 @@ def _recorded_problems(pid, p):
 
 
 def _optional_problems(where, s):
-    out = []
     o, y = s.get("offline"), s.get("say")
-    if "offline" in s and (not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS)):
-        out.append(f"{where}: offline must give {', '.join(OFFLINE_KEYS)}, each one line")
-    if "say" in s and (not isinstance(y, dict) or set(y) != set(SAY_LANGS) or any(not _one_line(y[k]) for k in y)):
-        out.append(f"{where}: say must give {', '.join(SAY_LANGS)} (all four), each one line")
-    return out
+    bad_offline = "offline" in s and (not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS))
+    return ([f"{where}: offline must give {', '.join(OFFLINE_KEYS)}, each one line"] * bool(bad_offline)
+            + [f"{where}: say must give {', '.join(SAY_LANGS)} (all four), each one line"] * bool(_bad_say(s)))
+
+
+def _bad_say(s):
+    y = s.get("say")
+    return "say" in s and (not isinstance(y, dict) or set(y) != set(SAY_LANGS) or any(not _one_line(y[k]) for k in y))
 
 
 def _step_problems(where, s, params, programs):
