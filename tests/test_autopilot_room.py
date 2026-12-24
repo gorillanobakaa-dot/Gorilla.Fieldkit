@@ -3,6 +3,7 @@ is doing?"): shared-ground actions are written by a hook, each session sees the 
 in the log, and the hook never fails a tool call."""
 import io
 import json
+import time
 
 import pytest
 
@@ -308,6 +309,9 @@ def test_during_work_the_rows_gather_and_a_prompt_shows_them_at_once(_room_dir):
     room.append(room.line_for("s1", "", "commit", "third"))
     assert room._rows("s2", "PreToolUse") == ""
     mark = _room_dir / "room-cursors" / "s2.rows"
+    os.utime(mark, (mark.stat().st_atime, time.time() + 0.5))        # Windows: a mark made just now is some ms "later"
+    assert room._rows("s2", "PreToolUse") == ""
+    os.utime(mark)
     late = mark.stat().st_mtime - room.ROWS_EVERY_S - 1
     os.utime(mark, (late, late))
     assert "third" in room._rows("s2", "PreToolUse")
