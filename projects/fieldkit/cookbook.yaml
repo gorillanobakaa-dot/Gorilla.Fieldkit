@@ -66,6 +66,14 @@ procedures:
       - {id: B4, does: "Do the same work again and watch once more: it is repaired only when the count is 0, and then it is merged with the procedure named change.", say: {es: "Haz otra vez el mismo trabajo y mira de nuevo: está arreglado solo cuando la cuenta es 0, y entonces se une con el procedimiento llamado change.", it: "Rifai lo stesso lavoro e guarda di nuovo: è riparato solo quando il conto è 0, e allora si unisce con la procedura chiamata change.", pt: "Faça o mesmo trabalho de novo e observe outra vez: está consertado só quando a contagem é 0, e então se junta com o procedimento chamado change.", ro: "Fă din nou aceeași muncă și urmărește încă o dată: e reparat doar când numărul este 0, iar atunci se îmbină cu procedura numită change."},
          run: "fieldkit hog consoles --flash 60", check: "fieldkit hog consoles --flash 60", systems: [windows], next: null, enforced_by: [ci:test_hog_flash.py]}
 
+  - id: a-lock-that-stays
+    title: "A command says that another one holds the lock: find the holder and repair the lock"
+    steps:
+      - {id: L1, does: "Read the rule for locks: age never decides, only whether the holder still runs.", say: {es: "Lee la regla de los bloqueos: la edad nunca decide, solo si quien lo tiene sigue funcionando.", it: "Leggi la regola dei blocchi: l'età non decide mai, solo se chi lo tiene è ancora in funzione.", pt: "Leia a regra dos bloqueios: a idade nunca decide, só se quem o tem ainda está em execução.", ro: "Citește regula pentru blocaje: vechimea nu decide niciodată, doar dacă cel care îl ține mai rulează."},
+         run: "fieldkit lessons dont holder", check: "fieldkit lessons dont holder", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_one_holder.py]}
+      - {id: L2, does: "Put core/oslock.FileLock in place of the lock file, so the system lets go when the holder ends, then check the change.", say: {es: "Pon core/oslock.FileLock en lugar del archivo de bloqueo, para que el sistema lo suelte cuando termine quien lo tiene, y comprueba el cambio.", it: "Metti core/oslock.FileLock al posto del file di blocco, così il sistema lo lascia quando finisce chi lo tiene, poi controlla la modifica.", pt: "Ponha core/oslock.FileLock no lugar do arquivo de bloqueio, para que o sistema o solte quando quem o tem terminar, e verifique a mudança.", ro: "Pune core/oslock.FileLock în locul fișierului de blocare, ca sistemul să îl elibereze când se termină cel care îl ține, apoi verifică schimbarea."},
+         run: "fieldkit ship preflight", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_holder.py]}
+
   - id: release
     title: "Release Fieldkit"
     steps:

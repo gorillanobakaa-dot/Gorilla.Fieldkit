@@ -128,12 +128,7 @@ def ask(
             tf.write(_build_bridge_prompt(to, slug, brief))
             bpath = tf.name
         try:
-            res = fkproc.run(
-                [sys.executable, "-m", "fieldkit", "peers", "link", "ask", "--agent", to, "--brief", bpath],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
+            res = ssh.start_once(fkproc.run, [sys.executable, "-m", "fieldkit", "peers", "link", "ask", "--agent", to, "--brief", bpath])
             if res.returncode == 0:
                 return {
                     "ok": True,
