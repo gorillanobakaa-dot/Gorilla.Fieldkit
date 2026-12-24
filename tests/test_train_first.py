@@ -271,3 +271,12 @@ def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():
     g.slug, g._gh = "o/r", gh
     kept = g.failed_log("abc")
     assert got[0] in kept and "FAILED tests/t.py::t" in kept and kept.count(got[0]) == 1
+
+
+def test_a_reason_indented_under_its_assert_is_read_and_a_test_name_is_not():
+    """2026-12-24, batch PR 3123: the only reason kept came from the NAME of a test that passed."""
+    at = "shard (windows-latest, 3)\tthe tests\t2026-12-24T08:10:54.0070442Z "
+    log = [at + "[gw0] [ 44%] PASSED tests/t.py::test_x[rules-E   AssertionError: other.yaml has 4 sentences]",
+           at + "E       AssertionError: [('proofs.yml', 'prove')]",
+           at + "E        +  where [('proofs.yml', 'prove')] = unknown([('budget.yml', 'budget')])"]
+    assert train.reasons(log) == ["E   AssertionError: [('proofs.yml', 'prove')]"]
