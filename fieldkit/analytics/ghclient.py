@@ -61,6 +61,14 @@ def _put(path, text):
     return False
 
 
+def _stored(path):
+    """The answer kept at PATH, or None."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 class Paused(Exception):
     """The budget or the reserve is reached: stop now, resume after `reset` (epoch seconds)."""
 
@@ -212,11 +220,7 @@ class Client:
         """GET with the ETag cache -> (status, parsed JSON or None, headers). 304 returns the stored body."""
         url = self._url(path, params)
         entry_file = self.cache / "http" / (hashlib.sha1(url.encode()).hexdigest() + ".json")
-        cached = None
-        try:
-            cached = json.loads(entry_file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            pass
+        cached = _stored(entry_file)
         headers = {"If-None-Match": cached["etag"]} if cached and cached.get("etag") else {}
         status, rh, text = self._send(url, headers=headers)
         if status == 304 and cached:
