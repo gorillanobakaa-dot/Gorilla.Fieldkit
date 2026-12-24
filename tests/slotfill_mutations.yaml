@@ -91,3 +91,6 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ['        return said_alone(ended[1], row)', '        return ""']
   why: a row whose only job ended blocked gets the same job again five minutes later
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return [c for c in named if c not in born][:limit]", "    return named[:limit]"]
+  why: "a paid job verifies a row whose only commit is the one that wrote it down"
