@@ -1315,6 +1315,11 @@ rules:
     cost: "2026-12-24: the rule for unknown commands stopped 22 whole lines in a day, the good commands with the wrong one. Four helper functions and five tests existed only to repair its false alarms."
     do: "Let the program answer, and put the better hint into its answer. Refuse in front only what would do harm or cost much before it fails."
     proof: "tests/test_cmdtree.py"
+  - id: tool.a-window-is-handed-to-another-program
+    dont: "Name the culprit of a console window from the parents of the program that owns the window, and stop there."
+    cost: "2026-12-24: Windows Terminal takes a new console over. The owner is then OpenConsole.exe below a Windows service: the watch blamed Windows, and a test run lost 15 minutes because its guard called its own window somebody else's."
+    do: "Look for the conhost.exe that started just before the OpenConsole: its parent opened the window. Nobody fits: say so, blame no one."
+    proof: tests/test_hog_flash.py
   - id: tool.a-background-program-hides-the-windows-of-its-children
     dont: "Start a program with a plain subprocess call from code that can also run in the background."
     cost: "2026-12-24: every step of a background job opened a terminal window over the person's work and took the keyboard while they typed. The exception list said 'only autopilot steps reach it'; background jobs did too."
