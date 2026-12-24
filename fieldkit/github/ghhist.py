@@ -133,11 +133,12 @@ def main_spells(runs, now):
                 red_from = None
             if state != red:
                 state, since = red, r["created"]
-        cur = out.setdefault(repo, {"red": False, "since": None, "red_to_green_s": [], "workflows": {}})
+        cur = out.setdefault(repo, {"red": False, "since": None, "red_to_green_s": [], "red_in": [], "workflows": {}})
         cur["workflows"][wf] = {"red": state, "since": since}
         cur["red_to_green_s"] += fixes
         if state:
             cur["red"] = True
+            cur["red_in"].append(wf)
             cur["since"] = min(cur["since"] or since, since)
     for repo, c in out.items():
         if not c["red"]:
@@ -316,7 +317,7 @@ def lookback(owner=None, repos=None, since_s=48 * 3600, gh=None, now=None):
                     "queue": queue_stats(jobs, now),
                     "cancelled_by": NM + " (GitHub's API does not say who cancelled a run)"},
            "main": {k: {"red": v["red"], "since": v["since"],
-                        "red_in": sorted(w for w, x in v["workflows"].items() if x["red"]),
+                        "red_in": v["red_in"],
                         "red_to_green_median_s": median(v["red_to_green_s"]) if v["red_to_green_s"] else None,
                         "red_spells": len(v["red_to_green_s"])} for k, v in spells.items()},
            "flaky": {"reruns": len(reruns), "passed_on_rerun": len(flaky),
