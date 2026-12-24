@@ -73,6 +73,9 @@ def test_a_session_that_is_gone_has_no_listener_until_it_checks_in_again(registr
         assert set(reader.active) == set(names)
     finally:
         reader.close()
+    dead.clear()                                          # it came back, and is silent again with a live process
+    names[A].update(last=3, lease_until=now - 600)
+    assert net.gone_stations(names, now + 61) == set()
 
 
 def test_a_session_that_is_gone_is_not_woken(registry, monkeypatch):
