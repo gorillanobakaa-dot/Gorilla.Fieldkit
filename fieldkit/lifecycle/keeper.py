@@ -1604,18 +1604,22 @@ def _job_on_pr(led, n, now, alive=None, branch=""):
                       or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
+def _open_conflicts(p, prs):
+    """The open pull requests that GitHub calls conflicting with main, of branches the keeper may repair."""
+    return [pr for pr in prs if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES) and not p.parked(pr["headRefName"])
+            and (pr.get("mergeStateStatus") == "DIRTY" or pr.get("mergeable") == "CONFLICTING")]
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
-    slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
-    out = []
-    for pr in ctx["prs"]:
+    slot, once per head, and the daily cap of jobs nobody asked for does not apply. A conflict that is gone when the job
+    would start (the branch moved, or it joins main on this computer) starts nothing and is looked at again."""
+    from . import prwake
+    out, gone = [], prwake.joiner(p.repo) if getattr(p, "repo", None) else (lambda pr: "")
+    for pr in _open_conflicts(p, ctx["prs"]):
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
-        if pr.get("isDraft") or not branch.startswith(BRANCHES) or p.parked(branch):
-            continue
-        if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
-            continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch) or gone(pr):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
