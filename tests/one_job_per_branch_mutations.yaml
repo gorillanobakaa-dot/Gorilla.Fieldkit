@@ -23,3 +23,15 @@
 - file: fieldkit/lifecycle/prwake.py
   swap: ['if pr.get("statusCheckRollup") and git(', 'if git(']
   why: a head without any check is left to a batch that may never take it
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['_no_job_needed(p, pr, ctx, conflict=True):', '_no_job_needed(p, pr, ctx):']
+  why: a job starts for a conflict that somebody repaired while the pass was running
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['branch=pr["headRefName"])) or _moved_on(p, pr, conflict)', 'branch=pr["headRefName"]))']
+  why: a job starts for a red commit that a new push has already replaced
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['or conflict and now.get("mergeable") != "CONFLICTING")', ')']
+  why: a conflict that is gone on the same commit still gets a job
+- file: fieldkit/lifecycle/prwake.py
+  swap: ['str(repo), "-c", rules, *a]', 'str(repo), "-c", "a.b=c", *a]']
+  why: a conflict is judged by the merge rules of an old checkout, not by the running code's

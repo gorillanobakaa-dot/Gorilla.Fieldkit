@@ -18,6 +18,7 @@ Two keeper rules (fieldkit/lifecycle/keeper.yaml), no model, no daemon of their 
 Deduplicated by event key in ~/.fieldkit/nextorder/prwake.json. Same on Windows and Linux.
 """
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -103,8 +104,11 @@ def joiner(repo, run=proc.run):
     built here. 2026-12-24: of 22 "conflicts" 5 joined here in 0.3 s each, and one job started on a head its branch had
     left. One fetch for all the questions, no work folder, nothing is written to a branch. A head that was pushed while
     it conflicted has no check at all, because GitHub starts none: no batch may take it, so somebody still brings main in."""
+    ours = Path(__file__).parents[1] / "method" / "mergedriver.py"      # the running code's rules, not the checkout's older ones
+    rules = f'merge.fieldkit-generated.driver="{sys.executable}" "{ours}" merge %O %A %B %P'.replace("\\", "/")
+
     def git(*a):
-        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = run(["git", "-C", str(repo), "-c", rules, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return r.returncode, (r.stdout or "").strip()
 
     fetched = []
