@@ -44,3 +44,8 @@
   - '    with own_copy() as root, ThreadPoolExecutor(max_workers=workers) as ex:'
   - '    with contextlib.nullcontext(ROOT) as root, ThreadPoolExecutor(max_workers=workers) as ex:'
   why: the sweep's commands must not write into the checkout the other tests run from
+- file: fieldkit/method/tester_path.py
+  swap:
+  - 'idle or idle_of(n), root)'
+  - 'idle, root)'
+  why: every window and watch of the sweep holds a place for two minutes again
