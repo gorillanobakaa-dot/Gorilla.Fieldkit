@@ -124,6 +124,28 @@ rules:
     into: black-gorilla-theme
     why: gathered from a public repository; general for anyone with the same desktop
 
+  # Folders whose general scripts are public cards already (one kit card each); the rest stays with its own project.
   - match: {path_re: "/toolbox/windows-tweaks/READ-ONLY-(diagnostics|verification)/"}
-    group: publish
-    why: a read-only Windows check that changes nothing; general for every Windows 11 machine
+    group: merge
+    into: windows-diagnostics
+    why: the read-only Windows checks are the public card windows-diagnostics
+
+  - match: {path_re: "/toolbox/firefox-working-scripts/"}
+    group: merge
+    into: firefox-scripts
+    why: the general ones are the public card firefox-scripts; the others belong to one browser project and stay there
+
+  - match: {path_re: "/toolbox/gpnh-bench/"}
+    group: merge
+    into: gpnh-bench
+    why: the general ones are the public card gpnh-bench; the others belong to one network project and stay there
+
+  - match: {path_re: "/toolbox/tpfanctrl2(/|$)"}
+    group: merge
+    into: fan-installer
+    why: the installer scripts are the public card fan-installer; the program itself has its own public repository
+
+  - match: {path_re: "/toolbox/codex-agent-sandbox/"}
+    group: merge
+    into: agent-sandbox
+    why: already the public card agent-sandbox

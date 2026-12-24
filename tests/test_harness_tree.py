@@ -34,7 +34,8 @@ def test_every_session_verb_stands_in_a_tree():
 
 @pytest.mark.parametrize("name", harness.names())
 def test_a_word_has_one_meaning_and_every_command_exists(name):
-    from fieldkit.autopilot.toolrouter import unknown_verb_refusal
+    from fieldkit import aliases
+    from fieldkit.core import cmdtree
     tree = harness.load(name)
     words = verbs(tree) + [p["id"] for p in tree["parts"]]
     assert len(set(words)) == len(words)
@@ -43,7 +44,7 @@ def test_a_word_has_one_meaning_and_every_command_exists(name):
         for c in p["commands"]:
             assert c["does"], c
             if c["run"]:
-                assert not unknown_verb_refusal(f"python -m fieldkit {c['run']}"), c
+                assert aliases.fk_only(c["run"].split()[0]) or not cmdtree.check(f"python -m fieldkit {c['run']}", flags=False), c
 
 
 def test_the_tree_is_drawn_like_folders(monkeypatch):
@@ -77,11 +78,10 @@ def test_the_door_shows_a_branch_runs_a_word_and_only_shows_a_changing_one(capsy
 
 
 def test_a_door_keeps_its_old_verbs_in_the_command_list_and_takes_any_word():
-    from fieldkit.autopilot.toolrouter import unknown_verb_refusal
     from fieldkit.core import cmdtree
     assert {"audit", "apply", "undo"} <= set(cmdtree.tree()["v"]["github"]["c"])
     for words in ("refusals --at 2026-12-22", "admin", "why is it red", "plan full-speed-ahead"):
-        assert not unknown_verb_refusal(f"python -m fieldkit github {words}"), words
+        assert not cmdtree.check(f"python -m fieldkit github {words}", flags=False), words
 
 
 def test_plain_words_find_the_command(capsys):

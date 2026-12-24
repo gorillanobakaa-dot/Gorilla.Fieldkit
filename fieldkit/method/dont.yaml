@@ -1185,3 +1185,8 @@ rules:
     cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."
     do: "List docs/plan/rows on origin/main and take the next free number. The commit must show the row file as new, never as changed."
     proof: "open: a gate that refuses a row file whose text is replaced"
+  - id: guard.a-refusal-that-repeats-the-program
+    dont: "Refuse a call in front of a program that already refuses it by itself and changes nothing."
+    cost: "2026-12-24: the rule for unknown commands stopped 22 whole lines in a day, the good commands with the wrong one. Four helper functions and five tests existed only to repair its false alarms."
+    do: "Let the program answer, and put the better hint into its answer. Refuse in front only what would do harm or cost much before it fails."
+    proof: "tests/test_cmdtree.py"

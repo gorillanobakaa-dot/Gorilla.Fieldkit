@@ -12,22 +12,9 @@
   why: an unknown flag on a leaf command passes
 - file: fieldkit/core/cmdtree.py
   swap:
-  - "    return _QUOTED.sub(\"__\", command)"
-  - "    return command"
-  why: a commit message that talks about a wrong command is judged as a call (the router refuses it)
-- file: fieldkit/core/cmdtree.py
-  swap:
   - '        if skip_negated and _NEGATED.search(lines[inv["line"] - 1]):'
   - '        if False:'
   why: a line that says the command does not exist is still judged
-- file: fieldkit/autopilot/toolrouter.py
-  swap: ["    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)", "    return (heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)"]
-  why: the router no longer refuses an unknown fieldkit verb (on Windows the heavy route used to answer first)
-- file: fieldkit/core/cmdtree.py
-  swap:
-  - '    return _QUOTED.sub("__", command)'
-  - '    return _QUOTED.sub(''""'', command)'
-  why: a blanked quote must not look like the start of a quoted command
 - file: fieldkit/core/cmdtree.py
   swap:
   - '        for m in _FK.finditer(line) if fk else ():'
@@ -70,3 +57,6 @@
   - "    d = load_yaml(WORDS.read_text(encoding=\"utf-8\"))"
   - "    d = yaml_module().safe_load(WORDS.read_text(encoding=\"utf-8\"))"
   why: "a slow reader under another name hides again in the page refresh"
+- file: fieldkit/cli.py
+  swap: ["            near = cmdtree.suggest([args[0]])", "            near = []"]
+  why: a wrong command is answered with no hint where the real one is

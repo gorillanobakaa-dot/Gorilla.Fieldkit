@@ -1,5 +1,5 @@
 # Rules of the owner-wide mandate and the pre-push gate (2026-10-25). Every one must be CAUGHT:
-#   fieldkit mutate --plan tests/owner_mandate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider -k "not end_to_end" tests/test_mandate_owner_wide.py tests/test_autopilot_hardlines.py
+#   fieldkit mutate --plan tests/owner_mandate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider -k "not end_to_end" tests/test_mandate_owner_wide.py tests/test_autopilot_hardlines.py tests/test_rules_noticed_ship.py
 - file: fieldkit/mandate/gate.py
   swap:
   - '    if env.get(MARKER) != "1":'

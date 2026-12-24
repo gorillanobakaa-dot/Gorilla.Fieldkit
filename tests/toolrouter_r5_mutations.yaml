@@ -1,5 +1,5 @@
 # R5 tool router: no false refusals (2026-10-28): every mutation must be CAUGHT:
-#   fieldkit mutate --plan tests/toolrouter_r5_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_autopilot_toolrouter.py
+#   fieldkit mutate --plan tests/toolrouter_r5_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_autopilot_toolrouter.py tests/test_rules_noticed_router.py
 - file: fieldkit/autopilot/toolrouter.py
   swap:
   - '    if m and not m.group(3) and SHELL_ESCAPE'

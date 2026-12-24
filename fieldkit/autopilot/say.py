@@ -28,7 +28,6 @@ WHAT = {
     "kill-by-name": "stopping processes by name refused",
     "download-by-hand": "hand-made download refused",
     "registry-edit-by-hand": "hand-made registry edit refused",
-    "unknown-fieldkit-command": "no such fieldkit command",
     "tests-run-in-github-ci": "tests run in GitHub CI, not here",
     "go-build-by-hand": "hand-run go build refused, builds go through fieldkit emerge",
     "process-per-file-loop": "a program per file in a loop refused",
@@ -379,9 +378,6 @@ def exact_command(route, command, example):
         return loops.exact(command)
     if name == "git-push-by-hand":
         return f"{FK} ship push"
-    if name == "unknown-fieldkit-command":
-        verb = re.search(r"fieldkit\s+([\w-]+)", command)
-        return f"{FK} tools find {verb[1]}" if verb else None
     return example if example in COMPLETE else None
 
 
