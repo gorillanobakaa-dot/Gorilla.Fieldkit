@@ -22,8 +22,8 @@
   why: a .git file that is not a gitdir pointer keeps the root
 - file: fieldkit/core/settings.py
   swap:
-  - '    return root if stat.S_ISDIR(st.st_mode)'
-  - '    return None if stat.S_ISDIR(st.st_mode)'
+  - '        main = None if stat.S_ISDIR(st.st_mode) else'
+  - '        main = root.parent if stat.S_ISDIR(st.st_mode) else'
   why: a main checkout (.git is a folder) is its own state root
 - file: fieldkit/core/settings.py
   swap:

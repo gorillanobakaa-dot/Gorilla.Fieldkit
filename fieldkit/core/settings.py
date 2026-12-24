@@ -96,29 +96,23 @@ def state_root(root=None):
     root = Path(root)
     try:
         st = (root / ".git").stat()
+        main = None if stat.S_ISDIR(st.st_mode) else _main_checkout(root, st.st_mtime_ns)
     except OSError:
-        return root                                   # no git at all
-    return root if stat.S_ISDIR(st.st_mode) else _main_checkout(root, st.st_mtime_ns)
+        return root                                   # no git at all, or a link that cannot be read now
+    return main if main is not None and (main / "fieldkit").is_dir() else root
 
 
 @functools.lru_cache(maxsize=8)
 def _main_checkout(root, _changed):
-    """The main checkout of a linked worktree. Asked for every state file (about 20,000 times in one keeper round), so
-    the answer is kept until the worktree's .git file changes."""
-    try:
-        line = (root / ".git").read_text(encoding="utf-8").strip()
-    except OSError:
-        return root
+    """-> the main checkout a linked worktree names, or None. Asked for every state file (about 20,000 times in one
+    keeper round), so the answer is kept until the .git file changes. A failed read raises, so it is never kept."""
+    line = (root / ".git").read_text(encoding="utf-8").strip()
     if not line.startswith("gitdir:"):
-        return root
+        return None
     gitdir = Path(line[len("gitdir:"):].strip())
     gitdir = gitdir if gitdir.is_absolute() else (root / gitdir)
-    try:
-        common = (gitdir / (gitdir / "commondir").read_text(encoding="utf-8").strip()).resolve()
-    except OSError:
-        return root
-    main = common.parent if common.name == ".git" else None
-    return main if main is not None and (main / "fieldkit").is_dir() else root
+    common = (gitdir / (gitdir / "commondir").read_text(encoding="utf-8").strip()).resolve()
+    return common.parent if common.name == ".git" else None
 
 
 def read_file(path):
