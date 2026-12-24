@@ -12,5 +12,5 @@
   swap: ["and (ended is None or (t.get(\"at\") or \"\") >= (ended[1].get(\"at\") or \"\"))", "and ended is None"]
   why: "an older job's word counts instead of the newest one's"
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["                mine = rows[r[\"row\"]] = {**mine, \"job\": \"\"}   # the row changed: it starts as a new try, never as \"verify it is on main\"", "                pass"]
+  swap: ["        rows[r[\"row\"]] = {**mine, \"job\": \"\"}         # the row changed", "        pass         # the row changed"]
   why: "a blocked row whose text changed is closed as 'already on main' instead of given out"

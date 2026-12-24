@@ -80,7 +80,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["                waits[r[\"row\"]] = WAITS_MERGE", "                pass"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["                waits[r[\"row\"]] = WAITS_BLOCKED", "                pass"]
+  swap: ["            waits[r[\"row\"]] = waits_for", "                pass"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if said.get(r[\"row\"]):\n            k = said[r[\"row\"]]\n        elif m.get(\"closed\"):", "        if m.get(\"closed\"):"]
 - file: fieldkit/lifecycle/slotfill.py
