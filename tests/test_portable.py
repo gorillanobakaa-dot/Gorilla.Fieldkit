@@ -94,3 +94,9 @@ def test_codex_and_opencode_native_hooks_are_checked_and_fitted(home):
     rows = by_id(portable.check(home))
     assert rows["codex-hooks"]["ok"] and rows["opencode-hooks"]["ok"], rows
     assert (home / ".codex" / "hooks.json").is_file()
+
+
+def test_g17_107_a_silent_hand_typed_guard_is_not_fine(home, monkeypatch):
+    monkeypatch.setattr(portable, "_fire", lambda *a, **k: (0, ""))
+    rows = by_id(portable.prove(home))
+    assert not rows["guard-push-by-hand"]["ok"]
