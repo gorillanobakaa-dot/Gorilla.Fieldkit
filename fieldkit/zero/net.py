@@ -657,6 +657,17 @@ def _record_handover(net, old, now):
     if old:
         lh[old] = {"ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}
     net["last_handover"] = lh
+    _record_former(net, old)
+
+
+def _record_former(net, old):
+    """G19.32: the stations that held the Zero seat live in NET.yaml (every seat change calls this), so resolve_to
+    reads no log. A net with none yet is filled from the newest SEAT_TAIL_B bytes of the log once, here."""
+    fz = net.get("former_zeros")
+    fz = set(fz) if isinstance(fz, list) else _former_from_log()
+    if old:
+        fz.add(old)
+    net["former_zeros"] = sorted(fz)
 
 
 def handover(me, to=None, take=False, assume=False, second=None, epoch=None, channels=None, now=None, env=None,
@@ -1064,7 +1075,13 @@ SEAT_KINDS = ("open", "handover", "depose", "failover")
 SEAT_TAIL_B = 4 << 20
 
 
-def former_zeros(tail_b=SEAT_TAIL_B):
+def former_zeros(net=None):
+    """-> the stations that held the Zero seat: NET.yaml's list, else (a net older than the list) the log."""
+    fz = (net if net is not None else load_net()).get("former_zeros")
+    return set(fz) if isinstance(fz, list) else _former_from_log()
+
+
+def _former_from_log(tail_b=SEAT_TAIL_B):
     """-> the stations that held the Zero seat, from the log's seat changes (the newest SEAT_TAIL_B bytes)."""
     out = set()
     for _, e in entries(max(0, log_size() - tail_b)):
@@ -1091,7 +1108,7 @@ def resolve_to(me, to, net, now, stations=None):
     to = to if "@" in to else f"{to}@{machine()}"
     if to == zero or me == zero:
         return to, None, ""
-    if to in former_zeros():
+    if to in former_zeros(net):
         return zero, to, f"{to} lost the Zero seat"
     rec = (stations if stations is not None else load_stations()["stations"]).get(to)
     if rec and (rec.get("off") or is_ended(rec, to, leads_of(net), now)):

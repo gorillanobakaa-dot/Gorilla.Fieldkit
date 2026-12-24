@@ -40,7 +40,7 @@
   swap: ["        return zero, None, \"the current Zero\"", "        return to, None, \"the current Zero\""]
   why: "a note to zero resolves to the current Zero"
 - file: fieldkit/zero/net.py
-  swap: ["    if to in former_zeros():", "    if False:"]
+  swap: ["    if to in former_zeros(net):", "    if False:"]
   why: "a note to a superseded Zero is forwarded"
 - file: fieldkit/zero/net.py
   swap: ["    if rec and (rec.get(\"off\") or is_ended(rec, to, leads_of(net), now)):", "    if False:"]
