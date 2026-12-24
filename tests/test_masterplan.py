@@ -32,7 +32,7 @@ def make(tmp_path):
 
 def test_one_count_rows_over_tables_and_aliases(tmp_path):
     make(tmp_path)
-    assert mp.counts(tmp_path) == {"total": 3, "done": 1, "dropped": 0, "left": 2, "private": 0}
+    assert mp.counts(tmp_path) == {"total": 3, "done": 1, "dropped": 0, "parked": 0, "left": 2, "private": 0}
     planrows.put("G1.2", state="DONE (PR #2)", root=tmp_path)
     planrows.put("G9.1", text="same job as G1.3", state="OPEN", root=tmp_path)
     assert mp.counts(tmp_path)["left"] == 2
