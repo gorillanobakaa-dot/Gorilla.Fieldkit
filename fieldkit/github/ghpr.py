@@ -250,20 +250,29 @@ def fetch_log(gh, repo, job_id):
         return "", "the log is empty (the job has not printed anything yet)"
     return out, ""
 
+def _job_pages(gh, repo, run_id, flt):
+    """Every job of the run for one attempt filter, all pages (a matrix run has more than 100 jobs)."""
+    jobs = []
+    for page in range(1, 51):
+        d, why = gh.json("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&filter={flt}&page={page}")
+        if d is None:
+            raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
+        got = d.get("jobs") or []
+        jobs += got
+        if len(got) < 100:
+            break
+    return jobs
+
+
 def failed_jobs(gh, repo, run_id):
-    """Every failed job of the run: all pages (a matrix run has more than 100 jobs), not only the first."""
-    # latest attempt first; if it shows none failed, every attempt, then cancelled/action_required jobs
+    """Every failed job of the run: all pages, not only the first. Latest attempt first; if it shows none failed, every
+    attempt, then cancelled/action_required jobs from the SAME all-attempts list (read once: G19.95)."""
     bad_now = ("failure", "timed_out", "startup_failure")
+    read = {}
     for flt, bad_set in (("latest", bad_now), ("all", bad_now), ("all", bad_now + ("cancelled", "action_required"))):
-        bad = []
-        for page in range(1, 51):
-            d, why = gh.json("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&filter={flt}&page={page}")
-            if d is None:
-                raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
-            jobs = d.get("jobs") or []
-            bad += [j for j in jobs if (j.get("conclusion") or "") in bad_set]
-            if len(jobs) < 100:
-                break
+        if flt not in read:
+            read[flt] = _job_pages(gh, repo, run_id, flt)
+        bad = [j for j in read[flt] if (j.get("conclusion") or "") in bad_set]
         if bad:
             return bad
     return []

@@ -590,6 +590,7 @@ def _own_admission_gate(tmp_path_factory, monkeypatch):
     # run inside the pre-commit's slot (FIELDKIT_ADMITTED inherited) still exercises the gate, not the nested pass
     monkeypatch.setenv("FIELDKIT_ADMISSION_HOME", str(tmp_path_factory.mktemp("admission")))
     monkeypatch.delenv("FIELDKIT_ADMITTED", raising=False)
+    monkeypatch.delenv("FIELDKIT_ADMITTED_UNIT", raising=False)
     yield
 
 

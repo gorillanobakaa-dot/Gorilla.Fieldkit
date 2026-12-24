@@ -624,7 +624,7 @@ class Store:
         d.pop("chash", None)
         s = st["state"].get(iid, {})
         from . import episodes
-        d["request"], d["request_source"] = episodes.clean_request(d.get("problem"))
+        d["request"], d["request_source"] = episodes.request_of(d)
         d.update(state=s.get("state"), state_ts=s.get("ts"), evidence=s.get("evidence"), error=s.get("error"),
                  count=st["counts"].get(iid, 1), occurrences=st["occ"].get(iid, []),
                  corrected_by=st["links"].get(iid), fixes=st["fixes"].get(iid, []))

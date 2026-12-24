@@ -60,13 +60,14 @@ def parse(output):
     return res
 
 
-def record(label, cmd, cwd=None, timeout=7200):
+def record(label, cmd, cwd=None):
+    """Run the tests; a run ends when it ends, or after a stall (no progress at all: fkproc.run_idle), never by the clock."""
     t0 = time.time()
     try:
-        r = fkproc.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout)
+        r = fkproc.run_idle(cmd, cwd=cwd)
         out, code = r.stdout + r.stderr, r.returncode
     except subprocess.TimeoutExpired as e:
-        # a run stopped at the limit keeps the output it had written: its test names still count
+        # a run stopped for a stall keeps the output it had written: its test names still count
         out, code = "".join(x.decode("utf-8", "replace") if isinstance(x, bytes) else x or ""
                             for x in (e.stdout, e.stderr)), None
     tests = parse(out)
@@ -77,9 +78,9 @@ def record(label, cmd, cwd=None, timeout=7200):
         # 2026-10-26: a job ran `python3 -m pytest` where that Python had no pytest; the record said only "0 test
         # names read; exit 1" and the real error stayed hidden. Now its last lines travel with the record.
         rec["tail"] = out.strip().splitlines()[-12:] if out.strip() else ["(no output)" if code is not None
-                                                                         else f"(stopped at {timeout} s)"]
+                                                                         else "(stopped: no progress)"]
         if code is None and out.strip():
-            rec["tail"].append(f"(stopped at {timeout} s)")
+            rec["tail"].append("(stopped: no progress)")
     STORE.mkdir(parents=True, exist_ok=True)
     (STORE / f"{label}.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return rec

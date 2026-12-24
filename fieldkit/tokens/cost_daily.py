@@ -197,6 +197,9 @@ def peer_name():
         return ""
 
 
+KEEP_S = 3600                          # a kept copy this young answers without asking the link
+
+
 def from_cable(req, call=None, now=None, cache_dir=None):
     """Ask the other machine for its numbers over the link (`fieldkit cost ... --json` there), keep the answer in
     state/cost and use it when it is fresher than a day. No cable: the kept copy, if it is fresher than a day.
@@ -205,6 +208,17 @@ def from_cable(req, call=None, now=None, cache_dir=None):
     key = "-".join(str(req[k]).replace(":", "").replace("/", "-") for k in sorted(req) if k != "verb")
     cdir = Path(cache_dir) if cache_dir else settings.state_root() / "state" / "cost"
     f = cdir / ("cable-%s.json" % key)
+
+    def kept():
+        try:
+            at = float(json.loads(f.read_text(encoding="utf-8"))["measured_at"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return None, None
+        return (str(f), at) if 0 <= now - at < FRESH_S else (None, None)
+
+    p, at = kept()
+    if p and now - at < KEEP_S:         # a copy under an hour old is used first: no wait of up to 120 s on the link
+        return p, at
     try:
         if call is None:
             from ..peers import link
@@ -218,12 +232,7 @@ def from_cable(req, call=None, now=None, cache_dir=None):
             f.write_text(json.dumps(dict(r["data"], measured_at=r["measured_at"])), encoding="utf-8")
         except OSError:
             pass
-    try:
-        d = json.loads(f.read_text(encoding="utf-8"))
-        at = float(d["measured_at"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return None, None
-    return (str(f), at) if 0 <= now - at < FRESH_S else (None, None)
+    return kept()
 
 
 def when_text(at):

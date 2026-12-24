@@ -271,3 +271,18 @@ def test_a_silent_main_loop_writes_every_threads_stack_once(tmp_path, monkeypatc
     assert "goal g1" in text and "test_a_silent_main_loop_writes_every_threads_stack_once" in text
     goal_peer.check_alarms([], lambda: late + 5, f, lambda *a: room.append(a))   # same hour: no second dump
     assert len(list((tmp_path / "goals" / "stall-stacks").glob("*.txt"))) == 1
+
+
+def test_peer_load_is_asked_once_per_ttl(monkeypatch):
+    calls = []
+    monkeypatch.setattr(goal_peer, "pick_peer", lambda *a, **k: calls.append(1) or {"name": "vaio"})
+    monkeypatch.setattr(goal_peer, "_PEER", {"t": None, "row": None})
+    monkeypatch.setattr(goal_peer, "holder", lambda: "g/j")
+    spec = {"heavy": True}
+    t = [1000.0]
+    for _ in range(3):
+        assert goal_peer.place(spec, now=lambda: t[0])[0] == "peer"
+    assert len(calls) == 1
+    t[0] += goal_peer.PEER_TTL + 1
+    goal_peer.place(spec, now=lambda: t[0])
+    assert len(calls) == 2

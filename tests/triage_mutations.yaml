@@ -1,9 +1,9 @@
 # Owner 2026-12-14 dynamic risk assessment: each mutation must make tests/test_slotfill.py or tests/test_routing.py fail
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    if tries:\n        steps", "    if False:\n        steps"]
+  swap: ["    elif tries:\n        m, e = by_kind", "    elif False:\n        m, e = by_kind"]
   why: a failed row climbs at once
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["base = \"opus\" if hard and opus_ok else \"sonnet\"", "base = \"sonnet\""]
+  swap: ["    base = \"opus\" if (hard or (by_kind or [\"\"])[0] == \"opus\") and opus_ok else \"sonnet\"", "    base = \"sonnet\""]
   why: a hard row starts on opus from the first try
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if m == \"opus\" and not opus_ok:", "    if False:"]
@@ -24,7 +24,7 @@
   swap: ["and ctx[\"now\"] - mine.get(\"at\", 0) < AGAIN_AFTER_TRIES_S:", ":"]
   why: a row past every try is tried again a day later, never dropped
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["groups = [g for k in order for g in group_rows([r for r in ready if picked[r[\"row\"]][:2] == k], per_job)]", "groups = group_rows(ready, per_job)"]
+  swap: ["    groups = [g for k in order for g in group_rows([r for r in ready if key_of(r) == k], per_job)]", "    groups = group_rows(ready, per_job)"]
   why: easy and hard rows never share one job
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["again.update(agent=\"claude\", model=model, thinking=effort, pin=True)", "pass"]

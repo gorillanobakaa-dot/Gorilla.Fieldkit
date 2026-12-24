@@ -335,6 +335,34 @@ def gone_proof(sid, rec):
     return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
 
 
+THIN_AFTER_S = 7 * 24 * 3600      # the same week after which an unread note is closed (peers/unread_ledger.py)
+
+
+def thin(st, leads, now):
+    """Take out the record of every station that ended over a week ago. -> the names taken out.
+
+    Every hook call and every roll reads the registry, and nothing ever took a record out (2026-12-23: 3,212
+    stations, 1.9 MB, 1,800 of them not heard for over a week). Out goes a station that said OFF, or that the one
+    rule calls ended (is_ended), when its last check-in is over a week old and it holds no open order. Zero, the
+    2IC, a station heard this week and a station that checks in by hand and is not proven gone (its MISSING alarm
+    stands) all stay. Nothing is stopped: a station that calls again is registered anew by that check-in and hears
+    traffic from then on; what was sent to it meanwhile is in the unread ledger."""
+    out = []
+    for s, rec in list(st["stations"].items()):
+        if s in leads or now - float(rec.get("last") or rec.get("first") or 0) < THIN_AFTER_S:
+            continue
+        if rec.get("order") and not rec["order"].get("closed"):
+            continue
+        if rec.get("off") or is_ended(rec, s, leads, now):
+            del st["stations"][s]
+            out.append(s)
+    return out
+
+
+def thinned_line(names):
+    return [f"{len(names)} station record(s) taken out: ended over {THIN_AFTER_S // 86400} days ago"] if names else []
+
+
 def renew(stations, sid, net, now, **info):
     rec = stations["stations"].setdefault(sid, {"first": now, "kind": kind_of(sid), "machine": machine_of(sid)})
     rec.update({k: v for k, v in info.items() if v not in (None, "")})
@@ -821,8 +849,52 @@ def pending_for(me, rec, net, now):
     return [(o, e) for o, e in entries(off) if _addressed(e, me)]
 
 
+def _fold(idx, new):
+    """Add the new log lines to the ack index; forget a message once every station it expects has acked."""
+    for _, e in new:
+        kind, ref = e.get("kind"), e.get("ref")
+        if kind == "ack" and e.get("from") not in idx["acks"].get(ref, []):
+            idx["acks"].setdefault(ref, []).append(e.get("from"))
+        elif kind == "retry":
+            idx["tries"][ref] = idx["tries"].get(ref, 0) + 1
+        elif kind == "msg" and e.get("want_ack"):
+            idx["wanting"].append(e)
+    idx["off"] = new[-1][0]
+    idx["wanting"] = [e for e in idx["wanting"]
+                      if any(s not in idx["acks"].get(e["id"], []) for s in (e.get("data") or {}).get("expect", []))]
+
+
+def _ack_index():
+    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "wanting": [msg]}. Kept in
+    NET.ackindex.json next to the log; each call reads only the lines added since the last one (a log read whole
+    cost 570 MB at 127 MB). A log that is shorter or begins differently is read again from the start."""
+    p = coord() / "NET.ackindex.json"
+    try:
+        with log_path().open("rb") as f:
+            head = f.read(256).hex()
+    except OSError:
+        head = ""
+    try:
+        idx = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        idx = {}
+    if not head.startswith(idx.get("head", "")) or idx.get("off", 0) > log_size():      # a young log's head still grows
+        idx = {}
+    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], **idx, "head": head}
+    new = entries(idx["off"])
+    if not new:
+        return idx
+    _fold(idx, new)
+    try:
+        _atomic(p, json.dumps(idx))
+    except OSError:
+        pass                                              # the index is a cache: the next call builds it again
+    return idx
+
+
 def _acked(ids, me):
-    return {e.get("ref") for _, e in entries() if e.get("kind") == "ack" and e.get("from") == me and e.get("ref") in ids}
+    acks = _ack_index()["acks"]
+    return {ref for ref in ids if me in acks.get(ref, [])}
 
 
 def _deliver(me, items, now):
@@ -1345,21 +1417,12 @@ def deaf(rows):
 
 def unacked(net, now):
     """Messages that want an ack, with the stations that have not acked: [{entry, missing, attempts}]."""
-    all_ = [e for _, e in entries()]
-    acks = {}
-    for e in all_:
-        if e.get("kind") == "ack":
-            acks.setdefault(e.get("ref"), set()).add(e.get("from"))
-    tries = {}
-    for e in all_:
-        if e.get("kind") == "retry":
-            tries[e.get("ref")] = tries.get(e.get("ref"), 0) + 1
+    idx = _ack_index()
     out = []
-    for e in all_:
-        if e.get("kind") == "msg" and e.get("want_ack"):
-            miss = [s for s in (e.get("data") or {}).get("expect", []) if s not in acks.get(e["id"], set())]
-            if miss:
-                out.append({"entry": e, "missing": miss, "attempts": 1 + tries.get(e["id"], 0)})
+    for e in idx["wanting"]:
+        miss = [s for s in (e.get("data") or {}).get("expect", []) if s not in idx["acks"].get(e["id"], [])]
+        if miss:
+            out.append({"entry": e, "missing": miss, "attempts": 1 + idx["tries"].get(e["id"], 0)})
     return out
 
 
@@ -1467,7 +1530,9 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 for k in ("logged_miss", "inbox_lease", "gone"):
                     if k in rec:
                         cur["stations"][s][k] = rec[k]
+        thinned = thinned_line(thin(cur, leads, now))
         save_stations(cur)
+    events += thinned
     retried, undelivered = [], []
     for u in unacked(net, now):
         if u["attempts"] > int(cfg(net, "retries")):

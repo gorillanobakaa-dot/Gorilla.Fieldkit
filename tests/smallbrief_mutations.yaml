@@ -1,7 +1,7 @@
 # Proof that each check can fail (fieldkit mutate): break one rule, tests/test_smallbrief.py must fail.
 #   python -m fieldkit mutate --plan tests/smallbrief_mutations.yaml -- python -m pytest -q -x tests/test_smallbrief.py
 - {file: fieldkit/lifecycle/smallbrief.py, swap: ['if len(cmds) > 1 or joined:', 'if False:'], why: "a step with two commands must fail"}
-- {file: fieldkit/lifecycle/smallbrief.py, swap: ['if PUSH_WORD.search(line) and not any(c in low for c in exact)', 'if False and not any(c in low for c in exact)'], why: "a bare push must fail"}
+- {file: "fieldkit/lifecycle/smallbrief.py", swap: ["if PUSH_WORD.search(NO_PUSH.sub(\"\", line)) and not any(c in low for c in exact):", "if False and not any(c in low for c in exact):"], why: "a bare push must fail"}
 - {file: fieldkit/lifecycle/smallbrief.py, swap: ['if not any(w in near for w in d["pr_words"]):', 'if False:'], why: "a PR without update-or-new must fail"}
 - {file: fieldkit/lifecycle/smallbrief.py, swap: ['if not any(w in text.lower() for w in d["refused_words"]):', 'if False:'], why: "no IF REFUSED line must fail"}
 - {file: fieldkit/lifecycle/pushhint.py, swap: ['return "joined" if _JOIN.search(rest) else ""', 'return ""'], why: "a joined push gets no fix line"}
