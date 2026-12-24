@@ -425,25 +425,32 @@ def ask_line(s, i):
         words.pop()
 
 
+def _cut(sentence, most):
+    """One sentence as sentences of at most `most` words: it ends at its own ; - : or comma, else after `most` words."""
+    parts = [sentence]
+    for cut in (r"(?<=;)\s+|\s+(?=- )|(?<=:)\s+", r"(?<=,)\s+", r"\s+"):
+        parts = [x for p in parts for x in (re.split(cut, p) if len(p.split()) > most else [p])]
+    row = [parts[0]]
+    for x in parts[1:]:
+        if len(f"{row[-1]} {x}".split()) <= most:
+            row[-1] += " " + x
+        else:
+            row.append(x)
+    row = [x.removeprefix("- ") for x in row]
+    return [x.rstrip(";:,") + "." for x in row[:-1]] + row[-1:]
+
+
 def fit(line, most=ASK_WORDS):
     """The line in sentences of at most `most` words. Other tools write some lines of this page (job slots, GitHub, the
     tidy check). 2026-12-24: two of them were 30 and 46 words long, the page failed its own check, and `fk status`
-    showed the person nothing at all. A long sentence ends earlier: at its own ; - : or comma, else after `most` words."""
+    showed the person nothing at all."""
     from . import _sentences
-    out = []
-    for sentence in _sentences(line):
-        parts = [sentence]
-        for cut in (r"(?<=;)\s+|\s+(?=- )|(?<=:)\s+", r"(?<=,)\s+", r"\s+"):
-            parts = [x for p in parts for x in (re.split(cut, p) if len(p.split()) > most else [p])]
-        row = [parts[0]]
-        for x in parts[1:]:
-            if len(f"{row[-1]} {x}".split()) <= most:
-                row[-1] += " " + x
-            else:
-                row.append(x)
-        row = [x.removeprefix("- ") for x in row]
-        out += [x.rstrip(";:,") + "." for x in row[:-1]] + row[-1:]
-    return " ".join(x[:1].upper() + x[1:] for x in out)
+    return " ".join(x[:1].upper() + x[1:] for sentence in _sentences(line) for x in _cut(sentence, most))
+
+
+def fitted(sec):
+    """Every section with its lines in short sentences. An ask keeps its one sentence: ask_line already counts its words."""
+    return {h: lines if h == "What I need from you" else [fit(x) for x in lines] for h, lines in sec.items()}
 
 
 def running_jobs(f):
@@ -552,12 +559,13 @@ def build_text(f, lang="en", order="ask-first"):
     run_ = running_jobs(f)
     sec["Hidden sessions"] = [s("hid", id=j["id"][-6:], rows=plain(j["rows"]) or j["rows"], state=j["state"],
                                 pr=j["pr"].rsplit("/", 1)[-1]) for j in run_] or [s("hid_none")]
+    sec = fitted(sec)
     out = []
     order_ = list(ORDER_CLASSIC if order == "classic" else ORDER_ASK_FIRST)
     order_.insert(order_.index("Where we are now") + 1, "Hidden sessions")
     for h in order_:
         out.append(f"# {heading(h, lang)}\n")
-        for i, line in enumerate(sec[h] if h == "What I need from you" else map(fit, sec[h]), 1):
+        for i, line in enumerate(sec[h], 1):
             out.append(f"{i}. {line}" if h in ("What happened", "What I need from you") else f"- {line}")
         out.append("")
     return "\n".join(out)

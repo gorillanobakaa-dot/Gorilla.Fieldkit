@@ -7,6 +7,6 @@
   why: G17.9 the asks with keys never reach a person's screen (the import that hid it until 2026-12-23)
 - file: fieldkit/sitrep/gather.py
   swap:
-  - 'sec[h] if h == "What I need from you" else map(fit, sec[h])'
-  - 'sec[h]'
+  - '    sec = fitted(sec)'
+  - '    pass'
   why: a long line of another tool must not keep the whole page from the person
