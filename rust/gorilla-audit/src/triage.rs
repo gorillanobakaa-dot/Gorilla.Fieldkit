@@ -21,7 +21,7 @@ use crate::{disp, git, js, proc, SKIP_DIRS};
 const DOC_EXT: &[&str] = &["md", "txt", "rst"];
 const PATCH_EXT: &[&str] = &["patch", "diff"];
 const BUILD_EXT: &[&str] = &["tlog", "obj", "pdb", "ilk", "idb", "pch", "ipch", "iobj", "ipdb", "lastbuildstate", "exp"];
-const BUILD_DIRS: &[&str] = &["Debug", "Release", "x64", "x86", "obj", "bin", "build", "dist", "out"];
+pub(crate) const BUILD_DIRS: &[&str] = &["Debug", "Release", "x64", "x86", "obj", "bin", "build", "dist", "out"];
 const CODE_EXT: &[&str] = &[
     "rs", "ts", "tsx", "js", "mjs", "go", "py", "ps1", "sh", "c", "h", "cpp", "hpp", "cs", "yaml", "yml", "json", "toml",
     "md", "lua", "java", "kt", "swift", "cmd", "bat",

@@ -243,8 +243,9 @@ def test_the_sitrep_line_is_the_same(tmp_path, monkeypatch, name, res, traffic, 
     assert old.startswith("KPI: ")
 
 
-def test_no_saved_pass_gives_an_empty_line(tmp_path, monkeypatch):
+def test_no_saved_pass_gives_no_line_and_says_why(tmp_path, monkeypatch):
     from fieldkit.github import kpi
     monkeypatch.setenv("FIELDKIT_KPI_DIR", str(tmp_path))
     assert kpi.saved_line(time.time()) == ""
-    assert rust("kpi", "sitrep", "--state", tmp_path).strip() == ""
+    r = subprocess.run([str(EXE), "kpi", "sitrep", "--state", str(tmp_path)], capture_output=True, text=True, encoding="utf-8")
+    assert (r.returncode, r.stdout.strip()) == (1, "") and "fk kpi --compute" in r.stderr
