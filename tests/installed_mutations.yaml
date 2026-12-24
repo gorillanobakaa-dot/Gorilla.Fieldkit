@@ -29,3 +29,8 @@
   - '    moved = _new_files_aside(tree, new)'
   - '    moved = ""'
   why: a file written here before the update brought it holds the copy on old code
+- file: fieldkit/core/installed.py
+  swap:
+  - "    _load_the_rest()\n    moved = _new_files_aside(tree, new)"
+  - "    moved = _new_files_aside(tree, new)"
+  why: a sync loads nothing from the new tree beside the old modules it still holds

@@ -1000,3 +1000,8 @@ rules:
     cost: "2026-12-24: after one prompt hook, every later tool call paid 100 ms of reloading for modules it never used, and the server passed its 50 MB and started again every 5 to 108 calls."
     do: "Load again only the list the helper starts with; a rare call pays for its own modules. Measure a mixed run of calls, never one kind."
     proof: "tests/test_hook_server_lives.py"
+  - id: loop.the-head-is-read-when-it-is-used
+    dont: "Re-run or merge a pull request at the commit you remembered when you made it."
+    cost: "2026-12-24: a batch repaired by a push was red on two tests of a slow machine; the program re-ran the tests of its first commit, which could merge nothing."
+    do: "Read the head from GitHub at the moment of the re-run or merge."
+    proof: "tests/test_batch.py"
