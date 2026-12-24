@@ -50,7 +50,7 @@ def test_a_plan_beside_the_code_it_breaks_runs_too_with_a_folder_of_tests(tmp_pa
     (root / "kits" / "a" / "mutations.yaml").write_text(
         "#  fieldkit mutate --plan kits/a/mutations.yaml -- python -m pytest -q -x tests/pins\n- file: a.py\n", encoding="utf-8")
     known = {r["plan"]: r for r in proofs.pick({}, root)}
-    assert known["kits/a/mutations.yaml"]["tests"] == ["tests/pins"] and "tests/a_mutations.yaml" in known
+    assert known["kits/a/mutations.yaml"]["tests"] == ["tests/pins", "tests/test_a.py"] and "tests/a_mutations.yaml" in known
     ledger = {p: r["key"] for p, r in known.items()}
     (root / "tests" / "pins" / "test_p.py").write_text("def test_q(): pass\n", encoding="utf-8")
     assert [r["plan"] for r in proofs.pick(ledger, root)] == ["kits/a/mutations.yaml"]

@@ -4,7 +4,7 @@
   swap: ['        if ledger.get(row["plan"]) != row["key"]:', '        if True:']
   why: every plan runs every night, 25 machine hours, although nothing changed
 - file: .github/ci_proofs.py
-  swap: ['        h.update(f.encode("utf-8") + (p.read_bytes() if p.is_file() else b"-"))', '        pass']
+  swap: ['        h.update(f.encode("utf-8") + b"".join(x.read_bytes() if x.is_file() else b"-" for x in inside))', '        pass']
   why: the code or the test changed and the plan still counts as proven
 - file: .github/ci_proofs.py
   swap: ['if r["state"] == "clean"}', '}']
