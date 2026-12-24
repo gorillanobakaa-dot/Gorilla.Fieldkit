@@ -96,6 +96,16 @@ def test_reap_never_touches_a_worktree_it_did_not_make(tmp_path):
     assert real_reap(co, root=root, alive=lambda pid: False)["removed"] == [] and other.exists()
 
 
+def test_a_folder_the_delete_rules_refuse_stays_with_their_words(tmp_path, monkeypatch):
+    co, root = _repo(tmp_path), tmp_path / "scratch"
+    wt, _ = real_make(co, "T-1-a", root=root)
+    Path(str(wt) + ".json").write_text(json.dumps({"pid": 99}))
+    from fieldkit.desk import saferemove
+    monkeypatch.setattr(saferemove, "assess", lambda *a, **k: (None, "a link in it points outside"))
+    r = real_reap(co, root=root, alive=lambda pid: False)
+    assert r["removed"] == [] and wt.exists() and "points outside" in _kept(r, wt)
+
+
 def _row(**r):
     """One line in the job ledger of this test (the current month's file)."""
     with open(tasks.ledger_path(), "a", encoding="utf-8", newline="\n") as fh:
@@ -422,11 +432,15 @@ def test_a_finished_died_or_overdue_twin_does_not_block(tmp_path, monkeypatch):
     a = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW, wall=30)
     tasks.report(a["id"], "done")
     b = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 1, wall=30, again="rerun a done job")  # done: free again with a reason
+    twin = lambda at: tasks.running_twin(b["hash"], b["title"], at)     # asked itself: --again goes past the answer  # noqa: E731
+    assert twin(NOW + 2)["id"] == b["id"]
     alive["v"] = False
+    assert twin(NOW + 2) is None                                       # its process is gone: it blocks nothing
     c = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2, wall=30, again="rerun a dead job")      # b's process is gone
     alive["v"] = True
     with pytest.raises(tasks.AlreadyStarted):
         tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2 + 59 * 60)      # c still in budget
+    assert twin(NOW + 2 + 61 * 60) is None                             # past its limit + slack: it blocks nothing
     d = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2 + 61 * 60, again="rerun an overdue job")      # past wall + slack
     assert b["status"] == c["status"] == d["status"] == "started"
 
@@ -472,6 +486,13 @@ def test_the_plan_line_counts_lessons_with_no_tool_or_no_test(tmp_path):
     assert r["line"].endswith("; lessons with no tool yet: 3 of 4")
     (tmp_path / plan.LESSONS).write_text("lessons:\n  - {id: L-1, what: a, tool: t, test: tests/test_x.py}\n")
     assert "lessons" not in plan.next_(tmp_path, run=NOGIT)["line"]
+
+
+def test_the_line_of_the_one_master_plan_counts_the_lessons_too(tmp_path):
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "G1.1.md").write_text("---\nstate: PLANNED\nplan: x\n---\nOne thing.\n")
+    (tmp_path / plan.LESSONS).write_text("lessons:\n  - {id: L-1, what: a, tool: '', test: tests/test_x.py}\n")
+    assert plan.next_(tmp_path, run=NOGIT)["line"].endswith("; lessons with no tool yet: 1 of 1")
 
 
 def test_every_lesson_in_this_checkout_names_a_tool_and_a_test_that_exists():
