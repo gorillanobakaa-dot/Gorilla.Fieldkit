@@ -1,0 +1,101 @@
+# The words of `fk doctor` per language (G17.50). Package names, commands and the tags NEXT stay as they are.
+en:
+  head: "doctor: {family} machine"
+  for_pipeline: ", for pipeline {pipeline}"
+  ok: ok
+  miss: MISS
+  to_install: "TO INSTALL (the person runs these; doctor installs nothing):"
+  ready: READY
+  not_ready: NOT READY - {n} missing
+  said_yes: "yes"
+  said_no: "no"
+  p_head: "THIS COMPUTER"
+  p_system: "system"
+  p_memory: "memory"
+  p_disk: "free disk"
+  p_none: "none found"
+  p_compiler: "C compiler"
+  p_way: "WAY IN"
+  p_way_why: "how to get Fieldkit here: git when git works, else the zip"
+  p_because: "because"
+  p_python_first: "install Python first (see above), then run this again"
+es:
+  head: "doctor: máquina {family}"
+  for_pipeline: ", para la tubería {pipeline}"
+  ok: ok
+  miss: FALTA
+  to_install: "PARA INSTALAR (lo ejecuta la persona; doctor no instala nada):"
+  ready: LISTO
+  not_ready: NO LISTO - faltan {n}
+  said_yes: "sí"
+  said_no: "no"
+  p_head: "ESTE ORDENADOR"
+  p_system: "sistema"
+  p_memory: "memoria"
+  p_disk: "disco libre"
+  p_none: "no se encontró"
+  p_compiler: "compilador C"
+  p_way: "FORMA DE ENTRAR"
+  p_way_why: "cómo traer Fieldkit aquí: git si git funciona, si no el zip"
+  p_because: "porque"
+  p_python_first: "instala Python primero (ver arriba) y vuelve a ejecutar esto"
+it:
+  head: "doctor: macchina {family}"
+  for_pipeline: ", per la pipeline {pipeline}"
+  ok: ok
+  miss: MANCA
+  to_install: "DA INSTALLARE (li esegue la persona; doctor non installa nulla):"
+  ready: PRONTO
+  not_ready: NON PRONTO - ne mancano {n}
+  said_yes: "sì"
+  said_no: "no"
+  p_head: "QUESTO COMPUTER"
+  p_system: "sistema"
+  p_memory: "memoria"
+  p_disk: "disco libero"
+  p_none: "non trovato"
+  p_compiler: "compilatore C"
+  p_way: "COME ENTRARE"
+  p_way_why: "come portare Fieldkit qui: git se git funziona, altrimenti lo zip"
+  p_because: "perché"
+  p_python_first: "installa prima Python (vedi sopra), poi esegui di nuovo questo"
+pt:
+  head: "doctor: máquina {family}"
+  for_pipeline: ", para a pipeline {pipeline}"
+  ok: ok
+  miss: FALTA
+  to_install: "PARA INSTALAR (a pessoa executa; o doctor não instala nada):"
+  ready: PRONTO
+  not_ready: NÃO PRONTO - faltam {n}
+  said_yes: "sim"
+  said_no: "não"
+  p_head: "ESTE COMPUTADOR"
+  p_system: "sistema"
+  p_memory: "memória"
+  p_disk: "disco livre"
+  p_none: "não encontrado"
+  p_compiler: "compilador C"
+  p_way: "FORMA DE ENTRAR"
+  p_way_why: "como trazer o Fieldkit para aqui: git se o git funcionar, senão o zip"
+  p_because: "porque"
+  p_python_first: "instala primeiro o Python (ver acima) e executa isto de novo"
+ro:
+  head: "doctor: mașină {family}"
+  for_pipeline: ", pentru fluxul {pipeline}"
+  ok: ok
+  miss: LIPSEȘTE
+  to_install: "DE INSTALAT (le rulează omul; doctor nu instalează nimic):"
+  ready: GATA
+  not_ready: NU E GATA - lipsesc {n}
+  said_yes: "da"
+  said_no: "nu"
+  p_head: "ACEST CALCULATOR"
+  p_system: "sistem"
+  p_memory: "memorie"
+  p_disk: "disc liber"
+  p_none: "negăsit"
+  p_compiler: "compilator C"
+  p_way: "CUM INTRI"
+  p_way_why: "cum aduci Fieldkit aici: git dacă merge git, altfel zip-ul"
+  p_because: "pentru că"
+  p_python_first: "instalează mai întâi Python (vezi mai sus), apoi rulează din nou"

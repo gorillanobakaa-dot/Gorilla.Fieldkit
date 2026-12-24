@@ -133,6 +133,33 @@ def test_keeper_writes_one_draft_per_milestone_and_starts_no_model(tmp_path):
     assert len(aarwake.rule_milestone_aar(P, {"batch_min": 3}, st, _ctx(1600.0, led), many, w)) == 1
 
 
+def test_a_draft_nobody_filled_takes_the_next_milestones_and_no_second_one_is_written(tmp_path):
+    """2026-12-24: 587 drafts in nine days, none ever filled, each one read the whole plan history."""
+    class P:
+        repo = str(tmp_path)
+
+    written = []
+
+    def w(path, f):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("facts\n[WRITE] why\n", encoding="utf-8")
+        return written.append(path) or "text"
+    none = lambda h: []                                           # noqa: E731
+    st, led = {"aar": {"done": [], "main": "", "at": 1.0, "green_n": 0}}, {"T1": {"status": "done"}}
+    assert len(aarwake.rule_milestone_aar(P, {}, st, _ctx(100_000.0, led), none, w)) == 1
+    led["T2"] = {"status": "done"}
+    c = _ctx(101_000.0, led)
+    assert aarwake.rule_milestone_aar(P, {}, st, c, none, w) == [] and not c["wake"] and len(written) == 1
+    assert written[0].read_text(encoding="utf-8").count("job_done:T2") == 1
+    assert aarwake.rule_milestone_aar(P, {}, st, _ctx(102_000.0, led), none, w) == []
+    assert written[0].read_text(encoding="utf-8").count("job_done:T2") == 1             # noted once
+    written[0].write_text("facts\nbecause\n", encoding="utf-8")                          # filled: the next one is new
+    led["T3"] = {"status": "done"}
+    assert len(aarwake.rule_milestone_aar(P, {}, st, _ctx(103_000.0, led), none, w)) == 1 and len(written) == 2
+    led["T4"] = {"status": "done"}
+    assert len(aarwake.rule_milestone_aar(P, {}, st, _ctx(190_000.0, led), none, w)) == 1   # a new day, a new draft
+
+
 def test_keeper_rule_is_registered_and_never_a_model_state():
     from fieldkit.lifecycle import keeper
     cfg = keeper.load()

@@ -445,6 +445,17 @@ def _dur(s):
     return int(float(s[:-1]) * mult[s[-1]]) if s[-1] in mult else int(s)
 
 
+def _say_pass(as_json, found, done, live):
+    if as_json:
+        print(json.dumps({"summary": rules.summary(found), "actions": done, "liveness": live}, indent=1))
+        return
+    print(rules.summary(found))
+    for d in done:
+        print(f"  {d['action']['kind']}: {d['result']} ({'OK' if d['ok'] else 'dry run' if d['ok'] is None else 'FAILED'})")
+    if live:
+        print(live)
+
+
 def main(argv=None, prog="fieldkit hog"):
     raw = sys.argv[1:] if argv is None else list(argv)
     if raw[:1] == ["procs"]:
@@ -530,18 +541,15 @@ def main(argv=None, prog="fieldkit hog"):
         watch_pass = {} if cmd == "watch" else None
         if cmd == "watch":
             from . import probe, registry as registry_
+            left = registry_.rest_left("hog watch")
+            if left:                                   # the last look used its share of the processor
+                print(f"hog watch: resting {left} s more, the last look cost more than its share of the processor")
+                return 0
             probe.share(True)                          # one process-table scan for the whole pass
         facts, found = check(cfg, sample=True, watch_pass=watch_pass)
         done = act(cfg, facts, found, dry=getattr(ns, "dry_run", False))
         live = _liveness(cmd == "watch", watch_pass)
-        if getattr(ns, "json", False):
-            print(json.dumps({"summary": rules.summary(found), "actions": done, "liveness": live}, indent=1))
-        else:
-            print(rules.summary(found))
-            for d in done:
-                print(f"  {d['action']['kind']}: {d['result']} ({'OK' if d['ok'] else 'dry run' if d['ok'] is None else 'FAILED'})")
-            if live:
-                print(live)
+        _say_pass(getattr(ns, "json", False), found, done, live)
         if cmd == "watch":
             registry_.note_loop("hog watch")           # what this run cost: `hog check` counts it like any process
             return 3 if rules.worst(found) else 0      # a timer runs it: 1 would read as "the timer does no work"

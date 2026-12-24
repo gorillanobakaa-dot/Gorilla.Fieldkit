@@ -161,6 +161,16 @@ def test_a_row_an_open_pull_request_changes_gets_no_job_whoever_sent_it(env):
     assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the idle line says why"
 
 
+def test_a_request_opened_while_the_pass_ran_holds_its_row(env, monkeypatch):
+    """2026-12-24: list read 06:00, pull request 3091 opened 06:01, a job for the same row started 06:03."""
+    answers = [{}, {"F4": 3091}]
+    monkeypatch.setattr(slotfill, "_ROUND", {})              # a keeper round: every other question is asked once
+    env.row_requests = lambda: answers.pop(0) if answers else {"F4": 3091}
+    st = run(env, {}, {})
+    assert "row-F4.md" not in [b.name for b, _ in env.started]
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE
+
+
 def test_github_down_holds_no_row(env):
     env.row_requests = lambda: 1 / 0
     run(env, {}, {})

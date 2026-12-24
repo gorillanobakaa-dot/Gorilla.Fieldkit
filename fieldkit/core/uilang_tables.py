@@ -56,3 +56,26 @@ def check(root=ROOT, listing=None):
         if rel not in tables and rel not in baseline:
             out[rel] = ["a words table that is not in uilang_tables.yaml"]
     return {k: v for k, v in out.items() if v}
+
+
+def _screen_problem(root, tables, row):
+    """What is wrong with one screen's row, or "" when its table exists, is listed and is read by its code."""
+    table, code = Path(root) / row["table"], Path(root) / row["code"]
+    if not (table.is_file() or table.is_dir()):
+        return f"no table {row['table']}"
+    if table.is_file() and row["table"] not in tables:
+        return f"{row['table']} is not in `tables`"
+    if not code.is_file() or Path(row["table"]).name not in code.read_text(encoding="utf-8"):
+        return f"{row['code']} never reads {Path(row['table']).name}"
+    return ""
+
+
+def screens(root=ROOT, listing=None):
+    """{screen: problem} for every screen a person reads (the `screens` list) that has no words table its code reads."""
+    listing = listing if listing is not None else _yaml(LIST)
+    tables = set(listing.get("tables") or [])
+    rows = listing.get("screens") or {}
+    if not rows:
+        return {"(list)": "the `screens` list is missing or empty: nothing is checked"}
+    found = {n: _screen_problem(root, tables, r) for n, r in sorted(rows.items())}
+    return {n: p for n, p in found.items() if p}

@@ -279,7 +279,13 @@ def undo(e, root=None, journal=None, run=None):
                 raise Refused(f"{Path(p).name} did not come back exactly; copies are in {d / 'blobs'}")
     _append(d, {"id": e["id"], "undone": time.strftime("%Y-%m-%dT%H:%M:%S")})
     e["undone"] = True
-    return f"Undone: {e['words']}."
+    return _w("undone", words=e["words"])
+
+
+def _w(key, **blanks):
+    """One sentence of the screen in the chosen language (undo_words.yaml, G17.50)."""
+    from fieldkit.core import uilang
+    return uilang.say(Path(__file__).with_name("undo_words.yaml"), key, **blanks)
 
 
 def main(argv=None, prog="fieldkit undo"):
@@ -302,7 +308,7 @@ def main(argv=None, prog="fieldkit undo"):
                           for i, e in enumerate(rows)], indent=1, ensure_ascii=False))
         return 0
     if not rows:
-        print("Nothing to undo yet.")
+        print(_w("nothing"))
         return 0
     pick = None
     if a.what == "last":
@@ -310,30 +316,30 @@ def main(argv=None, prog="fieldkit undo"):
     elif a.what.isdigit() and 1 <= int(a.what) <= len(rows):
         pick = rows[int(a.what) - 1]
     elif a.what:
-        print(f"No action {a.what}. Copy this:\n  fk undo")
+        print(_w("no_action", what=a.what) + "\n  fk undo")
         return 2
     if pick is None:
         for i, e in enumerate(rows, 1):
             print(f"{i:>2}. {e['line']}")
         if not sys.stdin.isatty():
-            print("NEXT: fk undo N   (N = a number above)")
+            print(_w("next_n"))
             return 0
-        typed = input("Type a number to undo it, or Enter to leave everything as it is: ").strip()
+        typed = input(_w("type_number")).strip()
         if not typed.isdigit() or not 1 <= int(typed) <= len(rows):
-            print("Nothing changed.")
+            print(_w("unchanged"))
             return 0
         pick = rows[int(typed) - 1]
     if not a.yes:
         if not sys.stdin.isatty():
-            print(f"To undo it: {pick['words']}\nNEXT: fk undo {rows.index(pick) + 1} --yes")
+            print(_w("to_undo", words=pick["words"]) + f"\nNEXT: fk undo {rows.index(pick) + 1} --yes")
             return 0
-        if input(f"Undo: {pick['words']}? (y/n) ").strip().lower() not in ("y", "yes", "da"):
-            print("Nothing changed.")
+        if input(_w("ask", words=pick["words"])).strip().lower() not in ("y", "yes", "da", "s", "si", "sí", "sim"):
+            print(_w("unchanged"))
             return 0
     try:
         print(undo(pick))
     except Refused as r:
-        print(f"Not undone: {r}.")
+        print(_w("not_undone", why=r))
         return 1
     return 0
 

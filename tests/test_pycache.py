@@ -121,6 +121,21 @@ def test_audit_names_a_missing_pth_and_a_module_that_does_not_import(tmp_path, p
     assert any("does not import" in f and "boom" in f for f in d["findings"])
 
 
+def test_a_slow_computer_is_not_a_heavy_module():
+    b = {"extra_cold_ms": 900, "warm_ms": 600, "python_start_ms": 60}
+    times = {"fieldkit.cli": (1569.0, 301.0)}                       # the numbers of the slow GitHub computer
+    assert audit_mod.over_budget(times, b, slower=lambda ms: 5.0) == []
+    assert "1268 ms extra when cold (budget 900)" in audit_mod.over_budget(times, b, slower=lambda ms: 1.0)[0]
+    assert audit_mod.over_budget({"m": (300.0, 60.0)}, b, slower=lambda ms: pytest.fail("measured for nothing")) == []
+    assert "did not import" in audit_mod.over_budget({"m": (None, 60.0)}, b)[0]
+
+
+def test_the_computer_is_measured_by_a_bare_python_start(monkeypatch):
+    monkeypatch.setattr(core, "import_ms", lambda python, root, module, runs, env: {"sys": 300.0}[module])
+    assert core.times_slower(60) == 5.0
+    assert core.times_slower(1000) == 1.0 and core.times_slower(None) == 1.0       # a fast one gets no smaller budget
+
+
 def test_timing_measures_cold_and_warm_and_the_budget_is_enforced(tmp_path, monkeypatch):
     r = fake_repo(tmp_path)
     t = core.timing(r, ["fieldkit.m"], 1, tmp_root=str(tmp_path))

@@ -100,3 +100,8 @@
   - "[*names, *masterplan.PLAN_FILES]"
   - "[*names]"
   why: the roadmap page leaves out the rows of the plan's own tables
+- file: fieldkit/method/orderrows.py
+  swap:
+  - 'encoding="utf-8"), known=known)'
+  - 'encoding="utf-8"))'
+  why: every brief reads the 972 row names again (1,451 times in one round of the keeper)

@@ -1,0 +1,14 @@
+# One open draft review at a time (2026-12-24); each rule broken once, all must be CAUGHT:
+#   fieldkit mutate --plan tests/aarwake_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_report_templates.py
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['    if not draft:', '    if True:']
+  why: every finished job writes one more draft nobody fills, and reads the whole plan history for it
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['now - at < DAY_S and', 'True and']
+  why: the facts of an old draft stand for every later day
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['if path and now - at < DAY_S and "[WRITE]" in', 'if path and now - at < DAY_S and "" in']
+  why: a finished review swallows the next milestone
+- file: fieldkit/lifecycle/aarwake.py
+  swap: ['    a["done"], a["at"] = (a["done"] + keys)[-500:], now', '    pass']
+  why: the same milestone is noted again at every round

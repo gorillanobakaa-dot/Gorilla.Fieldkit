@@ -707,6 +707,24 @@ def test_a_batch_red_that_is_nobodys_re_runs_its_failed_jobs_once_and_merges(wor
     assert not any(n == 100 for n, _ in gh.closed)                              # the batch was merged, never rebuilt
 
 
+def test_a_batch_repaired_by_a_push_is_re_run_and_merged_at_its_new_head(world, monkeypatch):
+    """2026-12-24, batch PR 3085: repaired by a push, it was re-run at the head it was built with: seven minutes lost."""
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [{"ok": False, "state": "unproven"}, {"ok": True}])
+    seed = world["tmp"] / "s1"
+
+    def repaired_then_wait(n):
+        if not calls["waits"]:
+            br = gh.prs_[n]["headRefName"]
+            git(seed, "fetch", "-q", "origin", br)
+            git(seed, "checkout", "-q", "-b", "repair", "FETCH_HEAD")
+            git(seed, "commit", "-q", "--allow-empty", "-m", "the repair")
+            git(seed, "push", "-q", "origin", f"HEAD:refs/heads/{br}")
+        return wait(n)
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=repaired_then_wait, sleep=sleep)
+    new = git(seed, "rev-parse", "HEAD").strip()
+    assert r["ok"] and calls["rerun"] == [new] and gh.head("main") == new, json.dumps(r, default=str)
+
+
 def test_a_second_red_that_is_nobodys_is_not_re_run_again_and_the_batch_stays_open(world, monkeypatch):
     gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [{"ok": False, "state": "unproven", "why": "w"}])
     r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)
@@ -1186,3 +1204,25 @@ def test_a_rebuilt_batch_takes_the_prs_that_turned_green_meanwhile(world, monkey
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
     merged = [sorted(x["members"]) for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"]
     assert merged == [[1, 2, 7]] and [d["pr"] for d in r["dropped"]] == [3], json.dumps(r, default=str)
+
+
+def test_a_member_merged_by_somebody_else_is_not_built_again():
+    class GH:
+        def pr(self, n):
+            return {"state": {1: "MERGED", 2: "OPEN", 3: "CLOSED"}[n]}
+    m = {n: {"pr": n} for n in (1, 2, 3)}
+    queue = [([m[1], m[2]], 0), ([m[3]], 1)]
+    assert batch.still_open(GH(), queue, 1) == [([m[2]], 0)]
+    assert batch.still_open(None, queue, 0) == queue               # just collected: GitHub is not asked again
+
+
+def test_the_next_round_leaves_out_a_member_merged_during_the_last_one(world):
+    w, gh, inner = world, world["gh"], red_waiter(world)
+    make_red_world(w, 3, 3)
+    tmap = {i: {"tests/test_bad.py"} if i == 3 else {f"tests/test_ok{i}.py"} for i in range(1, 4)}
+
+    def wait(n):
+        gh.prs_[2]["state"] = "MERGED"
+        return inner(n)
+    batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
+    assert [x["members"] for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"] == [[1]]

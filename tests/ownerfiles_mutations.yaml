@@ -1,0 +1,13 @@
+# run: fieldkit mutate --plan tests/ownerfiles_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ownerfiles.py
+- file: fieldkit/method/ownerfiles.py
+  swap: ['    mine = [f for f in files if ENFORCING.fullmatch(f)]', '    mine = []']
+  why: a branch that changes a guard is seen
+- file: fieldkit/method/ownerfiles.py
+  swap: [' and it.get("approved") is True)', ')']
+  why: an item that still waits is not a yes
+- file: fieldkit/method/ownerfiles.py
+  swap: ['    bare = [f for f in mine if f not in text]', '    bare = [] if text else mine']
+  why: a yes for another file does not open this one
+- file: fieldkit/method/ownerfiles.py
+  swap: ['        if r.returncode:', '        if False:']
+  why: a git call that failed is not a pass

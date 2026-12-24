@@ -405,3 +405,13 @@ def test_a_fresh_ear_stamp_answers_a_tool_call_before_any_ear_read(monkeypatch, 
     assert reads == []
     import inspect
     assert inspect.signature(room._nagged_lately).parameters["nag_s"].default == link_relay.EAR_NAG_S
+
+
+def test_append_makes_one_try_and_never_sleeps_on_a_held_lock(monkeypatch):
+    """G19.15 B003-20: a busy room lock skips the line at once; the old retry slept up to 0.5 s per tool call."""
+    sleeps = []
+    monkeypatch.setattr(room.time, "sleep", lambda s: sleeps.append(s))
+    with room._Lock():
+        assert room.append("x\ty") is False
+    assert sleeps == []
+    assert room.append("x\ty") is True
