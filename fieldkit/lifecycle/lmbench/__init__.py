@@ -288,6 +288,16 @@ def shipped():
     return {p.stem: p for p in sorted((HERE / "presets").glob("*.json"))}
 
 
+def fastest_for(model):
+    """The shipped preset with the fastest measured settings for this LM Studio model key, or None."""
+    key = model.replace("\\", "/").split("/")[-1].lower()
+    for name, path in shipped().items():
+        family = name.removesuffix("-fast")
+        if family != name and (key == family or key.startswith(family + "-")):
+            return path
+    return None
+
+
 def _save(path, preset):
     p = Path(path)
     if p.exists():
