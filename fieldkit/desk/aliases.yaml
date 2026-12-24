@@ -136,7 +136,6 @@ aliases:
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
   gh-supersede: {run: "gh supersede", does: "cancel a queued main run that a newer main run already contains (proof, logged)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
-  hung:         {run: "hog hung", does: "list Fieldkit programs stuck waiting for a key nobody can press; --stop ends them"}
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
@@ -197,7 +196,6 @@ aliases:
   master:       {run: "plan master", does: "the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   relapse:      {run: "audit relapse", does: "which failures came back after a promise to repair them, read from a session log"}
-  next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   flaky:        {run: "ci flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
   heavy:        {run: "guard", does: "run any heavy command with the fan in Compile mode and the temperature watched"}
   wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
@@ -226,7 +224,7 @@ aliases:
   session.list:   {run: "session list", does: "every open session of every agent, newest first"}
   session.find:   {run: "session find {words}", does: "find a past session of any coding agent by id, title or project"}
   session.read:   {run: "session read {id}", does: "print one session as readable text, read-only"}
-  session.export: {run: "session export {id}", does: "write one session to a file; --json or --csv for the audit tables"}
+  session.export: {run: "session export {id}", does: "write one session to a Markdown file you name with --out; with --json or --csv: the audit tables"}
   session.cost:   {run: "session cost", does: "what AI sessions cost in dollars: --week, --day, or one session id"}
   session.audit:  {run: "session audit", does: "which failures came back after a promise to repair them"}
   session.verify: {run: "session verify", does: "the second, independent check of the session audit"}

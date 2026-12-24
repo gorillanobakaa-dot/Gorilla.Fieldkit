@@ -512,7 +512,7 @@ timers:
   reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock
     counts only while it runs
 - where: fieldkit/kits/firefox_scripts/profile_prefs.py:stop_firefox
-  acts_on: the Firefox the owner asked this script to close (graceful close first, force only after it did not exit in 15 s)
+  acts_on: the Firefox the owner asked this script to close (asked to close as its X does; one that stays open is named, never forced)
   trigger: its own timeout or an explicit stop
   basis: runtime
   reason: a process this code started and waits for, stopped by PID at its own wall limit or after a stop request; the clock

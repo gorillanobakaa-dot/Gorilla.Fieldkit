@@ -329,6 +329,16 @@ def test_real_gh_network_failure_is_offline(monkeypatch):
         core.run_gh(["issue", "list"])
 
 
+def test_a_github_that_never_answers_is_offline_and_the_step_is_saved(monkeypatch):
+    import subprocess
+
+    def silent(argv, **kw):
+        raise subprocess.TimeoutExpired(argv, kw["timeout"])
+    monkeypatch.setattr(core.fkproc, "run", silent)
+    with pytest.raises(core.Offline):
+        core.run_gh(["issue", "list"])
+
+
 def test_no_color_gives_no_escape_codes(monkeypatch):
     import io
     import sys

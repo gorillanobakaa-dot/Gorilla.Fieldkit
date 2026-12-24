@@ -1240,3 +1240,13 @@ rules:
     cost: "2026-12-24: the audit found 24 places where an old laptop lost finished work, or was told 'failed', only because it was slow."
     do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without any progress stop it, never N seconds of work. Catch TimeoutExpired, so one step that stands still does not end the rest."
     proof: "tests/test_proc_idle.py"
+  - id: code.close-only-what-you-opened
+    dont: "End a program by its name (every firefox.exe, every hub.exe) before or after a check."
+    cost: "2026-12-24: the audit found six check scripts that closed the person's own browser, with unsaved work, or their running hub."
+    do: "Give the check its own profile folder and end it with fieldkit.proc.stop_using(folder). When the thing exists only once (a hotspot), stop with a plain sentence if the person's is running."
+    proof: "tests/test_proc_tree.py"
+  - id: code.one-question-one-answer
+    dont: "Let two commands work out the same answer in two ways, or name an option in a help text that the command does not take."
+    cost: "2026-12-24: the audit found two wifi commands naming two channels for one scan, a project brief that read last year's plan, a short name written twice, and a screenshot command that asked for an answer nobody could give it."
+    do: "The second command calls the first one's function. A refusal names an option that exists. With --json every answer is JSON, the refusal too."
+    proof: "tests/test_one_answer.py"

@@ -290,6 +290,24 @@ def kill_tree(pid) -> int:
     return 0
 
 
+def stop_using(folder, program="firefox") -> int:
+    """Stop the copies of `program` that were started with exactly `folder` among their arguments (a profile made for
+    this run), and what runs below them. A person's own browser has another profile and stays open. -> how many."""
+    import psutil
+    want, n = os.path.normcase(os.path.abspath(folder)), 0
+    for p in psutil.process_iter(["name"]):
+        if not (p.info["name"] or "").lower().startswith(program):
+            continue
+        try:
+            mine = any(os.path.normcase(a) == want for a in p.cmdline())
+        except psutil.Error:                           # another user's program, or one that has just ended
+            continue
+        if mine:
+            kill_tree(p.pid)
+            n += 1
+    return n
+
+
 IDLE_WINDOW = 120.0   # seconds with NO progress at all (no CPU, no bytes moved); never a wall on the whole run
 
 

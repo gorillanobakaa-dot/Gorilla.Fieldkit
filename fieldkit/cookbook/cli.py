@@ -58,18 +58,13 @@ def _emerge_line(recipe):
 
 
 def _plan_rows(proj):
-    f = registry.ROOT / "docs" / "HARNESS-PLAN.md"
-    try:
-        lines = f.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
+    """The open rows of the ONE master plan (`fk master`) that name this project."""
+    from .. import masterplan, planrows
     words = [w.lower() for w in proj.get("plan_words") or []]
-    out = []
-    for ln in lines:
-        if ln.startswith("| P") and "OPEN" in ln.rsplit("|", 2)[-2] and any(w in ln.lower() for w in words):
-            cells = [c.strip() for c in ln.strip("|").split("|")]
-            out.append(f"{cells[0]}: {cells[1][:110]}")
-    return out
+    rows = masterplan.entries(registry.ROOT)
+    return [f"{i}: {' '.join(rows[i]['text'].split())[:110]}" for i in sorted(rows, key=planrows.natural)
+            if not rows[i]["private"] and planrows.kind(rows[i]["state"]) == "open"
+            and any(w in f"{i} {rows[i]['text']}".lower() for w in words)]
 
 
 def build(proj, with_state=True):

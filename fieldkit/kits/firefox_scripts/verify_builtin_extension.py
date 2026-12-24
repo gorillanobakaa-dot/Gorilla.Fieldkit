@@ -189,10 +189,7 @@ def check_runtime(install, exts, say, seconds):
         except Exception:
             pass
         time.sleep(2)
-        fkproc.run(["powershell", "-NoProfile", "-Command",
-                        "Get-Process firefox -ErrorAction SilentlyContinue |"
-                        " Stop-Process -Force"],
-                       capture_output=True)
+        fkproc.stop_using(prof)                      # never the browser the person has open
         j = prof / "extensions.json"
         if not j.is_file():
             say("   the browser wrote no extensions.json")

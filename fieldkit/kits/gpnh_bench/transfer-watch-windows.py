@@ -2,7 +2,6 @@
 # Version: 1.1.0 · updated 26-09-24-10-40
 """
 transfer-watch-windows.py - measure a real transfer over the Windows hotspot
-from fieldkit import proc as fkproc
 from Windows' own counters, never from anything the hub says about itself.
 
 The Windows counterpart of transfer-watch.py (which reads Linux's /sys and
@@ -41,6 +40,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from fieldkit import proc as fkproc
 
 try:
     import psutil

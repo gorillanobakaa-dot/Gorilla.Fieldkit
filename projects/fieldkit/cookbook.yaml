@@ -11,6 +11,7 @@ params:
   pictures: "a folder or one file with your own pictures (logo, drawing, photo, old icon), e.g. C:/Users/you/Pictures/mylogo.png"
   source_branding: "the branding folder in the project source tree, which lists the required files"
   built_branding: "the branding folder the build will use"
+  words: "two or three words of the question, e.g. wifi channel"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
 programs:
   python: "Python 3, the one Fieldkit runs on"
@@ -84,6 +85,14 @@ procedures:
          run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md",
          systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
+
+  - id: two-answers
+    title: "Two commands give two answers to one question: find both and leave one"
+    steps:
+      - {id: S1, does: "Find every command that answers the question and run each one on the same input.", say: {es: "Busca todos los comandos que responden a la pregunta y pásales la misma entrada.", it: "Trova tutti i comandi che rispondono alla domanda e dai a ciascuno lo stesso ingresso.", pt: "Encontra todos os comandos que respondem à pergunta e dá a cada um a mesma entrada.", ro: "Găsește toate comenzile care răspund la întrebare și dă-le aceeași intrare."},
+         run: "fieldkit tools find {words}", check: "fieldkit tools find {words}", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_one_answer.py]}
+      - {id: S2, does: "Keep the function that weighs more facts, let the other command call it, and add a test that compares both answers.", say: {es: "Quédate con la función que tiene en cuenta más datos, haz que el otro comando la llame y añade una prueba que compare las dos respuestas.", it: "Tieni la funzione che considera più dati, fai in modo che l'altro comando la chiami e aggiungi un test che confronti le due risposte.", pt: "Fica com a função que considera mais dados, faz o outro comando chamá-la e junta um teste que compare as duas respostas.", ro: "Păstrează funcția care ține cont de mai multe date, fă cealaltă comandă să o cheme și adaugă un test care compară cele două răspunsuri."},
+         run: "fieldkit ship preflight", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_answer.py]}
 
   - id: icons
     title: "Make a crisp transparent icon for any project (look -> picture -> transparent -> trim -> Lanczos -> checks)"

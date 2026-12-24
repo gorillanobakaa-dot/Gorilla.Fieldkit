@@ -92,3 +92,54 @@ def test_no_other_place_lets_windows_choose_the_children():
     found = [f.relative_to(ROOT).as_posix() for f in (ROOT / "fieldkit").rglob("*.py")
              if '"taskkill"' in (text := f.read_text(encoding="utf-8")) and '"/T"' in text]
     assert found == []
+
+
+class Browser:
+    """One running program as psutil lists it."""
+    def __init__(self, pid, name, args):
+        self.pid, self.info, self.args = pid, {"name": name}, args
+
+    def cmdline(self):
+        if self.args is None:
+            raise psutil.AccessDenied(self.pid)
+        return self.args
+
+
+def test_a_check_closes_the_browser_it_opened_and_no_other(monkeypatch, tmp_path):
+    """2026-12-24 (audit): three checks ended every firefox.exe, the person's open windows and unsaved work with them."""
+    mine, closed = str(tmp_path / "verify_1"), []
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs: [
+        Browser(1, "firefox.exe", ["firefox.exe"]), Browser(2, "firefox.exe", ["firefox.exe", "-profile", mine]),
+        Browser(3, "firefox.exe", ["firefox.exe", "-profile", mine + "0"]), Browser(4, "firefox.exe", None),
+        Browser(5, "python.exe", ["python", "check.py", "--profile", mine])])
+    monkeypatch.setattr(proc, "kill_tree", closed.append)
+    assert proc.stop_using(mine) == 1 and closed == [2]
+
+
+def test_no_script_ends_a_browser_or_a_hub_by_its_name():
+    import re
+    by_name = re.compile(r"Get-Process (firefox|hub)\b[^\n;|]*\|\s*(ForEach-Object \{ )?Stop-Process")
+    by_image = re.compile(r"""taskkill[^\n]*/IM["', ]""")
+    kits = ROOT / "fieldkit" / "kits"
+    found = [f.name for f in kits.rglob("*") if f.suffix in (".py", ".ps1")
+             and any(rx.search(re.sub(r'"\s*\n\s*"', "", f.read_text(encoding="utf-8", errors="replace")))
+                     for rx in (by_name, by_image))]
+    assert found == []
+
+
+def test_only_the_browser_of_this_install_is_asked_to_close(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(ROOT / "fieldkit" / "kits" / "firefox_scripts"))
+    import profile_prefs as pp
+    monkeypatch.setattr(pp.sys, "platform", "win32")
+    exes = {1: tmp_path / "ours" / "firefox.exe", 2: tmp_path / "ours2" / "firefox.exe", 3: None}
+    running = []
+    for pid, exe in exes.items():
+        b = Browser(pid, "firefox.exe", [])
+        b.info = {"exe": exe and str(exe)}
+        running.append(b)
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs: running)
+    asked = []
+    monkeypatch.setattr(pp.fkproc, "run", lambda argv, **kw: asked.append(argv))
+    monkeypatch.setattr(pp.time, "sleep", lambda s: None)
+    assert pp.stop_firefox(tmp_path / "ours", say=lambda t: None) is False, "it stays open: said, not forced"
+    assert asked == [["taskkill", "/PID", "1"]]
