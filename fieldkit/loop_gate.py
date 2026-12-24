@@ -32,13 +32,19 @@ def _small(it):
     return isinstance(it, (ast.Tuple, ast.List, ast.Set)) and len(it.elts) <= FEW
 
 
-def _starts(node):
+def _starts(node, mods, froms):
     f = node.func
-    return isinstance(f, ast.Attribute) and f.attr in STARTS and isinstance(f.value, ast.Name) and f.value.id in MODULES
+    if isinstance(f, ast.Name):                                  # from subprocess import run [as r]
+        return froms.get(f.id, ("", ""))[1] in STARTS and froms[f.id][0] in MODULES
+    return isinstance(f, ast.Attribute) and f.attr in STARTS and isinstance(f.value, ast.Name) \
+        and (f.value.id in MODULES or f.value.id in mods)    # import subprocess as sp
 
 
 def scan_source(text):
     """-> [(function, line)] of every start of a program per item of a loop."""
+    from .no_console import import_aliases
+    tree = ast.parse(text)
+    mods, froms = import_aliases(tree, MODULES)
     found = []
 
     def body(nodes, names, where):
@@ -68,11 +74,11 @@ def scan_source(text):
             for t in node.targets:
                 names |= _names(t)
             return None
-        if isinstance(node, ast.Call) and _starts(node) and node.args and names & _names(node.args[0]):
+        if isinstance(node, ast.Call) and _starts(node, mods, froms) and node.args and names & _names(node.args[0]):
             found.append((where or "<module>", node.lineno))
         return body(ast.iter_child_nodes(node), names, where)
 
-    visit(ast.parse(text), set(), "")
+    visit(tree, set(), "")
     return found
 
 

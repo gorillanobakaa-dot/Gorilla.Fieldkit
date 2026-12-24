@@ -89,3 +89,5 @@ def test_no_new_bare_os_replace_baseline_only_shrinks():
             continue
         n = len(re.findall(r"\bos\.replace\(", p.read_text(encoding="utf-8", errors="replace")))
         assert n <= base.get(rel, 0), f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}; use heldfile.replace"
+        assert n >= base.get(rel, 0), (f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}: lower the line in "
+                                       "tests/heldfile_baseline.txt so the list only shrinks")

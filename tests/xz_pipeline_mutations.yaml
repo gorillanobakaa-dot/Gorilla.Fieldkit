@@ -20,7 +20,7 @@
   swap: ['    return results, [f"xzcheck: {p}" for r in results for p in r["problems"]]', '    return results, [f"xzcheck: {p}" for r in results if r["streams"] for p in r["problems"]]']
   why: an unreadable .deb is a problem, never a pass
 - file: fieldkit/build/goapp.py
-  swap: ['    return checkout(src, ref, v.get("out") or "") if ref else src', '    return src']
+  swap: ["    dest = checkout(src, ref, v.get(\"out\") or \"\")", "    dest = src"]
   why: git_ref builds from the clone of that commit, not from the shared checkout as it is
 - file: fieldkit/build/goapp.py
   swap: ['    if dirty.returncode != 0 or dirty.stdout.strip():', '    if dirty.returncode != 0:']
@@ -47,7 +47,7 @@
   swap: ['        if len(f) >= 3 and f[1] == "w/crlf" and "eol=lf" in meta:', '        if len(f) >= 3 and f[1] == "w/crlf" and "eol=crlf" in meta:']
   why: a working-tree file with CRLF under eol=lf is drift (v0.1.152's 574 files)
 - file: fieldkit/build/goapp.py
-  swap: ['    if drift:', '    if False:']
+  swap: ["    drift = eol_drift(src)\n    if drift:\n        return {\"ok\": False, \"detail\": _eol_detail(drift)}\n    rec = _load(", "    drift = eol_drift(src)\n    if False:\n        return {\"ok\": False, \"detail\": _eol_detail(drift)}\n    rec = _load("]
   why: the build stage refuses a tree whose embedded files would go in with other line ends
 - file: fieldkit/build/goapp.py
   swap: ['            row["crlf"] = [mine.read_bytes().count(b"\r\n"), theirs.read_bytes().count(b"\r\n")]', '            row["crlf"] = [0, 0]']

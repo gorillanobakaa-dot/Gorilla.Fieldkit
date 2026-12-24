@@ -72,25 +72,31 @@ def readers(folder=".github/e2e"):
     return out
 
 
-VERB_LINE = re.compile(r'^\s*if args\[:1\] == \["([\w-]+)"\]:[^\n]*\n(?:[^\n]*\n){0,3}?\s*from \.([\w.]+) import (\w+)', re.M)
+VERB_LINE = re.compile(r'^\s*if args\[:1\] (?:==|in) ([^\n]*?\]\)?):[^\n]*\n((?:(?!\s*if args)[^\n]*\n){0,4})', re.M)
+VERB_HOME = re.compile(r'from \.([\w.]*) import (\w+)|import_module\("\.([\w.]+)\." \+ args\[0\]')
 VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']""")
 
 
 def verb_files(cli="fieldkit/cli.py"):
     """-> {verb: the file that answers it}, read from the dispatch lines of fieldkit/cli.py
     (`if args[:1] == ["permanence"]:` then `from .lifecycle import permanence`). G18.5: a script that only runs the
-    command line (`fieldkit VERB`) imports no file, so readers() cannot tie it to the verb's code."""
+    command line (`fieldkit VERB`) imports no file, so readers() cannot tie it to the verb's code. The line may name
+    several verbs, and the module may come from the package itself or from the verb's own name (2026-12-23:
+    `if args[:1] in (["rotate"], ["trim"]):` was not read, so the proof of trim ran only on main and turned it red)."""
     out = {}
     try:
         text = Path(cli).read_text(encoding="utf-8")
     except OSError:
         return out
-    for verb, pkg, name in VERB_LINE.findall(text):
-        base = "fieldkit/" + pkg.replace(".", "/")
-        at = (f"{base}/{name}.py", f"{base}/{name}/__init__.py", f"{base}.py")
-        found = next((a for a in at if Path(a).is_file()), None)
-        if found:
-            out[verb] = found
+    for verbs, body in VERB_LINE.findall(text):
+        home = VERB_HOME.search(body)
+        for verb in re.findall(r'\["([\w-]+)"\]', verbs) if home else ():
+            pkg, name = home[1] if home[3] is None else home[3], home[2] or verb.replace("-", "_")
+            base = "/".join(["fieldkit", *pkg.split(".")]).rstrip("/")
+            at = (f"{base}/{name}.py", f"{base}/{name}/__init__.py", f"{base}.py")
+            found = next((a for a in at if Path(a).is_file()), None)
+            if found:
+                out[verb] = found
     return out
 
 

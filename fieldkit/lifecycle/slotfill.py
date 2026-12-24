@@ -185,6 +185,14 @@ def plan_line(plan_text, row):
     return None, ""
 
 
+#: G17.23: 197 pushes in one day were refused because `&& `, `| grep` or `timeout` stood on the same line, 20 because the
+#: job's folder has no branch at the start. Every text that starts a job says it with these words.
+PUSH_ALONE = ("commit; then, as a call of its own with nothing before or after it (no `&&`, `;`, `timeout`, `| tail`): "
+              "`fieldkit ship push --auto`")
+FIRST_BRANCH = "Before the first commit: `git switch -c fix/<row>-<two words>` (this folder starts with no branch)."
+REFUSED_CALLS = ("Refused every time, so never typed: `sleep` (use `fieldkit task watch`), `pytest` (CI runs it), a loop that "
+                 "starts one program per file (use `fieldkit many`), `git push`.")
+
 BRIEF = """# {row} ({repo}): {short}
 
 THE REAL QUESTION: what the owner asked for in plan row {row}: {short}
@@ -211,7 +219,9 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 2. Do the row on a `fix/` or `feat/` branch (the mandate refuses `g/`) with a test that fails on the old code (`fieldkit mutate`). Tests run in CI.
    A large row is never skipped: do its first stage that fits in one PR, push it, and name the remaining stages in your
    report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent). "Too big" alone is not a result.
-3. Commit, then `fieldkit ship push --auto` (PR, auto-merge on green CI).
+   """ + FIRST_BRANCH + """
+3. Next: """ + PUSH_ALONE + """ (PR, auto-merge on green CI).
+   """ + REFUSED_CALLS + """
 4. `fieldkit task report <your job id> --status done --branch <branch> --pr <url> --note "<line>"` (the keeper then writes DONE, the PR
    and the merge commit into the row of the plan by itself: do not edit the plan row).
 5. `fieldkit size recycle` your leftovers; stop your own background jobs by PID; exit.
@@ -494,9 +504,25 @@ def pr_waits(p, n):
     return pr_state(p, n) != "CLOSED"
 
 
+def _states(p):
+    """-> {number: state} of the list this pass read; {} outside a pass, where one question about one is cheaper."""
+    every = getattr(p, "pr_states", None)
+    return _once(("pr_states",), every) if every and _ROUND is not None else {}
+
+
+def _merged(p, n):
+    """pr_merged, asked only when the list does not say the pull request is open or closed."""
+    return (p.pr_merged(n) or {}) if _states(p).get(n, "MERGED") == "MERGED" else {}
+
+
 def pr_state(p, n):
     """-> OPEN, MERGED or CLOSED; "" when it cannot be read. One question per pull request per pass (`_once`): the
-    pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass)."""
+    pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass). The
+    states of all of them come in one list first (22:44 the same day: 366 of 420 sampled seconds of a pass were
+    `gh pr view`, one after another, while job places stood empty)."""
+    known = _states(p).get(n)
+    if known:
+        return known
     look = getattr(p, "pr_merged", None)
     if not look:
         return ""
@@ -639,12 +665,7 @@ def continue_text(p, led, ids):
                 line += f". Its whole report, read all of it first: {w['report']}"
             if w["pr"]:
                 if w["pr"] not in asked:
-                    state = ""
-                    ask = getattr(p, "pr_merged", None)
-                    if ask:
-                        with contextlib.suppress(Exception):
-                            state = str((ask(w["pr"]) or {}).get("state") or "")
-                    asked[w["pr"]] = state
+                    asked[w["pr"]] = pr_state(p, w["pr"])
                 state, name = asked[w["pr"]], w["url"] or f"pull request {w['pr']}"
                 branch = f" (branch {w['branch']})" if w["branch"] else ""
                 if state == "MERGED":
@@ -1474,7 +1495,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        m = p.pr_merged(n) or {}
+        m = _merged(p, n)
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):

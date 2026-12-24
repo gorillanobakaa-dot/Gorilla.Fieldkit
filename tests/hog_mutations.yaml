@@ -77,8 +77,8 @@
   why: disk warn under 10% free, act under 5%
 - file: fieldkit/hog/rules.py
   swap:
-  - '        if (e["pid"], e["ctime"]) not in alive:'
-  - '        if e["pid"] not in {a[0] for a in alive}:'
+  - "        if (e[\"pid\"], e[\"ctime\"]) not in alive or e.get(\"cls\") in svc:"
+  - "        if e[\"pid\"] not in {a[0] for a in alive} or e.get(\"cls\") in svc:"
   why: a reused PID (other creation time) is never a candidate
 - file: fieldkit/hog/rules.py
   swap:
@@ -135,13 +135,13 @@
   why: each (parent, class) pair is counted apart
 - file: fieldkit/hog/rules.py
   swap:
-  - '            + orphans(facts, registry, cfg, now) + pileup(facts, cfg))'
-  - '            + orphans(facts, registry, cfg, now))'
+  - "            + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg)"
+  - "            + orphans(facts, registry, cfg, now) + services(facts, registry, cfg)"
   why: the pile-up rule runs in every check
 - file: fieldkit/hog/probe.py
   swap:
-  - '    for p in psutil.process_iter(["name", "memory_info", "create_time", "cpu_times", "ppid"]):'
-  - '    for p in psutil.process_iter(["name", "memory_info", "create_time", "cpu_times"]):'
+  - "    for p in table_iter([\"name\", \"memory_info\", \"create_time\", \"cpu_times\", \"ppid\"]):"
+  - "    for p in table_iter([\"name\", \"memory_info\", \"create_time\", \"cpu_times\"]):"
   why: the live table carries each process's parent
 - file: fieldkit/hog/__init__.py
   swap:
@@ -257,8 +257,8 @@
   why: a dead service already replaced by a live one is not reported
 - file: fieldkit/hog/rules.py
   swap:
-  - '            + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg))'
-  - '            + orphans(facts, registry, cfg, now) + pileup(facts, cfg))'
+  - "            + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg)"
+  - "            + orphans(facts, registry, cfg, now) + pileup(facts, cfg)"
   why: a dead service is reported by every pass
 - file: fieldkit/hog/rules.py
   swap:
