@@ -470,7 +470,7 @@ def test_standing_log_records_required_check_change_and_undo_restores_body(gh, t
 def test_read_state_reads_the_check_runs_of_a_commit_once(monkeypatch):
     """A pull request head in the closed list and in the all list is asked for once (G19.92)."""
     asked = []
-    prs = [{"head": {"sha": f"s{i}", "ref": f"b{i}", "repo": {"full_name": REPO}}, "merged_at": "x"} for i in range(3)]
+    prs = [{"head": {"sha": f"s{i}", "ref": f"b{i}", "repo": {"full_name": REPO}}, "merged_at": "x", "state": "closed"} for i in range(3)]
 
     def api(method, path, body=None):
         asked.append(path)
@@ -483,5 +483,18 @@ def test_read_state_reads_the_check_runs_of_a_commit_once(monkeypatch):
         raise GhError("HTTP 404 Not Found", 404)
     monkeypatch.setattr(engine, "api", api)
     engine.read_state(REPO)
+    assert len([p for p in asked if "/pulls?" in p]) == 1          # one pull request list, not two
     runs = [p.split("/commits/")[1].split("/")[0] for p in asked if "/check-runs" in p]
     assert sorted(runs) == ["main", "s0", "s1", "s2"]
+
+
+def test_apply_reads_a_repository_field_back_without_the_full_state(monkeypatch):
+    """Reading one repository field back asks GitHub for that field only (G19.92)."""
+    asked = []
+
+    def api(method, path, body=None):
+        asked.append(path)
+        return {"allow_auto_merge": True}
+    monkeypatch.setattr(engine, "api", api)
+    assert engine.read_back(REPO, "auto_merge") is True
+    assert asked == [f"repos/{REPO}"]
