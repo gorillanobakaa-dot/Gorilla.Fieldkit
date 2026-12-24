@@ -192,22 +192,30 @@ def _fresh_consistency(ctx):
         from .measure import fresh_consistency
         from .plan import Migration
         return fresh_consistency(Migration(ctx.task_id, install=ctx.install, find_install=False), say=lambda s: None)
-    except Exception:                                    # no task or owner here: fall back to what is cached
-        return _cache(ctx, "consistency")
+    except Exception as why:  # noqa: BLE001 - no task or owner here: what is cached, and every brief says so
+        c = _cache(ctx, "consistency")
+        return {**c, "not_fresh": f"{type(why).__name__}: {why}"[:160]} if c else c
+
+
+def _dated(brief, c):
+    """A brief from an older measurement says so in its verdict."""
+    if c.get("not_fresh"):
+        brief["source"]["verdict"] += f" (an EARLIER measurement; the new one failed: {c['not_fresh']})"
+    return brief
 
 
 def from_consistency(ctx):
     c = _fresh_consistency(ctx)
     if not c:
         return []
-    return [_consistency_brief(ctx, x) for x in c["data"]["items"] if not x["closed"] and x["kind"] != "lost-layer"]
+    return [_dated(_consistency_brief(ctx, x), c) for x in c["data"]["items"] if not x["closed"] and x["kind"] != "lost-layer"]
 
 
 def from_lost_layer(ctx):
     c = _fresh_consistency(ctx)
     if not c:
         return []
-    return [_consistency_brief(ctx, x) for x in c["data"]["items"] if not x["closed"] and x["kind"] == "lost-layer"]
+    return [_dated(_consistency_brief(ctx, x), c) for x in c["data"]["items"] if not x["closed"] and x["kind"] == "lost-layer"]
 
 
 def from_publish(ctx):

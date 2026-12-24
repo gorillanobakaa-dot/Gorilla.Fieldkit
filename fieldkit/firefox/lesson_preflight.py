@@ -131,39 +131,50 @@ def check_prefs(text, prefs=None):
     return wrong, unset
 
 
+def _row(name, found):
+    return "\n      ".join([f"{'n/a ' if found is None else 'FAIL' if found else 'PASS'}  {name}", *(found or [])])
+
+
+def _tree(p, as_json):
+    """-> (the failed checks, None) or (None, why nothing was checked)"""
+    if not p.is_dir():
+        return None, "not a folder"
+    res = check_tree(p)
+    if all(v is None for v in res.values()):
+        return None, "not a Firefox source tree, nothing was checked"
+    bad = {k: v for k, v in res.items() if v}
+    if as_json:
+        print(json.dumps({"checks": res, "ok": not bad}, indent=1))
+    else:
+        print("\n".join(_row(k, v) for k, v in res.items()))
+    return bad, None
+
+
+def _prefs(p, as_json):
+    text = _text(p)
+    if text is None:
+        return None, "cannot read the file"
+    wrong, unset = check_prefs(text)
+    bad = wrong + unset                      # not mentioned = the browser's own default, which may be on
+    if as_json:
+        print(json.dumps({"wrong": wrong, "unset": unset, "ok": not bad}, indent=1))
+        return bad, None
+    for line in [f"FAIL  {w}" for w in wrong] + [f"UNSET {n}" for n in unset]:
+        print(line)
+    print(say("preflight_count", "{wrong} wrong, {unset} not set in this file (the default may be on)", wrong=len(wrong), unset=len(unset)))
+    return bad, None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ff-lesson-preflight", description=__doc__.split("\n\n")[0])
     ap.add_argument("command", choices=["tree", "prefs"])
     ap.add_argument("path")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    p = Path(a.path)
-    if a.command == "tree":
-        if not p.is_dir():
-            print("ff-lesson-preflight: not a folder", file=sys.stderr)
-            return 2
-        res = check_tree(p)
-        bad = {k: v for k, v in res.items() if v}
-        if a.json:
-            print(json.dumps({"checks": res, "ok": not bad}, indent=1))
-        else:
-            for k, v in res.items():
-                print(f"{'n/a ' if v is None else 'FAIL' if v else 'PASS'}  {k}")
-                for line in v or []:
-                    print(f"      {line}")
-    else:
-        text = _text(p)
-        if text is None:
-            print("ff-lesson-preflight: cannot read the file", file=sys.stderr)
-            return 2
-        wrong, unset = check_prefs(text)
-        bad = wrong
-        if a.json:
-            print(json.dumps({"wrong": wrong, "unset": unset, "ok": not wrong}, indent=1))
-        else:
-            for w in wrong:
-                print(f"FAIL  {w}")
-            print(say("preflight_count", "{wrong} wrong, {unset} not set in this file (the default may be on)", wrong=len(wrong), unset=len(unset)))
+    bad, why = (_tree if a.command == "tree" else _prefs)(Path(a.path), a.json)
+    if why:
+        print(f"ff-lesson-preflight: {why}", file=sys.stderr)
+        return 2
     print("NEXT: " + ("fix the failed checks before the build" if bad else "nothing to fix"))
     return 3 if bad else 0
 

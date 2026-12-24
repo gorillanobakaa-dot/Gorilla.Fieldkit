@@ -65,6 +65,8 @@ def _published(owner, tmp_path):
     import subprocess
     g = lambda *a: subprocess.run(["git", "-C", str(owner), "-c", "user.email=t@example.com", "-c", "user.name=t", *a],
                                   check=True, capture_output=True)
+    (owner / "config").mkdir(exist_ok=True)              # which folder is the patch set: unread, S5 is never green
+    (owner / "config" / "patch_policy.json").write_text('{"patchset_root": "patches"}', encoding="utf-8")
     subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "remote.git")], check=True)
     g("init", "-q")
     g("add", "-A")

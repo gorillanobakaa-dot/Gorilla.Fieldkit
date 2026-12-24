@@ -449,6 +449,11 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: tool.read-back-what-you-write
+    dont: "Write a file in a form of your own and leave the tools that read such files without it."
+    cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
+    do: "The writer's form gets a test in every reader, and a reader that finds a part missing says so in its result."
+    proof: rust/gorilla-audit/src/feed.rs
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
@@ -1330,3 +1335,18 @@ rules:
     cost: "2026-12-24: the vision check dropped its warning when the words 'without approval' stood in any sentence, even when the next one made the run wait for a person."
     do: "Judge each sentence by itself; an excuse clears only the sentence it stands in."
     proof: "tests/vision_sentence_mutations.yaml"
+  - id: port.the-package-manager-has-another-path
+    dont: "Let an installer look for old copies only on its own PATH, or call that proven when no old copy was there."
+    cost: "2026-12-24: apt starts an install script without /usr/local/bin on PATH. An old copy there stayed and hid the new Gorilla.Web; Gorilla OpenCode had the same fault, and its proof was green because it never planted an old copy."
+    do: "Name /usr/local/bin and ~/.local/bin in the script. In the proof put an old copy there first, install, and start the program by its name (cookbook step github/old-copy)."
+    proof: "tests/cookbook_shared_mutations.yaml"
+  - id: port.one-file-can-have-two-names
+    dont: "Tell two files apart by their path when a program is about to move or delete one of them."
+    cost: "2026-12-24: on Debian, Fedora and Arch /bin is a link to /usr/bin. The Gorilla OpenCode installer saw the new program under /bin, took it for an old copy and renamed it: after the install there was no program at all. Found hours before the release."
+    do: "Compare the files (`-ef` in a shell, os.path.samefile in Python) and test with a linked folder."
+    proof: "tests/cookbook_shared_mutations.yaml"
+  - id: gate.a-red-proof-stops-the-release
+    dont: "Let a check run beside a merge without anything waiting for it."
+    cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
+    do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
+    proof: "tests/cookbook_shared_mutations.yaml"

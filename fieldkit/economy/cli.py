@@ -36,13 +36,10 @@ def main(argv: list[str] | None = None, prog: str = "fieldkit economy") -> int:
 
     if args.action == "check":
         all_results = []
-        has_fail = False
         for ag in targets:
-            res = core.check_agent(ag, policy=policy)
-            all_results.extend(res)
-            for r in res:
-                if r["status"] == "FAIL":
-                    has_fail = True
+            all_results.extend(core.check_agent(ag, policy=policy))
+        has_fail = any(r["status"] == "FAIL" for r in all_results)
+        sys.stderr.write(core.not_checked(all_results))
         if args.json:
             print(json.dumps(all_results, indent=2))
         else:

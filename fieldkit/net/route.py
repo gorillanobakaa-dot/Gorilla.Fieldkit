@@ -237,7 +237,9 @@ def unprefer(iface, apply_it=False):
     if not apply_it:
         return {"status": "plan", "connection": conn, "commands": cmds}
     for c in cmds:
-        _run(c, timeout=60)
+        rc, out = _run(c, timeout=60)           # waiter: NetworkManager does the work and goes on without this client
+        if rc != 0:
+            return {"status": "failed", "connection": conn, "commands": cmds, "why": out.strip()[-200:]}
     return {"status": "restored", "connection": conn, "now_using": route_for()["using"]}
 
 

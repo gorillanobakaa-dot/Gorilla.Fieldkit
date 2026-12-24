@@ -36,7 +36,7 @@ def _grade_locate(ans):
 
 
 NOT_FOUND = re.compile(r"not (found|defined|exist|present|anywhere)|does not exist|doesn't exist|no such|"
-                       r"isn't defined|is not defined|nowhere|no definition|none", re.I)
+                       r"isn't defined|is not defined|nowhere|no definition|^\W*none\W*$", re.I)
 
 
 def _grade_trap(ans):
