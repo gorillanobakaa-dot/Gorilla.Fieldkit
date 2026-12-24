@@ -17,6 +17,7 @@ fieldkit/build/signatures/*.yaml merge=fieldkit-generated
 tests/testmap.yaml merge=fieldkit-generated
 tests/*mutations*.yaml merge=fieldkit-generated
 fieldkit/method/dont.yaml merge=fieldkit-generated
+docs/plan/rows/*.md merge=fieldkit-generated
 launchers/*.cmd text eol=crlf
 launchers/*.sh text eol=lf
 launchers/*.command text eol=lf

@@ -280,7 +280,7 @@ rules:
     dont: "Switch a part off and keep its code, its tests and its callers until it is proven."
     cost: "2026-12-23: the merge dispatcher, off since 2026-12-11, was still 2,243 lines; six modules imported it, and the alarm for nothing merges read its empty queue, so it could not ring on a day when 14 of 15 batches closed unmerged."
     do: "The change that switches a part off removes it, or opens a plan row with a date. A rewrite deletes what it replaces in the same pull request: rule port.parity-then-delete."
-    proof: "open: plan row G18.85 removes the dispatcher; no gate finds code that no command reaches"
+    proof: "open: the dispatcher left on 2026-12-24 (plan row G18.85); no gate finds code that no command reaches"
   - id: code.no-layer-for-one-user
     dont: "Write a base class, registry, factory, wrapper or a chain of tiny helpers for one implementation or one caller."
     cost: "2026-12-23, measured over fieldkit/: 1,841 of 3,885 private helper functions are named once in their own file. Each is a jump the reader makes and a call the old laptop pays."
@@ -785,6 +785,11 @@ rules:
     cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
     do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
     proof: "tests/test_proof_rows_end.py"
+  - id: session.no-guard-word-in-a-branch-name
+    dont: "Name a branch, or write a commit message on the command line, with a word the guard refuses: clean, reset, rebase, stash."
+    cost: "2026-12-23: a job had finished its repair and named the branch `fix/...-test-clean-id`. The guard reads `git ... clean` in one line as deleting work: nine tries were refused, the job ended blocked with its commit on no branch, and the same row was done again by another job."
+    do: "Use another word in the name. Put a long commit message in a file (`git commit -F FILE`). When a harmless git command is refused, look first for a guard word in the names you chose."
+    proof: "tests/test_slotfill.py"
   - id: session.no-whole-file-from-another-branch
     dont: "Bring your edit to a new branch by copying the whole file (`git checkout OTHER -- FILE`, `git restore --source`, `cp`) when the two branches start from different commits of main."
     cost: "2026-12-23: a job edited ten files on an old base and copied each onto a branch cut from newer main. Git saw no conflict. PR 2915 would have made an unmeasured session read OK again, PR 2901 would have put back a file swap that fails while a reader has the file open; both had been repaired that same day."

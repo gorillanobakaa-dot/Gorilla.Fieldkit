@@ -18,5 +18,7 @@
   swap: ["< float(cfg.get(\"every_min\", 30)) * 60:", "< 0:"]
   why: inside the beat no second scan starts
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["        ctx[\"wake\"].extend(dict(w) for w in st.get(\"permanence_wake\") or [])\n        return []", "        return []"]
+  swap:
+  - '    ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])'
+  - '    pass'
   why: between scans the entries of the last scan are said again, none dropped
