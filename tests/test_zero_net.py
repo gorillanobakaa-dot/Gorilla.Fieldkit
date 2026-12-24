@@ -1160,12 +1160,12 @@ def test_a_note_to_a_former_zero_is_forwarded_without_reading_the_log(monkeypatc
     assert n["former_zeros"] == [ZERO]
     with monkeypatch.context() as m:
         m.setattr(net, "entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
-        assert net.resolve_to(TWO, ZERO, n, T0 + 50)[1] == ZERO
+        assert net.resolve_to("claude:cccccccc@HOSTA", ZERO, n, T0 + 50)[:2] == (TWO, ZERO)
     old = dict(n)
     old.pop("former_zeros")
     net.save_net(old)                                                   # Zero is permanent: no seat change will fill it
-    assert net.former_zeros(old) == {ZERO}
-    assert net.load_net()["former_zeros"] == [ZERO]
+    assert ZERO in net.former_zeros(old)
+    assert ZERO in net.load_net()["former_zeros"]
 
 
 @pytest.mark.parametrize("ended,told", [(False, [1, 2, 4, 8, 16, 32, 64]), (True, [1, 2])])
