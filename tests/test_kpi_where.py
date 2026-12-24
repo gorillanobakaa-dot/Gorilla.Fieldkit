@@ -83,8 +83,8 @@ def test_one_batch_step_by_step():
 
 def test_a_red_batch_names_its_failed_tests():
     from fieldkit.method import batch
-    tests = batch.named({"log": ["x", "FAILED tests/test_a.py::test_b - boom"]})
-    assert tests == ["tests/test_a.py::test_b"] and batch.named({}) == []
+    tests = batch.failed_names({"log": ["x", "FAILED tests/test_a.py::test_b - boom"]})
+    assert tests == ["tests/test_a.py::test_b"] and batch.failed_names({}) == []
     _, steps, _ = where.batch_steps([row(0, "built", branch="b"), row(9, "ci", branch="b", pr=9, state="red", tests=tests),
                                      row(9, "red-twice", branch="b", pr=9, tests=tests)])
     assert steps[1:] == [(9.0, "tests ended: red; tests/test_a.py::test_b"),
