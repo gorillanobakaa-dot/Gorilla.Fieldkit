@@ -67,11 +67,12 @@ def sources(repo, since):
     from ..method import mergeproof as mp
     batch, cut = rows_of(mp.state_dir(repo) / "batch.jsonl")
     keeper, kcut = rows_of(settings.state_root() / "state" / "keeper" / "keeper.jsonl")
+    pushes, _ = rows_of(mp.state_dir(repo) / "pushes.jsonl")
     from ..lifecycle import routing
     led = tasks.ledger()
     live = {t["id"] for t in routing.running(led)}      # an old job still marked started holds no place: left out
     d = routing.load()
-    return {"batch": batch, "keeper": keeper, "cut": max(cut, kcut), "singles": single_merges(repo, since),
+    return {"batch": batch, "keeper": keeper, "pushes": pushes, "cut": max(cut, kcut), "singles": single_merges(repo, since),
             "jobs": [t for i, t in led.items() if t.get("status") != "started" or i in live],
             "places": int(d["parallel"][routing.choice(d)["mode"]])}
 
@@ -129,6 +130,11 @@ def pass_minutes(rows, a, b):
     return _median([(y - x) / 60 for x, y in zip(at, at[1:])])
 
 
+def start_seconds(jobs, a, b):
+    """The median seconds from a job's order to its running agent (its folder, its brief, its program)."""
+    return _median([j["start_s"] for j in jobs if j.get("start_s") is not None and a <= (stamp(j.get("at", "")) or 0) < b])
+
+
 def measure(src, a, b):
     hours, slots = (b - a) / 3600, src["places"]
     n = {"from": a, "to": b, "hours": round(hours, 1), "places": slots, "whole": a >= src["cut"]}
@@ -138,6 +144,8 @@ def measure(src, a, b):
     n["merged_per_hour"] = round(n["merged"] / hours, 1)
     n["requests_per_hour"] = round(n["jobs_with_pr"] / hours, 1)
     n["pass_minutes"] = pass_minutes(src["keeper"], a, b)
+    n["start_seconds"] = start_seconds(src["jobs"], a, b)
+    n["push_seconds"] = _median([r["s"] for r in src["pushes"] if a <= r["t"] < b])
     return n
 
 
@@ -159,7 +167,8 @@ LABELS = (("merged", "changes merged"), ("merged_per_hour", "merged in an hour")
           ("batches_merged", "batches merged"), ("batches_lost", "batches ended without a merge"),
           ("batch_ci_minutes", "minutes, tests of a batch"), ("jobs_started", "jobs started"), ("jobs_ended", "jobs ended"),
           ("jobs_with_pr", "jobs that brought a request"), ("job_minutes", "minutes, a job"),
-          ("places_used", "share of job places used"), ("pass_minutes", "minutes, one keeper pass to the next"))
+          ("places_used", "share of job places used"), ("pass_minutes", "minutes, one keeper pass to the next"),
+          ("start_seconds", "seconds, one job start"), ("push_seconds", "seconds, one push with its checks"))
 
 
 def table(windows):
@@ -184,7 +193,9 @@ def step_text(r):
     if r["kind"] == "built":
         return f"built: {many('members')} in, {many('left')} left out"
     if r["kind"] == "ci":
-        return f"tests ended: {r.get('state')}"
+        return f"tests ended: {r.get('state')}" + "".join(f"; {t}" for t in r.get("tests") or [])
+    if r["kind"] == "red-twice":
+        return "the same test failed twice: " + ", ".join(r.get("tests") or [])
     if r["kind"] == "merged":
         return f"merged: {many('members')}"
     return f"{r['kind']}: {r.get('why') or 'fine'}"
