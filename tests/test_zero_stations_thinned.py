@@ -149,5 +149,6 @@ def test_the_sitrep_says_who_is_on_the_net():
 def test_a_source_that_failed_is_named_and_github_is_not_said_twice():
     from fieldkit.sitrep import gather
     f = {"net": {"error": "x"}, "tidy": {"error": "y"}, "prs": {"error": "z"}, "ideas": [], "progress": {"text": "ok"}}
-    assert gather.not_read(f) == [gather.NAMES["net"], gather.NAMES["tidy"]]
+    said = gather.not_read(f, lambda key, names: names)
+    assert said == [f"{gather.NAMES['net']}, {gather.NAMES['tidy']}"] and gather.not_read({}, None) == []
     assert all("{names}" in p["not_read"] for p in gather.phrases().values())

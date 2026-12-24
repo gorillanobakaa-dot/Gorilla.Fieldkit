@@ -370,11 +370,12 @@ def _n(x, key=None):
     return len(x[key] if key else x)
 
 
-def not_read(f):
-    """-> the plain names of the sources that failed; GitHub has a line of its own. The net line was missing from every
+def not_read(f, say):
+    """-> [one line] naming the sources that failed, or []; GitHub has a line of its own. The net line was missing from every
     sitrep and nothing said so (2026-12-24)."""
-    return [NAMES[k] for k in ("tasks", "sessions", "builds", "inbox", "ideas", "defects", "progress", "watchers", "net", "tidy")
+    lost = [NAMES[k] for k in ("tasks", "sessions", "builds", "inbox", "ideas", "defects", "progress", "watchers", "net", "tidy")
             if isinstance(f.get(k), dict) and "error" in f[k]]
+    return [say("not_read", names=", ".join(lost))] if lost else []
 
 
 def ask_title(title):
@@ -501,9 +502,7 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f.get("slots"), str) and f["slots"]:
         now_.append(f["slots"])
-    lost = not_read(f)
-    if lost:
-        now_.append(s("not_read", names=", ".join(lost)))
+    now_ += not_read(f, s)
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
     if isinstance(f.get("github"), dict) and "verdict" in f["github"]:

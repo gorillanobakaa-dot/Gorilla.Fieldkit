@@ -59,7 +59,9 @@ def _open_draft(a, now):
 
 
 def _noted(a, keys, now):
-    """True when an unfilled draft waits: the milestones are noted in it and nobody is woken again."""
+    """True when no new draft is due: no milestone, or an unfilled draft waits (noted in it, nobody is woken again)."""
+    if not keys:
+        return True
     draft = _open_draft(a, now)
     if not draft:
         return False
@@ -82,7 +84,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
         a["at"] = ctx["now"]
         a["done"] = [f"job_done:{t}" for t, v in (ctx.get("led") or {}).items() if v.get("status") == "done"]
         return []
-    if not keys or ctx.get("dry") or _noted(a, keys, ctx["now"]):
+    if ctx.get("dry") or _noted(a, keys, ctx["now"]):
         return []
     stamp = time.strftime("%Y%m%d-%H%M", time.localtime(ctx["now"]))
     path = _dir(p) / f"aar-draft-{stamp}.md"
