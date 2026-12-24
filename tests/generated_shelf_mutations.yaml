@@ -11,5 +11,5 @@
   swap: ["    except (OSError, ValueError):\n        return None", "    except (OSError, ValueError):\n        return []"]
   why: a half kept commit leaves files missing
 - file: fieldkit/core/generated.py
-  swap: ['with oslock.held(str(shelf) + ".oslock", 300, 0.1):', 'with oslock.held(str(shelf) + ".oslock", 300, 0.1) if False else contextlib.nullcontext():']
+  swap: ['with oslock.held(str(shelf) + ".oslock", 300, 0.1):', 'with open(os.devnull):']
   why: two push gates build the same files side by side
