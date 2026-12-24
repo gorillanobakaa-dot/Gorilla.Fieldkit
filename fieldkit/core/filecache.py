@@ -83,6 +83,25 @@ def tail_lines(path, n, block=1 << 16, errors="replace"):
     return lines[-n:] if n else []
 
 
+def lines_from_end(path, block=1 << 16, errors="replace"):
+    """Yield the lines of a text file newest first, reading blocks from the end; stop reading when the caller stops.
+    Raises OSError."""
+    with open(path, "rb") as f:
+        pos = f.seek(0, os.SEEK_END)
+        rest = b""
+        while pos > 0:
+            step = min(block, pos)
+            pos -= step
+            f.seek(pos)
+            parts = (f.read(step) + rest).split(b"\n")
+            rest = parts[0]
+            for raw in reversed(parts[1:]):
+                if raw.strip():
+                    yield raw.decode("utf-8", errors=errors)
+        if rest.strip():
+            yield rest.decode("utf-8", errors=errors)
+
+
 def sha256_file(path, block=1 << 20):
     """Hex SHA-256 of a file read in blocks. Raises OSError."""
     import hashlib

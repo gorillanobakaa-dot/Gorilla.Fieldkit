@@ -136,22 +136,22 @@ _SYSTEM = re.compile(r"<(system-reminder|task-notification|local-command-stdout|
 
 def _last_user_text(transcript_path):
     """The text of the user message that started this turn, system blocks removed ("" for an automated turn)."""
-    last = ""
-    with open(transcript_path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                e = json.loads(line)
-            except ValueError:
-                continue
-            msg = e.get("message") or {}
-            if e.get("type") != "user" and msg.get("role") != "user":
-                continue
-            content = msg.get("content")
-            if isinstance(content, str):
-                last = content
-            elif isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "text" for c in content):
-                last = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
-    return _SYSTEM.sub("", last).strip()
+    from ..core.filecache import lines_from_end            # G19.13: newest line first, stop at the first match
+    for line in lines_from_end(transcript_path):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        msg = e.get("message") or {}
+        if e.get("type") != "user" and msg.get("role") != "user":
+            continue
+        content = msg.get("content")
+        if isinstance(content, str):
+            return _SYSTEM.sub("", content).strip()
+        if isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "text" for c in content):
+            return _SYSTEM.sub("", "".join(c.get("text", "") for c in content
+                                           if isinstance(c, dict) and c.get("type") == "text")).strip()
+    return ""
 
 
 def _is_zero(session_id):
@@ -189,23 +189,22 @@ def owner_step_problem(text, session_id="", user_text="", items=None, zero=None,
 
 
 def _last_assistant_text(transcript_path):
-    last = ""
-    with open(transcript_path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                e = json.loads(line)
-            except ValueError:
-                continue
-            msg = e.get("message") or {}
-            if e.get("type") == "assistant" or msg.get("role") == "assistant":
-                content = msg.get("content")
-                if isinstance(content, str):
-                    last = content
-                elif isinstance(content, list):
-                    t = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
-                    if t:
-                        last = t
-    return last
+    from ..core.filecache import lines_from_end            # G19.13: newest line first, stop at the first match
+    for line in lines_from_end(transcript_path):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        msg = e.get("message") or {}
+        if e.get("type") == "assistant" or msg.get("role") == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                t = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+                if t:
+                    return t
+    return ""
 
 
 def _worker_question(text, session_id):
