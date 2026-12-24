@@ -18,22 +18,26 @@ def known_rows(root=None):
     return {p.stem for p in folder.glob("*.md")} if folder.is_dir() else None
 
 
+def _sections(text):
+    """-> [[heading, [line]]] of a text; what stands before the first heading belongs to none."""
+    secs = []
+    for ln in str(text or "").splitlines():
+        m = HEADING.match(ln)
+        if m:
+            secs.append([(m.group(1) or m.group(2) or "").strip(), []])
+        elif secs:
+            secs[-1][1].append(ln)
+    return secs
+
+
 def unrowed(text, root=None, known=None):
     """-> [heading] of each owner-order section of `text` that names no plan row id that exists in docs/plan/rows.
     `known`: the row ids when the caller has them; else they are read once, and only for a text with an order in it."""
     if not ORDER.search(str(text or "")):
         return []
     known = known_rows(root) if known is None else known
-    secs, cur = [], None
-    for ln in str(text or "").splitlines():
-        m = HEADING.match(ln)
-        if m:
-            cur = [(m.group(1) or m.group(2) or "").strip(), []]
-            secs.append(cur)
-        elif cur is not None:
-            cur[1].append(ln)
     out = []
-    for head, body in secs:
+    for head, body in _sections(text):
         ids = ROW.findall(head + "\n" + "\n".join(body))
         if ORDER.search(head) and not any(known is None or i in known for i in ids):
             out.append(head)
