@@ -1038,8 +1038,8 @@ rules:
   - id: tool.a-local-model-runs-on-our-preset
     dont: "Load a local model with LM Studio's own settings to try or measure something."
     cost: "2026-12-24: ten trial tasks ran on Gemma 4 26B with a plain load, while measured presets for it and for Qwen4 35B lay ready. The recipe test did the same. The owner had to point to them."
-    do: "`fieldkit models preset list`, then `fieldkit models preset load KEY NAME`. Every report names the model, the preset and its tokens per second."
-    proof: "tests/capture/test_weaktest.py"
+    do: "`fieldkit models preset list`, then `fieldkit models preset load KEY` (the fastest one, or NAME). The tool router corrects a plain `lms load`; a load inside a script file is yours to write so. Every report names the model, the preset and its tokens per second."
+    proof: "tests/test_toolrouter_preset.py"
   - id: tool.measure-memory-from-a-small-program
     dont: "Read the highest memory of a program you started from a large program of your own."
     cost: "2026-12-24: on Linux a new process counts the memory of the one that started it. An empty program 'held' 139 MB inside the test runner; one test turned a batch red twice."

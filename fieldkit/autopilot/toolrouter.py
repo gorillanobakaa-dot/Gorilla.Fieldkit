@@ -845,7 +845,7 @@ def route(command, cwd="", shell=""):
             return {"route": name, "use": use, "example": example}
     from . import loops
     from ..method import releasedoor
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd) or model_refusal(cmd)
             or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or releasedoor.refusal_for_command(cmd, cwd)
             or loops.refusal(cmd))
@@ -1067,6 +1067,42 @@ def pause_rewrite(command):
     return "".join(text + sep for text, sep in parts)
 
 
+# -- 2026-12-24 (owner: "whenever you want to run a local model, use the presets that gives us the best speed"): a trial
+#    ran on a plain `lms load` while the measured presets for the same model lay ready.
+MODEL_LOAD = re.compile(_AT + r"[\"']?lms(?:\.exe)?[\"']?\s+load\b([^;&|\n]*)", re.I | re.M)
+PLAIN_LOAD = {"route": "local-model-without-its-preset",
+              "use": "load the model with our fastest measured preset (fieldkit models preset list shows them all); "
+                     "a plain load runs on settings nobody measured",
+              "example": FK + " models preset load KEY"}
+
+
+def _preset_model(rest):
+    """-> the model a `lms load ...` names, when a measured preset for it is shipped; an estimate loads nothing."""
+    words = [w.strip("\"'") for w in rest.split()]
+    if "--estimate-only" in words:
+        return None
+    from ..lifecycle import lmbench
+    return next((w for w in words if not w.startswith("-") and lmbench.fastest_for(w)), None)
+
+
+def model_refusal(command):
+    """-> PLAIN_LOAD with the line to copy when a model with a measured preset is loaded without it; else None."""
+    for m in MODEL_LOAD.finditer(command or ""):
+        key = _preset_model(m.group(1))
+        if key:
+            return dict(PLAIN_LOAD, example=f"{FK} models preset load {key}")
+    return None
+
+
+def model_rewrite(command):
+    """-> `command` when it is one plain load (nothing asked but the model), with the preset instead; else None."""
+    m = MODEL_LOAD.fullmatch((command or "").strip())
+    key = _preset_model(m.group(1)) if m else None
+    if not key or [w for w in m.group(1).split() if w.strip("\"'") not in (key, "-y", "--yes")]:
+        return None
+    return f"{FK} models preset load {key}"
+
+
 def rewrite(command, cwd=""):
     """-> (new command, the rule it corrected) or None."""
     r = route(command, cwd)
@@ -1075,6 +1111,7 @@ def rewrite(command, cwd=""):
     new = (heredoc_rewrite(command) if r["route"] == "code-with-backslashes-in-a-heredoc"
            else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"]
            else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"]
+           else model_rewrite(command) if r["route"] == PLAIN_LOAD["route"]
            else pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)
     if not new or new == command or route(new, cwd):
         return None                                   # the fix must leave nothing else refused

@@ -9,6 +9,7 @@ en:
   w_permanent-delete: permanent delete refused, this recycles instead
   w_ci-wait-by-hand: hand-made CI wait refused
   w_sleep-to-wait: sleeping to wait refused
+  w_local-model-without-its-preset: local model loaded without its measured preset, refused
   w_git-push-by-hand: hand-typed git push refused
   w_gh-pr-merge-by-hand: hand-typed merge refused
   w_ship-push-wrong-checkout: push from another checkout refused
@@ -35,6 +36,7 @@ es:
   w_permanent-delete: borrado permanente rechazado, esto lo manda a la papelera
   w_ci-wait-by-hand: espera de CI hecha a mano, rechazada
   w_sleep-to-wait: esperar con sleep, rechazado
+  w_local-model-without-its-preset: modelo local cargado sin su preset medido, rechazado
   w_git-push-by-hand: git push escrito a mano, rechazado
   w_gh-pr-merge-by-hand: merge escrito a mano, rechazado
   w_ship-push-wrong-checkout: push desde otra copia de trabajo, rechazado
@@ -61,6 +63,7 @@ it:
   w_permanent-delete: cancellazione definitiva rifiutata, questo la manda nel cestino
   w_ci-wait-by-hand: attesa della CI fatta a mano, rifiutata
   w_sleep-to-wait: attendere con sleep, rifiutato
+  w_local-model-without-its-preset: modello locale caricato senza il suo preset misurato, rifiutato
   w_git-push-by-hand: git push scritto a mano, rifiutato
   w_gh-pr-merge-by-hand: merge scritto a mano, rifiutato
   w_ship-push-wrong-checkout: push da un'altra copia di lavoro, rifiutato
@@ -87,6 +90,7 @@ pt:
   w_permanent-delete: eliminação permanente recusada, isto envia para a reciclagem
   w_ci-wait-by-hand: espera da CI feita à mão, recusada
   w_sleep-to-wait: esperar com sleep, recusado
+  w_local-model-without-its-preset: modelo local carregado sem o seu preset medido, recusado
   w_git-push-by-hand: git push escrito à mão, recusado
   w_gh-pr-merge-by-hand: merge escrito à mão, recusado
   w_ship-push-wrong-checkout: push a partir de outra cópia de trabalho, recusado
@@ -113,6 +117,7 @@ ro:
   w_permanent-delete: ștergere definitivă refuzată, asta îl mută în coșul de reciclare
   w_ci-wait-by-hand: așteptare CI făcută de mână, refuzată
   w_sleep-to-wait: așteptare cu sleep, refuzată
+  w_local-model-without-its-preset: model local încărcat fără presetul lui măsurat, refuzat
   w_git-push-by-hand: git push scris de mână, refuzat
   w_gh-pr-merge-by-hand: merge scris de mână, refuzat
   w_ship-push-wrong-checkout: push dintr-o altă copie de lucru, refuzat
