@@ -629,7 +629,7 @@ def _new_files_aside(tree, new):
     for rel in sorted(ours):
         with contextlib.suppress(OSError):            # held open: the checkout then refuses and names it, as before
             (folder / rel).parent.mkdir(parents=True, exist_ok=True)
-            os.replace(Path(tree) / rel, folder / rel)
+            (Path(tree) / rel).rename(folder / rel)
     return f"; {len(ours)} file(s) the update brings itself were here already: the old ones are in {folder}" if ours else ""
 
 
