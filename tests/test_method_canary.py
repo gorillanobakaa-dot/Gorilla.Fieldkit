@@ -167,4 +167,4 @@ def test_a_slow_check_that_keeps_working_is_not_killed_by_the_clock(monkeypatch)
         seen["idle"] = idle
         return type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
     monkeypatch.setattr(canary.fkproc, "run_idle", fake)
-    assert canary._run(["x"], timeout=7) == (0, "ok") and seen["idle"] == 7
+    assert canary._run(["x"], timeout=77) == (0, "ok") and seen["idle"] == 77
