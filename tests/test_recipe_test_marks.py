@@ -17,6 +17,13 @@ def test_a_suite_stage_without_a_mark_is_refused(tmp_path):
     assert R.unmarked_suites([{"id": "go", "run": {"cmd": ["go", "test", "./..."]}, "tests": "x"}]) == ["go"]
 
 
+def test_a_persons_own_recipe_still_builds_and_is_told(tmp_path, capsys):
+    mine = tmp_path / "mine.yaml"
+    mine.write_text("name: x\nstages:\n- {id: t, run: {cmd: [cargo, test]}}\n", encoding="utf-8")
+    assert R.Recipe(load_yaml(mine.read_text(encoding="utf-8")), source=mine, state_root=tmp_path / "s").name == "x"
+    assert "tests: ci" in capsys.readouterr().err
+
+
 def test_every_shipped_recipe_marks_its_suites(tmp_path):
     names = R.available()
     assert names

@@ -15,3 +15,8 @@
   - '        if rows is None:'
   - '        if False:'
   why: ship audit/tags --all reads the owner's repos by the API when the gh program is not signed in
+- file: fieldkit/emerge/recipe.py
+  swap:
+  - '    if own.is_file() and not own.resolve().is_relative_to(RECIPES.resolve()):'
+  - '    if False:'
+  why: a person's own recipe that worked yesterday still builds after an update
