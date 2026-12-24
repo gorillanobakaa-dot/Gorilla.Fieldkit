@@ -65,7 +65,7 @@ def test_a_half_kept_commit_is_built_and_old_ones_go(tmp_path, monkeypatch):
         old.mkdir()
         os.utime(old, (1, 1))
     g._keep(shelf)
-    assert shelf.is_dir() and len(list(shelf.parent.iterdir())) == g.KEEP
+    assert shelf.is_dir() and len([x for x in shelf.parent.iterdir() if x.is_dir()]) == g.KEEP
 
 
 def test_a_second_builder_of_one_commit_waits_for_the_first(tmp_path, monkeypatch):
