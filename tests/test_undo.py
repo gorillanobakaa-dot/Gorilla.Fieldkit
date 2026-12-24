@@ -282,6 +282,8 @@ def test_a_recorded_brief_decision_is_journaled_and_undone(root, person, monkeyp
 def test_a_card_marked_cannot_be_undone_is_known_and_the_menu_says_so_before_the_yes():
     from fieldkit.desk import findstart
     assert undo.cannot_undo("ship") and not undo.cannot_undo("undo")
+    marks = undo.load_yaml((undo.Path(undo.__file__).resolve().parents[1] / "desk" / "undo_marks.yaml").read_text(encoding="utf-8"))
+    assert [k for k, why in marks["cannot_undo"].items() if len(str(why or "").split()) < 5] == []     # each says why
     assert findstart.SAY["final"] == "This cannot be undone."
 
 
