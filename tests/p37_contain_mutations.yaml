@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/p37_contain_mutations.yaml -- python -m pytest -q -x tests/test_contain_reap.py tests/test_hog.py tests/test_procs.py
 - file: fieldkit/core/contain.py
   swap:
   - '    if not _SUBREAPER:'

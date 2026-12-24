@@ -671,3 +671,40 @@ def test_the_hog_watch_is_never_stopped_by_the_clock(tmp_path):
     w = install.task_xml(r"C:\py\python.exe", r"C:\fk")
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in w and "PT4M" not in w
     assert "TimeoutStartSec" not in install.systemd_units("/usr/bin/python3", "/fk")[0]
+
+
+def test_observe_walks_the_child_tree_once_a_minute_unless_a_pid_is_printed(monkeypatch, tmp_path):
+    """G19.42: no process-table read on most shell calls."""
+    monkeypatch.setenv("FIELDKIT_HOG_DIR", str(tmp_path))
+    walks = []
+
+    class Sess:
+        pid = 1
+
+        def create_time(self):
+            return 5.0
+
+        def children(self, recursive=False):
+            walks.append(recursive)
+            return []
+
+    monkeypatch.setattr(registry, "session_process", lambda: Sess())
+    call = {"session_id": "s1", "tool_response": "nothing printed"}
+    registry.observe(call, {}, now=1000)
+    registry.observe(call, {}, now=1010)
+    assert len(walks) == 2                       # one walk: the direct list and the recursive read
+    registry.observe(call, {}, now=1061)
+    assert len(walks) == 4                       # a minute later
+    registry.observe({"session_id": "s1", "tool_response": "pid=4242"}, {}, now=1062)
+    assert len(walks) == 6                       # a printed PID walks at once
+
+
+def test_g19_41_linux_paging_uses_the_last_pass_and_waits_only_without_one(tmp_path):
+    from fieldkit.hog import probe
+    f = tmp_path / "paging.json"
+    waits, reads = [], iter([100, 100, 160, 160])
+    clock = iter([1000.0, 1030.0])
+    first = probe._linux_paging(1.0, read=lambda: next(reads), now=lambda: next(clock), path=f, wait=waits.append)
+    assert first == 0.0 and waits == [1.0]                       # no earlier reading: the 1 s wait
+    second = probe._linux_paging(1.0, read=lambda: next(reads), now=lambda: next(clock), path=f, wait=waits.append)
+    assert second == 2.0 and waits == [1.0]                      # 60 pages in 30 s, no wait

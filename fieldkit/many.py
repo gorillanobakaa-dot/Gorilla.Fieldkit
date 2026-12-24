@@ -266,9 +266,8 @@ def census(rows, seeds, mine, wins=None):
 
 
 def process_rows():
-    import psutil
-    return [{"pid": p.info["pid"], "ppid": p.info["ppid"], "name": p.info["name"], "created": p.info["create_time"]}
-            for p in psutil.process_iter(["pid", "ppid", "name", "create_time"])]
+    return [{"pid": i["pid"], "ppid": i["ppid"], "name": i["name"], "created": i["create_time"]}
+            for i in contain.process_table(["pid", "ppid", "name", "create_time"])]
 
 
 class _Box(contain.Container):

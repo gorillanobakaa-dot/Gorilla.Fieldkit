@@ -183,10 +183,7 @@ def monitor(sensor=None, set_cap=None, say=None, clock=time.time, sleep=time.sle
             if t is None:
                 if now - last_data > NO_DATA_AFTER and not told:
                     told = True
-                    say("I cannot read the processor temperature. Cooling is back to normal.")
-                    if ctl.mode != 1:
-                        ctl.mode = 1
-                        set_cap(MODES[1])
+                    say("I cannot read the processor temperature. Cooling stays as it was.")   # G19.45: silence is not cool
             else:
                 last_data, told = now, False
                 for ev in ctl.update(t, now):

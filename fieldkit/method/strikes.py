@@ -167,12 +167,14 @@ def record_failure(branch, head, why="", pr=None, inbox=None, p=None, model=None
             "escalate_to": step["next"] if step and step["next"] and not step["same"] else None}
 
 
-FAILED_TEST = re.compile(r"\bFAILED\s+(\S+::\S+)")
+# Only a line that STARTS with FAILED (after GitHub's time stamp) is pytest's summary; the same words inside a printed
+# source line (`... "FAILED tests/t.py::t"]),`, batch PR 2777, 2026-12-23) are not a test that failed.
+FAILED_TEST = re.compile(r"^(?:[^\t]*\t)*(?:\S+Z\s+)?\s*FAILED\s+([\w./\\-]+\.py::\S+)")
 
 
 def failed_tests(log_lines):
     """-> the pytest ids a failed log names (`FAILED tests/x.py::test_y`)."""
-    return {m.group(1) for x in log_lines or () for m in FAILED_TEST.finditer(x)}
+    return {m.group(1) for x in log_lines or () for m in [FAILED_TEST.match(str(x))] if m}
 
 
 # A whole run packs e2e scripts onto shared machines (job `e2e-pack (...)`, .github/ci_e2e_run.py). The check name then

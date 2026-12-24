@@ -202,6 +202,14 @@ def test_the_seat_title_guard_speaks_when_the_title_is_lost(tmp_path, monkeypatc
     assert "SEAT TITLE LOST" not in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=3000)
 
 
+def test_a_session_start_reads_net_and_inbox_once(monkeypatch):
+    reads = []
+    monkeypatch.setattr(anchor, "inbox_titles", lambda: reads.append("inbox") or [])
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
+    assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "SessionStart", now=1000)
+    assert reads == ["inbox"]
+
+
 def test_a_room_hook_event_writes_the_anchor_once(monkeypatch):
     """G19.28: write() reads the net and the inbox; the hook that wrote it hands the text on."""
     calls = []

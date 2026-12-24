@@ -16,6 +16,8 @@ from pathlib import Path
 
 import yaml
 
+from ..core import contain
+
 DATA = Path(__file__).with_name("agent_jobs.yaml")
 SAME_START_S = 1.0          # a PID whose start time differs by more than this is another process (reused PID)
 
@@ -71,14 +73,9 @@ def status(agent, data=None, which=shutil.which, find_path=None):
 
 def procs():
     """-> [{"pid", "ppid", "pgid", "cwd", "name", "start"}] of every process this account can read."""
-    import psutil
     out = []
-    for p in psutil.process_iter(["pid", "ppid", "name", "create_time"]):
-        info = p.info
-        try:
-            cwd = p.cwd()
-        except Exception:  # noqa: BLE001 - another user's process or one that just ended
-            cwd = ""
+    for info in contain.process_table(["pid", "ppid", "name", "create_time", "cwd"]):
+        cwd = info.get("cwd") or ""                    # "" for another user's process or one that just ended
         pgid = None
         if hasattr(os, "getpgid"):
             try:
@@ -151,7 +148,7 @@ def _start_of(pid):
     import psutil
     try:
         p = psutil.Process(pid)
-        if p.status() == psutil.STATUS_ZOMBIE:
+        if contain.is_zombie(p):
             return None
         return p.create_time()
     except Exception:  # noqa: BLE001 - gone
