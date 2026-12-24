@@ -39,7 +39,7 @@ python -m pytest -q tests/test_teach.py
 ```
 
 and press Enter.
-  - Look for: Pass: 5 passed. Fail: any failed line; do not rely on the page until the cause is known.
+  - Look for: Pass: every test passed, none failed. Fail: any failed line; do not rely on the page until the cause is known.
 
 ## The Big Picture
 

@@ -1,0 +1,770 @@
+{
+ "propose": {
+  "counts": {
+   "ok": true,
+   "commands": 9,
+   "failed": 2,
+   "stages": 7,
+   "signatures": 2,
+   "cards": 2
+  },
+  "files": {
+   "pipeline-draft.yaml": {
+    "name": "teaching",
+    "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+    "vars": {
+     "home": "${HOME}"
+    },
+    "stages": [
+     {
+      "id": "git-1",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        "cd {home}/proj && git status --short"
+       ]
+      },
+      "verify": [
+       {
+        "output_contains": "On\\ branch\\ main,\\ nothing\\ staged\\ for\\ commit"
+       }
+      ],
+      "verify_from_log": true
+     },
+     {
+      "id": "pytest-2",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        "FOO=1 BAR=x pytest -q tests/test_a.py | tail -3"
+       ]
+      },
+      "verify": [
+       {
+        "output_contains": "12\\ passed\\ in\\ 0\\.40s"
+       }
+      ],
+      "verify_from_log": true
+     },
+     {
+      "id": "ls-3",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        "ls {home}/proj/src"
+       ]
+      }
+     },
+     {
+      "id": "tool-sh-4",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        "{home}/bin/tool.sh --flag one"
+       ]
+      },
+      "verify": [
+       {
+        "output_contains": "\\(no\\ output\\)"
+       }
+      ],
+      "verify_from_log": true
+     },
+     {
+      "id": "tool-sh-5",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        "{home}/bin/tool.sh --flag two"
+       ]
+      },
+      "verify": [
+       {
+        "output_contains": "tool\\ finished\\ with\\ 3\\ warnings"
+       }
+      ],
+      "verify_from_log": true
+     },
+     {
+      "id": "make-6",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        "make all && make test"
+       ]
+      },
+      "verify": [
+       {
+        "output_contains": "build\\ complete,\\ all\\ targets\\ ok"
+       }
+      ],
+      "verify_from_log": true
+     },
+     {
+      "id": "shell-7",
+      "platforms": [
+       "linux"
+      ],
+      "run": {
+       "cmd": [
+        "bash",
+        "-lc",
+        ""
+       ]
+      }
+     }
+    ]
+   },
+   "signatures-draft.yaml": {
+    "signatures": [
+     {
+      "id": "pytest-1",
+      "pattern": "1\\ failed\\ in\\ 0\\.10s",
+      "check": null,
+      "cause": "TO FILL: what the log cannot know. The command was: pytest -q tests/test_b.py",
+      "fix": "TO FILL"
+     },
+     {
+      "id": "get-childitem-2",
+      "pattern": "\\(no\\ output\\)",
+      "check": null,
+      "cause": "TO FILL: what the log cannot know. The command was: Get-ChildItem C:\\x | Select-Object -First 1",
+      "fix": "TO FILL"
+     }
+    ]
+   },
+   "cards-draft.yaml": {
+    "candidates": [
+     {
+      "id": "pytest",
+      "title": "TO FILL",
+      "harness": "desk",
+      "entry": [
+       "bash",
+       "-lc",
+       "FOO=1 BAR=x pytest -q tests/test_a.py | tail -3"
+      ],
+      "seen": 2,
+      "distinct": 2
+     },
+     {
+      "id": "tool-sh",
+      "title": "TO FILL",
+      "harness": "desk",
+      "entry": [
+       "bash",
+       "-lc",
+       "{home}/bin/tool.sh --flag one"
+      ],
+      "seen": 2,
+      "distinct": 2
+     }
+    ]
+   }
+  },
+  "proposal": "# Proposal from teaching.md\n\n- commands read: 9, failed: 2\n- pipeline-draft.yaml: 7 stage(s); every verify row is marked verify_from_log: it proves only that the command printed that line once\n- signatures-draft.yaml: 2 stub(s), cause and fix TO FILL\n- cards-draft.yaml: 2 candidate(s), title TO FILL\n\nNext: edit the drafts, copy pipeline-draft.yaml to fieldkit/build/pipelines/teaching.yaml, then\n`fieldkit pipeline plan teaching` (changes nothing) before any `run`.\n"
+ },
+ "named": {
+  "name": "my-run",
+  "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+  "vars": {
+   "home": "${HOME}"
+  },
+  "stages": [
+   {
+    "id": "git-1",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      "cd {home}/proj && git status --short"
+     ]
+    },
+    "verify": [
+     {
+      "output_contains": "On\\ branch\\ main,\\ nothing\\ staged\\ for\\ commit"
+     }
+    ],
+    "verify_from_log": true
+   },
+   {
+    "id": "pytest-2",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      "FOO=1 BAR=x pytest -q tests/test_a.py | tail -3"
+     ]
+    },
+    "verify": [
+     {
+      "output_contains": "12\\ passed\\ in\\ 0\\.40s"
+     }
+    ],
+    "verify_from_log": true
+   },
+   {
+    "id": "ls-3",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      "ls {home}/proj/src"
+     ]
+    }
+   },
+   {
+    "id": "tool-sh-4",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      "{home}/bin/tool.sh --flag one"
+     ]
+    },
+    "verify": [
+     {
+      "output_contains": "\\(no\\ output\\)"
+     }
+    ],
+    "verify_from_log": true
+   },
+   {
+    "id": "tool-sh-5",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      "{home}/bin/tool.sh --flag two"
+     ]
+    },
+    "verify": [
+     {
+      "output_contains": "tool\\ finished\\ with\\ 3\\ warnings"
+     }
+    ],
+    "verify_from_log": true
+   },
+   {
+    "id": "make-6",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      "make all && make test"
+     ]
+    },
+    "verify": [
+     {
+      "output_contains": "build\\ complete,\\ all\\ targets\\ ok"
+     }
+    ],
+    "verify_from_log": true
+   },
+   {
+    "id": "shell-7",
+    "platforms": [
+     "linux"
+    ],
+    "run": {
+     "cmd": [
+      "bash",
+      "-lc",
+      ""
+     ]
+    }
+   }
+  ]
+ },
+ "program": {
+  "cd /x/y && git status": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "git-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "cd /x/y && git status"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "A=1 B=2 pytest -q": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "pytest-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "A=1 B=2 pytest -q"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "echo hi | tail -1": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "echo-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "echo hi | tail -1"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "cd a&&cd b && make -j4": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "make-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "cd a&&cd b && make -j4"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "~/bin/t.sh x": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "t-sh-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "{home}/bin/t.sh x"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "ls": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "ls-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "ls"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "true; true": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "true--1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "true; true"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "  ": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "shell-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "  "
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "FOO=bar": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "foo-bar-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "FOO=bar"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  },
+  "x || y": {
+   "name": "l",
+   "description": "DRAFT from a teaching log: every stage is a command that was run once; every verify row is a line it printed that time. Edit before believing.",
+   "vars": {
+    "home": "${HOME}"
+   },
+   "stages": [
+    {
+     "id": "x-1",
+     "platforms": [
+      "linux"
+     ],
+     "run": {
+      "cmd": [
+       "bash",
+       "-lc",
+       "x || y"
+      ]
+     },
+     "verify": [
+      {
+       "output_contains": "some\\ output\\ line\\ here"
+      }
+     ],
+     "verify_from_log": true
+    }
+   ]
+  }
+ },
+ "log": [
+  {
+   "flags": [],
+   "lines": [
+    "# Teaching log",
+    "",
+    "Every shell command of session `session.jsonl`, in order, with what came back.",
+    "The session's own words are left out on purpose: this is what was RUN, not what was said.",
+    "",
+    "### 1. 2026-10-14 09:00:01  Bash: st",
+    "```bash",
+    "git status",
+    "```",
+    "```text",
+    "clean é",
+    "```",
+    "ok",
+    "",
+    "### 2. 2026-10-14 09:00:03  PowerShell",
+    "```powershell",
+    "ls   -la /x",
+    "```",
+    "```text",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "```",
+    "FAILED",
+    "",
+    "## Summary",
+    "",
+    "- tools: Bash, PowerShell",
+    "- distinct first words: 2 (git, ls)",
+    "- failed: 1 of 2",
+    ""
+   ]
+  },
+  {
+   "flags": [
+    "--max-chars",
+    "20"
+   ],
+   "lines": [
+    "# Teaching log",
+    "",
+    "Every shell command of session `session.jsonl`, in order, with what came back.",
+    "The session's own words are left out on purpose: this is what was RUN, not what was said.",
+    "",
+    "### 1. 2026-10-14 09:00:01  Bash: st",
+    "```bash",
+    "git status",
+    "```",
+    "```text",
+    "clean é",
+    "```",
+    "ok",
+    "",
+    "### 2. 2026-10-14 09:00:03  PowerShell",
+    "```powershell",
+    "ls   -la /x",
+    "```",
+    "```text",
+    "xxxxxxxxxxxxxxxxxxxx",
+    "... (30 more characters not shown)",
+    "```",
+    "FAILED",
+    "",
+    "## Summary",
+    "",
+    "- tools: Bash, PowerShell",
+    "- distinct first words: 2 (git, ls)",
+    "- failed: 1 of 2",
+    ""
+   ]
+  },
+  {
+   "flags": [
+    "--since",
+    "2026-10-14T09:00:02"
+   ],
+   "lines": [
+    "# Teaching log",
+    "",
+    "Every shell command of session `session.jsonl`, in order, with what came back.",
+    "The session's own words are left out on purpose: this is what was RUN, not what was said.",
+    "",
+    "### 1. 2026-10-14 09:00:03  PowerShell",
+    "```powershell",
+    "ls   -la /x",
+    "```",
+    "```text",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "```",
+    "FAILED",
+    "",
+    "## Summary",
+    "",
+    "- tools: PowerShell",
+    "- distinct first words: 1 (ls)",
+    "- failed: 1 of 1",
+    ""
+   ]
+  },
+  {
+   "flags": [
+    "--tools",
+    "Bash"
+   ],
+   "lines": [
+    "# Teaching log",
+    "",
+    "Every shell command of session `session.jsonl`, in order, with what came back.",
+    "The session's own words are left out on purpose: this is what was RUN, not what was said.",
+    "",
+    "### 1. 2026-10-14 09:00:01  Bash: st",
+    "```bash",
+    "git status",
+    "```",
+    "```text",
+    "clean é",
+    "```",
+    "ok",
+    "",
+    "## Summary",
+    "",
+    "- tools: Bash",
+    "- distinct first words: 1 (git)",
+    "- failed: 0 of 1",
+    ""
+   ]
+  },
+  {
+   "flags": [
+    "--title",
+    "My log"
+   ],
+   "lines": [
+    "# My log",
+    "",
+    "Every shell command of session `session.jsonl`, in order, with what came back.",
+    "The session's own words are left out on purpose: this is what was RUN, not what was said.",
+    "",
+    "### 1. 2026-10-14 09:00:01  Bash: st",
+    "```bash",
+    "git status",
+    "```",
+    "```text",
+    "clean é",
+    "```",
+    "ok",
+    "",
+    "### 2. 2026-10-14 09:00:03  PowerShell",
+    "```powershell",
+    "ls   -la /x",
+    "```",
+    "```text",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "```",
+    "FAILED",
+    "",
+    "## Summary",
+    "",
+    "- tools: Bash, PowerShell",
+    "- distinct first words: 2 (git, ls)",
+    "- failed: 1 of 2",
+    ""
+   ]
+  }
+ ]
+}
