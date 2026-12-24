@@ -2,12 +2,13 @@
 Each rule can fail: tests/flaky_auto_mutations.yaml."""
 import importlib.util
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
 
 from fieldkit.lifecycle import keeper
-from fieldkit.method import dispatch, flaky, throughput
+from fieldkit.method import flaky, throughput
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = "o/repo"
@@ -20,79 +21,6 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_DISPATCH_DIR", str(tmp_path / "dispatch"))
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "keeper"))
     return tmp_path
-
-
-class GH:
-    slug = SLUG
-
-    def __init__(self, refuse=False):
-        self.reruns, self.refuse = [], refuse
-
-    def log(self, job):
-        return [f"FAILED {NODE} - boom"]
-
-    def rerun_failed(self, run):
-        self.reruns.append(run)
-        return (1, "", "no") if self.refuse else (0, "", "")
-
-
-def check(i, conclusion, status="completed"):
-    return {"id": i, "name": "shard (ubuntu-latest, 1)", "status": status, "conclusion": conclusion, "details_url": URL}
-
-
-def judge(gh, b, runs, v, now):
-    return flaky.judge(".", gh, b, runs, v, now, {"notes": []})
-
-
-def test_a_first_red_reruns_once_then_green_lists_the_test():
-    gh, b = GH(), {"pr": 9, "members": [1, 2]}
-    assert judge(gh, b, [check(1, "failure")], "red", 1000) == "pending" and gh.reruns == ["77"]
-    assert judge(gh, b, [check(1, "failure")], "red", 1060) == "pending"      # GitHub still shows the old run
-    assert not flaky.pending(SLUG)
-    assert judge(gh, b, [check(2, "success")], "green", 1300) == "green"
-    assert judge(gh, b, [check(2, "success")], "green", 1600) == "green"
-    got = flaky.pending(SLUG)[NODE]
-    assert got["count"] == 1 and got["run"] == "https://github.com/o/repo/actions/runs/77"
-    assert gh.reruns == ["77"]
-
-
-def test_red_again_is_red_and_lists_nothing():
-    gh, b = GH(), {"pr": 9, "members": [1]}
-    judge(gh, b, [check(1, "failure")], "red", 1000)
-    assert judge(gh, b, [check(2, "failure")], "red", 1100) == "red"
-    assert gh.reruns == ["77"] and not flaky.pending(SLUG)
-
-
-def test_the_rerun_waits_for_every_job_and_a_refused_rerun_stays_red():
-    gh, b = GH(), {"pr": 9, "members": [1]}
-    running = [check(1, "failure"), check(2, None, "in_progress")]
-    assert judge(gh, b, running, "red", 1000) == "pending" and not gh.reruns
-    assert judge(gh, b, running, "red", 1000 + flaky.WAIT_DONE_S + 1) == "red"
-    assert judge(GH(refuse=True), {"pr": 8, "members": []}, [check(1, "failure")], "red", 1) == "red"
-
-
-def test_the_dispatcher_reruns_before_it_blames(monkeypatch):
-    class Full(GH):
-        budget = None
-
-        def open_prs(self):
-            return []
-
-        def required(self):
-            return ("test",)
-
-        def check_runs(self, sha):
-            return [check(1, "failure")]
-
-        def close(self, *a):
-            raise AssertionError("the batch was closed before its re-run")
-
-    st = {"stack": [{"pr": 9, "head": "h", "branch": "night/dispatch-x", "members": [1], "ci": "pending"}],
-          "held": {}, "files": {}}
-    dispatch._write(dispatch.home(SLUG) / "state.json", st)
-    gh = Full()
-    dispatch.tick(gh=gh, now=1000)
-    assert gh.reruns == ["77"] and dispatch._read(dispatch.home(SLUG) / "state.json", {})["stack"][0]["ci"] == "pending"
 
 
 def git(cwd, *args):
@@ -164,10 +92,10 @@ class Ports:
         self.started, self.filed = [], []
 
     def throughput(self, now, after_min):
-        return throughput.stall(SLUG, now, after_min)
+        return throughput.stall(SLUG, now, after_min, ROWS, GREEN)
 
     def stall_brief(self, found, plan, title):
-        return throughput.brief(SLUG, found, plan, title)
+        return throughput.brief(SLUG, found, plan, title, ROWS)
 
     def stall_inbox(self, title, why):
         self.filed.append(title)
@@ -177,32 +105,41 @@ class Ports:
         return {"id": f"T-{len(self.started)}", "status": "started"}
 
 
+ROWS, GREEN = [], []
+
+
 def run_rule(p, st, now):
     return keeper.rule_throughput(p, {"after_min": 45, "plan": "G11"}, st, {"now": now, "own": {}, "retry": []})
 
 
-def test_a_stall_rings_once_and_again_only_after_main_moved():
+def test_a_stall_rings_on_the_merge_trains_journal_once_and_again_only_after_main_moved():
     t0 = 1_800_000_000
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0))        # the train's own journal clock
     p, st = Ports(), {}
-    assert run_rule(p, st, t0) == []                                    # empty queue: never an alarm
-    dispatch.enqueue(SLUG, [7], now=t0)
+    ROWS[:], GREEN[:] = [], []
+    assert run_rule(p, st, t0 + 99 * 60) == []                         # nothing built, nothing green: never an alarm
+    ROWS.append({"kind": "built", "at": at, "members": [7, 8]})
     assert run_rule(p, st, t0 + 44 * 60) == []
     acts = run_rule(p, st, t0 + 46 * 60)
     assert [a["rule"] for a in acts] == ["throughput", "throughput"] and "no merge for 46 min" in acts[0]["what"]
     assert run_rule(p, st, t0 + 90 * 60) == [] and len(p.filed) == 1 and len(p.started) == 1
-    assert "- #7" in p.started[0] and "PLAN ITEM: G11" in p.started[0] and "Last 3 batch results" in p.started[0]
+    assert "- #7" in p.started[0] and "PLAN ITEM: G11" in p.started[0] and "Last 3 train results" in p.started[0]
     assert keeper.OWN_TITLE in p.started[0]
     throughput.note_merge(SLUG, "2027-01-15T10:00:00Z")
-    moved = throughput.last_merge(SLUG)
+    moved = throughput.last_merge(SLUG, ROWS)
     assert run_rule(p, st, moved + 10 * 60) == []
+    assert run_rule(p, st, moved + 50 * 60) == [] and len(p.filed) == 1   # the built batch is older than the merge
+    GREEN.append(9)                                                       # a green labelled PR still waits
     assert run_rule(p, st, moved + 50 * 60) and len(p.filed) == 2
 
 
-def test_status_says_when_main_last_moved():
-    assert dispatch.status(SLUG) == {}                                  # the e2e's contract for an empty board
-    assert "last merge not seen yet" in "\n".join(dispatch.lines(dispatch.status(SLUG)))
-    dispatch.journal(SLUG, "merged", pr=1, members=[1])
-    assert "last merge 0 min ago" in "\n".join(dispatch.lines(dispatch.status(SLUG)))
+def test_a_merged_row_in_the_train_journal_moves_the_clock():
+    t0 = 1_800_000_000
+    stamp = lambda s: time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(s))
+    rows = [{"kind": "built", "at": stamp(t0), "members": [1]}, {"kind": "merged", "at": stamp(t0 + 40 * 60), "pr": 5}]
+    assert throughput.stall(SLUG, t0 + 80 * 60, 45, rows, []) is None    # merged 40 min ago, the batch is done
+    found = throughput.stall(SLUG, t0 + 100 * 60, 45, rows, [3])
+    assert found["queue"] == [3] and found["min"] == 60
 
 
 def test_fresh_install_has_an_empty_list_and_a_rule_that_is_on(capsys):
@@ -211,3 +148,25 @@ def test_fresh_install_has_an_empty_list_and_a_rule_that_is_on(capsys):
     cfg = keeper.load()["rules"]["throughput"]
     assert cfg["enabled"] and cfg["after_min"] == 45 and "throughput" in keeper.RULES and "throughput" in keeper.UNASKED
     assert throughput.stall(SLUG, 10**9) is None and throughput.merge_age_min(SLUG) is None
+
+
+def test_the_keeper_counts_only_green_labelled_open_prs(monkeypatch):
+    from fieldkit.method import batch, train
+    monkeypatch.setattr(train, "ci_verdict", lambda runs, sha, **kw: ("green" if sha == "a" else "red", ""))
+    roll = [{"name": "t", "status": "completed", "conclusion": "success"}]
+    lab = [{"name": batch.train_label()}]
+    rows = [{"number": 1, "headRefOid": "a", "labels": lab, "statusCheckRollup": roll},
+            {"number": 2, "headRefOid": "b", "labels": lab, "statusCheckRollup": roll},       # red
+            {"number": 3, "headRefOid": "a", "labels": [], "statusCheckRollup": roll},        # no train label
+            {"number": 4, "headRefOid": "a", "labels": lab, "statusCheckRollup": roll, "isDraft": True},
+            {"number": 5, "headRefOid": "a", "labels": lab, "statusCheckRollup": []}]         # no run yet
+    g = type("G", (), {"slug": SLUG})()
+    assert keeper.Ports._train_green(None, g, rows) == [1]
+
+
+def test_the_budget_line_counts_batches_built_since_the_last_merge(monkeypatch):
+    from fieldkit.github import kpi
+    from fieldkit.method import batch
+    rows = [{"kind": "built"}, {"kind": "merged"}, {"kind": "built"}, {"kind": "gate-refused"}, {"kind": "built"}]
+    monkeypatch.setattr(batch, "read_journal", lambda repo: rows)
+    assert kpi.read_batches(".") == 2
