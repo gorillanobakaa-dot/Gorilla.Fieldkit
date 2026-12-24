@@ -806,6 +806,15 @@ class Ports(HookPorts):
             return {}
         return {r["number"]: r["state"] for r in rows or []}
 
+    def row_requests(self):
+        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
+        A parked one holds no row: nobody works on it."""
+        g = self.gh()
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
+                       "--json", "number,headRefName,files") or []
+        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+                for f in r.get("files") or [] if f["path"].startswith("docs/plan/rows/")}
+
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
         same pull request, 149 questions for 31 of them, 158 s of the pass."""
