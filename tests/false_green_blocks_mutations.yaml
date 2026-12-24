@@ -111,4 +111,11 @@
   - '        if False:'
   why: every guard waits 25 s for a governor whose process already ended
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["(not _is_repair(title) or t.get(\"title\") == title)", "True"]
+  swap: ['_same_subject(title, t.get("title"))', 'True']
+  why: a repair is refused because the row it names is done
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['not (_is_repair(title) or _is_repair(other))', 'not _is_repair(title)']
+  why: one finished repair stops every later decision the keeper asks for under the same row (2026-12-24, four red requests)
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['|\bDecide what only a model can\b', '']
+  why: one finished decision of the keeper stops every later one

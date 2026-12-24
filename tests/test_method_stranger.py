@@ -123,3 +123,11 @@ def test_a_run_that_opens_windows_is_stopped_and_says_why():
 def test_a_run_without_windows_is_left_alone():
     from fieldkit.hog import flash
     assert st.quiet_screen(lambda: 5, guard=lambda pid, halt: flash.Guard(pid, halt, watcher=lambda *a, **k: [])) == (5, "")
+
+
+def test_the_default_run_starts_no_suite_and_run_suite_asks_for_it(monkeypatch):
+    seen = []
+    monkeypatch.setattr(st, "run", lambda *a, **k: seen.append(k["suite"]) or {"ok": True})
+    st.main(["--json"])
+    st.main(["--json", "--run-suite"])
+    assert seen == [False, True]

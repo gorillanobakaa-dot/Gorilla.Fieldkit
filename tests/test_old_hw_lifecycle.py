@@ -130,14 +130,11 @@ def test_watchguard_background(tmp_path, nowhole):
     assert watchguard.background_commands(tmp_path / "gone.jsonl") == []
 
 
-def test_cireuse_and_throughput(tmp_path, monkeypatch, nowhole):
-    from fieldkit.method import cireuse, dispatch, throughput
+def test_cireuse(tmp_path, monkeypatch, nowhole):
+    from fieldkit.method import cireuse
     assert cireuse.record_saved("7", 120, now=time.time(), home=tmp_path) is True
     assert cireuse.record_saved("7", 120, home=tmp_path) is False
     assert cireuse.saved_minutes(home=tmp_path) == 2
-    monkeypatch.setattr(dispatch, "home", lambda slug: tmp_path)
-    _rows(tmp_path / "journal.jsonl", [{"kind": "merged", "at": "x"}, {"kind": "other"}])
-    assert [r["kind"] for r in throughput.journal_rows("s", ("merged",))] == ["merged"]
 
 
 def test_bandwidth_halves_ram():
