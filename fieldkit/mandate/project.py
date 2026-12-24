@@ -18,8 +18,8 @@ TASKS.yaml:  tasks: [{id: layout-air, what: "the banner is whole on the Air at 1
 import json
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -48,7 +48,7 @@ def _save(t):
 def init(path):
     """Write every task, all failing. A task already written is kept as it is (never removed, never reset)."""
     from . import jobs
-    spec = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    spec = load_yaml(Path(path).read_text(encoding="utf-8")) or {}
     t, added = _load(), []
     for item in spec.get("tasks") or []:
         tid = str(item.get("id") or "")
@@ -97,8 +97,9 @@ def start(smoke=None, health_fn=None):
     from . import jobs
     from . import mandate as M
     out = []
-    last = (jobs.events() or [{}])[-1]
-    out.append(f"LEDGER: {len(jobs.events())} event(s); last #{last.get('n', 0)} {last.get('what', 'none')} "
+    events = jobs.events()
+    last = (events or [{}])[-1]
+    out.append(f"LEDGER: {len(events)} event(s); last #{last.get('n', 0)} {last.get('what', 'none')} "
                f"at {last.get('at', '-')}")
     force = M.in_force()
     out.append("MANDATE: " + (", ".join(p.stem for p in force) + " in force" if force else "none in force here"))
@@ -121,7 +122,7 @@ def start(smoke=None, health_fn=None):
             out.append(f"SMOKE: the link does not answer ({e})")
     open_jobs = [j for j, e in jobs._ledger().items() if e.get("status") in (None, "sent")]
     failing = [tid for tid, e in _load().items() if e["status"] != "passing"]
-    nxt = (f"wait for open job(s) {', '.join(open_jobs)}: fieldkit mandate job wait {open_jobs[0]}" if open_jobs else
+    nxt = (f"open job(s) {', '.join(open_jobs)}: start `fieldkit task watch {open_jobs[0]}` in the background, then work on the first failing task" if open_jobs else
            f"work on the first failing task: {failing[0]}" if failing else
            "every task passes: release (fieldkit release-cycle) or report" if _load() else
            "write the task list: fieldkit mandate tasks init TASKS.yaml")

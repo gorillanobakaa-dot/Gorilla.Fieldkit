@@ -11,7 +11,7 @@ from . import episodes as ep
 from . import store as st
 
 # ---- normalising ----------------------------------------------------------------------------------------------
-_PATHS = [(re.compile(r"[a-z]:[\\/][^\s\"'<>|]*"), "<P>"), (re.compile(r"(?<![\w.<])/(?:[\w.@+-]+/)+[\w.@+-]*"), "<P>"),
+_PATHS = [(re.compile(r"[a-z]:[\\/][^\s\"'<>|]*", re.I), "<P>"), (re.compile(r"(?<![\w.<])/(?:[\w.@+-]+/)+[\w.@+-]*"), "<P>"),
           (re.compile(r"~[\\/][^\s\"']*"), "<P>"), (re.compile(r"\b[0-9a-f]{7,64}\b", re.I), "<H>"),
           (re.compile(r"\b\d+(?:[.,:]\d+)*\b"), "<N>"), (re.compile(r"\"[^\"\n]{1,80}\"|'[^'\n]{1,80}'"), "<S>")]
 _PLACE = re.compile(r"(<[PHNS]>)")
@@ -23,8 +23,9 @@ _TWO = {"git", "gh", "fieldkit", "npm", "cargo", "go", "pip", "docker", "winget"
 _SKIP = ("[Request interrupted", "Tool loaded")
 
 
-def norm(text):
-    text = str(text).lower()
+def norm(text, fold=True):
+    """fold=False keeps the case: a flag is case-sensitive (git add -A is not -a)."""
+    text = str(text).lower() if fold else str(text)
     for rx, rep in _PATHS:
         text = rx.sub(rep, text)
     return re.sub(r"\s+", " ", text).strip()

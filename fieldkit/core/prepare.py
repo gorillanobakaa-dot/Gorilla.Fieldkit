@@ -32,14 +32,14 @@ from pathlib import Path
 
 from .host import find_tool, host, tool_dirs
 from .settings import state_root
+from fieldkit.core.settings import load_yaml
 
 TABLE = Path(__file__).with_name("prepare.yaml")
 USER_VENVS = Path.home() / ".local" / "share" / "fieldkit-tools"
 
 
 def table(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or TABLE).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or TABLE).read_text(encoding="utf-8")) or {}
 
 
 def family(h=None):

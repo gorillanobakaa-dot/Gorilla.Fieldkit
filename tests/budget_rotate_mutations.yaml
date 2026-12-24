@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/budget_rotate_mutations.yaml -- python -m pytest -q -x tests/test_long_horizon.py
 - file: fieldkit/autopilot/budget.py
   swap:
   - '        read_tool = False'

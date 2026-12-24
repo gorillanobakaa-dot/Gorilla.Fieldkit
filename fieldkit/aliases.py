@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "fieldkit" / "desk" / "aliases.yaml"
@@ -55,7 +56,7 @@ def _yaml(path):
     key = hashlib.blake2b(raw, digest_size=16).digest()
     hit = _READ.get(str(path))
     if hit is None or hit[0] != key:
-        hit = _READ[str(path)] = (key, yaml.load(raw, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {})
+        hit = _READ[str(path)] = (key, load_yaml(raw) or {})
     return copy.deepcopy(hit[1])
 
 
@@ -170,6 +171,15 @@ VERBS = frozenset(w.split()[0] for w in PHRASES.values()) | frozenset(
     "launch load mark measure merge move prepare print prove publish push read rebuild record recycle refuse renew "
     "repair replace restore resume rotate save sign sort switch take tell tidy turn use walk write".split())
 USAGE = re.compile(r"^\s*(?:python -m )?fieldkit ([a-z][\w-]*) ([a-z][\w-]*)\b.*?\s{2,}(\S.*)$")
+USAGE_ANYWHERE = re.compile(USAGE.pattern, re.M)
+
+
+def _docstring(text):
+    """The module's docstring, parsed without the code below it when the file opens with a triple-quoted text."""
+    parts = text.split('"""', 2)
+    if len(parts) == 3 and not parts[0].strip():
+        text = f'"""{parts[1]}"""'
+    return ast.get_docstring(ast.parse(text)) or ""
 
 
 def _sub_helps():
@@ -178,7 +188,9 @@ def _sub_helps():
     out = {}
     docs = [cli.__doc__ or ""]
     for path in sorted((ROOT / "fieldkit").rglob("*.py")):          # usage lines in the modules' own docstrings
-        docs.append(ast.get_docstring(ast.parse(path.read_text(encoding="utf-8-sig"))) or "")
+        text = path.read_text(encoding="utf-8-sig")
+        if USAGE_ANYWHERE.search(text):                             # parsing every file to its end took 5 s
+            docs.append(_docstring(text))
     for doc in docs:
         for line in doc.splitlines():
             m = USAGE.match(line)

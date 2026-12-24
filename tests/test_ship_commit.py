@@ -6,6 +6,7 @@ import subprocess
 from fieldkit.method import shipcommit as C
 
 PRIVACY = "pre-commit: privacy findings in files git would publish - commit refused\ntests/x.py\n   line 4   email   (shortened)\n"
+PLATFORM = "pre-commit: tests failed - commit refused\ntests/test_platform_gate.py::test_index\n"
 TESTS = ("pre-commit: tests failed - commit refused (python -m pytest to see why)\n"
          "tests/test_videokit.py::test_doctor_reports_and_passes_here tests/test_buildh_decision.py::test_plain\n")
 
@@ -17,19 +18,19 @@ def test_the_classes_read_from_what_the_hook_prints():
     assert cls == "privacy" and any("line 4" in s for s in shown)
     assert C.classify("pre-commit: tests failed - commit refused\ntests/test_platform_gate.py::test_index\n")[0] == \
         "platform-index"
-    cls, failed = C.classify(TESTS, passes_alone=lambda t: True)
-    assert cls == "env-tests" and failed == ["tests/test_videokit.py::test_doctor_reports_and_passes_here",
+    cls, failed = C.classify(TESTS)
+    assert cls == "test-failure" and failed == ["tests/test_videokit.py::test_doctor_reports_and_passes_here",
                                              "tests/test_buildh_decision.py::test_plain"]
-    assert C.classify(TESTS, passes_alone=lambda t: False)[0] == "test-failure"
 
 
 class Git:
     """git commit answered by a script of hook outputs; everything else runs for real."""
 
     def __init__(self, outputs):
-        self.outputs, self.commits, self.envs = list(outputs), 0, []
+        self.outputs, self.commits, self.envs, self.cmds = list(outputs), 0, [], []
 
     def __call__(self, cmd, **kw):
+        self.cmds.append(" ".join(map(str, cmd)))
         if cmd[:1] == ["git"] and "commit" in cmd:
             self.commits += 1
             self.envs.append(dict(kw.get("env") or {}))
@@ -49,16 +50,16 @@ def _repo(tmp_path):
 
 def test_a_known_refusal_is_fixed_and_tried_again(tmp_path):
     repo, msg = _repo(tmp_path)
-    g = Git([TESTS, "ok"])
+    g = Git([PLATFORM, "ok"])
     r = C.commit(repo, msg, run=g, env={"PATH": "/usr/bin"})
-    assert r["ok"] and g.commits == 2 and r["attempts"][0]["class"] == "env-tests"
-    assert g.envs[1]["TMPDIR"] == str(C.FKTEMP) and "commit" not in str(C.FKTEMP).lower()   # no jargon in the path
+    assert r["ok"] and g.commits == 2 and r["attempts"][0]["class"] == "platform-index"
+    assert not any(" -m pytest" in c for c in g.cmds)               # G19.83: no second run (the CI temp folder is named pytest-of-...)
     assert (repo / "state" / "ship-commit" / "attempts.jsonl").is_file()
 
 
 def test_the_same_refusal_twice_stops_never_a_third_try(tmp_path):
     repo, msg = _repo(tmp_path)
-    g = Git([TESTS, TESTS, "ok"])
+    g = Git([PLATFORM, PLATFORM, "ok"])
     r = C.commit(repo, msg, run=g, env={"PATH": "/usr/bin"})
     assert not r["ok"] and g.commits == 2 and "again after its fix" in r["stopped"]
 

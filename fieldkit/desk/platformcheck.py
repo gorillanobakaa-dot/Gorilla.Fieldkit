@@ -20,7 +20,7 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
+from fieldkit.core.settings import load_yaml
 
 KNOWN = {"windows", "linux", "darwin", "freebsd"}
 BUILT = ("windows", "linux")
@@ -42,7 +42,7 @@ def cards(files=None):
     out = []
     for f in files:
         if Path(f).is_file():
-            for c in (yaml.safe_load(Path(f).read_text(encoding="utf-8")) or {}).get("tools") or []:
+            for c in (load_yaml(Path(f).read_text(encoding="utf-8")) or {}).get("tools") or []:
                 out.append({**c, "_file": str(f)})
     return out
 

@@ -11,14 +11,14 @@ import shutil
 from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).parent
 
 
 def _load(name):
-    return yaml.safe_load((HERE / name).read_text(encoding="utf-8"))
+    return load_yaml((HERE / name).read_text(encoding="utf-8"))
 
 
 def agents(which=shutil.which):

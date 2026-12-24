@@ -3,7 +3,8 @@
 
     fieldkit gaps [scan] [--home DIR] [--home-only] [--json]   every hook, skill, rules file, scheduled task, git hook and local key
                                                    on this machine against a fresh install; a gap is anything not listed
-                                                   in gaps.yaml `by_design`
+                                                   in gaps.yaml `by_design`. Also each lock, hold or switch whose program
+                                                   is gone (left.py)
     fieldkit gaps rows [--write]                 a plan row (docs/plan/rows/G11.45-*.md) for each gap that has none
     fieldkit gaps install [--home DIR]           fit what is missing through `fieldkit portable apply`
 Exit 0 no gap, 3 gaps, 1 error, 2 bad usage.
@@ -21,9 +22,9 @@ import shutil
 import sys
 from pathlib import Path
 
-import yaml
 
 from .. import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = Path(__file__).with_name("gaps.yaml")
@@ -31,7 +32,7 @@ ROWS = ROOT / "docs" / "plan" / "rows"
 
 
 def by_design():
-    return (yaml.safe_load(DESIGN.read_text(encoding="utf-8")) or {}).get("by_design", {})
+    return (load_yaml(DESIGN.read_text(encoding="utf-8")) or {}).get("by_design", {})
 
 
 def _ok(kind, word, bd):
@@ -240,11 +241,31 @@ def scan_git_hooks(bd):
     return out
 
 
+def scan_memory(home, bd):
+    """A lesson an agent keeps only in its own notes about this project: a fresh install never learns it (P76). Claude
+    Code keeps one folder of notes for each project, named after the project's path; the agents without such a folder
+    have nothing to read here."""
+    from .. import memory_trace
+    notes = home / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(main_checkout())) / "memory"
+    return [_gap("memory", n, f"the note `{n}` in the agent's memory has no line in rules/memory_trace.yaml",
+                 "put the lesson into a rule, a check or a tool, then name that place in rules/memory_trace.yaml")
+            for n in memory_trace.untraced(notes) if not _ok("memory", n, bd)]
+
+
+def scan_left(bd):
+    """A lock, a hold or a switch whose program is gone: it was never let go (left.py)."""
+    from . import left
+    return [_gap("left_hold", name, f"`{name}` was never let go: {why}",
+                 "make the tool that took it let go on proof that its program is gone, or name it in gaps.yaml by_design")
+            for name, why in left.look() if not _ok("left_hold", name, bd)]
+
+
 def scan(home=None, bd=None, home_only=False):
     home, bd = Path(home or Path.home()), bd if bd is not None else by_design()
     seen, out = set(), []
-    machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd)
-    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + scan_opencode(home, bd) + machine):
+    machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd) + scan_left(bd)
+    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + scan_opencode(home, bd)
+              + scan_memory(home, bd) + machine):
         if g["id"] not in seen:                       # the same fault twice is one row
             seen.add(g["id"])
             out.append(g)

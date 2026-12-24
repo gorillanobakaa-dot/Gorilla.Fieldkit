@@ -28,8 +28,8 @@ import zlib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 SUITE = Path(__file__).parent / "method" / "accept_suite.yaml"
 RESULTS = Path(__file__).resolve().parent.parent / "state" / "accept" / "results.jsonl"
@@ -44,7 +44,7 @@ def _png():
 
 
 def jobs():
-    return yaml.safe_load(SUITE.read_text(encoding="utf-8"))
+    return load_yaml(SUITE.read_text(encoding="utf-8"))
 
 
 def os_name():
@@ -66,7 +66,7 @@ def _make(path, spec):
         path.write_text(json.dumps(json.loads(body)), encoding="utf-8")
     elif kind == "zip":
         with zipfile.ZipFile(path, "w") as z:
-            for n, t in yaml.safe_load(body).items():
+            for n, t in load_yaml(body).items():
                 z.writestr(n, str(t))
     elif kind == "png":
         path.write_bytes(_png())

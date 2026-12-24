@@ -99,7 +99,7 @@ fn run(kind: &str, args: &[String], help_first: bool) -> Result<u8, (u8, String)
         std::env::set_var("HOME", h);
         for v in ["CODEX_HOME", "CLAUDE_CONFIG_DIR", "APPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME"] { std::env::remove_var(v); }
     }
-    match kind { "read" => read(&o), "where" => wher(&o), _ => current(&o) }
+    match kind { "read" => read(&o), "where" => { wher(&o); Ok(0) } _ => current(&o) }
 }
 
 // ---------------------------------------------------------------- read
@@ -238,7 +238,7 @@ fn stores(o: &O) -> Vec<(&'static str, &'static str, Vec<(String, PathBuf)>)> {
     ]
 }
 
-fn wher(o: &O) -> Result<u8, (u8, String)> {
+fn wher(o: &O) {
     let rows: Vec<_> = stores(o).into_iter().filter(|r| o.agents.is_empty() || o.agents.iter().any(|a| a == r.0)).collect();
     if o.json {
         let parts: Vec<String> = rows.iter().map(|(a, w, s)| {
@@ -252,7 +252,6 @@ fn wher(o: &O) -> Result<u8, (u8, String)> {
             for (l, p) in s { println!("    {:3} {}: {}", if p.exists() { "yes" } else { "no " }, l, p.display()); }
         }
     }
-    Ok(0)
 }
 
 // ---------------------------------------------------------------- id

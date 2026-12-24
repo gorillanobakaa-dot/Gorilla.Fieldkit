@@ -21,6 +21,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).resolve().parent / "telemetry_prefs.yaml"
 LEGACY_LOGOS = ("about-logo.png", "about-logo@2x.png", "about-logo-private.png")
@@ -93,8 +94,7 @@ def check_tree(tree):
 
 
 def load_prefs(path=DATA):
-    import yaml
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["prefs"]
+    return load_yaml(Path(path).read_text(encoding="utf-8"))["prefs"]
 
 
 def _val(raw):

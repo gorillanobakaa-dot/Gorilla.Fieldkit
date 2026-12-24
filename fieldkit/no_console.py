@@ -15,6 +15,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 SUB_FNS = {"run", "Popen", "check_output", "check_call", "call", "getoutput", "getstatusoutput"}
 OS_FNS = {"system", "startfile"}
@@ -412,12 +413,11 @@ def scan_go_source(src: str, rel: str, helpers: set[str] | None = None) -> list[
 
 
 def load_allow(path: str | Path) -> dict[str, str]:
-    import yaml
 
     p = Path(path)
     if not p.is_file():
         return {}
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     return {k: str(v) for k, v in (data.get("allow") or {}).items() if str(v or "").strip()}
 
 

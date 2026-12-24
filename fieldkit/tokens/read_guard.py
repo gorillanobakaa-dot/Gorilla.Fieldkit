@@ -22,8 +22,8 @@ _DEFAULT = {"limits": {"limit": 8000, "paged": 16000, "few_lines": 20, "max_file
 @functools.lru_cache(maxsize=None)
 def rules():
     try:
-        import yaml
-        data = yaml.safe_load((Path(__file__).with_name("read_guard.yaml")).read_text(encoding="utf-8"))
+        from fieldkit.core.settings import load_yaml
+        data = load_yaml((Path(__file__).with_name("read_guard.yaml")).read_text(encoding="utf-8"))
         return data if isinstance(data, dict) and data.get("limits") else _DEFAULT
     except Exception:  # noqa: BLE001 - no yaml or no file: the built-in limits
         return _DEFAULT

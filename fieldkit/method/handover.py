@@ -29,9 +29,9 @@ Exit 0 written, 3 refused (the text is not where the handover says), 2 bad input
 import argparse
 from pathlib import Path
 
-import yaml
 
 from . import emit
+from fieldkit.core.settings import load_yaml
 
 
 def locate(target, fixes):
@@ -85,7 +85,7 @@ def main(argv=None, prog="fieldkit handover"):
     if not p.is_file():
         print(f"REFUSED: no such file: {p}")
         return 2
-    spec = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    spec = load_yaml(p.read_text(encoding="utf-8")) or {}
     fixes = spec.get("fixes") or []
     if not fixes or any(not {"file", "before", "after"} <= set(f) for f in fixes):
         print("REFUSED: every fix needs file, before and after")

@@ -21,10 +21,10 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-import yaml
 
 from .. import proc
 from . import fixes, index
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 DB_NAME = "win-kb.sqlite"
@@ -32,7 +32,7 @@ MEANING = ("win-kb-embeddings.int8", "win-kb-embeddings.npy")      # the optiona
 
 
 def sources():
-    return yaml.safe_load((HERE / "sources.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "sources.yaml").read_text(encoding="utf-8"))
 
 
 def data_dir():

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from . import releasecandidate as rc
+from fieldkit.core.settings import load_yaml
 
 TEMPLATES = Path(__file__).with_name("release_templates")
 DEFAULTS = {  # kind -> (policy platform, arch, installer pattern, runner / container)
@@ -40,7 +41,7 @@ def migrate(repo):
     path = Path(repo) / rc.POLICY_PATH
     if not path.is_file():
         return False
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = load_yaml(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         return False
     changed = False

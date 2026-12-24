@@ -10,6 +10,9 @@ suffix = ".exe" if sys.platform == "win32" else ""
 subprocess.run([sys.executable, "-m", "fieldkit", "emerge", "run", "gorilla-tidy",
                 "--only", "build", "--local", "--no-fix", "--var", f"src={root}",
                 "--var", f"exe={suffix}"], cwd=root, check=True)
+subprocess.run(["cargo", "clippy", "--release"], cwd=root / "rust/gorilla-tidy", check=True)   # only what costs time or memory fails
+subprocess.run([sys.executable, "-m", "fieldkit.method.codelimits", "size", "gorilla-tidy",
+                str(root / "rust/gorilla-tidy/target/release" / f"gorilla-tidy{suffix}")], cwd=root, check=True)
 with tempfile.TemporaryDirectory() as folder:
     subprocess.run(["git", "init", "-q", "-b", "main", folder], check=True)
     subprocess.run(["git", "-C", folder, "-c", "user.name=fixture", "-c", "user.email=fixture",

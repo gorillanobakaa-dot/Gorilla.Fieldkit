@@ -1,7 +1,8 @@
 """One pull request, one repair job (2026-12-22: the keeper put a second job on PR 2290 while the first one was at work)."""
 import pytest
 
-from fieldkit.lifecycle import keeper, tasks
+from fieldkit import proc
+from fieldkit.lifecycle import keeper, prwake, tasks
 
 PR = {"number": 2290, "headRefOid": "d" * 40, "headRefName": "feat/x", "mergeable": "CONFLICTING"}
 
@@ -80,3 +81,101 @@ def test_a_red_pr_with_its_own_live_job_gets_no_fix_job(started, monkeypatch, tm
                                         "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now", "wake": [],
                                         "ci": lambda sha: ("red", "")})
     assert len(started) == jobs and bool(st["done"]) == bool(jobs)
+
+
+def _git(repo, *a):
+    r = proc.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                 capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+ROW = '- {{file: a.py, swap: ["{0}", "x"], why: "{0}"}}\n'
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A clone whose main changed line 1 of a file; `fix/real` changed the same line, `fix/apart` changed another file,
+    `fix/rows` added a row where main added one too: only our merge rules join that, and the clone's own config has none."""
+    up, here = tmp_path / "up", tmp_path / "here"
+    up.mkdir()
+    _git(up, "init", "-q", "-b", "main")
+    (up / "a.txt").write_text("one\n", encoding="utf-8")
+    rows = up / "tests" / "x_mutations.yaml"
+    rows.parent.mkdir()
+    rows.write_text(ROW.format("start"), encoding="utf-8")
+    (up / ".gitattributes").write_text("tests/*mutations*.yaml merge=fieldkit-generated\n", encoding="utf-8")
+    _git(up, "add", "-A")
+    _git(up, "commit", "-qm", "start")
+    for branch, name in (("fix/real", "a.txt"), ("fix/apart", "b.txt"), ("fix/rows", "tests/x_mutations.yaml")):
+        _git(up, "switch", "-q", "-c", branch, "main")
+        old = (up / name).read_text(encoding="utf-8") if name.endswith(".yaml") else ""
+        (up / name).write_text(old + (ROW.format(branch) if old else branch + "\n"), encoding="utf-8")
+        _git(up, "add", "-A")
+        _git(up, "commit", "-qm", branch)
+    _git(up, "switch", "-q", "main")
+    (up / "a.txt").write_text("main moved\n", encoding="utf-8")
+    rows.write_text(ROW.format("start") + ROW.format("main"), encoding="utf-8")
+    _git(up, "commit", "-qam", "main moved")
+    _git(tmp_path, "clone", "-q", str(up), str(here))
+    return up, here
+
+
+def _pr(up, branch, head=None, checks=True):
+    return {"number": 7, "headRefName": branch, "headRefOid": head or _git(up, "rev-parse", branch), "mergeable": "CONFLICTING",
+            "mergeStateStatus": "DIRTY", "autoMergeRequest": {"x": 1}, "statusCheckRollup": [{"conclusion": "SUCCESS"}] if checks else []}
+
+
+@pytest.mark.parametrize("branch,head,checks,work", [
+    ("fix/real", None, True, True), ("fix/apart", None, True, False), ("fix/rows", None, True, False),
+    ("fix/apart", "fix/real", True, False),              # the list shows a conflicting head; its branch has moved on
+    ("fix/apart", None, False, True)])                   # joins here, but pushed while it conflicted: no check, no batch
+def test_a_conflict_that_is_gone_here_starts_no_job_and_wakes_nobody(started, repo, branch, head, checks, work):
+    """2026-12-24: 22 pull requests "conflicted" on GitHub, 5 of them joined main here in 0.3 s; each got a paid job."""
+    up, here = repo
+    pr = _pr(up, branch, head and _git(up, "rev-parse", head), checks)
+    port = Port()
+    port.repo = str(here)
+    st = {"done": {}}
+    keeper._conflict_repairs(port, {}, st, {"led": {}, "prs": [pr], "now": 0.0, "stamp": "now"})
+    told = prwake.conflicts([pr], "o/r", 0.0, {}, prwake.joiner(str(here)))
+    assert (len(started), len(st["done"]), len(told)) == ((1, 1, 1) if work else (0, 0, 0))
+
+
+def test_one_fetch_answers_every_question_and_a_told_conflict_is_not_asked_again(repo):
+    up, here = repo
+    asked = []
+    gone = prwake.joiner(str(here), run=lambda cmd, **kw: asked.append(cmd[5]) or proc.run(cmd, **kw))
+    real, apart = _pr(up, "fix/real"), _pr(up, "fix/apart")
+    assert not gone(real) and gone(apart) and asked.count("fetch") == 1
+    told = {f"o/r:conflict:7:{real['headRefOid']}": 1.0}
+    assert prwake.conflicts([real], "o/r", 0.0, told, lambda pr: pytest.fail("asked about a conflict already told")) == []
+
+
+NOW = {"state": "OPEN", "headRefOid": "d" * 40, "mergeable": "CONFLICTING"}
+
+
+@pytest.mark.parametrize("now,jobs", [(NOW, 1), ({}, 1), (dict(NOW, mergeable="MERGEABLE"), 0), (dict(NOW, mergeable="UNKNOWN"), 0),
+                                      (dict(NOW, headRefOid="e" * 40), 0), (dict(NOW, state="MERGED"), 0)])
+def test_the_pr_is_asked_again_right_before_its_job_starts(started, monkeypatch, now, jobs):
+    """2026-12-24: the pass read its list at 00:25 and at 00:45 put three jobs on conflicts repaired since 00:33."""
+    asked = []
+    monkeypatch.setattr(Port, "pr_now", lambda self, n: asked.append(n) or now, raising=False)
+    st = _pass({"title": "another"}, False, monkeypatch)
+    assert asked == [2290] and len(started) == jobs and bool(st["done"]) == bool(jobs)
+
+
+@pytest.mark.parametrize("now,jobs", [(dict(NOW, mergeable="MERGEABLE"), 1), (dict(NOW, headRefOid="e" * 40), 0)])
+def test_a_red_pr_pushed_again_since_the_list_gets_no_job(started, monkeypatch, now, jobs):
+    class Red(Port):
+        def own_red_heads(self, branch):
+            return ["d" * 40]
+
+        def failed_log(self, head):
+            return []
+
+        def pr_now(self, n):
+            return now
+    keeper.rule_red_fix(Red(), {}, {"done": {}}, {"led": {}, "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now",
+                                                  "wake": [], "ci": lambda sha: ("red", "")})
+    assert len(started) == jobs
