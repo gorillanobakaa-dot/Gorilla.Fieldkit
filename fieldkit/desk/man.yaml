@@ -274,7 +274,7 @@ pages:
       - row
       - G11.44
       - --show
-      out: 'row = read or set one plan row (add --state S) (full command: fieldkit plan row G11.44)'
+      out: 'row = read one plan row and what already happened to it, or set it (add --state S) (full command: fieldkit plan row G11.44)'
     errors:
     - when: 'plan rows: no row'
       next: fk rows
