@@ -187,6 +187,13 @@ gates:
   fix: "fix the rule the finding names in rules/rules.yaml, then `fieldkit rules build`"
   source: "Zero lesson 2026-12-10: rules.yaml unquoted colon, lint finding on GOAL edit"
 
+- id: owner-lessons
+  what: every lesson the owner taught (rules/memory_trace.yaml) still stands in the file that carries it
+  fn: fieldkit.memory_trace:problems
+  # no `when`: a lesson may stand in any file; the whole check reads about 90 files
+  fix: "put the words the finding names back, or name in rules/memory_trace.yaml the new place that holds the lesson"
+  source: "PR 3180, 2026-12-24: a rule shortened to fit lost 'questions go up to Zero'; found only after 15 minutes of CI"
+
 - id: instructions-budget
   what: this checkout's AGENTS.md / CLAUDE.md / GEMINI.md stay inside their token budget (rules/song.yaml)
   fn: fieldkit.rules_song:gate
