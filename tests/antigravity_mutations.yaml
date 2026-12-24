@@ -1,5 +1,5 @@
 # Antigravity: each mutation must make one of these fail: tests/test_antigravity_bridge.py
-# tests/test_antigravity_rotate_300k.py tests/test_antigravity_reads.py tests/test_antigravity_hooks_and_choice.py
+# tests/test_antigravity_rotate_300k.py tests/test_antigravity_reads.py tests/test_antigravity_hooks_and_choice.py tests/test_ask_owner.py
 - file: fieldkit/antigravity/bridge.py
   swap: ["--print=\" + prompt", "--print\", prompt"]
 - file: fieldkit/antigravity/bridge.py

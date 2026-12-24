@@ -906,8 +906,7 @@ def outside_stops(led, row, cfg=None):
     try:
         from . import scorecard
         cfg = cfg or scorecard.config()
-        jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))
-                and t.get("status") not in ("started", None)]
+        jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))]
         return sum(1 for t in jobs if scorecard.judge({"status": t.get("status"), "note": t.get("note"),
                                                        "evidence": t.get("evidence")}, cfg, {})[0]
                    == scorecard.HARNESS_STOP)

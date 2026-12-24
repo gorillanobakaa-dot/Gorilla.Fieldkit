@@ -99,3 +99,16 @@ def test_the_reader_asks_what_merged_after_the_red_run():
                 return {"commits": [{"sha": "ccc", "commit": {"message": "Merge pull request #9 from o/fix/main-map"}}]}
             return {}
     assert mainred.read(GH())["fix_landed"] == 9
+
+
+def test_a_second_write_in_the_same_file_time_tick_is_read():
+    import json
+    path = tasks.ledger_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = lambda title: json.dumps({"id": "T1", "status": "started", "title": title}) + "\n"  # noqa: E731
+    path.write_text(line("a"), encoding="utf-8")
+    tick = path.stat().st_mtime_ns
+    assert tasks.ledger()["T1"]["title"] == "a"
+    path.write_text(line("b"), encoding="utf-8")            # the same length and the same time: only the words differ
+    os.utime(path, ns=(tick, tick))
+    assert tasks.ledger()["T1"]["title"] == "b"

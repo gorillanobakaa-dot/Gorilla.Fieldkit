@@ -47,7 +47,7 @@
   swap: ["\"--model\", model, \"--pin\"]", "\"--model\", model]"]
   why: "the last-resort headless start is pinned to Sonnet, never routed down to Haiku"
 - file: fieldkit/tokens/rotate.py
-  swap: ["        if tp and not call.get(\"stop_hook_active\") and not rotate_stop.permanent_zero(Path(tp).stem):", "        if tp and not rotate_stop.permanent_zero(Path(tp).stem):"]
+  swap: ["        if call.get(\"stop_hook_active\"):                  # a turn the hook continued", "        if False:                  # a turn the hook continued"]
   why: "a Stop hook that already blocked once never blocks again (no loop)"
 - file: fieldkit/tokens/budget.py
   swap: ["    if zero != me and net.state_of(st.get(zero) or {}, now) == \"UP\":", "    if zero != me:"]

@@ -1,5 +1,5 @@
 # fieldkit liveness + contain: every containment, deadline and safety line must be CAUGHT (2026-10-26):
-#   fieldkit mutate --plan tests/liveness_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_liveness.py tests/test_contain_reap.py tests/test_contain_ppid_reuse.py
+#   fieldkit mutate --plan tests/liveness_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_liveness.py tests/test_contain_reap.py tests/test_contain_ppid_reuse.py tests/test_cihang.py
 - file: fieldkit/core/contain.py
   swap: ['        if not self.keep_leftovers:', '        if False:']
   why: FM-1 what a step leaves running is stopped when its container closes

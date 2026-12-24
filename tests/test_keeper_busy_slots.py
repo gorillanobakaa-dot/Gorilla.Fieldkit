@@ -184,3 +184,11 @@ def test_g17_107_sweep_never_names_the_deputy_seat_though_it_is_idle(monkeypatch
     monkeypatch.setattr(costguard, "start_pending", lambda *a, **k: None)
     pol = {"wake": {"cache_ttl_s": 60}}
     assert [r["session"] for r in costguard.sweep(1, {seat: {}, other: {}}, pol)] == [other]
+
+
+def test_an_ended_job_whose_checkpoint_says_done_is_done_and_not_died(monkeypatch):
+    from fieldkit.lifecycle import tasks
+    led = {i: {"id": i, "status": "started", "on": "here", "pid": 42, "log": "", "title": "x"} for i in ("T-done", "T-not")}
+    monkeypatch.setattr(tasks, "_checkpoint_done", lambda t: t["id"] == "T-done")
+    tasks.settle(led, alive=lambda pid: False, merged=lambda *a: "")
+    assert (led["T-done"]["status"], led["T-not"]["status"]) == ("done", "died")

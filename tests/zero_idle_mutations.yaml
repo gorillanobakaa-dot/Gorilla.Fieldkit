@@ -1,5 +1,5 @@
 # I-60: each guard that keeps the seat with a live idle Zero broken once; all must be CAUGHT.
-#   python -m fieldkit mutate --plan tests/zero_idle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_idle.py
+#   python -m fieldkit mutate --plan tests/zero_idle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_idle.py tests/test_zero_net.py
 - file: fieldkit/zero/net.py
   swap: ["    return state if dead is True else \"IDLE\"", "    return state"]
   why: "a lapsed lease without proof of death is IDLE, never MISSING"

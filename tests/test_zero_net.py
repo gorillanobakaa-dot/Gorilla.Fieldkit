@@ -1222,3 +1222,26 @@ def test_a_seat_change_nobody_adopted_is_a_note_for_agents_never_an_owner_item(m
     monkeypatch.setattr(inbox, "add", lambda title, why, command="", kind="", **k: filed.append((title, kind)))
     net.check(heal=False, channels=[FakeChannel()], now=T0 + 60, board=False)
     assert ("net: the other computer has not adopted the new Zero", "net") in filed
+
+
+def test_a_program_that_can_wait_waits_as_long_as_it_says(monkeypatch, tmp_path):
+    """The keeper sets 60 s; a hook keeps 5. The lock is held here the whole time, and the clock is a fake one."""
+    clock_now, tries = [0.0], []
+    monkeypatch.setattr(net, "coord", lambda: tmp_path)
+
+    class Time:
+        time = staticmethod(lambda: clock_now[0])
+
+        @staticmethod
+        def sleep(s):
+            tries.append(s)
+            clock_now[0] += 1
+    with net._Lock():
+        monkeypatch.setattr(net, "time", Time)
+        for wait in (5, 60):
+            monkeypatch.setattr(net, "LOCK_WAIT_S", wait)
+            tries.clear()
+            with pytest.raises(OSError):
+                net._Lock().__enter__()
+            assert wait <= len(tries) <= wait + 2
+        monkeypatch.undo()

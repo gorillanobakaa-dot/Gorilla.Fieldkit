@@ -1372,3 +1372,16 @@ def test_g17_107_a_done_with_no_pr_is_asked_of_main_once_even_when_the_row_canno
     keeper.tick(env, CFG, NOW + 600)
     keeper.tick(env, CFG, NOW + 900)
     assert len(asked) == 1
+
+
+def test_a_row_is_held_by_a_running_job_whose_brief_names_it_even_when_the_title_does_not(env, tmp_path):
+    env.led = {"T-x": ledger_row("T-x", "started", tmp_path / "row-F4.md", tmp_path, title="repair the pages")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_a_try_stopped_from_outside_says_so_for_a_kind_with_its_own_model():
+    row, text = {"what": "Fix the crash"}, "Fix the crash"
+    d = _with_kind("python-fix", ["sonnet", "low"])
+    m, e, why = slotfill.triage(row, text, 1, True, data=d, outside=1)[:3]
+    assert (m, e) == ("sonnet", "low") and "outside cause" in why

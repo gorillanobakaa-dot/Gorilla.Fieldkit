@@ -1,4 +1,4 @@
-# proof for G17.99 (tests/test_linkcheck.py, the three port tests)
+# proof for G17.99 (tests/test_linkcheck.py tests/test_peers_link_heal.py, the three port tests)
 - file: kits/linkcheck/linkcheck.py
   swap:
   - '            first, second = (self.tcp, self.udp) if attempt % 3 == 1 else (self.udp, self.tcp)'
