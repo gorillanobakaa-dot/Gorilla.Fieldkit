@@ -86,5 +86,5 @@ def test_an_ask_longer_than_the_limit_loses_words_of_its_title():
 
     def s(key, **k):
         return say.get(key) or f"Answer item {k.get('n')}: {k.get('title', '')}" + (" and more" * 30 if key.startswith("ask_") else "")
-    line = gather.ask_line(s, {"title": "word " * 18, "n": 3, "why": "Because", "if_approve": "It runs"})
-    assert line.startswith("Answer item 3: word") and len(line.split()) <= gather.ASK_WORDS
+    line = gather.ask_line(s, {"title": "go " * 30, "n": 3, "why": "Because", "if_approve": "It runs"})
+    assert line.startswith("Answer item 3: go go") and len(line.split()) <= gather.ASK_WORDS
