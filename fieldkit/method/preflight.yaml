@@ -327,6 +327,15 @@ gates:
   fix: "fix the card or command the finding names (fieldkit/desk/tools.yaml)"
   source: "tests.yml 'smoke check of every public card' (G9.4, G12.11 gap hunt: it had no local gate)"
 
+- id: every-repository
+  what: a repository with no gates of its own runs exactly the ones every repository gets, and a failed gate refuses (the same script main runs)
+  cmd: [python, .github/e2e/ship_preflight.py]
+  when: [fieldkit/method/shippreflight.py, fieldkit/method/repairlesson.py, .github/e2e/ship_preflight.py]
+  reads: [fieldkit/method/shippreflight.py, fieldkit/method/repairlesson.py, .github/e2e/ship_preflight.py]
+  timeout: 120
+  fix: "name the new gate in the list of .github/e2e/ship_preflight.py, or take it out of EVERY_REPO"
+  source: "2026-12-24: a new gate for every repository was green at the request and turned main red; the script ran only on main"
+
 - id: e2e-cli-smoke
   what: the cheap read-only CLI smokes of e2e.yml (list `e2e_smoke:` below) exit 0
   fn: fieldkit.method.e2esmoke:gate
