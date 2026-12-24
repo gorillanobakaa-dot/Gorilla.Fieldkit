@@ -20,6 +20,7 @@ BASH = [
     (re.compile(r"(?m)^\s*export\s+[A-Za-z_][A-Za-z0-9_]*="), "bash `export VAR=` in a PowerShell script"),
     (re.compile(r"\$\([a-z][a-z0-9_/-]*\s"), "bash $(cmd args) subshell, not a PowerShell expression"),
 ]
+WORDS = " by their words only: PowerShell itself did not read them"
 PARSE = ("$e=$null;$t=$null;[void][System.Management.Automation.Language.Parser]::ParseFile($env:FK_PS1,[ref]$t,[ref]$e);"
          "foreach($x in $e){ '{0}|{1}' -f $x.Extent.StartLineNumber,$x.Message }")
 
@@ -51,23 +52,30 @@ def check_source(text):
     return issues
 
 
+def _ask(exe, path, run):
+    """-> (what the parser printed, why it did not finish or "")."""
+    import os
+    try:
+        r = run([exe, "-NoProfile", "-NonInteractive", "-Command", PARSE], capture_output=True, text=True, timeout=60,  # waiter: a stuck PowerShell
+                env={**os.environ, "FK_PS1": str(path)})
+    except (OSError, subprocess.SubprocessError) as e:
+        return "", type(e).__name__
+    if r.returncode:
+        return "", (r.stderr or "").strip()[:160] or f"exit {r.returncode}"
+    return r.stdout or "", ""
+
+
 def real_parse(path, run=fkproc.run, which=shutil.which):
     """-> list of {line, rule} from the PowerShell parser, [] when clean, None when no PowerShell is installed. A parser
     that did not finish is a finding: nothing was proven about the file."""
     exe = which("pwsh") or which("powershell")
     if not exe:
         return None
-    import os
-    try:
-        r = run([exe, "-NoProfile", "-NonInteractive", "-Command", PARSE], capture_output=True, text=True, timeout=60,  # waiter: a stuck PowerShell
-                env={**os.environ, "FK_PS1": str(path)})
-        failed = (r.stderr or "").strip()[:160] or f"exit {r.returncode}" if r.returncode else ""
-    except (OSError, subprocess.SubprocessError) as e:
-        failed = type(e).__name__
+    text, failed = _ask(exe, path, run)
     if failed:
         return [{"line": 0, "rule": f"not checked: PowerShell did not finish ({failed})"}]
     out = []
-    for line in (r.stdout or "").splitlines():
+    for line in text.splitlines():
         ln, _, msg = line.partition("|")
         if msg:
             out.append({"line": int(ln) if ln.isdigit() else 0, "rule": "parser: " + msg.strip()})
@@ -90,13 +98,11 @@ def main(argv=None):
     if not files:
         emit(a.json, "FAIL", "no .ps1 files found", "pass a .ps1 file or a folder")
         return 1
-    results, words = [], a.lexical
+    results, by = [], WORDS if a.lexical or not (shutil.which("pwsh") or shutil.which("powershell")) else ""
     for f in files:
         issues = check_source(f.read_text(encoding="utf-8", errors="replace"))
         if not a.lexical:
-            real = real_parse(f)
-            words = real is None
-            issues += real or []
+            issues += real_parse(f) or []
         results.append({"file": f.name, "issues": issues})
         if issues and not a.json:
             for i in issues:
@@ -105,6 +111,5 @@ def main(argv=None):
     if bad:
         emit(a.json, "FAIL", f"{len(bad)}/{len(files)} PowerShell file(s) have syntax problems", "fix the listed lines", {"results": results})
         return 3
-    emit(a.json, "PASS", f"{len(files)} PowerShell file(s) clean" + (" by their words only: PowerShell itself did not read them" if words else ""),
-         "none", {"results": results, "parser": not words})
+    emit(a.json, "PASS", f"{len(files)} PowerShell file(s) clean{by}", "none", {"results": results, "parser": not by})
     return 0

@@ -105,9 +105,11 @@ def unread(events, settings):
     return p + ([] if "ac" in settings.get("SBUTTONACTION", {}) else ["powercfg did not say what the sleep button does"])
 
 
-def next_step(found, settings, days=7):
+def next_step(found, settings, days=7, not_read=()):
     """-> the NEXT text. Pure. --apply only changes the sleep button: a past ibmpmsvc request cannot be undone, so when
     that is all that is left the text says so and when the last such event leaves the window (row 55)."""
+    if not_read:
+        return "run it again as administrator"
     sb = settings.get("SBUTTONACTION", {}).get("ac")
     bad = [s for s in found if s["on_ac"] and s["busy"]]
     if sb is not None and sb != 0:
@@ -173,5 +175,5 @@ def run(days=7, do_apply=False, as_json=False, out=print, state_dir=None):
             out("DRIFT: " + p)
         out("PASS: no ibmpmsvc sleep during work, sleep button off on AC" if not problems
             else f"FAIL: {len(problems)} drift finding(s)")
-        out("NEXT: " + (next_step(found, st, days) if not unread(w, st) else "run it again as administrator"))
+        out("NEXT: " + next_step(found, st, days, unread(w, st)))
     return 3 if problems else 0

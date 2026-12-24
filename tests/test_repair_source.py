@@ -181,5 +181,5 @@ def test_a_powershell_that_did_not_finish_is_a_finding(tmp_path, monkeypatch, ca
     for run in (stuck, broken):
         got = ps.real_parse(f, run=run, which=lambda n: "pwsh")
         assert len(got) == 1 and "not checked" in got[0]["rule"]
-    monkeypatch.setattr(ps, "real_parse", lambda f: None)            # no PowerShell here: said, not hidden
+    monkeypatch.setattr(ps.shutil, "which", lambda n: None)          # no PowerShell here: said, not hidden
     assert ps.main([str(f)]) == 0 and "did not read them" in capsys.readouterr().out

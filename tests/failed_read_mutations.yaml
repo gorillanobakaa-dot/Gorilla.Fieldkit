@@ -13,7 +13,7 @@
   swap: ["    if r.returncode:  ", "    if False:  "]
   why: a failed answer is no measured peak
 - file: fieldkit/method/regress.py
-  swap: ["not new_failing_appeared and not vanished and bool(a)", "not new_failing_appeared and bool(a)"]
+  swap: ["any((new, new_failing_appeared, vanished))", "any((new, new_failing_appeared))"]
   why: a test that stopped running is no pass
 - file: fieldkit/method/ci_wake.py
   swap: ["            return f'\",\"{pid}\",\"' in r.stdout", "            return str(pid) in r.stdout"]
@@ -22,7 +22,7 @@
   swap: ["            say(f\"release policy NOT upgraded", "            str(f\"release policy NOT upgraded"]
   why: a policy that was not upgraded is named
 - file: fieldkit/repair/pid_guarded_stop.py
-  swap: ["    except psutil.NoSuchProcess:", "    except psutil.Error:"]
+  swap: ["    if p.get(\"unread\"):", "    if False:"]
   why: a process that cannot be read is not gone
 - file: fieldkit/repair/pwsh_syntax_check.py
   swap: ["    if failed:", "    if False:"]

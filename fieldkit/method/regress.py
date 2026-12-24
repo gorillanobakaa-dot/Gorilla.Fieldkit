@@ -101,7 +101,7 @@ def compare(before, after):
     appeared = sorted(n for n in a if n not in b)
     vanished = sorted(n for n in b if n not in a)
     new_failing_appeared = [n for n in appeared if a[n] == "fail"]
-    ok = not new and not new_failing_appeared and not vanished and bool(a)
+    ok = bool(a) and not any((new, new_failing_appeared, vanished))
     return {"ok": ok, "before": f"{before['passed']} passed / {before['failed']} failed",
             "after": f"{after['passed']} passed / {after['failed']} failed", "new_failures": new, "fixed": fixed,
             "still_failing": still, "appeared": appeared, "vanished": vanished,

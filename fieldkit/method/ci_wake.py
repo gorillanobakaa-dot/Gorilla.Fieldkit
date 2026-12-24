@@ -48,7 +48,8 @@ def pid_alive(pid):
         pass
     if os.name == "nt":                                   # os.kill(pid, 0) is Ctrl+C on Windows: never used there
         try:
-            r = fkproc.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=15)
+            r = fkproc.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True,
+                           timeout=15)  # waiter: a list that does not come is "unknown", nothing is stopped
             return f'","{pid}","' in r.stdout            # the whole PID column: 12 is not alive because 1234 is
         except (OSError, subprocess.SubprocessError):
             return False

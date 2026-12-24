@@ -497,12 +497,17 @@ def login_safe(before, desktops=None, sys_autostart=SYS_AUTOSTART, user_autostar
     cur = (os.environ.get("XDG_SESSION_DESKTOP") or os.environ.get("DESKTOP_SESSION") or "").lower()
     if cur and not any((Path(d) / f"{cur}.desktop").exists() for d in session_dirs):
         problems.append(f"the current session file {cur}.desktop is missing")
-    r = _run(["dpkg", "--audit"]) if shutil.which("dpkg") else False
+    return problems + _dpkg_audit()
+
+
+def _dpkg_audit():
+    """-> [problem] of the package database; [] on a system without dpkg."""
+    if not shutil.which("dpkg"):
+        return []
+    r = _run(["dpkg", "--audit"])
     if r is None:
-        problems.append("dpkg --audit gave no answer, so the package database was not checked")
-    if r and r.stdout.strip():
-        problems.append("dpkg --audit reports: " + r.stdout.strip().splitlines()[0])
-    return problems
+        return ["dpkg --audit gave no answer, so the package database was not checked"]
+    return ["dpkg --audit reports: " + r.stdout.strip().splitlines()[0]] if r.stdout.strip() else []
 
 
 def restore(run, apply_it=False, sudo=_sudo):

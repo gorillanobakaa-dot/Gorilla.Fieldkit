@@ -480,12 +480,13 @@ NEED_OS = ("windows", "ubuntu")
 CUT = "CI was cancelled for"
 
 
-def only_cut(runs):
-    """True when a job was cancelled and no job failed by itself. The summary check of a system, "test (ubuntu-latest)",
+def red_word(runs):
+    """CUT when a job was cancelled and no job failed by itself. The summary check of a system, "test (ubuntu-latest)",
     fails whenever a job below it did not pass, so it says nothing here. 2026-12-24: a run stopped by hand read as red,
     and a paid repair job was started for a pull request with no fault."""
     ends = [x["conclusion"] for x in runs if x["status"] == "completed" and not x["name"].startswith("test (")]
-    return "cancelled" in ends and all(c in ("success", "skipped", "neutral", "cancelled") for c in ends)
+    cut = "cancelled" in ends and all(c in ("success", "skipped", "neutral", "cancelled") for c in ends)
+    return CUT if cut else "CI failed for"
 
 
 def ci_verdict(runs, sha, need=NEED_OS, workflows=(), slug=""):
@@ -497,7 +498,7 @@ def ci_verdict(runs, sha, need=NEED_OS, workflows=(), slug=""):
     red = [x["name"] for x in runs if x["status"] == "completed" and x["conclusion"] not in ("success", "skipped",
                                                                                               "neutral")]
     if red:
-        return "red", (f"{CUT if only_cut(runs) else 'CI failed for'} {sha[:10]}: {', '.join(red[:4])}")
+        return "red", f"{red_word(runs)} {sha[:10]}: {', '.join(red[:4])}"
     if any(x["status"] != "completed" for x in runs):
         return "pending", f"CI running for {sha[:10]}"
     from ..core import sync                          # P14 (I-11): a repository's own job names, as data

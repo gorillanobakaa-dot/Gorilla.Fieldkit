@@ -1668,10 +1668,10 @@ def _run_cut_again(p, st, ctx, red):
     if "cut" in ctx:                                     # two rules ask in one round
         return ctx["cut"], []
     cut, out = ctx.setdefault("cut", set()), []
+    again = st["cut_runs"] = {k: at for k, at in st.get("cut_runs", {}).items() if ctx["now"] - at < 7 * 86400}
     for pr in red if hasattr(p, "rerun_failed") else []:
         n, head = pr["number"], pr["headRefOid"]
         key = f"cut:{n}:{head}"
-        again = st.setdefault("cut_runs", {})
         if not ctx["ci"](head)[1].startswith(train.CUT) or ctx["now"] - again.get(key, ctx["now"]) > CUT_SEEN_S:
             continue
         cut.add(n)
@@ -1682,8 +1682,6 @@ def _run_cut_again(p, st, ctx, red):
             again[key] = ctx["now"]
         out.append(_act("red_fix", key, f"PR {n}: its run at {head[:8]} was cancelled, no test failed: "
                         + ("the stopped jobs run again" if ok else f"starting them again FAILED ({msg[:80]}), tried again next round"), ok))
-    for k in [k for k in st.get("cut_runs", {}) if ctx["now"] - st["cut_runs"][k] > 7 * 86400]:
-        st["cut_runs"].pop(k)
     return cut, out
 
 

@@ -171,7 +171,8 @@ Needs a logged-in `gh` (a headless autopilot job has none: run it in a normal se
 
 def _gh(*a):
     from fieldkit import proc as fkproc
-    r = fkproc.run(["gh", *a], capture_output=True, text=True, encoding="utf-8", errors="replace", moving=True, timeout=120)
+    r = fkproc.run(["gh", *a], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                   moving=True, timeout=120)  # waiter: the time without progress, not the time of the whole call
     if r.returncode:                                     # an empty answer would be written down as a measured peak of 0
         raise RuntimeError(f"GitHub gave no answer, nothing was measured: {(r.stderr or '').strip()[:200]}")
     return r.stdout

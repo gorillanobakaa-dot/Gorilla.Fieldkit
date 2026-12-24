@@ -17,7 +17,7 @@ SKIP = re.compile(r"NOT IN THIS RELEASE\s*:?\s*(.*)", re.I)
 # One short hash in a hundred has digits only: it is a commit too (a PR number has at most 5 digits), else the row is
 # dropped and the gate says ok without looking (main red 2026-12-22). A date (20261215) and a plain word are not commits.
 COMMIT = re.compile(r"\b(?!20\d{6}\b)(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
-PR = re.compile(r"(?:(?<![0-9a-zA-Z])|(?<![0-9a-zA-Z])PR)\d{1,5}(?![0-9a-zA-Z])", re.I)
+PR = re.compile(r"(?<![0-9a-zA-Z])(?:PR)?(\d{1,5})(?![0-9a-zA-Z])", re.I)
 
 
 def checklist_path(repo="."):
@@ -45,7 +45,7 @@ def parse(text):
         m = SKIP.search(line)
         ref = cells[1]
         commits = COMMIT.findall(ref)
-        prs = [] if commits else [x.upper().removeprefix("PR") for x in PR.findall(COMMIT.sub(" ", ref))]
+        prs = [] if commits else PR.findall(COMMIT.sub(" ", ref))
         if not commits and not prs:
             continue
         skip = (m.group(1).strip().rstrip("|").strip() or "no reason given") if m else ""
