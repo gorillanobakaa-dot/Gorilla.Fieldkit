@@ -156,32 +156,35 @@ def with_yes(cmd):
             cmd = cmd.rstrip() + " " + flag
     return cmd
 
-def dry_problem(e):
-    """-> '' when the command looks safe to run, else one plain line why it would fail (no run, no change)."""
+def dry_problem(e, said=False):
+    """-> '' when the command looks safe to run, else one plain line why it would fail (no run, no change). English,
+    or the person's language when it is shown (said=True)."""
+    w = lambda key, **b: _w(key, None if said else "en", **b)   # noqa: E731
     cmd = (e.get("command") or "").strip()
     if not cmd:
         return ""
     if kind_of(e) == "IDEA":
-        return "an idea never carries a command"
+        return w("d_idea")
     if re.search(r"(?i)\bgit\s+apply\b", cmd) and "--check" not in cmd:
         m = re.search(r"git\s+apply\s+(?:-\S+\s+)*(\S+)", cmd)
         if not m:
-            return "git apply without a patch file"
+            return w("d_nopatch")
         patch = Path(m.group(1).strip("'\""))
         if not patch.is_file():
-            return f"patch file {patch} is missing"
+            return w("d_missing", patch=patch)
         from . import proc as fkproc
         r = fkproc.run(["git", "apply", "--check", str(patch)], capture_output=True, text=True)
         if r.returncode:
-            return "the patch does not apply: " + (r.stderr or r.stdout).strip().splitlines()[0][:120] if (r.stderr or r.stdout).strip() else "the patch does not apply"
+            first = (r.stderr or r.stdout).strip()
+            return w("d_noapply_why", why=first.splitlines()[0][:120]) if first else w("d_noapply")
     try:
         w = shlex.split(cmd)
     except ValueError:
-        return "the command has unbalanced quotes"
+        return w("d_unbal")
     if w and re.search(r"(?i)\brunas\b|administrator", cmd):
         import sys
         if sys.platform == "win32" and not _is_admin():
-            return "needs an Administrator window"
+            return w("d_admin")
     return ""
 
 def _is_admin():

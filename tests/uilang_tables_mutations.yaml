@@ -70,6 +70,21 @@
 - file: fieldkit/review.py
   swap: ['ask(_w("pick_prompt", refs=', 'ask("For {refs} [a/p/f]: ".format(refs=']
   why: the question for picked numbers speaks the chosen language
+- file: fieldkit/hog/leaks.py
+  swap: ['    if lang != "en":', '    if False:']
+  why: the leaks summary line of a person who chose Romanian is English
+- file: fieldkit/hog/rules.py
+  swap: ['        if fixkey:', '        if False:']
+  why: the pile-up fix of a person who chose Romanian is English
+- file: fieldkit/hog/churn.py
+  swap: ['"churn_words.yaml"', '"findings_words.yaml"']
+  why: the churn screens of a person who chose Romanian are English
+- file: fieldkit/flow/report.py
+  swap: ['uilang.pick()   # the page', 'uilang.pick("en")   # the page']
+  why: the run report page of a person who chose Romanian is English
+- file: fieldkit/review.py
+  swap: ['    return _w(key, **blanks) if said else', '    return _w(key, "x") if False else']
+  why: a reason shown to a person who chose Romanian is English
 - file: fieldkit/cookbook/schema.py
   swap: ['    return "say" in s and (not isinstance(y, dict) or set(y) != set(SAY_LANGS)', '    return False and (not isinstance(y, dict) or set(y) != set(SAY_LANGS)']
   why: a say block with fewer than all four languages fails

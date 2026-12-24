@@ -566,9 +566,11 @@ def main(argv=None, prog="fieldkit hog"):
             print(json.dumps({"summary": leaks.line(res), "findings": res["findings"], "stopped": res["stopped"],
                               "counts": leaks.counts(res["k"])}, indent=1))
         else:
-            print(leaks.line(res))
+            from ..core import uilang
+            lang = uilang.screen()
+            print(leaks.line(res, lang))
             for f in res["findings"]:
-                print("  " + f["line"])
+                print("  " + rules.said(f))
             k = res["k"]
             stoppable = k["console_hosts"]["empty"] or any(d["spare"] for d in k["duplicates"].values())
             print("NEXT: " + ("fieldkit hog leaks --act stops the empty console hosts and the spare singletons"
@@ -578,7 +580,7 @@ def main(argv=None, prog="fieldkit hog"):
             snap = res
             if ns.act and res["stopped"]:
                 snap = leaks.sweep(act=False, cfg=config())
-            bad = leaks.check_failed(snap, config())
+            bad = leaks.check_failed(snap, config(), lang)
             print("leaks check: " + ("FAIL - " + "; ".join(bad) if bad else "PASS"))
             if bad:
                 return 1

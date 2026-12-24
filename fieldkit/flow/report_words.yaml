@@ -1,0 +1,16 @@
+# The run report page (report.md) of `fieldkit flow report` per language (G17.50). report.csv and report.json stay English.
+en:
+  title: "Run report"
+  head: "| step | status | rc | evidence |"
+es:
+  title: "Informe de la ejecución"
+  head: "| paso | estado | rc | prueba |"
+it:
+  title: "Rapporto dell'esecuzione"
+  head: "| passo | stato | rc | prova |"
+pt:
+  title: "Relatório da execução"
+  head: "| passo | estado | rc | prova |"
+ro:
+  title: "Raportul rulării"
+  head: "| pas | stare | rc | dovadă |"
