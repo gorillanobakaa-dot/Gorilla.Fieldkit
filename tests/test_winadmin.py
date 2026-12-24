@@ -17,7 +17,7 @@ def test_a_typed_number_runs_that_command_and_a_missing_value_is_asked():
     seen.clear()
     answers = iter(["find", "start menu"])
     cli.main([], ask=lambda p: next(answers), run=lambda a: seen.append(a) or 0)
-    assert seen == [["win-kb", "find", "start", "menu"]]
+    assert seen == [["win-kb", "find", "start menu"]]
 
 
 def test_enter_alone_leaves_and_a_row_without_its_value_refuses():
