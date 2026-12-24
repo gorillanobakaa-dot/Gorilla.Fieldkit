@@ -22,8 +22,8 @@ import sys
 import threading
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).parent
 ENDED = ("done", "failed", "blocked", "died", "not-started")
@@ -357,7 +357,7 @@ def collect(now=None, hours=24, **kw):
 
 # ---- render: the facts into the sitrep shape, no model --------------------------------------------------------------
 def phrases():
-    return yaml.safe_load((HERE / "gather_phrases.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "gather_phrases.yaml").read_text(encoding="utf-8"))
 
 
 def _say(ph, lang, key, **kw):
@@ -569,7 +569,7 @@ def show(f, text, a):
 
 def numbers():
     """`fk sitrep numbers`: every number of the ONE LINE, what it is, which part it touches, what it does, its list."""
-    data = yaml.safe_load((HERE / "numbers.yaml").read_text(encoding="utf-8"))
+    data = load_yaml((HERE / "numbers.yaml").read_text(encoding="utf-8"))
     for d in data:
         print(f"{d['name'].upper()}\n  What: {d['what']}.\n  Part of Fieldkit: {d['part']}.\n  What it does: {d['effect']}.\n"
               f"  List them: {d['list']}\n")

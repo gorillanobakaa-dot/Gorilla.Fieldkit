@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from . import task
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 
@@ -54,7 +55,7 @@ def _removed_page(t, app, bundle):
     """The register says a page that exists (about:license) was removed: the check must report it open."""
     import yaml
     from . import aboutpages, removedpages
-    reg = yaml.safe_load(Path(aboutpages.register_for(t)).read_text(encoding="utf-8"))
+    reg = load_yaml(Path(aboutpages.register_for(t)).read_text(encoding="utf-8"))
     for e in reg.get("pages") or []:
         if e.get("name") == "license":
             e["verdict"] = "remove"

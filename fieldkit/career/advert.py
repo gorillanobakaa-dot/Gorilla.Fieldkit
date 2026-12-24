@@ -3,14 +3,14 @@ clearance, languages, licences, sector backgrounds. The same text always gives t
 import datetime as dt
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).parent
 
 
 def rules():
-    return yaml.safe_load((HERE / "advert.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "advert.yaml").read_text(encoding="utf-8"))
 
 
 def _num(s, k):
@@ -69,7 +69,7 @@ def facts(text, today=None, tpl=None):
     f["sector_background"] = sorted({m.group(1).strip().lower() for m in re.finditer(R["sector_background"], text, re.I)})
     f["no_sponsorship"] = bool(re.search(R["no_sponsorship"], text, re.I))
     if tpl is None:
-        tpl = yaml.safe_load((HERE / "templates.yaml").read_text(encoding="utf-8"))
+        tpl = load_yaml((HERE / "templates.yaml").read_text(encoding="utf-8"))
     f["licences_required"] = licences_in(text, tpl)
     return f
 

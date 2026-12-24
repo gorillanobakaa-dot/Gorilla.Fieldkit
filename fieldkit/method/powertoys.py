@@ -17,6 +17,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 PROFILES = Path(__file__).with_name("powertoys_profiles.yaml")
 
@@ -26,8 +27,7 @@ def norm(name):
 
 
 def profiles():
-    import yaml
-    return (yaml.safe_load(PROFILES.read_text(encoding="utf-8")) or {}).get("profiles") or {}
+    return (load_yaml(PROFILES.read_text(encoding="utf-8")) or {}).get("profiles") or {}
 
 
 def settings_dir(env=None):

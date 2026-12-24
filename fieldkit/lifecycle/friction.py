@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 from . import desktop
+from fieldkit.core.settings import load_yaml
 
 
 def _first(i, n=400):
@@ -176,13 +177,12 @@ def sealed_prereqs(mandate_mod=None):
 def prereq_rows(proposed=None, sealed=None, platform=None):
     """Prerequisites the repository proposes (fieldkit/mandate/*.prereqs.yaml) that the sealed mandate in force lacks."""
     import sys
-    import yaml
     platform = platform or ("windows" if sys.platform == "win32" else "darwin" if sys.platform == "darwin" else "linux")
     try:
         if proposed is None:
             proposed = []
             for p in sorted((Path(__file__).resolve().parents[1] / "mandate").glob("*.prereqs.yaml")):
-                proposed += (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("machine_prerequisites") or []
+                proposed += (load_yaml(p.read_text(encoding="utf-8")) or {}).get("machine_prerequisites") or []
         if sealed is None:
             sealed = sealed_prereqs()
     except Exception:  # noqa: BLE001 - no mandate module or file: nothing to compare

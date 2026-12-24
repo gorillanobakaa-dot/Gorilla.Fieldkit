@@ -45,6 +45,7 @@ import sys
 from pathlib import Path
 
 from ._common import emit, write_bytes
+from fieldkit.core.settings import load_yaml
 
 # ---------------------------------------------------------------------------
 # PS compat patterns
@@ -146,8 +147,7 @@ def check_repair_registration(repo):
 
     # Load toolcards
     try:
-        import yaml
-        tools_data = yaml.safe_load(tools_yaml.read_text(encoding="utf-8"))
+        tools_data = load_yaml(tools_yaml.read_text(encoding="utf-8"))
         card_ids = {t["id"] for t in tools_data.get("tools", [])}
     except (OSError, ImportError, ValueError, KeyError, TypeError, AttributeError) as e:   # ValueError: yaml.YAMLError
         findings.append({"rule": "tools-yaml-unloadable", "message": str(e), "fix": "fix fieldkit/desk/tools.yaml"})

@@ -37,10 +37,10 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-import yaml
 
 from fieldkit import proc as fkproc
 from fieldkit.core import nowindow
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).with_name("release_update.yaml")
@@ -53,7 +53,7 @@ class Refused(RuntimeError):
 
 
 def cfg():
-    return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    return load_yaml(CONFIG.read_text(encoding="utf-8"))
 
 
 def version_of(root):

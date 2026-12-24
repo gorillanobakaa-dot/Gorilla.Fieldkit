@@ -33,3 +33,9 @@
 - file: fieldkit/analytics/ghclient.py
   swap: ["(self.limits().get(resource) or {}).get(\"reset\", 0))", "0)"]
   why: "a spent round budget waits for the hourly reset instead of starting again at once"
+- file: fieldkit/analytics/ghclient.py
+  swap: ["now - e.stat().st_mtime > KEEP_S", "False"]
+  why: "answers nobody asks for any more are taken away (7.6 GB after two weeks)"
+- file: fieldkit/analytics/ghclient.py
+  swap: ["                os.utime(entry_file, (self._clock(),) * 2)", "                pass"]
+  why: "an unchanged answer that is still asked for stays"

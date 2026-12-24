@@ -37,7 +37,7 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
+from fieldkit.core.settings import load_yaml
 
 from . import platformcheck
 
@@ -89,7 +89,7 @@ def rationale(card, rat_dir=None):
         return card["rationale"]
     f = Path(rat_dir or RAT_DIR) / f"{card.get('id')}.yaml"
     if f.is_file():
-        data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        data = load_yaml(f.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
     return None
 
@@ -200,7 +200,7 @@ def in_public_ci():
 def private_cards(root):
     """-> the tools `cards distill` keeps local: the ledger's `local` group, else every local card not published."""
     ledger = root / "local" / "distill" / "ledger.json"
-    data = yaml.safe_load((root / "local" / "tools.yaml").read_text(encoding="utf-8")) or {}
+    data = load_yaml((root / "local" / "tools.yaml").read_text(encoding="utf-8")) or {}
     tools = data.get("tools") if isinstance(data, dict) else data or []
     pub = {c.get("id") for c in published()}
     keep = None

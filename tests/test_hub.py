@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -128,6 +129,28 @@ def test_the_hook_is_silent_and_quick_when_the_net_is_down(tmp_path, monkeypatch
     monkeypatch.setenv("FIELDKIT_HUB_STATE", str(tmp_path / "s"))
     assert client.hook_line() == ""
     assert client.bridge_send({"id": "M-1", "from": "a@x", "to": "*", "text": "hi"}) is False
+    # the hook runs at every command: a room on this computer is given a moment, one behind the cable the whole limit
+    waits = []
+
+    def refuse(addr, timeout):
+        waits.append(timeout)
+        raise OSError("closed")
+    monkeypatch.setattr("socket.create_connection", refuse)
+    said = tmp_path / "s" / "down"                              # "it is down" is remembered: forget it, to be asked again
+    said.unlink()
+    assert client.hook_line() == ""
+    said.unlink()
+    monkeypatch.setenv("FIELDKIT_HUB_ADDR", "10.0.0.9:8099")
+    assert client.hook_line() == ""
+    assert waits == [client.LOCAL_KNOCK_S, client.HOOK_TIMEOUT_S] and client.LOCAL_KNOCK_S <= 0.1
+
+
+def test_a_net_that_is_down_is_asked_once_a_minute(tmp_path, monkeypatch):
+    env = {"FIELDKIT_HUB_STATE": str(tmp_path / "s")}
+    asked = []
+    monkeypatch.setattr(client, "up", lambda env=None, timeout=None: asked.append(1) or len(asked) > 1)
+    assert not client._up_lately(env) and not client._up_lately(env) and len(asked) == 1
+    assert client._up_lately(env, now=time.time() + client.DOWN_REST_S + 5) and len(asked) == 2
 
 
 def test_member_names_and_zero():

@@ -42,6 +42,7 @@ from pathlib import Path
 import yaml
 
 from . import doors, spec
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 THIRD = ROOT / "third_party" / "anthropic-skills"
@@ -60,7 +61,7 @@ def _installer():
 
 
 def manifest():
-    return yaml.safe_load(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else {}
+    return load_yaml(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else {}
 
 
 def default_roots():
@@ -164,14 +165,14 @@ def compatibility(name, platforms):
 def align_text(text, name, platforms):
     """text with license and compatibility added after the frontmatter's last key; None when nothing changes."""
     fm, body = spec.split_frontmatter(text)
-    meta = yaml.safe_load(fm) or {}
+    meta = load_yaml(fm) or {}
     nl = "\r\n" if "\r\n" in text else "\n"
     want = "compatibility: " + json.dumps(compatibility(name, platforms), ensure_ascii=False)
     old = str(meta.get("compatibility", ""))
     if old.startswith(OURS) and old != compatibility(name, platforms):
         # a compatibility line this tool wrote, now stale (the cards' platforms changed): rewritten, never a human's
         fm = "".join(want + nl if ln.startswith("compatibility: ") else ln for ln in fm.splitlines(keepends=True))
-        meta = yaml.safe_load(fm)
+        meta = load_yaml(fm)
     add = []
     if "license" not in meta:
         add.append(f"license: {LICENSE}")
@@ -181,7 +182,7 @@ def align_text(text, name, platforms):
         return None
     fm2 = fm.rstrip("\r\n") + nl + "".join(x + nl for x in add)
     out = "---" + nl + fm2 + "---" + nl + body
-    assert yaml.safe_load(fm2)["name"] == meta["name"]
+    assert load_yaml(fm2)["name"] == meta["name"]
     return out
 
 

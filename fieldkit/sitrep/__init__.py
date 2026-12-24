@@ -57,8 +57,8 @@ every time. Anything that depends on this machine's state is in `doctor`.
 import os
 import re
 import textwrap
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = os.path.dirname(__file__)
 LANGS = ("en", "es", "pt", "it", "de", "ro", "fr")
@@ -83,7 +83,7 @@ def _load(name):
     if hit and hit[0] == key:
         return copy.deepcopy(hit[1])
     with open(path, encoding="utf-8") as fh:
-        d = yaml.safe_load(fh) or {}
+        d = load_yaml(fh) or {}
     _LOADED[path] = (key, copy.deepcopy(d))
     return d
 

@@ -25,6 +25,7 @@ from pathlib import Path
 
 from .adapters import ADAPTERS
 from .core import Ctx, redact_text, render, safe
+from fieldkit.core.settings import load_yaml
 
 AGENTS = tuple(ADAPTERS)
 
@@ -57,8 +58,7 @@ def _same_folder(a, b):
 def current_ids(ctx, agents=None, cwd=""):
     """-> (rows, how). The running session's ids from the variables each agent sets (how = "environment"); when no
     agent set one, the newest session of each agent whose project is `cwd` (how = "guess"). Never raises on a store."""
-    import yaml
-    table = (yaml.safe_load(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("agents") or {}
+    table = (load_yaml(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("agents") or {}
     rows = []
     for name in agents or AGENTS:
         for entry in table.get(name) or []:
@@ -122,12 +122,11 @@ def table_rows(found, show_all=False, days=2, now=None):
 def provider_of(session, _rules=[]):
     """The session's AI provider: as the agent recorded it, else from its model name (current.yaml `providers`)."""
     import re
-    import yaml
     if session.provider:
         return {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google"}.get(session.provider.lower(),
                                                                                        session.provider)
     if not _rules:
-        _rules.extend((yaml.safe_load(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("providers") or [])
+        _rules.extend((load_yaml(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("providers") or [])
     for rule in _rules:
         if session.model and re.search(rule["match"], session.model, re.I):
             return rule["provider"]

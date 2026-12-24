@@ -104,6 +104,41 @@ rules:
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
     do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-hold-names-its-program
+    dont: "Take a lock, a hold or a switch without writing down the PID that took it."
+    cost: "2026-12-24: a forgotten recording was found by hand after 17 hours; a hold with no PID can only be judged by its age, which is no proof."
+    do: "Write the PID in the file (*.lock, *.pid, *.hold, *.busy, or \"on\" + \"owner\" in JSON). `fieldkit gaps` looks once a day and names each one whose program is gone."
+    proof: tests/test_gaps.py
+  - id: loop.a-conflict-is-tried-here-first
+    dont: "Start a paid job because GitHub's list says a pull request conflicts."
+    cost: "2026-12-24: 22 pull requests 'conflicted'; 5 joined main on this computer in 0.3 s each, one had a new head already and still got a job."
+    do: "Right before the start: one fetch, the branch's head, and `git merge-tree` against main with our own merge rules. Clean means no job: the batch takes it."
+    proof: tests/test_one_job_per_pr.py
+  - id: loop.what-is-switched-on-is-switched-off
+    dont: "Switch something on (a recording, a hold, a lock, a pause, a changed setting) and trust the same program to switch it off."
+    cost: "A build died before its last step (2026-12-23): recording stayed on for 17 hours and would have for a week. 37 programs a minute, about 10 s after every command of every session, processor 95 %. Nobody was told."
+    do: "Write down WHO switched it on (PID and start). Whoever meets it next, and a timer, looks: that program is gone = switch it off and say so; still there = leave it, however old."
+    proof: tests/capture/test_loop.py
+  - id: loop.a-test-sets-no-real-timer
+    dont: "Let a test, a self-test or a sandbox set or clear a timer, a hook or a setting of the real computer."
+    cost: "2026-12-24: `capture self-test`, run in its own temporary folder, switched the computer's real scan timer on again ten minutes after it was switched off."
+    do: "A program whose store is redirected leaves the computer's timers alone, in the one function every caller uses. The test hands in its own runner."
+    proof: tests/capture/test_loop.py
+  - id: loop.never-read-a-growing-log-whole
+    dont: "Read an append-only log from its first line in a loop, a hook or a check, to find the newest entry or a count."
+    cost: "2026-12-24: every comms check read the net log whole for one answer: 160 MB, 2.7 s and 753 MB of memory, more each day; a 4 GB laptop swaps."
+    do: "Keep the answer in a small index with the byte offset it was read to, and read only the lines added since."
+    proof: tests/test_zero_failover.py
+  - id: loop.known-news-is-not-written-again
+    dont: "Write a line, a note or an alarm for the same unchanged fact at every round of a loop."
+    cost: "2026-12-24: 'station X did not check in' was written every half hour for 278 stations, some gone since November: 12,000 lines and 5 MB a day, most of a 160 MB log that other programs read."
+    do: "Write the fact when it starts, then only when it changed for the reader: when the count doubled, the state changed, or it ended."
+    proof: tests/test_zero_net.py
+  - id: loop.a-list-lets-go-of-the-dead
+    dont: "Add something per session, job or branch to a list a loop walks, with nothing that takes it out when that session is gone."
+    cost: "2026-12-24: one listener held 1,462 ears, 13 of living sessions; every broadcast was written 1,462 times and every 10 s as many files were read, for days."
+    do: "The walk leaves out what is PROVEN gone (process no longer there, never silence alone), remembers the proof, and takes it back at the next sign of life."
+    proof: tests/test_ear_hub.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
@@ -280,7 +315,7 @@ rules:
     dont: "Switch a part off and keep its code, its tests and its callers until it is proven."
     cost: "2026-12-23: the merge dispatcher, off since 2026-12-11, was still 2,243 lines; six modules imported it, and the alarm for nothing merges read its empty queue, so it could not ring on a day when 14 of 15 batches closed unmerged."
     do: "The change that switches a part off removes it, or opens a plan row with a date. A rewrite deletes what it replaces in the same pull request: rule port.parity-then-delete."
-    proof: "open: plan row G18.85 removes the dispatcher; no gate finds code that no command reaches"
+    proof: "open: the dispatcher left on 2026-12-24 (plan row G18.85); no gate finds code that no command reaches"
   - id: code.no-layer-for-one-user
     dont: "Write a base class, registry, factory, wrapper or a chain of tiny helpers for one implementation or one caller."
     cost: "2026-12-23, measured over fieldkit/: 1,841 of 3,885 private helper functions are named once in their own file. Each is a jump the reader makes and a call the old laptop pays."
@@ -300,7 +335,7 @@ rules:
     dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
     cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
     do: "Stream line by line, read from the end, or cap the buffer and say the cap. A file that only grows gets a rotation with its test."
-    proof: "open: no gate measures the peak memory of a command (plan row G18.88)"
+    proof: tests/test_codelimits.py
   - id: code.a-gate-counts-it-does-not-time
     dont: "Gate a merge on a timing taken on a shared CI machine (mean within 5 %), or on a tool that needs the network, a nightly compiler or one operating system."
     cost: "2026-12-23: one red nobody caused already closes a whole batch (14 of 15 batches closed unmerged), and a merge costs 148 machine-minutes where one run of a small pull request costs 36 to 39: four runs are paid for one merge. A timing gate adds reds by chance; cargo-udeps needs a nightly compiler, memray does not run on Windows, the Rust builds here run --offline --locked."
@@ -710,6 +745,11 @@ rules:
     cost: "2026-12-23: the merge train stood 15th in the keeper's pass, behind a rule measured at 193 s."
     do: "Order the steps by what waits on them. The merge train starts right after a red main and the ordered jobs."
     proof: "tests/test_keeper_starts_first.py"
+  - id: loop.a-parent-number-is-not-a-parent
+    dont: "Collect the programs of a job by parent number alone and then stop them (own walk over ppid, or a list nobody wrote down first)."
+    cost: "2026-12-24: Windows keeps the number of a parent that ended and gives it to a new program. A console window held number 972, once the parent of wininit: a stop of one job would have picked 305 of 370 programs. That morning two stops ran while Explorer, the Claude app and four Windows services closed. The same check had been written for `fieldkit many` two weeks before and was not carried over."
+    do: "A child is never older than its parent: compare the start times. Refuse the whole stop when the list holds the desktop, and write the list to disk before the first signal. A check found in one place is looked for in every place that does the same."
+    proof: tests/test_jobadapters.py
   - id: guard.owner-only-files-stay-out
     dont: "Judge a member of a merge batch by its green checks alone."
     cost: "2026-12-23: a job's change of hardlines.py, a file only the owner may change, passed its own CI and stood among 64 members of a batch; a session saw it by eye and the whole batch was closed and built again."
@@ -785,8 +825,123 @@ rules:
     cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
     do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
     proof: "tests/test_proof_rows_end.py"
+  - id: session.no-guard-word-in-a-branch-name
+    dont: "Name a branch, or write a commit message on the command line, with a word the guard refuses: clean, reset, rebase, stash."
+    cost: "2026-12-23: a job had finished its repair and named the branch `fix/...-test-clean-id`. The guard reads `git ... clean` in one line as deleting work: nine tries were refused, the job ended blocked with its commit on no branch, and the same row was done again by another job."
+    do: "Use another word in the name. Put a long commit message in a file (`git commit -F FILE`). When a harmless git command is refused, look first for a guard word in the names you chose."
+    proof: "tests/test_slotfill.py"
   - id: session.no-whole-file-from-another-branch
     dont: "Bring your edit to a new branch by copying the whole file (`git checkout OTHER -- FILE`, `git restore --source`, `cp`) when the two branches start from different commits of main."
     cost: "2026-12-23: a job edited ten files on an old base and copied each onto a branch cut from newer main. Git saw no conflict. PR 2915 would have made an unmeasured session read OK again, PR 2901 would have put back a file swap that fails while a reader has the file open; both had been repaired that same day."
     do: "Cut each branch from origin/main first, then edit; or carry the edit as a commit (`git cherry-pick`), which merges line by line."
     proof: "tests/test_takes_back.py"
+  - id: code.no-slow-yaml-reader
+    dont: "Read a settings file with `yaml.safe_load`."
+    cost: "2026-12-24: 195 modules did. It is Python all the way down: 9 times slower than the built-in C reader for the same answer. One check before every push spent 7 of its 8 seconds there."
+    do: "`from fieldkit.core.settings import load_yaml`, then `load_yaml(text)`. A caller that reads the same file often keeps the answer until the file changes."
+    proof: "tests/test_cmdtree.py"
+  - id: code.no-process-wide-switch-left-on
+    dont: "Set a value the whole program shares (a time limit, a folder, an environment word) and put it back only on the good path."
+    cost: "2026-12-24: a cancelled watchdog left its 300 s limit behind. Every CI part that ran five minutes longer failed on whatever test came next, three runs of a batch of 17 pull requests in a row."
+    do: "Pass the value as an argument. If it must be shared, put it back in `finally`, on cancel too."
+    proof: "open: the limit is removed (fieldkit/proc.py); no check looks for the next one"
+  - id: tool.no-removal-on-a-cut-search
+    dont: "Remove a name after a search whose output was cut (`| head`, a page of 30 lines) or that looked for one spelling only."
+    cost: "2026-12-24: the removed time limit was still set by two test files and the removed command still run by one end-to-end check. The search had printed 30 lines of other names. One more CI run and 40 minutes."
+    do: "Count first (`git grep -c`), then read every line; search the bare name, in tests, .github and docs too."
+    proof: "open: a habit; fieldkit.core.cmdtree finds commands named in documents, not names in tests"
+  - id: code.no-word-search-in-a-command-line
+    dont: "Prove in a test that a program was not started by looking for its bare word in the whole command line."
+    cost: "2026-12-24: a test looked for `pytest`; on GitHub the temporary folder is named `pytest-of-runner`, so a good pull request was red."
+    do: "Look for the exact argument (` -m pytest`), or compare the list of arguments."
+    proof: "open: a habit"
+  - id: loop.a-job-that-says-blocked-is-believed
+    dont: "Read what a finished job says only from one line in one exact form, and treat every other ending as nothing said."
+    cost: "2026-12-24 02:51 to 02:59: one plan row got three jobs in eight minutes. Each ended with the status blocked and said in plain words what was missing, but without the `ROWS:` line, so the keeper started the next one."
+    do: "The status a job ends with counts as its word when the job had one row. The row waits until its text changes; the reason is told to Zero once."
+    proof: "tests/test_row_never_reached.py"
+  - id: data.a-rate-counts-the-cases-with-no-name-too
+    dont: "Compute a rate from a list that holds only the cases already recognised."
+    cost: "2026-12-24: 'repeated failures' read 99% (119 of 120) for weeks. A red run with an unknown cause was never written down, so nearly every one that was counted was a repeat by definition; the number could not fall."
+    do: "Write down every case, with an empty name when nobody knows it, and count each commit once. Before you believe a rate near 0 or 100, ask what never gets into the lower number."
+    proof: "tests/test_ci_gates.py"
+  - id: ci.one-name-one-thing-in-a-test-file
+    dont: "Give a constant at the top of a test file a general name (PLAN, LOG, TEXT, BASE), or rename one by replacing the word everywhere, also inside quoted paths."
+    cost: "2026-12-24: two pull requests each added PLAN to tests/test_mergedriver.py, one a path and one a text. Each was green alone; joined, a batch of 32 was red. The repair replaced the word in the file names too (docs/P53-ACTION-TABLE.md) and the batch was red once more: 50 minutes."
+    do: "Name the constant after what it holds (PLAN_TABLE_TEXT). Rename with whole-word search and read each changed line."
+    proof: "open: no check"
+  - id: tool.a-proof-runs-every-test-file-of-its-plan
+    dont: "Run a proof plan with fewer test files than its header names, or repair the code because such a run says 'survived'."
+    cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
+    do: "Copy the command from the plan's header. When a row survives, first ask which test file covers the broken module; if it is missing from the header, add it there."
+    proof: "open: no check"
+  - id: code.a-missing-import-is-repaired-where-the-name-is-used
+    dont: "Repair 'name X is not defined' from the message alone, one name at a time."
+    cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
+    do: "Read the file named in the traceback, then run `python -m pyflakes FILE` on it once: it lists every missing name in a second."
+    proof: "open: no check"
+  - id: hook.no-knock-on-a-closed-door
+    dont: "Let a hook that runs at every command ask over the network whether a program is up, with a wait written down but never measured while that program is off."
+    cost: "2026-12-24: every command of every session waited 0.41 s on the closed port of the agents' room. On Windows a closed port does not answer 'no', so the whole limit is spent each time."
+    do: "On the same computer allow 0.05 s; keep the long limit for another computer. Time the hook once with everything it asks switched off."
+    proof: "tests/test_hub.py"
+  - id: hook.the-end-of-a-turn-counts-nothing-a-timer-counts
+    dont: "Count the whole repository (every work folder, every open pull request) in a hook for one status line, when a timer already says the same."
+    cost: "2026-12-24: 22 git and gh calls, 2 to 4 s, at the end of every turn of every session, for a line on a channel nobody reads. The keeper already checked it every 2 hours."
+    do: "One owner per question: the timer counts, the hook at most reads its last answer."
+    proof: "tests/test_tidy_wiring.py"
+  - id: hook.a-module-and-its-compiled-half-stay-together
+    dont: "Let a long-running helper forget part of a library: drop the Python half of a module whose compiled half stays loaded."
+    cost: "2026-12-24: the resident hook server dropped yaml after each call and its compiled half kept the classes of the first import. From the second call on the list of protected repositories read as empty, and a hand-typed push would have passed. The parity test caught it before the merge."
+    do: "Name the library in STAY (fieldkit/hookd/server.py) or import it before the baseline. Test the SECOND and THIRD call of a resident helper, never only the first."
+    proof: "tests/test_hookd.py"
+  - id: guard.a-list-that-cannot-be-read-is-a-no
+    dont: "Answer 'nothing is protected' from an `except Exception` around the reading of a guard's own list."
+    cost: "2026-12-24: the guard against hand-typed pushes returned an empty set for any error in its reader. The fault above was invisible: no message, no refusal, every push free."
+    do: "Keep 'there is no list here' (the code is not installed) apart from 'the list is here and cannot be read'. The second one refuses and says so."
+    proof: "tests/test_mandate_upkeep.py"
+  - id: ci.the-reason-is-read-at-any-indent
+    dont: "Match a test runner's output by an exact number of spaces."
+    cost: "2026-12-24, batch PR 3046: 32 members, one failed test, the reason named the file of one member. The reader took lines with exactly 3 spaces after the E; the name stood in a list with 9. The batch was closed and split in halves."
+    do: "Match the mark and any run of spaces after it, and test the reader on a saved real log, with a list and a comparison in it."
+    proof: "tests/test_batch.py"
+  - id: session.after-a-merge-look-for-tests-that-vanished
+    dont: "Trust a merge that ended without a conflict."
+    cost: "2026-12-24: joining main into a branch dropped a test another job had added to the same file the hour before. No conflict was shown and nothing was red: a missing test never fails."
+    do: "After every merge of main into a branch, read the lines the branch now REMOVES from main (`git diff origin/main -- tests`). Each removed `def test_` must be one you meant to remove."
+    proof: "open: no gate compares the test names of the merge with those of main"
+  - id: tool.a-shipped-program-is-tied-to-its-source
+    dont: "Edit the source of a program whose built copies are shipped only to please a lint."
+    cost: "2026-12-24: a lint table in Cargo.toml changed the fingerprint of the search program; its shipped copies no longer matched, and four new builds would have been needed for the same program."
+    do: "Put the lint names on the CI command line, as .github/e2e/fieldkit_find.py does. Change the source only for a change of behaviour, together with new builds."
+    proof: "open: the reason stands only in the CI script"
+  - id: data.a-help-line-says-one-thing
+    dont: "Add each new option of a command to its one-line help."
+    cost: "2026-12-24: the help line of `fk where` grew to 227 characters in four small steps and kept a finished request red for hours; the limit is 160."
+    do: "One line says what the command answers. Options stand in the command's own --help and its examples."
+    proof: "tests/test_help_frog_proof.py"
+  - id: data.a-cache-forgets
+    dont: "Keep answers on disk under a name made from the question, with nothing that ever takes one away."
+    cost: "2026-12-24: the cache of GitHub answers held 7.6 GB in 32,529 files after two weeks, about 0.5 GB more every day; most were questions about finished work that nobody asks again."
+    do: "Write the rule for forgetting in the same change as the cache: an answer not asked for in two days goes, looked at once a day."
+    proof: "tests/test_analytics.py"
+  - id: tool.measure-memory-from-a-small-program
+    dont: "Read the highest memory of a program you started from a large program of your own."
+    cost: "2026-12-24: on Linux a new process counts the memory of the one that started it. An empty program 'held' 139 MB inside the test runner; one test turned a batch red twice."
+    do: "Start a small program in between and let that one start and measure the target (fieldkit/method/codelimits.py)."
+    proof: "tests/test_codelimits.py"
+  - id: ci.a-red-round-names-every-fault
+    dont: "Repair the first failed test of a batch and push, without reading the rest of the failures."
+    cost: "2026-12-24: each push of a batch is another whole round of CI, 15 to 40 minutes for every request in it."
+    do: "List every failed file of the round first, repair all of them, then push once."
+    proof: "open: the reader of failures is still a session script"
+  - id: loop.a-train-takes-everything-that-is-green
+    dont: "Rebuild a red batch from its old members only."
+    cost: "2026-12-24: the train went out with 2 requests while 18 more were waiting. The same round of CI carried all 20 after they were joined by hand."
+    do: "At every rebuild read the waiting requests again and take all that are ready."
+    proof: "tests/test_batch.py"
+  - id: loop.a-resident-helper-reloads-only-its-start
+    dont: "Let a resident helper prepare for the next call by loading again everything any earlier call has used."
+    cost: "2026-12-24: after one prompt hook, every later tool call paid 100 ms of reloading for modules it never used, and the server passed its 50 MB and started again every 5 to 108 calls."
+    do: "Load again only the list the helper starts with; a rare call pays for its own modules. Measure a mixed run of calls, never one kind."
+    proof: "tests/test_hook_server_lives.py"

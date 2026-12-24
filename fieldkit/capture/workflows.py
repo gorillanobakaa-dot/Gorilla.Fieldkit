@@ -13,14 +13,15 @@ from pathlib import Path
 
 from . import distill as D
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
+
 WORKFLOWS = Path(__file__).resolve().parent.parent / "method" / "workflows"
 
 
 def load(folder=None):
-    import yaml
     out = {}
     for p in sorted(Path(folder or WORKFLOWS).glob("*.yaml")):
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
         if d.get("id"):
             out[d["id"]] = d
     return out
@@ -85,8 +86,7 @@ def _same(a, b):
 
 def report_type(request, path=None):
     """-> (type, command) when the request asks for a report in plain words (7 languages, typos, no accents), else None."""
-    import yaml
-    data = yaml.safe_load(Path(path or REPORT_TRIGGERS).read_text(encoding="utf-8")) or {}
+    data = load_yaml(Path(path or REPORT_TRIGGERS).read_text(encoding="utf-8")) or {}
     words = _norm(request)
     if not words:
         return None
@@ -148,8 +148,7 @@ RULES = Path(__file__).resolve().parent / "workflow_rules.yaml"
 
 
 def rules(path=None):
-    import yaml
-    return (yaml.safe_load(Path(path or RULES).read_text(encoding="utf-8")) or {}).get("rules", [])
+    return (load_yaml(Path(path or RULES).read_text(encoding="utf-8")) or {}).get("rules", [])
 
 
 def check(d, rule_list=None):

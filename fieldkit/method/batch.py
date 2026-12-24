@@ -51,6 +51,7 @@ from . import emit
 from . import mergeproof as mp
 from . import strikes
 from . import train
+from fieldkit.core.settings import load_yaml
 
 POLICY = Path(__file__).with_name("batch.yaml")
 JOURNAL = "batch.jsonl"
@@ -58,8 +59,7 @@ MARK = re.compile(r"<!-- fieldkit-batch (\{.*?\}) -->", re.S)
 
 
 def policy(path=None):
-    import yaml
-    return (yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("batch") or {}
+    return (load_yaml(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("batch") or {}
 
 
 def _now():
@@ -658,6 +658,11 @@ def failing_files(log):
     return {i.split("::")[0].replace("\\", "/") for i in ids}, ids
 
 
+def failed_names(res):
+    """The failed tests a finished run names, for the journal: at most ten."""
+    return sorted(failing_files(res.get("log") or [])[1])[:10]
+
+
 def owners_of(failed_files, member_tests):
     """-> {file: [PRs whose changed files that test file covers]}; `member_tests`: {pr: set(test files)}."""
     return {f: sorted(pr for pr, ts in member_tests.items() if f in {t.replace("\\", "/") for t in ts})
@@ -681,7 +686,7 @@ def attribute(failed_files, member_tests):
     return "candidates", sorted(member_tests)
 
 
-SAID = re.compile(r"\bFAILED\s|\bE {3}\S")      # the lines where a failed test speaks
+SAID = re.compile(r"\bFAILED\s|\bE {3,}\S")      # the lines where a failed test speaks
 PATHISH = re.compile(r"[\w./\\-]+")
 
 
@@ -862,7 +867,7 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
         sleep(train.RERUN_POLL_S)
     res = waiter(n)
     state = res.get("state") or ("green" if res.get("ok") else "red")
-    journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True)
+    journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=failed_names(res))
     return res, state
 
 
@@ -885,6 +890,26 @@ def red_twice(repo, first, second):
     already searched for: the batch stays open as before."""
     same = set(failing_files(first or [])[1]) & set(failing_files(second or [])[1])
     return sorted(same - nobodys_tests(repo))
+
+
+def proven_red(repo, log):
+    """-> the tests one log shows red on two systems (train.on_two_systems), without those already known as nobody's:
+    the batch is searched at once, with no re-run."""
+    said = {str(x)[len(train.TWO_SYSTEMS):].split("::")[0] for x in log or () if str(x).startswith(train.TWO_SYSTEMS)}
+    return sorted(t for t in failing_files(log or [])[1] - nobodys_tests(repo) if t.split("::")[0] in said)
+
+
+def first_verdict(repo, gh, n, b, state, log, members):
+    """-> (state, tests): "red" when the first log alone says it is somebody's, so nothing is re-run: a failed test names
+    a member's file, or one test is red on two systems (`tests` holds those)."""
+    if state not in NOBODYS:
+        return state, []
+    if named_members(log, {m["pr"]: gh.files(m["pr"]) for m in members}, failing_files(log or [])[0]):
+        return "red", []
+    twice = proven_red(repo, log)
+    if twice:
+        journal(repo, "red-twice", pr=n, branch=b["branch"], was=state, tests=twice, systems=2)
+    return ("red" if twice else state), twice
 
 
 def drop_member(repo, gh, rep, bad, n, found, log):
@@ -912,6 +937,25 @@ def _land(gh, n, head, members):
     return ""
 
 
+def _dropped_heads(rows):
+    return {(x.get("pr"), x.get("head")) for x in rows if x["kind"] == "dropped" and x.get("head")}
+
+
+def newly_green(repo, gh, pol, max_n, only, rep, group):
+    """The PRs that turned green while the red batch was on CI: the rebuilt batch pays a whole CI run anyway, so it
+    takes them too. A PR this run has already seen never comes in again, so the run still ends.
+    2026-12-24: a batch was rebuilt with 2 members while 18 green PRs waited for the run after it."""
+    room = (max_n or pol.get("max") or 50) - len(group)
+    bad = _dropped_heads(read_journal(repo))
+    new = [m for m in collect(gh, pol, max_n, only=only)["take"]
+           if m["pr"] not in rep["collected"] and (m["pr"], m["head"]) not in bad][:max(0, room)]
+    rep["collected"] += [m["pr"] for m in new]
+    rep["left"] = [x for x in rep["left"] if x["pr"] not in {m["pr"] for m in new}]
+    if new:
+        journal(repo, "newly-green", members=[m["pr"] for m in new])
+    return new
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -934,7 +978,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     c = collect(gh, pol, max_n, only=only)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
-    bad_heads = {(x.get("pr"), x.get("head")) for x in rows if x["kind"] == "dropped" and x.get("head")}
+    bad_heads = _dropped_heads(rows)
     take = [m for m in c["take"] if (m["pr"], m["head"]) not in bad_heads]
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
@@ -1001,11 +1045,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["pr"] = n
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
-        journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"])
-        twice = []
-        if r["ci"] in NOBODYS and named_members(res.get("log"), {m["pr"]: gh.files(m["pr"]) for m in members},
-                                                failing_files(res.get("log") or [])[0]):
-            r["ci"] = "red"                            # the failed test names a member's file: somebody's, never re-run
+        journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=failed_names(res))
+        r["ci"], twice = first_verdict(repo, gh, n, b, r["ci"], res.get("log"), members)
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
             first = res.get("log")
             again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)
@@ -1043,7 +1084,9 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 named = [m for m in members if m["pr"] in own]
                 half = len(members) // 2
                 parts = ([m for m in members if m["pr"] not in own], named) if 0 < len(named) < len(members) else (members[:half], members[half:])
-                queue[0:0] = [(parts[0], splits + 1), (parts[1], splits + 1)]
+                # only the part that owns no failed test takes new members: halves stay as they are for the search
+                new = newly_green(repo, gh, pol, max_n, only, rep, parts[0]) if parts[1] is named else []
+                queue[0:0] = [(parts[0] + new, splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})
@@ -1056,7 +1099,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         gh.close(n, f"Batch CI red; culprit PR #{bad['pr']} dropped, the batch is rebuilt without it.")
         rest = [m for m in members if m["pr"] != bad["pr"]]
         if rest:
-            queue.insert(0, (rest, splits))
+            queue.insert(0, (rest + ([] if splits else newly_green(repo, gh, pol, max_n, only, rep, rest)), splits))
     for s in [s for s in stopped if s.get("twice")]:
         if rep["merged"]:           # the others passed that test on the same main: alone with it, red twice, it is this PR's
             stopped.remove(s)

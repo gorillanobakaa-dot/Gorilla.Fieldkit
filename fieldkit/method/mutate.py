@@ -31,6 +31,7 @@ from pathlib import Path
 import yaml
 
 from . import emit
+from fieldkit.core.settings import load_yaml
 
 
 def _sha(data):
@@ -308,7 +309,7 @@ PLAN_GLOB = "tests/*mutations*.yaml"
 def plan_rows(text):
     """-> [(row number, file, text to swap, count)] as `--plan` reads a plan's text; None when it is no list of rows."""
     try:
-        plan = yaml.safe_load(text) or []
+        plan = load_yaml(text) or []
     except yaml.YAMLError:
         return None
     if not isinstance(plan, list):
@@ -528,7 +529,7 @@ def main(argv=None, prog="fieldkit mutate"):
         print("REFUSED: no test command after --")
         return 2
     if a.plan:
-        plan = yaml.safe_load(Path(a.plan).read_text(encoding="utf-8")) or []
+        plan = load_yaml(Path(a.plan).read_text(encoding="utf-8")) or []
     elif a.file and a.swap:
         plan = [{"file": a.file, "swap": a.swap, "count": a.count, "from_argv": True}]
     else:

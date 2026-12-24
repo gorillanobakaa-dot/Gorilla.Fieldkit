@@ -25,8 +25,8 @@ def test_unacked_counts_acks_and_retries_and_reads_each_line_once(monkeypatch):
     _add(MSG, {"kind": "retry", "ref": "m1"}, {"kind": "ack", "ref": "m1", "from": "a@h"})
     assert net.unacked({}, 0) == [{"entry": MSG, "missing": ["b@h"], "attempts": 2}]
     starts = []
-    real = net.entries
-    monkeypatch.setattr(net, "entries", lambda off=0, mb=None: starts.append(off) or real(off, mb))
+    real = net.iter_entries
+    monkeypatch.setattr(net, "iter_entries", lambda off=0, *a: starts.append(off) or real(off, *a))
     _add({"kind": "ack", "ref": "m1", "from": "b@h"})
     assert net.unacked({}, 0) == []
     assert starts and starts[0] > 0                       # not from the start of the log

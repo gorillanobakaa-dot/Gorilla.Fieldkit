@@ -70,8 +70,8 @@ def test_the_worker_is_started_once_per_interval(cap, monkeypatch):
 
 def test_the_policy_is_parsed_once(monkeypatch):
     import yaml
-    real, calls = yaml.safe_load, []
-    monkeypatch.setattr(yaml, "safe_load", lambda *a: calls.append(1) or real(*a))
+    real, calls = yaml.load, []
+    monkeypatch.setattr(yaml, "load", lambda *a, **k: calls.append(1) or real(*a, **k))
     refusals._policy_cache.clear()
     for _ in range(50):
         refusals.is_fixture("some refusal text")

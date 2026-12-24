@@ -23,8 +23,8 @@ the same file; a test fails if fieldkit/zero/net.py ever drifts from it. The ent
 """
 import os
 import re
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = os.path.dirname(__file__)
 _SCHEMA = None
@@ -36,7 +36,7 @@ def schema():
     global _SCHEMA
     if _SCHEMA is None:
         with open(os.path.join(HERE, "schema.yaml"), encoding="utf-8") as fh:
-            _SCHEMA = yaml.safe_load(fh) or {}
+            _SCHEMA = load_yaml(fh) or {}
     return _SCHEMA
 
 
@@ -54,7 +54,7 @@ def translations():
     global _HEADINGS
     if _HEADINGS is None:
         with open(os.path.join(HERE, "headings.yaml"), encoding="utf-8") as fh:
-            raw = yaml.safe_load(fh) or {}
+            raw = load_yaml(fh) or {}
         order = raw.get("order") or []
         _HEADINGS = {t: {en: dict(zip(order, row or [])) for en, row in rows.items()}
                      for t, rows in (raw.get("types") or {}).items()}

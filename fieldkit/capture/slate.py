@@ -18,10 +18,10 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from .. import proc as fkproc
 from . import cleanslate
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 SCRIPT_EXT = {".py", ".ps1", ".psm1", ".sh", ".js", ".mjs", ".cjs", ".ts", ".cmd", ".bat", ".vbs"}
@@ -32,7 +32,7 @@ TOP_ITEMS = 25
 def roots():
     """-> [{agent, path, wipe, why}] for this platform, missing folders left out, globs expanded."""
     import glob
-    data = yaml.safe_load((HERE / "slate_roots.yaml").read_text(encoding="utf-8"))
+    data = load_yaml((HERE / "slate_roots.yaml").read_text(encoding="utf-8"))
     out, seen = [], set()
     for row in data["roots"]:
         if row.get("only") and row["only"] != ("windows" if os.name == "nt" else "linux"):

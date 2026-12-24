@@ -50,6 +50,7 @@ from pathlib import Path
 
 import yaml
 from .roles import kept
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("autoaccept.yaml")
 VERDICT = re.compile(r"^\W*VERDICT\W*:?\s*(YES|NO)\b", re.I | re.M)
@@ -58,7 +59,7 @@ VERDICT = re.compile(r"^\W*VERDICT\W*:?\s*(YES|NO)\b", re.I | re.M)
 def policy(path=None):
     p = Path(path or os.environ.get("FIELDKIT_AUTOACCEPT_POLICY") or DATA)
     try:
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return {"enabled": False, "why": f"policy unreadable: {p}"}          # fail closed: nothing auto-accepted
     return dict(d.get("auto_accept") or {"enabled": False})

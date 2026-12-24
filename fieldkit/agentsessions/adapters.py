@@ -19,6 +19,7 @@ from fieldkit.capture.session_history import codex_id
 
 from .core import (Message, Session, block_messages, first, history_messages, iso, jsonl, load_json, mtime_iso,
                    pretty, sqlite_rows, text_of, vscdb_messages, vscdb_sessions)
+from fieldkit.core.settings import load_yaml
 
 HEAD = 256 * 1024          # bytes of a transcript read for the listing (title, project)
 
@@ -47,8 +48,7 @@ def app_records(ctx, agent):
     """{session id: {app_id, title, archived, parent, active}} from the agent's desktop app records (current.yaml
     `apps`), read-only; {} when the app keeps none here. A record it cannot read is skipped."""
     import glob
-    import yaml
-    spec = ((yaml.safe_load((Path(__file__).with_name("current.yaml")).read_text(encoding="utf-8")) or {})
+    spec = ((load_yaml((Path(__file__).with_name("current.yaml")).read_text(encoding="utf-8")) or {})
             .get("apps") or {}).get(agent) or {}
     system = "win32" if ctx.platform.startswith("win") else "darwin" if ctx.platform == "darwin" else "linux"
     fill = {"home": str(ctx.home), "appdata": str(ctx.app_data()),

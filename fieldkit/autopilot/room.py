@@ -542,6 +542,17 @@ def _link(call, event):
         return ""
 
 
+def _ear_stamp(session_id):
+    return ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', session_id)}.ear"
+
+
+def _nagged_lately(stamp, nag_s=600):                 # 600 = link_relay.EAR_NAG_S (a test keeps the two equal)
+    try:
+        return time.time() - stamp.stat().st_mtime < nag_s
+    except OSError:
+        return False
+
+
 def _ear(call, event):
     """I-27 (owner, 2026-11-10: "that is not real-time communication"): every session runs its own ear, `relay listen
     --as STATION` as a background command (fieldkit/peers/link_relay.py): it ends when net traffic for the station
@@ -555,6 +566,9 @@ def _ear(call, event):
         return ""
     if "relay listen" in str((call.get("tool_input") or {}).get("command") or "") or "antigravity listen" in str((call.get("tool_input") or {}).get("command") or ""):
         return ""
+    stamp = _ear_stamp(call["session_id"])
+    if event == "PreToolUse" and _nagged_lately(stamp):   # G19.15 B003-05: one stat before any import
+        return ""
     try:
         from ..peers import link, link_relay
         from ..zero import net
@@ -565,12 +579,6 @@ def _ear(call, event):
         if link_relay.ear_state(me)["state"] == "running":
             return ""
         if event == "PreToolUse":
-            stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', call['session_id'])}.ear"
-            try:
-                if time.time() - stamp.stat().st_mtime < link_relay.EAR_NAG_S:
-                    return ""
-            except OSError:
-                pass
             stamp.parent.mkdir(parents=True, exist_ok=True)
             stamp.write_text(str(time.time()), encoding="utf-8")
         if kind == "antigravity":
@@ -716,9 +724,28 @@ def _update(call, event):
     except Exception:  # noqa: BLE001 - an update that cannot start never breaks the hook
         pass
 
+#: G18.92 (2026-12-24): with eight jobs at work a room row came with every second tool call (224 of 403), and each one
+#: is read again on every later call. Between two tool calls the rows gather and come together; a prompt shows them at once
+ROWS_EVERY_S = 300
+
+
+def _rows(session_id, event):
+    """-> the unseen room rows as text. During work at most once in ROWS_EVERY_S; nothing is lost, the cursor waits."""
+    mark = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', session_id or '?')}.rows"
+    try:
+        if event == "PreToolUse" and 0 <= time.time() - mark.stat().st_mtime < ROWS_EVERY_S:
+            return ""
+    except OSError:
+        pass
+    rows = context(unseen(session_id))
+    if rows and session_id:
+        mark.write_text("", encoding="utf-8")
+    return rows
+
+
 def _context(call, event):
     """-> the added context for this hook call: the room's unseen lines, then the riders' lines not shown before."""
-    rows = context(unseen(call.get("session_id")))      # already only the unseen room lines
+    rows = _rows(call.get("session_id"), event)         # already only the unseen room lines
     if rows and call.get("session_id") and not only_new(call["session_id"] + ".ask", ASK_FIRST):
         rows = rows.removesuffix("\n" + ASK_FIRST)      # said once per session; a repeat adds nothing (item 1)
     sid = call.get("session_id")

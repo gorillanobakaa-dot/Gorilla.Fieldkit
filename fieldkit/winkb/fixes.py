@@ -12,10 +12,10 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
 
 from .. import proc
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 HIVES = ("HKLM", "HKCU")
@@ -24,7 +24,7 @@ STARTS = ("auto", "delayed-auto", "demand", "disabled")
 
 
 def load():
-    return yaml.safe_load((HERE / "fixes.yaml").read_text(encoding="utf-8"))["fixes"]
+    return load_yaml((HERE / "fixes.yaml").read_text(encoding="utf-8"))["fixes"]
 
 
 def check(fixes):

@@ -6,9 +6,9 @@ is a problem, and a problem fails the check: an exception nobody can explain is 
 import fnmatch
 from pathlib import Path
 
-import yaml
 
 from ..core import settings
+from fieldkit.core.settings import load_yaml
 
 DEFAULT = settings.ROOT / "docs" / "visual" / "ALLOWLIST.yaml"
 VERDICTS = ("PASS", "FAIL", "UNVERIFIABLE")
@@ -19,7 +19,7 @@ def load(path=None):
     if not p.is_file():
         return {"path": str(p), "masters": [], "css_include": [], "css_exclude": [], "accept": [],
                 "problems": [f"no allowlist file at {p}"]}
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     problems = []
     accept = data.get("accept") or []
     for i, e in enumerate(accept):

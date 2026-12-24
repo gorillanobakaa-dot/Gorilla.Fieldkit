@@ -26,6 +26,7 @@ from pathlib import Path
 
 from ..core import settings
 from .recipe import HERE, PIPES, VERSION_RE, available
+from fieldkit.core.settings import load_yaml
 
 RECIPES = HERE / "recipes"
 NAME_VERSION = re.compile(r"\d+\.\d+")
@@ -82,9 +83,8 @@ def lint_spec(name, spec, pipeline_spec=None, pipeline_resolved=()):
 
 
 def lint_file(path):
-    import yaml
     text = Path(path).read_text(encoding="utf-8")
-    spec = yaml.safe_load(text) or {}
+    spec = load_yaml(text) or {}
     name = spec.get("name", Path(path).stem)
     out = []
     for m in MACHINE_PATH.finditer(text):
