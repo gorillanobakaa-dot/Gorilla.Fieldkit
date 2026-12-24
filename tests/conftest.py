@@ -131,6 +131,8 @@ from fieldkit.tokens.agent_models import write_templates as _wt  # noqa: E402
 _wt(_os.path.join(_os.environ["FIELDKIT_CLAUDE_HOME"], "agents"))
 _os.environ["FIELDKIT_HOG_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-hog-")
 _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-coordination-")
+# 2026-12-24: two hook tests with a made-up transcript wrote their meters into the real state/rotate, every run
+_os.environ["FIELDKIT_ROTATE_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-rotate-")
 # 2026-11-16: refusals.record() with no root wrote fixture rows into the real state/refusals.jsonl, which
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
