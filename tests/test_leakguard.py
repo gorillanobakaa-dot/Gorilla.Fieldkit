@@ -53,14 +53,6 @@ def test_the_hook_is_wired_in_conftest():
     assert "def pytest_runtest_teardown" in src and "leakguard.leaks" in src
 
 
-def test_the_watchdog_leaks_nothing_once_cancelled():
-    from fieldkit.method import dispatch
-    b = leakguard.snapshot()
-    dog = dispatch.arm_watchdog("leakguard-test", 300, die=lambda c: None)
-    dog.cancel()
-    assert leakguard.leaks(b, grace_s=1) == []
-
-
 def test_pythons_own_multiprocessing_helpers_are_not_a_tests_child():
     from fieldkit.method import leakguard
     assert leakguard._HELPER.search("python -c from multiprocessing.resource_tracker import main;main(5)")

@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/newer_red_mutations.yaml -- python -m pytest -q -x tests/test_train_fresh.py
 # A newer red commit takes nothing back and is read first (2026-12-22): each guard must be able to fail
 - file: fieldkit/method/mainred.py
   swap: ["t = None if later_red(r) else revert_target(r)", "t = revert_target(r)"]

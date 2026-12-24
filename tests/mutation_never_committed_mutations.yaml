@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/mutation_never_committed_mutations.yaml -- python -m pytest -q -x tests/test_acceptline.py tests/test_mutate_recover.py
 - file: fieldkit/method/mutate.py
   swap: ["if f in changed and blob not in good[f])", "if False)"]
   why: a line broken on purpose for a test is never committed

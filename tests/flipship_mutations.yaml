@@ -1,0 +1,13 @@
+# G18.108: each mutation must make tests/test_flipship.py fail
+- file: fieldkit/lifecycle/flipship.py
+  swap: ["    if moving:\n        return out", "    if False:\n        return out"]
+  why: a second plan pull request would start beside the first
+- file: fieldkit/lifecycle/flipship.py
+  swap: ["        if not got[0]:\n", "        if False:\n"]
+  why: the rows of a refused shipment would stay closed here and open on main
+- file: fieldkit/lifecycle/flipship.py
+  swap: ["    except Exception as e:", "    except KeyError as e:"]
+  why: a crash would leave no reason
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))", "        return self.ship_flips_now(files, rows)"]
+  why: the loop would wait for the push again

@@ -120,6 +120,20 @@ def test_an_uncommitted_file_the_update_changes_is_put_aside_whole_and_the_copy_
     assert "+mine" in text and "a.txt" in text and "b.txt" not in text      # the whole change of that file, only that file
 
 
+def test_a_new_file_the_update_brings_too_does_not_hold_the_copy(repos, tmp_path):
+    """2026-12-23: a plan row written here before it reached main refused the update twice in one evening."""
+    _, work, tree, advance = repos
+    (tree / "row.md").write_text("written here first")
+    (tree / "other.md").write_text("only here")
+    (work / "row.md").write_text("from main")
+    advance("2")
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"] and git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main"), row["why"]
+    assert (tree / "row.md").read_text() == "from main" and (tree / "other.md").read_text() == "only here"
+    kept = list((tmp_path / "inst.stray").rglob("*.md"))
+    assert [k.read_text() for k in kept] == ["written here first"] and str(kept[0].parent) in row["why"]
+
+
 def test_diverged_refused(repos):
     _, _, tree, advance = repos
     (tree / "b.txt").write_text("local"); git(tree, "add", "."); git(tree, "commit", "-qm", "local")

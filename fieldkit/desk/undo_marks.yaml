@@ -30,7 +30,6 @@ cannot_undo:
     back would split the brain, so the next change of Zero is made with `fieldkit zero handover`; a message or roll call that was sent cannot be called back
   hub: 'a line said on the net is read by the other members: a prompt or message that left this computer cannot be called back'
   keeper-tick: 'it updates PRs on GitHub and starts jobs and wakes: what left this computer cannot be called back'
-  dispatch: 'it merges PRs on GitHub: a merge cannot be taken back from here'
   env-bootstrap: --apply installs programs with the system's own installer; remove them with that installer (winget, apt, brew), Fieldkit keeps no list to undo from
   bh-release-roundtrip: it removes the installed browser and installs the published release; the earlier install is gone, only a backup zip (if one was taken) brings
     it back
