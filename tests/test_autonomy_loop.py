@@ -92,7 +92,8 @@ def sample(tmp, name, proj):
             "sources": [{"id": "w", "git": "{w}", "track": "tree"}],
             "stages": [
                 {"id": "test", "run": {"cmd": [PY] + proj["test"]}, "inputs": ["{w}/" + proj["fix"][0]],
-                 "outputs": [], "uses": ["inputs"], "needs": []},
+                 "outputs": [], "uses": ["inputs"], "needs": [],
+                 "tests": "local", "tests_why": "a throwaway sample project in a temp folder, no CI of its own"},
                 {"id": "gate", "run": {"cmd": [PY, "-c", gate, "{w}"]}, "outputs": [], "uses": ["inputs"],
                  "inputs": ["{w}/" + proj["fix"][0]], "needs": ["test"]},
                 {"id": "build", "run": {"cmd": [PY, "-c", pack, "{w}"]}, "outputs": ["{w}/out/build.zip"],

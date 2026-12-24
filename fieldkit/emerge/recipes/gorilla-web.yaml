@@ -58,6 +58,7 @@ stages:
     uses: [config, toolchain, inputs]
     needs: [crates]
     bucket: tests
+    tests: ci
 
   - id: test
     tests: ci
