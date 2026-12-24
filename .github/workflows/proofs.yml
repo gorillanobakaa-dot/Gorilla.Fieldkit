@@ -2,7 +2,8 @@ name: proofs
 # G17.103, G17.107: every proof plan (tests/*_mutations.yaml) is run here, not on the one heavy slot of a laptop: a plan
 # breaks one rule and its test has to go red. Only plans whose text, code or tests changed since they were last clean run
 # again (.github/ci_proofs.py). Every night, and after a change of this runner; a pull request that changes it runs three
-# plans, so the path is proven before it merges. At most ten machines at once: the pull requests keep the rest.
+# plans, so the path is proven before it merges. A rule its own tests do not hold is tried with the other tests that ran
+# its line (the nightly coverage map), then on Windows; only what is left is weak. At most ten machines at once: the pull requests keep the rest.
 on:
   schedule:
     - cron: "40 3 * * *"
@@ -14,6 +15,7 @@ on:
     paths: [".github/ci_proofs.py", ".github/workflows/proofs.yml"]
 permissions:
   contents: read
+  actions: read              # the coverage map is an artifact of the nightly covmap run
 concurrency:                 # C3: a new push to a pull request cancels its old run; every other run has its own group
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -62,13 +64,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
+      - name: desktop-file-validate for fieldkit install verify (tests.yml has the same step)
+        timeout-minutes: 8
+        run: bash .github/desktop-file-utils.sh
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: proofs-picked
       - shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m fieldkit ci covmap fetch --out covmap.json --repo "${{ github.repository }}" || echo "::warning::no coverage map; a weak rule is tried with the tests of its plan alone"
+      - shell: bash
+        env:
           SHARD: ${{ matrix.shard }}
-        run: python .github/ci_proofs.py run --picked picked.json --shard "$SHARD" --of 24 --out "proofs-$SHARD.json"
+        run: python .github/ci_proofs.py run --picked picked.json --covmap covmap.json --shard "$SHARD" --of 24 --out "proofs-$SHARD.json"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -77,8 +86,42 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  verdict:
+  windows:                     # a rule that only Windows can break: its test is skipped on Linux
     needs: [pick, prove]
+    if: always() && needs.pick.result == 'success' && needs.pick.outputs.shards != '[]'
+    runs-on: windows-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: proofs-*
+          merge-multiple: true
+          path: got
+      - shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python .github/ci_proofs.py run --weak got --shard "$SHARD" --of 3 --out "proofs-w$SHARD.json"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: proofs-w${{ matrix.shard }}
+          path: proofs-w${{ matrix.shard }}.json
+          retention-days: 14
+          if-no-files-found: ignore
+
+  verdict:
+    needs: [pick, prove, windows]
     if: always() && needs.pick.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10

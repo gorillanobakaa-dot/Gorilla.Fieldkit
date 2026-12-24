@@ -18,3 +18,12 @@
 - file: .github/ci_proofs.py
   swap: ['    return tests + [t for t in', '    return tests and tests + [t for t in () and']
   why: a rule another test file holds is called held by no test
+- file: .github/ci_proofs.py
+  swap: ['                del left[i]', '                pass']
+  why: a rule another test file holds stays on the list of weak rules, and people repair what is whole
+- file: .github/ci_proofs.py
+  swap: ['            if prove({"plan": str(one), "tests": tests}, root, run)["state"] == "clean":', '            if True:']
+  why: a second look calls every rule held, also the one no test holds
+- file: .github/ci_proofs.py
+  swap: ['        out.update({r["plan"]: r for r in _load(f) or []})', '        out = {**{r["plan"]: r for r in _load(f) or []}, **out}']
+  why: a rule held on Windows is still called weak
