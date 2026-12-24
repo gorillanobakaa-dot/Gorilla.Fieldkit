@@ -114,6 +114,16 @@ rules:
     cost: "2026-12-24: 22 pull requests 'conflicted'; 5 joined main on this computer in 0.3 s each, one had a new head already and still got a job."
     do: "Right before the start: one fetch, the branch's head, and `git merge-tree` against main with our own merge rules. Clean means no job: the batch takes it."
     proof: tests/test_one_job_per_pr.py
+  - id: loop.what-is-switched-on-is-switched-off
+    dont: "Switch something on (a recording, a hold, a lock, a pause, a changed setting) and trust the same program to switch it off."
+    cost: "A build died before its last step (2026-12-23): recording stayed on for 17 hours and would have for a week. 37 programs a minute, about 10 s after every command of every session, processor 95 %. Nobody was told."
+    do: "Write down WHO switched it on (PID and start). Whoever meets it next, and a timer, looks: that program is gone = switch it off and say so; still there = leave it, however old."
+    proof: tests/capture/test_loop.py
+  - id: loop.a-test-sets-no-real-timer
+    dont: "Let a test, a self-test or a sandbox set or clear a timer, a hook or a setting of the real computer."
+    cost: "2026-12-24: `capture self-test`, run in its own temporary folder, switched the computer's real scan timer on again ten minutes after it was switched off."
+    do: "A program whose store is redirected leaves the computer's timers alone, in the one function every caller uses. The test hands in its own runner."
+    proof: tests/capture/test_loop.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
