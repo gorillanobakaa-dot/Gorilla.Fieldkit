@@ -19,3 +19,18 @@
   swap: ["\"antigravity-send\", \"task-stop\", \"power\", \"sync-repo\", \"session-act\")", "\"antigravity-send\", \"power\", \"sync-repo\", \"session-act\")"]
 - file: fieldkit/peers/link.py
   swap: ["            if Path(rest[0].strip().strip('\"')).expanduser().is_file():", "            if False:"]
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["        if mine is not None and parent is not None and mine < parent - SAME_START_S:\n            continue\n", ""]
+  why: "a console window with a used-again number owns wininit, so one job's stop means the whole desktop"
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["    if wrong:\n", "    if False:\n"]
+  why: "a list that holds the desktop is stopped all the same"
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["    _write_down(ev, found, rows)\n", ""]
+  why: "a wrong stop leaves no trace of what it closed"
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["        start = _started(job)", "        start = job.get(\"pid_started\")"]
+  why: "the birth kept in a task record is not looked at"
+- file: fieldkit/sessioncontrol/procs.py
+  swap: ["        if mine is not None and parent is not None and mine < parent:\n            continue\n", ""]
+  why: "a session's stop takes older programs for its children"

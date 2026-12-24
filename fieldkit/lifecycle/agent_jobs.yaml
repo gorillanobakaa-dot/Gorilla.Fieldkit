@@ -12,6 +12,7 @@
 #                never killed) | none: no safe stop exists; `unsupported` says why
 #   grace_s      seconds between the polite stop and the forced kill
 #   keep         program names never stopped even inside the tree (a local model server the job only talks to)
+#   never        the person's own desktop: a list that holds one of these is wrong, so the whole stop is refused
 #   unsupported  the reason given when stop is none
 #
 # The branch and the worktree of a stopped job are always kept: its work is not thrown away (`task status` shows it).
@@ -21,6 +22,8 @@ defaults:
   stop: terminate
   grace_s: 10
   keep: [lms, lm-studio, "LM Studio", ollama, ollama-server]   # LM Studio / Ollama serve every job; never ours to stop
+  never: [wininit.exe, csrss.exe, winlogon.exe, services.exe, lsass.exe, sihost.exe, explorer.exe, dwm.exe,
+          systemd, gnome-shell, plasmashell, Xorg, launchd, WindowServer, loginwindow, Finder]
 
 agents:
   claude:
