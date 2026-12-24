@@ -92,8 +92,8 @@
   why: sync --apply installs the skills
 - file: fieldkit/skills/ondemand.py
   swap:
-  - '                _to_since(fh, since)'
-  - '                pass'
+  - '    _to_since(fh, since)'
+  - '    pass'
   why: the skill check reads the end of a transcript, not 200 MB
 - file: fieldkit/skills/ondemand.py
   swap:

@@ -99,6 +99,19 @@ def _to_since(fh, since, step=1 << 20):
         step *= 2
 
 
+def _loaded(fh, since):
+    """The skills one open transcript says were loaded since then."""
+    _to_since(fh, since)
+    out = set()
+    for raw in fh:
+        if b'"Skill"' not in raw and b"skills load" not in raw:      # 1 line in 1,000 goes on to the pattern
+            continue
+        hits = USED.findall(raw.decode("utf-8", "replace"))
+        if hits and not _older(raw, since):
+            out.update(a or b for a, b in hits)
+    return out
+
+
 def recent(minutes, home=None, now=None):
     """Skills loaded in the last `minutes`, read from Claude Code's transcripts."""
     root = Path(home or Path.home()) / ".claude" / "projects"
@@ -109,24 +122,9 @@ def recent(minutes, home=None, now=None):
     out = set()
     for f in root.rglob("*.jsonl"):
         try:
-            if f.stat().st_mtime < since.timestamp():
-                continue
-            with f.open("rb") as fh:
-                _to_since(fh, since)
-                for raw in fh:
-                    if b'"Skill"' not in raw and b"skills load" not in raw:      # 1 line in 1,000 goes on to the pattern
-                        continue
-                    line = raw.decode("utf-8", "replace")
-                    hits = USED.findall(line)
-                    if not hits:
-                        continue
-                    at = STAMP.search(line)
-                    try:
-                        if at and dt.datetime.fromisoformat(at.group(1).replace("Z", "+00:00")) < since:
-                            continue
-                    except ValueError:
-                        pass
-                    out.update(a or b for a, b in hits)
+            if f.stat().st_mtime >= since.timestamp():
+                with f.open("rb") as fh:
+                    out |= _loaded(fh, since)
         except OSError:
             continue
     return out
