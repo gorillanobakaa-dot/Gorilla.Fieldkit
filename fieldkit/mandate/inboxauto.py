@@ -184,7 +184,11 @@ def proven(cls, it, m):
 def decide(it, m):
     """-> ("approve" | "keep", why, class). Pure: the item and the mandate's mapping (verify is the caller's)."""
     cls = item_class(it)
-    undo = cls in UNDO and cls in door(m)["covers"] and proven(cls, it, m)[0]
+    proof = None
+    undo = False
+    if cls in UNDO and cls in door(m)["covers"]:
+        proof = proven(cls, it, m)
+        undo = proof[0]
     hl = hard_line(it, undo)
     if hl:
         return "keep", f"HARD LINE, never approved by a mandate: {hl}", cls
@@ -198,7 +202,7 @@ def decide(it, m):
         return "keep", f"unknown class {cls!r} ({', '.join(CLASSES)})", cls
     if cls not in door(m)["covers"]:
         return "keep", f"the mandate's inbox door does not cover {cls}", cls
-    ok, ev = proven(cls, it, m)
+    ok, ev = proof or proven(cls, it, m)
     return ("approve" if ok else "keep"), ev, cls
 
 
