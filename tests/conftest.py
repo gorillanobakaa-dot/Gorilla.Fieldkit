@@ -784,10 +784,21 @@ _os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghno
 _WINDOWS = []
 
 
+def _classic_console():
+    """GitHub's machine only: the classic console hosts new windows. Windows Terminal is the default there, its window
+    belongs to WindowsTerminal.exe, and no parent of that program says which test opened it (measured 2026-12-24)."""
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Console\\%%Startup") as key:
+        for name in ("DelegationConsole", "DelegationTerminal"):
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, "{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}")
+
+
 def _window_guard():
     if sys.platform == "win32" and not _WINDOWS:
         import functools
         from fieldkit.hog import flash
+        if os.environ.get("GITHUB_ACTIONS"):
+            _classic_console()
         _WINDOWS.append(flash.Guard(os.getpid(), lambda pid: None, watcher=functools.partial(flash.watch, every=0.05)).__enter__())
     return _WINDOWS[0].events if _WINDOWS else []
 

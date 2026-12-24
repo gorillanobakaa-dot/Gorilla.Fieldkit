@@ -53,17 +53,15 @@ def test_a_copy_whose_job_steps_are_not_hidden_is_named(tmp_path):
 def test_the_guard_of_the_test_run_sees_a_window(windows_opened):
     before = len(windows_opened())
     raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import time; time.sleep(60)'])"
-    # stdout is a pipe: with pytest's own output file handed on, Windows shows no window (measured 2026-12-24)
-    p = subprocess.Popen([sys.executable, "-c", raw], creationflags=0x00000008, stdin=subprocess.DEVNULL,   # DETACHED_PROCESS
-                         stdout=subprocess.PIPE)
+    p = subprocess.Popen([sys.executable, "-c", raw], creationflags=0x00000008, stdin=subprocess.DEVNULL)   # DETACHED_PROCESS
     try:
         end = time.monotonic() + 30
         while time.monotonic() < end and len(windows_opened()) == before:
             time.sleep(0.1)
     finally:
         proc.kill_tree(p.pid)
-        p.communicate(timeout=30)
-    assert len(windows_opened()) > before
+        p.wait(30)
+    assert len(windows_opened()) > before, flash.visible()
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():
