@@ -66,10 +66,11 @@ def test_rows_are_written_once_and_never_overwritten(tmp_path, monkeypatch):
 def test_daily_runs_once_a_day_and_writes_untracked_row_files(tmp_path, monkeypatch):
     monkeypatch.setattr(gaps, "ROWS", tmp_path / "none")
     g = gaps._gap("skill", "zzz", "a skill", "ship it")
-    monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None: [g])
+    looks = []
+    monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None: looks.append(1) or [g])
     assert gaps.daily(tmp_path / "s", now=1000.0) == [g["id"]]
     assert (tmp_path / "s" / "rows" / f"{g['id']}.md").is_file()
-    assert gaps.daily(tmp_path / "s", now=1000.0 + 3600) == []              # too soon
+    assert gaps.daily(tmp_path / "s", now=1000.0 + 3600) == [] and len(looks) == 1   # too soon: nothing is read
     assert gaps.daily(tmp_path / "s", now=1000.0 + 25 * 3600) == []         # a day later: the row exists, nothing new
 
 
