@@ -16,8 +16,23 @@
   swap: ["merge=a.merge and takes is None)", "merge=a.merge)"]
   why: what the train takes is not merged here
 - file: fieldkit/method/train.py
-  swap: ["if a.merge and not a.direct else None", "if a.merge else None"]
+  swap: ["_direct_merge if a.merge and a.direct else _wait_and_merge", "_wait_and_merge"]
   why: --direct merges here now
+- file: fieldkit/method/train.py
+  swap: ["    takes = batch_under(batch.BatchGH(a.repo), a.pr)", "    takes = None"]
+  why: a direct merge asks whether it would break a batch
+- file: fieldkit/method/train.py
+  swap: ["batch.is_batch_pr(p) and p.get(\"mergeable\") != \"CONFLICTING\"", "batch.is_batch_pr(p)"]
+  why: a batch that conflicts already holds nobody
+- file: fieldkit/method/train.py
+  swap: ["p is not mine and batch.is_batch_pr(p)", "p is not mine"]
+  why: an ordinary pull request with the same file holds nobody
+- file: fieldkit/method/train.py
+  swap: ["gh.batch_prs() if batch.train_on(gh.slug) else []", "gh.batch_prs()"]
+  why: a repository without the train is not listed
+- file: fieldkit/method/train.py
+  swap: ["mine.get(\"headRefName\", \"\").startswith(\"fix/main-\")", "mine.get(\"headRefName\", \"\").startswith(\"never/\")"]
+  why: main's repair never waits for a batch
 - file: fieldkit/method/train.py
   swap: ["        if takes := train_takes(gh, n):", "        if takes := None:"]
   why: the one-at-a-time train leaves a PR the merge train takes
