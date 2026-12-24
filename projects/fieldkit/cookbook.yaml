@@ -74,7 +74,7 @@ procedures:
          run: "fieldkit emerge run fieldkit --mode release --var tag=v{v}", check: "fieldkit emerge status fieldkit",
          systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
       - {id: R2, does: "Check the release page puts the plain-language document first, in full.", say: {es: "Comprueba que la página de la versión pone primero, completo, el documento en lenguaje sencillo.", it: "Controlla che la pagina del rilascio metta per primo, completo, il documento in linguaggio semplice.", pt: "Verifique se a página da versão põe primeiro, completo, o documento em linguagem simples.", ro: "Verifică dacă pagina lansării pune primul, întreg, documentul în limbaj simplu."},
-         run: "fieldkit release-page check releases/notes/v{v}.md", check: "fieldkit release-page check releases/notes/v{v}.md",
+         run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md",
          systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
