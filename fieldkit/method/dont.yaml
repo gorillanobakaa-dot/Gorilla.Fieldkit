@@ -280,7 +280,7 @@ rules:
     dont: "Switch a part off and keep its code, its tests and its callers until it is proven."
     cost: "2026-12-23: the merge dispatcher, off since 2026-12-11, was still 2,243 lines; six modules imported it, and the alarm for nothing merges read its empty queue, so it could not ring on a day when 14 of 15 batches closed unmerged."
     do: "The change that switches a part off removes it, or opens a plan row with a date. A rewrite deletes what it replaces in the same pull request: rule port.parity-then-delete."
-    proof: "open: plan row G18.85 removes the dispatcher; no gate finds code that no command reaches"
+    proof: "open: the dispatcher left on 2026-12-24 (plan row G18.85); no gate finds code that no command reaches"
   - id: code.no-layer-for-one-user
     dont: "Write a base class, registry, factory, wrapper or a chain of tiny helpers for one implementation or one caller."
     cost: "2026-12-23, measured over fieldkit/: 1,841 of 3,885 private helper functions are named once in their own file. Each is a jump the reader makes and a call the old laptop pays."
