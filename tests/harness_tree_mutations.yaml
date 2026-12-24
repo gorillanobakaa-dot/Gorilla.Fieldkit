@@ -13,7 +13,7 @@
   swap: ['        return "|-- ", "`-- ", "|   "', '        return "├── ", "└── ", "│   "']
   why: an old console cannot print the tree
 - file: fieldkit/harness/__init__.py
-  swap: ['    return own([words[0], *rest]) if kept else _start(c, rest, run)', '    return _start(c, rest, run)']
+  swap: ['    if own and c and c["run"].startswith(f"{name} "):', '    if False:']
   why: the settings tool would call its own door again and again
 - file: fieldkit/session/cli.py
   swap: ['    if not argv or argv in [[p["id"]]', '    if argv in [[p["id"]]']

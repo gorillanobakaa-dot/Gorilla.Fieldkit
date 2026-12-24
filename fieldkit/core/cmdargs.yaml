@@ -18,6 +18,8 @@
 #   routes   (top-level list) verbs that hand a sub-verb to its own parser: the tree generator reads that parser too,
 #            so a wrong word after `plan master` is judged (G18.7)
 routes: [plan]
+# a door that answers any word itself (a command of its tree, else a search with the closest name): fieldkit/harness
+free_words: [github]
 commands:
   models allow:   {args: 1, flags: [--why], takes: [--hours], values: {"0": model}}
   models revoke:  {args: 1, values: {"0": model}}

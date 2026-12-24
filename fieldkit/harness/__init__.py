@@ -161,42 +161,56 @@ def door(name, argv, own=None, run=None):
     as_json, words = "--json" in argv, [w for w in argv if w != "--json"]
     if words[:1] in (["-h"], ["--help"]):
         print(__doc__.strip())
-        return 0
+        return own(["--help"]) if own else 0          # the command list reads the settings verbs from their own help
     tree = load(name)
     if not words:
         return show(tree, as_json)
-    part = [p for p in tree["parts"] if [p["id"]] == words]
-    if part:
-        return show({**tree, "parts": part}, as_json, whole=True)
-    c = next((c for p in tree["parts"] for c in p["commands"] if c["verb"] == words[0]), None)
-    kept = c is not None and own is not None and c["run"].startswith(f"{name} ")
-    if c is None or (not kept and len(words) > 2 and not any(w.startswith("-") for w in words)):
-        return _search(tree, words, as_json)
+    if len(words) == 1 and words[0] in {p["id"] for p in tree["parts"]}:
+        return show({**tree, "parts": [p for p in tree["parts"] if p["id"] == words[0]]}, as_json, whole=True)
+    c = {c["verb"]: c for p in tree["parts"] for c in p["commands"]}.get(words[0])
     rest = list(argv)
     rest.remove(words[0])
-    return own([words[0], *rest]) if kept else _start(c, rest, run)
+    if own and c and c["run"].startswith(f"{name} "):
+        return own([words[0], *rest])
+    return _start(c, rest, run) if c and not _a_sentence(words) else _search(tree, words, as_json)
 
 
-def main(argv):
-    """fk tree [HARNESS [BRANCH or WORDS]]"""
-    words = [w for w in argv if w != "--json"]
-    if words and words[0] in names():
-        rest = list(argv)
-        rest.remove(words[0])
-        return door(words[0], rest)
-    if words and words[0].startswith("-"):
-        print(__doc__.strip())
-        return 0
-    if words:
-        near = difflib.get_close_matches(words[0], names(), n=1)
-        print(f"No harness is called {words[0]}. The names: {', '.join(names())}")
-        print(" ".join(["NEXT: fk tree", *near]))
-        return 2
+def _a_sentence(words):
+    return len(words) > 2 and not any(w.startswith("-") for w in words)
+
+
+def front(args):
+    """The commands that open a tree: fk tree ..., fk github ..., and the name of a harness alone."""
+    if args[0] == "tree":
+        return main(args[1:])
+    from .. import github
+    return door(args[0], args[1:], own=github.main if args[0] == "github" else None)
+
+
+def _every(as_json):
     trees = [load(n) for n in names()]
-    if "--json" in argv:
+    if as_json:
         print(json.dumps(trees))
         return 0
     print("\n".join(["fk tree   every harness of Fieldkit", *_branch(
         [([f"{t['door']}   {t['title']}"], [([f"{p['id']}: {p['title']}"], []) for p in t["parts"]]) for t in trees])]))
     print("NEXT: fk github")
     return 0
+
+
+def main(argv):
+    """fk tree [HARNESS [BRANCH or WORDS]]"""
+    words = [w for w in argv if w != "--json"]
+    if not words:
+        return _every("--json" in argv)
+    if words[0] in names():
+        rest = list(argv)
+        rest.remove(words[0])
+        return front([words[0], *rest])
+    if words[0].startswith("-"):
+        print(__doc__.strip())
+        return 0
+    near = difflib.get_close_matches(words[0], names(), n=1)
+    print(f"No harness is called {words[0]}. The names: {', '.join(names())}")
+    print(" ".join(["NEXT: fk tree", *near]))
+    return 2

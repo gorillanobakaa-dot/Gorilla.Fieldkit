@@ -4275,6 +4275,11 @@ def _polite(args):
         lowprio.kill_on_close()
 
 
+def _opens_a_tree(args):
+    """fk tree and fk github always; fk icons and fk firefox without a word."""
+    return args[:1] in (["tree"], ["github"]) or args in (["icons"], ["firefox"])
+
+
 def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
@@ -4321,9 +4326,9 @@ def _main(argv=None):
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
         from . import auditall
         return auditall.main(args[1:])
-    if args[1:] == [] and args[:1] in (["icons"], ["firefox"]):    # no word: what this harness can do
+    if _opens_a_tree(args):                           # the front doors of the harnesses (fieldkit/harness)
         from . import harness
-        return harness.door(args[0], [])
+        return harness.front(args)
     if args[:1] == ["icons"]:                         # IconKit has its own parser: every argument goes to it, --help too
         from .icons import iconkit
         return iconkit.main(args[1:], prog="fieldkit icons")
@@ -4690,13 +4695,6 @@ def _main(argv=None):
     if args[:1] == ["metrics"]:                       # long-horizon proof: how long and how much the harness ran
         from . import metrics
         return metrics.main(args[1:])
-    if args[:1] == ["github"]:                        # the GitHub harness: one front door, with the settings profiles in it
-        from . import github
-        from . import harness
-        return harness.door("github", args[1:], own=github.main)
-    if args[:1] == ["tree"]:                          # every harness as one tree (fieldkit/harness)
-        from . import harness
-        return harness.main(args[1:])
     if args[:1] == ["overhead"]:                      # the job against the bare build script: ratio + where it went
         from . import overhead
         return overhead.main(args[1:])
