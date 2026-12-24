@@ -28,6 +28,18 @@ causes:
       2026-12-08, Windows 11. `fieldkit stranger --ref main` tested a local `main` from 2026-12-03 and opened several
       windows per second during `cards check`. The same run on the current code opened none.
 
+  - id: contained-step-without-a-console
+    match: '(?i)\bfieldkit\b'
+    file: fieldkit/proc.py
+    lacks: windowless_flags
+    cause: >-
+      This copy of Fieldkit starts the steps of a job in a container (fieldkit/core/contain.py) without hiding them. When
+      the job itself runs in the background, Windows gives every step a new window, and the window takes the keyboard.
+    now: Stop the program named below, if it is yours.
+    fix: Update that copy. Since 2026-12-24 a contained step shares the one hidden console.
+    command: git -C "{tree}" log -1 --format="%h %cs %s"
+    seen: 2026-12-24, Windows 11. A step started by a program with no console opened a terminal window for 3 seconds.
+
   - id: raw-start-in-fieldkit
     match: '(?i)\bfieldkit\b'
     cause: >-

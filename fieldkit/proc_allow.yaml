@@ -12,8 +12,9 @@ allow:
     before any console exists. fkproc has no shell-string form, and Windows never reaches this branch.
   "fieldkit/core/contain.py:popen:subprocess.Popen": >-
     The container starts a step suspended inside a job object and hands its console to the step (PowerShell, a
-    build); DETACHED_PROCESS makes PowerShell lose the stdout its native children write (CI 2026-11-22). Not on a
-    hook path: only autopilot and runbook steps reach it.
+    build); DETACHED_PROCESS makes PowerShell lose the stdout its native children write (CI 2026-11-22). Background
+    jobs reach it too, so its flags come from fkproc.windowless_flags: a step without a console opened a window over
+    the person's work (2026-12-24).
   "fieldkit/core/doctor.py:_run:subprocess.run": >-
     doctor runs inside a freshly unpacked tree before fieldkit.proc is guaranteed (installer test: ImportError). Run by a person at a console.
   "fieldkit/desk/install_preflight.py:_run_terminal_command_windows:subprocess.run": >-

@@ -570,6 +570,7 @@ def test_a_lone_spinner_with_no_console_is_still_alone(tmp_path):
     """No console (every CI runner): Windows adds a conhost.exe child to the spinner; that is not work, FM-10 fires."""
     code = "\n".join(["import sys; sys.path.insert(0, %r)", "from fieldkit.core import contain, liveness",
                       "liveness.room_line = lambda v, t: None",
+                      "contain.fkproc._shared_console = lambda: False",      # none to share: a hidden one of its own
                       "o = contain.run([sys.executable, '-c', %r], label='verify go-test spin', deadline_s=40, busy_s=3)",
                       "print(o.status, o.why)"]) % (os.path.dirname(os.path.dirname(os.path.abspath(__file__))), SPIN)
     out = tmp_path / "out.txt"

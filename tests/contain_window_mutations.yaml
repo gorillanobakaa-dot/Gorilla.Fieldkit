@@ -1,0 +1,9 @@
+# Proof that tests/test_no_console_spawn.py can fail (on Windows):
+#   fieldkit mutate --plan tests/contain_window_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_no_console_spawn.py
+# 2026-12-24: a step of a background job opened a terminal window over the person's work and took the keyboard.
+- file: fieldkit/core/contain.py
+  swap: ['            flags = fkproc.windowless_flags(kw.pop("creationflags", 0))', '            flags = kw.pop("creationflags", 0)']
+  why: a contained step never opens a window
+- file: fieldkit/proc.py
+  swap: ["    return flags | CREATE_NO_WINDOW\n", "    return flags\n"]
+  why: with no console to share the step gets a hidden one

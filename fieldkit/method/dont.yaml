@@ -1220,3 +1220,8 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: tool.a-background-program-hides-the-windows-of-its-children
+    dont: "Start a program with a plain subprocess call from code that can also run in the background."
+    cost: "2026-12-24: every step of a background job opened a terminal window over the person's work and took the keyboard while they typed. The exception list said 'only autopilot steps reach it'; background jobs did too."
+    do: "Start it with fieldkit.proc. Where a raw start is needed, take its flags from fkproc.windowless_flags. A test that needs a real console starts it with SW_HIDE."
+    proof: "tests/test_no_console_spawn.py"
