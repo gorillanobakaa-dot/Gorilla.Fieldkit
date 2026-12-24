@@ -39,13 +39,13 @@ def run(say=print) -> int:
             else:
                 say(f"PASS agent approvals refused: {len(AGENT_KINDS)} kinds went to the ledger, owner inbox empty")
             t0 = 1_800_000_000.0
-            zero, gem = "claude:aaaaaaaa@SELFTEST", "gemini:g1@SELFTEST"
+            zero, gem = "claude:aaaaaaaa@SELFTEST", "gemini:g1@OTHER"      # on this computer it would be proven gone, never MISSING
             net.open_net(zero, now=t0, env={"CLAUDE_CODE_SESSION_ID": "aaaaaaaa-1"})
             net.checkin(gem, now=t0, env={})
             for t in (t0 + 1801, t0 + 3601):                                      # SILENT, then MISSING
                 states = {r["station"]: r["state"] for r in net.check(heal=False, now=t, board=False)["rows"]}
-            if states.get(gem) in (None, "OK"):
-                problems.append(f"the rollcall never saw the station go quiet (state {states.get(gem)!r}): test is void")
+            if states.get(gem) != "MISSING":
+                problems.append(f"the rollcall never saw the station MISSING (state {states.get(gem)!r}): test is void")
             if owner():
                 problems.append(f"rollcall filed a {states.get(gem)} station as an owner item: {[i['title'] for i in owner()]}")
             else:

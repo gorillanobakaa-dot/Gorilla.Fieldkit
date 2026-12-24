@@ -191,6 +191,38 @@ def test_a_background_program_and_its_children_share_one_hidden_console():
     assert (has, visible) == ("True", "False") and me in ids.split(",")
 
 
+CONTAINED = """
+import subprocess, sys
+sys.path.insert(0, sys.argv[1])
+from fieldkit import proc
+from fieldkit.core import contain
+box = contain.Container()
+p = box.popen([sys.executable, "-c", sys.argv[2]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+said = p.communicate(timeout=60)[0]
+box.close()
+print(proc._holder.pid if proc._holder else 0, said.strip())
+"""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows consoles")
+def test_a_contained_step_of_a_background_job_opens_no_window():
+    """Fails on the code before 2026-12-24: the step got a console of its own, a window over the person's typing."""
+    r = subprocess.run([sys.executable, "-c", CONTAINED, str(ROOT), GRANDCHILD], capture_output=True, text=True,
+                       timeout=120, creationflags=proc.DETACHED_PROCESS, stdin=subprocess.DEVNULL)
+    assert r.returncode == 0, r.stderr
+    holder, has, visible, ids = r.stdout.split()
+    assert (has, visible) == ("True", "False") and holder in ids.split(","), r.stdout
+
+
+def test_flags_for_a_raw_start(monkeypatch):
+    monkeypatch.setattr(proc, "_shared_console", lambda: True)
+    assert proc.windowless_flags(4) == 4                                  # a console to inherit: nothing added
+    monkeypatch.setattr(proc, "_shared_console", lambda: False)
+    assert proc.windowless_flags(4) == 4 | proc.CREATE_NO_WINDOW          # none: hidden, and the caller's flag stays
+    for asked in (proc.CREATE_NEW_CONSOLE, proc.DETACHED_PROCESS):
+        assert proc.windowless_flags(asked) == asked
+
+
 def test_proc_runs_a_child():
     r = proc.run([sys.executable, "-c", "print(7)"], capture_output=True, text=True)
     assert r.stdout.strip() == "7"

@@ -135,3 +135,8 @@
   - "    return not_in_a_request(p, free, waits, again=True) if free else free"
   - "    return not_in_a_request(p, free, waits) if free else free"
   why: a request opened while the pass ran is not seen, and its row gets a second job
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        if (live or mine.get("closed")'
+  - '        if (mine.get("closed")'
+  why: a row whose row-brief job still runs is never started a second time

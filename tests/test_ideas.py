@@ -71,6 +71,8 @@ def test_a_model_cannot_accept_forget_or_review(root, model):
     for st in ("accepted", "forgotten"):
         with pytest.raises(ideas.Refused, match="real terminal"):
             ideas.set_status(["I-01"], st, root, NOW)
+        with pytest.raises(ideas.Refused, match="real terminal"):      # the review screen writes through this one
+            ideas._set_status(["I-01"], st, root, NOW)
     with pytest.raises(ideas.Refused, match="real terminal"):
         ideas.review(root, ask=lambda _: "a", say=lambda *_: None)
     assert ideas.listing(root=root)[0]["status"] == "parked"

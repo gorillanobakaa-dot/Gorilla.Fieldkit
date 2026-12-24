@@ -225,7 +225,7 @@ tool:hdmi-harness|Helps connect the computer to a TV.|Ajută la conectarea calcu
 tool:hdmi-tv-wake|Turns the TV on over the network.|Pornește televizorul prin rețea.
 tool:heal-round|Repairs a failing build one idea at a time.|Repară o construire care pică, câte o idee pe rând.
 tool:hog-churn|Counts how many processes the helpers start.|Numără câte procese pornesc ajutoarele.
-tool:hog-consoles|Shows which program owns each hidden console.|Arată ce program deține fiecare consolă ascunsă.
+tool:hog-consoles|Names the program that keeps opening black windows and says how to repair it.|Spune ce program tot deschide ferestre negre și cum se repară.
 tool:hookd|Keeps one helper running so checks are faster.|Ține un ajutor pornit ca verificările să fie rapide.
 tool:i18n|Checks that translations are complete.|Verifică dacă traducerile sunt complete.
 tool:ideas|Writes down an idea for later.|Notează o idee pentru mai târziu.

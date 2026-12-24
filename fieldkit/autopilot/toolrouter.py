@@ -173,6 +173,8 @@ def covered_names():
 SCRIPT_REF = re.compile(r"(?:^|[\s;&|(\"'])((?:[\w.:~/\\-]*[\\/])?[\w.-]+\.(?:sh|bash|ps1|py|bat|cmd))(?=$|[\s;&|)\"'])", re.I)
 PY_PUSH = re.compile(r"[\"']git(?:\.exe)?[\"']\s*,\s*(?:[\"'][^\"']*[\"']\s*,\s*)*[\"']push[\"']")
 SCRIPT_MAX = 200_000
+#: 2026-12-24 (G17.23): a test file holds pushes as EXAMPLES; naming one was a refused push 19 times in three days
+TEST_FILE = re.compile(r"(?:^|[\\/])test_\w+\.py$", re.I)
 #: text that is DATA, not a command (G15.46): the quoted note of a commit, an inbox note, echo/printf, a PR/issue body
 TEXT_ARG = re.compile(r"(\bgit\b[^\n;&|]*?\bcommit\b[^\n;&|]*?\s(?:-\w*m|--message)[ =]\s*"
                       r"|\b(?:fieldkit|fk)(?:\.exe)?\s+inbox\s+add\b[^\n;&|]*?\s"
@@ -327,6 +329,16 @@ def python_code_text(text):
     return "\n".join(lines)
 
 
+def _script_text(path):
+    """-> the code of a script file, at most SCRIPT_MAX bytes; "" when it is not there or cannot be read."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            text = fh.read(SCRIPT_MAX)
+    except OSError:
+        return ""
+    return python_code_text(text) if path.lower().endswith(".py") else text
+
+
 def script_push_folder(command, cwd=""):
     """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
     in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes.
@@ -335,18 +347,10 @@ def script_push_folder(command, cwd=""):
     where = cwd or os.getcwd()
     reads = read_only_spans(command or "")
     for ref in SCRIPT_REF.finditer(command or ""):
-        if any(a <= ref.start(1) < b for a, b in reads):
+        if TEST_FILE.search(ref.group(1)) or any(a <= ref.start(1) < b for a, b in reads):
             continue
         f = os.path.join(_folder(command, ref.start(), where), os.path.expanduser(_unquote(ref.group(1))))
-        try:
-            if not os.path.isfile(f):
-                continue
-            with open(f, "r", encoding="utf-8", errors="replace") as fh:
-                text = fh.read(SCRIPT_MAX)
-        except OSError:
-            continue
-        if f.lower().endswith(".py"):
-            text = python_code_text(text)
+        text = _script_text(f) if os.path.isfile(f) else ""
         if GIT_PUSH.search(text) or PY_PUSH.search(text):
             return _folder(command, ref.start(), where)
     return None
@@ -568,9 +572,13 @@ SHELL_ESCAPE = re.compile(r"\\[\\$`\n]")
 
 
 def _statements(cmd):
-    """-> [(start, end, text)] of the statements between ; && || | and newlines."""
+    """-> [(start, end, text)] of the statements between ; && || | and newlines. A separator inside quotes is text
+    (2026-12-24: `grep "a\\|b" f` was cut at the bar, and its last backslash was read as the root of the disk)."""
     out, pos = [], 0
+    quotes = [m.span() for m in _quoted(cmd).finditer(cmd)]
     for m in re.finditer(r";|&&|\|\||\||\n", cmd):
+        if any(a < m.start() < b for a, b in quotes):
+            continue
         out.append((pos, m.start(), cmd[pos:m.start()]))
         pos = m.end()
     return out + [(pos, len(cmd), cmd[pos:])]
@@ -1075,6 +1083,37 @@ PAUSE = re.compile(r"\s*(?:sleep|Start-Sleep(?:\s+-s(?:econds)?)?)\s+(\d+)s?\s*"
 TASK_OUTPUT = re.compile(r"[^\s\"'|;&<>()$`]*[\\/]tasks[\\/]\w+\.output\b")
 
 
+#: a loop that does nothing but look at a file and sleep; a look that could run a program is not matched
+_LOOK = r"""(?:!\s*)?(?:\[|test\s|grep\s)(?:"[^"`\n]*"|'[^'\n]*'|[^;&|"'`(\n])*"""
+WAIT_LOOP = re.compile(r"(?:(?:until|while)\s+" + _LOOK + r";\s*do|for\s+\w+\s+in\s[^;\n]*;\s*do\s+" + _LOOK +
+                       r"&&\s*break\s*;)\s*sleep\s+\d+s?\s*;\s*done(?=\s*(?:[;\n]|$))")
+LOOP_WAIT_S = 540                              # the shell tool itself gives a command at most 600 seconds
+
+
+def _wait_for(tree, path, seconds):
+    """-> the line that waits for the end of the background command whose output is `path`, at most `seconds`."""
+    path = path.replace("\\", "/")
+    return f'(cd "{tree}" && {FK} wait --until-file "{path}" --matches "^\\[(exited|killed)" --timeout {seconds})'
+
+
+def loop_rewrite(command):
+    """-> `command` with its one sleeping loop on a background command's output turned into the wait for that command's
+    end (2026-12-24: 7 of the 14 waits still refused in a day), or None."""
+    tree, loops_ = updated_tree(), list(WAIT_LOOP.finditer(command))
+    seen = TASK_OUTPUT.search(command)
+    if not tree or not seen or len(loops_) != 1 or "<<" in command:
+        return None
+    loop, path = loops_[0], seen.group(0)
+    name = re.match(r"\s*(\w+)=[\"']?" + re.escape(path) + r"[\"']?\s*;", command)
+    if path not in loop.group(0) and not (name and re.search(r"\$\{?" + name.group(1) + r"\b", loop.group(0))):
+        return None
+    return command[:loop.start()] + _wait_for(tree, path, LOOP_WAIT_S) + command[loop.end():]
+
+
+def sleep_rewrite(command):
+    return loop_rewrite(command) or pause_rewrite(command)
+
+
 def _one_pause(parts):
     """-> the place of the one plain pause in a line of plain statements that starts with it, else None."""
     first = next((i for i, (text, _sep) in enumerate(parts) if text.strip()), 0)
@@ -1097,8 +1136,7 @@ def pause_rewrite(command):
         return rest.strip() or None
     if not tree:
         return None
-    seconds, path = max(6, int(PAUSE.fullmatch(parts[i][0]).group(1))), seen.group(0).replace("\\", "/")
-    parts[i] = (f'(cd "{tree}" && {FK} wait --until-file "{path}" --matches "^\\[(exited|killed)" --timeout {seconds})', ";")
+    parts[i] = (_wait_for(tree, seen.group(0), max(6, int(PAUSE.fullmatch(parts[i][0]).group(1)))), ";")
     return "".join(text + sep for text, sep in parts)
 
 
@@ -1153,7 +1191,7 @@ def rewrite(command, cwd=""):
            else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"]
            else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"]
            else model_rewrite(command) if r["route"] == PLAIN_LOAD["route"]
-           else pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)
+           else sleep_rewrite(command) if r["route"] == "sleep-to-wait" else None)
     if not new or new == command or route(new, cwd):
         return None                                   # the fix must leave nothing else refused
     return new, r["route"]

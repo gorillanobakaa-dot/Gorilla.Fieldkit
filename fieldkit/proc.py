@@ -55,6 +55,14 @@ def _shared_console() -> bool:
     return True
 
 
+def windowless_flags(flags=0) -> int:
+    """`flags` for a raw start on Windows that opens no window: the child inherits our console, or gets a hidden one
+    when there is none to share. A start that asks for its own console, or for none, is left as asked."""
+    if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or _shared_console():
+        return flags
+    return flags | CREATE_NO_WINDOW
+
+
 def _same(stream, ours) -> bool:
     """`stream` writes where our own one does."""
     if stream is None or ours is None:

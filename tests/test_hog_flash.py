@@ -30,9 +30,15 @@ def test_an_old_copy_is_named_with_the_highest_fieldkit_program(tmp_path):
 
 
 def test_a_current_copy_is_never_called_old(tmp_path):
-    new = copy(tmp_path, "new", "def _shared_console(): ...\n")
+    new = copy(tmp_path, "new", "def _shared_console(): ...\ndef windowless_flags(): ...\n")
     r = flash.diagnose([event(prog(9, "python -m fieldkit x", new))] * 3)
     assert r[0]["id"] == "raw-start-in-fieldkit" and "--scan-repo" in r[0]["command"]
+
+
+def test_a_copy_whose_job_steps_are_not_hidden_is_named(tmp_path):
+    mid = copy(tmp_path, "mid", "def _shared_console(): ...\n")
+    r = flash.diagnose([event(prog(9, "python -c spin"), prog(7, "python -m fieldkit run", mid))])
+    assert r[0]["id"] == "contained-step-without-a-console" and str(mid) in r[0]["command"]
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():

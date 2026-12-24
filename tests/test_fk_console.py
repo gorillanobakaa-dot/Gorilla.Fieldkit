@@ -23,7 +23,8 @@ $text = -join ($ui.GetBufferContents($area) | ForEach-Object {{ $_.Character }})
 Set-Content -Path '{screen}' -Value $text -Encoding UTF8
 """, encoding="utf-8-sig")
     proc.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], timeout=180,
-             creationflags=subprocess.CREATE_NEW_CONSOLE)
+             creationflags=subprocess.CREATE_NEW_CONSOLE,
+             startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0))       # a real console, not shown
     text = screen.read_text(encoding="utf-8-sig")
     assert "inbox = things only you" in text and "INBOX:" in text, text
 
