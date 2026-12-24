@@ -278,7 +278,7 @@ def load_stations():
 
 
 def save_stations(s):
-    _atomic(coord() / "net-stations.json", json.dumps(s, indent=1, ensure_ascii=False))
+    _atomic(coord() / "net-stations.json", json.dumps(s, ensure_ascii=False, separators=(",", ":")))
 
 
 def ttl_s(net):
@@ -338,28 +338,52 @@ def gone_proof(sid, rec):
     return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
 
 
-THIN_AFTER_S = 7 * 24 * 3600      # the same week after which an unread note is closed (peers/unread_ledger.py)
+THIN_AFTER_S = 2 * 24 * 3600      # out of the file every hook call reads, into the archive beside it
+ARCHIVE_S = 30 * 24 * 3600        # a check-in within a month finds its own record again
+
+
+def _archive_path():
+    return coord() / "net-stations-old.json"
+
+
+def _archive():
+    try:
+        d = json.loads(_archive_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _keep_in_archive(out, now):
+    kept = {s: r for s, r in _archive().items() if now - _heard(r) < ARCHIVE_S}
+    _atomic(_archive_path(), json.dumps({**kept, **out}, ensure_ascii=False))
+
+
+def _heard(rec):
+    return float(rec.get("last") or rec.get("first") or 0)
 
 
 def thin(st, leads, now):
-    """Take out the record of every station that ended over a week ago. -> the names taken out.
+    """Move the record of every station that ended over two days ago to the archive. -> the names moved.
 
     Every hook call and every roll reads the registry, and nothing ever took a record out (2026-12-23: 3,212
     stations, 1.9 MB, 1,800 of them not heard for over a week). Out goes a station that said OFF, or that the one
-    rule calls ended (is_ended), when its last check-in is over a week old and it holds no open order. Zero, the
-    2IC, a station heard this week and a station that checks in by hand and is not proven gone (its MISSING alarm
-    stands) all stay. Nothing is stopped: a station that calls again is registered anew by that check-in and hears
-    traffic from then on; what was sent to it meanwhile is in the unread ledger."""
-    out = []
+    rule calls ended (is_ended), when its last check-in is over two days old and it holds no open order. Zero, the
+    2IC, a station heard in that time and a station that checks in by hand and is not proven gone (its MISSING alarm
+    stands) all stay. Nothing is stopped and nothing is lost: a station that calls again gets its record back
+    (renew), so it hears what was sent meanwhile. Two days, not a week (2026-12-24): 250 sessions a day begin and
+    end here, and the 1,772 records of one week were read four times at every prompt."""
+    out = {}
     for s, rec in list(st["stations"].items()):
-        if s in leads or now - float(rec.get("last") or rec.get("first") or 0) < THIN_AFTER_S:
+        if s in leads or now - _heard(rec) < THIN_AFTER_S:
             continue
         if rec.get("order") and not rec["order"].get("closed"):
             continue
         if rec.get("off") or is_ended(rec, s, leads, now):
-            del st["stations"][s]
-            out.append(s)
-    return out
+            out[s] = st["stations"].pop(s)
+    if out:
+        _keep_in_archive(out, now)
+    return list(out)
 
 
 def miss_due(logged, m, ended):
@@ -370,11 +394,13 @@ def miss_due(logged, m, ended):
 
 
 def thinned_line(names):
-    return [f"{len(names)} station record(s) taken out: ended over {THIN_AFTER_S // 86400} days ago"] if names else []
+    return [f"{len(names)} station record(s) moved to the archive: ended over {THIN_AFTER_S // 86400} days ago"] if names else []
 
 
 def renew(stations, sid, net, now, **info):
-    rec = stations["stations"].setdefault(sid, {"first": now, "kind": kind_of(sid), "machine": machine_of(sid)})
+    if sid not in stations["stations"]:               # new here, or back after days: its own record, with what it had read
+        stations["stations"][sid] = _archive().get(sid) or {"first": now, "kind": kind_of(sid), "machine": machine_of(sid)}
+    rec = stations["stations"][sid]
     rec.update({k: v for k, v in info.items() if v not in (None, "")})
     rec.update(last=now, ttl=ttl_s(net), lease_until=now + ttl_s(net), epoch=net.get("epoch"), off=bool(info.get("off")))
     rec.pop("logged_miss", None)

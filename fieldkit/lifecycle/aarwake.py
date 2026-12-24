@@ -8,6 +8,8 @@ not in the wake `states`, so no job is ever started for it). Slow or silent is n
 import time
 from pathlib import Path
 
+DAY_S = 24 * 3600
+
 
 def _dir(p):
     return Path(getattr(p, "repo", None) or ".") / "state" / "zero"
@@ -45,6 +47,28 @@ def milestones(st, ctx, cfg, merges_since, head=""):
     return [k for k in keys if k not in a["done"]]
 
 
+def _open_draft(a, now):
+    """-> the path of today's draft while nobody has filled it, else None. A draft covers everything since the last
+    finished review, so a second one beside it says the same again: 587 were written in nine days, each read the whole
+    plan history (300 MB), and none was ever filled (2026-12-24)."""
+    path, at = a.get("draft") or ("", 0)
+    try:
+        return Path(path) if path and now - at < DAY_S and "[WRITE]" in Path(path).read_text(encoding="utf-8") else None
+    except OSError:
+        return None
+
+
+def _noted(a, keys, now):
+    """True when an unfilled draft waits: the milestones are noted in it and nobody is woken again."""
+    draft = _open_draft(a, now)
+    if not draft:
+        return False
+    with open(draft, "a", encoding="utf-8") as f:
+        f.write(f"<!-- milestone {time.strftime('%H:%M', time.localtime(now))}: {', '.join(keys)} -->\n")
+    a["done"], a["at"] = (a["done"] + keys)[-500:], now
+    return True
+
+
 def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
     """-> [act]. One draft for every milestone found in this pass; each key is recorded so it is never drafted twice."""
     from ..lifecycle import keeper
@@ -58,7 +82,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
         a["at"] = ctx["now"]
         a["done"] = [f"job_done:{t}" for t, v in (ctx.get("led") or {}).items() if v.get("status") == "done"]
         return []
-    if not keys or ctx.get("dry"):
+    if not keys or ctx.get("dry") or _noted(a, keys, ctx["now"]):
         return []
     stamp = time.strftime("%Y%m%d-%H%M", time.localtime(ctx["now"]))
     path = _dir(p) / f"aar-draft-{stamp}.md"
@@ -67,7 +91,7 @@ def rule_milestone_aar(p, cfg, st, ctx, merges_since=None, write=None):
     except Exception as e:  # noqa: BLE001 - a failed draft is said, and tried again next pass (keys not recorded)
         return [keeper._act("milestone_aar", keys[0], f"draft AAR not written: {type(e).__name__}", False)]
     a["done"] = (a["done"] + keys)[-500:]
-    a["at"] = ctx["now"]
+    a["at"], a["draft"] = ctx["now"], [str(path), ctx["now"]]
     ctx["wake"].append({"key": f"aar:{keys[0]}", "state": "AAR",
                         "line": f"draft after-action review written ({', '.join(keys)[:80]}): {path}",
                         "next": f"fill each [WRITE] line, then fieldkit sitrep check {path} --type aar"})

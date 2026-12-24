@@ -145,3 +145,23 @@ def test_row_files_and_the_master_plan_count_as_done_today(repo):
     r = pp.report(repo, now=T0 + 4 * DAY + 3600)
     assert (r["started_rows"], r["now"]["total"]) == (2, 7)
     assert r["window"]["done"] == 1 and r["now"]["done"] == 3      # P900 finished in the last 24 h
+
+
+def test_the_history_is_read_in_portions_and_gives_the_same_count(repo, monkeypatch):
+    """2026-12-24: every version of the plan was held at once, 300 MB; a laptop with 4 GB cannot."""
+    commit(repo, "---\nstate: DONE: PR 9\nplan: " + pp.PLAN + "\n---\nprose\n", T0 + 3 * DAY, "docs/plan/rows/G3.md")
+    commit(repo, "no state here", T0 + 4 * DAY, "docs/plan/rows/G2.md")
+    whole = pp.history(repo)
+    asked = []
+
+    def run(cmd, **k):
+        if "cat-file" in cmd:
+            asked.append(len((k.get("input") or b"").split()))
+        return subprocess.run(cmd, **k)
+    monkeypatch.setattr(pp, "CHUNK", 1)
+    assert pp.history(repo, run=run) == whole and max(asked) == 1 and len(asked) == len(whole) == 4
+    assert whole[2][2]["G3"].startswith("DONE")
+    (repo / "docs" / "plan" / "rows" / "G3.md").unlink()
+    commit(repo, "x", T0 + 5 * DAY, "other.txt")
+    asked.clear()
+    assert pp.history(repo, run=run)[-1][2]["G3"] == whole[1][2]["G3"] and 0 not in asked     # the row file is gone: the table counts again
