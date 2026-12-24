@@ -136,7 +136,7 @@ def test_no_terminal_means_no_index_and_no_screen_codes(box, monkeypatch):
 
 def test_the_index_replaces_the_prompt_only_when_the_terminal_can_draw(box, monkeypatch):
     monkeypatch.setattr(review, "can_ask", lambda: True)
-    monkeypatch.setattr(inbox_index, "run", lambda root, say: ["index"])
+    monkeypatch.setattr(inbox_index, "run", lambda root, say, only="": ["index"])
     monkeypatch.setattr(inbox_index, "usable", lambda: True)
     assert review.answer_inbox(root=box, text=["INBOX"], index=True) == ["index"]
     monkeypatch.setattr(inbox_index, "usable", lambda: False)
