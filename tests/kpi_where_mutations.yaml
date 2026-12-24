@@ -11,3 +11,9 @@
 - file: fieldkit/github/where.py
   swap: ['if s is None or e is None:', 'if s is None:']
   why: a job with no end must not stop the answer
+- file: fieldkit/github/where.py
+  swap: ['"".join(f"; {t}" for t in r.get("tests") or [])', '""']
+  why: a red batch does not say which test failed
+- file: fieldkit/github/where.py
+  swap: ['if a <= r["t"] < b])', 'if True])']
+  why: a push of another window is counted in this one

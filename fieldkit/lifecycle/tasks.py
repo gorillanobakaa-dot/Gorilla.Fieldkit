@@ -642,6 +642,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if smallbrief.is_small(model):                     # G15.26: added after routing, so its words never pick the model
         text = smallbrief.with_rules(text)
     brief = full_brief(text, tid, on, title)
+    began = time.monotonic()
     chosen_agent = agent or "claude"
     rec = {"id": tid, "title": title, "brief": str(p.resolve()), "on": on or "here", "tag": tag_for(on),
            "from": socket.gethostname(), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
@@ -725,6 +726,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         except Exception as e:  # noqa: BLE001 - the refusal is the answer, recorded
             rec.update(how="autopilot runbook", runbook=str(rb), status="not-started", answer=str(e)[:300])
             worktrees.own(wt, -1, tid)               # no process: reap takes the tree back once it is clean
+    rec["start_s"] = round(time.monotonic() - began, 1)  # `fk where` shows the median
     _append(rec)
     _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec.get('answer') or rec.get('how')})")
     return rec
