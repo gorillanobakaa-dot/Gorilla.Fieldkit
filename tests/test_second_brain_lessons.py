@@ -211,6 +211,8 @@ def test_prefs_check_reads_static_pref_list_and_cli_exit(tmp_path):
     f = _w(tmp_path, "p.yaml", "- name: app.normandy.enabled\n  type: bool\n  value: true\n")
     assert lp.main(["prefs", str(f)]) == 3
     f.write_text('user_pref("app.normandy.enabled", false);\n')
+    assert lp.main(["prefs", str(f)]) == 3, "a pref the file does not set keeps the browser's default, which may be on"
+    f.write_text("".join(f'user_pref("{p["name"]}", {json.dumps(p["want"])});\n' for p in lp.load_prefs()))
     assert lp.main(["prefs", str(f)]) == 0
 
 
