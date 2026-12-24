@@ -206,6 +206,8 @@ From version 0.12.1 there is one file for each system on the
 | Debian, Ubuntu, Mint | `_amd64.deb` | double-click it, or `sudo apt install ./FILE.deb` |
 | Mac with an Intel processor, macOS 10.13 or newer | `-mac-10.13.pkg` | double-click it, press Continue |
 
+![The Fieldkit icon you double-click after the installation](docs/img/v0.12.1/icon.png)
+
 It puts a Fieldkit icon on your computer. Double-click the icon to open the menu. You do not need Python, git or any
 other program first. It does not change your AI programs unless you say yes.
 
