@@ -732,6 +732,11 @@ class Ports(HookPorts):
         from . import flipship
         return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))
 
+    def permanence(self, now=None):
+        """What the scan of the work folders found, read by a process of its own (permscan); None = no new answer yet."""
+        from . import permscan
+        return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
+
     def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
@@ -2089,6 +2094,12 @@ def rule_approved_stale(p, cfg, st, ctx):
     return out
 
 
+def _permanence_again(st, ctx):
+    """No new scan to read: what the last one found is said again, so no finding is dropped."""
+    ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+    return []
+
+
 def rule_permanence(p, cfg, st, ctx):
     """UNPUSHED or UNMERGED work older than stale_after_h (fieldkit/lifecycle/permanence.py): said in the room and in
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
@@ -2098,10 +2109,11 @@ def rule_permanence(p, cfg, st, ctx):
     # scans the entries of the last one are said again from the state file, so no finding is dropped.
     last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
     if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
-        ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
-        return []
-    scan = getattr(p, "permanence", None)
-    findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+        return _permanence_again(st, ctx)
+    scan = getattr(p, "permanence", None) or (lambda now: permanence.scan(now=now, keeper=True))
+    findings = scan(now=ctx["now"])
+    if findings is None:                         # its own process is still reading: the last findings are said again
+        return _permanence_again(st, ctx)
     wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
