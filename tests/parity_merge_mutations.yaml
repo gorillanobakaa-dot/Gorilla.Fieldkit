@@ -21,6 +21,6 @@
   why: "the installer crashes again when the hook runs it"
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - "        if key in st[\"done\"] or _job_on_pr(ctx[\"led\"], n, ctx[\"now\"], branch=branch):"
+  - "        if key in st[\"done\"] or _no_job_needed(p, pr, ctx, conflict=True):"
   - "        if key in st[\"done\"]:"
   why: "two jobs work on one pull request"
