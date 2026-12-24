@@ -6,7 +6,7 @@ It is built for people with ADHD, autism, dyslexia or bipolar disorder, for peop
 
 ## Should you download it?
 
-Yes, if you use Fieldkit today: version `v0.12.0` collects 1,016 accepted changes made since `v0.11.1` on 19 December 2026. Yes, if you are new: the first screens now always show you a way forward.
+Yes, if you use Fieldkit today: version `v0.12.0` collects 1,025 accepted changes made since `v0.11.1` on 19 December 2026. Yes, if you are new: the first screens now always show you a way forward.
 
 ## Why this matters
 

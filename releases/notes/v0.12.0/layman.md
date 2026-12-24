@@ -11,7 +11,7 @@ Most AI tools are built by engineers, for engineers. They leave questions open, 
 
 **What we tried to do.** Let the computer do long work by itself, for days, and let the person stay in charge without having to watch it. That needs three things: screens a tired person can read, a helper that does not wear out an old laptop, and no money spent twice.
 
-**How the month went.** For a month Fieldkit ran day and night on one laptop, building and repairing itself. About 2,000 accepted changes went in since 3 December. Version 0.11.1, on 19 December, carried the first half. This version carries the second: 1,016 accepted changes in five days, up to 357 in one day.
+**How the month went.** For a month Fieldkit ran day and night on one laptop, building and repairing itself. About 2,000 accepted changes went in since 3 December. Version 0.11.1, on 19 December, carried the first half. This version carries the second: 1,025 accepted changes in five days, up to 357 in one day.
 
 **What went wrong, and why we tell you.** On 20 December one repair locked every AI session on the computer for 43 minutes, because it worked inside the copy that the safety checks run from. Another day the same finished job was paid for six times. A screen let a person approve things they had not read. Each fault was traced to its cause, repaired in the program itself, and given a test that fails if the fault comes back. Then all 409,000 lines of the project were put on a list to be read one by one, to find the faults nobody had met yet. About 402,000 have been read.
 
@@ -164,7 +164,7 @@ python -m fieldkit --version
 
 **Step 4:** Check that the install is complete and add anything missing.
 ```
-fk portable
+fk portable apply
 ```
 ✓ It lists every safety check, helper and timer as present.
 
@@ -207,7 +207,7 @@ A month of nonstop work went into this, and this version holds its second half. 
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
-| 1,016 accepted changes since 0.11.1 | 📄 stated in input | pull request numbers in the merges v0.11.1..main, counted 2026-12-24 |
+| 1,025 accepted changes since 0.11.1 | 📄 stated in input | pull request numbers in the merges v0.11.1..main, counted 2026-12-24 |
 | A helper round fell from 26-60 s to about 3 s of processor time | 📄 stated in input | 26 to 60 s on 2026-12-22; eight rounds on 2026-12-24, median 3.2 s |
 | The safety check fell from 0.3-0.4 s to about 0.1 s | 📄 stated in input | one call takes 0.11 s (0.3 to 0.4 s before) |
 | 43 minutes of locked sessions on 20 December | 📄 stated in input | docs/incidents/2026-12-20-live-copy-lockout.md |

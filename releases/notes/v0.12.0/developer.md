@@ -7,7 +7,7 @@
 
 ## Summary
 
-1,016 pull requests (3,822 commits, 2,408 files) merged between `v0.11.1` (19 December 2026) and 24 December. They come from unattended runs and from a line-by-line audit of the tree (401,729 of 409,048 lines read). Scope: session tools behind `fk session` with a Rust engine, review and inbox screens, message rules, roadmap writer, keeper and hook cost, merge train and CI selection, tool-router precision, proof plans, and the don't list.
+1,025 pull requests (3,856 commits, 2,419 files) merged between `v0.11.1` (19 December 2026) and 24 December. They come from unattended runs and from a line-by-line audit of the tree (401,729 of 409,048 lines read). Scope: session tools behind `fk session` with a Rust engine, review and inbox screens, message rules, roadmap writer, keeper and hook cost, merge train and CI selection, tool-router precision, proof plans, and the don't list.
 
 ## Known alternatives considered
 
@@ -120,7 +120,7 @@ python -m fieldkit portable
 
 | Claim | Basis | Evidence |
 |-------|-------|----------|
-| 1,016 pull requests, 3,822 commits, 2,408 files | 📄 stated in input | git log, git rev-list and git diff --shortstat v0.11.1..origin/main, 2026-12-24 |
+| 1,025 pull requests, 3,856 commits, 2,419 files | 📄 stated in input | git log, git rev-list and git diff --shortstat v0.11.1..origin/main, 2026-12-24 |
 | Resource table | 📄 stated in input | docs/plan/rows G18.96, G18.98, G18.107, G18.74 and the keeper timing log |
 | All binaries come from the tag | 📄 stated in input | audit-binaries.yml workflow_call from release.yml |
 
