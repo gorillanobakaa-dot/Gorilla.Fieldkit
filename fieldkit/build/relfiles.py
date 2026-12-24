@@ -85,7 +85,8 @@ def candidate(version, repo, run_id, notes, out, policy, gh="gh"):
     never a new build, with SHA256SUMS, page.md (the notes and the measured table) and candidate.yaml. -> its path."""
     import shutil
     import yaml
-    targets = yaml.safe_load(Path(policy).read_text(encoding="utf-8"))["targets"]
+    from fieldkit.core import settings
+    targets = settings.load_yaml(Path(policy).read_text(encoding="utf-8"))["targets"]
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"{out} is not empty: name a new folder, an old file must not reach the release")
