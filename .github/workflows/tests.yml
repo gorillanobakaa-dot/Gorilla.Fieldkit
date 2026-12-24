@@ -202,8 +202,9 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: 120
     strategy:
-      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
-      fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main, tags and a merge batch run
+      # every shard: 30 pull requests wait for a batch, and one red round must name every fault, not the first
+      fail-fast: ${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}
       # how many at once, never which: after a merge main takes half its machines at a time (2026-12-22: 91 of 121
       # waiting jobs were one main run, pull requests of 6-11 checks waited behind it)
       max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}
@@ -310,8 +311,9 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: 120
     strategy:
-      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
-      fail-fast: ${{ contains('pull_request merge_group', github.event_name) }}
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main, tags and a merge batch run
+      # every shard: 30 pull requests wait for a batch, and one red round must name every fault, not the first
+      fail-fast: ${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}
       max-parallel: ${{ github.event_name == 'push' && 8 || 16 }}      # as on Windows above
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}

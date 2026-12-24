@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import shlex
+import shutil
 import struct
 import subprocess
 from fieldkit import proc as fkproc
@@ -374,14 +375,34 @@ def verify(product, ref, e=None, run=_run, session_start=None):
 
 
 # ---- the reference: the release itself ------------------------------------------------------------------------------
-def reference_from_release(product, tag, repo, folder, run=_run, fetch_fn=None):
-    """Download the release's .deb (checked against SHA256SUMS) into a new folder and read what a correct install holds."""
+def _release_files(product, tag, repo, folder, fetch_fn, cache):
+    """-> (the release .deb, its SHA256SUMS file). A tag never changes: the pair is kept in `cache` with the deb's own
+    sha256 and used again while that still matches; downloaded only when missing or changed."""
+    name = f"{product}_{tag.lstrip('v')}_amd64.deb"
+    if cache is not None:
+        deb, sums, mark = Path(cache) / name, Path(cache) / "SHA256SUMS", Path(cache) / "deb.sha256"
+        if deb.is_file() and sums.is_file() and mark.is_file() and sha256(deb) == mark.read_text().strip():
+            return deb, sums
+    deb, _ = fetch_fn(tag, repo, name, Path(folder) / "dl")
+    sums = next(Path(folder, "dl").glob("SHA256SUMS*"))
+    if cache is not None:
+        Path(cache).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(deb, Path(cache) / name)
+        shutil.copyfile(sums, Path(cache) / "SHA256SUMS")
+        (Path(cache) / "deb.sha256").write_text(sha256(deb), encoding="utf-8")
+    return deb, sums
+
+
+def reference_from_release(product, tag, repo, folder, run=_run, fetch_fn=None, cache=None):
+    """Read what a correct install holds from the release's .deb (checked against SHA256SUMS). The real download is
+    kept in ~/.fieldkit/install-ref/PRODUCT-TAG (`cache` names another folder; an injected fetch_fn caches nothing)."""
     from .. import parity
     from ..build import relfiles
+    if cache is None and fetch_fn is None:
+        cache = Path.home() / ".fieldkit" / "install-ref" / f"{product}-{tag}"
     fetch_fn = fetch_fn or parity.fetch_public
-    ver = tag.lstrip("v")
-    deb, _ = fetch_fn(tag, repo, f"{product}_{ver}_amd64.deb", Path(folder) / "dl")
-    sums = relfiles.parse_sums(next(Path(folder, "dl").glob("SHA256SUMS*")))
+    deb, sums_file = _release_files(product, tag, repo, folder, fetch_fn, cache)
+    sums = relfiles.parse_sums(sums_file)
     raw = f"{product}-{tag}-linux-amd64"
     if raw not in sums:
         raise RuntimeError(f"SHA256SUMS does not list {raw}")

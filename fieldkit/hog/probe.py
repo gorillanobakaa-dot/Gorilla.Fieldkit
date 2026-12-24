@@ -18,6 +18,7 @@ from pathlib import Path
 
 import psutil
 
+from ..core import contain
 from .registry import ct  # noqa: F401 - one definition, kept light for the tool-call hook
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -78,13 +79,8 @@ def table_iter(attrs, ttl=SNAP_TTL_S):
     now = time.monotonic()
     if _SNAP["rows"] is None or not _SNAP["on"] or now - _SNAP["at"] > ttl:
         want = ["pid", "name", "cmdline", "create_time", "memory_info", "cpu_times"]
-        ppids = None
-        if sys.platform == "win32":
-            try:
-                ppids = dict(psutil._ppid_map()) or None
-            except Exception:  # noqa: BLE001
-                ppids = None
-        else:
+        ppids = contain.parents(psutil)
+        if sys.platform != "win32":
             want.append("status")
         if ppids is None:
             want.append("ppid")
@@ -300,13 +296,43 @@ def _paging_rate(seconds=1.0):
         finally:
             pdh.PdhCloseQuery(q)
     if sys.platform.startswith("linux"):
-        def swapped():
-            kv = dict(line.split() for line in Path("/proc/vmstat").read_text().splitlines() if line.count(" ") == 1)
-            return int(kv.get("pswpin", 0)) + int(kv.get("pswpout", 0))
-        a = swapped()
-        time.sleep(seconds)
-        return round((swapped() - a) / seconds, 1)
+        return _linux_paging(seconds)
     return None
+
+
+PAGING_KEEP_S = 600
+
+
+def _swapped():
+    kv = dict(line.split() for line in Path("/proc/vmstat").read_text().splitlines() if line.count(" ") == 1)
+    return int(kv.get("pswpin", 0)) + int(kv.get("pswpout", 0))
+
+
+def _linux_paging(seconds, read=_swapped, now=time.time, path=None, wait=time.sleep):
+    """Pages swapped per second. The counter in /proc/vmstat only grows, so the previous pass's reading (kept in
+    state/hog/paging.json, at most PAGING_KEEP_S old) gives the rate with no 1 s wait. No fresh reading: the wait as before."""
+    f = Path(path) if path else _paging_file()
+    t, n = now(), read()
+    try:
+        old = json.loads(f.read_text(encoding="utf-8"))
+        dt = t - float(old["t"])
+        rate = (n - int(old["n"])) / dt if 1.0 <= dt <= PAGING_KEEP_S and n >= int(old["n"]) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        rate = None
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"t": t, "n": n}), encoding="utf-8")
+    except OSError:
+        pass
+    if rate is not None:
+        return round(rate, 1)
+    wait(seconds)
+    return round((read() - n) / seconds, 1)
+
+
+def _paging_file():
+    from ..core import settings
+    return settings.state_root() / "state" / "hog" / "paging.json"
 
 
 def limits(rows=None):

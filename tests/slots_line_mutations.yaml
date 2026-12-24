@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/slots_line_mutations.yaml -- python -m pytest -q -x tests/test_slotfill.py
 # G12.3: the SLOTS line tells the truth, and no job gets a check that cannot fail
 - file: fieldkit/lifecycle/slotfill.py
   swap:
