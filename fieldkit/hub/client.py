@@ -35,6 +35,7 @@ from fieldkit.core.settings import load_yaml
 
 DEFAULT_ADDR = "127.0.0.1:8099"
 HOOK_TIMEOUT_S = 0.4            # a hook never waits on a net that is not there
+DOWN_REST_S = 60                # after "it is down" the hook asks again only a minute later
 HOOK_MAX_LINES = 4
 HOOK_MAX_BYTES = 400
 BRIDGED_KEPT = 500
@@ -300,10 +301,26 @@ def hook_text(got, max_lines=HOOK_MAX_LINES, max_bytes=HOOK_MAX_BYTES):
     return text
 
 
+def _up_lately(env=None, now=None):
+    """`up`, asked at most once in DOWN_REST_S while the net is down: a closed port on Windows costs 0.4 s, and the hook
+    asked at every prompt."""
+    said, now = _state_dir(env) / "down", time.time() if now is None else now
+    try:
+        if 0 <= now - said.stat().st_mtime < DOWN_REST_S:
+            return False
+    except OSError:
+        pass
+    if up(env):
+        return True
+    said.parent.mkdir(parents=True, exist_ok=True)
+    said.write_text("", encoding="utf-8")
+    return False
+
+
 def hook_line(as_name=None, env=None):
     """What a hook shows. Never raises, never waits more than HOOK_TIMEOUT_S on a net that is down."""
     try:
-        if not (hub_dir(env) / "members.key").exists() or not up(env):
+        if not (hub_dir(env) / "members.key").exists() or not _up_lately(env):
             return ""
         got = read(as_name=as_name, env=env, max_lines=HOOK_MAX_LINES * 3, timeout=2.0)
         got["lines"] = [ln for ln in got["lines"] if not _is_mine(ln, got["member"])]
