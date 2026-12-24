@@ -221,6 +221,17 @@ def _observe(call, classes, now):
 
 
 LOOP_KEEP = 200
+_PARTS = {}
+
+
+def mark(part, value=None):
+    """The CPU seconds this process used since the last mark belong to PART: a costly look then names its own costly part
+    in loops.jsonl. -> VALUE, so a call can be marked where it stands."""
+    import time
+    now = time.process_time()
+    _PARTS[part] = round(_PARTS.get(part, 0) + now - _PARTS.pop("", 0), 2)
+    _PARTS[""] = now
+    return value
 
 
 def note_loop(name, started=None):
@@ -234,6 +245,8 @@ def note_loop(name, started=None):
         mi = p.memory_info()
         row = {"t": time.time(), "name": name, "cpu_s": round(t.user + t.system, 2),
                "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1)}
+        if _PARTS:
+            row["parts"] = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
         f = state_dir() / "loops.jsonl"
         lines = f.read_text(encoding="utf-8").splitlines()[-LOOP_KEEP + 1:] if f.is_file() else []
         f.write_text("\n".join(lines + [json.dumps(row)]) + "\n", encoding="utf-8")

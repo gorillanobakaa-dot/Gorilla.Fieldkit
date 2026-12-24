@@ -117,22 +117,22 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
     hist = history(cfg, facts["t"]) if hist is None else hist
     if live:
         facts["loops"] = registry.loops()
-    found = rules.evaluate(facts, hist, reg, cfg)
+    found = registry.mark("look", rules.evaluate(facts, hist, reg, cfg))
     if live:                        # stale scratch jobs: reported with the orphans, never deleted by the hog
         try:
             from .. import scratch
-            found += scratch.hog_findings()
+            found += registry.mark("scratch", scratch.hog_findings())
         except Exception:
             pass
         try:                        # idle agent sessions and the RAM they hold: reported, archived by the command post
             from ..lifecycle import sweep
-            found += sweep.hog_findings()
+            found += registry.mark("sessions", sweep.hog_findings())
         except Exception:
             pass
         found += _hook_server_lives()
         try:                        # process leaks (P28): console hosts, duplicate singletons, orphans, zombies
             from . import leaks
-            result = leaks.sweep(act=False, cfg=cfg)
+            result = registry.mark("leaks", leaks.sweep(act=False, cfg=cfg))
             found += result["findings"]
             if watch_pass is not None:
                 watch_pass["leaks"] = result
@@ -140,7 +140,7 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
             pass
         try:                        # P28 A: deaf stations with a waiting note
             from ..peers import ear_wake
-            zero, waiting = ear_wake.scan()
+            zero, waiting = registry.mark("ears", ear_wake.scan())
             found += ear_wake.hog_findings(waiting)
             if watch_pass is not None and zero:
                 watch_pass["waiting"] = bool(waiting)
@@ -303,10 +303,14 @@ def _liveness(watch, watch_pass=None):
     try:
         from ..core import liveness, procs
         from . import consoles, leaks
-        return (liveness.summary(liveness.check(act=True)) + " | " + procs.pass_line(act=True)
-                + " | " + leaks.line(_watch_leaks(watch_pass))
-                + " | " + consoles.flood_line(consoles.reap_floods(act=True))
-                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake(watch_pass) + _roadmap_pages())
+        from .registry import mark
+        mark("sample and actions")
+        return (mark("liveness", liveness.summary(liveness.check(act=True)))
+                + " | " + mark("procs", procs.pass_line(act=True))
+                + " | " + mark("leaks again", leaks.line(_watch_leaks(watch_pass)))
+                + " | " + mark("floods", consoles.flood_line(consoles.reap_floods(act=True)))
+                + " | " + mark("shells", consoles.shell_line(consoles.reap_orphan_shells(act=True)))
+                + mark("ear wake", _ear_wake(watch_pass)) + mark("roadmap", _roadmap_pages()))
     except Exception as e:  # noqa: BLE001 - the hog's own pass never fails on it
         return f"liveness: error {type(e).__name__}: {e}"
 

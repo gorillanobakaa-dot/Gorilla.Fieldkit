@@ -29,3 +29,6 @@
   - '        st["progress"] = dict(last, read=ctx["now"])'
   - '        pass'
   why: an unchanged plan is read again in every round
+- file: fieldkit/hog/registry.py
+  swap: ['now - _PARTS.pop("", 0), 2)', 'now, 2)']
+  why: every part of a look is blamed for all the parts before it
