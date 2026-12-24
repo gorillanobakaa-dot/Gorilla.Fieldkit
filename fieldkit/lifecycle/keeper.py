@@ -1644,11 +1644,13 @@ def _no_job_needed(p, pr, ctx, conflict=False):
 
 def _riding(p, ctx):
     """-> the PRs an open batch carries: they merge with it, so a repair job would be paid for finished work (2026-12-24:
-    3011 and 3059). A batch that is red or in conflict carries nobody, and an unreadable list holds no repair back."""
+    3011 and 3059). A batch that is red or in conflict carries nobody: `batch run` closes it and joins again, so it gets no job
+    of its own either (five were paid for that, 20-23 December). An unreadable list holds no repair back."""
     from ..method import batch
     from . import slotfill
     out = set()
     for b in filter(batch.is_batch_pr, ctx["prs"]):
+        out.add(b["number"])
         if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":
             continue
         with contextlib.suppress(Exception):

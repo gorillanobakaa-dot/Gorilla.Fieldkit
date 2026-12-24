@@ -18,5 +18,8 @@
   swap: [' or pr["number"] in _riding(p, ctx)', '']
   why: a request that merges with the open batch gets a paid repair job
 - file: fieldkit/lifecycle/keeper.py
+  swap: ['        out.add(b["number"])', '        pass']
+  why: a batch in conflict gets a paid job although `batch run` closes it and joins again
+- file: fieldkit/lifecycle/keeper.py
   swap: ['if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":', 'if False:']
   why: a batch that failed holds back the repairs of all its members
