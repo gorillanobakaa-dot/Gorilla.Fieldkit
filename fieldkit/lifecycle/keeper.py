@@ -2030,8 +2030,10 @@ def rule_plan_flip(p, cfg, st, ctx):
     from . import flipship, slotfill
     return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
-def _brief_rewritten(p, brief, stamp):
-    """Is the brief file newer than the stamp of its last start?"""
+def _brief_rewritten(p, brief, ran):
+    """Is the brief file newer than the start of its newest job, as the ledger wrote it? Not the time the pass began:
+    2026-12-24 three briefs were written one second into a pass that started them, and all three looked rewritten."""
+    stamp = max(str(t.get("at") or "") for t in ran)
     bp = Path(str(brief))
     bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
     try:
@@ -2061,8 +2063,9 @@ def rule_queue_start(p, cfg, st, ctx):
             why.append(f"queued {it['brief']}: skipped, already done")
             continue
         if key in st["queue"]:
-            if ran and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], st["queue"][key]):
-                st["queue"].pop(key)                      # queued again with a new round written in it, and no job of it runs: start again
+            refused = str(st["queue"][key]).startswith("refused ")
+            if ran and not refused and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], ran):
+                # queued again with a new round written in it, and no job of it runs: start again
                 why.append(f"queued {it['brief']}: file is newer than its last start, started again")
             elif ran and all(t.get("status") == "done" for t in ran):
                 _leave_queue(p, cfg, it["brief"])         # G17.95: its job ended well: the brief leaves the file
@@ -2071,10 +2074,10 @@ def rule_queue_start(p, cfg, st, ctx):
             elif ran:                                     # a job of this brief is in the ledger: died_restart owns it
                 why.append(f"queued {it['brief']}: skipped, started {st['queue'][key]} (job {ran[-1].get('id')} {ran[-1].get('status')})")
                 continue
-            if str(st["queue"][key]).startswith("refused "):
+            elif refused:
                 why.append(f"queued {it['brief']}: skipped, {st['queue'][key]}; fix the brief, then `fk queue retry`")
                 continue
-            st["queue"].pop(key)                          # remembered but no job ever existed (a cut-off or refused start): try again
+            st["queue"].pop(key)                          # a new round, or no job ever existed (a cut-off start): try again
         ids = slotfill._row_ids_of_brief(it["brief"])
         busy = [r for r in ids if slotfill._live(ctx["led"], r) or slotfill.ledger_jobs(ctx["led"], r) and any(
             t.get("status") == "started" for t in slotfill.ledger_jobs(ctx["led"], r))]
