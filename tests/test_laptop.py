@@ -267,7 +267,7 @@ def test_the_profile_cools_quickly_relaxes_slowly_and_always_puts_the_cap_back(t
     assert any("Maximum cooling" in s for s in said)
 
 
-def test_danger_is_spoken_even_on_the_off_profile_and_no_reading_resets_the_cap():
+def test_danger_is_spoken_even_on_the_off_profile_and_no_reading_speaks_once():
     c = profiles.Controller("off")
     assert [e["kind"] for e in c.update(96, 0)] == ["danger"]
     assert c.update(96, 10) == []                          # not again before REPEAT_DANGER
@@ -275,7 +275,7 @@ def test_danger_is_spoken_even_on_the_off_profile_and_no_reading_resets_the_cap(
     caps, said, now = [], [], [0.0]
     profiles.monitor(sensor=lambda: next(temps), set_cap=caps.append, say=said.append, clock=lambda: now[0],
                      sleep=lambda s: now.__setitem__(0, now[0] + 10), ticks=10)
-    assert said == ["I cannot read the processor temperature. Cooling is back to normal."]
+    assert said == ["I cannot read the processor temperature. Cooling stays as it was."]
 
 
 def test_the_alert_words_are_the_owners_where_set():
@@ -285,3 +285,12 @@ def test_the_alert_words_are_the_owners_where_set():
     assert alerts.sentence("look", name="", local=own) == "Yo, pay attention, look at this."
     assert alerts.sentence("done", name="", local=own) == "The task is done.", "unset ones stay as shipped"
     assert alerts.sentence("look", name="Sam", local=own) == "Sam, yo, pay attention, look at this."
+
+
+def test_a_silent_sensor_keeps_the_last_cap_it_never_lifts_the_cooling():
+    """G19.45: the sensor going quiet on a hot CPU must not set the cap back to 100 percent."""
+    temps = iter([96, 96, 96] + [None] * 30)
+    caps, now = [], [0.0]
+    c = profiles.monitor(sensor=lambda: next(temps), set_cap=caps.append, say=lambda s: None, clock=lambda: now[0],
+                         sleep=lambda s: now.__setitem__(0, now[0] + 30), ticks=12)
+    assert caps[-1] != 100 and caps.count(100) == 1        # only the start; the silence added none
