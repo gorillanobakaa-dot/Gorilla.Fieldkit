@@ -1,19 +1,24 @@
-"""Size cap for a built binary, read from fieldkit/desk/limits-code.yaml (row G18.88). Exit 0 fine, 3 over cap, 2 usage."""
+"""Size cap of a built binary and peak memory cap of one run of it, read from fieldkit/desk/limits-code.yaml (row G18.88).
+
+Exit 0 fine, 3 over cap or the run failed, 2 usage."""
 from __future__ import annotations
 
 import os
 import sys
 from pathlib import Path
+from subprocess import DEVNULL
 
 import yaml
+
+from fieldkit import proc as fkproc
 
 TABLE = Path(__file__).resolve().parents[1] / "desk" / "limits-code.yaml"
 
 
-def cap_for(name: str, table: Path = TABLE, system: str | None = None) -> int | None:
+def cap_for(name: str, table: Path = TABLE, system: str | None = None, kind: str = "binaries") -> int | None:
     system = system or ("windows" if sys.platform == "win32" else "linux")
     data = yaml.safe_load(table.read_text(encoding="utf-8")) or {}
-    return ((data.get("binaries") or {}).get(name) or {}).get(system)
+    return ((data.get(kind) or {}).get(name) or {}).get(system)
 
 
 def check_size(name: str, binary: Path, table: Path = TABLE, system: str | None = None) -> tuple[bool, str]:
@@ -26,11 +31,47 @@ def check_size(name: str, binary: Path, table: Path = TABLE, system: str | None 
     return True, f"{name}: {size} bytes, cap {cap}"
 
 
+def _peak_windows(handle: int) -> int:
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Counters(ctypes.Structure):                          # PROCESS_MEMORY_COUNTERS
+        _fields_ = [("cb", w.DWORD), ("faults", w.DWORD)] + [(f"n{i}", ctypes.c_size_t) for i in range(8)]
+
+    c = Counters(cb=ctypes.sizeof(Counters))
+    if not ctypes.windll.kernel32.K32GetProcessMemoryInfo(w.HANDLE(handle), ctypes.byref(c), c.cb):
+        raise ctypes.WinError()
+    return c.n0                                                # PeakWorkingSetSize
+
+
+def peak_bytes(command: list[str]) -> tuple[int, int]:
+    """(exit code, most memory held) of one finished run; the system counts it, nothing is sampled."""
+    p = fkproc.Popen(command, stdout=DEVNULL)
+    if sys.platform == "win32":
+        return p.wait(), _peak_windows(int(p._handle))
+    _pid, status, used = os.wait4(p.pid, 0)
+    p.returncode = os.waitstatus_to_exitcode(status)
+    return p.returncode, used.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+
+
+def check_memory(name: str, command: list[str], table: Path = TABLE, system: str | None = None) -> tuple[bool, str]:
+    cap = cap_for(name, table, system, kind="memory")
+    if cap is None:
+        return False, f"{name}: no memory cap in {table.name}; add one"
+    code, peak = peak_bytes(command)
+    if code:
+        return False, f"{name}: the run ended with {code}, so its memory says nothing"
+    return peak <= cap, f"{name}: {peak} bytes at its peak, cap {cap}"
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 3 or argv[0] != "size":
-        print("usage: python -m fieldkit.method.codelimits size NAME FILE")
+    if len(argv) == 3 and argv[0] == "size":
+        ok, line = check_size(argv[1], Path(argv[2]))
+    elif len(argv) > 2 and argv[0] == "memory":
+        ok, line = check_memory(argv[1], argv[2:])
+    else:
+        print("usage: python -m fieldkit.method.codelimits size NAME FILE | memory NAME PROGRAM [ARGS]")
         return 2
-    ok, line = check_size(argv[1], Path(argv[2]))
     print(line)
     return 0 if ok else 3
 

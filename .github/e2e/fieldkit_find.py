@@ -12,7 +12,7 @@ from fieldkit.desk import finder, findlist
 
 ROOT = Path(__file__).resolve().parents[2]
 os.environ["FIELDKIT_LANG"] = "en"
-for verb in ("test", "build"):
+for verb in ("test", "build", "clippy"):                # clippy: only what costs time or memory fails (Cargo.toml [lints])
     subprocess.run(["cargo", verb, "--release", "--offline", "--locked"], cwd=ROOT / "rust" / "fieldkit-find", check=True)
 
 

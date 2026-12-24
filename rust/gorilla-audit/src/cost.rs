@@ -394,7 +394,7 @@ fn scan_file(a: &Adapter, f: &File1, blocks: &Blocks, from: i64, to: i64) -> Out
     out.cut = cut;
     if let Err(e) = r { out.error = Some(e.to_string()); }
     out.role = if helper { "helper" }
-        else if a.worker_cwd.iter().any(|w| cwd.contains(w.as_str())) || a.worker_entry.iter().any(|w| *w == entry) { "worker" }
+        else if a.worker_cwd.iter().any(|w| cwd.contains(w.as_str())) || a.worker_entry.contains(&entry) { "worker" }
         else { "orchestrator" };
     out.prs.sort_unstable();
     out.prs.dedup();

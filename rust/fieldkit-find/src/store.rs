@@ -117,6 +117,7 @@ impl Table {
 }
 
 /// The words of one language.
+#[allow(clippy::large_enum_variant)] // a handful live at once; a box would cost a jump on every lookup
 pub(crate) enum Words {
     Built {
         exact: HashMap<String, Vec<u32>>,
@@ -233,6 +234,7 @@ impl Words {
 }
 
 /// The things of the list, in its order.
+#[allow(clippy::large_enum_variant)] // a handful live at once; a box would cost a jump on every lookup
 pub(crate) enum Records {
     Built { records: Vec<Record>, ids: HashMap<String, usize> },
     /// `lines`: the line of each record as written in the list. `about`: two numbers each, its kind and whether it is

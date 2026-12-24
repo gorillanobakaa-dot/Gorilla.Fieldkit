@@ -18,7 +18,12 @@ sys.path.insert(0, str(ROOT))
 from fieldkit.desk import audit  # noqa: E402
 # the unit tests in the quick build: the same tests, no second 5 minute optimised compile (measured 2026-12-23)
 subprocess.run(["cargo", "test"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
+subprocess.run(["cargo", "clippy"], cwd=ROOT / "rust" / "gorilla-audit", check=True)   # only what costs time or memory fails
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
+built = str(ROOT / "rust" / "gorilla-audit" / "target" / "release" / ("gorilla-audit" + (".exe" if os.name == "nt" else "")))
+limits = [sys.executable, "-m", "fieldkit.method.codelimits"]
+subprocess.run([*limits, "size", "gorilla-audit", built], cwd=ROOT, check=True)
+subprocess.run([*limits, "memory", "gorilla-audit-read", built, "read", "."], cwd=ROOT, check=True)
 # G17.29: old and new readers side by side. Only this job has the built program; elsewhere these tests skip, so the list comes
 # from the map itself (every proven_by file) and a skip here is a failure: it would mean nothing was compared.
 import yaml  # noqa: E402

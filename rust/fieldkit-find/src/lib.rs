@@ -200,7 +200,7 @@ impl Layer {
         for (word, hits) in words.iter() {
             let chars: Vec<_> = word.chars().collect();
             if (2..=33).contains(&chars.len()) && hits.iter().any(|hit| hit.weight == 8) {
-                for signature in deletes(&chars).collect::<BTreeSet<_>>() {
+                for signature in BTreeSet::from_iter(deletes(&chars)) {
                     spellings.entry(signature).or_default().push(word.clone());
                 }
             }

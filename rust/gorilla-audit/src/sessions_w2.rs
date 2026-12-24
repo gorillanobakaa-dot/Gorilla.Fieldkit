@@ -392,8 +392,8 @@ fn claude_sessions(a: &Args) -> Vec<Sess> {
     out
 }
 
-fn chosen(a: &Args) -> Result<Vec<String>, (u8, String)> {
-    Ok(if a.agents.is_empty() { RUST_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() })
+fn chosen(a: &Args) -> Vec<String> {
+    if a.agents.is_empty() { RUST_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() }
 }
 
 fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> { gather(a).map(|g| g.0) }
@@ -402,7 +402,7 @@ fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> { gather(a).map(|g| 
 fn gather(a: &Args) -> Result<(Vec<Sess>, Vec<String>), (u8, String)> {
     let mut found = vec![];
     let mut problems = vec![];
-    for g in chosen(a)? {
+    for g in chosen(a) {
         match g.as_str() {
             "claude" => found.extend(claude_sessions(a)),
             "codex" => found.extend(codex_sessions(a)),
