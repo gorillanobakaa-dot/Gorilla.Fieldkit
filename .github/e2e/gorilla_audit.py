@@ -329,9 +329,11 @@ with tempfile.TemporaryDirectory() as d:
     assert r.returncode == 3 and "the main branch was broken" in r.stdout and "fk relapse debts" in r.stdout, "screen"
     r = fk("relapse", "debts")
     assert r.returncode == 3 and "main-red" in r.stdout, "a failure seen twice is a debt"
+    book = (d / "state" / "debts.tsv").read_bytes()
     r = fk("relapse", "pay", "main-red", "--ledger", str(d / "state" / "debts.tsv"), "--repo", str(ROOT),
            "--commit", "0" * 40, "--test", "tests/none.py")
-    assert r.returncode not in (0, 2), "a commit that does not exist pays nothing"
+    assert r.returncode == 3 and "NOT PAID" in r.stdout + r.stderr, ("a commit that does not exist pays nothing", r.stderr)
+    assert (d / "state" / "debts.tsv").read_bytes() == book, "a refused payment changed the book"
     assert fk("relapse", str(d / "no-such-file.md")).returncode == 2, "a wrong name"
 # cost: one reader for every agent (G17.29): a made-up home with one Claude Code log (a repeated message, a model with no price)
 with tempfile.TemporaryDirectory() as d:

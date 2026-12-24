@@ -44,6 +44,8 @@ from . import emit
 
 CLIENT = {"name": "fieldkit-mcp-remote", "version": "1.0.0"}
 DEFAULT_PROTOCOL = "2025-03-26"
+#: the versions this client can speak; a server may answer with an older or newer one than the one asked for
+KNOWN_PROTOCOLS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
@@ -207,6 +209,10 @@ class RemoteMCPSession:
             return {"ok": False, "status": status, "error": f"initialize refused: {msg['error']}",
                     "handshake_seconds": elapsed}
         res = msg.get("result") or {}
+        got = res.get("protocolVersion")
+        if got != self.protocol and got not in KNOWN_PROTOCOLS:
+            return {"ok": False, "status": status, "handshake_seconds": elapsed,
+                    "error": f"asked for protocol {self.protocol}, the server answered {got!r}, which this client does not speak"}
         # Best-effort notifications/initialized (some stateless servers return 202/204/200)
         self.rpc("notifications/initialized", notify=True)
         return {

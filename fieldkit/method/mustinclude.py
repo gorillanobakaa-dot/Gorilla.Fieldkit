@@ -33,20 +33,34 @@ def checklist_path(repo="."):
     return Path(repo) / DEFAULT
 
 
-def parse(text):
-    """-> [{"fix", "commits", "prs", "skip"}] one per table row that names a PR or a commit."""
-    rows = []
-    for line in text.splitlines():
-        if not line.startswith("|"):
-            continue
+def _refs(cell):
+    """-> (commits, pull requests) of a row's second cell; a row with a commit needs no pull request."""
+    commits = COMMIT.findall(cell)
+    return commits, [] if commits else PR.findall(COMMIT.sub(" ", cell))
+
+
+def _title(lines, i):
+    """True for a table's title row: the line under it is made of dashes."""
+    return i + 1 < len(lines) and lines[i + 1].startswith("|") and set(lines[i + 1]) <= set("|-: ")
+
+
+def _rows(lines):
+    """-> (line number, cells) of every table row; the line of dashes under a title is none."""
+    for i, line in enumerate(lines):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 2 or set(cells[0]) <= set("-: "):
-            continue
-        m = SKIP.search(line)
-        ref = cells[1]
-        commits = COMMIT.findall(ref)
-        prs = [] if commits else PR.findall(COMMIT.sub(" ", ref))
+        if line.startswith("|") and len(cells) > 1 and not set(cells[0]) <= set("-: "):
+            yield i, cells
+
+
+def parse(text, unread=None):
+    """-> [{"fix", "commits", "prs", "skip"}] one per table row that names a PR or a commit. The first cell of every other
+    row (a table's own title row left out) goes to the list `unread`: nothing can be checked for it."""
+    rows, lines, dropped = [], text.splitlines(), [] if unread is None else unread
+    for i, cells in _rows(lines):
+        m = SKIP.search(lines[i])
+        commits, prs = _refs(cells[1])
         if not commits and not prs:
+            dropped += [] if m or _title(lines, i) else [cells[0]]
             continue
         skip = (m.group(1).strip().rstrip("|").strip() or "no reason given") if m else ""
         rows.append({"fix": cells[0], "commits": commits, "prs": prs, "skip": skip})
@@ -113,6 +127,13 @@ def _pr_merge_gh(slug, n):
     return (d.get("mergeCommit") or {}).get("oid"), ""
 
 
+def _say(skipped, unread):
+    say = f"every must-include row that names a pull request or a commit is in this release ({len(skipped)} left out on purpose)"
+    if unread:
+        say += f"; NOT CHECKED, they name neither: {len(unread)} row(s): " + "; ".join(x[:80] for x in unread[:5])
+    return say
+
+
 def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
     """-> {"ok", "state", "failed", "skipped", "say"|"error"}. `release` is a tag or commit (HEAD if it does not resolve)."""
     p = Path(path) if path else checklist_path(repo)
@@ -124,8 +145,8 @@ def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
     asked = {}                                       # one gh call per PR number, however many rows name it
     raw = pr_merge or (lambda n: _pr_merge(slug, n))
     pr_merge = lambda n: asked.setdefault(n, raw(n))  # noqa: E731
-    failed, skipped = [], []
-    for row in parse(p.read_text(encoding="utf-8", errors="replace")):
+    failed, skipped, unread = [], [], []
+    for row in parse(p.read_text(encoding="utf-8", errors="replace"), unread):
         if row["skip"]:
             skipped.append(f"{row['fix']}: left out on purpose ({row['skip']})")
             continue
@@ -142,5 +163,5 @@ def check(repo=".", slug="", release="HEAD", path=None, pr_merge=None):
         return {"ok": False, "state": "must-include-missing", "failed": failed, "skipped": skipped,
                 "error": f"{len(failed)} fix(es) on the must-include list are not in this release: " + "; ".join(failed[:20]),
                 "next": f"merge them, or mark the row in {p.name} with NOT IN THIS RELEASE: WHY"}
-    return {"ok": True, "state": "must-include-ok", "failed": [], "skipped": skipped,
-            "say": f"all must-include rows are in this release ({len(skipped)} left out on purpose)"}
+    return {"ok": True, "state": "must-include-ok", "failed": [], "skipped": skipped, "unread": unread,
+            "say": _say(skipped, unread)}
