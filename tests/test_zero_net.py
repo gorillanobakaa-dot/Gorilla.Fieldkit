@@ -1156,24 +1156,24 @@ def test_a_held_net_lock_is_waited_for_as_long_as_the_caller_allows(tmp_path, mo
     import threading
 
     from fieldkit.core.oslock import FileLock
-    N.coord().mkdir(parents=True, exist_ok=True)
-    other = FileLock(N.coord() / "net.lock")
+    net.coord().mkdir(parents=True, exist_ok=True)
+    other = FileLock(net.coord() / "net.lock")
     assert other.take()
-    monkeypatch.setattr(N, "LOCK_WAIT_S", 0.1)
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 0.1)
     with pytest.raises(OSError):
-        with N._Lock():
+        with net._Lock():
             pass
-    monkeypatch.setattr(N, "LOCK_WAIT_S", 30)
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 30)
     threading.Timer(0.3, other.release).start()
-    with N._Lock():
+    with net._Lock():
         assert other.f is None                       # it waited for the holder, it did not take the lock from it
 
 
 def test_the_keeper_waits_longer_than_a_hook(monkeypatch):
     from fieldkit.lifecycle import keeper, prwake
-    monkeypatch.setattr(N, "LOCK_WAIT_S", 5)
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 5)
     seen = []
     monkeypatch.setattr(prwake.Ports, "zero", lambda self: "claude:z@m")
-    monkeypatch.setattr(prwake.Ports, "send", lambda self, to, text: seen.append((to, text, N.LOCK_WAIT_S)))
+    monkeypatch.setattr(prwake.Ports, "send", lambda self, to, text: seen.append((to, text, net.LOCK_WAIT_S)))
     keeper.Ports.wake_zero(object(), "WAKE")
     assert seen == [("claude:z@m", "WAKE", keeper.NET_LOCK_WAIT_S)] and keeper.NET_LOCK_WAIT_S >= 60
