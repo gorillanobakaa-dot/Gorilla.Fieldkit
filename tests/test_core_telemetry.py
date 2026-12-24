@@ -87,3 +87,9 @@ def test_linux_reads_the_stored_opt_outs_and_the_fix_script_writes_them(tmp_path
     assert tm._linux_env("NO_SUCH_TELEMETRY_VAR_X", conf) == "1"
     s = tm.fix_script_linux()
     assert all(f"{k}={v}" in s for k, v in tm.MACHINE_ENV.items()) and "FINAL VERDICT: PASS" in s
+
+
+def test_pages_tracker_block_list_is_marked():
+    from pathlib import Path
+    pages = Path(__file__).resolve().parents[1] / "fieldkit" / "pages"
+    assert tm.scan(str(pages))["findings"] == []
