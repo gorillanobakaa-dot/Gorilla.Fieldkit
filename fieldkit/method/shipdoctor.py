@@ -14,6 +14,7 @@ Exit 0 the repository matches (or could not be read: said, never a stop), 3 diff
 No model. Every GitHub call goes through fieldkit.github.engine (gh).
 """
 import argparse
+import base64
 import calendar
 import fnmatch
 import hashlib
