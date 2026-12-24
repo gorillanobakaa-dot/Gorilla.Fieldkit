@@ -521,8 +521,7 @@ def _owner_only():
     from .buildh import task
     if not task.owner_terminal():
         why = task.owner_terminal_why() or "not a person's terminal"
-        raise Refused("only the owner, at a real terminal, answers the review; an assistant's shell has none, "
-                      f"and an AI never records this answer (refused because: {why})")
+        raise Refused(_w("owner_only", why=why))
 
 
 def split_answer(text):
@@ -566,42 +565,48 @@ def _review_again(cmd):
     return bool(inbox.review_again_problem(cmd))
 
 
-def other_system(it):
+def _said(key, said, **blanks):
+    """A reason in English for logic and journals, or in the person's language when it is shown (said=True)."""
+    from .core import uilang
+    return _w(key, **blanks) if said else uilang.say(TABLE, key, "en", **blanks)
+
+
+def other_system(it, said=False):
     """-> one plain line when the item was made for another system than this one, else ''."""
     ib = _inbox()
     want = str(it.get("platform") or it.get("made_on") or "")
     here = ib.system_name()
     if want and want != here:
-        return f"it was made for {want} and this is {here}; do it on a {want} computer"
+        return _said("r_other", said, want=want, here=here)
     return ""
 
 
-def owner_hand(it):
+def owner_hand(it, said=False):
     """-> why only the owner's own hand can finish this item (at the laptop, on another system, a command that needs
     typing or asked for a terminal), or "". Such an item stays on the owner's list after a yes."""
     ib = _inbox()
     cmd = str(it.get("command") or "").strip()
     if ib.at_laptop(it):
-        return "it is done at the laptop, by you"
+        return _said("r_laptop", said)
     if it.get("needs_terminal"):
-        return "its command asks questions, so it needs your terminal"
+        return _said("r_terminal", said)
     if not cmd:
         return ""
-    other = other_system(it)
+    other = other_system(it, said)
     if other:
         return other
     if NEEDS_PERSON.search(cmd):
-        return "its command needs your typing or never ends"
+        return _said("r_typing", said)
     return ""
 
 
-def left_to_owner(it):
+def left_to_owner(it, said=False):
     """-> why `a` must not run or close this item, or "". With no command the yes is the owner's whole part: the item
     stays open for an agent (with_agents), who does it and runs `fk inbox done N`."""
-    why = owner_hand(it)
+    why = owner_hand(it, said)
     if why or str(it.get("command") or "").strip():
         return why
-    return "" if needs_words(it) else "there is no command to run"
+    return "" if needs_words(it) else _said("r_nocmd", said)
 
 
 def either_hand(it):
@@ -656,28 +661,27 @@ def run_approved(raw, say=print, run=None):
     from .core import installed
     old_code = installed.running_behind()
     if old_code:
-        say(f"  not run: this review runs old code. {old_code} The item stays open.")
+        say(_w("not_run_old", old=old_code))
         row["why"] = "old code"
     elif other_system(raw):
-        say(f"  not run: {other_system(raw)}. The item stays open.")
+        say(_w("not_run_other", why=other_system(raw, True)))
         row["why"] = "made for another system"
     elif _review_again(cmd):
-        say("  not run: this command opens the review, and the review cannot run itself (it would crash reading the "
-            "keyboard twice). The item stays open; do it by hand outside the review, then press d.")
+        say(_w("not_run_review"))
         row["why"] = "review inside review"
     elif not runnable(cmd):
-        say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
+        say(_w("not_run_cmd", cmd=cmd))
         row["why"] = "not runnable"
     else:
         cmd = review_view.with_yes(cmd)                 # owner's ONE approve answers every question (owner 2026-12-18)
         env = dict(os.environ, **approval_env())
-        say(f"  running now: {cmd}")
+        say(_w("running_now", cmd=cmd))
         try:
             r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, env=env, cwd=str(state_root(ROOT)))
             row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
-        say(f"  result: exit {row['rc']}" + (f"\n{row['tail']}" if row["tail"] else ""))
+        say(_w("result", rc=row["rc"]) + (f"\n{row['tail']}" if row["tail"] else ""))
     try:
         p = state_root(ROOT) / "state" / "review-ran.jsonl"
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -692,16 +696,15 @@ def run_approved(raw, say=print, run=None):
 def idea_said(r):
     """What happened to one idea, in the owner's words (2026-12-01: "accepted as P51; brief ..." said nothing)."""
     if r["status"] != "accepted":
-        return [f"Forgotten: {r['id']} stays on file, struck through."]
+        return [_w("i_forgot", id=r["id"])]
     if r["brief"]:
-        part = ([f"Part of it is already merged (PR {', '.join(r['partly'])}); only the rest is to be built."]
-                if r["partly"] else [])
-        return [f"Approved: {r['id']} is now plan item {r['plan_id']}. An agent will pick it up.", *part,
+        part = [_w("i_partly", prs=", ".join(r["partly"]))] if r["partly"] else []
+        return [_w("i_approved", id=r["id"], plan=r["plan_id"]), *part,
                 f"brief: {r['brief']}"]
     if r["built"]:
         where = f"PR {r['built']}" if r["built"].startswith("#") else r["built"]       # a URL or a program, as recorded
-        return [f"Already built ({where}): {r['id']} is closed, no new plan item."]
-    return [f"Already in the plan as {r['plan_id']}: {r['id']} is closed, no new row."]
+        return [_w("i_built", where=where, id=r["id"])]
+    return [_w("i_in_plan", plan=r["plan_id"], id=r["id"])]
 
 
 def _journal(verb, n):
@@ -732,8 +735,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
             # G18.24: `d` is the owner's word that it is done, never a yes (a yes on a question answered NO would start
             # the refused work). Where an agent could have done it, the line says how to hand it over instead.
-            say(f"{e['ref']} done" + (" by you: no agent will work on it. Meant \"yes, an agent does it\"? "
-                                      "Run fk undo, then press a." if either_hand(e["raw"]) else ""))
+            say(_w("done_by_you" if either_hand(e["raw"]) else "done_plain", ref=e["ref"]))
             res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
         if action == "a":
@@ -750,13 +752,14 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             if why:
                 with _journal("inbox-keep", n):
                     ib.keep_approved(n, answer=typed)
-                say(_w("approved_open", ref=e["ref"], why=why))
+                say(_w("approved_open", ref=e["ref"], why=left_to_owner(e["raw"], True)))
                 if str(e["raw"].get("command") or "").strip():
                     say(f"{_w('copy_not_run')}\n{e['raw']['command']}")
                 say(f"{_w('when_done')}\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             bad = review_view.dry_problem(e)
+            bad = review_view.dry_problem(e, True) if bad else bad
             if bad:                                   # G15.50: a command that would fail is never run nor marked done
                 say(_w("not_run", ref=e["ref"], bad=bad))
                 res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})

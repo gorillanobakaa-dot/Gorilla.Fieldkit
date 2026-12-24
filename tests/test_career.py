@@ -527,3 +527,15 @@ def test_export_makes_a_plain_pdf_that_passes_ats(tmp_path):
         {"bullets": ["Took statements " * 3, "Kept records " * 3]}]}), encoding="utf-8")
     r = cvexport.export(spec, tmp_path / "out" / "cv.pdf")
     assert r["ok"] and r["pages"] == 1 and (tmp_path / "out" / "cv.docx").is_file(), r
+
+
+def test_the_pack_pages_speak_the_chosen_language_and_the_letter_its_own(home, monkeypatch, tmp_path):
+    p = prof.validate(PROFILE)
+    from fieldkit.core import uilang
+    monkeypatch.setattr(uilang, "pick", lambda wanted=None, env=None: "ro")
+    d = pack.build(p, job(), packs=tmp_path)
+    assert (d / "checklist.md").read_text(encoding="utf-8").startswith("# Înainte să aplici")
+    assert "- Unde:" in (d / "job.md").read_text(encoding="utf-8")
+    monkeypatch.undo()
+    d = pack.build(p, job(), packs=tmp_path / "en")
+    assert (d / "checklist.md").read_text(encoding="utf-8").startswith("# Before you apply")

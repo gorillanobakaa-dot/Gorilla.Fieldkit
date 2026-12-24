@@ -40,6 +40,13 @@ def _words(f, lang):
     blanks["sess"] = (n.get("session") or "?")[:8]
     if key == "pileup":
         key += "_many" if blanks.pop("many") else "_stale"
+        fixkey, labelkey, nounkey, ppid = blanks.pop("keys")
+        if labelkey:
+            blanks["label"] = uilang.say(table, labelkey, lang)
+        if nounkey:
+            blanks["noun"] = uilang.say(table, nounkey, lang)
+        if fixkey:
+            blanks["fix"] = uilang.say(table, fixkey, lang, pid=ppid, name=blanks["pname"])
         blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else uilang.say(table, "gone", lang)
     return uilang.say(table, key, lang, **blanks)
 
@@ -401,11 +408,12 @@ NOUN = {"conhost": "consoles", "bash": "bash shells", "python": "python processe
 
 
 def _fix(parent, cfg):
-    """-> (label, fix) for a parent: the first pileup_fixes entry whose regex matches its name, else a plain one."""
-    for rx, label, fix in cfg.get("pileup_fixes") or []:
+    """-> (label, fix, keys) for a parent: the first pileup_fixes entry whose regex matches its name, else a plain one.
+    keys = (fix key, label key) in findings_words.yaml: the optional 4th and 5th items of the entry."""
+    for rx, label, fix, *keys in cfg.get("pileup_fixes") or []:
         if re.search(rx, parent[3].lower()):
-            return label, fix.format(pid=parent[0], name=parent[3])
-    return parent[3], f"close or restart {parent[3]} when nothing it runs is working"
+            return label, fix.format(pid=parent[0], name=parent[3]), (keys + ["", ""])[:2]
+    return parent[3], f"close or restart {parent[3]} when nothing it runs is working", ["fix_plain", ""]
 
 
 def pileup(facts, cfg):
@@ -433,7 +441,7 @@ def pileup(facts, cfg):
             continue
         par = byid[ppid]
         gp = byid.get(par[1])
-        label, fix = _fix(par, cfg)
+        label, fix, keys = _fix(par, cfg)
         noun = NOUN.get(cls, f"{cls} processes")
         held = f"{len(kids)} {noun}" if many else \
             f"{len(stale)} {noun} started over {cfg['pileup_stale_h']} h before its newest (of {len(kids)})"
@@ -448,7 +456,8 @@ def pileup(facts, cfg):
                          {"label": label, "pname": par[3], "ppid": ppid, "started": stamp(par[2]),
                           "many": many, "n": len(kids), "noun": noun,
                           "stale": len(stale), "h": cfg["pileup_stale_h"], "since": since,
-                          "mb": f"{rss / MB:.0f}", "fix": fix})))
+                          "mb": f"{rss / MB:.0f}", "fix": fix,
+                          "keys": [keys[0], keys[1], "noun_" + cls if cls in NOUN else "", par[0]]})))
     return out
 
 

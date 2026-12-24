@@ -17,6 +17,9 @@ tables:
   - fieldkit/method/undo_words.yaml
   - fieldkit/hog/hog_words.yaml
   - fieldkit/hog/findings_words.yaml
+  - fieldkit/hog/churn_words.yaml
+  - fieldkit/flow/report_words.yaml
+  - fieldkit/career/pack_words.yaml
   - fieldkit/master_words.yaml
   - fieldkit/ui/layout_words.yaml
   - fieldkit/sitrep/wrote_words.yaml
@@ -36,6 +39,10 @@ screens:
   review: {table: fieldkit/review_words.yaml, code: fieldkit/review.py}
   sitrep: {table: fieldkit/sitrep/wrote_words.yaml, code: fieldkit/cli.py}
   hog: {table: fieldkit/hog/hog_words.yaml, code: fieldkit/hog/glance.py}
+  flow-report: {table: fieldkit/flow/report_words.yaml, code: fieldkit/flow/report.py}
+  career-pack: {table: fieldkit/career/pack_words.yaml, code: fieldkit/career/pack.py}
+  hog-leaks: {table: fieldkit/hog/findings_words.yaml, code: fieldkit/hog/leaks.py}
+  hog-churn: {table: fieldkit/hog/churn_words.yaml, code: fieldkit/hog/churn.py}
   hog-findings: {table: fieldkit/hog/findings_words.yaml, code: fieldkit/hog/rules.py}
   update: {table: fieldkit/update/update_words.yaml, code: fieldkit/update/__init__.py}
   doctor: {table: fieldkit/core/doctor_words.yaml, code: fieldkit/core/doctor.py}

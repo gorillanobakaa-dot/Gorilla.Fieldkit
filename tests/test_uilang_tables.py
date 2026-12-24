@@ -185,3 +185,55 @@ def test_a_command_of_several_lines_and_the_pick_prompt_speak_the_chosen_languag
     asked = []
     review.answer({1: {"ref": "#1"}}, "?", ask=lambda p: asked.append(p) or ("1" if p == "?" else "p"), say=lambda s: None)
     assert asked == ["?", "Pentru #1 [a/p/f]: "]
+
+
+def test_hog_leaks_pileup_fixes_and_churn_speak_the_chosen_language(monkeypatch):
+    from fieldkit.hog import churn, leaks, rules
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    k = {"console_hosts": {"count": 50, "empty": [1]}, "duplicates": {"link-listener": {"keep": 1, "spare": [2], "count": 2}},
+         "orphans": list(range(30)), "zombies": []}
+    found = leaks.findings(k)
+    assert all(rules._words(f, "en") == f["line"] for f in found)         # the English table is the English line
+    assert rules.said(found[0]).startswith("50 gazde de consolă") and "una e permisă" in rules.said(found[1])
+    res = {"k": k, "findings": found, "stopped": [{"class": "a", "pid": 1}]}
+    assert leaks.line(res, "ro").startswith("scurgeri: WARN") and leaks.line(res).startswith("leaks: WARN")
+    assert leaks.check_failed(res, None, "ro")[1] == "50 gazde de consolă > leak_console_hosts_warn 40"
+    assert leaks.check_failed(res)[1] == "50 console hosts > leak_console_hosts_warn 40"
+    facts = {"t": 0, "table": [[1, 0, 100.0, "claude.exe", 1], [2, 1, 200.0, "conhost.exe", 5 * rules.MB]]}
+    cfg = {"pileup_classes": {"conhost": "conhost"}, "pileup_max_children": 0, "pileup_stale_h": 1, "pileup_stale_min": 99,
+           "pileup_fixes": [["^claude(\\.exe)?$", "Claude", "restart Claude Desktop", "fix_claude"]]}
+    pile = rules.pileup(facts, cfg)[0]
+    assert "repornește Claude Desktop" in rules.said(pile) and "1 console" in rules.said(pile)
+    res = {"event": "Stop", "rc": 0, "secs": 1.0, "children": [(1, "a", "b")]}
+    assert churn.hooks_lines([res], None, "ro")[0].split()[2:5] == ["0", "sec", "1.00"] and "copii" in churn.verdict([res], None, "ro")[0]
+    assert "children" in churn.hooks_lines([res])[0]
+
+
+def test_the_run_report_page_speaks_the_chosen_language_and_its_csv_stays_english(monkeypatch, tmp_path):
+    import json
+
+    from fieldkit.flow import report
+    (tmp_path / "checkpoint.json").write_text(json.dumps({"a": {"status": "ok", "rc": 0}}), encoding="utf-8")
+    monkeypatch.setattr(uilang, "pick", lambda wanted=None, env=None: "ro")
+    report.write(tmp_path)
+    assert (tmp_path / "report.md").read_text(encoding="utf-8").startswith("# Raportul rulării")
+    assert (tmp_path / "report.csv").read_text(encoding="utf-8").startswith("step,status,rc,evidence")
+
+
+def test_the_reasons_and_idea_lines_of_the_review_speak_the_chosen_language_and_logic_keeps_english(monkeypatch):
+    from fieldkit import review, review_view
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    it = {"command": "sudo x"}
+    assert review.owner_hand(it) == "its command needs your typing or never ends"          # logic and journals: English
+    assert review.owner_hand(it, True) == "comanda lui cere să tastezi tu sau nu se termină niciodată"
+    assert review.left_to_owner({"command": ""}, True) == "nu e nicio comandă de rulat"
+    r = {"id": "I-1", "status": "accepted", "brief": "b", "plan_id": "P5", "partly": [], "built": ""}
+    assert review.idea_said(r)[0] == "Aprobat: I-1 este acum punctul P5 din plan. Un agent îl va prelua."
+    assert review_view.dry_problem({"command": "x", "type": "idea"}, True) == "o idee nu poartă niciodată o comandă"
+    assert review_view.dry_problem({"command": "x", "type": "idea"}) == "an idea never carries a command"
+    from fieldkit import inboxmsg
+    assert inboxmsg.advice({"command": "fk x", "n": 1}) == ("a", "Apasă a: aprobă și rulează comanda arătată mai jos.")
+    assert inboxmsg.pinned({"command": "fk x", "n": 1, "title": "T"})[1].endswith("a aprob · f renunț · q înapoi")
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    assert inboxmsg.advice({"command": "fk x", "n": 1})[1] == "Press a: it approves and runs the command shown below."
+    assert review.idea_said(r)[0] == "Approved: I-1 is now plan item P5. An agent will pick it up."

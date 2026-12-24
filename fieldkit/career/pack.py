@@ -18,6 +18,7 @@ from fieldkit.core.settings import load_yaml
 HERE = Path(__file__).parent
 PACK_VERSION = 1
 MAX_EVIDENCE = 4
+WORDS = HERE / "pack_words.yaml"
 
 
 def _tpl():
@@ -112,24 +113,24 @@ def build(p, job, packs=None, pension=0.0, lang=None):
     th = takehome.take_home(top, pension) if top and top >= 1000 else None
     cv = latest_cv(job.get("cv"), lang)
     facts = json.loads(job.get("advert_facts") or "null") or {}
+    from fieldkit.core import uilang
+    ui = uilang.pick()                                  # these two pages speak the chosen language, the letter its own
+
+    def w(key, **b):
+        return uilang.say(WORDS, key, ui, **b)
     job_md = [f"# {job['title']} - {job.get('employer') or ''}", "",
-              f"- Where: {job.get('location') or '-'}", f"- Link: {job.get('apply_url') or job.get('url')}",
-              f"- Pay: {job.get('verified_salary_min') or job.get('salary_min') or '?'} - {top or '?'} ({st})",
-              f"- Take-home at the top of the range: " + (f"£{th['take_home_month']:,.2f} a month "
-                                                         f"({th['tax_year']}, {th['region']})" if th else "-"),
-              f"- Score: {job.get('score')}  CV variant: {job.get('cv')}",
-              f"- Closes: {facts.get('closes') or job.get('verified_closes') or '-'}", "", "## Flags", ""]
-    job_md += [f"- {f}" for f in flags] or ["- none"]
-    job_md += ["", "## Advert", "", job.get("advert_text") or job.get("description") or "(not read yet)"]
-    render_line = f"none yet - fieldkit cv render --variant {job.get('cv')} --lang {lang}"
-    check = ["# Before you apply", "",
-             f"- [ ] Pay, closing date and apply link checked on the real advert"
-             + ("" if st == "verified" else "  **(not verified yet: fieldkit jobs ingest-advert or verify)**"),
+              w("j_where", v=job.get("location") or "-"), w("j_link", v=job.get("apply_url") or job.get("url")),
+              w("j_pay", lo=job.get("verified_salary_min") or job.get("salary_min") or "?", hi=top or "?", st=st),
+              w("j_take", v=w("j_takeval", amt=f"{th['take_home_month']:,.2f}", year=th["tax_year"], region=th["region"])
+                if th else "-"),
+              w("j_score", score=job.get("score"), cv=job.get("cv")),
+              w("j_closes", v=facts.get("closes") or job.get("verified_closes") or "-"), "", w("j_flags"), ""]
+    job_md += [f"- {f}" for f in flags] or [w("j_none")]
+    job_md += ["", w("j_advert"), "", job.get("advert_text") or job.get("description") or w("j_unread")]
+    check = [w("c_head"), "", w("c_pay") + ("" if st == "verified" else w("c_unver")),
              *[f"- [ ] {f}" for f in flags],
-             f"- [ ] CV: {cv or render_line}",
-             "- [ ] Cover letter read; after any edit: fieldkit jobs check-letter " + job["key"],
-             "- [ ] YOU press Submit on the employer's site. Then: fieldkit jobs status " + job["key"]
-             + " submitted_by_user"]
+             w("c_cv", cv=cv or w("c_none_yet", variant=job.get("cv"), lang=lang)),
+             w("c_letter", key=job["key"]), w("c_submit", key=job["key"])]
     (d / "job.md").write_text("\n".join(job_md) + "\n", encoding="utf-8")
     (d / "cover_letter.md").write_text(letter, encoding="utf-8")
     (d / "checklist.md").write_text("\n".join(check) + "\n", encoding="utf-8")

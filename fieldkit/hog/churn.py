@@ -119,19 +119,28 @@ def run_hook(event, module="fieldkit.autopilot.room", args=("--hook",), python=N
             "children": [(pid, n, c) for pid, (n, c) in sorted(seen.items())]}
 
 
-def verdict(results, cfg=None):
+def _t(key, lang, **blanks):
+    """One sentence of the churn screens in the person's language (churn_words.yaml); English never opens the table."""
+    from ..core import uilang
+    return uilang.say(Path(__file__).with_name("churn_words.yaml"), key, lang, **blanks)
+
+
+def verdict(results, cfg=None, lang="en"):
     """-> list of 'EVENT: N children > budget B' for every result over its budget (pure)."""
     b = budget(cfg)
-    return [f"{r['event']}: {len(r['children'])} children > budget {b.get(r['event'], 0)}"
+    return [f"{r['event']}: {len(r['children'])} children > budget {b.get(r['event'], 0)}" if lang == "en" else
+            _t("over", lang, event=r["event"], n=len(r["children"]), b=b.get(r["event"], 0))
             for r in results if len(r["children"]) > b.get(r["event"], 0)]
 
 
-def hooks_lines(results, cfg=None):
+def hooks_lines(results, cfg=None, lang="en"):
     b = budget(cfg)
     out = []
     for r in results:
         out.append(f"{r['event']:<17} rc {r['rc']}  secs {r['secs']:.2f}  children {len(r['children'])}"
-                   f"  (budget {b.get(r['event'], 0)})")
+                   f"  (budget {b.get(r['event'], 0)})" if lang == "en" else
+                   _t("hook_row", lang, event=r["event"], rc=r["rc"], secs=r["secs"], n=len(r["children"]),
+                      b=b.get(r["event"], 0)))
         out += [f"    {pid} {name}: {cmd[:200]}" for pid, name, cmd in r["children"]]
     return out
 
@@ -218,13 +227,15 @@ def trace(secs=60, every=0.01):
     return {"secs": secs, "events": events, "groups": group_trace(events, secs)}
 
 
-def trace_lines(res):
-    out = [f"churn trace: {len(res['events'])} new console-ish processes in {res['secs']} s"
-           f" (~{int(round(len(res['events']) * 3600.0 / max(res['secs'], 0.001)))}/h)"]
+def trace_lines(res, lang="en"):
+    per_h = int(round(len(res["events"]) * 3600.0 / max(res["secs"], 0.001)))
+    out = [f"churn trace: {len(res['events'])} new console-ish processes in {res['secs']} s (~{per_h}/h)" if lang == "en" else
+           _t("trace_head", lang, n=len(res["events"]), secs=res["secs"], h=per_h)]
     for g in res["groups"]:
         names = ", ".join(f"{n} {c}" for n, c in sorted(g["names"].items(), key=lambda x: -x[1]))
         out.append(f"  {g['count']:>5}  ~{g['per_hour']}/h  {g['module'] or '-':<32} {names}")
-        out.append(f"         starter: {g['starter'][:180]}")
+        out.append(f"         starter: {g['starter'][:180]}" if lang == "en" else
+                   _t("trace_starter", lang, starter=g["starter"][:180]))
     return out
 
 
@@ -544,9 +555,10 @@ def scan(root=PKG_ROOT, allow_path=ALLOW, entries=ENTRIES):
             "stale": sorted(k for k in allow if k not in keys), "allowed": len(keys & set(allow))}
 
 
-def scan_lines(res, root=PKG_ROOT):
+def scan_lines(res, root=PKG_ROOT, lang="en"):
     out = [f"churn scan: {len(res['hits'])} process-starting calls reachable from the room hook, "
-           f"{res['allowed']} allowed, {len(res['new'])} NEW, {len(res['stale'])} stale allow entries"]
+           f"{res['allowed']} allowed, {len(res['new'])} NEW, {len(res['stale'])} stale allow entries" if lang == "en" else
+           _t("scan_head", lang, n=len(res["hits"]), allowed=res["allowed"], new=len(res["new"]), stale=len(res["stale"]))]
     base = Path(root).resolve().parent
     for h in res["new"]:
         try:
@@ -554,12 +566,15 @@ def scan_lines(res, root=PKG_ROOT):
         except ValueError:
             where = h["path"]
         out.append(f"  NEW {h['key']}  ({where}:{h['line']})")
-    out += [f"  stale {k} (no longer reachable: remove it from churn_allow.yaml)" for k in res["stale"]]
+    out += [f"  stale {k} (no longer reachable: remove it from churn_allow.yaml)" if lang == "en" else
+            _t("scan_stale", lang, what=k) for k in res["stale"]]
     return out
 
 
 # ---- CLI ----------------------------------------------------------------------------------------------------------
 def main(ns, cfg):
+    from ..core import uilang
+    lang = uilang.screen()
     act = ns.churn_cmd or "hooks"
     if act == "hooks":
         ev = getattr(ns, "event", None)
@@ -567,11 +582,13 @@ def main(ns, cfg):
         res = [run_hook(e, module=getattr(ns, "module", None) or "fieldkit.autopilot.room",
                         args=tuple(getattr(ns, "hook_arg", None) or ["--hook"])) for e in events]
         bad = verdict(res, cfg)
+        shown = verdict(res, cfg, lang) if lang != "en" else bad
         if ns.json:
             print(json.dumps({"results": res, "over_budget": bad, "budget": budget(cfg)}, indent=1))
         else:
-            print("\n".join(hooks_lines(res, cfg)))
-            print("churn hooks: " + ("FAIL - " + "; ".join(bad) if bad else "PASS (every event inside its budget)"))
+            print("\n".join(hooks_lines(res, cfg, lang)))
+            print(_t("hooks_fail" if bad else "hooks_pass", lang, why="; ".join(shown)) if lang != "en" else
+                  "churn hooks: " + ("FAIL - " + "; ".join(bad) if bad else "PASS (every event inside its budget)"))
             if bad:
                 print("NEXT: fieldkit hog churn scan names the call; replace it with an in-process read or a cache")
         return 1 if bad else 0
@@ -580,7 +597,7 @@ def main(ns, cfg):
         if ns.json:
             print(json.dumps(res, indent=1))
         else:
-            print("\n".join(trace_lines(res)))
+            print("\n".join(trace_lines(res, lang=lang)))
             print("NEXT: " + ("fieldkit hog churn hooks shows whether a hook is the starter"
                               if res["events"] else "nothing new started"))
         return 0
@@ -589,8 +606,9 @@ def main(ns, cfg):
         if ns.json:
             print(json.dumps(res, indent=1))
         else:
-            print("\n".join(scan_lines(res)))
-            print("churn scan: " + ("FAIL" if res["new"] else "PASS"))
+            print("\n".join(scan_lines(res, lang=lang)))
+            print("churn scan: " + ("FAIL" if res["new"] else "PASS") if lang == "en" else
+                  _t("scan_fail" if res["new"] else "scan_pass", lang))
             if res["new"]:
                 print("NEXT: make the call in-process (ctypes, a file read, a cache), or add KEY: REASON to "
                       "fieldkit/hog/churn_allow.yaml when it is gated (SessionStart only, cached, rare)")
