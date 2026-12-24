@@ -13,21 +13,17 @@ def q(text):
     return "'" + str(text).replace("'", "''") + "'"
 
 
-def _patient(args, timeout=None, **kw):
-    """`timeout` = seconds with NO progress, never a wall: on 2026-12-24 a slow machine needed more than 300 s for the
+def run_ps(script, idle=300, run=fkproc.run_idle):
+    """`idle` = seconds with NO progress, never a wall: on 2026-12-24 a slow machine needed more than 300 s for the
     sound check, which was working all the time, and a merge train of 20 pull requests was closed for it."""
-    return fkproc.run_idle(args, idle=timeout, **kw)
-
-
-def run_ps(script, timeout=300, run=_patient):
     enc = base64.b64encode((PRELUDE + script).encode("utf-16-le")).decode()
     p = run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            encoding="utf-8", errors="replace", idle=idle)
     return p.returncode, p.stdout or "", p.stderr or ""
 
 
-def ps_json(script, timeout=300, run=_patient):
-    code, out, err = run_ps(script, timeout, run)
+def ps_json(script, idle=300, run=fkproc.run_idle):
+    code, out, err = run_ps(script, idle, run)
     out = out.strip()
     starts = [i for i in (out.find("{"), out.find("[")) if i >= 0]
     if not starts:

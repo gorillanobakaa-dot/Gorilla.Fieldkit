@@ -145,8 +145,9 @@ def test_the_checks_of_a_slow_computer_are_stopped_for_no_progress_only(monkeypa
         asked.append((args[0], idle, kw.get("timeout")))
         return subprocess.CompletedProcess(args, 0, '{"ok": true}', "")
     monkeypatch.setattr(proc, "run_idle", patient)
+    assert winps.ps_json.__defaults__[1].__name__ == "run_idle"       # the default the sound check runs with
     monkeypatch.setattr(proc, "run", lambda *a, **k: pytest.fail("a fixed clock on the whole run"))
     monkeypatch.setattr(shutil, "which", lambda name: name)
     assert firefox.node_check(tmp_path / "a.mjs") is None
-    assert winps.ps_json("x") == {"ok": True}
+    assert winps.ps_json("x", run=patient) == {"ok": True}
     assert asked == [("node", None, None), ("powershell", 300, None)]

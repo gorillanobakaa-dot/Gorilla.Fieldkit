@@ -50,8 +50,8 @@
   why: the shared starter does not use the rule
 - file: fieldkit/laptop/winps.py
   swap:
-  - "    return fkproc.run_idle(args, idle=timeout, **kw)"
-  - "    return fkproc.run(args, timeout=timeout, **kw)"
+  - 'errors="replace", idle=idle)'
+  - 'errors="replace", timeout=idle)'
   why: a PowerShell check that still works on a slow computer is never stopped by the clock
 - file: fieldkit/buildh/firefox.py
   swap:
