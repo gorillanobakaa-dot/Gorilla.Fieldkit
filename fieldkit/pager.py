@@ -14,13 +14,14 @@ import os
 import re
 import stat
 import sys
+import tempfile
 
 LINES, CHARS = 30, 1500
 SLACK = 4                       # an output this little over one page is printed whole: a pager would save nothing
 #: FAIL and FIX: are the two lines of a failed gate (`fk preflight`): on 2026-12-22 they were on pages 2 and 3 of a
 #: refused push, and it took three more commands to learn why
 KEEP = re.compile(r"^\s*(NEXT:|Copy this|COPY THIS|runs:|REFUSED|FAIL\b|FIX:|FAILED|BLOCKER|ERROR|Error:|error:|Traceback|!!)"
-                  r"|\(full command:")
+                  r"|\(full command:|^\s*SURVIVED\b|^\s*\d+ caught, \d+ survived")   # 2026-12-24: a proof's verdict lay on page 3
 COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs
 WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver", "mcp", "serve", "primer", "trim",
@@ -304,6 +305,20 @@ class Budget:
         self.stream.write(f"... {len(self.held)} more lines. Next page:\n  fieldkit trim show {slot} --page 2\n")
 
 
+def agent_capture_file(stream, tmp=None) -> bool:
+    """True when `stream` is the agent harness's own capture file: a regular `*.output` file under the temp folder,
+    and this process is an agent's (not a person's terminal). Any other file is a file somebody asked for."""
+    try:
+        name = os.path.normcase(os.path.realpath(getattr(stream, "name", "") or ""))
+    except (OSError, ValueError, TypeError):
+        return False
+    root = os.path.normcase(os.path.realpath(tmp or tempfile.gettempdir()))
+    if not (name.endswith(".output") and name.startswith(root + os.sep)):
+        return False
+    from .buildh import task
+    return bool(task.agent_shell())
+
+
 def wanted(args, stream, env=None) -> bool:
     env = os.environ if env is None else env
     mode = env.get("FIELDKIT_BUDGET", "")
@@ -315,8 +330,9 @@ def wanted(args, stream, env=None) -> bool:
         return False
     try:
         if stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            from .buildh import task               # `> file` keeps everything; an agent's capture file does not
-            return bool(task.agent_shell())
+            # G18.18/L44: `> file` keeps everything. Only the agent harness's own capture file (a `*.output` file in
+            # the temp folder) is the agent's view and is trimmed; a file the agent named is read by a gate later.
+            return agent_capture_file(stream)
     except (OSError, ValueError, AttributeError):
         return False
     return True

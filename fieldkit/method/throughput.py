@@ -1,94 +1,78 @@
-# Version: 1.0.0 · updated 26-12-11
-"""The throughput alarm: main had no merge for too long while the dispatcher queue is not empty.
+# Version: 2.0.0 · updated 26-12-23
+"""The throughput alarm: main had no merge for too long while the merge train has work.
 
-2026-12-11: from 01:15 five batches went red, one merge in hours, and nothing rang; the owner noticed. The keeper rule
-`throughput` (lifecycle/keeper.yaml) asks `stall` at every pass and, once per stall, posts a room line, files one item
-in the agent ledger and starts one headless diagnosis job with `brief`. `fk dispatch status` shows the merge age.
+2026-12-11: from 01:15 five batches went red, one merge in hours, and nothing rang. 2026-12-23: 15 batches built, 1
+merged, nothing rang (G18.85): the alarm read the old dispatcher's queue. It now reads the merge train's journal
+(`batch.read_journal`: rows `built` and `merged`) and the green pull requests that carry the train label.
+The keeper rule `throughput` (lifecycle/keeper.yaml) asks `stall` at every pass and, once per stall, posts a room line,
+files one item in the agent ledger and starts one headless diagnosis job with `brief`.
 Reads files only; the keeper is the one that asks GitHub when main last moved.
 """
 import calendar
-import json
 import time
 
-from ..core import filecache
+from .flaky import _read, _write, home
 
 
 def _stamp(text):
+    """Epoch seconds of a journal time: `...Z` is UTC (the lastmerge file), `YYYY-MM-DD HH:MM:SS` is the train's local clock."""
+    text = str(text)
     try:
-        return calendar.timegm(time.strptime(str(text)[:19], "%Y-%m-%dT%H:%M:%S"))
+        t = time.strptime(text[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
     except ValueError:
         return 0
-
-
-def journal_rows(slug, kinds):
-    from . import dispatch
-    out = []
-    marks = [f'"{k}"' for k in kinds]
-    try:                                     # one line at a time; a line naming none of the kinds is never parsed
-        for line in filecache.iter_lines(dispatch.home(slug) / "journal.jsonl", errors="replace"):
-            if not any(m in line for m in marks):
-                continue
-            try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            if row.get("kind") in kinds:
-                out.append(row)
-    except OSError:
-        return []
-    return out
+    return calendar.timegm(t) if text.endswith("Z") else int(time.mktime(t))
 
 
 def note_merge(slug, iso):
     """Main's newest commit time as GitHub says it: merges made by hand count too."""
-    from . import dispatch
-    at = _stamp(iso)
+    at = _stamp(iso if str(iso).endswith("Z") else str(iso)[:19] + "Z")
     if at:
-        dispatch._write(dispatch.home(slug) / "lastmerge.json", {"at": at})
+        _write(home(slug) / "lastmerge.json", {"at": at})
     return at
 
 
-def last_merge(slug):
-    from . import dispatch
-    seen = (dispatch._read(dispatch.home(slug) / "lastmerge.json", {}) or {}).get("at") or 0
-    return max([seen] + [_stamp(r.get("at")) for r in journal_rows(slug, ("merged",))]) or None
+def last_merge(slug, rows=()):
+    seen = (_read(home(slug) / "lastmerge.json", {}) or {}).get("at") or 0
+    return max([seen] + [_stamp(r.get("at")) for r in rows if r.get("kind") == "merged"]) or None
 
 
-def merge_age_min(slug, now=None):
-    at = last_merge(slug)
+def merge_age_min(slug, now=None, rows=()):
+    at = last_merge(slug, rows)
     return None if at is None else max(0, int(((now or time.time()) - at) // 60))
 
 
-def stall(slug, now, after_min=45):
-    """-> None, or {"id", "min", "queue"}. The clock starts at the last merge, or later when the queue was empty then.
-    The id names one stall: it changes only when main moves."""
-    from . import dispatch
-    queued = dispatch.load_queue(slug)["prs"]
-    if not queued:
+def built_after(rows, merged):
+    """-> [(epoch seconds, pull request numbers)] of the batches the train built after the last merge."""
+    built = [(_stamp(r.get("at")), r.get("members") or []) for r in rows if r.get("kind") == "built"]
+    return [(at, m) for at, m in built if at > merged]
+
+
+def stall(slug, now, after_min=45, rows=(), green=()):
+    """-> None, or {"id", "min", "queue"}. `rows` = the train journal, `green` = numbers of green pull requests that
+    carry the train label. Work waits when a batch was built after the last merge or a green labelled PR is open.
+    The clock starts at the last merge, or at the first batch built after it. The id names one stall: it changes only
+    when main moves."""
+    merged = last_merge(slug, rows) or 0
+    built = built_after(rows, merged)
+    queue = sorted({int(n) for n in green} | {int(n) for _, m in built for n in m})
+    if not queue:
         return None
-    merged = last_merge(slug) or 0
-    since = max(merged, min(float(v.get("at") or now) for v in queued.values()))
+    since = max(merged, min([at for at, _ in built], default=merged))
     if now - since < float(after_min) * 60:
         return None
-    return {"id": str(int(merged)), "min": int((now - since) // 60), "queue": sorted(int(k) for k in queued)}
+    return {"id": str(int(merged)), "min": int((now - since) // 60), "queue": queue}
 
 
-def brief(slug, found, plan, title):
-    from . import dispatch
-    board = dispatch.status(slug)
-    held = [f"- #{k}: {v.get('why')}" for k, v in sorted((board.get("held") or {}).items())]
-    stack = [f"- #{b.get('pr')} {b.get('ci')}: {b.get('members')}" for b in board.get("stack") or []]
-    results = [f"- {r['at']} {r['kind']} #{r.get('pr')}: members {r.get('members', '-')}, tests {r.get('tests', '-')}"
-               for r in journal_rows(slug, ("merged", "batch-red", "culprit", "bisect-clean"))[-3:]]
-    notes = [f"- {n}" for n in (board.get("last") or {}).get("notes") or []]
-
-    def part(name, rows):
-        return f"## {name}\n" + "\n".join(rows or ["- none"]) + "\n\n"
+def brief(slug, found, plan, title, rows=()):
+    kinds = ("merged", "built", "gate-refused", "stopped", "dropped")
+    results = [f"- {r['at']} {r['kind']}: PR {r.get('pr', '-')} members {r.get('members', '-')} {r.get('why', '')}".rstrip()
+               for r in rows if r.get("kind") in kinds][-3:]
     return (f"# {title} no merge into main for {found['min']} minutes, generated by the keeper\n\n"
-            f"The merge dispatcher of {slug} has {len(found['queue'])} PR(s) queued and nothing lands.\n\n"
-            + part("Queue", [f"- #{n}" for n in found["queue"]]) + part("Holds", held) + part("In flight", stack)
-            + part("Last 3 batch results", results) + part("Last tick notes", notes) +
-            "Find the one cause (fk dispatch status; the failing job logs). Fix it on a branch of its own and ship it, or "
+            f"The merge train of {slug} has {len(found['queue'])} PR(s) waiting and nothing lands.\n\n"
+            "## Queue\n" + "\n".join(f"- #{n}" for n in found["queue"]) + "\n\n"
+            "## Last 3 train results\n" + "\n".join(results or ["- none"]) + "\n\n"
+            "Find the one cause (fk train status; the failing job logs). Fix it on a branch of its own and ship it, or "
             "send a held PR back with the exact reason. Never merge by hand, never weaken a check. Report with "
             "`fieldkit task report`.\n"
             f"PLAN ITEM: {plan}\n")

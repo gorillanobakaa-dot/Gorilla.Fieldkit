@@ -97,3 +97,6 @@ owner-is-the-nd-tester: {where: rules/principles.yaml, token: "outside testers",
 run-tester-path-first: {where: rules/principles.yaml, token: "the way a new user would", how: principle}
 streamline-audit-authority: {where: docs/plan/rows/G18.56.md, token: "streamline audit", how: plan row}
 take-screenshots-myself: {where: rules/principles.yaml, token: "take its screenshots", how: principle}
+engineering-directive-clean-code: {where: docs/ENGINEERING.md, token: "fk dont code", how: rule shown before the first edit}
+mistakes-go-on-dont-list: {where: AGENTS.md, token: "fieldkit/method/dont.yaml", how: rule}
+owner-not-it-pro-wants-pushback: {where: rules/CORE.md, token: "push back with numbers", how: rule}

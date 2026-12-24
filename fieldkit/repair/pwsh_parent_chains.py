@@ -49,11 +49,8 @@ def owners(chains, targets=TARGETS):
 
 
 def live_table():
-    import psutil
-    out = []
-    for p in psutil.process_iter(["name", "ppid"]):
-        out.append({"pid": p.pid, "ppid": p.info.get("ppid"), "name": p.info.get("name")})
-    return out
+    from ..core import contain
+    return [{"pid": i["pid"], "ppid": i.get("ppid"), "name": i.get("name")} for i in contain.process_table(["name", "ppid"])]
 
 
 def main(argv=None):

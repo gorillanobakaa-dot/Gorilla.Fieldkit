@@ -19,3 +19,5 @@
   swap: ["if other_listener():\n        return False,", "if False:\n        return False,"]
 - file: fieldkit/lifecycle/watch.py
   swap: ["_mtime(t.get(\"log\")), worker_activity(t), room_of(t, rooms)]", "_mtime(t.get(\"log\")), room_of(t, rooms)]"]
+- file: fieldkit/lifecycle/watch.py
+  swap: ["ow and ow[0] == wk[0] and ow[1] != wk[1]", "ow and ow[0] == wk[0] and ow[1] == wk[1]"]

@@ -1081,6 +1081,15 @@ commands:
       rust: session-cost
       proof: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
       proven_by: tests/test_session_parity_w1.py::test_session_cost_json_is_the_same_for_one_list_calls_assume_window_and_warning
+    - id: session-cost:fn:session_cost._live_target
+      kind: routine
+      what: fieldkit/tokens/session_cost.py::_live_target
+      status: rust
+      wave: 1
+      rust: session-cost
+      flag: --live
+      proof: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
+      proven_by: tests/test_session_parity_w1b.py::test_session_cost_live_is_the_same_apart_from_the_clock
     - id: session-cost:fn:session_cost._new_lines
       kind: routine
       what: fieldkit/tokens/session_cost.py::_new_lines
@@ -5362,6 +5371,12 @@ commands:
       flag: verify
       proof: 'the output shape of every capture verb: JSON with indent 1 or the lines and the NEXT line, byte for byte'
       proven_by: tests/test_session_parity_w5f.py::test_verify_same_on_a_healthy_store
+    - id: capture:fn:cli._held_back
+      kind: routine
+      what: fieldkit/capture/cli.py::_held_back
+      status: keep-python
+      wave: 5
+      why: 'it decides for _write_recipe whether a recipe is WRITTEN over the file; its only caller writes (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._not_built
       kind: routine
       what: fieldkit/capture/cli.py::_not_built
@@ -5378,6 +5393,12 @@ commands:
       wave: 5
       why: 'it WRITES and may call a model: with --apply it writes fieldkit/method/workflows/INTENT.yaml and .procedure.yaml and marks the episodes;
         with --name it asks a model (fieldkit/capture/cli.py)'
+    - id: capture:fn:cli._procedure
+      kind: routine
+      what: fieldkit/capture/cli.py::_procedure
+      status: keep-python
+      wave: 5
+      why: 'it WRITES: with --apply it marks the episodes and writes fieldkit/method/workflows/INTENT.procedure.yaml (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
@@ -5387,6 +5408,12 @@ commands:
       flag: status
       proof: 'a file''s size, 0 when it is missing: the sums of store_size are the same'
       proven_by: tests/test_session_parity_w5f.py::test_store_size_same
+    - id: capture:fn:cli._write_recipe
+      kind: routine
+      what: fieldkit/capture/cli.py::_write_recipe
+      status: keep-python
+      wave: 5
+      why: 'it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)'
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
