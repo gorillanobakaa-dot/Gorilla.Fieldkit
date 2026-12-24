@@ -2,6 +2,8 @@
 import io
 import re
 
+import pytest
+
 from fieldkit import pager, readable, sitrep
 from fieldkit.sitrep import asks, gather
 
@@ -135,3 +137,33 @@ def test_at_a_screen_the_asks_come_first_with_their_keys(monkeypatch, capsys):  
     assert asked == [[550, 583]]
     assert out.index(asks.word("keys")) < out.index(sitrep.heading("Where we started", "en"))
     assert "fk inbox show 550" not in out                 # the keys answer it; no command list under a screen
+
+
+SLOTS = ("SLOTS 0 of 8 busy (-); 0 waiting; 3 ended unhandled - IDLE SLOT: the keeper starts nothing now, because one row "
+         "waits for the owner and two have a job already")
+FULL = ("GitHub now: FULL: the account's 40 GitHub computers are in use (up to 40 at once in the last 15 min); 12 jobs wait "
+        "their turn; nothing is broken, but merges are slow until this queue is empty (fk gh runs shows who holds the computers).")
+
+
+@pytest.mark.parametrize("line", [SLOTS, FULL, "word " * 60, "One. " + SLOTS])
+def test_a_long_line_of_another_tool_becomes_short_sentences_and_loses_no_word(line):
+    from fieldkit.sitrep import _sentences
+    said = gather.fit(line)
+    assert max(len(x.split()) for x in _sentences(said)) <= 25
+    bare = lambda t: [w for w in re.sub(r"[;:,.]|(?<= )- ", "", t).lower().split()]  # noqa: E731
+    assert bare(said) == bare(line)
+
+
+def test_a_short_line_stays_as_it_was():
+    for line in ("Nothing yet.", "fk next shows the first one.", "Job a: done; next is b - soon.", "First. Second, with a comma."):
+        assert gather.fit(line) == line
+
+
+def test_the_page_is_shown_when_another_tool_writes_a_long_line(monkeypatch):
+    f = facts()
+    f["slots"], f["github"] = SLOTS, {"verdict": FULL}
+    text, check = gather.render(f)
+    assert check["ok"], check["problems"]
+    said = " ".join(text.split())                             # the screen wraps its lines
+    assert "IDLE SLOT" in said and "holds the computers" in said
+
