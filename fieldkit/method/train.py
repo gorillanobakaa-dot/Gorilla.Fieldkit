@@ -2011,18 +2011,11 @@ def main(argv=None, prog="fieldkit ship"):
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())
-            queued = None
-            if a.merge:                               # G11.31: where the dispatcher is live, only it merges
-                from . import dispatch
-                if dispatch.live(getattr(gh_, "slug", "")):
-                    queued = dispatch.route(a.repo, a.pr)
-            takes = train_takes(gh_, a.pr) if a.merge and queued is None and not a.direct else None      # G18.83
-            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None and takes is None)
+            takes = train_takes(gh_, a.pr) if a.merge and not a.direct else None      # G18.83
+            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and takes is None)
             if takes is not None and r.get("ok") and r.get("state") != "merged":
                 r = dict(r, train=takes, next=takes["next"])
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
-            if queued is not None:
-                r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
             return 0 if r["ok"] else strikes.PARKED_EXIT if r["state"] == "parked" else 3

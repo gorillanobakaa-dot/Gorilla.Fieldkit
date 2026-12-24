@@ -52,13 +52,13 @@ def test_bad_outcome_refused():
 
 def test_strikes_record_model_and_attempt(monkeypatch):
     monkeypatch.setenv("FIELDKIT_ATTEMPT_MODEL", "sonnet")
-    kind = lambda *a: {"t::a": "pass"}
-    r = strikes.count_red("b", "h1", ["FAILED t::a"], "base", job="ci", runner=kind, inbox=lambda *a: None)
+    kind = lambda *a: {"t.py::a": "pass"}
+    r = strikes.count_red("b", "h1", ["FAILED t.py::a"], "base", job="ci", runner=kind, inbox=lambda *a: None)
     assert r["kind"] == "own"
     assert strikes.load()["strikes"]["b"]["rounds"][0]["model"] == "sonnet"
     assert models.read_attempts()[0]["own"] is True
-    mains = lambda *a: {"t::a": "fail"}
-    strikes.count_red("b", "h2", ["FAILED t::a"], "base", job="ci", runner=mains, inbox=lambda *a: None)
+    mains = lambda *a: {"t.py::a": "fail"}
+    strikes.count_red("b", "h2", ["FAILED t.py::a"], "base", job="ci", runner=mains, inbox=lambda *a: None)
     assert models.read_attempts()[1]["own"] is False
 
 
@@ -146,7 +146,7 @@ def test_unproven_red_past_the_limit_is_not_the_models_own(monkeypatch):
     monkeypatch.setenv("FIELDKIT_ATTEMPT_MODEL", "sonnet")
     none = lambda *a: {}
     for h in ("h1", "h2", "h3"):
-        r = strikes.count_red("b", h, ["FAILED t::a"], "base", job="ci", runner=none, inbox=lambda *a: None)
+        r = strikes.count_red("b", h, ["FAILED t.py::a"], "base", job="ci", runner=none, inbox=lambda *a: None)
     assert r["kind"] == "unproven" and not r["counted"]     # 2026-11-16: an unproven red is never a strike
     assert strikes.parked_for("b") is None
     assert not [a for a in models.read_attempts() if a["own"]]
