@@ -4,4 +4,4 @@
 - {file: fieldkit/capture/weaktest.py, swap: ['            return True, f"preset {path.stem}"', '            return True, ""'], why: "the report names the preset"}
 - {file: fieldkit/capture/weaktest.py, swap: ['so slower than measured: {why}"', 'so slower than measured"'], why: "a plain load says why the preset was not used"}
 - {file: fieldkit/capture/weaktest.py, swap: ['        if started:', '        if False:'], why: "a server this test started is stopped again"}
-- {file: fieldkit/lifecycle/lmbench/__init__.py, swap: ['key.startswith(family + "-")', 'key.startswith(family)'], why: "a longer number is another model"}
+- {file: fieldkit/lifecycle/lmbench/__init__.py, swap: ['key.startswith(family + "-")', 'key.startswith(family)'], why: "a longer name is another model"}

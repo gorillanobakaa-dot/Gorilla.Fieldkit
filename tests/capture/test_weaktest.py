@@ -54,7 +54,7 @@ def test_every_model_family_we_measured_finds_its_fastest_preset():
     for key, name in (("qwen4-35b-a3b", "qwen4-35b-fast"), ("gemma-4-26b-a4b-it", "gemma-4-26b-fast"),
                       ("google/Gemma-4-26B-a4b-it", "gemma-4-26b-fast"), ("qwen3.6-35b-a3b-mtp", "qwen3.6-35b-fast")):
         assert lmbench.fastest_for(key).stem == name
-    assert lmbench.fastest_for("qwen4-350b") is None and lmbench.fastest_for("other") is None
+    assert lmbench.fastest_for("qwen4-35b2-a3b") is None and lmbench.fastest_for("other") is None
 
 
 def test_a_model_is_loaded_with_our_preset_never_plainly(monkeypatch):
