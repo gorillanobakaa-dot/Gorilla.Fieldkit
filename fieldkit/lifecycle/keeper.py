@@ -315,6 +315,10 @@ def _pr_text(r):
                      + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in commits])
 
 
+NET_LOCK_WAIT_S = 60            # nobody waits for the keeper: 2026-12-24 it gave up on the net's lock after a hook's 5 s,
+                                # and what it had to tell Zero was said to nobody
+
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -428,6 +432,13 @@ class Ports(HookPorts):
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.train_green = self._train_green(g, rows or [])
         return rows
+
+    def pr_now(self, n):
+        """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
+        g = self.gh()
+        with contextlib.suppress(Exception):
+            return g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,headRefOid,mergeable") or {}
+        return {}
 
     def _train_green(self, g, rows):
         """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
@@ -861,6 +872,8 @@ class Ports(HookPorts):
         zero = pw.zero()
         if not zero:
             raise RuntimeError("no Zero on the net")
+        from ..zero import net
+        net.LOCK_WAIT_S = NET_LOCK_WAIT_S
         pw.send(zero, text)
 
     # the queue
@@ -1144,7 +1157,7 @@ def rule_train_run(p, cfg, st, ctx):
     keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
     for k in [k for k in first if k not in keys]:
         del first[k]
-    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr, ctx)]
     if not ready:
         return []
     if p.train_running():
@@ -1339,7 +1352,7 @@ def rule_job_truth(p, cfg, st, ctx):
             key = f"truth:{pr['url']}:{pr.get('head') or ''}"
             if key in st["done"]:
                 continue
-            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):
+            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None), ctx):
                 continue                                 # G18.83: the merge train's; `ship train` takes it after the limit
             st["done"][key] = ctx["stamp"]
             green = ctx["ci"](pr.get("head") or "")[0] == "green"
@@ -1420,15 +1433,21 @@ def rule_combo_guard(p, cfg, st, ctx):
     return out
 
 
-def train_wait_s(pr):
+def train_wait_s(pr, ctx=None):
     """G18.83: the seconds a pull request that carries the train label is left to the merge train before the keeper
-    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off."""
+    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off.
+    Without end while a batch is in its tests: 2026-12-24 03:07, four requests went in alone 45 minutes after they were
+    green, clashed with the batch of 33 that carried them, and its half hour of tests began again."""
     if os.environ.get("FIELDKIT_TRAIN") == "off":
         return 0.0
     from ..method import batch
     limit = batch.train_cfg().get("direct_after_min")
     if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr or {}):
         return 0.0
+    from ..method import batchwatch
+    ctx = ctx or {}
+    if batchwatch.inflight(ctx.get("prs") or [], red=lambda sha: ctx["ci"](sha)[0] == "red"):
+        return float("inf")
     return float(limit) * 60
 
 
@@ -1445,7 +1464,7 @@ def rule_clean_merge(p, cfg, st, ctx):
         key = f"clean:{n}:{head}"
         live.add(key)
         first = seen.setdefault(key, ctx["now"])
-        if ctx["now"] - first < max(after, train_wait_s(pr)) or key in st["done"] or ctx["ci"](head)[0] != "green":
+        if ctx["now"] - first < max(after, train_wait_s(pr, ctx)) or key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
         start = getattr(p, "merge_start", None)
         r = start(n) if start else None
@@ -1552,7 +1571,7 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
-        if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
         plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
@@ -1604,6 +1623,20 @@ def _job_on_pr(led, n, now, alive=None, branch=""):
                       or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
+def _moved_on(p, pr, conflict=False):
+    """True when the list this pass began with is old news about this pull request: merged, closed, pushed again, or its
+    conflict is gone. Asked right before a repair job starts, never for a job that does not. 2026-12-24: a pass read the
+    list at 00:25 and at 00:45 started three jobs for conflicts that were repaired at 00:33. No answer: the list counts."""
+    ask = getattr(p, "pr_now", None)
+    now = (ask(pr["number"]) if ask else None) or {}
+    return bool(now) and (now.get("state") != "OPEN" or now.get("headRefOid") != pr["headRefOid"]
+                          or conflict and now.get("mergeable") != "CONFLICTING")
+
+
+def _no_job_needed(p, pr, ctx, conflict=False):
+    return bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or _moved_on(p, pr, conflict)
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1615,7 +1648,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")

@@ -371,3 +371,19 @@ def test_riders_import_nothing_outside_their_events(monkeypatch):
     assert room._goalcost({}, "PreToolUse") == ""
     assert not seen
     assert "LINE" in room._installed({}, "SessionStart", "")
+
+
+def test_a_fresh_ear_stamp_answers_a_tool_call_before_any_ear_read(monkeypatch, tmp_path):
+    """G19.15 B003-05: on a tool call inside the nag window the ear is not even looked at (no state read)."""
+    from fieldkit.peers import link_relay
+    monkeypatch.setattr(room, "ROOM_DIR", tmp_path)
+    monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
+    stamp = tmp_path / "room-cursors" / "s1.ear"
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text("x", encoding="utf-8")
+    reads = []
+    monkeypatch.setattr(link_relay, "ear_state", lambda st, alive_=None: reads.append(st) or {"state": "stopped"})
+    assert REAL_EAR({"session_id": "s1"}, "PreToolUse") == ""
+    assert reads == []
+    import inspect
+    assert inspect.signature(room._nagged_lately).parameters["nag_s"].default == link_relay.EAR_NAG_S

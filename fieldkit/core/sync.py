@@ -363,7 +363,8 @@ def apply(row, ci=None):
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
     old = _git(row["repo"], "rev-parse", "HEAD")
-    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")       # git's hook leaves the compiling to warm_background below
+    # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):
         # asked again now: a branch checked out or a commit made since state() read it stays untouched
         if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(

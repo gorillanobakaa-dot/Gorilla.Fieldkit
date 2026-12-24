@@ -102,3 +102,5 @@
   - 'min(o, t) < b or 9'
   - '9'
   why: a plan row one side opened again is never closed by the merge
+- file: fieldkit/method/mergedriver.py
+  swap: ['ours.startswith(stem) and theirs.startswith(stem)', 'ours.startswith(base) and theirs.startswith(base)']
