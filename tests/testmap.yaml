@@ -10,6 +10,8 @@
 # the selection job, the gate and the nightly map are read as text by these two (2026-12-23: neither was chosen)
 - {glob: ".github/workflows/tests.yml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
 - {glob: ".github/workflows/covmap.yml", tests: [tests/test_covmap.py], also: true}
+# these three read every workflow (2026-12-24: a job that held the token was green alone and turned a group of three red)
+- {glob: ".github/workflows/*.yml", tests: [tests/test_ci_gh_budget.py, tests/test_actions_pinned.py, tests/test_workflow_actions_pinned.py], also: true}
 - {glob: ".github/ci.yaml", tests: [tests/test_covmap.py, tests/test_ciplan.py], also: true}
 - {glob: ".github/ci_e2e*.py", tests: [tests/test_ci_e2e_pack.py, tests/test_fastpath.py], also: true}
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the

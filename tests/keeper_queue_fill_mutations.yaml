@@ -1,7 +1,13 @@
 # G11.38: each mutation must make tests/test_keeper_queue_fill.py fail
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["            st[\"queue\"].pop(key)                          # remembered but no job ever existed", "            continue"]
+  swap: ["            st[\"queue\"].pop(key)                          # a new round, or no job ever existed", "            continue"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["why.append(f\"queued {it['brief']}: skipped, row {', '.join(busy)} already runs\")", "pass"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if key in st[\"done\"]:\n            why.append(", "        if False:\n            why.append("]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['stamp = max(str(t.get("at") or "") for t in ran)', 'stamp = "2026-11-12 10:00:00"']
+  why: "a brief written a second into the pass that starts it would look rewritten"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['# queued again with a new round written in it, and no job of it runs: start again', 'st["queue"].pop(key)']
+  why: "the remembered start would be taken out twice, and the whole rule would fall over"
