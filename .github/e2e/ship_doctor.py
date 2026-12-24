@@ -15,7 +15,7 @@ def fk(*args, env, cwd=ROOT):
                        encoding="utf-8", errors="replace", cwd=cwd, env=env)
     print(r.stdout[-3000:], r.stderr[-3000:])
     assert "Traceback" not in r.stderr, r.stderr
-    return r.returncode, r.stdout
+    return r.returncode, r.stdout + r.stderr
 
 
 with tempfile.TemporaryDirectory() as d:
@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as d:
     rc, out = fk("ship", "doctor", "--help", env=env)
     assert rc == 0 and "--loosen" in out
     rc, out = fk("dispatch", "status", env=env)
-    assert rc == 0 and "dispatcher is off" in out, (rc, out)
+    assert rc == 2 and "fk train" in out, (rc, out)
     r = subprocess.run([sys.executable, "-m", "fieldkit.aliases", "gh-doctor", "--show"], capture_output=True, text=True,
                        timeout=300, encoding="utf-8", errors="replace", cwd=ROOT, env=env)
     assert r.returncode == 0 and "fieldkit ship doctor" in r.stdout, (r.stdout, r.stderr)

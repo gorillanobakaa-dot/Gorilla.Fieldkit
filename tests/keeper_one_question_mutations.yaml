@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/keeper_one_question_mutations.yaml -- python -m pytest -q -x tests/test_keeper_round_cost.py
 - file: fieldkit/lifecycle/keeper.py
   swap: ['return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))', 'return self._ask_pr(n)']
   why: every row of a job asks GitHub about the same pull request again
