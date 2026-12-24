@@ -101,6 +101,16 @@
   why: a job every five minutes is paid for a gap that is already repaired
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "    if not ask or not any(GAP_ROW_ID.match(r[\"row\"]) for r in ready):"
+  - "    if not ask or not ids:"
   - "    if not ask:"
   why: an old laptop would look for gaps in every round though no gap waits
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "    return mine.get(\"answered_mark\") == mark"
+  - "    return False"
+  why: the same finished row is paid for every five minutes
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "    if said in (\"open\", \"partly\"):"
+  - "    if False:"
+  why: a row whose job says it is still open would never be worked on again

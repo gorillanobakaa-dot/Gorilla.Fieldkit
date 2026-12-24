@@ -416,10 +416,10 @@ class Ports(HookPorts):
         from ..core import settings
         return gaps.daily(settings.state_root() / "state" / "gaps")
 
-    def gaps_gone(self):                                   # asked before a job is paid for a gap (slotfill)
+    def gaps_gone(self, ids):                              # asked before a job is paid for a gap (slotfill)
         from .. import gaps
         from ..core import settings
-        return gaps.close_gone(settings.state_root() / "state" / "gaps", {g["id"] for g in gaps.scan()})
+        return gaps.close_repaired(settings.state_root() / "state" / "gaps", ids)
 
     def half_written(self):
         from ..core import heldfile, settings

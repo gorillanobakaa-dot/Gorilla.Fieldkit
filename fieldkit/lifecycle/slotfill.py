@@ -872,6 +872,7 @@ WAITS_BLOCKED = "blocked: waits for a change in the row's text"
 WAITS_MERGE = "done: its pull request waits for the merge"
 WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
+WAITS_ANSWERED = "its last job found nothing left to do: waits for a change in the row's text"
 WAITS_GAP_GONE = "closed: this computer no longer has the gap"
 
 
@@ -960,16 +961,37 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want):
     return out
 
 
+def _answered(p, r, rows, ended):
+    """True when the verify job of this row ended with nothing to do and the row says the same as then: the next job would
+    be paid for the same answer (2026-12-24: five times in a row for one row). Zero is told once: close the row, or
+    write into it what is missing. Changed text is new work. A job that says the row is still open answered nothing."""
+    from . import batchrows
+    said = batchrows.whole(ended[1].get("note") or "").get(r["row"], ("", ""))[0] if ended else "open"
+    if said in ("open", "partly"):
+        return False
+    mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+    if mine.get("answered_job") != ended[0]:
+        mine = rows[r["row"]] = {**mine, "answered_job": ended[0], "answered_mark": mark}
+        wake = getattr(p, "wake_zero", None)
+        if wake:
+            with contextlib.suppress(Exception):
+                wake(f"slot_fill: row {r['row']} gets no new job. Two jobs found nothing left to do; {ended[0]} says: "
+                     f"{(ended[1].get('note') or 'no note')[:160]}. Close the row with that evidence, or write into it "
+                     "what is missing.")
+    return mine.get("answered_mark") == mark
+
+
 def _gaps_still_there(p, ready, waits):
     """-> `ready` without the gap rows whose gap is gone. The look is a program and costs a second, a job costs money.
     2026-12-24: a gap repaired at 12:57 was looked at once a day, so its row stayed open and six paid jobs, one every
     five minutes, each answered "already fixed"."""
     ask = getattr(p, "gaps_gone", None)
-    if not ask or not any(GAP_ROW_ID.match(r["row"]) for r in ready):
+    ids = [r["row"] for r in ready if GAP_ROW_ID.match(r["row"])]
+    if not ask or not ids:
         return ready
     gone = set()
     with contextlib.suppress(Exception):             # the look failed: the rows stay, as before
-        gone = set(ask())
+        gone = set(ask(ids))
     waits.update({i: WAITS_GAP_GONE for i in gone})
     return [r for r in ready if r["row"] not in gone]
 
@@ -1021,6 +1043,9 @@ def rule_slot_fill(p, cfg, st, ctx):
                 mine = rows[r["row"]] = {**mine, "job": ""}   # the row changed: it starts as a new try, never as "verify it is on main"
         if mine.get("closed") and ctx["now"] - mine["closed"] >= mine.get("closed_for", CLOSED_RECHECK_S):
             mine = rows[r["row"]] = recheck_closed(mine, ctx["now"])   # G15.20: the plan says open: the keeper's word loses
+        if done_no_pr and mine.get("verify") and not mine.get("verify_pending") and not live and _answered(p, r, rows, ended):
+            waits[r["row"]] = WAITS_ANSWERED
+            continue
         if done_no_pr and not mine.get("closed") and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main (ledger)"}
             continue

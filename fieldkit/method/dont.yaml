@@ -1189,6 +1189,11 @@ rules:
     dont: "Start a job for a fault a program found hours ago without running that program again."
     cost: "2026-12-24: six paid jobs, one every five minutes, for a memory note whose repair was on main since 12:57; each answered: already fixed. The look ran once a day."
     do: "Ask the program that found the fault once more just before the start. The fault is gone: close the row, start nothing."
+    proof: tests/test_gaps.py
+  - id: loop.nothing-left-to-do-is-an-answer
+    dont: "Give a row to another paid job after a job answered that nothing is left to do."
+    cost: "2026-12-24: five jobs in a row answered 'already fixed on main' for one row; the loop took each answer for no answer, and an idle slot even gave the row its tries back."
+    do: "One job may check it. After that the row waits until its text changes, and Zero is told once to close it or to write what is missing."
     proof: tests/test_slotfill.py
   - id: data.a-new-plan-row-takes-a-free-number
     dont: "Give a new plan row the number after the last one you happened to read."
