@@ -149,17 +149,24 @@ def _commits(root, key, extra, folder, run):
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
                       ref, "--", key, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
-    plans, commits = (key, *extra), []
+    commits = _told(log, lambda path: path in (key, *extra) or (folder and path.startswith(folder + "/")
+                                                                and path.endswith(".md")))
+    if not commits:
+        raise ProgressError(f"{key} has no history on {ref}")
+    return commits
+
+
+def _told(log, ours):
+    """The lines of `git log --raw` as commits, with the files that are `ours`."""
+    commits = []
     for line in log:
         if line.startswith("@"):
             at, sha = line[1:].split()
             commits.append((int(at), sha, {}))
         elif line.startswith(":") and commits:
             meta, path = line.split("\t", 1)
-            if path in plans or (folder and path.startswith(folder + "/") and path.endswith(".md")):
+            if ours(path):
                 commits[-1][2][path] = None if meta.split()[4] == "D" else meta.split()[3]
-    if not commits:
-        raise ProgressError(f"{key} has no history on {ref}")
     return commits
 
 
