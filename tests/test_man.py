@@ -84,3 +84,14 @@ def test_help_after_a_name_is_the_page_and_an_unknown_command_names_the_next(cap
     assert A.main(["man", "no-such-thing"]) == 2
     assert "fk man" in capsys.readouterr().out
     assert man.page("ship", DATA, NAMES).startswith("NAME")
+
+
+def test_each_word_after_a_command_says_what_it_does_and_show_is_not_the_example():
+    """G14.71: a local model read "Then one of: export forget lint list ..." and never found `emerge plan`; it took the
+    `fk inbox --show` under "Example:" for the list of what waits."""
+    lines = man.page("emerge", DATA, NAMES).splitlines()
+    assert any(x.split()[:1] == ["plan"] and "without running it" in x for x in lines)
+    text = man.page("inbox", DATA, NAMES)
+    assert "Example:  $ fk inbox --show" not in text and "without running it:  $ fk inbox --show" in text
+    assert any(x.split()[:1] == ["list"] and "waits" in x for x in text.splitlines())
+    assert man.verbs_section(["no-such"], ["a", "b"]) == ["  Then one of: a b"]

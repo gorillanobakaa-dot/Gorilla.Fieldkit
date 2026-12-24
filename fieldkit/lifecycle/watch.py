@@ -104,12 +104,18 @@ def _same_work(o, t, pid):
     return bool(pid and o.get("status") in ("started", "done") and plan_id(o) == pid)
 
 
+def _not_before(o, t):
+    """True when job `o` was ordered no earlier than `t`. The times are compared as text first (year to second, the
+    ledger's one form): it leaves out nearly every job (2026-12-24: 63,000 slower questions in one keeper round)."""
+    return str(o.get("at") or "") >= str(t.get("at") or "") and _t(o.get("at")) >= _t(t.get("at"))
+
+
 def _followed(t, led):
     """True when a later task of the same brief (same hash, else same title) is started or done."""
     if _wake_followed(t, led):
         return True
     pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
-    return any(o["id"] != t["id"] and o.get("status") not in ENDED and _same_work(o, t, pid) and _t(o.get("at")) >= _t(t.get("at"))
+    return any(_not_before(o, t) and o["id"] != t["id"] and o.get("status") not in ENDED and _same_work(o, t, pid)
                for o in led.values())
 
 

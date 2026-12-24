@@ -291,8 +291,11 @@ def is_available(model, now=None, data=None):
     return availability(model, now, data)[0]
 
 
-def until_text(ts):
-    return "until the owner lifts it" if ts == float("inf") else "until " + time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
+def until_text(ts, lang="en"):
+    from ..review_blocks import tell as _tell
+    if ts == float("inf"):
+        return _tell("until_owner", "until the owner lifts it", lang)
+    return _tell("until_time", "until {at}", lang, at=time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)))
 
 
 def retry_at(models, now=None, data=None):
@@ -384,9 +387,11 @@ def clear_unavailable(model, data=None):
         pass
 
 
-def unavailable_lines(now=None, data=None):
+def unavailable_lines(now=None, data=None, lang="en"):
     """-> one line per unavailable model, for `route status` and the morning review. [] when all are available."""
-    return [f"UNAVAILABLE  {k}  {until_text(r['until'])}  ({r['source']}: {r['reason'][:120]})"
+    from ..review_blocks import tell as _tell
+    return [_tell("unavailable", "UNAVAILABLE  {model}  {until}  ({source}: {reason})", lang, model=k,
+                  until=until_text(r["until"], lang), source=r["source"], reason=r["reason"][:120])
             for k, r in sorted(unavailable_models(now, data).items())]
 
 

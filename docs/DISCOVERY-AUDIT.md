@@ -86,4 +86,29 @@ correct for the Recycle Bin and report template prompts.
 
 On prompt 10, it selected `fieldkit roundup sitreps`. That command collects
 reports from individual sessions. The requested progress and blocker summary
-uses `fieldkit sitrep gather --render`. A first-time human trial remains open.
+uses `fieldkit sitrep gather --render`. The owner judges the human side
+(owner, 2026-12-19); no outside tester is recruited.
+
+### Local models on this computer, 2026-12-24
+
+The same ten prompts, no network model, only `fk what` and `fk man`. Laptop with an
+integrated GPU, 64 GB of memory. "Solved" counts up to three attempts a prompt.
+
+| Model and preset | Search | Solved | First try | Lookups | Tokens a second |
+|---|---|---|---|---|---|
+| Gemma 4 26B, no preset | old | 2 of 10 | 2 | 76 | not measured |
+| Qwen3.6 35B, our fast preset, GPU 50%, context 8192 | repaired once | 6 of 10 | 5 | 63 | 7.1 |
+| the same | everyday words added | 7 of 10 | 5 | 43 | 6.9 |
+
+What the misses taught, each repaired in the source:
+
+1. The search gave a title and no command to type. It now ends with `NEXT: fk NAME`.
+2. "git expose publish", "github in step", "recipe stages" and "owner decisions" led
+   elsewhere. They are in `goals.yaml`, held by `find_golden.yaml`.
+3. A manual page listed the words after a command as bare names. Each now stands with
+   its plain sentence, so `emerge plan` is seen on the page of `emerge`.
+4. A page showed `fk inbox --show`, which runs nothing, as the example. The model
+   copied it. The line now says that it only shows what the name stands for.
+
+Left as a limit of the model: on the checkout prompt it searched the one word "status"
+five times and never changed it.

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from . import schema
+from . import schema, shared
 from fieldkit.core.settings import load_yaml
 
 
@@ -101,6 +101,11 @@ def step_findings(entry, reg, rules, root):
     return None if kind == "gap" else f"{entry}: unknown kind"
 
 
+def _copied(books):
+    return [f"{proj}/{at}: it copies the shared step {n}; write `uses: {n}` in place of its run"
+            for proj, doc in books.items() for at, n in shared.copies(doc)]
+
+
 def audit(root=ROOT, books=None, reg=None, rules=None):
     """-> {"problems": [...], "gaps": [...], "steps": N}. books: {project: cookbook dict} (default every projects/*/)."""
     root = Path(root)
@@ -108,7 +113,7 @@ def audit(root=ROOT, books=None, reg=None, rules=None):
     rules = keeper_rules(root) if rules is None else rules
     if books is None:
         books = {p.parent.name: schema.load(p) for p in sorted((root / "projects").glob("*/cookbook.yaml"))}
-    problems, gaps, n = list(registry_problems(reg, root)), [], 0
+    problems, gaps, n = registry_problems(reg, root) + _copied(books), [], 0
     for proj, doc in books.items():
         for p in doc.get("procedures") or []:
             for s in p.get("steps") or []:

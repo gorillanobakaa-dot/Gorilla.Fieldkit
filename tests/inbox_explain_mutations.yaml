@@ -36,13 +36,13 @@
   why: the card starts with the pinned Item N line and the keys
 - file: fieldkit/inboxmsg.py
   swap:
-  - '    out += ["", *put("DOES IT TIE YOU TO ANYTHING (device, account, money, waiting)", [one("ties_to")])]'
+  - '    out += ["", *put(_w("f_ties"), [one("ties_to")])]'
   - '    out += []'
   why: the first screen says what the item ties you to
 - file: fieldkit/inboxmsg.py
   swap:
-  - '            "   f (drop): " + one("drop_effect", "It is closed as dismissed. Nothing is run."),'
-  - '            "   f (drop): ",'
+  - '            _w("f_drop") + one("drop_effect", _w("f_dismissed")),'
+  - '            _w("f_drop"),'
   why: the first screen says what f does
 - file: fieldkit/inbox_index.py
   swap:
@@ -67,13 +67,13 @@
   why: the story is filled from the job when the job is known
 - file: fieldkit/inboxmsg.py
   swap:
-  - '            "   CAN IT BE UNDONE: " + one("undo")]'
-  - '            "   CAN IT BE UNDONE: "]'
+  - '            _w("f_undo") + one("undo")]'
+  - '            _w("f_undo")]'
   why: the first screen answers can it be undone
 - file: fieldkit/inboxmsg.py
   swap:
-  - '            "   WORST CASE: " + one("worst_case"),'
-  - '            "   WORST CASE: ",'
+  - '            _w("f_worst") + one("worst_case"),'
+  - '            _w("f_worst"),'
   why: the first screen answers the worst case
 - file: fieldkit/autopilot/inbox.py
   swap:

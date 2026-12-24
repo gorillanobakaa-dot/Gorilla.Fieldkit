@@ -119,8 +119,8 @@ def alias_ids(root=None):
     return sorted(every - set(have), key=planrows.natural)
 
 
-def counts(root=None):
-    rows = entries(root)
+def counts(root=None, rows=None):
+    rows = entries(root) if rows is None else rows
     k = [kind(r["state"]) for r in rows.values()]
     return {"total": len(rows) - k.count("parked"), "parked": k.count("parked"), "done": k.count("done"), "dropped": k.count("dropped"), "left": k.count("open"),
             "private": sum(1 for r in rows.values() if r["private"])}
@@ -156,7 +156,7 @@ def plain_id(ident):
 
 def render(root=None):
     rows = entries(root)
-    c = counts(root)
+    c = counts(root, rows)
     body = ["# Master plan (generated)", "",
             f"{c['left']} left, {c['done']} done, {c['dropped']} dropped, {c['total']} rows"
             f" ({c['private']} private rows from this computer).", "",
@@ -256,16 +256,42 @@ def _base_rows(root, path, stamp):
     return {i: (re.sub(r"\s*\(also known as [^)]*\)$", "", w), s) for i, (w, s) in table_entries(body).items()}
 
 
+def _made_from(root, copy):
+    """-> a mark that changes when anything the copy is made from changes (row files, plan tables, labels, this code) or
+    the copy itself; '' while one of them is too young to be told from its next version. Opens no file."""
+    seen = [(path, size, changed) for path, _, _, size, changed in planrows.files(root)]
+    for p in (*(Path(root or ROOT) / rel for rel in PLAN_FILES), LABELS, Path(__file__), Path(planrows.__file__), Path(copy)):
+        try:
+            st = p.stat()
+        except OSError:
+            seen.append((str(p), -1, 0))
+            continue
+        seen.append((str(p), st.st_size, st.st_mtime_ns))
+    if not planrows.settled(max(changed for _, _, changed in seen)):
+        return ""
+    return hashlib.sha256(repr(seen).encode("utf-8")).hexdigest()
+
+
 def refresh_copy(root=None, path=None):
     """-> {written, path, sha}: the copy is written only when the rendered rows differ from it; None when no copy
-    path is set. For the keeper (rule master_copy)."""
-    import hashlib
+    path is set. For the keeper (rule master_copy). When nothing it is made from changed since the last look, no row is
+    read: every round read 850 files four times to write nothing (2026-12-24, G17.53)."""
     p = copy_path(root, path)
     if not p:
         return None
+    mark, note = _made_from(root, p), _base_path(root, p).with_suffix(".seen")
+    try:
+        was, sha = note.read_text(encoding="utf-8").split()
+    except (OSError, ValueError):
+        was = sha = ""
+    if mark and mark == was:
+        return {"written": False, "path": str(p), "sha": sha}
     text = render(root)
     sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
     if p.is_file() and p.read_text(encoding="utf-8", errors="replace") == text:
+        if mark:
+            note.parent.mkdir(parents=True, exist_ok=True)
+            heldfile.write_text(note, f"{mark} {sha}\n", newline="\n")
         return {"written": False, "path": str(p), "sha": sha}
     write_copy(root, p)
     return {"written": True, "path": str(p), "sha": sha}

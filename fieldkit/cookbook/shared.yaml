@@ -1,0 +1,150 @@
+# Steps every product shares (G17.115, owner 2026-12-24): the GitHub and session harnesses say HOW a job is done, once.
+# A step of projects/ID/cookbook.yaml calls one by its name:
+#     - {id: C4, uses: github/merge, systems: [linux, windows], next: null}
+#     - {id: R2, uses: github/publish, with: {tag: "v{v}"}, next: null}
+# The product may say its own does, say, check, systems or enforced_by; never its own run (fieldkit/cookbook/schema.py expand).
+# `fieldkit cookbook audit` refuses a product step that copies a run of this file.
+params:
+  name: "a short branch name for the change"
+  message: "the file that holds the commit message"
+  tag: "the release tag"
+  candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+  brief: "the job's brief file, e.g. state/briefs/train-runs-itself.md"
+  accept: "the acceptance command of the job, e.g. python -m pytest tests/test_x.py -q (done only when it exits 0)"
+  job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
+  pr: "the pull request number the job reported, e.g. 2063"
+programs:
+  git: "Git; every clone already has it"
+steps:
+  github/start:
+    does: "Start a branch from the newest main."
+    say:
+      es: "Empieza una rama desde el main más nuevo."
+      it: "Inizia un ramo dal main più recente."
+      pt: "Comece uma branch a partir do main mais novo."
+      ro: "Pornește o ramură din cel mai nou main."
+    run: "git switch -c feat/{name} origin/main"
+    check: "git rev-parse --verify --quiet refs/heads/feat/{name}"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:ship-push]
+  github/commit:
+    does: "Make the change, then commit it with its message in a file."
+    say:
+      es: "Haz el cambio y guárdalo en un commit con su mensaje en un archivo."
+      it: "Fai la modifica, poi salvala in un commit con il messaggio in un file."
+      pt: "Faça a mudança e guarde-a em um commit com a mensagem em um arquivo."
+      ro: "Fă schimbarea, apoi salveaz-o într-un commit cu mesajul într-un fișier."
+    run: "fieldkit ship commit --message-file {message}"
+    check: "git diff-index --quiet @"
+    systems: [linux, windows, macos]
+    enforced_by: [{none: "the change itself is written by a person or an agent"}]
+  github/built-in:
+    does: "Check the change is built in: carried, known to the AI, visible, on every system and tested."
+    say:
+      es: "Comprueba que el cambio está integrado: incluido, conocido por la IA, visible, en cada sistema y probado."
+      it: "Controlla che la modifica sia integrata: inclusa, nota all'IA, visibile, su ogni sistema e provata."
+      pt: "Verifique se a mudança está integrada: incluída, conhecida pela IA, visível, em cada sistema e testada."
+      ro: "Verifică dacă schimbarea este integrată: inclusă, cunoscută de IA, vizibilă, pe fiecare sistem și testată."
+    run: "fieldkit integration check --repo . --changed origin/main"
+    check: "fieldkit integration check --repo . --changed origin/main"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:integration-check]
+  github/privacy:
+    does: "Check nothing personal would be published."
+    say:
+      es: "Comprueba que no se publicaría nada personal."
+      it: "Controlla che non venga pubblicato nulla di personale."
+      pt: "Verifique que nada pessoal seria publicado."
+      ro: "Verifică să nu se publice nimic personal."
+    run: "fieldkit privacy scan . --git"
+    check: "fieldkit privacy scan . --git"
+    systems: [linux, windows, macos]
+    enforced_by: [hook:pre-commit]
+  github/preflight:
+    does: "Run the gates a push runs, before pushing."
+    say:
+      es: "Pasa las puertas que pasa un push, antes de hacer push."
+      it: "Passa i controlli di un push, prima di fare push."
+      pt: "Passe pelas portas que um push passa, antes de fazer push."
+      ro: "Rulează porțile unui push, înainte de push."
+    run: "fieldkit ship preflight"
+    check: "fieldkit ship preflight"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:ship-preflight]
+  github/merge:
+    does: "Push the branch; the pull request merges by itself on green CI."
+    say:
+      es: "Sube la rama; el pull request se une solo cuando el CI está en verde."
+      it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde."
+      pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde."
+      ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."
+    run: "fieldkit ship push --auto"
+    check: "fieldkit ship status"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:ship-push, loop:batch_join]
+  github/wait:
+    does: "Wait for the PR's CI in the background and merge it on green; on red, start the fix job, never leave it."
+    say:
+      es: "Espera en segundo plano el CI del PR y únelo cuando esté en verde; si está en rojo, lanza el trabajo de arreglo, nunca lo dejes."
+      it: "Aspetta in background la CI della PR e fondila quando è verde; se è rossa, avvia il lavoro di correzione, non lasciarla."
+      pt: "Espere em segundo plano o CI do PR e junte-o quando estiver verde; se estiver vermelho, inicie o trabalho de correção, nunca o deixe."
+      ro: "Așteaptă în fundal CI-ul PR-ului și îmbină-l când e verde; dacă e roșu, pornește lucrarea de reparare, nu o lăsa."
+    run: "fieldkit ship ci-wait {pr} --merge"
+    check: "fieldkit ship ci-wait {pr}"
+    systems: [linux, windows, macos]
+    enforced_by: [loop:clean_merge]
+  github/main:
+    does: "Check the CI of the main branch passes after the merge; a failing main branch is fixed first, before any other merge."
+    say:
+      es: "Comprueba que el CI de main pasa tras la unión; un main roto se arregla primero, antes de otra unión."
+      it: "Controlla che la CI di main passi dopo il merge; un main rotto si ripara per primo, prima di ogni altro merge."
+      pt: "Verifique se o CI do main passa após a junção; um main quebrado se conserta primeiro, antes de outra junção."
+      ro: "Verifică dacă CI-ul din main trece după îmbinare; un main stricat se repară primul, înainte de altă îmbinare."
+    run: "fieldkit ship ci-wait --main"
+    check: "fieldkit ship ci-wait --main"
+    systems: [linux, windows, macos]
+    enforced_by: [loop:main_red]
+  github/publish:
+    does: "Publish the release through the one release door."
+    say:
+      es: "Publica la versión por la única puerta de versiones."
+      it: "Pubblica il rilascio dall'unica porta dei rilasci."
+      pt: "Publique a versão pela única porta de versões."
+      ro: "Publică lansarea prin singura ușă de lansări."
+    run: "fieldkit ship gh-release {tag} -- --candidate {candidate}"
+    check: "git ls-remote --exit-code --tags origin {tag}"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:release-door, gate:release-gate]
+  session/start:
+    does: "Start the job from a brief that has THE REAL QUESTION line and an acceptance command (--accept or an ACCEPT: line); task start refuses a brief without one, and done is recorded only when that command exits 0 (enforced by fieldkit/lifecycle/acceptline.py)."
+    say:
+      es: "Empieza el trabajo con un informe que tenga la línea THE REAL QUESTION y un comando de aceptación; sin ellos task start lo rechaza, y solo cuenta como hecho si ese comando termina con 0."
+      it: "Avvia il lavoro con un rapporto che abbia la riga THE REAL QUESTION e un comando di accettazione; senza, task start lo rifiuta, e vale come fatto solo se quel comando esce con 0."
+      pt: "Comece o trabalho com um briefing que tenha a linha THE REAL QUESTION e um comando de aceitação; sem eles task start recusa, e só conta como feito se esse comando sair com 0."
+      ro: "Pornește lucrarea cu un brief care are linia THE REAL QUESTION și o comandă de acceptare; fără ele task start refuză, iar lucrarea e gata doar dacă acea comandă iese cu 0."
+    run: "fieldkit task start {brief} --agent claude --model sonnet --thinking high --accept \"{accept}\""
+    check: "fieldkit task status"
+    systems: [linux, windows, macos]
+    enforced_by: [gap:G15.4]
+  session/watch:
+    does: "Start a watcher for the job in the background before the turn ends: a headless job never wakes the session by itself."
+    say:
+      es: "Antes de acabar el turno, inicia en segundo plano un vigilante del trabajo: un trabajo sin pantalla nunca despierta la sesión solo."
+      it: "Prima di chiudere il turno, avvia in background un osservatore del lavoro: un lavoro senza schermo non sveglia mai la sessione da solo."
+      pt: "Antes de terminar o turno, inicie em segundo plano um vigia do trabalho: um trabalho sem tela nunca acorda a sessão sozinho."
+      ro: "Înainte de sfârșitul turei, pornește în fundal un supraveghetor al lucrării: o lucrare fără ecran nu trezește singură sesiunea."
+    run: "fieldkit task watch {job}"
+    check: "fieldkit task status"
+    systems: [linux, windows, macos]
+    enforced_by: [hook:watchguard]
+  session/report:
+    does: "When the watcher wakes you, read the report; a job that says done without a pushed PR is not done: start it again with --again."
+    say:
+      es: "Cuando el vigilante te despierte, lee el informe; un trabajo que dice hecho sin PR subido no está hecho: vuelve a lanzarlo con --again."
+      it: "Quando l'osservatore ti sveglia, leggi il rapporto; un lavoro che dice fatto senza PR inviata non è fatto: riavvialo con --again."
+      pt: "Quando o vigia te acordar, leia o relatório; um trabalho que diz feito sem PR enviado não está feito: inicie de novo com --again."
+      ro: "Când te trezește supraveghetorul, citește raportul; o lucrare care spune gata fără PR trimis nu e gata: pornește-o din nou cu --again."
+    run: "fieldkit task status"
+    check: "fieldkit task status"
+    systems: [linux, windows, macos]
+    enforced_by: [gap:G15.4]

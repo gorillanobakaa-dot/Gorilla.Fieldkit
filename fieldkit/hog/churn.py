@@ -119,10 +119,18 @@ def run_hook(event, module="fieldkit.autopilot.room", args=("--hook",), python=N
             "children": [(pid, n, c) for pid, (n, c) in sorted(seen.items())]}
 
 
+WORDS = Path(__file__).with_name("churn_words.yaml")
+
+
 def _t(key, lang, **blanks):
     """One sentence of the churn screens in the person's language (churn_words.yaml); English never opens the table."""
     from ..core import uilang
-    return uilang.say(Path(__file__).with_name("churn_words.yaml"), key, lang, **blanks)
+    return uilang.say(WORDS, key, lang, **blanks)
+
+
+def _tell(key, english, lang):
+    from ..core import uilang
+    return uilang.tell(WORDS, key, english, lang)
 
 
 def verdict(results, cfg=None, lang="en"):
@@ -590,7 +598,8 @@ def _hooks_screen(res, bad, cfg, lang):
     print(_t("hooks_fail" if bad else "hooks_pass", lang, why="; ".join(verdict(res, cfg, lang))) if lang != "en" else
           "churn hooks: " + ("FAIL - " + "; ".join(bad) if bad else "PASS (every event inside its budget)"))
     if bad:
-        print("NEXT: fieldkit hog churn scan names the call; replace it with an in-process read or a cache")
+        print(_tell("next_hooks", "NEXT: fieldkit hog churn scan names the call; replace it with an in-process read "
+                    "or a cache", lang))
 
 
 def _main_trace(ns, lang):
@@ -599,7 +608,8 @@ def _main_trace(ns, lang):
         print(json.dumps(res, indent=1))
         return 0
     print("\n".join(trace_lines(res, lang=lang)))
-    print("NEXT: " + ("fieldkit hog churn hooks shows whether a hook is the starter" if res["events"] else "nothing new started"))
+    print(_tell("next_trace", "NEXT: fieldkit hog churn hooks shows whether a hook is the starter", lang)
+          if res["events"] else _tell("next_quiet", "NEXT: nothing new started", lang))
     return 0
 
 
@@ -612,8 +622,8 @@ def _main_scan(ns, lang):
     print("churn scan: " + ("FAIL" if res["new"] else "PASS") if lang == "en" else
           _t("scan_fail" if res["new"] else "scan_pass", lang))
     if res["new"]:
-        print("NEXT: make the call in-process (ctypes, a file read, a cache), or add KEY: REASON to "
-              "fieldkit/hog/churn_allow.yaml when it is gated (SessionStart only, cached, rare)")
+        print(_tell("next_scan", "NEXT: make the call in-process (ctypes, a file read, a cache), or add KEY: REASON to "
+                    "fieldkit/hog/churn_allow.yaml when it is gated (SessionStart only, cached, rare)", lang))
     return 1 if res["new"] else 0
 
 

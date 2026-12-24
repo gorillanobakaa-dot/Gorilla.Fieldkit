@@ -91,3 +91,36 @@ def test_no_new_bare_os_replace_baseline_only_shrinks():
         assert n <= base.get(rel, 0), f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}; use heldfile.replace"
         assert n >= base.get(rel, 0), (f"{rel}: {n} bare os.replace, baseline {base.get(rel, 0)}: lower the line in "
                                        "tests/heldfile_baseline.txt so the list only shrinks")
+
+
+def _told():
+    """[(file, table, key, English)] of every fixed sentence whose English stays in the code: the _tell calls, REASONS, DRY."""
+    import ast
+    import importlib
+
+    from fieldkit import review, review_blocks, review_view
+    from fieldkit.core import uilang
+    root, out = Path(uilang.__file__).resolve().parents[1], []
+    own = {root / "hog" / "churn.py": "churn_words.yaml", root / "hog" / "leaks.py": "findings_words.yaml"}
+    for path in sorted(root.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if path not in own and "review_blocks import tell as _tell" not in text:
+            continue
+        table = path.with_name(own[path]) if path in own else review_blocks.TABLE
+        module = "fieldkit." + ".".join(path.relative_to(root).with_suffix("").parts)
+        for n in ast.walk(ast.parse(text)):
+            if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_tell":
+                e = n.args[1]
+                english = e.value if isinstance(e, ast.Constant) else getattr(importlib.import_module(module), e.id)
+                out.append((path.name, table, n.args[0].value, english))
+    return out + [("reasons", review.TABLE, k, v) for k, v in {**review.REASONS, **review_view.DRY}.items()]
+
+
+def test_the_english_in_the_code_is_the_english_of_the_table_and_no_word_is_left_unused():
+    from fieldkit import review_blocks
+    from fieldkit.core import uilang
+    told = _told()
+    assert {"autoaccept.py", "counsel.py", "models.py", "modelpolicy.py", "inboxauto.py", "lessons.py", "research_due.py",
+            "vision_check.py", "leaks.py", "churn.py", "reasons"} <= {f for f, *_ in told}
+    assert [(f, k) for f, table, k, english in told if uilang.words(table)["en"].get(k) != english] == []
+    assert set(uilang.words(review_blocks.TABLE)["en"]) == {k for _, table, k, _ in told if table == review_blocks.TABLE}

@@ -52,3 +52,11 @@ procedures:
          check: "fieldkit build-harness status {task}", systems: [linux], next: REL, enforced_by: [gap:G15.4]}
       - {id: REL, does: "One release {batch_tag} '{batch_title}' carrying every system's files; the plain-language page first.", say: {es: "Una versión {batch_tag} '{batch_title}' con los archivos de cada sistema; primero la página en lenguaje sencillo.", it: "Un rilascio {batch_tag} '{batch_title}' con i file di ogni sistema; prima la pagina in linguaggio semplice.", pt: "Uma versão {batch_tag} '{batch_title}' com os arquivos de cada sistema; primeiro a página em linguagem simples.", ro: "O lansare {batch_tag} '{batch_title}' cu fișierele fiecărui sistem; mai întâi pagina în limbaj simplu."}, run: "fieldkit firefox names --tag {batch_tag} --title '{batch_title}'",
          check: "fieldkit firefox names --tag {batch_tag} --title '{batch_title}'", systems: [linux, windows, macos], next: null, enforced_by: [gap:G15.4]}
+
+  - id: change
+    title: "Change a Firefox patch or setting and get it merged"
+    steps:
+      - {id: C1, uses: github/start, next: C2}
+      - {id: C2, uses: github/commit, next: C3}
+      - {id: C3, uses: github/privacy, next: C4}
+      - {id: C4, uses: github/merge, next: null}

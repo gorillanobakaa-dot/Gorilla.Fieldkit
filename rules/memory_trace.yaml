@@ -103,3 +103,8 @@ owner-not-it-pro-wants-pushback: {where: rules/CORE.md, token: "push back with n
 scope-and-limits-who-it-is-for:
   where: docs/VISION.md
   token: "Never cut the lifeline"
+old-laptop-fan-is-bios-owned: {where: docs/VISION.md, token: "The BIOS owns the fan", how: vision}
+judge-inbox-before-telling: {where: fieldkit/method/dont.yaml, token: "judge-an-item-before-saying-it-waits", how: don't-list rule}
+no-second-device-no-parked: {where: fieldkit/method/dont.yaml, token: "no-row-waits-for-a-second-device", how: don't-list rule}
+local-models-on-our-presets: {where: fieldkit/method/dont.yaml, token: "a-local-model-runs-on-our-preset", how: don't-list rule}
+measure-against-history: {where: fieldkit/method/dont.yaml, token: "a-number-stands-next-to-its-past", how: don't-list rule}

@@ -80,3 +80,11 @@ procedures:
          check: "test \"$(uname -r)\" = {good}", systems: [linux], next: R4, enforced_by: [gap:G15.4]}
       - {id: R4, does: "Remove the kernel that failed, so it is not booted again by default.", say: {es: "Quita el kernel que falló para que no arranque otra vez por defecto.", it: "Rimuovi il kernel che ha fallito perché non si avvii di nuovo per impostazione predefinita.", pt: "Remova o kernel que falhou para que não inicie de novo por padrão.", ro: "Elimină kernelul care a eșuat ca să nu mai pornească implicit."},
          run: "sudo apt-get remove --yes linux-image-{kver}", check: "test ! -e /boot/vmlinuz-{kver}", systems: [linux], next: null, enforced_by: [gap:G15.4]}
+
+  - id: change
+    title: "Change a kernel patch or setting and get it merged"
+    steps:
+      - {id: C1, uses: github/start, systems: [linux], next: C2}
+      - {id: C2, uses: github/commit, systems: [linux], next: C3}
+      - {id: C3, uses: github/privacy, systems: [linux], next: C4}
+      - {id: C4, uses: github/merge, systems: [linux], next: null}

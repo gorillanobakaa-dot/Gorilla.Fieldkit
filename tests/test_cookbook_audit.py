@@ -7,7 +7,7 @@ import pytest
 from fieldkit.cookbook import audit, schema
 
 BOOK = {"schema": 1, "project": "x", "params": {}, "programs": {}, "procedures": [{"id": "p", "title": "t", "steps": [
-    {"id": "A", "does": "Do it.", "run": "fieldkit ship preflight", "check": "fieldkit ship preflight",
+    {"id": "A", "does": "Do it.", "run": "fieldkit integration check", "check": "fieldkit ship preflight",
      "systems": ["linux"], "next": None, "enforced_by": ["gate:ship-preflight"]}]}]}
 
 

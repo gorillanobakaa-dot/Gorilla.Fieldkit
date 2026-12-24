@@ -18,4 +18,8 @@ r = fk("session", "cost", "--help")
 assert r.returncode == 0 and "old name:" in r.stdout, r.stdout + r.stderr
 r = fk("session", "--json")
 assert r.returncode == 0 and json.loads(r.stdout)["ok"] is True, r.stdout + r.stderr
+r = fk("tree", "--json")
+assert r.returncode == 0 and {"github", "session"} <= {t["id"] for t in json.loads(r.stdout)}, r.stdout + r.stderr
+r = fk("github", "admin")
+assert r.returncode == 0 and "refusals" in r.stdout, r.stdout + r.stderr
 print("session e2e ok")

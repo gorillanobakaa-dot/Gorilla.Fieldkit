@@ -39,14 +39,16 @@ def status(root=None, today=None, every=EVERY_DAYS):
     return {"page": str(page), "last": last, "age": age, "due": last is None or age > every}
 
 
-def review_lines(root=None, today=None):
+def review_lines(root=None, today=None, lang="en"):
     """The lines `fieldkit review` shows; empty while the check is not due."""
     s = status(root, today)
     if not s["due"]:
         return []
+    from .review_blocks import tell as _tell
     if s["last"] is None:
-        why = "it has no 'Last checked: YYYY-MM-DD' line"
+        why = _tell("rd_never", "it has no 'Last checked: YYYY-MM-DD' line", lang)
     else:
-        why = f"last checked {s['last'].isoformat()}, {s['age']} days ago"
-    return ["The research page's citations are due for their three-month check (" + why + "):",
-            f"    {PAGE.as_posix()}: re-read each source, update its Status line and the 'Last checked' date."]
+        why = _tell("rd_last", "last checked {day}, {n} days ago", lang, day=s["last"].isoformat(), n=s["age"])
+    return [_tell("rd_head", "The research page's citations are due for their three-month check ({why}):", lang, why=why),
+            _tell("rd_do", "    {page}: re-read each source, update its Status line and the 'Last checked' date.", lang,
+                  page=PAGE.as_posix())]

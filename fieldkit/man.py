@@ -24,6 +24,7 @@ from .ui import layout
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fieldkit" / "desk" / "man.yaml"
+PLAIN = ROOT / "fieldkit" / "desk" / "find_plain.txt"
 TREE = ROOT / "fieldkit" / "core" / "cmdtree.json"
 CARDS = ROOT / "fieldkit" / "desk" / "tools.yaml"
 HELP_GROUPS = ROOT / "fieldkit" / "desk" / "help_groups.yaml"
@@ -151,6 +152,21 @@ def options_section(node, words):
             out += layout.wrap_line(f"    {head:<{w}}  {what}", layout.MAX_W, hang=w + 6)
     return out
 
+def verbs_section(used, verbs):
+    """The words that may follow the command, each with its plain sentence (fieldkit/desk/find_plain.txt). A bare row of
+    names told nobody which one shows the stages of a recipe (local model trial, G14.71)."""
+    from .desk import findlist
+    said = _cached("plain", PLAIN, lambda: findlist.plain_lines(ROOT))["en"]
+    told = {v: said.get("command:" + " ".join([*used, v]), "") for v in verbs}
+    if not any(told.values()):
+        return layout.wrap_line("  Then one of: " + " ".join(verbs), layout.MAX_W, 6)
+    w = max(map(len, verbs))
+    out = ["  Then one of:"]
+    for v in verbs:
+        out += layout.wrap_line(f"    {v:<{w}}  {told[v]}".rstrip(), layout.MAX_W, w + 6)
+    return out
+
+
 def page(name, data=None, aliases=None):
     """-> the page's text, or None when `name` is neither a short name nor a fieldkit command. Sections: NAME, WHAT IT DOES,
     HOW, OPTIONS, WHY, ERRORS, SEE ALSO; every line is at most 100 characters (a hanging indent carries the rest)."""
@@ -170,10 +186,13 @@ def page(name, data=None, aliases=None):
         if x.strip().startswith("options:"):
             continue                                   # the options have their own section
         if x.strip().startswith(("subcommands:", "one of:")):
-            x = "  Then one of:" + x.split(":", 1)[1]
-        out += wrap("  " + x.strip() if x.startswith("  ") else "  Type:  " + x, layout.MAX_W, 6)
+            out += verbs_section(used, x.split(":", 1)[1].split())
+        else:
+            out += wrap("  Type:  " + x, layout.MAX_W, 6)
     for ex in own.get("examples") or []:
-        out += ["", "  Example:  $ " + " ".join(["fk", *ex["args"]])]
+        # `--show` runs nothing. Under "Example:" a small model took `fk inbox --show` for the list itself (G14.71).
+        lead = "  To read what it stands for, without running it:  $ " if ex["args"][-1] == "--show" else "  Example:  $ "
+        out += ["", lead + " ".join(["fk", *ex["args"]])]
         out += wrap_all(["      " + x for x in ex.get("out", "").splitlines()])
     if not own.get("examples"):
         out += ["", f"  Example:  $ fieldkit {' '.join(used)} --help"]
