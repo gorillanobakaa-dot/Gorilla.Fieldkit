@@ -57,9 +57,28 @@ def clock(call_fn=None, now=time.time):
 # ---- firewall -----------------------------------------------------------------------------------------------------
 # 2026-10-22: the rule is made by `setup` with one UAC click through the elevate kit (local/kits/Elevate); a session
 # that runs an admin PowerShell itself either fails (not elevated) or makes the owner paste commands.
-def firewall(platform=sys.platform, exists_fn=None):
+def _linux_firewall(run=fkproc.run, conf="/etc/ufw/ufw.conf"):
+    """The name of the firewall that is on, or "". Read only and without root, so it never asks for a password."""
+    try:
+        if "ENABLED=yes" in Path(conf).read_text(encoding="utf-8", errors="replace"):
+            return "ufw"
+    except OSError:
+        pass
+    try:
+        r = run(["firewall-cmd", "--state"], capture_output=True, text=True)
+    except OSError:
+        return ""
+    return "firewalld" if r.returncode == 0 else ""
+
+
+def firewall(platform=sys.platform, exists_fn=None, active_fn=_linux_firewall):
+    if platform == "darwin":
+        return row("firewall", True, "macOS: its firewall works per program, not per port; nothing to open here")
     if platform != "win32":
-        return row("firewall", True, "not Windows: setup opens the Linux firewall (pkexec) itself")
+        on = active_fn()
+        return row("firewall", not on, f"{on} is on and its rules need root to read: the rule for port {link.PORT} was "
+                   "NOT checked" if on else "no firewall is on (ufw, firewalld)",
+                   "sudo ufw status, or sudo firewall-cmd --list-all; no rule for the port: fieldkit peers link setup")
     from . import link_setup
     ok = (exists_fn or link_setup.windows_rule_exists)()
     return row("firewall", ok, f"Windows firewall rule '{link_setup.RULE}' " + ("present" if ok else "missing"),

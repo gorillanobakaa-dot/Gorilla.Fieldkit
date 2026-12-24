@@ -17,4 +17,5 @@ if ($Action -eq 'undo' -and (Value) -ne 0) { Set-ItemProperty -LiteralPath $key 
 $v = Value
 if ($Action -eq 'apply' -and $v -ne 1) { Say "FAILED: LongPathsEnabled is '$v' after apply"; throw 'apply failed' }
 if ($Action -eq 'undo' -and $v -ne 0) { Say "FAILED: LongPathsEnabled is '$v' after undo"; throw 'undo failed' }
+if ($Action -eq 'verify' -and $v -ne 1) { Say "NOT SET: LongPathsEnabled is '$v'"; exit 3 }
 Say "OK ${Action}: LongPathsEnabled = $v"

@@ -46,6 +46,7 @@ def cmd_check(a):
     scope = f"changed since {a.changed}" if a.changed else "all"
     lines.append(f"integration {r['kind']} ({scope}): {len(r['checked'])} capabilities checked, {len(gaps)} gaps"
                  if gaps else f"integration {r['kind']} ({scope}): {len(r['checked'])} capabilities checked, all built in")
+    lines += core.not_asked(r)
     r["next"] = ("fix the files named above, then run `fieldkit integration check --repo %s` again" % a.repo
                  if gaps else "nothing to do")
     _out(r, a.json, lines)

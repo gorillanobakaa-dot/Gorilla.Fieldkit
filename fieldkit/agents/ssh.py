@@ -130,4 +130,5 @@ def run_ssh_ask(
         parsed.setdefault("host", host)
         return parsed
     except Exception:
-        return {"ok": True, "via": "ssh", "host": host, "raw": res.stdout.strip()}
+        return {"ok": False, "via": "ssh", "host": host, "raw": res.stdout.strip(),
+                "error": "the other computer gave no answer that can be read"}

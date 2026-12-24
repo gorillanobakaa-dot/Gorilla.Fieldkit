@@ -28,9 +28,12 @@ def check(folder=".", name=None):
         return ["PHILOSOPHY.md is missing"]
     text = p.read_text(encoding="utf-8", errors="replace")
     out = []
-    own_core = BEGIN in text and END in text and all(k in text for k in KEY)
-    pointer = (folder / "docs/VISION.md").is_file() and "docs/VISION.md" in text   # Fieldkit: the core lives in VISION.md
-    if not own_core and not pointer:
+    vision = folder / "docs/VISION.md"                  # Fieldkit: the core lives in VISION.md
+    if "docs/VISION.md" in text and vision.is_file():
+        core = vision.read_text(encoding="utf-8", errors="replace")
+    else:
+        core = text
+    if not (BEGIN in core and END in core and all(k in core for k in KEY)):
         out.append("the shared core is missing (the marks `<!-- shared core: begin/end -->` and its key sentences)")
     low = text.lower()
     for prod, owners in PRODUCTS.items():
