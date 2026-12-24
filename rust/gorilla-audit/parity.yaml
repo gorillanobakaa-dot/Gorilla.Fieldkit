@@ -1826,6 +1826,15 @@ commands:
       status: keep-python
       wave: 4
       why: 'it WRITES: it appends one handover record to state/rotate/handovers.jsonl'
+    - id: rotate:fn:rotate._journal_rows
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_journal_rows
+      status: rust
+      wave: 4
+      rust: rotate cumulative-done
+      flag: cumulative-done
+      proof: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
     - id: rotate:fn:rotate._latest_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_latest_work
