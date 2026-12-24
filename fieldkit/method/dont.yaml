@@ -300,7 +300,7 @@ rules:
     dont: "Read a whole file, log, journal or listing into memory when nothing bounds its size."
     cost: "2026-12-23: the merge train's journal is 3.3 MB after 12 days and every train run reads all of it into a list (batch.py); the 4 GB audit of 2026-12-19 read the hook daemon at 161 MB against a 50 MB budget. The promise is a laptop with 4 GB."
     do: "Stream line by line, read from the end, or cap the buffer and say the cap. A file that only grows gets a rotation with its test."
-    proof: "open: no gate measures the peak memory of a command (plan row G18.88)"
+    proof: tests/test_codelimits.py
   - id: code.a-gate-counts-it-does-not-time
     dont: "Gate a merge on a timing taken on a shared CI machine (mean within 5 %), or on a tool that needs the network, a nightly compiler or one operating system."
     cost: "2026-12-23: one red nobody caused already closes a whole batch (14 of 15 batches closed unmerged), and a merge costs 148 machine-minutes where one run of a small pull request costs 36 to 39: four runs are paid for one merge. A timing gate adds reds by chance; cargo-udeps needs a nightly compiler, memray does not run on Windows, the Rust builds here run --offline --locked."
