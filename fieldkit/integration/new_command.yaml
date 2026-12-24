@@ -18,6 +18,12 @@ platforms: [windows, linux]   # a tool runs on both; a single system needs platf
 platforms_why: ""      # only when one system: the plain reason
 plain_en: ""           # the sentence a person finds it by, English (at least 4 words)
 plain_ro: ""           # the same sentence in Romanian
+# WHO USES IT. People in general hold about FOUR things in mind at once (Cowan, 2001; Miller, 1956, had said seven), fewer
+# under stress, and they press a key twice to be done with it. Design for that BEFORE the code (docs/VISION.md, test 2):
+# one question at a time, one answer closes it, and the same key or command given twice does what it did once.
+person:
+  holds: []            # what a person must keep in mind to use it, one short line each: 1 to 4 lines. A fifth = split the tool
+  twice: ""            # what happens when the key is pressed, or the command is run, twice (at least 4 words)
 rationale:             # why it exists, in words a person without an IT background follows (docs: fieldkit/desk/rationalecheck.py)
   problem: ""          # the problem, in plain words
   without_it: ""       # what goes wrong without it: one concrete story

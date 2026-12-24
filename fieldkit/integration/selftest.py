@@ -94,10 +94,10 @@ def satisfy(st, cfg, ctype, rule, name):
         st.cards[name].setdefault("doors", {})["cli"] = f"fieldkit {name}"
     elif t == "card_tui":
         st.cards[name].setdefault("doors", {})["tui_why"] = "a fixture with no screen"
-    elif t == "card_agents":
-        pass                                     # satisfied by saying nothing (= all); the omission ties it to one agent
-    elif t == "card_only":
-        pass                                     # satisfied by having no twin; the omission adds one (build)
+    elif t == "card_person":
+        st.cards[name]["person"] = {"holds": ["the folder"], "twice": "the second run changes nothing"}
+    elif t in ("card_agents", "card_only"):
+        pass          # satisfied by saying nothing (every agent) and by having no twin; the omission in build() breaks it
     else:
         raise ValueError(f"self-test cannot satisfy rule type {t!r}")
 

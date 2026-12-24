@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/made_for_a_person_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_made_for_a_person.py tests/test_integration_new.py
+- file: fieldkit/integration/core.py
+  swap:
+  - '    elif len(holds) > HOLDS:'
+  - '    elif False:'
+  why: a tool that asks a person to hold a fifth thing is refused
+- file: fieldkit/integration/core.py
+  swap:
+  - '    if len(str(person.get("twice") or "").split()) < 4:'
+  - '    if False:'
+  why: a new tool says what a second press does
+- file: fieldkit/integration/core.py
+  swap:
+  - '"card_agents": agents_gap, "card_person": person_gap}'
+  - '"card_agents": agents_gap, "card_person": lambda *_: None}'
+  why: the integration check runs condition 8
+- file: fieldkit/integration/scaffold.py
+  swap:
+  - '    out += core.person_problems(tpl.get("person"))'
+  - '    out += []'
+  why: the template of a new command is refused without the design answers

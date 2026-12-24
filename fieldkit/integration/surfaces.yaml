@@ -95,6 +95,8 @@ fieldkit:
            what: "no text-screen door: the card needs `doors: {tui: COMMAND}` or `doors: {tui_why: PLAIN REASON}` (docs/INTEGRATION.md condition 7)"}
         - {id: 7-agents, type: card_agents, create: fieldkit/desk/tools.yaml,
            what: "tied to some agents only: `agents: all` (or no agents field), or `agents_why` saying why a list is true"}
+        - {id: 8-person, type: card_person, create: fieldkit/desk/tools.yaml,
+           what: "not designed for a person yet: the card needs `person: {holds: [1 to 4 things to keep in mind], twice: WHAT A SECOND PRESS DOES}` (docs/INTEGRATION.md condition 8)"}
         - {id: 6-only, type: card_only, create: fieldkit/desk/only_one_baseline.txt,
            what: "not the ONLY one: another card has the same entry command (two tools for one job: merge them, keep the old name as an alias; USE THE HARNESS)"}
     package:

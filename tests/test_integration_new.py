@@ -11,6 +11,7 @@ FILLED = {
     "undo": {"how": "fieldkit widget --undo", "cannot": "", "nothing": "", "new_only": ""},
     "cost": "slow", "platforms": ["windows", "linux"], "platforms_why": "",
     "plain_en": "Counts the widgets in a folder.", "plain_ro": "Numără widgeturile dintr-un folder.",
+    "person": {"holds": ["which folder is counted"], "twice": "it counts again and prints the same total"},
     "rationale": {"problem": "Nobody knows how many widgets are in the folder.",
                   "without_it": "A shipment goes out one widget short and nobody notices.",
                   "analogy": "A shopkeeper counting stock at closing time.", "it_term": "inventory",
@@ -45,6 +46,7 @@ def test_a_filled_template_yields_a_tree_where_the_check_agrees(tmp_path):
     assert not r["refused"], r
     assert "2-rationale" not in _gaps(root) and "3-undo" not in _gaps(root)
     card = core.load_cards(core.Repo(root), "fieldkit/desk/tools.yaml")["widget"]
+    assert card["person"]["holds"] == ["which folder is counted"] and "8-person" not in _gaps(root)
     assert card["cost"] == "slow" and card["modes"]["undo"] == ["fieldkit", "widget", "--undo"]
     assert yaml.safe_load((root / "fieldkit/desk/rationale/widget.yaml").read_text(encoding="utf-8"))["it_term"] == "inventory"
     assert "command:widget|Counts the widgets in a folder.|" in (root / "fieldkit/desk/find_plain.txt").read_text(encoding="utf-8")
@@ -67,7 +69,8 @@ def test_a_missing_field_is_refused_with_a_plain_line_and_nothing_is_written(tmp
     root = _repo(tmp_path)
     before = (root / "fieldkit/desk/tools.yaml").read_text(encoding="utf-8")
     for path, bad in (("rationale.limits", ""), ("undo", {}), ("cost", "enormous"), ("title", "x"),
-                      ("module", "fieldkit/none.py"), ("plain_ro", "")):
+                      ("module", "fieldkit/none.py"), ("plain_ro", ""), ("person.holds", []), ("person.holds", list("abcde")),
+                      ("person.twice", "same")):
         tpl = copy.deepcopy(FILLED)
         node = tpl
         keys = path.split(".")
