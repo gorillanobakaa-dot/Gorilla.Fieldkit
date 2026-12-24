@@ -204,6 +204,8 @@ def test_an_update_swaps_bare_speech_in_any_agent_and_adds_nothing_else(box):
     for name in files:
         text = (h / name).read_text(encoding="utf-8")
         assert "keep" in text and "say done" not in text and "espeak" not in text, name
+    opencode = (h / ".config/gorilla-opencode/config.json").read_text(encoding="utf-8")
+    assert "voice hook --event" in opencode, "the user keeps a voice where the bare hook was"
 
 
 def test_a_broken_settings_file_is_reported_not_overwritten(box):

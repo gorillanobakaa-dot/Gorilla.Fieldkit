@@ -164,3 +164,8 @@ def test_antigravity_send_entry_normalizes(monkeypatch):
     assert seen == [("send", ["--conversation", "abc12345-xyz", "--prompt", "hello"])]
     assert ag.main(["send", "--help"]) == 0 and len(seen) == 1
 
+
+
+def test_a_device_alias_resolves_to_the_household_row_name():
+    rows = ROWS + [{"id": "MacBook", "agent": "*", "model": "", "device": "macbook", "updated": "", "title": "linked"}]
+    assert core.resolve("mac", rows) == {"kind": "device", "device": "MacBook"}
