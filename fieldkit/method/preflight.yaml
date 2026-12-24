@@ -56,6 +56,13 @@ gates:
   source: "owner 2026-12-15, docs/MANIFESTO.md (sabotage: a green light that no longer tests anything)"
   timeout: 20
 
+- id: takes-back
+  what: the branch does not undo a change main gained lately (an old copy of a file written over the new one)
+  fn: fieldkit.method.takesback:gate
+  fix: "read `git show COMMIT -- FILE` for each file named, put main's lines back, commit; if the undo is meant, add a commit line `Takes-back: WHY`"
+  source: "PR 2901 and PR 2915, 2026-12-23: a job copied whole files from an old branch; two repairs of the same day were gone, git saw no conflict"
+  timeout: 60
+
 - id: main-red
   what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate
