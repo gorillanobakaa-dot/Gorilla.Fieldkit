@@ -803,9 +803,19 @@ def _window_guard():
     return _WINDOWS[0].events if _WINDOWS else []
 
 
+def _hidden_console():
+    """Before every test on Windows: this process has a console its children share. A run started without one, or whose
+    console a test took away, opened a window for each program a later test started by itself (2026-12-24, one test in
+    a run of the whole suite)."""
+    if sys.platform == "win32":
+        from fieldkit import proc
+        proc._shared_console()
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_setup(item):
     from fieldkit.method import leakguard
+    _hidden_console()
     item.stash[_WINDOW_KEY] = len(_window_guard())
     item.stash[_LEAK_KEY] = leakguard.snapshot()
     from fieldkit.method import restrace
