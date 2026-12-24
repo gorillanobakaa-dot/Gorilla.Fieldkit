@@ -2,7 +2,7 @@
   swap: ['or changed or not common', 'or not common']
   why: a changed checkout gets the files of the commit before the change
 - file: fieldkit/core/generated.py
-  swap: ['if shelf and not fresh else None', 'if False else None']
+  swap: ['    if shelf and not fresh:\n        done = _take(shelf)', '    if False:\n        done = _take(shelf)']
   why: every new worktree makes the files again
 - file: fieldkit/core/generated.py
   swap: ['for x in old[KEEP:]:', 'for x in []:']
