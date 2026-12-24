@@ -199,5 +199,7 @@
 - {glob: "fieldkit/man.py", tests: [tests/test_deadend.py], also: true}
 - {glob: "fieldkit/review*.py", tests: [tests/test_deadend.py], also: true}
 - {glob: "fieldkit/ui/theme.py", tests: [tests/test_deadend.py], also: true}
+- {glob: "fieldkit/inbox_index.py", tests: [tests/test_one_request.py], also: true}
+- {glob: "fieldkit/review.py", tests: [tests/test_one_request.py], also: true}
 - {glob: "fieldkit/autopilot/inbox*.py", tests: [tests/test_deadend.py], also: true}
 - {glob: "fieldkit/inbox*.py", tests: [tests/test_deadend.py], also: true}

@@ -19,4 +19,5 @@ Parts 1 and 2 are the shared core of every Gorilla project.
 No harness from Google, Anthropic or OpenAI is built for people with ADHD, autism, dyslexia or decision paralysis,
 and there are many of them. Fieldkit's edge is how it speaks: reports, review and inbox put the action first, on one
 short screen, use colour and space, keep fixed numbered lines so the same thing is in the same place every time, and
-end with one next step. The README and the release page open with this; every new screen is judged by it.
+end with one next step. The measure is four: people in general hold about four things in mind at once (Cowan, 2001;
+Miller, 1956, had said about seven), so nothing asks a person to hold more. The README and the release page open with this; every new screen is judged by it.

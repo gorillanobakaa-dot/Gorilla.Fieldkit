@@ -36,3 +36,9 @@ def test_the_eleven_notes_of_2026_12_19_to_22_are_traced():
                  "never-sweep-commands-on-a-real-computer", "owner-is-the-nd-tester", "run-tester-path-first",
                  "streamline-audit-authority", "take-screenshots-myself"]:
         assert slug in TRACE, slug
+
+
+def test_a_lost_lesson_stops_the_push():
+    from fieldkit.method import shippreflight
+    assert [g for g in shippreflight.load() if g["id"] == "owner-lessons" and g["fn"] == "fieldkit.memory_trace:problems"
+            and not g.get("when")]

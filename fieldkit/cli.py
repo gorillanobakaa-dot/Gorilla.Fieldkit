@@ -1526,6 +1526,7 @@ def cmd_inbox(a):
         if it.get("routed") == "ledger":
             print("NOT an owner item: routed to the agent ledger (only --kind hardline reaches the owner; owner, "
                   "2026-11-01: zero owner steps). Decide it yourself inside the rules and carry on.")
+        _one_request_command(it)
         return 0
     if a.action == "explain":
         if not a.rest:
@@ -1592,6 +1593,13 @@ def cmd_inbox(a):
     else:
         print("\n".join(inbox.lines(its)))
     return 0
+
+
+def _one_request_command(it):
+    """What an agent hands to the person for this request (owner, 2026-12-24)."""
+    if it.get("state") == "open" and not it.get("mandate_approved"):
+        print(f"GIVE THE OWNER this command, it opens this request alone: fk inbox show {it['n']}\n"
+              "Never the whole list for one request: a key pressed twice there answers the others.")
 
 
 def _answer_inbox(n=None, text=None):
