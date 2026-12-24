@@ -13,5 +13,5 @@
   swap: ["unclear orders do no harm", "orders are followed"]
   why: "every agent on every install reads this line at its start"
 - file: README.md
-  swap: ["- **You do not speak, or not always.**", "- **You are busy.**"]
+  swap: ["or you do not speak.**", "or busy.**"]
   why: "the public page names them"
