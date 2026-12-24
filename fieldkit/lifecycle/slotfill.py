@@ -222,7 +222,9 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 
 ## Do (DONE steps, in order)
 
-1. Check live state first: the branch, the PR, whether another session has the row. Finish existing code; do not rewrite it.
+1. Run `fieldkit plan row {row}` first: it prints the merged commits and what the owner already said about the row. If it
+   looks finished, write no code: report that evidence. Then check live state: the branch, the PR, whether another
+   session has the row. Finish existing code; do not rewrite it.
 2. Do the row on a `fix/` or `feat/` branch (the mandate refuses `g/`) with a test that fails on the old code (`fieldkit mutate`). Tests run in CI.
    The guard reads the whole command line: a branch name or commit message holds none of the words clean, reset, rebase,
    stash. Never `git commit --amend`: make a second commit.

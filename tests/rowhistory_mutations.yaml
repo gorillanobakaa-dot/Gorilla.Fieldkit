@@ -1,0 +1,32 @@
+# What already happened to a plan row (2026-12-24): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/rowhistory_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rowhistory.py
+- file: fieldkit/rowhistory.py
+  swap:
+  - "    return any(not SAYS_NOT.search("
+  - "    return any(True or not SAYS_NOT.search("
+  why: the words "it is not working" would close a row that is open
+- file: fieldkit/rowhistory.py
+  swap:
+  - "    if len(text.split()) > MESSAGE or PASTED.search(text):"
+  - "    if False:"
+  why: the text of a job brief would be shown as the owner's own words
+- file: fieldkit/rowhistory.py
+  swap:
+  - "if n >= max(SHARED, SHARE * len(distinct(s)))]"
+  - "if n >= SHARED]"
+  why: a long story touches three words of every long row
+- file: fieldkit/rowhistory.py
+  swap:
+  - "            start = kept[\"at\"].get(str(path), 0)"
+  - "            start = 0"
+  why: every call would read gigabytes of logs again
+- file: fieldkit/rowhistory.py
+  swap:
+  - "    elif hits:"
+  - "    elif False:"
+  why: a row whose work is merged would be called open work
+- file: fieldkit/planrows.py
+  swap:
+  - "                print(p.read_text(encoding=\"utf-8\"), end=\"\")\n                _print_history(rest, root)"
+  - "                print(p.read_text(encoding=\"utf-8\"), end=\"\")"
+  why: the history nobody prints is the history nobody reads
