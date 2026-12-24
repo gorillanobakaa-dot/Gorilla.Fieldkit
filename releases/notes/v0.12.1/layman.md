@@ -32,8 +32,8 @@ We did not see it because every computer we tested on had git. We found it when 
 
 ## Deliberately not done
 
-- **No paid signature.** Windows and Mac may warn that they do not know who made the file. A signature costs money every year. The next section says how to check the file yourself.
-- **No file for a Mac with an Apple processor.** We have none to test on. The terminal way in `INSTALL.md` is there for it.
+- **No paid signature** — Windows and Mac may warn that they do not know who made the file. A signature costs money every year. The next section says how to check the file yourself.
+- **No file for a Mac with an Apple processor** — We have none to test on. The terminal way in `INSTALL.md` is there for it.
 
 ## Privacy and security
 
@@ -41,19 +41,27 @@ Nothing new is sent anywhere. There is no account and no tracking. Each file has
 
 ## How to install
 
-| Your computer | Download the file that ends in | Size |
-|---|---|---|
-| Windows 10 or 11 | `-windows-x86_64-setup.exe` | about 59 MB |
-| Debian, Ubuntu, Mint | `_amd64.deb` | about 24 MB |
-| Mac with an Intel processor, macOS 10.13 or newer | `-mac-10.13.pkg` | about 58 MB |
+**Before you start:**
+- Windows 10 or 11, or
+- Debian, Ubuntu or Mint with Python 3.11 or newer (the system adds it), or
+- a Mac with an Intel processor and macOS 10.13 or newer
 
-1. Download your file from the list *Assets* at the bottom of this page.
-2. Double-click it. If Windows warns you, press *More info*, then *Run anyway*. If a Mac warns you, close the warning, right-click the file and choose *Open*.
-3. Follow the pages. Then double-click the Fieldkit icon. On Linux and Mac the first start takes a few minutes, once.
+**Step 1:** Download one file from the list *Assets* on this page. Windows: the file that ends in `setup.exe` (about 59 MB). Debian, Ubuntu and Mint: `.deb` (about 24 MB). Mac: `.pkg` (about 58 MB).
+✓ The file is in your Downloads folder.
 
-**Already have Fieldkit?** Run `fk update`. If `fk` does not work, use the file above.
+**Step 2:** Double-click it. If Windows warns you, choose **More info**, then **Run anyway**: the file has no paid signature. If a Mac warns you, close the warning, right-click the file and choose **Open**.
+✓ The last page says that Fieldkit is installed.
 
-**To go back:** Run `fk undo` after `fk update`.
+**Step 3:** Double-click the Fieldkit icon. On Linux and Mac the first start takes a few minutes, once.
+✓ You see the menu.
+
+**Step 4:** You already have Fieldkit? Update it instead. If `fk` does not work, use the file from step 1.
+```
+fk update
+```
+✓ The last line names version 0.12.1.
+
+**To go back:** Run `fk undo` after `fk update`. To remove a new installation: Windows: Settings, then Apps, then Fieldkit, then Uninstall. Debian, Ubuntu and Mint: `sudo apt remove fieldkit`. Mac: run `fk-uninstall` in a terminal.
 
 ## If something goes wrong
 
@@ -81,3 +89,22 @@ A: It is designed for a laptop from about 2010 with 2 cores and 2 to 4 GB of mem
 ## Bottom line
 
 If you have 0.12.0, update. If you are new, download one file and double-click it. We shipped a fault because our own computers were too well equipped; from now on every version is installed on clean ones first.
+
+## Claim sources
+
+| Claim | Basis | Evidence |
+|-------|-------|----------|
+| 0.12.0 has no commands on a computer without git | 📄 stated in input | reproduced twice from the 0.12.0 sources on 2026-12-24, and in the first run of .github/workflows/installers.yml |
+| Each installer was installed, started and removed on a clean computer | 📄 stated in input | .github/workflows/installers.yml |
+| `fk` missing for up to 25 seconds, one update installed three times | 📄 stated in input | measured on 2026-12-24 at 21:16 on the development laptop |
+
+
+---
+**How to verify this document:**
+`📄 stated in input` — the model's phrasing of something your source text said.
+Find the matching line in the original to verify.
+`🤖 model inference` — the model's own judgment or synthesis. Treat as opinion,
+not measurement. Re-run on the same input and check whether specific numbers
+stay consistent between runs.
+
+*Auto-generated plain-language release notes.*

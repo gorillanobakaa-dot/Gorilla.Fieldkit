@@ -20,7 +20,7 @@ The installers wrap `install.ps1 -Setup` and `install.sh --setup`; there is one 
 ## Toolchain
 
 ```
-Python 3.11 or newer. Windows: Inno Setup 6. Debian: dpkg-deb. macOS: pkgbuild, productbuild; minimum 10.13, Intel.
+Python 3.11 or newer. Windows: Inno Setup 6. Debian: `dpkg-deb`. macOS: `pkgbuild` and `productbuild`, minimum 10.13, Intel.
 ```
 
 ## Resource deltas
@@ -34,16 +34,25 @@ Python 3.11 or newer. Windows: Inno Setup 6. Debian: dpkg-deb. macOS: pkgbuild, 
 
 ## Code changes
 
-- `fieldkit/core/generated.py`: a missing `git` reads as "no cache"; the files are built in place.
-- `fieldkit/core/publictext.py`: `gh api -F name=@FILE` keeps its path; the text of the file is cleaned.
-- `install.ps1`: one line on the error stream of the last check no longer ends the install (PowerShell 5.1).
-- `packaging/`, `.github/installers/`, `.github/workflows/installers.yml`: new.
-- `fieldkit release candidate`: makes a release folder from the installers one GitHub run built and proved.
+| File | Change | Old Behavior | New Behavior |
+|------|--------|--------------|--------------|
+| ``fieldkit/core/generated.py`` | modified | A missing `git` raised `FileNotFoundError`; no `cmdtree.json`. | A missing `git` reads as no cache; the files are built in place. |
+| ``fieldkit/core/publictext.py`` | modified | `gh api -F name=@FILE`: the home folder in the path became `~`. | The path stays; the text of the file is cleaned. |
+| ``install.ps1`, `install.sh`` | modified | Questions at every step; one line on the error stream ended the install (PowerShell 5.1). | `-Setup` and `--setup` for the installers; the last check cannot end the install. |
+| ``packaging/`` | added | No packages. | Inno Setup file, `.deb` and `.pkg` builders, one kit script. |
+| ``.github/workflows/installers.yml`` | added | Installs were tested on runners that have git. | Builds, installs, starts, searches and removes each package; Debian and Ubuntu in plain containers. |
+| ``.github/workflows/release.yml`` | modified | The candidate held the zip. | The zip is made first; the packages are built from it and proven before the candidate. |
+| ``fieldkit release candidate`` | added | The folder of a release was made by hand. | Made from the installers that one GitHub run built and proved. |
+
+## Subsystem changes
+
+**UPDATE:** An update looks inside the lock and leaves a level copy that starts alone; the command stays in place while the copy is replaced.
 
 ## Test coverage
 
-- **Added:** An install, start, search and removal on `windows-latest`, `debian:stable`, `ubuntu:latest` and `macos-15-intel`; mutation plans for the installers, the generated files and the text cleaner.
-- **Notes:** The Debian and Ubuntu runs use plain containers without git. The macOS runner has git, so the start without it is proven there only by the shared code.
+- **Added:** Install proofs on `windows-latest`, `debian:stable`, `ubuntu:latest`, `macos-15-intel`; mutation plans for the installers, the generated files and the text cleaner.
+- **Removed:** None.
+- **Notes:** The macOS runner has git, so a start without it is proven there only through the shared code. Not tried on 2010 hardware.
 
 ## Security posture
 
@@ -52,7 +61,8 @@ No new network service and no telemetry. The packages are not signed; `SHA256SUM
 ## Deployment
 
 **Prerequisites:**
-- None for the installers; Python 3.11 or newer for the source tree
+- None for the packages
+- Python 3.11 or newer and Git for the source tree
 
 ```bash
 # fetch
@@ -64,6 +74,9 @@ git checkout v0.12.1
 # verify
 python -m fieldkit --version
 # Expected: `0.12.1`
+# verify_active
+python -m fieldkit portable
+# Expected: Every component listed as present; exit status `0`
 ```
 
 **Rollback:**
@@ -72,10 +85,28 @@ python -m fieldkit --version
 
 ## Known issues
 
-**[low]** Unsigned packages raise SmartScreen and Gatekeeper warnings
-- Cause: No certificate
-- Remedy: Compare the checksum, then *Run anyway* or right-click, *Open*
+**[low]** SmartScreen or Gatekeeper warns
+- Cause: The packages are not signed
+- Remedy: Compare the checksum with `SHA256SUMS-v0.12.1.txt`, then run it
 
-**[low]** No package for Apple silicon, Fedora or Arch
+**[low]** No package for Apple silicon, Fedora or Arch (deferred to next version)
 - Cause: Not built and not tested
 - Remedy: `install.sh`
+
+## Claim sources
+
+| Claim | Basis | Evidence |
+|-------|-------|----------|
+| Resource table | 📄 stated in input | installers.yml artifacts of run 51671451414; build time measured on 2026-12-24 |
+| Every package comes from the tag | 📄 stated in input | release.yml calls installers.yml with the archive of the tag |
+
+
+---
+**How to verify this document:**
+`📄 stated in input` — the model's phrasing of something your source text said.
+Find the matching line in the original to verify.
+`🤖 model inference` — the model's own judgment or synthesis. Treat as opinion,
+not measurement. Re-run on the same input and check whether specific numbers
+stay consistent between runs.
+
+*Auto-generated DITA-structured technical release notes.*

@@ -4,7 +4,7 @@
 name: installers
 on:
   pull_request:
-    paths: ['packaging/**', 'install.sh', 'install.ps1', '.github/installers/**', '.github/workflows/installers.yml', 'fieldkit/core/requirements.json', 'fieldkit/core/editable.py', 'fieldkit/core/doctor.py', 'fieldkit/desk/install_preflight.py']
+    paths: ['packaging/**', 'install.sh', 'install.ps1', '.github/installers/**', '.github/workflows/installers.yml', 'fieldkit/core/requirements.json', 'fieldkit/core/editable.py', 'fieldkit/core/generated.py', 'fieldkit/core/doctor.py', 'fieldkit/desk/install_preflight.py']
   workflow_dispatch:
   workflow_call:
     inputs:
