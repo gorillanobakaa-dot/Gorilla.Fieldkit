@@ -495,6 +495,11 @@ rules:
     cost: "2026-12-22: a brief written 22:53 said OPEN for a row DONE on main since 22:25 and for a row DROPPED since 22:10; four briefs named every row a live session was working, and one job's change duplicated a change merged 15 minutes later. Each job is a paid session."
     do: "Read the row from origin/main after a fetch at the moment the brief is written. A row whose state names a branch with an open pull request is not free. A row a live session holds says so in the row, and the filler honors it."
     proof: "open: slot_fill reads a held copy of the row before origin/main, and a row has no line that says who holds it"
+  - id: loop.ask-again-right-before-the-start
+    dont: "Start paid work on a list that was read when the pass began."
+    cost: "2026-12-24: the pass read the open pull requests at 06:00, one of them repaired row G19.117 at 06:01, and at 06:03 the row got a job that did the work again and asked the owner two answered questions."
+    do: "Ask the one deciding question again right before the start. One second of asking is cheaper than one job."
+    proof: "tests/test_row_rechecked_before_start.py"
   - id: guard.a-narrow-reading-falls-back-when-unsure
     dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
     cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."

@@ -587,15 +587,17 @@ def taken_now(p, led, row, since=0):
     return ""
 
 
-def not_in_a_request(p, open_rows, waits):
+def not_in_a_request(p, open_rows, waits, again=False):
     """-> the rows of `open_rows` whose file no open pull request changes; the others go into `waits`.
 
     2026-12-24: at 01:03 one job got eleven rows that were finished in pull requests 2954 and 2930, and another eleven
     beside it. The plan on main still said "open", and the ledger knew nothing, because a session had done the rows, not
-    a job. Whoever sent it, the row waits for the merge, or for the pull request to be closed or parked."""
+    a job. Whoever sent it, the row waits for the merge, or for the pull request to be closed or parked.
+    `again`: GitHub is asked now, not the list this pass began with. 2026-12-24: the pass read the list at 06:00, pull
+    request 3091 repaired row G19.117 at 06:01, and at 06:03 the row got a job that did the same work again."""
     ask = getattr(p, "row_requests", None)
     try:
-        held = (_once(("row_requests",), ask) or {}) if ask else {}
+        held = ((ask() if again else _once(("row_requests",), ask)) or {}) if ask else {}
     except Exception:  # noqa: BLE001 - GitHub down: the ledger decides alone, as before
         held = {}
     waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
@@ -932,7 +934,7 @@ def _still_free(p, ctx, group, rows, waits):
             waits[r["row"]] = why_not
         else:
             free.append(r)
-    return free
+    return not_in_a_request(p, free, waits, again=True) if free else free
 
 
 def _fresh_looks(p, ctx, exhausted, rows, waits, want):
