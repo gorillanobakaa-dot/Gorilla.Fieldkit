@@ -16,3 +16,6 @@
 - file: fieldkit/core/sync.py
   swap: ['    return {"repo": what, "ok": False, "verdict": "UNKNOWN"', '    return {"repo": what, "ok": True, "verdict": "UNKNOWN"']
   why: a part that could not be looked at is never called fine
+- file: fieldkit/core/sync.py
+  swap: ['    if relupdate.packaged(root):', '    if False:']
+  why: a wheel without its source folder writes no rules or hooks from an incomplete copy

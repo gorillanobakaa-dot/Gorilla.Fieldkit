@@ -140,6 +140,14 @@ def test_a_release_folder_gets_the_new_rules_and_hooks_too(tmp_path, monkeypatch
     monkeypatch.setattr(portable, "check", lambda home: [{"id": "guard-hooks", "ok": state["ok"]}])
     monkeypatch.setattr(portable, "apply", lambda home: state.update(ok=True))
     assert sync.portable_row(tmp_path)["verdict"] == "WRITTEN" and state["ok"]
+    alone = tmp_path / "site-packages"                          # a wheel without its source folder: nothing to write from
+    alone.mkdir()
+    state["ok"], before = False, len(calls)
+    monkeypatch.setattr(sync, "ROOT", alone)
+    for row in (lambda: sync.portable_row(tmp_path), lambda: sync.rules_row(alone, tmp_path, run)):
+        with pytest.raises(RuntimeError, match="source folder is gone"):
+            row()
+    assert not state["ok"] and len(calls) == before
 
 
 def test_a_wheel_lets_the_folder_it_was_built_from_do_the_update(tmp_path, monkeypatch):
