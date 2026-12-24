@@ -105,3 +105,28 @@
   - "    closed = close_gone(d, {g[\"id\"] for g in found})\n"
   - "    closed = []\n"
   "why": "the daily look never closes a row: only a person calling the function would"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    return [r for r in open_rows if r[\"row\"] not in held]"
+  - "    return open_rows"
+  "why": "a row finished in an open pull request gets a new job"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)"
+  - "    open_rows_now = startable(p.plan_rows())"
+  "why": "nobody asks which rows the open pull requests change"
+- "file": "fieldkit/lifecycle/slotfill.py"
+  "swap":
+  - "    waits.update({r[\"row\"]: WAITS_MERGE for r in open_rows if r[\"row\"] in held})"
+  - "    pass"
+  "why": "the idle line cannot say that the row waits for its merge"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - " if not self.parked(r.get(\"headRefName\") or \"\")\n"
+  - "\n"
+  "why": "a parked pull request holds its row for good"
+- "file": "fieldkit/lifecycle/keeper.py"
+  "swap":
+  - " if f[\"path\"].startswith(\"docs/plan/rows/\")}"
+  - "}"
+  "why": "any changed file counts as a plan row"

@@ -20,6 +20,7 @@ def test_walk_ignores_tree_under_a_reused_parent_pid(monkeypatch):
     monkeypatch.setattr(contain, "IS_WIN", True)
     monkeypatch.setattr(contain.sys, "platform", "win32")
     monkeypatch.setattr(contain.psutil, "process_iter", lambda attrs: table)
+    monkeypatch.setattr(contain.psutil, "_ppid_map", lambda: {p.info["pid"]: p.info["ppid"] for p in table}, raising=False)
     c = contain.Container.__new__(contain.Container)
     c.job, c.root, c.root_ct, c.tracked, c._lock = None, 10, 200.0, {10: 200.0}, threading.Lock()
     assert set(c._walk()) == {10, 11}     # the root (tracked) and its real child; never 12 or 13
@@ -95,6 +96,7 @@ def test_flood_of_200_orphan_consoles_and_shells_is_still_stopped(monkeypatch):
     monkeypatch.setattr(contain, "IS_WIN", True)
     monkeypatch.setattr(contain.sys, "platform", "win32")
     monkeypatch.setattr(contain.psutil, "process_iter", lambda attrs: table)
+    monkeypatch.setattr(contain.psutil, "_ppid_map", lambda: {p.info["pid"]: p.info["ppid"] for p in table}, raising=False)
     _procs(monkeypatch, {p: _Fake(p, n) for p, n in names.items()})
     monkeypatch.setattr(contain, "same", lambda p, c: True)
     monkeypatch.setattr(contain, "ctime", lambda p: None)

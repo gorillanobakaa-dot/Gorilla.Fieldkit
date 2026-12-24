@@ -8,14 +8,17 @@ successor reads it. A heartbeat from that Zero older than one lease plus the gra
 import hashlib
 import hmac
 import json
+import time
 
 from . import net as N, pace
 
 REMOTE = "$HOME/.fieldkit/link/witness.json"
 GRACE_S = 5 * 60
+ADDRESS_KEEP_S = 5 * 60
+_found = {}        # device id -> (address, found_at): one lookup serves beat and vote for a few minutes (G19.35)
 
 
-def _ssh(command, data=b""):
+def _ssh(command, data=b"", clock=time.monotonic):
     """-> (returncode, output) on the first household device this computer reaches by SSH."""
     from ..mac import macssh
     from ..peers import household, link_ssh
@@ -23,10 +26,19 @@ def _ssh(command, data=b""):
     if not ids:
         raise OSError("no witness device is reached from this computer")
     mac = macssh.get(macssh.load(), household.resolve(ids[0])["mac"])
-    address, how = macssh.find(mac)
-    if not address:
-        raise OSError(f"the witness was not found ({how})")
-    return link_ssh._run(mac, address, command, data, 30)
+    hit = _found.get(ids[0])
+    if hit and clock() - hit[1] < ADDRESS_KEEP_S:
+        address = hit[0]
+    else:
+        address, how = macssh.find(mac)
+        if not address:
+            _found.pop(ids[0], None)
+            raise OSError(f"the witness was not found ({how})")
+        _found[ids[0]] = (address, clock())
+    rc, out = link_ssh._run(mac, address, command, data, 30)
+    if rc != 0:
+        _found.pop(ids[0], None)          # the kept address may be stale: look it up again next time
+    return rc, out
 
 
 def _sign(body, key):
