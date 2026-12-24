@@ -1,0 +1,27 @@
+# A red nobody waits for stops the tag: each fault must make tests/test_redleft.py fail
+#   fieldkit mutate --plan tests/redleft_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_redleft.py
+- file: fieldkit/method/redleft.py
+  swap:
+  - '    red = newest_red(ran)'
+  - '    red = []'
+  why: the release check says fine with a red install proof
+- file: fieldkit/method/redleft.py
+  swap:
+  - ' if x.get("sha") in mine]'
+  - ']'
+  why: a red of open work or of an old release stops every release
+- file: fieldkit/method/redleft.py
+  swap:
+  - 'r.get("conclusion") not in ("success", *RED)'
+  - 'not r'
+  why: a cancelled run hides the red before it
+- file: fieldkit/method/redleft.py
+  swap:
+  - '    if r.returncode:'
+  - '    if False:'
+  why: a failed read counts as green
+- file: fieldkit/method/tagguard.py
+  swap:
+  - '    row("left-red", *redleft.row(repo, commit, _slug_of(repo), run=run),'
+  - '    row("left-red", True, "",'
+  why: the release check no longer asks

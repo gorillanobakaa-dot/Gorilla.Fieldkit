@@ -1,0 +1,38 @@
+# The privacy check of a push reads everything with few programs: each fault must make its test file fail
+#   fieldkit mutate --plan tests/push_check_reads_all_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_push_check_reads_all.py
+- file: fieldkit/core/privacy.py
+  swap: ['        yield f, data if len(data) == size else None', '        yield f, data']
+  why: an answer of git that ends early reads as a clean file
+- file: fieldkit/core/privacy.py
+  swap: ['at = end + size + 2 if', 'at = end + size + 1 if']
+  why: every file after the first is read from the wrong place
+- file: fieldkit/core/privacy.py
+  swap: ['        if group and held + size > READ_AT_ONCE:', '        if False:']
+  why: all files of a push are held in memory at one time
+- file: fieldkit/core/privacy.py
+  swap: ['            if c not in added:', '            if False:']
+  why: a commit git did not show stops the check with an error, or passes
+- file: fieldkit/core/privacy.py
+  swap: ['if c in told else [not_scanned("the message was not read")]', 'if c in told else []']
+  why: a message that was not read passes
+- file: fieldkit/core/privacy.py
+  swap: ['SHOW = ["-c", "core.quotePath=false", ', 'SHOW = [']
+  why: a file whose name has an accent is not read in the history
+- file: fieldkit/core/privacy.py
+  swap: ['        elif part == "head":', '        elif part == "head" or line.startswith("+++ "):']
+  why: a line of a file that looks like a header hides the lines after it
+- file: fieldkit/core/privacy.py
+  swap: [', "--src-prefix=a/", "--dst-prefix=b/"]', ']']
+  why: a git set to show no prefix gives a check that read nothing, or refuses every push
+- file: fieldkit/core/privacy.py
+  swap: ['"--no-color", ', '']
+  why: a git set to always colour gives a check that read nothing, or refuses every push
+- file: fieldkit/core/privacy.py
+  swap: ['"-c", "log.showRoot=true", ', '']
+  why: the first commit of a new history is shown without its files and passes
+- file: fieldkit/core/privacy.py
+  swap: ['part == "commit" and line.strip()', 'False']
+  why: a coloured answer reads as a commit without files
+- file: fieldkit/core/privacy.py
+  swap: ['            if cur is None:', '            if False:']
+  why: a patch whose file name was not recognised reads as clean

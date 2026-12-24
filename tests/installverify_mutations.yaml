@@ -28,7 +28,7 @@
   swap: ["ok = db.is_file() and os.path.getmtime(db) >= os.path.getmtime(eff)", "ok = True"]
   why: a stale desktop database passes
 - file: fieldkit/method/installverify.py
-  swap: ["    bad = [p for p in found[1:] if ref.get(\"desktop_sha\") and sha256(p) != ref[\"desktop_sha\"]]", "    bad = []"]
+  swap: ["    bad, same = _other_entries(found, ref)", "    bad, same = [], \"it\""]
   why: a second, older .desktop passes
 - file: fieldkit/method/installverify.py
   swap: ["            if os.path.basename(tok) == product:", "            if False:"]

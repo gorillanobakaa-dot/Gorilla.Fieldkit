@@ -196,6 +196,15 @@ def _run(command, tree, vault=None, brands=DEFAULT_BRANDS, apply=False):
     return res
 
 
+def _next(a, found):
+    """The one thing to do now, for the last line."""
+    if not found:
+        return "nothing to do"
+    if a.command == "gate":
+        return "run variant-keys and dedup-brand on this tree with --apply, then gate again"
+    return "rebuild, then flush the profile's startupCache" if a.apply else "fix with --apply, then run gate again"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ftl-repair", description=__doc__.split("\n\n")[0])
     ap.add_argument("command", choices=["dedup-brand", "variant-keys", "graft", "gate"])
@@ -219,9 +228,7 @@ def main(argv=None):
         verb = "found" if a.command == "gate" else "written" if a.apply else "found (dry run)"
         print(f"{a.command}: {res['findings']} {verb} in {len(res['files'])} of {res['scanned']} files"
               + (f"; parser: {res['parser']}" if "parser" in res else ""))
-        print("NEXT: " + ("rebuild, then flush the profile's startupCache" if a.apply and res["findings"]
-                          else "fix with --apply, then run gate again" if res["findings"] and a.command != "gate"
-                          else "nothing to do"))
+        print("NEXT: " + _next(a, res["findings"]))
     why = _not_checked(res)
     if why:
         print(f"NOT CHECKED: {why}", file=sys.stderr)
