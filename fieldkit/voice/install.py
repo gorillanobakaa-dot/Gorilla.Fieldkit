@@ -13,7 +13,9 @@ import sys
 from pathlib import Path
 
 from . import PIPER_ARGS, PITCH_SEMITONES, SAMPLE_RATE, SOX_CHAIN, VOICE
-from .doctor import PIPER_DIR, SD_USER_DIR, _onnxruntime_present, _run, doctor
+from .doctor import PIPER_DIR, SD_USER_DIR, _onnxruntime_present, _run, doctor, speak
+
+PROOF = "The voice of this computer is ready."
 
 WRAPPER = PIPER_DIR / "piper-speak.sh"
 SD_MODULE = SD_USER_DIR / "modules/piper-generic.conf"
@@ -150,6 +152,16 @@ def plan(platform=None):
             "next": "fieldkit voice install --apply"}
 
 
+def _heard(d, failed):
+    """The doctor is content AND a sentence was really spoken."""
+    if not d["ok"]:
+        return False
+    if speak(PROOF, "linux") == "spoken":
+        return True
+    failed.append("the test sentence was not spoken: fieldkit voice say \"hello\"")
+    return False
+
+
 def apply(platform=None, run=None):
     """Do it. Returns what was done; raises nothing on a step that was already done."""
     if (platform or sys.platform) == "win32":
@@ -206,7 +218,7 @@ def apply(platform=None, run=None):
 
     # Verify the ARTEFACT, not the exit code: ask the doctor what a person hears.
     d = doctor()
-    return {"platform": "linux", "status": "ready" if d["ok"] else "incomplete",
+    return {"platform": "linux", "status": "ready" if _heard(d, failed) else "incomplete",
             "done": done, "failed": failed, "grade": d.get("grade"), "engine": d.get("engine")}
 
 

@@ -33,7 +33,10 @@ def validate_pwsh_dir(directory):
         return False
     r = fkproc.run([shell(), "-NoProfile", "-NonInteractive", "-Command", PARSE],
                    input="\n".join(paths), capture_output=True, text=True)
-    print(r.stdout.strip() or f"{len(paths)} script(s) parse")
+    said = r.stdout.strip()
+    if r.returncode and not said:                # PowerShell itself broke: nothing was parsed
+        said = f"NOT CHECKED: {shell()} ended with {r.returncode}: {(r.stderr or '').strip()[:400]}"
+    print(said or f"{len(paths)} script(s) parse")
     return r.returncode != 0
 
 

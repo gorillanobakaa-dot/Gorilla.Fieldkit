@@ -52,6 +52,17 @@ def _verb(n):
     return any(isinstance(c, ast.Constant) and c.value in VERBS for a in n.args for c in ast.walk(a))
 
 
+MAY_STOP = re.compile(r"kill|terminate|cancel|_stop_tree|stop_pid|" + "|".join(VERBS))
+
+
+def _tree(src):
+    """The parsed file; an empty one when it has no stopping word or does not parse, so nothing is found in it."""
+    try:
+        return ast.parse(src if MAY_STOP.search(src) else "")
+    except SyntaxError:
+        return ast.parse("")
+
+
 def scan(root=None):
     """-> {"path:function": [clock words]} for each function that stops something and (for a plain kill call) reads a
     clock; a stopping VERB is listed whether or not it reads one (pure)."""
@@ -59,10 +70,7 @@ def scan(root=None):
     out = {}
     for f in sorted(root.rglob("*.py")):
         src = f.read_text(encoding="utf-8", errors="ignore")
-        try:
-            tree = ast.parse(src)
-        except SyntaxError:
-            continue
+        tree = _tree(src)
         lines = src.splitlines()
         rel = f.relative_to(root.parent).as_posix()
         for fn in ast.walk(tree):

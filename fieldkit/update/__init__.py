@@ -192,6 +192,11 @@ def github_latest(repo, asset_suffix=None, run=_run):
         return None, f"could not read the release: {e}"
 
 
+def _not_here(note):
+    """A note means nobody could look, so it is not "absent"."""
+    return UNKNOWN if note else ABSENT
+
+
 def github_state(entry, run=_run):
     """One published-by-us package: installed against its newest release."""
     pkg = entry["package"]
@@ -200,7 +205,7 @@ def github_state(entry, run=_run):
            "installed": have, "latest": None, "status": UNKNOWN, "why": "",
            "command": ""}
     if have is None:
-        row["status"] = ABSENT
+        row["status"] = _not_here(note)
         row["why"] = note or "not installed here"
         return row
     suffix = entry.get("asset_suffix") or platform_asset_suffix()

@@ -248,7 +248,8 @@ class Runner:
         return kept
 
     def run(self, cmd, cwd=None, env=None, timeout=None, name=None, strip_agent=True, check_input=None):
-        """Run to completion. Never raises on a non-zero exit; read Result.ok."""
+        """Run to completion. Never raises on a non-zero exit; read Result.ok. `timeout` is how long the program may
+        make no progress: a slow stage on an old computer is never cut off while it works."""
         cmd = [str(c) for c in cmd]
         log = self.log_dir / f"{time.strftime('%Y%m%d-%H%M%S')}-{name or Path(cmd[0]).stem}.log"
         t0 = time.monotonic()
@@ -265,7 +266,7 @@ class Runner:
         c = contain.Container(name or Path(cmd[0]).stem, timeout, liveness.current())
         try:
             o = c.run(cmd, cwd=cwd, env=clean_env(env, strip_agent), stdin_text=check_input, deadline_s=timeout,
-                      on_tick=_rec)
+                      moving=True, on_tick=_rec)
         except BaseException:                          # Ctrl+C etc.: do not leave our tree running
             c.kill("interrupted")
             raise
@@ -277,7 +278,7 @@ class Runner:
             return Result(cmd, 127, "", o.why, 0.0)
         out, err = o.out, o.err
         if o.timed_out:
-            err = (err or "") + (f"\n[fieldkit] timed out after {timeout} s; it and its child processes were stopped "
+            err = (err or "") + (f"\n[fieldkit] timed out after {timeout} s without progress; it and its child processes were stopped "
                                  f"({len(o.killed)})")
         elif o.leftovers:
             err = (err or "") + f"\n[fieldkit] {o.why}"

@@ -86,6 +86,9 @@ def tiers_for(doc, profile):
     return out
 
 
+FAILED = {}             # service -> why its search did not run
+
+
 def search(con, name, cap=250):
     """Narrow with trigram FTS, then decide with an exact test.
 
@@ -99,7 +102,8 @@ def search(con, name, cap=250):
         rows = con.execute(
             "select rowid, string_value from embedding_fulltext_search "
             "where string_value match ? limit ?", (q, cap)).fetchall()
-    except sqlite3.OperationalError:
+    except sqlite3.OperationalError as why:
+        FAILED[name] = str(why)         # not "mentioned nowhere": nobody could look
         return []
     bound = re.compile(r"(?<!%s)%s(?!%s)" % (WORD, re.escape(name), WORD))
     out = []
@@ -174,6 +178,30 @@ def consequences(hits, name):
     return out
 
 
+def first_docs(con, exact, limit):
+    docs = []
+    for h in exact[: limit * 4]:
+        d = doc_of(con, h["id"])
+        if d not in docs:
+            docs.append(d)
+        if len(docs) >= limit:
+            break
+    return docs
+
+
+def show_undocumented(undocumented, total):
+    print("  NOT MENTIONED anywhere in the corpus (%d of %d)"
+          % (len(undocumented), total))
+    print("  " + "-" * 72)
+    print("  These are the entries resting on category reasoning alone. That is")
+    print("  allowed - it is labelled uncited - but it is where to look first when")
+    print("  something breaks.")
+    print("")
+    for r in sorted(undocumented, key=lambda r: r["name"].lower()):
+        print("    %-36s %-9s %s" % (r["name"], r["tier"], r["category"]))
+    print("")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", default=DEFAULT_STORE)
@@ -203,35 +231,21 @@ def main():
     documented, undocumented, with_consequence = [], [], []
     for name, tier, category, reason in targets:
         hits = search(con, name)
+        if name in FAILED:
+            print("  QUERY FAILED for %s: %s" % (name, FAILED[name]))
+            continue
         exact = [h for h in hits if h["exact_word"]]
         cons = consequences(hits, name)
         rec = {"name": name, "tier": tier, "category": category, "reason": reason,
                "hits": len(hits), "exact": len(exact), "cons": cons,
-               "docs": []}
-        seen = set()
-        for h in exact[: a.limit_docs * 4]:
-            d = doc_of(con, h["id"])
-            if d not in seen:
-                seen.add(d)
-                rec["docs"].append(d)
-            if len(rec["docs"]) >= a.limit_docs:
-                break
+               "docs": first_docs(con, exact, a.limit_docs)}
         (documented if exact else undocumented).append(rec)
         if cons:
             with_consequence.append(rec)
 
     if a.undocumented:
-        print("  NOT MENTIONED anywhere in the corpus (%d of %d)"
-              % (len(undocumented), len(targets)))
-        print("  " + "-" * 72)
-        print("  These are the entries resting on category reasoning alone. That is")
-        print("  allowed - it is labelled uncited - but it is where to look first when")
-        print("  something breaks.")
-        print("")
-        for r in sorted(undocumented, key=lambda r: r["name"].lower()):
-            print("    %-36s %-9s %s" % (r["name"], r["tier"], r["category"]))
-        print("")
-        return 0
+        show_undocumented(undocumented, len(targets))
+        return 1 if FAILED else 0
 
     print("  SERVICES WITH A DOCUMENTED CONSEQUENCE (%d) - read these first"
           % len(with_consequence))
@@ -251,8 +265,9 @@ def main():
     print("    NOT mentioned at all         : %d   (--undocumented to list them)"
           % len(undocumented))
     print("    with a stated consequence    : %d" % len(with_consequence))
+    print("    NOT LOOKED UP (query failed) : %d" % len(FAILED))
     print("")
-    return 0
+    return 1 if FAILED else 0
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ fn golden_cases_match() {
         assert_eq!(v.norm, case.str("norm"), "norm of {}", line);
         let tests: Vec<String> = case.arr("tests").iter().map(|x| x.as_str().to_string()).collect();
         assert_eq!(v.tests, tests, "tests of {}", line);
-        assert_eq!(v.key, format!("c-{:016x}", extract::fnv1a(&format!("{}|{}", v.kind, v.norm))));
+        assert_eq!(v.key, case.str("key"), "key of {}", line);
         n += 1;
     }
     assert_eq!(n, 11);

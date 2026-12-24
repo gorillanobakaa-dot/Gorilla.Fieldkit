@@ -10,6 +10,7 @@ import json
 import os
 import platform
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -107,6 +108,20 @@ def matching_run(root: Path, workflow: str = "find-binaries", crate: str = CRATE
     same = [str(r["databaseId"]) for r, tree in zip(runs, trees[1:]) if tree == trees[0] and " tree " in tree]
     return same[0] if same else ""
 
+def _finished_run(run: str, root: Path) -> tuple[dict | None, str]:
+    """-> (what GitHub says about the run once it has ended, "") or (None, why not)."""
+    view = ["gh", "run", "view", run, "--json", "status,conclusion,headSha,workflowName,url"]
+    ask = {"cwd": root, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
+    seen = fkproc.run(view, **ask, timeout=120)  # waiter: one question to GitHub
+    if seen.returncode == 0 and json.loads(seen.stdout)["status"] != "completed":
+        try:
+            fkproc.run(["gh", "run", "watch", run], **ask, timeout=3600)  # waiter: the run on GitHub goes on
+        except subprocess.TimeoutExpired:
+            return None, f"run {run} still works on GitHub after an hour: run this again, it goes on waiting"
+        seen = fkproc.run(view, **ask, timeout=120)  # waiter: one question to GitHub
+    return (json.loads(seen.stdout), "") if seen.returncode == 0 else (None, seen.stderr.strip()[-300:])
+
+
 def fetch(ctx=None, run: str = "", src: str = "", workflow: str = "find-binaries", crate: str = CRATE,
           programs: tuple = PROGRAMS, folder_name: str = "find_bin") -> dict:
     """Emerge stage: take the programs of one successful find-binaries run whose sources are this checkout's.
@@ -119,15 +134,9 @@ def fetch(ctx=None, run: str = "", src: str = "", workflow: str = "find-binaries
     if not run.isdigit():
         return {"ok": False, "detail": f"no {workflow} run was built from these sources: push the branch (the run starts "
                                        "by itself), then run this again"}
-    view = ["gh", "run", "view", run, "--json", "status,conclusion,headSha,workflowName,url"]
-    seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
-    if seen.returncode == 0 and json.loads(seen.stdout)["status"] != "completed":
-        fkproc.run(["gh", "run", "watch", run], cwd=root, capture_output=True, text=True, encoding="utf-8",
-                   errors="replace", timeout=3600)
-        seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
-    if seen.returncode != 0:
-        return {"ok": False, "detail": seen.stderr.strip()[-300:]}
-    about = json.loads(seen.stdout)
+    about, why = _finished_run(run, root)
+    if not about:
+        return {"ok": False, "detail": why}
     if about["workflowName"] != workflow or about["conclusion"] != "success":
         return {"ok": False, "detail": f"not a successful {workflow} run: {about['url']}"}
     same = fkproc.run(["git", "diff", "--quiet", about["headSha"], "--", crate], cwd=root, timeout=60)  # waiter: a local git diff the caller waits for

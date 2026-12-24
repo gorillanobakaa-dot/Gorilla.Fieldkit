@@ -445,7 +445,11 @@ jobs:
             prev=""; [ -f durations.json ] && prev="--prev durations.json"
             python -m fieldkit ci durations merge --os "${pair##*:}" $prev $full --run "$GITHUB_RUN_ID" --out durations.json $files
           done
-          test -f durations.json
+          # a repeated run may find no shard file here: no new record is a warning, never a red pull request (3227, 2026-12-24)
+          if [ ! -f durations.json ]; then
+            echo "::warning::ci-durations not merged: no shard timings and no history to read; history is kept as it is"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - if: steps.merge.outputs.skip != '1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

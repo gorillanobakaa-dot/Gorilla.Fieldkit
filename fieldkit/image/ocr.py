@@ -152,7 +152,7 @@ def read(path, lang="eng", run=fkproc.run, timeout=180):
                     return _scale_boxes(wres, scale)
             raise measure.ImageError("tesseract is not installed: run `fieldkit image doctor`")
 
-        r = run([exe, str(path), "stdout", "-l", lang, "tsv"], capture_output=True, text=True, timeout=timeout)
+        r = run([exe, str(path), "stdout", "-l", lang, "tsv"], capture_output=True, text=True, timeout=timeout, moving=True)
         if r.returncode != 0 and not prep_path:
             raise measure.ImageError(f"tesseract failed: {(r.stderr or '').strip()[:200]}")
         best = parse_tsv(r.stdout, path, lang) if r.returncode == 0 else {"file": str(path), "lang": lang, "text": "", "words": []}
@@ -160,7 +160,7 @@ def read(path, lang="eng", run=fkproc.run, timeout=180):
 
         if prep_path and was_dark:
             rp = run([exe, str(prep_path), "stdout", "-l", lang, "--psm", "6", "tsv"],
-                     capture_output=True, text=True, timeout=timeout)
+                     capture_output=True, text=True, timeout=timeout, moving=True)
             if rp.returncode == 0:
                 cand = _scale_boxes(parse_tsv(rp.stdout, path, lang), scale)
                 if _score_ocr(cand) >= _score_ocr(best):

@@ -25,6 +25,7 @@ from fieldkit.core.settings import load_yaml
 ROOT = Path(__file__).resolve().parents[1]
 RULES = Path(__file__).with_name("ideas") / "vision_rules.yaml"
 LOG_NAME = "vision-hits.jsonl"
+SENTENCE = re.compile(r"(?<=[.;!?])\s+")
 from .ui import theme as _theme
 
 RED, OFF = _theme.sgr("error"), "\033[0m"
@@ -89,15 +90,27 @@ def goal_tests(root=None):
     return tests
 
 
+def _hit(rule, sentences):
+    """The first match of a rule in a sentence that does not excuse itself, or None."""
+    for s in sentences:
+        if any(p.search(s) for p in rule["_unless"]):
+            continue
+        m = next((x for p in rule["_any"] if (x := p.search(s))), None)
+        if m:
+            return m
+    return None
+
+
 def scan(text, rules=None, root=None, goals=None):
-    """-> [{rule, test, why, fix, match, goal}]: one per rule that hits. A negating phrase cancels the hit."""
+    """-> [{rule, test, why, fix, match, goal}]: one per rule that hits. A negating phrase cancels only the hits of
+    its own sentence: one "without approval" must not hide a brake three sentences later."""
     rules = rules if rules is not None else load_rules()
     goals = goals if goals is not None else goal_tests(root)
-    text = re.sub(r"\s+", " ", str(text or ""))
+    sentences = SENTENCE.split(re.sub(r"\s+", " ", str(text or "")))
     out = []
     for r in rules:
-        m = next((x for p in r["_any"] if (x := p.search(text))), None)
-        if not m or any(p.search(text) for p in r["_unless"]):
+        m = _hit(r, sentences)
+        if not m:
             continue
         n = int(r.get("test", 0))
         out.append({"rule": r["id"], "test": n, "why": r["why"].strip(), "fix": r["fix"].strip(),

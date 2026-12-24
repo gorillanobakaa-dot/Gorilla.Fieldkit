@@ -208,7 +208,10 @@ def judge_sockets(rows, procs, sigs, svcs, listen_only=False, pid=None):
     return out
 
 
-def sockets_verdict(judged):
+def sockets_verdict(judged, listed=None):
+    """listed: how many sockets Windows gave before any filter; none at all means that nobody could look."""
+    if not (len(judged) if listed is None else listed):
+        return "UNKNOWN: Windows listed no socket at all, so nothing was checked", 3
     flagged = [s for s in judged if s["judgement"] == "FLAGGED"]
     unverified = [s for s in judged if s["judgement"] == "UNVERIFIED"]
     exposed = [s for s in judged if s["exposed"]]
@@ -230,7 +233,7 @@ def cmd_ss(a):
     procs = {p: process_facts(p) for p in pids}
     sigs = signatures([f["exe"] for f in procs.values() if f["exe"]])
     judged = judge_sockets(rows, procs, sigs, services_by_pid(), a.listen, a.pid)
-    verdict, code = sockets_verdict(judged)
+    verdict, code = sockets_verdict(judged, len(rows))
     lines = [f"{'proto':<5} {'state':<12} {'local':<30} {'remote':<30} {'pid':>6} {'process':<22} {'signature':<12} "
              f"judgement  services"]
     for s in judged:
@@ -724,7 +727,8 @@ def cmd_opensnoop(a):
     py = sys.executable
     r = subprocess.run([py, "-I", str(elevate), "run", str(ps1), "--log", str(log), "--close"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
-    ok = r.returncode == 0 and subprocess.run(
+    started = r.returncode == 0
+    ok = started and subprocess.run(
         [py, "-I", str(elevate), "wait", str(log), "--marker", ELEVATE_MARKER, "--timeout",
          str(round((a.seconds + 300) / 60, 1)), "--tail", "5"], capture_output=True).returncode == 0
     try:
@@ -733,6 +737,10 @@ def cmd_opensnoop(a):
         status, ok = f"WINTRACE: log unreadable ({e})", False
     marks = re.findall(r"WINTRACE: [^\r\n]*", status)
     try:
+        if started and not ok:
+            emit({"log": marks, "folder": str(work)}, a.json, marks, "NOT FINISHED: no end was seen from the admin window",
+                 f"when it closes, read {csv_path} (nothing was deleted)")
+            return 1
         if not ok or not csv_path.is_file():
             emit({"log": marks}, a.json, marks, "FAILED: no trace (was Yes clicked?) " + (r.stdout + r.stderr).strip()[:300],
                  "wintrace doctor, then run again and click Yes on the admin prompt")
@@ -753,7 +761,7 @@ def cmd_opensnoop(a):
              "wintrace doctor; the trace session started but recorded nothing")
         return code
     finally:
-        if not a.keep:                            # only the files this run created, then the folder if empty
+        if not a.keep and (ok or not started):    # a trace that still records keeps its files; else only the files this run created, then the folder if empty
             for p in (etl, csv_path, ps1, log):
                 try:
                     p.unlink()

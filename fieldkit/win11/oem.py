@@ -35,11 +35,14 @@ def check(repo_modules, maker=None, present=None):
     here = [s for s in protected if present(s)]
     lenovo = "lenovo" in maker.lower()
     rep = {"maker": maker or "unknown", "protected": protected, "present": here, "in_profiles": in_profiles,
-           "verified_list": lenovo or not maker}
+           "verified_list": lenovo}
     if in_profiles:
         rep["finding"] = (f"profiles.json disables {', '.join(in_profiles)}: the hardware buttons of a Lenovo "
                           "laptop depend on them")
-    elif not lenovo and maker:
+    elif not maker:
+        rep["note"] = ("the maker of this computer could not be read, so no list of its hardware-button services is "
+                       "verified: check every 'OEM' entry before applying a services profile here")
+    elif not lenovo:
         rep["note"] = (f"no verified list of {maker}'s hardware-button services: before applying a services profile "
                        "here, check every 'OEM' entry it names against what that maker's hotkeys need")
     return rep

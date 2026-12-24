@@ -111,6 +111,16 @@ def uninstall_target(cmd):
     return m.group(1) if m else cmd.split(" ")[0]
 
 
+def wait_uninstaller(command, seconds, popen=subprocess.Popen):
+    """The exit code of the program's own uninstaller, or None when it still works after `seconds`: stopping it would
+    leave a program that is half removed."""
+    p = popen(command, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        return p.wait(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        return None
+
+
 def name_variants(display_name, install_dir):
     """Folder/shortcut names a program uses: 'Antigravity 2.19.1' + ...\\antigravity -> {'antigravity'}."""
     base = re.sub(r"\s+v?\d+(\.\d+)+.*$", "", display_name or "").strip()
@@ -653,8 +663,11 @@ def cmd_purge(a):
                 subprocess.run(["taskkill", "/PID", str(o["pid"]), "/F"], capture_output=True)
                 man.add(o)
             elif o["op"] == "uninstall":
-                r = subprocess.run(o["command"], shell=True, capture_output=True, timeout=a.timeout)
-                o["exit"] = r.returncode
+                o["exit"] = wait_uninstaller(o["command"], a.timeout)
+                if o["exit"] is None:          # its folder and keys are still in use: nothing more is touched
+                    print(f"NOT FINISHED: the uninstaller still works after {a.timeout} s and was not stopped")
+                    print("NEXT: when it has ended, run this command again")
+                    return 1
                 # NSIS uninstallers copy themselves to TEMP and return at once: wait for the real one to finish
                 exe = uninstall_target(o["command"])
                 t0 = dt.datetime.now()
@@ -798,7 +811,7 @@ def main(argv=None, prog="profilefix"):
     pa.add_argument("--key", help="the Uninstall key, when several programs match")
     pa.add_argument("--apply", action="store_true", help="do it (without: dry run)")
     pa.add_argument("--no-uninstaller", action="store_true", help="skip the program's own silent uninstaller")
-    pa.add_argument("--timeout", type=int, default=300, help="seconds for the program's uninstaller (300)")
+    pa.add_argument("--timeout", type=int, default=300, help="seconds this tool waits for the program's uninstaller (300); it is never stopped")
     pa.add_argument("--backup-dir")
     pa.add_argument("--dir", help=argparse.SUPPRESS)
     pa.set_defaults(fn=cmd_purge)

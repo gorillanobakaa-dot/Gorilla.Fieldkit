@@ -3,7 +3,8 @@ already ran the same commit. The answer is one of:
 
     green    every check run of the commit passed        -> the stage is skipped: TRUSTED-CI <url>
     red      a check run failed                          -> the stage fails with the run link
-    waiting  no check run yet, or some still running     -> emerge waits (bounded); it never runs the suite here,
+    running  some check run is still queued or running   -> emerge waits for its end, however long the queue is
+    waiting  no check run yet                            -> emerge waits (bounded); it never runs the suite here,
                                                             and its heavy-work slot goes to the next job meanwhile
     nocheck  CI cannot be read at all (no gh, no net)    -> treated as waiting, then fails closed
 
@@ -22,7 +23,7 @@ MODES = ("ci", "local")
 
 
 def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs, ignore=(), only=()):
-    """-> (state, text, url) for the commit; state is green | red | waiting | nocheck. `only`: judge just the check runs
+    """-> (state, text, url) for the commit; state is green | red | running | waiting | nocheck. `only`: judge just the check runs
     whose name holds one of these words (recipe `ci_only`)."""
     runs, why = sync.read_check_runs(slug, sha, run, public)
     if runs is not None and ignore:   # recipe `ci_ignore`: a job that waits for this very build (release-inputs local-build)
@@ -38,7 +39,7 @@ def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs, ignore=(
         return "red", f"CI red for {sha[:10]}: {', '.join(str(x.get('name')) for x in red[:4])}", red[0].get("url") or ""
     busy = [x for x in runs if x.get("status") != "completed"]
     if busy:
-        return "waiting", f"CI still running for {sha[:10]}: {', '.join(str(x.get('name')) for x in busy[:4])}", ""
+        return "running", f"CI still running for {sha[:10]}: {', '.join(str(x.get('name')) for x in busy[:4])}", ""
     return "green", f"{len(runs)} check run(s) green for {sha[:10]}", runs[0].get("url") or f"https://github.com/{slug}/commit/{sha}"
 
 
@@ -47,6 +48,16 @@ def gate(repo, git, local_tests=False, env=None, **kw):
     if (os.environ if env is None else env).get("GITHUB_ACTIONS") == "true":
         return "run-local", "inside GitHub CI: the tests run here"
     return decide(repo, git, local_tests=local_tests, **kw)
+
+
+ENDED = ("green", "red")
+
+
+def _ended(st, text, url):
+    if st == "green":
+        return "skip", f"TRUSTED-CI {url} ({text})"
+    return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
+
 
 def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state, sleep=time.sleep, clock=time.monotonic, ignore=(),
            only=()):
@@ -75,10 +86,10 @@ def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state
         while True:
             kw = {k: tuple(v) for k, v in (("ignore", ignore), ("only", only)) if v}
             st, text, url = state(slug, sha, **kw)
-            if st == "green":
-                return "skip", f"TRUSTED-CI {url} ({text})"
-            if st == "red":
-                return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
+            if st in ENDED:
+                return _ended(st, text, url)
+            if st == "running":               # a long queue is no failure: the bound counts only while no run exists
+                t0 = clock()
             if clock() - t0 >= wait_s:
                 return "fail", f"{text}; waited {int((clock() - t0) // 60)} min and it is not run here: build again when CI ends (or --local-tests)"
             if not resting:                   # this job does no work now: the next heavy job may run
