@@ -193,7 +193,8 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 def run(*a, moving=False, **kw):
     """subprocess.run, windowless. `moving=True` is for work that may be slow (an install, a test, a conversion): it is
-    stopped only after `timeout` seconds without any progress. A `gh` call keeps its limit: its pace is judged elsewhere."""
+    stopped only after `timeout` seconds without any progress. A `gh` call keeps its limit: its pace is judged elsewhere.
+    So a program that spins for ever is never stopped, and without psutil nothing is: progress cannot be measured."""
     a, kw = _public(a, kw)
     pace = _paced(a, kw)
     kw = _prepare(_text(kw), a)
