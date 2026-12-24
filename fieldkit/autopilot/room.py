@@ -555,6 +555,13 @@ def _ear(call, event):
         return ""
     if "relay listen" in str((call.get("tool_input") or {}).get("command") or "") or "antigravity listen" in str((call.get("tool_input") or {}).get("command") or ""):
         return ""
+    stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', call['session_id'])}.ear"
+    if event == "PreToolUse":                         # G19.15 B003-05: one stat before any import; said at most every EAR_NAG_S
+        try:
+            if time.time() - stamp.stat().st_mtime < EAR_NAG_S:
+                return ""
+        except OSError:
+            pass
     try:
         from ..peers import link, link_relay
         from ..zero import net
@@ -565,12 +572,6 @@ def _ear(call, event):
         if link_relay.ear_state(me)["state"] == "running":
             return ""
         if event == "PreToolUse":
-            stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', call['session_id'])}.ear"
-            try:
-                if time.time() - stamp.stat().st_mtime < link_relay.EAR_NAG_S:
-                    return ""
-            except OSError:
-                pass
             stamp.parent.mkdir(parents=True, exist_ok=True)
             stamp.write_text(str(time.time()), encoding="utf-8")
         if kind == "antigravity":
@@ -610,6 +611,7 @@ def _unread(call, event):
 
 
 SAID_MAX = 200
+EAR_NAG_S = 600                                   # the nag on tool calls; link_relay.EAR_NAG_S reads this one
 
 
 def only_new(session_id, text):

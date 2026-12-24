@@ -251,7 +251,7 @@ def doctor():
 # the exact line, on every prompt and every EAR_NAG_S on tool calls; each check-in carries the ear's state, so Zero's
 # comms check lists deaf stations as a finding.
 
-EAR_NAG_S = 600
+from ..autopilot.room import EAR_NAG_S  # noqa: E402 - one value, kept where the hook reads it before any import
 
 
 def _safe(station):
