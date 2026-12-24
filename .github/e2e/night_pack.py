@@ -26,7 +26,7 @@ plan = pub / f"{TID}.plan.json"
 plan.write_text(json.dumps({"title": "e2e", "gh_repo": "o/r", "assets": {}}), encoding="utf-8")
 try:
     rc, out = np("prepare")
-    assert rc != 0 or "empty night pack" in out, "an empty pack must be refused"
+    assert rc == 3 and "empty night pack" in out, "an empty pack must be refused"
     rc, out = np("prepare", f"release={TID}", "gate=0")
     assert rc == 0 and "NIGHT PACK PREPARED" in out, out
     rc, out = np("status")

@@ -180,7 +180,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]" mitmproxy
       - name: tools the gate needs (ip, nft, dnsmasq, tcpdump, strace, ss)
-        run: sudo apt-get install -y --no-install-recommends nftables dnsmasq-base tcpdump strace iproute2 || true
+        run: |
+          tools="nftables dnsmasq-base tcpdump strace iproute2"
+          sudo apt-get install -y --no-install-recommends $tools || { sudo apt-get update && sudo apt-get install -y --no-install-recommends $tools; }
       - name: the gate's own selftest, as root
         run: sudo -E env "PATH=$PATH" python -m fieldkit build-harness leakgate-selftest
       - name: allowed connection passes, forbidden one is blocked, in the gate's real namespace

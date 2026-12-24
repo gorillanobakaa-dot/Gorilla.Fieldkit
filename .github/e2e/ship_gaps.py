@@ -21,6 +21,8 @@ with tempfile.TemporaryDirectory() as d:
             d2 = json.loads(body)
             assert isinstance(d2["ok"], bool) and (d2.get("error") or d2["table"]), d2
             assert d2["ok"] == (r.returncode == 0), d2
+            if os.environ.get("GITHUB_ACTIONS"):                # a runner without a token is signed out: it must say so
+                assert r.returncode == 3 and d2.get("error"), d2
         else:
             assert "SHIP GAPS" in r.stdout, r.stdout
 print("e2e ship gaps: OK")

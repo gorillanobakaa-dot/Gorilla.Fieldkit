@@ -274,7 +274,7 @@ jobs:
       - name: keep what passed even when a newer push cancels this run (G12.4 - the next push reuses it)
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         shell: bash
-        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || true
+        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || echo "::warning::the passed tests of this run were not kept, a re-run does them all again"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
@@ -377,7 +377,7 @@ jobs:
       - name: keep what passed even when a newer push cancels this run (G12.4 - the next push reuses it)
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         shell: bash
-        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || true
+        run: python .github/ci_file_proof.py salvage .ci-proof/proof.json "$RUNNER_TEMP/fieldkit-nodes.json" "$RUNNER_TEMP/fieldkit-reused.json" || echo "::warning::the passed tests of this run were not kept, a re-run does them all again"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:

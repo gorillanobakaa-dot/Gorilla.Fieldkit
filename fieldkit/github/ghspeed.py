@@ -12,8 +12,9 @@ The cause rules are plain code, first match wins:
     own        everything else
     unknown    the default branch was red and the run's jobs were not read, so nothing tells own from main
 
-Cheap on a long horizon: a finished run's jobs are stored once on disk. One call reads at most `max_jobs` new runs and
-never takes the hourly API budget below `rate_floor`; the next call goes on from there. What was not read is named.
+Cheap on a long horizon: a finished run's jobs are stored once on disk. The lists of runs and merges are read first (a
+finished day once); then one call reads the jobs of at most `max_jobs` new runs, and stops at `rate_floor` of the hourly
+API budget. The next call goes on from there. What was not read is named.
 """
 from __future__ import annotations
 

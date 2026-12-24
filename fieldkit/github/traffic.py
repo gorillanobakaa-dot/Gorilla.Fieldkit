@@ -70,10 +70,11 @@ def read(gh, repo):
     return days, stars, refs, err or (why if ref is None else "") or (why2 if meta is None else "")
 
 
-def merge(saved, days, stars, refs, now):
-    """Fold one read into the saved days. Days only ever grow; the star count is kept per day."""
+def merge(saved, days, stars, refs, now, err=""):
+    """Fold one read into the saved days. Days only ever grow; the star count is kept per day. `at` is the last WHOLE
+    read: after a failed one (`err`) the old date stays, so the line says how old its numbers are."""
     out = {"days": dict(saved.get("days") or {}), "stars": dict(saved.get("stars") or {}), "referrers": refs or
-           saved.get("referrers") or [], "at": now if days or stars is not None else saved.get("at") or 0, "tried": now}
+           saved.get("referrers") or [], "at": saved.get("at") or 0 if err else now, "tried": now}
     for d, v in days.items():
         out["days"][d] = {**out["days"].get(d, {}), **v}
     if stars is not None:
@@ -117,7 +118,7 @@ def compute(gh=None, repo=None, now=None):
     if not repo:
         return saved, "no origin repository"
     days, stars, refs, err = read(gh, repo)
-    out = merge(saved, days, stars, refs, now)
+    out = merge(saved, days, stars, refs, now, err)
     d = home()
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / "days.json.tmp"
