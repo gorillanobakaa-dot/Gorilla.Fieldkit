@@ -70,6 +70,16 @@ def _cache_save(path, known):
         pass                                              # only a cache: the next audit reads the logs again
 
 
+def _selection(known, key, repo, gh):
+    """-> (kind, files) of one finished run: from the cache, else from its log (kept when the log was read)."""
+    if key not in known:                                  # a finished run's log never changes
+        rc, log, _ = gh(["run", "view", key, "--log", *(["--repo", repo] if repo else [])])
+        if rc:
+            return classify("")
+        known[key] = list(classify(log))
+    return known[key]
+
+
 def audit(repo, since=None, limit=100, workflow="tests.yml", gh=None, cache=None):
     gh = gh or _gh
     args = ["run", "list", "--workflow", workflow, "--limit", str(limit), "--json",
@@ -83,25 +93,17 @@ def audit(repo, since=None, limit=100, workflow="tests.yml", gh=None, cache=None
         raise RuntimeError(f"gh run list: {err.strip()[:300]}")
     runs = [r for r in json.loads(out or "[]") if r.get("event") == "pull_request" and r.get("conclusion")]
     rows = []
-    path = cache_path(repo) if cache is None else cache
+    path = cache or cache_path(repo)
     known = _cache_load(path)
-    fresh = False
+    seen = len(known)
     for r in runs:
-        key = str(r["databaseId"])
-        if key in known:                                  # a finished run's log never changes
-            kind, files = known[key]
-        else:
-            rc, log, _ = gh(["run", "view", key, "--log", *(["--repo", repo] if repo else [])])
-            kind, files = classify(log if rc == 0 else "")
-            if rc == 0:
-                known[key] = [kind, files]
-                fresh = True
+        kind, files = _selection(known, str(r["databaseId"]), repo, gh)
         rows.append({"run": r["databaseId"], "branch": r.get("headBranch"), "kind": kind, "files": files,
                      "minutes": round(_secs(r.get("startedAt"), r.get("updatedAt")) / 60, 1),
                      "attempt": r.get("attempt"),
                      "lifetime_minutes": round(_secs(r.get("createdAt"), r.get("updatedAt")) / 60, 1),
                      "conclusion": r.get("conclusion")})
-    if fresh:
+    if len(known) != seen:
         _cache_save(path, known)
     return rows
 
