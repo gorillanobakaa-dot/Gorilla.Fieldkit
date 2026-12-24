@@ -281,6 +281,9 @@ KEEP.update({
     'capture:opt:--via': 'it STARTS the audit on another computer: --via only picks the road (cable, ssh) that capture audit --device then opens (fieldkit/capture/audit.py remote)',
     'capture:opt:--find': 'it follows a WRITE: capture scripts --find calls scripthub.index first, which rewrites state/capture/scripts/index.json on every call (fieldkit/capture/scripthub.py)',
     'capture:opt:--intent': 'it WRITES and may call a model: capture distill recipes --intent aligns a group into fieldkit/method/workflows/*.yaml with --apply and names it with a model with --name (fieldkit/capture/cli.py _one_recipe)',
+    'capture:fn:cli._held_back': 'it decides for _write_recipe whether a recipe is WRITTEN over the file; its only caller writes (fieldkit/capture/cli.py)',
+    'capture:fn:cli._procedure': 'it WRITES: with --apply it marks the episodes and writes fieldkit/method/workflows/INTENT.procedure.yaml (fieldkit/capture/cli.py)',
+    'capture:fn:cli._write_recipe': 'it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)',
     'capture:fn:cli._one_recipe': 'it WRITES and may call a model: with --apply it writes fieldkit/method/workflows/INTENT.yaml and .procedure.yaml and marks the episodes; with --name it asks a model (fieldkit/capture/cli.py)',
     'rotate:opt:--accept': 'it is an option of rotate handover, which WRITES (see rotate:verb:handover): it only sets the accept line of the brief for a successor started as a job',
     'rotate:opt:--plan': 'it is an option of rotate handover, which WRITES (see rotate:verb:handover): it only sets the plan row of the brief for a successor started as a job',
@@ -375,7 +378,8 @@ def _texts():
 def callers(pattern, own):
     rx = re.compile(pattern)
     mine = {Path(m).as_posix() for m in own}
-    return sorted(rel for rel, t in _texts().items() if rel not in mine and rx.search(t))
+    return sorted(rel for rel, t in _texts().items()       # a plan row is a note, and one comes with nearly every PR
+                  if rel not in mine and not rel.startswith("docs/plan/") and rx.search(t))
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
