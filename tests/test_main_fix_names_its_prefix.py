@@ -29,3 +29,10 @@ def test_a_merge_commit_that_names_the_branch_is_not_a_fix(tmp_path):
     assert mainfix.gate(tmp_path) is None
     git("commit", "-q", "--allow-empty", "-m", "so the lint passes: main was red since 01:05")
     assert "main was red" in mainfix.gate(tmp_path)
+
+
+def test_a_branch_git_cannot_read_is_not_passed(tmp_path):
+    import pytest
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True, capture_output=True)
+    with pytest.raises(RuntimeError, match="was not checked"):
+        mainfix.gate(tmp_path)

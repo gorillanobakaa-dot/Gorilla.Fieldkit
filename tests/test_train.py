@@ -827,3 +827,13 @@ def test_a_pull_request_is_named_by_number_or_address(text, number):
 def test_a_name_that_is_no_pull_request_of_this_folder_is_an_error(text):
     with pytest.raises(ValueError):
         train.pr_arg(text, "o/r")
+
+
+def test_a_cancelled_run_is_told_apart_from_a_failed_one():
+    def runs(**ends):
+        return [{"name": n.replace("_", " "), "status": "completed", "conclusion": c} for n, c in ends.items()]
+    top = [{"name": f"test ({o}-latest)", "status": "completed", "conclusion": "failure"} for o in ("ubuntu", "windows")]
+    assert train.ci_verdict(runs(shard="cancelled", lint="success") + top, "a" * 40)[1].startswith(train.CUT)
+    assert train.ci_verdict(runs(shard="failure", lint="cancelled") + top, "a" * 40)[1].startswith("CI failed")
+    assert train.ci_verdict(runs(lint="success") + top, "a" * 40)[1].startswith("CI failed")
+    assert train.ci_verdict(runs(shard="cancelled") + top, "a" * 40)[0] == "red", "never green"

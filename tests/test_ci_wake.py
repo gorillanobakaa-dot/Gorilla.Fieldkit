@@ -136,3 +136,13 @@ def test_a_ci_wait_that_ended_unproven_clears_the_end_check_and_a_new_wait_reope
     ci_wake.begin(7, "sess-a", pid=4242)
     ci_wake.end(7, "sess-a", {"state": "red"})
     assert ci_wake.check([PR], lambda u: "OPEN", alive=lambda p: False)
+
+
+def test_a_process_number_is_not_found_inside_a_longer_one(monkeypatch):
+    import subprocess
+    import sys
+    monkeypatch.setitem(sys.modules, "psutil", None)                 # the way without psutil
+    monkeypatch.setattr(ci_wake.os, "name", "nt")
+    monkeypatch.setattr(ci_wake.fkproc, "run", lambda *a, **k: subprocess.CompletedProcess(
+        a, 0, '"python.exe","1234","Console","1","12,345 K"\n', ""))
+    assert ci_wake.pid_alive(1234) and not ci_wake.pid_alive(123) and not ci_wake.pid_alive(12)
