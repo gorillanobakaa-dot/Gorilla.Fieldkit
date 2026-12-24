@@ -275,9 +275,19 @@ def test_preflight_reports_stale_and_unmarked_and_never_stops(root):
     assert scratch.hog_findings()[0]["action"] is None
 
 
+def test_a_report_reads_the_settings_once_however_many_folders(root, monkeypatch):
+    """2026-12-24: 3,800 folders, each read the settings file again: 47 s of processor at the start of every job."""
+    for i in range(5):
+        scratch.new(f"j{i}")
+    n, real = [], scratch.jobs
+    monkeypatch.setattr(scratch, "stale_hours", lambda: n.append(1) or 24.0)
+    monkeypatch.setattr(scratch, "jobs", lambda r: [(p, {**m, "owner": {"pid": None}}, w) for p, m, w in real(r)])     # owners gone
+    assert [r["state"] for r in scratch.report(with_size=False)] == ["young"] * 5 and len(n) == 1
+
+
 def test_preflight_names_scratch_in_its_steps():
     from fieldkit.core import preflight
-    assert "fieldkit.scratch:preflight_check" in preflight.STEPS
+    assert "fieldkit.scratch:kept_check" in preflight.STEPS
 
 
 def test_report_sizes_come_from_fieldkit_size(root, monkeypatch):

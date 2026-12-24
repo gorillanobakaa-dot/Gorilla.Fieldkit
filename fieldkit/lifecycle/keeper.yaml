@@ -87,6 +87,8 @@ rules:
     enabled: true
   gaps:                   # G11.45: once a day, what this computer has that a fresh install would not (fieldkit gaps);
     enabled: true         # each new gap becomes a row file in state/gaps/rows/ and is said once; nothing is changed
+  half_written:           # once a day: NAME.PID.tmp files of programs that died while writing are taken away (core/heldfile.py)
+    enabled: true
   device_pending:         # a release step skipped because its device was off (cookbook offline:) is finished when the device answers
     enabled: true
   inbox_clean:            # read notes, duplicates and LINK CHECK noise of the link inbox, done owner items and old room lines

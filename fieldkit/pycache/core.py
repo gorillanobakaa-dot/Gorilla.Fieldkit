@@ -214,6 +214,12 @@ def import_ms(python, root, module, runs, env):
     return best
 
 
+def times_slower(python_start_ms, runs=3):
+    """How many times slower than the budget's computer this one starts a bare Python; never under 1."""
+    ms = import_ms(sys.executable, tempfile.gettempdir(), "sys", runs, dict(os.environ)) if python_start_ms else None
+    return max(1.0, ms / python_start_ms) if ms else 1.0
+
+
 def timing(repo, modules, runs, python=None, tmp_root=None):
     """-> {module: (cold_ms, warm_ms)}. Cold = a copy of the package with no bytecode, run with writing off (so every
     run recompiles, as a worker worktree does); warm = the same copy compiled once. stdlib and site-packages are
