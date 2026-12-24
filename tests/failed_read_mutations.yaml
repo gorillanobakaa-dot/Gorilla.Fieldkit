@@ -1,0 +1,44 @@
+# A check that read nothing must not say OK, and a cancelled run is no red (2026-12-24). Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/failed_read_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_commit_identity.py tests/test_main_fix_names_its_prefix.py tests/test_gh_runners.py tests/test_gh_limits.py tests/test_regress_timeout.py tests/test_ci_wake.py tests/test_release_init.py tests/test_repair_system.py tests/test_repair_source.py tests/test_power_incidents.py tests/test_lifecycle_keeper.py tests/test_train.py tests/test_cookbook_steps.py
+- file: fieldkit/method/identity.py
+  swap: ["    if r.returncode and must:", "    if False:"]
+  why: commits git could not list are not OK
+- file: fieldkit/method/mainfix.py
+  swap: ["    if r.returncode:", "    if False:"]
+  why: a branch git could not read is not passed
+- file: fieldkit/github/runners.py
+  swap: ["    if slug and listed is None:", "    if False:"]
+  why: unread runner labels are a finding
+- file: fieldkit/github/limits.py
+  swap: ["    if r.returncode:  ", "    if False:  "]
+  why: a failed answer is no measured peak
+- file: fieldkit/method/regress.py
+  swap: ["any((new, new_failing_appeared, vanished))", "any((new, new_failing_appeared))"]
+  why: a test that stopped running is no pass
+- file: fieldkit/method/ci_wake.py
+  swap: ["            return f'\",\"{pid}\",\"' in r.stdout", "            return str(pid) in r.stdout"]
+  why: 12 is not alive because 1234 is
+- file: fieldkit/method/releaseinit.py
+  swap: ["            say(f\"release policy NOT upgraded", "            str(f\"release policy NOT upgraded"]
+  why: a policy that was not upgraded is named
+- file: fieldkit/repair/pid_guarded_stop.py
+  swap: ["    if p.get(\"unread\"):", "    if False:"]
+  why: a process that cannot be read is not gone
+- file: fieldkit/repair/pwsh_syntax_check.py
+  swap: ["    if failed:", "    if False:"]
+  why: a parser that did not finish proves nothing
+- file: fieldkit/power/drift.py
+  swap: ["if events.get(\"error\") else []", "if False else []"]
+  why: an unread event log is a problem
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if key in again:\n            continue", "        if False:\n            continue"]
+  why: a cancelled run is started again once, not each round
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    return held | cut, said + out", "    return held, said + out"]
+  why: a cancelled run starts no paid job
+- file: fieldkit/method/train.py
+  swap: ["and not x[\"name\"].startswith(\"test (\")]", "]"]
+  why: the summary check of a system is not a failed job
+- file: fieldkit/cookbook/steps.py
+  swap: ["settings.state_root(registry.ROOT)", "registry.ROOT"]
+  why: every checkout shares one journal

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from fieldkit import proc as fkproc
 
+from ..core import settings
 from . import pending, registry, schema
 
 
@@ -23,7 +24,8 @@ class CookbookError(Exception):
 
 
 def state_dir():
-    return Path(os.environ.get("FIELDKIT_COOKBOOK_STATE") or registry.ROOT / "state" / "cookbook")
+    """One journal for every checkout of this computer: a release begun in one worktree goes on in another."""
+    return Path(os.environ.get("FIELDKIT_COOKBOOK_STATE") or settings.state_root(registry.ROOT) / "state" / "cookbook")
 
 
 def path_of(project, root=None):

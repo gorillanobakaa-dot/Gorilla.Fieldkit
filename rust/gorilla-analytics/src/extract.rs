@@ -121,8 +121,9 @@ pub fn test_id(t: &str) -> String {
             return format!("go:{}", id);
         }
     }
-    if t.starts_with("test ") && t.ends_with(" ... FAILED") {
-        let id = t["test ".len()..t.len() - " ... FAILED".len()].trim();
+    // Both ends are taken off one after the other: in "test ... FAILED" they share a blank.
+    if let Some(id) = t.strip_prefix("test ").and_then(|rest| rest.strip_suffix(" ... FAILED")) {
+        let id = id.trim();
         if !id.is_empty() {
             return format!("rust:{}", id);
         }
@@ -273,6 +274,13 @@ mod tests {
     #[test]
     fn timestamps_and_colours_go() {
         assert_eq!(clean("2026-12-10T07:00:00.1234567Z \u{1b}[31mFAILED\u{1b}[0m x"), "FAILED x");
+    }
+
+    #[test]
+    fn a_failed_line_without_a_name_is_no_test() {
+        assert_eq!(test_id("test ... FAILED"), "");
+        assert_eq!(test_id("test  ... FAILED"), "");
+        assert_eq!(test_id("test a::b ... FAILED"), "rust:a::b");
     }
 
     #[test]

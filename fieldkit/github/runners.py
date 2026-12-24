@@ -123,6 +123,15 @@ def check(root=None, cfg=None, listed=None):
     return out
 
 
+def _found(cfg, slug):
+    """-> the findings; with a repository named, its runner labels are asked, and no answer is a finding too."""
+    listed = listed_labels(slug) if slug else None
+    f = check(cfg=cfg, listed=listed)
+    if slug and listed is None:
+        f.append(f"the runners of {slug} could not be read from GitHub, so no runner label was checked (gh auth status)")
+    return f
+
+
 def main(argv=None):
     a = list(argv if argv is not None else sys.argv[1:])
     if a and a[0] in ("-h", "--help"):
@@ -130,7 +139,7 @@ def main(argv=None):
         return 0
     c = load()
     slug = a[a.index("--repo") + 1] if "--repo" in a else None
-    f = check(cfg=c, listed=listed_labels(slug) if slug else None)
+    f = _found(c, slug)
     if "--json" in a:
         print(json.dumps({"enabled": bool(c.get("enabled")), "findings": f}, indent=1))
     else:

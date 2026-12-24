@@ -17,7 +17,7 @@ SKIP = re.compile(r"NOT IN THIS RELEASE\s*:?\s*(.*)", re.I)
 # One short hash in a hundred has digits only: it is a commit too (a PR number has at most 5 digits), else the row is
 # dropped and the gate says ok without looking (main red 2026-12-22). A date (20261215) and a plain word are not commits.
 COMMIT = re.compile(r"\b(?!20\d{6}\b)(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
-PR = re.compile(r"(?<![0-9a-zA-Z])\d{1,5}(?![0-9a-zA-Z])")
+PR = re.compile(r"(?<![0-9a-zA-Z])(?:PR)?(\d{1,5})(?![0-9a-zA-Z])", re.I)
 
 
 def checklist_path(repo="."):
