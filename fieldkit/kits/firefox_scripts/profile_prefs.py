@@ -137,29 +137,31 @@ def overrides(install, profile, prefixes=WATCH):
     return res
 
 
-def running_firefox():
+def running_firefox(install):
+    """The PIDs of the browser that runs from this install folder; another Firefox on the computer is not ours."""
     if sys.platform != "win32":
-        return False
-    r = fkproc.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe", "/NH"],
-                       capture_output=True, text=True)
-    return "firefox.exe" in (r.stdout or "").lower()
+        return []
+    import psutil
+    root, out = Path(install).resolve(), []
+    for p in psutil.process_iter(["exe"]):
+        if p.info["exe"] and Path(p.info["exe"]).is_relative_to(root):
+            out.append(p.pid)
+    return out
 
 
-def stop_firefox(say=print):
-    """Graceful close first (so logs and prefs flush), force after 15 s."""
-    if sys.platform != "win32":
-        return
-    if not running_firefox():
-        return
-    say("stopping Firefox...")
-    fkproc.run(["taskkill", "/IM", "firefox.exe"], capture_output=True)
-    for _ in range(30):
-        if not running_firefox():
-            return
+def stop_firefox(install, say=print):
+    """Ask the browser of this install to close, as its X does, so logs, prefs and tabs are saved. -> True when it is
+    closed. One that asks its person something stays open: the caller says so, nothing is forced."""
+    pids = running_firefox(install)
+    if not pids:
+        return True
+    say("asking the browser in %s to close..." % install)
+    fkproc.run(["taskkill"] + [a for p in pids for a in ("/PID", str(p))], capture_output=True)
+    for _ in range(60):
+        if not running_firefox(install):
+            return True
         time.sleep(0.5)
-    for image in ("firefox.exe", "plugin-container.exe", "private_browsing.exe"):
-        fkproc.run(["taskkill", "/IM", image, "/F"], capture_output=True)
-    time.sleep(1)
+    return False
 
 
 def js_literal(raw):
@@ -207,7 +209,9 @@ def main():
     print("install: %s\nprofile: %s" % (install, profile))
 
     if args.set or args.unset:
-        stop_firefox()
+        if not stop_firefox(install):
+            print("the browser is still open: close it, then run this again (its settings file is in use)")
+            return 1
         pairs = [tuple(s.split("=", 1)) for s in args.set]
         backup = rewrite(profile, pairs, args.unset)
         print("backup : %s" % backup)

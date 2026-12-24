@@ -21,3 +21,6 @@
 - file: fieldkit/proc.py
   swap: ['if not (p.info["name"] or "").lower().startswith(program):', 'if False:']
   why: a check ends itself, because its own command names the profile too
+- file: fieldkit/kits/firefox_scripts/profile_prefs.py
+  swap: ['if p.info["exe"] and Path(p.info["exe"]).is_relative_to(root):', 'if p.info["exe"]:']
+  why: a settings change closes another Firefox on the computer

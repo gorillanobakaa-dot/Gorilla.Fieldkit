@@ -2,7 +2,7 @@
 # computer is used. {name} is the program. `undo` names the inverse verb (install <-> uninstall); upgrade has none.
 # Every command is a plain argument list, never the login shell. Nothing runs without --apply (dry-run is the default).
 windows:
-  - {manager: winget, install: [winget, install, --id, "{name}", -e], upgrade: [winget, upgrade, --id, "{name}", -e], uninstall: [winget, uninstall, --id, "{name}", -e]}
+  - {manager: winget, install: [winget, install, --id, "{name}", -e, --accept-source-agreements, --disable-interactivity], upgrade: [winget, upgrade, --id, "{name}", -e, --accept-source-agreements, --disable-interactivity], uninstall: [winget, uninstall, --id, "{name}", -e, --accept-source-agreements, --disable-interactivity]}
   - {manager: scoop, install: [scoop, install, "{name}"], upgrade: [scoop, update, "{name}"], uninstall: [scoop, uninstall, "{name}"]}
   - {manager: choco, install: [choco, install, "{name}", -y], upgrade: [choco, upgrade, "{name}", -y], uninstall: [choco, uninstall, "{name}", -y]}
 linux:

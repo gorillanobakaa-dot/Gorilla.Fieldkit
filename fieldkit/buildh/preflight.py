@@ -17,7 +17,8 @@ from . import task, vault
 
 MIN_FREE_GB_JOB = 20          # a patch/port job: the working copy plus checkpoints
 MIN_FREE_GB_BUILD = 120       # a Firefox build: object directory, caches, packaging
-MIN_RAM_GB = 16
+MIN_RAM_GB_BUILD = 8          # the same as build/firefox_linux.py: under 8 GB the link step dies
+MIN_RAM_GB_JOB = 2            # git and patch: an old laptop does them
 LM_STUDIO = "http://127.0.0.1:1234/v1/models"
 
 
@@ -77,7 +78,8 @@ def run(task_id, build=False, model=False, fix_locks=False, lm_url=LM_STUDIO, fa
     need = MIN_FREE_GB_BUILD if build else MIN_FREE_GB_JOB
     row("disk space", free >= need, f"{free:.0f} GB free on {drive.anchor or drive}, need {need} GB")
     ram = _ram_gb()
-    row("memory", ram >= MIN_RAM_GB, f"{ram:.0f} GB installed, need {MIN_RAM_GB} GB")
+    need_ram = MIN_RAM_GB_BUILD if build else MIN_RAM_GB_JOB
+    row("memory", ram >= need_ram, f"{ram:.0f} GB installed, need {need_ram} GB")
     for tool in ("git", "patch"):
         # patch: the one the harness really runs (Git for Windows' own on Windows; 2026-10-16 the PATH had none and the
         # row failed while every apply worked)

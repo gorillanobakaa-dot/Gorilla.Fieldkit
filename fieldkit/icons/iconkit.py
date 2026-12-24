@@ -688,9 +688,11 @@ def cmd_cache(a):
     print("WARNING: Explorer (the desktop, taskbar and File Explorer windows) will restart.")
     print("Your programs keep running and unsaved work is not touched. Ctrl+C now to stop.")
     _countdown(a.countdown)
-    before = powershell("@(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object Id) -join ','").strip()
+    before = powershell("$me = (Get-Process -Id $PID).SessionId; @(Get-Process explorer -ErrorAction SilentlyContinue | "
+                        "Where-Object SessionId -eq $me | ForEach-Object Id) -join ','").strip()
     print(f"stopping Explorer (pid {before or 'none'})")
-    fkproc.run(["taskkill", "/F", "/IM", "explorer.exe"], capture_output=True)
+    if before:                                               # this person's desktop, never another account's
+        fkproc.run(["taskkill", "/F"] + [a for p in before.split(",") for a in ("/PID", p)], capture_output=True)
     time.sleep(2)
     backup.mkdir(parents=True, exist_ok=True)
     moved, locked = [], []
