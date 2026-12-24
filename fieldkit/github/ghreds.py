@@ -71,32 +71,28 @@ def _store(job_id, rec):
         pass
 
 
-def classify_run(gh, repo, run, pages=50):
+def classify_run(gh, repo, run):
     """[{job, class, first}] for each failed job of one run, every page (a matrix run has more than 100 jobs);
     None when GitHub would not list the jobs. The log is read by ghpr.fetch_log, the one log reader."""
     from fieldkit.github.ghpr import fetch_log
+    jobs = ghcore.run_jobs(gh, repo, run["id"], run.get("attempt") or 1)
+    if jobs is None:
+        return None
     out = []
-    for page in range(1, pages + 1):
-        d, _ = gh.json("api", f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100&filter=latest&page={page}")
-        if d is None:
-            return None
-        jobs = d.get("jobs") or []
-        for j in jobs:
-            if j.get("conclusion") != "failure":
-                continue
-            jid = j.get("id")
-            rec = _cached(jid)
-            if rec is None:
-                text, why = fetch_log(gh, repo, jid)
-                if why:
-                    rec = {"class": NO_LOG, "first": why[:160]}      # not stored: a later pass may read it
-                else:
-                    cls, first = classify_log(text)
-                    rec = {"class": cls, "first": first}
-                    _store(jid, rec)
-            out.append({"job": j.get("name") or "", "url": j.get("html_url") or run["url"]} | rec)
-        if len(jobs) < 100:
-            break
+    for j in jobs:
+        if j.get("conclusion") != "failure":
+            continue
+        jid = j.get("id")
+        rec = _cached(jid)
+        if rec is None:
+            text, why = fetch_log(gh, repo, jid)
+            if why:
+                rec = {"class": NO_LOG, "first": why[:160]}      # not stored: a later pass may read it
+            else:
+                cls, first = classify_log(text)
+                rec = {"class": cls, "first": first}
+                _store(jid, rec)
+        out.append({"job": j.get("name") or "", "url": j.get("html_url") or run["url"]} | rec)
     return out
 
 

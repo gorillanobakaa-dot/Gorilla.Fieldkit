@@ -815,3 +815,15 @@ def test_a_public_marker_never_names_the_computer(monkeypatch):
     assert train._who() == "a command line"
     monkeypatch.setenv("FIELDKIT_STATION", "codex:12ab@PRIVATE-NAME")
     assert "PRIVATE-NAME" not in train.marker("ready", sha="a" * 40, by=train._who())
+
+
+@pytest.mark.parametrize("text, number", [("166", 166), ("#166", 166), ("https://github.com/O/r/pull/2695", 2695),
+                                          ("https://github.com/o/R/pull/2695/files#x", 2695)])
+def test_a_pull_request_is_named_by_number_or_address(text, number):
+    assert train.pr_arg(text, "o/r") == number
+
+
+@pytest.mark.parametrize("text", ["https://github.com/other/r/pull/7", "https://github.com/o/r/issues/7", "o/r#7", "main"])
+def test_a_name_that_is_no_pull_request_of_this_folder_is_an_error(text):
+    with pytest.raises(ValueError):
+        train.pr_arg(text, "o/r")

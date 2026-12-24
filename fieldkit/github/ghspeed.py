@@ -68,7 +68,7 @@ def _finished_day(f):
 
 def _keep_finished_day(f, got, b, now):
     """A UTC day that is over and whose runs all completed never changes: store it (G19.96)."""
-    if b < now - 1 and len(got) < 1000 and all(r.get("status") == "completed" for r in got):
+    if b < now - 1 and all(r.get("status") == "completed" for r in got):
         try:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(json.dumps(got), encoding="utf-8")
@@ -89,29 +89,40 @@ def read_runs(gh, repo, days, now=None):
     return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say
 
 
-def read_merged(gh, repo, days):
-    """-> (merged pull requests, days that could not be read in full)."""
-    q = ("query($q:String!,$after:String){search(query:$q,type:ISSUE,first:100,after:$after){pageInfo{hasNextPage "
-         "endCursor} nodes{... on PullRequest{number createdAt mergedAt headRefOid}}}}")
-    out, cut = [], 0
-    for label, a, b in days:
-        after = None
-        for _ in range(10):
-            args = ["api", "graphql", "-f", f"query={q}", "-f", f"q=repo:{repo} is:pr is:merged merged:{iso(a)}..{iso(b)}"]
-            d, _why = gh.json(*args, *(["-f", f"after={after}"] if after else []))
-            s = ((d or {}).get("data") or {}).get("search")
-            if s is None:
-                cut += 1
-                break
-            out += [{"number": n.get("number"), "created": ts(n.get("createdAt")), "merged": ts(n.get("mergedAt")),
-                     "sha": n.get("headRefOid")} for n in s.get("nodes") or [] if n and n.get("mergedAt")]
-            page = s.get("pageInfo") or {}
-            if not page.get("hasNextPage"):
-                break
-            after = page.get("endCursor")
-        else:
-            cut += 1
-    return out, cut
+MERGED = ("query($q:String!,$after:String){search(query:$q,type:ISSUE,first:100,after:$after){issueCount pageInfo{"
+          "hasNextPage endCursor} nodes{... on PullRequest{number createdAt mergedAt headRefOid}}}}")
+
+
+def _merged_page(gh, repo, a, b, after):
+    """-> (how many there are, the merged pull requests of one page, the next page or None); None when it failed."""
+    d, _why = gh.json("api", "graphql", "-f", f"query={MERGED}",
+                      "-f", f"q=repo:{repo} is:pr is:merged merged:{iso(a)}..{iso(b)}", *after)
+    s = ((d or {}).get("data") or {}).get("search")
+    if s is None:
+        return None
+    page = s.get("pageInfo") or {}
+    return (s.get("issueCount") or 0,
+            [{"number": n.get("number"), "created": ts(n.get("createdAt")), "merged": ts(n.get("mergedAt")),
+              "sha": n.get("headRefOid")} for n in s.get("nodes") or [] if n and n.get("mergedAt")],
+            ["-f", f"after={page.get('endCursor')}"] if page.get("hasNextPage") else None)
+
+
+def read_merged(gh, repo, a, b):
+    """-> (merged pull requests from `a` to `b`, spans that could not be read). One question for a quiet repository:
+    a question for each day made 300 of them for 20 repositories and took over two minutes. Only a span with more than
+    GitHub lists (1000) is halved."""
+    out, after = [], []
+    while after is not None:
+        got = _merged_page(gh, repo, a, b, after)
+        if got is None:
+            return out, 1
+        count, found, after = got
+        if count > 1000 and b - a > 3600:
+            mid = int(a + b) // 2
+            one, two = read_merged(gh, repo, a, mid), read_merged(gh, repo, mid + 1, b)
+            return one[0] + two[0], one[1] + two[1]
+        out += found
+    return out, 0
 
 
 def default_branch(gh, repo):
@@ -123,8 +134,9 @@ def on_disk(run):
     return (ghcore.state_dir() / "jobs" / f"{run['id']}-{run['attempt']}.json").is_file()
 
 
-def read_jobs(gh, runs, budget):
-    """-> {run id: jobs}. Stored runs are free; at most `budget` others are asked for, newest first."""
+def read_jobs(gh, runs, budget, seconds=20):
+    """-> {run id: jobs}. Stored runs are free; at most `budget` others are asked for, newest first, and none is begun
+    after `seconds` (a run started again with 290 jobs takes 50 s): the next call goes on."""
     done = sorted((r for r in runs if r["status"] == "completed" and r["conclusion"] != "skipped"),
                   key=lambda r: -(r["created"] or 0))
     want, new = [], 0
@@ -134,8 +146,9 @@ def read_jobs(gh, runs, budget):
         elif new < budget:
             want.append(r)
             new += 1
+    until = time.monotonic() + seconds
     with ThreadPoolExecutor(max_workers=ghcore.READERS) as pool:
-        got = list(pool.map(lambda r: ghhist.jobs_of(gh, r), want))
+        got = list(pool.map(lambda r: ghhist.jobs_of(gh, r) if on_disk(r) or time.monotonic() < until else None, want))
     return {r["id"]: j for r, j in zip(want, got) if j is not None}, len(done)
 
 
@@ -269,6 +282,18 @@ def repo_report(repo, days, runs, merged, jobs, branch, now):
             "slots": slots(intervals(mine), since, now, settings()["free_slots"], settings()["pro_slots"])}
 
 
+def read_repos(gh, listed, days, since, now, named):
+    """-> ({repo: (runs, merged)}, cut run days, cut merge spans), for the named or the lately pushed repositories."""
+    data, cut_runs, cut_merged = {}, 0, 0
+    for repo in [r["nameWithOwner"] for r in listed if named or (ts(r.get("pushedAt")) or now) >= since]:
+        runs, c = read_runs(gh, repo, days)
+        merged, m = read_merged(gh, repo, since, now)
+        if runs or merged:
+            data[repo] = (runs, merged)
+        cut_runs, cut_merged = cut_runs + c, cut_merged + m
+    return data, cut_runs, cut_merged
+
+
 def speed(owner=None, repos=None, since_s=14 * DAY, gh=None, now=None, max_jobs=None):
     gh = gh or ghcore.reader()
     now = now or time.time()
@@ -278,22 +303,15 @@ def speed(owner=None, repos=None, since_s=14 * DAY, gh=None, now=None, max_jobs=
     login, listed, _scope = ghcore.reachable(gh, owner, repos)
     since = now - since_s
     days = windows(since, now)
-    active = [r["nameWithOwner"] for r in listed
-              if repos or (ts(r.get("pushedAt")) or now) >= since]
-    data, cut_runs, cut_merged = {}, 0, 0
-    for repo in active:
-        runs, c = read_runs(gh, repo, days)
-        merged, m = read_merged(gh, repo, days)
-        if runs or merged:
-            data[repo] = (runs, merged)
-        cut_runs, cut_merged = cut_runs + c, cut_merged + m
+    branch = {r["nameWithOwner"]: r["defaultBranchRef"]["name"] for r in listed if r.get("defaultBranchRef")}
+    data, cut_runs, cut_merged = read_repos(gh, listed, days, since, now, repos)
     budget = cfg["max_jobs"] if max_jobs is None else max_jobs
     left = ghcore.rate(gh)["core_remaining"]
     if left is not None:
         budget = min(budget, max(0, left - cfg["rate_floor"]))
     every = [r for runs, _ in data.values() for r in runs]
     jobs, finished = read_jobs(gh, every, budget)
-    reports = [repo_report(repo, days, runs, merged, jobs, default_branch(gh, repo), now)
+    reports = [repo_report(repo, days, runs, merged, jobs, branch.get(repo) or default_branch(gh, repo), now)
                for repo, (runs, merged) in data.items()]
     reports.sort(key=lambda r: -r["merged"])
     account = slots(intervals(jobs), since, now, cfg["free_slots"], cfg["pro_slots"])
@@ -355,7 +373,7 @@ def render(res):
     L += ["", f"All repositories together: peak {a['peak']}, mean {a['mean']} jobs at once.", limit_line(res),
           f"Jobs read for {c['runs_with_jobs_read']} of {c['runs_finished']} finished runs."]
     if c["runs_with_jobs_read"] < c["runs_finished"]:
-        L.append("Slot numbers are a floor until the rest are read: run the same command again after an hour.")
+        L.append("Slot numbers are a floor until the rest are read: each time this command runs it reads some more.")
     if c["days_with_cut_run_lists"] or c["days_with_cut_merge_lists"]:
         L.append("GitHub lists at most 1000 per query: some days are cut, those counts are a floor.")
     L.append("NEXT: fk gh speed --json")
