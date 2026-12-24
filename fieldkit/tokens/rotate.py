@@ -554,11 +554,12 @@ def _cached_rows(store, root, stamp, now):
 
 def _claude_list(a, now):
     """[(path, activity mtime)] for a Claude Code adapter, kept in state/rotate for SESSIONS_TTL seconds and
-    dropped when the projects folder itself changed (a new project folder). Plain paths only: other adapters
+    dropped when the projects folder itself changed (a new project folder: its time, and how many it holds, because
+    two folders made within one 15 ms step of the Windows clock carry the same time). Plain paths only: other adapters
     return their own path types, so they are listed fresh."""
     store = state_dir() / "sessions_cache.json"
     try:
-        stamp = Path(a.root).stat().st_mtime_ns
+        stamp = [Path(a.root).stat().st_mtime_ns, len(os.listdir(a.root))]
     except OSError:
         stamp = None
     rows = _cached_rows(store, str(a.root), stamp, now)
