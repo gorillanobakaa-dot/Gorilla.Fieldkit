@@ -115,7 +115,7 @@ def save_state(d):
     it remembered would start again (2026-12-14)."""
     p = _state_path()
     tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, sort_keys=True), encoding="utf-8")     # no indent: 10 times less work
     from ..core import heldfile    # G17.51: another program may be reading it (WinError 5)
     heldfile.replace_quiet(tmp, p)
 
@@ -701,7 +701,7 @@ class Ports(HookPorts):
         with contextlib.suppress(Exception):                 # gh down: the train's own journal still says
             head = self.gh()._json("api", f"repos/{slug}/commits/main")
             throughput.note_merge(slug, head["commit"]["committer"]["date"])
-        return throughput.stall(slug, now, after_min, batch.read_journal(self.repo), self.train_green)
+        return throughput.stall(slug, now, after_min, batch.read_journal(self.repo, last=2000), self.train_green)
 
     def stall_brief(self, found, plan, title):
         from ..method import throughput
@@ -1860,14 +1860,14 @@ def rule_died_restart(p, cfg, st, ctx):
         if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
                 or t.get("on") != "here" or watch.closed(t):
             continue
+        key = f"restart:{t['id']}"
+        if key in st["done"]:
+            continue                                     # answered in an earlier round: asked before the ledger is searched
         ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
         if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
             continue
         if OWN_TITLE in (t.get("title") or "") or (st.get("own") or {}).get(t["id"], {}).get("rule") == "wake":
             continue                                     # a wake job gets one try
-        key = f"restart:{t['id']}"
-        if key in st["done"]:
-            continue
         if job_checkpoint_done(p, t):                    # item 4: CHECKPOINT.json says done: finished, never restarted
             st["done"][key] = ctx["stamp"]
             continue
