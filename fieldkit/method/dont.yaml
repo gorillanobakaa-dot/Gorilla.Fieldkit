@@ -1150,6 +1150,11 @@ rules:
     cost: "2026-12-24: the answer about the four-things rule itself had 13 points; the owner: 'you just lost them from the very first second'."
     do: "The result in one line, at most four short points, under 120 words. Offer the rest and give it when asked."
     proof: "tests/test_replysize.py"
+  - id: owner.not-found-is-not-gone
+    dont: "Tell a person that something is missing because your own search found nothing."
+    cost: "2026-12-24: a check said the desktop shows no Recycle Bin and sent the owner to the settings; nine icons were there and the search could read none."
+    do: "Say 'missing' only after the source itself answered. A search that could not read says that it could not read, and nothing about the person's computer."
+    proof: "tests/test_trashmenu_see.py"
   - id: owner.one-request-opens-one-request
     dont: "Give a person the command of the whole list when one request needs an answer, or let a key pressed twice inside one request reach the next one."
     cost: "2026-12-24: the command given for request 679 opened every request; four parked ideas were approved in the same 19 seconds. People press a key twice to be done with it; that is normal, not a mistake."
