@@ -74,18 +74,33 @@ def frame_hashes(path):
     return {f["size"]: hashlib.sha256(f["image"].convert("RGBA").tobytes()).hexdigest() for f in frames}
 
 
-def read_lnk(path):
-    """-> {target, args, icon} of a Windows shortcut (PowerShell's WScript.Shell), or None."""
-    if not sys.platform.startswith("win"):
-        return None
-    ps = ("$l=(New-Object -ComObject WScript.Shell).CreateShortcut('" + str(path).replace("'", "''") + "');"
-          "[ordered]@{target=$l.TargetPath;args=$l.Arguments;icon=$l.IconLocation}|ConvertTo-Json -Compress")
+_LNK_CACHE = {}   # folder -> {file name (lower case): info}, read in ONE PowerShell call per folder
+
+
+def _read_folder(folder):
+    """-> {lower-case file name: {target, args, icon}} of every .lnk in a folder, from one PowerShell start."""
+    ps = ("$s=New-Object -ComObject WScript.Shell;$r=@(Get-ChildItem -LiteralPath '" + str(folder).replace("'", "''")
+          + "' -Filter *.lnk -ErrorAction SilentlyContinue|ForEach-Object{$l=$s.CreateShortcut($_.FullName);"
+          "[ordered]@{name=$_.Name;target=$l.TargetPath;args=$l.Arguments;icon=$l.IconLocation}});"
+          "ConvertTo-Json -Compress -InputObject $r")
     try:
         r = fkproc.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
-                           text=True, timeout=60)
-        return json.loads(r.stdout)
+                       text=True, timeout=60)
+        rows = json.loads(r.stdout or "[]")
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
+    return {x["name"].lower(): {k: x[k] for k in ("target", "args", "icon")} for x in rows if isinstance(x, dict)}
+
+
+def read_lnk(path):
+    """-> {target, args, icon} of a Windows shortcut, or None. One PowerShell start per folder, not per shortcut."""
+    if not sys.platform.startswith("win"):
+        return None
+    path = Path(path)
+    key = str(path.parent)
+    if key not in _LNK_CACHE:
+        _LNK_CACHE[key] = _read_folder(path.parent)
+    return (_LNK_CACHE[key] or {}).get(path.name.lower())
 
 
 # ---- Windows --------------------------------------------------------------------------------------------------------

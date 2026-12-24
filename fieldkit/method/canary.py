@@ -112,12 +112,13 @@ def _run(argv, cwd=None, timeout=600):
     with tempfile.TemporaryDirectory(prefix="fkoffline-") as d:
         log = Path(d) / "refused.txt"
         try:
-            r = fkproc.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
-                               timeout=timeout, env=offline.child_env(log))
+            # `timeout` is the idle window: a check that still uses CPU is slow, not dead (owner 2026-12-21)
+            r = fkproc.run_idle(argv, idle=timeout, encoding="utf-8", errors="replace", cwd=cwd,
+                                env=offline.child_env(log))
         except FileNotFoundError as e:
             return None, f"not found: {e}"
         except subprocess.TimeoutExpired:
-            return None, "timed out"
+            return None, "no progress for %s s" % timeout
         finally:
             if log.is_file():
                 LAST_REFUSED.extend(sorted(set(log.read_text(encoding="utf-8").split())))

@@ -146,6 +146,7 @@ def _exe_in(meta, d):
 def verify(product, e=None):
     """-> rows for one product installed on Windows."""
     from . import appinstall
+    osx._LNK_CACHE.clear()   # one PowerShell start per folder, read fresh for each verify
     e = e or environment(product)
     meta = e["meta"]
     rows = []

@@ -159,3 +159,12 @@ def test_a_stale_gorilla_size_is_caught_blind(tmp_path, monkeypatch):
     dupes = next(c for c in canary.load([canary.REGISTRY])["canaries"] if c["id"] == "size-dupes")
     dupes = dict(dupes, run=["{python}", str(stub), "{dir}"])
     assert canary.run_one(dupes)["verdict"] == "BLIND"
+
+
+def test_a_slow_check_that_keeps_working_is_not_killed_by_the_clock(monkeypatch):
+    seen = {}
+    def fake(argv, idle=None, **kw):
+        seen["idle"] = idle
+        return type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
+    monkeypatch.setattr(canary.fkproc, "run_idle", fake)
+    assert canary._run(["x"], timeout=7) == (0, "ok") and seen["idle"] == 7

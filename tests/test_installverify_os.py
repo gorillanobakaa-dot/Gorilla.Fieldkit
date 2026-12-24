@@ -156,3 +156,17 @@ def test_release_cycle_installed_stage_skips_a_project_with_no_install(tmp_path,
 def test_lnk_target_through_windows_terminal_is_the_quoted_last_argument():
     args = '-w new -M new-tab --title "Gorilla OpenCode" -d "C:\\work dir" "C:\\a\\;b\\x.exe"'
     assert ox.lnk_exe({"target": "C:\\w\\wt.exe", "args": args}) == "C:\\a;b\\x.exe"
+
+
+def test_shortcuts_of_a_folder_cost_one_powershell_start(monkeypatch, tmp_path):
+    import json
+    from fieldkit.method import installverify_os as osx
+    calls = []
+    rows = [{"name": "A.lnk", "target": "t1", "args": "", "icon": ""}, {"name": "B.lnk", "target": "t2", "args": "", "icon": ""}]
+    monkeypatch.setattr(osx.sys, "platform", "win32")
+    monkeypatch.setattr(osx.fkproc, "run", lambda *a, **k: calls.append(a) or type("R", (), {"stdout": json.dumps(rows)})())
+    osx._LNK_CACHE.clear()
+    assert osx.read_lnk(tmp_path / "a.lnk")["target"] == "t1"
+    assert osx.read_lnk(tmp_path / "B.lnk")["target"] == "t2"
+    assert osx.read_lnk(tmp_path / "c.lnk") is None
+    assert len(calls) == 1
