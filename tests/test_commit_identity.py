@@ -59,3 +59,13 @@ def test_push_check_reports_a_stranger_commit(tmp_path):
     p = subprocess.run([sys.executable, "-m", "fieldkit", "privacy", "push-check", str(r), "--range", "HEAD~1..HEAD"],
                        capture_output=True, text=True, cwd=str(Path(__file__).resolve().parents[1]))
     assert p.returncode == 3 and "(commit identity)" in p.stdout, p.stdout + p.stderr
+
+
+def test_commits_that_could_not_be_read_are_not_ok(tmp_path, monkeypatch, capsys):
+    import pytest
+    r = _repo(tmp_path, OWNER)
+    with pytest.raises(RuntimeError, match="no commit was checked"):
+        identity.gate(r)                                             # no origin/main here
+    monkeypatch.chdir(r)
+    assert identity.main(["range", "nowhere..HEAD"]) == 2
+    assert "NOT CHECKED" in capsys.readouterr().out

@@ -94,3 +94,12 @@ def test_no_other_file_types_a_runner_count():
     assert not {"free_slots", "pro_slots"} & set(load("fieldkit/github/ghnow.yaml")["speed"])
     assert "account_limit" not in load(".github/ci.yaml")["slots"]
     assert not ciplan.slot_problems(ciplan.load_config(ROOT / ".github/ci.yaml"))        # the shared budgets fit the working limit
+
+
+def test_a_failed_github_answer_is_no_measurement(monkeypatch, capsys):
+    import subprocess
+    from fieldkit import proc
+    monkeypatch.setattr(proc, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "HTTP 401"))
+    monkeypatch.setattr(limits, "record", lambda *a, **k: 1 / 0)
+    assert limits.main(["--collect", "o/r", "1"]) == 1
+    assert "nothing was measured" in capsys.readouterr().out

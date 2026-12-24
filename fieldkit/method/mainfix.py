@@ -36,7 +36,9 @@ def declares(message):
 
 def _git(root, *args, run=fkproc.run):
     r = run(["git", "-C", str(root), *args], capture_output=True, text=True)
-    return (r.stdout or "").strip() if r.returncode == 0 else ""
+    if r.returncode:
+        raise RuntimeError(f"git {args[0]} gave no answer, so this branch was not checked: {(r.stderr or '').strip()[:200]}")
+    return (r.stdout or "").strip()
 
 
 def is_main_fix(branch, messages):

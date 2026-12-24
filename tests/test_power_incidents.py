@@ -256,3 +256,19 @@ def test_unknown_cut_names_every_missing_source():
     assert inc["class"] == "unexpected cut (cause unknown)"
     text = " | ".join(inc["evidence"])
     assert "missing sources" in text and "thermal journal" in text and "Kernel-Power 41" in text and "process-creation record: none" in text
+
+
+def test_a_log_that_could_not_be_read_is_not_a_quiet_week(monkeypatch):
+    monkeypatch.setattr(incidents, "collect", lambda since: {"incidents": [], "scheme_resets": [], "error": "access denied"})
+    said = []
+    assert incidents.run(since="2026-10-27", write_rows=False, out=said.append) == 3
+    assert "nothing to do" not in said[-1]
+    monkeypatch.setattr(incidents, "collect", lambda since: {"incidents": [], "scheme_resets": [], "error": None})
+    assert incidents.run(since="2026-10-27", write_rows=False, out=said.append) == 0
+
+
+def test_drift_does_not_pass_on_what_it_could_not_read():
+    fine = {"SBUTTONACTION": {"ac": 0}}
+    assert drift.unread({"events": []}, fine) == []
+    assert len(drift.unread({"events": [], "error": "access denied"}, fine)) == 1
+    assert len(drift.unread({"events": []}, {})) == 1

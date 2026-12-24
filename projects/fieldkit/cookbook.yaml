@@ -54,6 +54,14 @@ procedures:
       - {id: S2, does: "Stop it by its job id, never by a program name or a typed process number: the command compares start times, refuses a list that holds the desktop, and writes the list to state/lifecycle/stops.jsonl first.", say: {es: "Páralo por su id de trabajo, nunca por nombre de programa ni por un número de proceso escrito a mano: el comando compara horas de inicio, rechaza una lista con el escritorio y antes anota la lista en state/lifecycle/stops.jsonl.", it: "Fermalo con il suo id di lavoro, mai con il nome di un programma o un numero di processo scritto a mano: il comando confronta gli orari di avvio, rifiuta un elenco che contiene il desktop e prima scrive l'elenco in state/lifecycle/stops.jsonl.", pt: "Pare-o pelo id do trabalho, nunca pelo nome de um programa nem por um número de processo digitado: o comando compara horas de início, recusa uma lista com a área de trabalho e antes grava a lista em state/lifecycle/stops.jsonl.", ro: "Oprește-o după id-ul lucrării, niciodată după numele unui program sau un număr de proces scris de mână: comanda compară orele de pornire, refuză o listă care conține desktopul și mai întâi scrie lista în state/lifecycle/stops.jsonl."},
          run: "fieldkit task stop {job}", check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_jobadapters.py]}
 
+  - id: check-said-fine-without-looking
+    title: "A check said OK and had read nothing: find the failed read and make it speak"
+    steps:
+      - {id: V1, does: "Follow every program the check starts and ask what the check says when that program fails.", say: {es: "Sigue cada programa que la comprobación arranca y pregunta qué dice cuando ese programa falla.", it: "Segui ogni programma che il controllo avvia e chiediti che cosa dice quando quel programma fallisce.", pt: "Siga cada programa que a verificação inicia e pergunte o que ela diz quando esse programa falha.", ro: "Urmărește fiecare program pornit de verificare și întreabă ce spune ea când programul acela dă greș."},
+         run: "fieldkit lessons dont failed", check: "fieldkit lessons check", systems: [linux, windows, macos], next: V2, enforced_by: [ci:test_commit_identity.py]}
+      - {id: V2, does: "Make the failed read a finding with the program's own words, and write one test where that program fails.", say: {es: "Convierte la lectura fallida en un hallazgo con las palabras del programa y escribe una prueba en la que ese programa falle.", it: "Trasforma la lettura fallita in un rilievo con le parole del programma e scrivi un test in cui quel programma fallisce.", pt: "Transforme a leitura falhada num achado com as palavras do programa e escreva um teste em que esse programa falhe.", ro: "Fă din citirea nereușită o constatare cu vorbele programului și scrie un test în care programul acela dă greș."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_commit_identity.py]}
+
   - id: black-windows
     title: "Black windows flash open and take the keyboard: find the cause and repair it"
     steps:
@@ -76,6 +84,14 @@ procedures:
          run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md",
          systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
+
+  - id: search-program-changed
+    title: "The Rust search program changed: bring the ready programs of all systems from GitHub"
+    steps:
+      - {id: P1, does: "Push the changed sources, so GitHub builds the program for Windows, Linux and macOS.", say: {es: "Sube las fuentes cambiadas, para que GitHub construya el programa para Windows, Linux y macOS.", it: "Carica i sorgenti cambiati, così GitHub costruisce il programma per Windows, Linux e macOS.", pt: "Envie as fontes alteradas, para que o GitHub construa o programa para Windows, Linux e macOS.", ro: "Trimite sursele schimbate, ca GitHub să construiască programul pentru Windows, Linux și macOS."},
+         run: "fieldkit ship push", check: "fieldkit ship status", systems: [linux, windows, macos], next: P2, enforced_by: [ci:test_desk_findbin.py]}
+      - {id: P2, does: "Fetch the four programs built from these sources and commit them with their list of checksums.", say: {es: "Trae los cuatro programas construidos con estas fuentes y guárdalos en un commit con su lista de sumas de control.", it: "Prendi i quattro programmi costruiti da questi sorgenti e salvali in un commit con la loro lista di somme di controllo.", pt: "Traga os quatro programas construídos com estas fontes e guarde-os num commit com a lista de somas de verificação.", ro: "Adu cele patru programe construite din aceste surse și salvează-le într-un commit cu lista lor de sume de control."},
+         run: "fieldkit emerge run fieldkit-find-packaged", check: "fieldkit emerge status fieldkit-find-packaged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_desk_findbin.py]}
 
   - id: icons
     title: "Make a crisp transparent icon for any project (look -> picture -> transparent -> trim -> Lanczos -> checks)"

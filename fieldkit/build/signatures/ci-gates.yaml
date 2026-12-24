@@ -1109,3 +1109,11 @@ signatures:
   source: "run 51548275281 (main red on d9914adb4, 2026-12-24 08:58): shard (ubuntu-latest, 9)"
   cause: "PR 3133 changed what costguard.sweep returns; PR 3126 brought a new test with a fake `measure` of the old shape. Each was green alone; the test was not in the tree the other one's CI ran."
   fix: "the test's fake `measure` answers tokens and model like the real one, and it reads the session out of each returned row"
+
+- id: ci-window-guard-saw-nothing
+  pattern: "FAILED tests/test_hog_flash\\.py::test_the_guard_of_the_test_run_sees_a_window"
+  whole_log: true
+  gate: tests/test_hog_flash.py
+  source: "run 51640211301 (main red on 67b943803, 2026-12-24 18:13): shard (windows-latest, 4)"
+  cause: "The guard asks who opened a window the moment it appears. The details of a program that is just being born can not be read yet; the bare OSError of psutil emptied the whole list of parents, and the window counted as somebody else's."
+  fix: "flash.chain keeps the program and its parents when the details can not be read; the failure now lists the windows of others"

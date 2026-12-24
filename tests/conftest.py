@@ -808,6 +808,12 @@ def _window_guard():
     return _WINDOWS[0].events if _WINDOWS else []
 
 
+@pytest.fixture
+def windows_of_others():
+    """-> the last windows the guard saw and did not trace to this test process."""
+    return lambda: list(_WINDOWS[0].others) if _WINDOWS else []
+
+
 def _hidden_console():
     """Before every test on Windows: this process has a console its children share. A run started without one, or whose
     console a test took away, opened a window for each program a later test started by itself (2026-12-24, one test in

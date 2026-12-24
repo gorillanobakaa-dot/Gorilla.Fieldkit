@@ -110,3 +110,12 @@ def test_checklist_says_the_owners_rule_in_plain_words():
     for words in ("setup.exe", ".deb", "Arch package", "Mac .pkg", "Start menu, Desktop, taskbar",
                   "app menu, dock, overview", "Launchpad, Dock, Applications"):
         assert words in rule
+
+
+def test_a_policy_that_could_not_be_upgraded_is_named(tmp_path, monkeypatch):
+    def broken(repo):
+        raise ValueError("bad yaml")
+    monkeypatch.setattr(releaseinit, "migrate", broken)
+    said = []
+    assert releaseinit.migrate_enrolled([tmp_path], say=said.append) == []
+    assert len(said) == 1 and "NOT upgraded" in said[0] and "bad yaml" in said[0]
