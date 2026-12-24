@@ -35,6 +35,22 @@ def test_every_hook_command_in_the_source_reaches_the_portable_list(home):
     assert not left_out, f"hook command(s) in the source that a fresh install does not write: {left_out}"
 
 
+def test_a_proof_list_beside_its_code_can_still_run():
+    """`fieldkit mutate --check-plans` reads only tests/*mutations*.yaml. 2026-12-24: three rows of the lists that lie beside
+    their code named text that was gone, one of them for months, and the check said "0 of 4462"."""
+    from fieldkit.method import mutate
+    lists = [p for d in ("fieldkit", "kits", "tests") for p in (ROOT / d).rglob("*mutations*.yaml") if p.parent != ROOT / "tests"]
+    assert len(lists) > 5, "the scan found no list: the pattern is stale"
+    dead = []
+    for p in lists:
+        for n, f, old, count in mutate.plan_rows(p.read_text(encoding="utf-8")) or []:
+            text = (ROOT / f).read_text(encoding="utf-8") if (ROOT / f).is_file() else None
+            why = mutate.row_refusal(old, count, text)
+            if why:
+                dead.append(f"{p.relative_to(ROOT).as_posix()} row {n} ({f}) {why}")
+    assert not dead, dead
+
+
 def test_no_module_defines_the_same_function_twice():
     """A second def of the same name wins silently and the first becomes a decoy.
 

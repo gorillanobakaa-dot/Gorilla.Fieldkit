@@ -139,6 +139,7 @@
 - {glob: "fieldkit/ui/layout.py", tests: [tests/test_review_view.py, tests/test_layout_lines.py]}
 - {glob: "tests/layout_lines_mutations.yaml", tests: [tests/test_layout_lines.py]}
 - {glob: "fieldkit/review_view.py",tests: [tests/test_review_view.py, tests/test_review.py]}
+- {glob: "kits/**", tests: [tests/test_package_wide_scans.py], also: true}
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
