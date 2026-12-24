@@ -1,0 +1,14 @@
+# a check or an order that did not happen is said (2026-12-24):
+#   fieldkit mutate --plan tests/not_checked_is_said_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_vision_check.py tests/test_sessioncontrol.py
+- file: fieldkit/vision_check.py
+  swap: ['        return [{"rule": NOT_CHECKED,', '        return [] and [{"rule": NOT_CHECKED,']
+  why: a broken rules file reads as "this idea is fine"
+- file: fieldkit/vision_check.py
+  swap: ['    except OSError:                  # the log could not be written', '    except KeyError:                  # the log could not be written']
+  why: a log that cannot be written loses the warnings
+- file: fieldkit/sessioncontrol/engine.py
+  swap: ['res.update(ok=False, warning=f"handover not written', 'res.update(warning=f"handover not written']
+  why: a clear without its handover says ok
+- file: fieldkit/sessioncontrol/engine.py
+  swap: ['        if done:                                 # nothing woke', '        if True:                                 # nothing woke']
+  why: a resume that woke nothing forgets the paused processes

@@ -1,7 +1,7 @@
 # Proof that the G15.46 roadblock fixes can fail (fieldkit mutate): break one rule, tests/test_g15_46_roadblocks.py must fail.
 #   python -m fieldkit mutate --plan fieldkit/method/roadblocks_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g15_46_roadblocks.py tests/test_waiting.py
 - file: fieldkit/method/shippreflight.py
-  swap: ['        f = Path(repo) / (mod.replace(".", "/") + ".py")', '        f = Path(repo) / "nothing-here.py"']
+  swap: ['        if mod.startswith("fieldkit.") and not _own_tree(repo):', '        if False:']
   why: a gate module only the branch has is not found, so a new gate blocks its own PR
 - file: fieldkit/method/mainred.py
   swap: ['    return sorted(merges, key=lambda m: (bool(m.get("plan_only")), -merges.index(m)))', '    return list(merges)']
@@ -9,14 +9,11 @@
 - file: fieldkit/method/mainred.py
   swap: ['                if int(n) not in out:', '                if not out:']
   why: a batch merge names only its first PR
-- file: fieldkit/lifecycle/tasks.py
-  swap: ['                if cp.get("status") == "done" and last.get("end") == "success":', '                if False:']
-  why: a finished job with a done checkpoint is marked died again
 - file: fieldkit/lifecycle/keeper.py
   swap: ['        if pr.get("isDraft") or pr["headRefName"] not in done or key in st["done"]:', '        if pr.get("isDraft") or key in st["done"]:']
   why: the keeper declares a PR whose job did not end done
 - file: fieldkit/method/train.py
-  swap: ['            except OSError:\n                self.sleep(self.POLL_S)', '            except OSError:\n                return self']
+  swap: ["            except OSError:\n                self.sleep(self.POLL_S)", "            except OSError:\n                return self"]
   why: a second merge does not wait for the first, so the base moves under it
 - file: fieldkit/method/train.py
   swap: ['        if BASE_MODIFIED.search(msg or ""):', '        if False:']

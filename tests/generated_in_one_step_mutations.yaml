@@ -1,0 +1,5 @@
+# The generated files are swapped in whole (tests/test_generated_shelf.py must fail on each).
+#   python -m fieldkit mutate --plan tests/generated_in_one_step_mutations.yaml -- python -m pytest -q -x tests/test_generated_shelf.py
+- {file: fieldkit/core/cmdtree.py, swap: ['    put(TREE_FILE, render(generate()))', '    TREE_FILE.write_text(render(generate()), encoding="utf-8")'], why: "the command tree is never emptied in place"}
+- {file: fieldkit/aliases.py, swap: ['        put(GENERATED, generated_text())', '        GENERATED.write_text(generated_text(), encoding="utf-8")'], why: "the short names are never emptied in place"}
+- {file: fieldkit/core/platform_gate.py, swap: ['    put(p, json.dumps(', '    p.write_text(json.dumps('], why: "the platform index is never emptied in place"}
