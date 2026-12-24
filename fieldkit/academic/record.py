@@ -177,11 +177,11 @@ def read_text(path):
     if path.lower().endswith((".txt", ".md")):
         with open(path, encoding="utf-8", errors="replace") as f:
             return f.read()
-    from .read_sources import read_file
+    from .read_sources import is_error_text, read_file
     text = read_file(path)
     text = text[0] if isinstance(text, tuple) else text
-    if text is None:
-        raise ValueError(f"cannot read {os.path.basename(path)}")
+    if is_error_text(text):              # the reader's own message is no feedback sheet
+        raise ValueError(f"cannot read {os.path.basename(path)}: {text or 'it is empty'}")
     return text
 
 

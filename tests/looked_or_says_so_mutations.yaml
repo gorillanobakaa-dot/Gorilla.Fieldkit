@@ -1,0 +1,77 @@
+# A check that could not look says so (2026-12-24, second group). Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/looked_or_says_so_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_looked_or_says_so.py
+- file: fieldkit/autopilot/preapprove.py
+  swap: ["        if opens_a_hard_line(c):", "        if False:"]
+  why: "a grant for a push or a delete is refused wherever it stands"
+- file: fieldkit/autopilot/preapprove.py
+  swap: ["CUT = re.compile(r\"&&|\\|\\||[;|&\\n]\")", "CUT = re.compile(r\"&&&\")"]
+  why: "a command behind another one is read too"
+- file: fieldkit/limit_gate.py
+  swap: ["        elif c in \"\\\"'\":", "        elif False:"]
+  why: "a # inside a text starts no comment"
+- file: fieldkit/hog/budget.py
+  swap: ["    return 3 if res[\"findings\"] or not res[\"checked\"] else 0", "    return 3 if res[\"findings\"] else 0"]
+  why: "a budget nobody could read is not OK"
+- file: fieldkit/hog/consoles.py
+  swap: ["if res.get(\"error\") else []", "if False else []"]
+  why: "an audit that broke fails"
+- file: fieldkit/hookd/rustproof.py
+  swap: ["    return 3 if bad or cold else 0", "    return 3 if bad else 0"]
+  why: "a call that missed the server proves nothing"
+- file: fieldkit/mandate/health.py
+  swap: ["\"Leap Indicator: 0\" in out and not", "\"Leap Indicator: 0\" in out or not"]
+  why: "a clock that follows nobody is not right"
+- file: fieldkit/build/refcheck.py
+  swap: ["not missing and (bool(names) or rule in MAY_BE_EMPTY)", "not missing"]
+  why: "no reference found is not all references exist"
+- file: fieldkit/build/pyliterals.py
+  swap: ["    findings += fstring_findings(text, findings)", "    pass"]
+  why: "a stray backslash in an f-string is found"
+- file: fieldkit/flow/bench.py
+  swap: ["    return n + tail.count(b\"error:\")", "    return n"]
+  why: "the last line counts"
+- file: fieldkit/flow/runner.py
+  swap: ["            left_out.append(sid)", "            pass"]
+  why: "an optional step that failed is said"
+- file: fieldkit/ideas.py
+  swap: ["        return None                    # not 0: nobody counted", "        return 0"]
+  why: "ideas nobody could read are not zero"
+- file: fieldkit/integration/core.py
+  swap: ["    if any(repo.exists(f) for f in files):\n        return f", "    if False:\n        return f"]
+  why: "a test that never names the card is no test of it"
+- file: fieldkit/integration/core.py
+  swap: ["                    passed_by.append(name)", "                    pass"]
+  why: "a full check says what it did not ask"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["        return [\"FAIL the claims of the report were not checked", "        return [] and [\"FAIL the claims of the report were not checked"]
+  why: "missing claim rules are a finding"
+- file: fieldkit/academic/check.py
+  swap: ["    if unchecked:", "    if False:"]
+  why: "a skipped gate is never ready to submit"
+- file: fieldkit/academic/check.py
+  swap: ["    if header is None:", "    if False:"]
+  why: "an unread header is not clean"
+- file: fieldkit/academic/record.py
+  swap: ["    if is_error_text(text):", "    if False:"]
+  why: "a reader's message is no feedback sheet"
+- file: fieldkit/agents/ssh.py
+  swap: ["        return {\"ok\": False, \"via\": \"ssh\", \"host\": host, \"raw\"", "        return {\"ok\": True, \"via\": \"ssh\", \"host\": host, \"raw\""]
+  why: "an unreadable remote answer is no success"
+- file: fieldkit/analytics/collect.py
+  swap: ["        raise Paused(f\"GitHub answered {status} for the jobs", "        return []\n        raise Paused(f\"GitHub answered {status} for the jobs"]
+  why: "a refused read keeps the run in the queue"
+- file: fieldkit/buildh/clipcheck.py
+  swap: ["    if not rows:\n        return False,", "    if not rows:\n        return True,"]
+  why: "no dialog measured is no clean dialog"
+- file: fieldkit/buildh/doors.py
+  swap: ["{port, *KNOWN_PORTS}", "{port}"]
+  why: "a listener on another known port is an open door"
+- file: fieldkit/buildh/profilediff.py
+  swap: ["done = bool(d1 and d2 and (fs or rs))", "done = bool(d1 and d2)"]
+  why: "two silent probes are not the same profile"
+- file: fieldkit/buildh/proof.py
+  swap: ["\"ok\": ran and not lines", "\"ok\": not lines"]
+  why: "a browser that never ran proves nothing"
+- file: fieldkit/buildh/proof.py
+  swap: ["    if page not in hosts:", "    if False:"]
+  why: "an empty log is no quiet browser"

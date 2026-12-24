@@ -198,6 +198,16 @@ def _cmdline(pid):
         return "?"
 
 
+def _who_listens(new, h, runs, me, log):
+    """-> (code, line): a port held by another program is a failed restart; an owner nobody can read is said."""
+    if not runs or (h and h != new):
+        who = f"PID {h} ({_cmdline(h)})" if h else "another process"
+        return 3, (f"FAILED: the new listener PID {new} {'is not the one' if runs else 'exited'} listening; port "
+                   f"{link.PORT} is held by {who}. Stop that one (by its PID), then restart again; read {log}")
+    unsure = "" if h else "; the owner of the port could not be read, only that the new listener runs"
+    return 0, f"listening on {me}:{link.PORT} (PID {new}, code {link.LINK_ROOT}){unsure}"
+
+
 def restart(wait=10, start=None, listen=None, holder=port_holder, alive=pid_alive, sleep=time.sleep):
     """-> (code, lines). Stops the listener named in serve.pid (only if it is a `peers link serve`), starts it on this
     code from this checkout, waits for the port, and checks the port is answered by THE NEW listener.
@@ -242,15 +252,8 @@ def restart(wait=10, start=None, listen=None, holder=port_holder, alive=pid_aliv
     for _ in range(int(wait * 2)):
         if me and listen(me):
             sleep(1)                             # a listener that cannot bind dies within this second
-            h = holder(link.PORT)
-            if not alive(new) or (h and h != new):
-                who = f"PID {h} ({_cmdline(h)})" if h else "another process"
-                lines.append(f"FAILED: the new listener PID {new} {'exited' if not alive(new) else 'is not the one'}"
-                             f" listening; port {link.PORT} is held by {who}. Stop that one (by its PID), then "
-                             f"restart again; read {log}")
-                return 3, lines
-            lines.append(f"listening on {me}:{link.PORT} (PID {new}, code {link.LINK_ROOT})")
-            return 0, lines
+            code, said = _who_listens(new, holder(link.PORT), alive(new), me, log)
+            return code, lines + [said]
         if not alive(new):
             lines.append(f"FAILED: the new listener PID {new} exited and nothing listens; read {log}")
             return 3, lines

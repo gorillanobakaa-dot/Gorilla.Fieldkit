@@ -234,8 +234,8 @@ def _journal_undo(repo, a, path, before):
         elif op == "ff-main" and before and before != a.get("base"):
             undo.record_command("setting", f"tidy moved main forward in {Path(repo).name}",
                                 [py, "-m", "fieldkit.core.sync", "undo-to", str(path), before, a["base"]])
-    except Exception:  # noqa: BLE001 - the journal never breaks what it watches
-        pass
+    except Exception as why:  # noqa: BLE001 - the journal never breaks what it watches, but a lost way back is said
+        journal(Path(repo), {"op": op, "undo_not_recorded": f"{type(why).__name__}: {why}"[:300], "tip": a.get("tip")})
 
 
 def _execute(repo, a):

@@ -412,14 +412,14 @@ def audit(reap=False):
             orphan_shells_detail=[{k: x[k] for k in ("pid", "name", "ppid", "age_s", "cmd")} for x in sh["orphan_shells"]],
             orphan_shells_stopped=sh["stopped"],
         )
-    except Exception:  # noqa: BLE001 - an audit never raises
-        pass
+    except Exception as why:  # noqa: BLE001 - an audit never raises; it says that it did not finish
+        out["error"] = f"{type(why).__name__}: {why}"
     return out
 
 
 def failures(res, flood=FLOOD):
     """-> reasons the consoles check fails (pure)."""
-    bad = []
+    bad = [f'the audit did not finish ({res["error"]})'] if res.get("error") else []
     if res["fieldkit_owned"]:
         bad.append(f'{len(res["fieldkit_owned"])} owned by a fieldkit process')
     if res["terminal_windows"] >= flood:

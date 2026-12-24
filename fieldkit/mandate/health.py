@@ -10,6 +10,7 @@ cannot be (no space to check the commit out, no way to reach origin).
 import contextlib
 import getpass
 import os
+import re
 import shutil
 import subprocess
 from fieldkit import proc as fkproc
@@ -91,8 +92,8 @@ def clock(run=fkproc.run):
                                                                   "sudo timedatectl set-ntp true")
         elif sys.platform == "win32":
             out = run(["w32tm", "/query", "/status"], capture_output=True, text=True, timeout=10).stdout
-            if out:
-                ok = "Leap Indicator: 0" in out or "Source:" in out and "Local CMOS Clock" not in out
+            if "Leap Indicator:" in out and "Source:" in out:      # another language of Windows: it cannot say
+                ok = "Leap Indicator: 0" in out and not re.search(r"Source: *(Local CMOS|Free-running)", out)
                 return ok, out.strip().splitlines()[0][:120], ("" if ok else "w32tm /resync (elevated)")
     except (OSError, subprocess.TimeoutExpired):
         pass
