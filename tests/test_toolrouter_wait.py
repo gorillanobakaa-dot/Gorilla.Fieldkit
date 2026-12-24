@@ -88,3 +88,46 @@ def test_the_updated_tree_is_a_folder_that_exists(tmp_path):
     named.mkdir()
     assert tr.updated_tree(dict(env, FIELDKIT_INSTALLED_DIR=str(named))) == str(named).replace("\\", "/")
     assert tr.updated_tree(dict(env, FIELDKIT_INSTALLED_DIR=str(tmp_path / "gone"))) == str(inst).replace("\\", "/")
+
+
+OUT = "D:/temp/claude/ab/5ad64502-da63/tasks/b06xusb21.output"
+
+
+@pytest.mark.parametrize("pause, look", [
+    ("sleep 60;", f' cat "{OUT}" | tail -12 | cut -c1-300'),
+    ("sleep 60 &&", f" tail -n +3 {OUT}; git status --short | head"),
+    ("Start-Sleep -Seconds 60;", ' cat "' + OUT.replace("/", "\\") + '" | tail -3'),
+])
+def test_a_pause_before_the_own_output_becomes_a_wait_for_its_end(trees, monkeypatch, pause, look):
+    _old, tree, plain = trees
+    monkeypatch.setattr(tr, "updated_tree", lambda environ=None: tree)
+    wait = f'(cd "{tree}" && python -m fieldkit wait --until-file "{OUT}" --matches "^\\[(exited|killed)" --timeout 60);'
+    assert tr.rewrite(pause + look, plain) == (wait + look, "sleep-to-wait")
+
+
+@pytest.mark.parametrize("line", [
+    "sleep 60; git log --oneline -1",                    # nothing says what is waited for
+    "sleep 300",
+    f"until grep -q done {OUT}; do sleep 30; done",      # a loop is not a plain statement
+    f"sleep 60; sleep 60; cat {OUT}",
+    f"sleep 60; for i in 1 2; do cat {OUT}; done",
+    f"cat {OUT}; sleep 60",                              # the look came first
+])
+def test_a_pause_that_names_no_output_stays_refused(trees, monkeypatch, line):
+    _old, tree, plain = trees
+    monkeypatch.setattr(tr, "updated_tree", lambda environ=None: tree)
+    assert tr.route(line, plain) and tr.rewrite(line, plain) is None
+
+
+def test_the_wait_ends_with_the_command_not_with_the_file(tmp_path):
+    from fieldkit.method import wait
+    out = tmp_path / "b1.output"
+    out.write_text("half way\n", encoding="utf-8")
+    end = "^\\[(exited|killed)"
+    assert not wait.file_state(out, end)[0] and wait.file_state(out)[0]
+    assert not wait.file_state(tmp_path / "none", end)[0]
+
+    def finish(_s):
+        out.write_text("half way\n\n[exited with code 0]\n", encoding="utf-8")
+    r = wait.wait(path=out, matches=end, sleep=finish)
+    assert r["ok"] and r["tries"] == 2
