@@ -226,6 +226,15 @@ def cmd_get(a):
     return 0
 
 
+def _no_index(as_json, text, found):
+    if as_json:
+        print(json.dumps({"query": text, "fixes": found, "results": [], "problem": "no index on this computer yet",
+                          "next": "fieldkit win-kb get"}, ensure_ascii=False))
+    else:
+        say("no index on this computer yet.\nNEXT: fieldkit win-kb get   (or get --from-source, or get --local PATH)")
+    return 3
+
+
 def cmd_find(a):
     db = data_dir() / DB_NAME
     text = " ".join(a.words)
@@ -235,12 +244,7 @@ def cmd_find(a):
         for f in found:
             say(f"FIX: {f['title']}  ({f['article']})\n     {f['preview']}")
     if not db.exists():
-        if a.json:
-            print(json.dumps({"query": text, "fixes": found, "results": [], "problem": "no index on this computer yet",
-                              "next": "fieldkit win-kb get"}, ensure_ascii=False))
-        else:
-            say("no index on this computer yet.\nNEXT: fieldkit win-kb get   (or get --from-source, or get --local PATH)")
-        return 3
+        return _no_index(a.json, text, found)
     hits = index.find(db, text, a.n, a.repo)
     m = index.meta(db)
     emb = any((data_dir() / n).exists() for n in MEANING)
