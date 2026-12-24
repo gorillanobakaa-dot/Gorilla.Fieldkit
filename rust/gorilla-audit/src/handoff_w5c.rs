@@ -42,9 +42,7 @@ fn civil(z: i64) -> (i64, u32, u32) {
 
 /// handoff.find_local_json(): fieldkit.local.json in the folder or the nearest parent.
 pub fn find_local_json(cwd: &Path, extra: &[PathBuf]) -> Option<PathBuf> {
-    let mut c: Vec<PathBuf> = cwd.ancestors().map(|p| p.to_path_buf()).collect();
-    c.extend(extra.iter().cloned());
-    c.into_iter().map(|d| d.join("fieldkit.local.json")).find(|f| f.is_file())
+    cwd.ancestors().chain(extra.iter().map(PathBuf::as_path)).map(|d| d.join("fieldkit.local.json")).find(|f| f.is_file())
 }
 
 fn local_root(f: &Path) -> Json {
@@ -186,7 +184,7 @@ pub fn try_run(args: &[String]) -> Option<Result<u8, (u8, String)>> {
         "redact" => (|| { let t = read_text(a)?; let r = redact(&t, &home_of(a), local_of(a).as_deref()); print!("{r}"); Ok(0) })(),
         "redact-card" => (|| {
             let t = read_text(a)?;
-            let j = json::parse(&t).map_err(|e| (1u8, e.to_string()))?;
+            let j = json::parse(&t).map_err(|e| (1u8, e))?;
             println!("{}", redact_card(&j, &home_of(a), local_of(a).as_deref()).dump()); Ok(0)
         })(),
         "lmstudio-models" => {

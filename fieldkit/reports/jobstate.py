@@ -29,6 +29,7 @@ import yaml
 from ..core import heldfile
 
 from . import ABS_PATH, schema
+from fieldkit.core.settings import load_yaml
 
 README = "README.state.of.the.job.md"
 MARK = re.compile(r"<!--\s*fieldkit-jobstate:\s*refreshed=(\d+(?:\.\d+)?)\s+items_sha=([0-9a-f]*)\s*-->")
@@ -232,7 +233,7 @@ def load(d):
     if not p.is_file():
         raise FileNotFoundError(f"{p} is missing: write the items there first (fieldkit sitrep state import DIR "
                                 f"turns a hand-written README into it)")
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     for i, it in enumerate(data.get("items") or [], 1):
         for pth in it.get("paths") or []:
             if not is_abs(pth):

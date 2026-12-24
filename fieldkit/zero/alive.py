@@ -16,13 +16,13 @@ import os
 from pathlib import Path
 
 from ..core import contain
+from fieldkit.core.settings import load_yaml
 
 START_SLACK_S = 120                      # a registry record is written within this long after its process starts
 
 
 def adapters():
-    import yaml
-    return yaml.safe_load((Path(__file__).with_name("hosts.yaml")).read_text(encoding="utf-8")) or {}
+    return load_yaml((Path(__file__).with_name("hosts.yaml")).read_text(encoding="utf-8")) or {}
 
 
 def is_host(name, cmdline, spec):
@@ -74,18 +74,36 @@ def restarted_since(when):
         return False
 
 
+_READ = {}         # inside one snapshot(): (kind, home) -> the agent's own process records, read once for the batch
+
+
+def _records(kind, home):
+    """The process records an agent keeps of its sessions. In a batch each file is read once, not once per station:
+    1,462 proofs read the same files 1,462 times and took 21 s (2026-12-24)."""
+    key = (kind, str(home or ""))
+    if key in _READ:
+        return _READ[key]
+    pattern, out = (adapters().get(kind) or {}).get("registry"), []
+    for f in Path(home or Path.home()).glob(pattern) if pattern else ():
+        try:
+            out.append(json.loads(f.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    if _SNAPSHOT:
+        _READ[key] = out
+    return out
+
+
 def registered(kind, session, home=None):
     """-> the PID of a live process the agent's own records name for this session, or None."""
-    pattern = (adapters().get(kind) or {}).get("registry")
-    if not pattern or not session:
+    if not session:
         return None
-    for f in Path(home or Path.home()).glob(pattern):
+    for d in _records(kind, home):
         try:
-            d = json.loads(f.read_text(encoding="utf-8"))
             if d.get("sessionId") != session:
                 continue
             pid, begun = int(d["pid"]), float(d.get("startedAt") or 0) / 1000
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError):
             continue
         ct = contain.ctime(pid)
         if ct is not None and (not begun or ct <= begun + START_SLACK_S):
@@ -111,6 +129,8 @@ def snapshot():
         yield
     finally:
         _SNAPSHOT.pop()
+        if not _SNAPSHOT:
+            _READ.clear()
 
 
 def archived(kind, session):

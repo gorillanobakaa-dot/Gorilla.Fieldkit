@@ -12,15 +12,15 @@ import argparse
 import sys
 from pathlib import Path
 
-import yaml
 
 from fieldkit import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 MENU = Path(__file__).with_name("menu.yaml")
 
 
 def load(path=None):
-    data = yaml.safe_load(Path(path or MENU).read_text(encoding="utf-8"))
+    data = load_yaml(Path(path or MENU).read_text(encoding="utf-8"))
     return data["groups"], data["group_order"], data["items"]
 
 

@@ -40,6 +40,7 @@ Nothing here contacts the network. Publishing the page is a separate step.
 """
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 PHILOSOPHY = Path(__file__).resolve().parent / "PHILOSOPHY.md"
 
@@ -132,11 +133,10 @@ def tool_table(repo=".", since=None, level="full") -> str:
     "rows" the row only, "names" every tool by name only. Each tool is on the page at every level."""
     if level not in LEVELS:
         raise ValueError(f"level {level!r}: one of {', '.join(LEVELS)}")
-    import yaml
     f = Path(repo) / CARDS
     if not f.is_file():
         return ""
-    cards = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("tools") or []
+    cards = (load_yaml(f.read_text(encoding="utf-8")) or {}).get("tools") or []
     before = _cards_at(repo, since) if since else None
     bad = [str(c.get("id") if isinstance(c, dict) else c)[:40] for c in cards
            if not (isinstance(c, dict) and c.get("id") and c.get("title") and c.get("platforms"))]
@@ -236,11 +236,10 @@ def commands_section(repo=".") -> str:
     """P131 (idea I-136): every short command of the release in plain words, grouped by the program it starts, built
     from fieldkit/desk/aliases.yaml. Refuses (ValueError) an alias with no plain line, so a command that new users
     could never learn about cannot ship. "" when the repository has no alias file."""
-    import yaml
     f = Path(repo) / ALIASES
     if not f.is_file():
         return ""
-    entries = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("aliases") or {}
+    entries = (load_yaml(f.read_text(encoding="utf-8")) or {}).get("aliases") or {}
     bare = sorted(str(n) for n, e in entries.items() if not (isinstance(e, dict) and str(e.get("does") or "").strip()))
     if bare:
         raise ValueError("these short commands have no plain line (`does:` in fieldkit/desk/aliases.yaml): "
@@ -259,14 +258,13 @@ def defaults_section(repo=".") -> str:
     """Every default chosen for the release, each explained to a lay reader first (what, why, how to change it),
     then to developers. Refuses (ValueError) a default without those three plain answers, a developer part or a
     rationale card, so no default ships unexplained."""
-    import yaml
     d = Path(repo) / DEFAULTS_DIR
     files = sorted(d.glob("*.yaml")) if d.is_dir() else []
     if not files:
         return ""
     lay, dev, bad = [], [], []
     for f in files:
-        y = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        y = load_yaml(f.read_text(encoding="utf-8")) or {}
         L = y.get("layman") or {}
         miss = [k for k in DEFAULT_LAYMAN_FIELDS if not str(L.get(k) or "").strip()]
         if not str(y.get("developer") or "").strip():
@@ -309,7 +307,7 @@ def who_block(repo=".") -> str:
     if policy.is_file():
         import yaml
         try:
-            y = yaml.safe_load(policy.read_text(encoding="utf-8")) or {}
+            y = load_yaml(policy.read_text(encoding="utf-8")) or {}
         except yaml.YAMLError:
             y = {}
         head = str(y.get("headline") or "").strip() if isinstance(y, dict) else ""

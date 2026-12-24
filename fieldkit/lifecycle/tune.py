@@ -27,13 +27,14 @@ import time
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("tune.yaml")
 
 
 def load_rules(path=None):
     try:
-        return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+        return load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as e:
         raise ValueError(f"tune rules unreadable: {e}") from e
 

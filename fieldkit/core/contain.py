@@ -37,6 +37,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 class _LazyPsutil:
     """psutil, imported on first use (R7, 2026-12-13: the import cost ~14 ms on every PreToolUse hook, which never
@@ -180,8 +181,7 @@ def protected_names():
     if _PROTECTED is None:
         names = set(_FALLBACK_PROTECTED)
         try:
-            import yaml
-            data = yaml.safe_load((Path(__file__).with_name("protected_processes.yaml")).read_text(encoding="utf-8"))
+            data = load_yaml((Path(__file__).with_name("protected_processes.yaml")).read_text(encoding="utf-8"))
             names |= {_norm(n) for n in (data or {}).get("protected") or []}
         except Exception:  # noqa: BLE001 - fail closed on the fallback list
             pass

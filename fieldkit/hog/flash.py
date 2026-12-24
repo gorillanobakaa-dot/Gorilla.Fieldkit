@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 CAUSES = Path(__file__).with_name("window_causes.yaml")
 OWNED = ("PseudoConsoleWindow", "ConsoleWindowClass")       # these belong to the program itself, so its parents are known
@@ -23,8 +24,7 @@ FLASHING = 3                                               # one or two windows 
 
 
 def causes(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or CAUSES).read_text(encoding="utf-8"))["causes"]
+    return load_yaml(Path(path or CAUSES).read_text(encoding="utf-8"))["causes"]
 
 
 def visible():

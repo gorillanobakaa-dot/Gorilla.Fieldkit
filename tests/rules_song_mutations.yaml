@@ -56,3 +56,6 @@
   - '            rules_song.record(event, len(out.encode("utf-8")), call.get("session_id"))'
   - '            pass'
   why: injected bytes recorded
+- file: fieldkit/autopilot/room.py
+  swap: ['if event == "PreToolUse" and 0 <= time.time()', 'if False and 0 <= time.time()']
+  why: G18.92, a room row comes with every tool call again

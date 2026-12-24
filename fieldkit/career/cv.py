@@ -20,9 +20,9 @@ import math
 import re
 from pathlib import Path
 
-import yaml
 
 from . import profile as prof
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 RULES = HERE / "rules.yaml"
@@ -33,7 +33,7 @@ LONG = {"CE": "C+E", "BE": "B+E", "DE": "D+E", "C1E": "C1+E"}   # the short spel
 
 
 def _load(path):
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path).read_text(encoding="utf-8")) or {}
 
 
 # -- check --------------------------------------------------------------------------------------------------------------

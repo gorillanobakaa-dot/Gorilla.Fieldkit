@@ -30,9 +30,9 @@ import time
 from pathlib import Path
 
 import psutil
-import yaml
 
 from . import redact
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 CT_TOL = 2.0
@@ -40,7 +40,7 @@ WIN = sys.platform == "win32"
 
 
 def profiles():
-    return yaml.safe_load((HERE / "apps.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "apps.yaml").read_text(encoding="utf-8"))
 
 
 def workdir(app, root=None):

@@ -20,7 +20,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-import yaml
+from fieldkit.core.settings import load_yaml
 
 from ..core import settings
 
@@ -30,7 +30,7 @@ UNCHANGED = {3: "refused: no verified backup could be written", 4: "nothing to d
 
 
 def modules():
-    return {m["id"]: m for m in yaml.safe_load((HERE / "modules.yaml").read_text(encoding="utf-8"))["modules"]}
+    return {m["id"]: m for m in load_yaml((HERE / "modules.yaml").read_text(encoding="utf-8"))["modules"]}
 
 
 def repo_dir(repo=None):
