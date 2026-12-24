@@ -25,6 +25,7 @@ import yaml
 from fieldkit import proc as fkproc
 
 from . import modelnames
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("models.yaml")
 TIERS = ("cheap", "review", "premium")
@@ -46,7 +47,7 @@ def _parsed(p):
         hit = _LOADED.get(str(p))
         if hit and hit[0] == key:
             return copy.deepcopy(hit[1])              # callers may change what they get
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as e:
         raise ValueError(f"models data unreadable: {p}: {e}") from e
     _LOADED[str(p)] = (key, copy.deepcopy(d))

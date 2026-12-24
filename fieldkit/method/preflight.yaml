@@ -302,7 +302,7 @@ gates:
   fn: fieldkit.method.e2esmoke:gate
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*", "fieldkit/core/*.yaml"]
   reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*", "fieldkit/core/*.yaml"]
-  timeout: 120          # about 25 s measured on the L15 (G12.11)
+  timeout: 120          # 5 s of it was agents started only for their version (G18.19)
   fix: "run the command the finding names and fix what it prints"
   source: "e2e.yml CLI smokes (G12.11 gap hunt: they had no local gate)"
 
@@ -337,6 +337,7 @@ e2e_smoke:
 ci_steps:
 - {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
 - {run: fieldkit.method.codelimits size, exempt: "reads the size of the release binary the CI job has just built; no built binary exists at the push (tests/test_codelimits.py proves the cap)"}
+- {run: fieldkit free README.md, exempt: "asks Windows, Linux and macOS in turn who holds a file; one computer is one system (tests/test_heldfile.py proves the answer here)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}

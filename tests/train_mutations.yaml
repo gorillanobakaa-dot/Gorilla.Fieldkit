@@ -42,7 +42,7 @@
   why: dependencies first
 - file: fieldkit/method/train.py
   swap:
-  - '        return ("update-local" if set(paths) <= special else "conflict"), paths'
+  - '        return ("update-local" if all(p in gens or mp.driven(p) for p in paths) else "conflict"), paths'
   - '        return "conflict", paths'
   why: a conflict only in generated or card files is merged here, not left to the session
 - file: fieldkit/method/train.py

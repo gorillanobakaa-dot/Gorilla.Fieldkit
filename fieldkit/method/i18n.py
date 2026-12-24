@@ -21,9 +21,9 @@ from fieldkit import proc as fkproc
 from collections import defaultdict
 from pathlib import Path
 
-import yaml
 
 from . import emit, split_command
+from fieldkit.core.settings import load_yaml
 
 
 def check_table(rows, langs=None, keys=None):
@@ -82,7 +82,7 @@ def main(argv=None, prog="fieldkit i18n"):
     if not p.is_file():
         print(f"REFUSED: no such file: {p}")
         return 2
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     if a.table:
         if a.table not in data:
             print(f"REFUSED: no key {a.table!r} in {p.name}")

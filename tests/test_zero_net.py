@@ -359,6 +359,8 @@ def test_check_flags_silent_then_inbox_on_the_second_miss_once(tmp_path):
     assert len([b for b in box if GEM in b[0]]) == 1                 # once per lease, not every check
     misses = [e for _, e in net.entries() if e["kind"] == "miss" and e["to"] == GEM]
     assert [e["data"]["misses"] for e in misses] == [1, 2]
+    net.check(heal=False, now=T0 + 2 * 1800 + 1801, inbox_add=add)     # the third miss: known already, not written
+    assert len([1 for _, e in net.entries() if e["kind"] == "miss" and e["to"] == GEM]) == 2
 
 
 def test_an_ended_hook_station_is_logged_once_and_never_reaches_the_inbox():
@@ -1142,9 +1144,50 @@ def test_retire_reads_the_last_handover_from_net_yaml_not_the_log(monkeypatch):
     net.handover(ZERO, to=TWO, channels=[FakeChannel()], now=T0 + 40)
     assert net.load_net()["last_handover"][ZERO]["ts"] == T0 + 40
     with monkeypatch.context() as m:                                    # undo() would also undo the net's own test folder
-        m.setattr(net, "entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
+        m.setattr(net, "iter_entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
         assert retire._last_handover_from(ZERO)["ts"] == T0 + 40
         assert retire._last_handover_from(TWO) is None
     old = dict(net.load_net())
     old.pop("last_handover")                                            # a net written before this record existed
     assert retire._last_handover_from(ZERO, old)["ts"] == T0 + 40
+
+
+@pytest.mark.parametrize("ended,told", [(False, [1, 2, 4, 8, 16, 32, 64]), (True, [1, 2])])
+def test_a_station_that_stays_silent_is_written_when_its_count_doubles_not_every_time(ended, told):
+    """2026-12-24: stations silent since November were written every half hour, 12,000 lines (5 MB) a day."""
+    logged, written = 0, []
+    for m in range(1, 101):
+        if net.miss_due(logged, m, ended):
+            logged = m
+            written.append(m)
+    assert written == told
+    assert net.miss_due(0, 9, ended)                  # first seen late: still written
+
+
+# 2026-12-24 03:24: the net's lock was held for more than 5 s, the keeper gave up like a hook does, and six findings that
+# needed Zero were said to nobody.
+def test_a_held_net_lock_is_waited_for_as_long_as_the_caller_allows(tmp_path, monkeypatch):
+    import threading
+
+    from fieldkit.core.oslock import FileLock
+    net.coord().mkdir(parents=True, exist_ok=True)
+    other = FileLock(net.coord() / "net.lock")
+    assert other.take()
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 0.1)
+    with pytest.raises(OSError):
+        with net._Lock():
+            pass
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 30)
+    threading.Timer(0.3, other.release).start()
+    with net._Lock():
+        assert other.f is None                       # it waited for the holder, it did not take the lock from it
+
+
+def test_the_keeper_waits_longer_than_a_hook(monkeypatch):
+    from fieldkit.lifecycle import keeper, prwake
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 5)
+    seen = []
+    monkeypatch.setattr(prwake.Ports, "zero", lambda self: "claude:z@m")
+    monkeypatch.setattr(prwake.Ports, "send", lambda self, to, text: seen.append((to, text, net.LOCK_WAIT_S)))
+    keeper.Ports.wake_zero(object(), "WAKE")
+    assert seen == [("claude:z@m", "WAKE", keeper.NET_LOCK_WAIT_S)] and keeper.NET_LOCK_WAIT_S >= 60

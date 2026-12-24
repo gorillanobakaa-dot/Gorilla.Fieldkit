@@ -152,6 +152,23 @@ def test_the_keeper_merges_a_train_pr_alone_only_after_the_trains_limit(monkeypa
     assert keeper.train_wait_s(_open_pr(["train"])) == 0
 
 
+def test_nothing_goes_in_alone_under_a_batch_in_its_tests(monkeypatch):
+    from fieldkit.lifecycle import keeper
+    from fieldkit.method import batchwatch
+    monkeypatch.delenv("FIELDKIT_TRAIN", raising=False)
+    running = {"number": 9, "headRefName": "night/batch-20261224-0200", "headRefOid": "b1", "mergeable": "MERGEABLE",
+               "title": "batch 20261224-0200", "labels": [], "body": "<!-- fieldkit-batch {} -->"}
+    pr, st, p = _open_pr(["train"]), {"done": {}}, _Ports()
+
+    def tick(now, red=()):
+        ctx = dict(_keeper_ctx(pr, now), prs=[pr, running], ci=lambda sha: ("red" if sha in red else "green", ""))
+        return keeper.rule_clean_merge(p, {"after_min": 10}, st, ctx)
+    assert tick(0.0) == [] and tick(9 * 3600.0) == [] and p.merged == []
+    assert tick(9 * 3600.0 + 1, red=("b1",))[0]["ok"] and p.merged == [7]          # a red batch holds nobody
+    monkeypatch.setattr(batchwatch, "inflight", lambda prs, **k: "batch run pid 5")
+    assert train.train_takes(Gh(ends=(90, 95)), 7, now=NOW, pol=POL)["waited_min"] == 90
+
+
 def test_the_keepers_merge_command_is_the_direct_one(monkeypatch):
     from fieldkit.lifecycle import keeper
     seen = []

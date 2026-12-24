@@ -41,6 +41,7 @@ import time
 from pathlib import Path
 from .roles import kept
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -49,8 +50,7 @@ TAG = "NEXT ORDER (fieldkit next-order, G11.42)"
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or POLICY).read_text(encoding="utf-8")) or {}
 
 
 def policy(path=None):

@@ -423,9 +423,9 @@ fn workflow(a: &[String], json: bool) -> Option<u8> {
                 Some(d) => format!("WORKFLOW: this request looks like '{}': recipe {} has {} steps, each one sentence, one command, one check: fieldkit capture workflow show {}", d.intent, d.id, d.steps.len(), d.id),
             }
         };
-        let lines = vec![if line.is_empty() { "no recipe matches this request".to_string() } else { line.clone() }];
+        let shown = if line.is_empty() { "no recipe matches this request" } else { &line };
         if json { println!("{}", dumps1(&obj(vec![("offer", st(&line))]))); }
-        else { println!("{}\nNEXT: nothing to do", lines[0]); }
+        else { println!("{shown}\nNEXT: nothing to do"); }
         return Some(0);
     }
     let recipes = load_recipes(&workflows_dir()?)?;

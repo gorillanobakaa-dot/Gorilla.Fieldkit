@@ -41,6 +41,7 @@ from fieldkit.core import nowindow
 from pathlib import Path
 
 from . import ghhidden
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = "origin/main"
@@ -54,7 +55,7 @@ def os_jobs(slug, path=None):
     """-> {system: (job names)} for a repository whose CI job names do not say the system (ci_os_jobs.yaml)."""
     import yaml
     try:
-        data = yaml.safe_load(Path(path or OS_JOBS_FILE).read_text(encoding="utf-8")) or {}
+        data = load_yaml(Path(path or OS_JOBS_FILE).read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return {}
     return {o: tuple(names or ()) for o, names in (data.get(slug) or {}).items()}
@@ -70,7 +71,7 @@ def derive_os_jobs(names, workflow_dir):
     jobs = []                                   # (name prefix, id, [runs-on words, one per matrix cell])
     for f in sorted(Path(workflow_dir).glob("*.y*ml")):
         try:
-            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            data = load_yaml(f.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError):
             continue
         for jid, job in ((data.get("jobs") or {}) if isinstance(data, dict) else {}).items():
@@ -363,7 +364,8 @@ def apply(row, ci=None):
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
     old = _git(row["repo"], "rev-parse", "HEAD")
-    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")       # git's hook leaves the compiling to warm_background below
+    # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):
         # asked again now: a branch checked out or a commit made since state() read it stays untouched
         if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(

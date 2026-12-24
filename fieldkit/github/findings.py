@@ -16,6 +16,7 @@ from pathlib import Path
 import yaml
 
 from fieldkit.core.settings import ROOT, state_root
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("findings.yaml")
 STATUSES = ("open", "rule", "tool", "verified", "kept")
@@ -26,7 +27,7 @@ OVERDUE_H = 24
 
 def load(path=DATA):
     """-> the findings. A half-recorded one fails loud: a status is a claim and names what backs it."""
-    rows = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("findings") or []
+    rows = (load_yaml(Path(path).read_text(encoding="utf-8")) or {}).get("findings") or []
     seen = set()
     for r in rows:
         missing = [k for k in ("id", "date", "status", "what", "evidence", "cause") if not r.get(k)]
@@ -240,7 +241,7 @@ def _on(doc):
 def check_text(name, text):
     """-> [(finding id, plain sentence)] for one workflow file's text."""
     try:
-        doc = yaml.safe_load(text) or {}
+        doc = load_yaml(text) or {}
     except yaml.YAMLError:
         return []
     out = []

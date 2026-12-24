@@ -4509,6 +4509,7 @@ tools:
   platforms: [windows, linux, darwin]
   platforms_why: 'window close is WM_CLOSE on Windows, osascript on macOS, wmctrl on Linux; a real child process holds a real file in CI on all three; the macOS and Linux window paths were not run on a desktop'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_heldfile.py"]
+  e2e: {linux: e2e-free, windows: e2e-free, darwin: e2e-free}
   notes: "Owner 2026-12-22 (G17.51): ROADMAP.md open in a reader kept the page two hours old. Built on fieldkit observe open-file; every writer of a file a person may have open calls fieldkit.core.heldfile.replace (or write_text); tests/heldfile_baseline.txt lists the old bare os.replace calls and may only shrink. Never closed: agents, terminals, browsers, IDEs, Explorer/Finder, system programs, other users' programs. Not covered: Office ~$ lock files (named only), a terminal's current folder, an unejectable drive."
 
 - id: hog
@@ -7685,6 +7686,7 @@ tools:
   platforms:
   - windows
   - linux
+  - darwin
   cost: quick
   test:
   - python
@@ -7696,3 +7698,4 @@ tools:
   e2e:
     linux: e2e-roadmap-linux
     windows: e2e-roadmap-windows
+    darwin: e2e-roadmap-darwin

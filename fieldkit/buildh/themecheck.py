@@ -18,8 +18,8 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 SPEC_PLACES = [
     os.environ.get("FIELDKIT_THEME_SPEC", ""),
@@ -54,7 +54,7 @@ def load(path=None):
     p = Path(path) if path else find_spec()
     if not p:
         raise FileNotFoundError("no theme spec (gorilla-patchset/decisions/THEME.yaml)")
-    data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    data = load_yaml(p.read_text(encoding="utf-8"))
     cols = {k: _rgb(v) for k, v in data["colours"].items()}
     pairs = [(cols[t], cols[b]) for t, b in data["pairs"]]
     floor = min(contrast(t, b) for t, b in pairs) if data.get("contrast_floor_from_pairs", True) else 4.5

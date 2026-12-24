@@ -666,13 +666,12 @@ def predict(repo, head, base="main", gens=None):
     if _ancestor(repo, base_ref, head):
         return "up-to-date", []
     gens = mp.generators(repo) if gens is None else gens
-    special = set(gens) | set(mp.DRIVER_FILES)
     r = _git(repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", base_ref, head)
     if r.returncode not in (0, 1):
         return "conflict", [f"git merge-tree failed: {r.stderr.strip()[:200]}"]
     paths = [x for x in r.stdout.splitlines()[1:] if x.strip()]
     if r.returncode == 1:
-        return ("update-local" if set(paths) <= special else "conflict"), paths
+        return ("update-local" if all(p in gens or mp.driven(p) for p in paths) else "conflict"), paths
     mb = _git(repo, "merge-base", base_ref, head).stdout.strip()
     both = set(_git(repo, "diff", "--name-only", mb, base_ref).stdout.split()) & \
         set(_git(repo, "diff", "--name-only", mb, head).stdout.split())
@@ -1559,6 +1558,18 @@ def _reuse_line(gh, r):
         return ""
 
 
+def green_minutes(runs, now=None):
+    """Minutes since the last check of a head ended; 0 while one still runs (nothing has waited yet)."""
+    ends = [str(c.get("completed_at") or "") for c in runs]
+    if not ends or not all(ends):
+        return 0.0
+    try:
+        last = max(datetime.datetime.strptime(e, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc) for e in ends)
+    except ValueError:
+        return 0.0
+    return max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
+
+
 def train_takes(gh, n, now=None, pol=None):
     """-> {"waited_min", "limit_min", "next"} when the merge train merges PR `n`, else None: merge it here.
     G18.83, measured 2026-12-23 (every job of the day's runs): 101 of 112 merges went in one at a time through
@@ -1579,16 +1590,9 @@ def train_takes(gh, n, now=None, pol=None):
             or str(pr.get("headRefName") or "").startswith("fix/main-")):
         return None
     runs = gh.check_runs(pr.get("headRefOid") or "")
-    ends = [str(c.get("completed_at") or "") for c in runs]
-    waited = 0.0
-    if ends and all(ends):                              # one check still running: nothing has waited yet
-        try:
-            last = max(datetime.datetime.strptime(e, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
-                       for e in ends)
-            waited = max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
-        except ValueError:
-            waited = 0.0
-    if waited >= limit:
+    waited = green_minutes(runs, now)
+    from . import batchwatch
+    if waited >= limit and not batchwatch.inflight([]):  # a batch in its tests is a train that came: no merge under it
         return None
     return {"waited_min": int(waited), "limit_min": limit,
             "next": f"the merge train merges #{n} with the other green PRs; nothing more to do (asked again after "

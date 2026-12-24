@@ -14,15 +14,15 @@ import os
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 MAX_LINKS = 24
 
 
 def config(path=None) -> dict:
-    return yaml.safe_load(Path(path or HERE / "who.yaml").read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or HERE / "who.yaml").read_text(encoding="utf-8")) or {}
 
 
 def _env(pid):

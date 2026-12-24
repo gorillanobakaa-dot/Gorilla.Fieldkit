@@ -505,6 +505,14 @@ def test_notes_added_at_the_end_by_both_sides_are_all_kept(tmp_path):
     assert rc == 0 and text == _plan("DONE: b", n + "\nMeasured: 3 s\n\nMeasured: 1 s\n")
 
 
+def test_two_verdicts_over_the_empty_one_are_both_kept(tmp_path):
+    """2026-12-24: 11 of 45 pull requests stayed out of a batch: main and the job had both judged the same row."""
+    n = "Why: it is slow.\n\n"
+    rc, text = _plan_merged(tmp_path, _plan("OPEN", n + "Verdict: not judged yet\n"), _plan("DONE: b", n + "Verdict: repaired in b\n"),
+                            _plan("PARTLY", n + "Verdict: repaired, 3 s before\n"))
+    assert rc == 0 and text == _plan("DONE: b", n + "Verdict: repaired in b\n\nVerdict: repaired, 3 s before\n")
+
+
 def test_a_plan_row_nobody_may_guess_stays_a_conflict(tmp_path):
     op, done = _plan("OPEN"), _plan("DONE: x")
     for three in ((op, done, _plan("DROPPED: not wanted")), (done, _plan("PARTLY: came back"), _plan("DONE: y")),
@@ -528,7 +536,7 @@ TABLE = "# Plan\n\n| ID | What |\n|---|---|\n| G1.1 | one |\n| G1.2 | two |\n\nt
 def test_two_prs_editing_neighbouring_plan_rows_merge_by_row_id(tmp_path):
     ours = TABLE.replace("| one |", "| one DONE |").replace("| G1.2 | two |\n", "| G1.2 | two |\n| G1.3 | ours |\n")
     theirs = TABLE.replace("| two |", "| two DONE |").replace("| G1.2 | two DONE |\n", "| G1.2 | two DONE |\n| G1.4 | t |\n")
-    rc, out = _merge(tmp_path, "docs/P53-ACTION-TABLE.md", TABLE, ours, theirs)
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", TABLE, ours, theirs)
     assert rc == 0 and "<<<<" not in out
     for row in ("| G1.1 | one DONE |", "| G1.2 | two DONE |", "| G1.3 | ours |", "| G1.4 | t |"):
         assert out.count(row) == 1
@@ -536,7 +544,7 @@ def test_two_prs_editing_neighbouring_plan_rows_merge_by_row_id(tmp_path):
 
 
 def test_one_row_edited_two_ways_is_still_a_conflict(tmp_path):
-    rc, out = _merge(tmp_path, "docs/P53-ACTION-TABLE.md", TABLE, TABLE.replace("| one |", "| ours |"),
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", TABLE, TABLE.replace("| one |", "| ours |"),
                      TABLE.replace("| one |", "| theirs |"))
     assert rc == 1 and "<<<<" in out
 

@@ -1,8 +1,12 @@
 """fieldkit gaps (G11.45): what this computer has that a fresh install would not. Fixture homes only."""
 import json
+import os
 import re
 
+import pytest
+
 from fieldkit import gaps
+from fieldkit.gaps import left
 
 
 def _home(tmp_path, hooks=None, skills=()):
@@ -72,6 +76,46 @@ def test_daily_runs_once_a_day_and_writes_untracked_row_files(tmp_path, monkeypa
     assert (tmp_path / "s" / "rows" / f"{g['id']}.md").is_file()
     assert gaps.daily(tmp_path / "s", now=1000.0 + 3600) == [] and len(looks) == 1   # too soon: nothing is read
     assert gaps.daily(tmp_path / "s", now=1000.0 + 25 * 3600) == []         # a day later: the row exists, nothing new
+
+
+DAY = 24 * 3600
+NOW = 2_000_000_000.0
+
+
+def _put(root, name, text, age=2 * DAY):
+    f = root / name
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text, encoding="utf-8")
+    os.utime(f, (NOW - age, NOW - age))
+
+
+@pytest.mark.parametrize("name,text,age,born,found", [
+    ("a/x.lock", "4242", 2 * DAY, None, "gone"),
+    ("a/x.lock", '{"pid": 4242, "action": "build"}', 2 * DAY, None, "gone"),
+    ("a/x.lock", "4242", 2 * DAY, NOW - 9 * DAY, ""),                         # its program runs: however old, it stays
+    ("a/x.lock", "4242", 2 * DAY, NOW - DAY, "started later"),                # the number was given to another program
+    ("a/x.lock", "4242", DAY - 60, None, ""),                                 # the next taker may still free it by itself
+    ("a/x.lock", "no number", 2 * DAY, None, ""),
+    ("a/b/c/d/e/x.lock", "4242", 2 * DAY, None, ""),                          # too deep: work folders, not switches
+    ("a/switch.json", '{"on": true, "owner": "emerge:x:4242"}', 2 * DAY, None, "gone"),
+    ("a/switch.json", '{"on": false, "owner": "emerge:x:4242"}', 2 * DAY, None, ""),
+    ("a/switch.json", '{"on": true, "until": "2001-01-01T00:00:00+00:00"}', 2 * DAY, None, "time is over"),
+    ("a/switch.json", '{"on": true, "until": "2099-01-01T00:00:00+00:00"}', 2 * DAY, None, ""),
+    ("a/b/switch.json", '{"on": true, "owner": "x:4242"}', 2 * DAY, None, ""),
+])
+def test_what_a_dead_program_left_taken_or_switched_on_is_found(tmp_path, name, text, age, born, found):
+    """2026-12-24: a killed build left a recording on for 17 hours and nothing looked."""
+    _put(tmp_path, name, text, age)
+    got = left.look([tmp_path], NOW, lambda pid: born if pid == 4242 else pytest.fail(f"asked for {pid}"))
+    assert [n for n, _ in got] == ([name] if found else []) and found in "".join(w for _, w in got)
+
+
+def test_a_left_hold_is_a_gap_unless_named_by_design(monkeypatch):
+    monkeypatch.setattr(left, "look", lambda: [("a/x.lock", "gone"), ("b/writer.lock", "gone")])
+    assert [g["key"] for g in gaps.scan_left({"left_hold": {"writer.lock": "why"}})] == ["a/x.lock"]
+    for name in ("scan_local", "scan_tasks", "scan_git_hooks"):
+        monkeypatch.setattr(gaps, name, lambda bd: [])
+    assert "a/x.lock" in [g["key"] for g in gaps.scan(bd={})]
 
 
 def test_a_fresh_empty_home_has_no_gap_from_hooks_or_skills(tmp_path):

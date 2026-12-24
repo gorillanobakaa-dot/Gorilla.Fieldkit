@@ -22,9 +22,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-import yaml
 
 from . import lesson as lessons, retention, store as st
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 DISPOSITIONS = "dispositions.jsonl"
@@ -33,7 +33,7 @@ AGENT_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_SESSION", "GEMINI_CL
 
 
 def _policy():
-    return yaml.safe_load((HERE / "keep.yaml").read_text(encoding="utf-8")) or {}
+    return load_yaml((HERE / "keep.yaml").read_text(encoding="utf-8")) or {}
 
 
 def keep_list():

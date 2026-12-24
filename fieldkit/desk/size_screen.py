@@ -8,10 +8,10 @@ from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
 
-import yaml
 
 from fieldkit.core import uilang
 from fieldkit.ui import layout, theme
+from fieldkit.core.settings import load_yaml
 
 WORDS = Path(__file__).with_name("size_screen_words.yaml")
 YES = {"y", "yes", "s", "si", "sì", "sim", "d", "da"}
@@ -20,7 +20,7 @@ MENU = (("biggest", "biggest_folders"), ("files", "biggest_files"), ("find", "fi
 
 
 def words(lang=None):
-    table = yaml.safe_load(WORDS.read_text(encoding="utf-8"))
+    table = load_yaml(WORDS.read_text(encoding="utf-8"))
     return {**table["en"], **table.get(lang or uilang.pick(), {})}
 
 
