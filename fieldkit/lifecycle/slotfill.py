@@ -580,6 +580,21 @@ def taken_now(p, led, row, since=0):
     return ""
 
 
+def not_in_a_request(p, open_rows, waits):
+    """-> the rows of `open_rows` whose file no open pull request changes; the others go into `waits`.
+
+    2026-12-24: at 01:03 one job got eleven rows that were finished in pull requests 2954 and 2930, and another eleven
+    beside it. The plan on main still said "open", and the ledger knew nothing, because a session had done the rows, not
+    a job. Whoever sent it, the row waits for the merge, or for the pull request to be closed or parked."""
+    ask = getattr(p, "row_requests", None)
+    try:
+        held = (_once(("row_requests",), ask) or {}) if ask else {}
+    except Exception:  # noqa: BLE001 - GitHub down: the ledger decides alone, as before
+        held = {}
+    waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
+    return [r for r in open_rows if r["row"] not in held]
+
+
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
@@ -935,7 +950,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
     ready, exhausted = [], []
     waits = st["slot_waits"] = {}                    # row -> why this pass left it: the idle line reads it (idle_reasons)
-    open_rows_now = startable(p.plan_rows())
+    open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
