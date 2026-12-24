@@ -105,6 +105,13 @@ def read_uninstall(display_name):
     return out
 
 
+def _desktops(prof, live):
+    """Where Windows says the desktop is (a person may have moved it), then the usual place."""
+    from ..peers import link
+    moved = link._win_known_folder("B4BFCC3A-DB2C-424C-B029-7FE99A87C641", "Desktop") if live else None
+    return list(dict.fromkeys(d for d in (moved, prof / "Desktop") if d))
+
+
 def environment(product, env=None):
     """Where to look on THIS computer (or, with `env`, in a fake tree for the tests)."""
     from . import appinstall
@@ -115,9 +122,7 @@ def environment(product, env=None):
     local = Path(e.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
     roam = Path(e.get("APPDATA") or Path.home() / "AppData" / "Roaming")
     prof = Path(e.get("USERPROFILE") or Path.home())
-    from ..peers import link                 # where Windows says the desktop is: a person may have moved it
-    moved = link._win_known_folder("B4BFCC3A-DB2C-424C-B029-7FE99A87C641", "Desktop") if live else None
-    desk = list(dict.fromkeys([d for d in (moved, prof / "Desktop") if d]))
+    desk = _desktops(prof, live)
     sm = Path("Microsoft") / "Windows" / "Start Menu" / "Programs"
     pd = Path(e.get("ProgramData") or "C:/ProgramData")
     pub = Path(e.get("PUBLIC") or Path(e.get("SystemDrive", "C:") + "/") / "Users" / "Public")

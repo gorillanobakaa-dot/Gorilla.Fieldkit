@@ -188,6 +188,22 @@ def rewrite(profile, set_pairs, unset_keys):
     return backup
 
 
+def change(install, profile, sets, unset):
+    """Write the settings into the profile, once its browser is closed. -> False when it stays open."""
+    if not stop_firefox(install):
+        print("the browser is still open: close it, then run this again (its settings file is in use)")
+        return False
+    pairs = [tuple(s.split("=", 1)) for s in sets]
+    backup = rewrite(profile, pairs, unset)
+    print("backup : %s" % backup)
+    now = user_prefs(profile)
+    for k, _ in pairs:
+        print("  set    %-44s %s" % (k, now.get(k, ("MISSING",))[0]))
+    for k in unset:
+        print("  unset  %-44s %s" % (k, "gone" if k not in now else "STILL PRESENT"))
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -208,18 +224,8 @@ def main():
         return 2
     print("install: %s\nprofile: %s" % (install, profile))
 
-    if args.set or args.unset:
-        if not stop_firefox(install):
-            print("the browser is still open: close it, then run this again (its settings file is in use)")
-            return 1
-        pairs = [tuple(s.split("=", 1)) for s in args.set]
-        backup = rewrite(profile, pairs, args.unset)
-        print("backup : %s" % backup)
-        now = user_prefs(profile)
-        for k, _ in pairs:
-            print("  set    %-44s %s" % (k, now.get(k, ("MISSING",))[0]))
-        for k in args.unset:
-            print("  unset  %-44s %s" % (k, "gone" if k not in now else "STILL PRESENT"))
+    if (args.set or args.unset) and not change(install, profile, args.set, args.unset):
+        return 1
     if args.list:
         for k, (v, src) in sorted(user_prefs(profile).items()):
             if args.match in k:
