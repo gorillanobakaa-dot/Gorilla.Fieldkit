@@ -893,7 +893,7 @@ rules:
   - id: tool.a-proof-row-must-end
     dont: "Write a mutation row that takes the end out of a loop (`if False:` for the time limit, `while True:`)."
     cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
-    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
+    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test. `fieldkit mutate` ends such a row after 20 times the untouched run and refuses it by name."
     proof: "tests/test_proof_rows_end.py"
   - id: session.no-guard-word-in-a-branch-name
     dont: "Name a branch, or write a commit message on the command line, with a word the guard refuses: clean, reset, rebase, stash."
