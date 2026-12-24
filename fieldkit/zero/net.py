@@ -363,6 +363,13 @@ def thin(st, leads, now):
     return out
 
 
+def miss_due(logged, m, ended):
+    """Is the `m`-th missed check-in news, when `logged` was the last one written? The first and the second are; after
+    that an ended station is never written again and a missing one only when its count has doubled. 2026-12-24: 278
+    stations, some silent since November, were written every half hour: 5 MB a day, most of a 160 MB log."""
+    return logged < min(m, 2) or (not ended and m >= 2 * logged)
+
+
 def thinned_line(names):
     return [f"{len(names)} station record(s) taken out: ended over {THIN_AFTER_S // 86400} days ago"] if names else []
 
@@ -874,9 +881,23 @@ def pending_for(me, rec, net, now):
     return [(o, e) for o, e in entries(off) if _addressed(e, me)]
 
 
+MOVES = ("handover", "depose", "failover")
+
+
+def _fold_move(idx, e):
+    """Keep the newest seat change made on this computer, until the other computer says it adopted it."""
+    data = e.get("data") or {}
+    if e.get("kind") in MOVES and not data.get("relayed"):
+        idx["move"] = e
+    elif e.get("kind") == "ack" and data.get("executed") and e.get("ref") == (idx["move"] or {}).get("id"):
+        idx["move"] = None
+
+
 def _fold(idx, new):
-    """Add the new log lines to the ack index; forget a message once every station it expects has acked."""
-    for _, e in new:
+    """Add the new log lines to the ack index, one at a time; forget a message once every station it expects has acked."""
+    for off, e in new:
+        idx["off"] = idx["moved_to"] = off
+        _fold_move(idx, e)
         kind, ref = e.get("kind"), e.get("ref")
         if kind == "ack" and e.get("from") not in idx["acks"].get(ref, []):
             idx["acks"].setdefault(ref, []).append(e.get("from"))
@@ -884,13 +905,13 @@ def _fold(idx, new):
             idx["tries"][ref] = idx["tries"].get(ref, 0) + 1
         elif kind == "msg" and e.get("want_ack"):
             idx["wanting"].append(e)
-    idx["off"] = new[-1][0]
     idx["wanting"] = [e for e in idx["wanting"]
                       if any(s not in idx["acks"].get(e["id"], []) for s in (e.get("data") or {}).get("expect", []))]
 
 
 def _ack_index():
-    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "wanting": [msg]}. Kept in
+    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "wanting": [msg],
+    "move": the newest seat change the other computer has not adopted}. Kept in
     NET.ackindex.json next to the log; each call reads only the lines added since the last one (a log read whole
     cost 570 MB at 127 MB). A log that is shorter or begins differently is read again from the start."""
     p = coord() / "NET.ackindex.json"
@@ -905,11 +926,13 @@ def _ack_index():
         idx = {}
     if not head.startswith(idx.get("head", "")) or idx.get("off", 0) > log_size():      # a young log's head still grows
         idx = {}
-    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], **idx, "head": head}
-    new = entries(idx["off"])
-    if not new:
+    if idx.get("moved_to") != idx.get("off"):              # a Fieldkit from before 2026-12-24 wrote it: read once more
+        idx = {}
+    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], "move": None, **idx, "head": head}
+    was = idx["off"]
+    _fold(idx, iter_entries(was))
+    if idx["off"] == was:
         return idx
-    _fold(idx, new)
     try:
         _atomic(p, json.dumps(idx))
     except OSError:
@@ -1528,7 +1551,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                      "has_order": bool(rec.get("order") and not rec["order"].get("closed"))})
         if state in ("OFF", "IDLE") or m == 0:
             continue
-        if int(rec.get("logged_miss") or 0) < (min(m, 2) if ended else m):    # an ended station: logged once
+        if miss_due(int(rec.get("logged_miss") or 0), m, ended):
             append("miss", "net", to=s, text=f"{s} {'SILENT' if m == 1 else state}: {m} missed check-in(s)",
                    data={"misses": m}, now=now)
             rec["logged_miss"] = m
