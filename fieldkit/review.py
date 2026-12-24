@@ -657,6 +657,11 @@ def old_answer_code():
     return old if r.returncode else ""
 
 
+def not_now(e):
+    """-> why the command of this item cannot run now, or "". Asked before the yes is recorded."""
+    return review_view.dry_problem(e) or old_answer_code()
+
+
 def run_approved(raw, say=print, run=None):
     """An approval given at the owner's own terminal runs its command right there, in the same step (owner, 2026-11-12:
     "this is yet another example of bottleneck which has to be eliminated"; the review recorded 'a' and ran nothing, so
@@ -767,7 +772,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"{_w('when_done')}\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            bad = review_view.dry_problem(e) or old_answer_code()
+            bad = not_now(e)
             if bad:                                   # G15.50: a command that would fail is never run nor marked done
                 say(_w("not_run", ref=e["ref"], bad=bad))
                 res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})
