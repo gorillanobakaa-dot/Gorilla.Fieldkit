@@ -728,6 +728,11 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
+        """Hand the plan changes to a process of their own (flipship): the loop does not wait for the push."""
+        from . import flipship
+        return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
@@ -1863,8 +1868,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
-    from . import slotfill
-    return slotfill.rule_plan_flip(p, cfg, st, ctx)
+    from . import flipship, slotfill
+    return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
 def _brief_rewritten(p, brief, stamp):
     """Is the brief file newer than the stamp of its last start?"""
@@ -2508,6 +2513,18 @@ def refill(p, cfg, st, ctx):
 
 
 def between_rules(p, cfg, st, ctx):
+    """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
+    `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
+    t0 = time.monotonic()
+    try:
+        _look_between(p, cfg, st, ctx)
+    finally:
+        looks, spent = ctx.get("between", (0, 0.0))
+        ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
+        st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+def _look_between(p, cfg, st, ctx):
     """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
     (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
     is read again here: the pass's own list still shows the batch that has closed."""
