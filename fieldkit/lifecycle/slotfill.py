@@ -124,7 +124,14 @@ def row_of_text(row_id, txt):
     head, body = (m.group(1), m.group(2)) if m else ("", txt)
     st = re.search(r"^state:\s*(.*)$", head, re.M)
     what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
-    return {"row": row_id, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what}
+    return {"row": row_id, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what,
+            "judged": judged(body)}
+
+
+def judged(body):
+    """True when the row lists findings and every one has its verdict, none of them "partly" or "needs a decision"."""
+    said = re.findall(r"^Verdict:[ \t]*(.*)$", body, re.M)
+    return bool(said) and not any(re.match(r"$|not judged|partly|needs a decision", v, re.I) for v in said)
 
 
 def file_rows(directory):
@@ -580,6 +587,21 @@ def taken_now(p, led, row, since=0):
     return ""
 
 
+def not_in_a_request(p, open_rows, waits):
+    """-> the rows of `open_rows` whose file no open pull request changes; the others go into `waits`.
+
+    2026-12-24: at 01:03 one job got eleven rows that were finished in pull requests 2954 and 2930, and another eleven
+    beside it. The plan on main still said "open", and the ledger knew nothing, because a session had done the rows, not
+    a job. Whoever sent it, the row waits for the merge, or for the pull request to be closed or parked."""
+    ask = getattr(p, "row_requests", None)
+    try:
+        held = (_once(("row_requests",), ask) or {}) if ask else {}
+    except Exception:  # noqa: BLE001 - GitHub down: the ledger decides alone, as before
+        held = {}
+    waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
+    return [r for r in open_rows if r["row"] not in held]
+
+
 def ledger_says(led, row, since=0):
     """-> (live, tries, done_without_pr) for a row, from the ledger alone. Any job of the row makes it live; only the
     slot filler's own row briefs count as tries (a job Zero started by hand with --plan is not a used try)."""
@@ -935,7 +957,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     per_job = max(1, int(cfg.get("rows_per_job", ROWS_PER_JOB)))
     ready, exhausted = [], []
     waits = st["slot_waits"] = {}                    # row -> why this pass left it: the idle line reads it (idle_reasons)
-    open_rows_now = startable(p.plan_rows())
+    open_rows_now = not_in_a_request(p, startable(p.plan_rows()), waits)
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
@@ -1349,6 +1371,7 @@ def _mark_done(p, pend, row, master, cell):
     return ch
 
 
+JUDGED = "DONE: every finding below has its verdict (closed by the keeper)"
 PR_NAMED = re.compile(r"/pull/(\d+)|\bPR\s*#?(\d+)", re.I)
 FILE_NAMED = re.compile(r"[\w./-]+\.(?:py|yml|yaml|md|rs|json)\b|\btests?/[\w./-]+")
 COMMIT_NAMED = re.compile(r"\b[0-9a-f]{7,40}\b", re.I)
@@ -1429,6 +1452,19 @@ def _tell_unchecked(p, row, ev, how, job):
     if wake:
         wake(f"plan_flip: row {row} is closed on a proof that could not be checked here ({ev[:80]}): {how}. "
              f"Job {job} named it. Check it in the project it belongs to; open the row again if it is wrong.")
+
+
+def _close_judged(p, pend):
+    """Rows whose every finding has its verdict on main, still "OPEN": the worker wrote the verdicts and forgot the state.
+    2026-12-24: twelve such rows stood open and were given to new jobs."""
+    from . import keeper
+    look = getattr(p, "plan_rows", None) if hasattr(p, "ship_flips") else None
+    rows = [r for r in (look() if look else []) if r.get("judged") and r["state"] == "OPEN"]
+    out = []
+    for r in not_in_a_request(p, rows, {}):            # sent in the last pass and not merged yet: not a second time
+        if _mark_done(p, pend, r["row"], "", JUDGED):
+            out.append(keeper._act("plan_flip", f"row:{r['row']}", f"row {r['row']}: DONE, every finding has its verdict", True))
+    return out
 
 
 def rule_plan_flip(p, cfg, st, ctx):
@@ -1529,6 +1565,7 @@ def rule_plan_flip(p, cfg, st, ctx):
         from . import keeper
         out.append(keeper._act("plan_flip", f"row:{row}", f"row {row}: DONE, PR {n}, merge {str(m.get('sha'))[:8]}"
                                + ("" if done_plan else " (row not found in the master plan: counts only)"), done_plan))
+    out += _close_judged(p, pend)
     last = pend.flush()
     if last:
         out.append(last)

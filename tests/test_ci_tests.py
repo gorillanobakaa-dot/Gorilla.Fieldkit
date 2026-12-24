@@ -606,6 +606,18 @@ def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monke
     assert tests is None and "whole suite" in why                    # None = every test file; the member selection is ignored
 
 
+def test_a_merge_batch_names_every_fault_in_one_round():
+    """2026-12-24: the first red shard ended the six beside it and each shard stopped at its first failed test."""
+    import yaml
+    pr = {"GITHUB_EVENT_NAME": "pull_request"}
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "fix/x"}) == ["-x"] and ci.stop_after({"GITHUB_EVENT_NAME": "push"}) == []
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "night/batch-20261224-0200"}) == ["--maxfail=20"]
+    jobs = yaml.safe_load((Path(__file__).parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))["jobs"]
+    for name in ("shard-windows-latest", "shard-ubuntu-latest"):
+        rule = jobs[name]["strategy"]["fail-fast"]
+        assert "pull_request" in rule and "!startsWith(github.head_ref, 'night/batch-')" in rule, name
+
+
 def test_a_green_run_that_lost_a_planned_test_is_red(capsys):
     assert ci.planned_rc(0, {"planned": 3, "not_run": ["tests/test_a.py::test_b"]}) == 1
     assert "1 of 3 planned tests never ran: tests/test_a.py::test_b" in capsys.readouterr().out
