@@ -45,8 +45,8 @@ def log_folders(root=None, home=None):
 
 
 def _says_done(sentence):
-    """One of the words is there and no "not", "if" or "should" stands in the four words before it."""
-    return any(not SAYS_NOT.search(" ".join(sentence[:m.start()].split()[-4:])) for m in SAYS_DONE.finditer(sentence))
+    """One of the words is there and no "not", "if" or "should" stands in the six words before it."""
+    return any(not SAYS_NOT.search(" ".join(sentence[:m.start()].split()[-6:])) for m in SAYS_DONE.finditer(sentence))
 
 
 def confirmations(text):
