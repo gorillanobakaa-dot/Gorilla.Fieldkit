@@ -1,10 +1,12 @@
 """Heat emergency 2026-12-11: one capture hook call used 17 s of CPU. A 460 MB journal ended in a line over 4 KiB, so the
 cache never looked trusted and every hook replayed the whole journal; the cache was also rewritten on every call."""
+import io
 import json
 import os
 import subprocess
 import sys
 import time
+import types
 from datetime import datetime, timezone
 
 import pytest
@@ -23,7 +25,9 @@ def _store(tmp_path, monkeypatch, rows=200, big=100_000):
 
 def test_state_extends_cache_when_last_line_is_long(tmp_path, monkeypatch):
     s = _store(tmp_path, monkeypatch)
+    monkeypatch.setattr(st, "SAVE_EVERY", 1)                  # else the cache stays at an early line and no long one is read
     s._save_cache(s.state())
+    assert st._read_cache(s.cache)["offset"] == s.journal.stat().st_size
     calls = []
     real = st.Store.replay
     monkeypatch.setattr(st.Store, "replay", lambda self: calls.append(1) or real(self))
@@ -63,6 +67,18 @@ def test_heal_cuts_a_torn_line(tmp_path, monkeypatch):
     s._heal()
     assert s.journal.stat().st_size == size
     assert b"half" in s.torn.read_bytes()
+
+
+def test_a_busy_computer_records_nothing_while_capture_is_off(monkeypatch):
+    """The busy way puts the call in a waiting file before anything else looks at the switch."""
+    from fieldkit.capture import cli, switch
+    kept = []
+    monkeypatch.setattr(sys, "stdin", types.SimpleNamespace(buffer=io.BytesIO(b'{"x": 1}')))
+    monkeypatch.setattr(switch, "is_on", lambda *a: False)
+    monkeypatch.setattr(switch, "read", lambda: {})
+    monkeypatch.setattr(admit, "must_defer", lambda: True)
+    monkeypatch.setattr(admit, "defer", lambda *a: kept.append(a))
+    assert cli.cmd_hook(types.SimpleNamespace(agent="claude")) == 0 and kept == []
 
 
 def test_slow_hook_is_parked_not_blocked(tmp_path, monkeypatch):

@@ -1,4 +1,4 @@
-"""Every proof plan (tests/*_mutations.yaml) is run on GitHub, and only when something it depends on changed (G17.103).
+"""Every proof plan (a *mutations*.yaml, in any folder) is run on GitHub, and only when something it depends on changed (G17.103).
 
     python .github/ci_proofs.py pick --ledger proofs.json --out picked.json [--most N] [--shards N]     the plans that need a run
     python .github/ci_proofs.py run --picked picked.json --shard 3 --of 12 --out r3.json
@@ -57,6 +57,7 @@ def tests_of(plan, root=ROOT):
             words = shlex.split(line)
         except ValueError:
             words = line.split()
+        out += [w.rstrip("/") for w in words if w.startswith("tests/") and (root / w).is_dir()]
         if out and "-k" in words[:-1]:
             out += ["-k", words[words.index("-k") + 1]]
         if out:
@@ -73,14 +74,22 @@ def key_of(plan, tests, root=ROOT):
     h = hashlib.sha256(text.encode("utf-8") + " ".join(tests).encode("utf-8"))
     for f in sorted(files):
         p = root / f
-        h.update(f.encode("utf-8") + (p.read_bytes() if p.is_file() else b"-"))
+        inside = sorted(p.rglob("*.py")) if p.is_dir() else [p]
+        h.update(f.encode("utf-8") + b"".join(x.read_bytes() if x.is_file() else b"-" for x in inside))
     return h.hexdigest()[:20]
+
+
+def plans(root=ROOT):
+    """-> every plan of the repository. Until 2026-12-24 only tests/*_mutations.yaml ran: thirteen lists lay beside the code
+    they break, and nobody saw that they never ran."""
+    top = (d for d in root.iterdir() if d.is_dir() and not d.name.startswith("."))
+    return sorted(p for d in top for p in d.rglob("*mutations*.yaml"))
 
 
 def pick(ledger, root=ROOT):
     """-> [{plan, tests, key}] that were not proven with today's text."""
     out = []
-    for plan in sorted((root / "tests").rglob("*_mutations.yaml")):
+    for plan in plans(root):
         tests = with_own_tests(tests_of(plan, root), plan.read_text(encoding="utf-8"), root)
         row = {"plan": plan.relative_to(root).as_posix(), "tests": tests, "key": key_of(plan, tests, root)}
         if ledger.get(row["plan"]) != row["key"]:
