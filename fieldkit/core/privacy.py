@@ -22,6 +22,7 @@ import binascii
 import bisect
 import io
 import os
+import platform
 import re
 import zipfile
 import zlib
@@ -119,9 +120,18 @@ def _mask(s):
     return s if len(s) <= 6 else s[:4] + "…" + s[-2:]
 
 
+def computer_names():
+    """This computer's own name: private on every computer, without a list. 2026-12-24: 143 public comments carried it,
+    because nobody had put it on the private list. A plain word (`debian`, `laptop`) names nobody and stands in too many
+    texts to be searched for, so only a name with a digit, a hyphen or an underscore counts."""
+    names = {n.split(".")[0] for n in (os.environ.get("COMPUTERNAME") or "", platform.node() or "")}
+    return sorted(n for n in names if len(n) > 4 and re.search(r"[\d_-]", n))
+
+
 def private_terms(local=None):
+    own = computer_names() if local is None else []
     local = settings.local_settings() if local is None else local
-    return [t for t in (local.get("privacy", {}) or {}).get("terms", []) if t and len(t) > 2]
+    return [t for t in (local.get("privacy", {}) or {}).get("terms", []) if t and len(t) > 2] + own
 
 
 
@@ -132,32 +142,58 @@ def term_pattern(term):
     mean 'inside a word'; punctuation, spaces and line ends do not."""
     return re.compile(r"(?<![a-z0-9])" + re.escape(term.lower()) + r"(?![a-z0-9])")
 
-def scan_text(text, terms=(), allow_paths=False, allow_emails=False):
-    """Return a list of findings {kind, line, excerpt} for one text."""
-    out = []
-    rules = list(SECRETS)
-    if not allow_paths:
-        rules += [r for r in PERSONAL if r[0] != "email"]
-    if not allow_emails:
-        rules += [r for r in PERSONAL if r[0] == "email"]
+
+def _known_harmless(kind, line, m):
+    if kind == "email":
+        return bool(EMAIL_OK.search(m.group(0))) or _build_variable(line, m)
+    return kind.endswith("-path") and bool(m.groups()) and \
+        m.group(1).strip(".,;:()[]").lower() in PLACEHOLDER_USERS
+
+
+def _rules(allow_paths, allow_emails):
+    return SECRETS + [r for r in PERSONAL if not (allow_emails if r[0] == "email" else allow_paths)]
+
+
+def _matches(text, terms=(), allow_paths=False, allow_emails=False):
+    """(kind, line number, line, start, end) of every finding, for the scan and for `redact`."""
+    rules = _rules(allow_paths, allow_emails)
     for lineno, line in enumerate(text.splitlines(), 1):
         if ALLOW_MARK in line:
             continue
         for kind, rx in rules:
             for m in re.finditer(rx, line):
-                if kind == "email" and EMAIL_OK.search(m.group(0)):
-                    continue
-                if kind == "email" and _build_variable(line, m):
-                    continue
-                if kind in ("windows-user-path", "linux-home-path") and m.groups() and \
-                        m.group(1).strip(".,;:()[]").lower() in PLACEHOLDER_USERS:
-                    continue
-                out.append({"kind": kind, "line": lineno, "excerpt": _mask(m.group(0))})
+                if not _known_harmless(kind, line, m):
+                    yield kind, lineno, line, m.start(), m.end()
         low = line.lower()
         for t in terms:
-            if term_pattern(t).search(low):
-                out.append({"kind": "private-term", "line": lineno, "excerpt": _mask(t)})
+            for m in term_pattern(t).finditer(low):
+                yield "private-term", lineno, line, m.start(), m.end()
+
+
+def scan_text(text, terms=(), allow_paths=False, allow_emails=False):
+    """Return a list of findings {kind, line, excerpt} for one text; a private term counts once per line."""
+    out, seen = [], set()
+    for kind, n, line, a, b in _matches(text, terms, allow_paths, allow_emails):
+        key = (n, line[a:b].lower())
+        if kind != "private-term" or key not in seen:
+            out.append({"kind": kind, "line": n, "excerpt": _mask(line[a:b])})
+        if kind == "private-term":
+            seen.add(key)
     return out
+
+
+def redact(text, terms=()):
+    """The same text with every finding taken out: a home folder becomes `~`, anything else names its kind."""
+    lines, spans = text.splitlines(keepends=True), {}
+    for kind, n, _line, a, b in _matches(text, terms):
+        spans.setdefault(n, []).append((a, b, "~" if kind.endswith("-path") else f"[{kind} removed]"))
+    for n, found in spans.items():
+        s, left = lines[n - 1], len(lines[n - 1])
+        for a, b, word in sorted(found, key=lambda x: (x[1], -x[0]), reverse=True):
+            if b <= left:                              # one inside a longer one went with it
+                s, left = s[:a] + word + s[b:], a
+        lines[n - 1] = s
+    return "".join(lines)
 
 
 ZIP_LIKE = {".zip", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".jar", ".whl", ".xpi"}
@@ -627,6 +663,14 @@ def push_check(repo, rng, terms=None):
     return {"files": len(files), "report": report, "profile": profile}
 
 
+def _message_findings(repo, c, terms):
+    """The message of commit `c` is as public as its files. An address in it is a co-author line: the identity guard's work."""
+    from fieldkit import proc as fkproc
+    said = fkproc.run(["git", "-C", str(repo), "show", "-s", "--format=%B", c], capture_output=True)
+    hits = scan_text(said.stdout.decode("utf-8", "replace"), terms, allow_emails=True)
+    return {f"{c[:9]}:commit message": hits} if hits else {}
+
+
 def push_history(repo, rng, terms, seen=None):
     """Findings in what EACH commit of the push adds, not only in the last one: a push publishes every commit, so a
     line added in one commit and removed in the next is still public. 2026-10-16: a fake user path added and then
@@ -652,6 +696,7 @@ def push_history(repo, rng, terms, seen=None):
                 cur = line[6:] if line.startswith("+++ b/") else None
             elif cur and line.startswith("+") and not line.startswith("+++"):
                 added.setdefault(cur, []).append(line[1:])
+        out.update(_message_findings(repo, c, terms))
         exists = lambda p, c=c: fkproc.run(["git", "-C", str(repo), "cat-file", "-e", f"{c}:{p}"],
                                                capture_output=True).returncode == 0
         for rel, lines in added.items():
