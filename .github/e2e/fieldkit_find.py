@@ -12,8 +12,12 @@ from fieldkit.desk import finder, findlist
 
 ROOT = Path(__file__).resolve().parents[2]
 os.environ["FIELDKIT_LANG"] = "en"
-for verb in ("test", "build", "clippy"):                # clippy: only what costs time or memory fails (Cargo.toml [lints])
-    subprocess.run(["cargo", verb, "--release", "--offline", "--locked"], cwd=ROOT / "rust" / "fieldkit-find", check=True)
+# clippy: only what costs time or memory fails. The names stand here and not in Cargo.toml: the shipped programs are tied to
+# the exact source, and a lint table would ask for four new builds of the same program.
+LINTS = ["--", "-D", "clippy::perf", "-A", "clippy::large_enum_variant", "-D", "clippy::inefficient_to_string",
+         "-D", "clippy::trivially_copy_pass_by_ref", "-D", "clippy::unnecessary_wraps", "-D", "clippy::redundant_clone"]
+for verb, more in (("test", []), ("build", []), ("clippy", LINTS)):
+    subprocess.run(["cargo", verb, "--release", "--offline", "--locked", *more], cwd=ROOT / "rust" / "fieldkit-find", check=True)
 
 
 def find(*words, typed=None):

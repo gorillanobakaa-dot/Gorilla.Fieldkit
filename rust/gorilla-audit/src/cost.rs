@@ -587,7 +587,7 @@ fn mixes(sc: &Scan) -> Result<(Vec<MixResult>, f64, f64), String> {
         }
     }
     for model in strings(y.get("alone")) {
-        defs.push((format!("{model}-alone"), format!("{model} alone"), [model.clone(), model.clone(), model.clone()], String::new(), 0.0));
+        defs.push((format!("{model}-alone"), format!("{model} alone"), [model.clone(), model.clone(), model], String::new(), 0.0));
     }
     let mut res: Vec<MixResult> = defs.iter().map(|d| MixResult { id: d.0.clone(), label: d.1.clone(), note: if d.3.is_empty() { String::new() } else { format!("assumption: the advisor does {:.0}% of the orchestrator's work", d.4 * 100.0) },
         total: 0.0, linked: 0.0, by_role: BTreeMap::new(), missing: Default::default() }).collect();

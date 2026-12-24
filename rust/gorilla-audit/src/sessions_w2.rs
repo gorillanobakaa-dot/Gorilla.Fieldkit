@@ -1538,6 +1538,7 @@ fn gemini_sessions(a: &Args, source: &str) -> Vec<Sess> {
         if src != source { continue; }
         let m = transcripts.get(&(src.clone(), sid.clone()));
         let db = inventory.get(&(src.clone(), sid.clone()));
+        #[allow(clippy::redundant_clone)] // clippy is wrong here: sid goes into the row below
         let (mut title, mut workspace) = titles.get(&(src.clone(), sid.clone())).cloned().unwrap_or_default();
         if let Some(d) = db {
             if ext_of(d) == ".db" { let w = db_workspace(d); if !w.is_empty() { workspace = w; } }
