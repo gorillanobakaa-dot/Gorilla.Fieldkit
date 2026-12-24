@@ -329,8 +329,10 @@ def _again(rec, now, again_h, led, max_jobs):
     n = rec.get("n", 1) if isinstance(rec, dict) else 1
     if n >= max_jobs:
         return False
-    if job_ended(rec, led) or job_running(rec, led):      # G14.47: 24 h never replaces a fix job that still runs
-        return job_ended(rec, led)
+    if job_ended(rec, led):
+        return True
+    if job_running(rec, led):                             # G14.47: 24 h never replaces a fix job that still runs
+        return False
     job = rec.get("job") if isinstance(rec, dict) else None
     if job and led is not None and job in led:
         return False                                      # known and neither ended nor running: its fix is in the train
