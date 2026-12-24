@@ -201,3 +201,8 @@ def test_the_release_file_is_refused_when_it_is_incomplete(tmp_path):
         rc.load(f, "0.2")
     with pytest.raises(FileNotFoundError):
         rc.load(tmp_path / "none.yaml", V)
+
+
+def test_no_stage_carries_a_clock_the_pipeline_would_ignore():
+    stages = rc.spec("p", "v1")["stages"]
+    assert stages and all("timeout" not in s for s in stages)

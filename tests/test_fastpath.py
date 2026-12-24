@@ -348,6 +348,17 @@ def test_g18_5_a_script_that_runs_a_verb_is_selected_by_the_verbs_file(tmp_path,
     assert e2e.verb_readers() == {"fieldkit/lifecycle/permanence.py": {".github/e2e/uses_verb.py"}}
 
 
+def test_every_shape_of_a_dispatch_line_ties_a_verb_to_its_file():
+    """2026-12-23: a change of fieldkit/tokens/trim.py merged green and .github/e2e/trim.py turned main red, because the
+    dispatch line that names five verbs at once was not read. The real cli.py: one verb of each shape."""
+    files = e2e.verb_files()
+    assert files["trim"] == "fieldkit/tokens/trim.py"                          # several verbs, module by the verb's name
+    assert files["token-audit"] == "fieldkit/tokens/token_audit.py"
+    assert files["gaps"] == "fieldkit/gaps/__init__.py"                                 # from . import gaps
+    assert files["task"] == "fieldkit/lifecycle/__init__.py"                   # several verbs, one package
+    assert "e2e-trim-linux" in e2e.select(["fieldkit/tokens/trim.py"])["e2e"]
+
+
 def test_a_changed_settings_file_runs_the_e2e_scripts_that_name_it(monkeypatch):
     """2026-12-23: fieldkit/lifecycle/profiles.yaml moved to a new model and merged green; .github/e2e/jobmodel.py,
     which only main ran, named the old model: main red, and the next merge batch red with it."""

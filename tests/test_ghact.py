@@ -218,3 +218,15 @@ def test_done_before_skips_other_heads_and_bad_lines(state):
         + json.dumps({"action": "rerun", "repo": "a/b", "head": "h2", "result": "refused"}) + "\n", encoding="utf-8")
     assert ghact.done_before("rerun", "a/b", "h1")["head"] == "h1"
     assert ghact.done_before("rerun", "a/b", "h2") is None
+
+
+def test_supersede_asks_for_one_compare_when_the_newest_run_contains_the_commit(state):
+    calls = []
+    inner = sup(main_run(100), [main_run(101 + i, "queued", f"b{i}", f"2026-12-13T0{6 + i}:00:00Z") for i in range(3)])
+
+    class Counting:
+        def json(self, *a):
+            calls.append(a[1])
+            return inner.json(*a)
+    r = ghact.supersede(100, "acme/App", gh=Counting(), act=Actor())
+    assert r["superseded_by"] == 103 and len([c for c in calls if "/compare/" in c]) == 1   # G19.93: was one per older run first

@@ -12,8 +12,6 @@
   why: the helper must only act under listed folders
 - file: fieldkit/desk/ownership_helper.py
   swap:
-  - '    if can_prompt:
-        return "prompt", ""'
-  - '    if True:
-        return "prompt", ""'
+  - "    if can_prompt:\n        return \"prompt\", \"\""
+  - "    if True:\n        return \"prompt\", \"\""
   why: with nobody there the prompt must never be shown

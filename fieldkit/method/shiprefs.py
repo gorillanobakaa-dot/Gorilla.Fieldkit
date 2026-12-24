@@ -65,12 +65,38 @@ def pr_lookup(gh, slug, name):
         return None, f"unreadable gh output: {e}"
 
 
-def classify_ref(repo, base, name, sha, slug, gh, content_on_base):
+BULK_LIMIT = 1000
+
+
+def pr_index(gh, slug):
+    """-> {head branch name: [PRs]} from ONE list call, or None when gh failed or the list may be cut at the limit
+    (the caller then asks branch by branch)."""
+    out, _ = gh(["pr", "list", "-R", slug, "--state", "all", "--limit", str(BULK_LIMIT), "--json", PR_FIELDS])
+    try:
+        prs = json.loads(out) if out else None
+    except ValueError:
+        return None
+    if not isinstance(prs, list) or len(prs) >= BULK_LIMIT:
+        return None
+    by = {}
+    for p in prs:
+        by.setdefault(p.get("headRefName"), []).append(p)
+    return by
+
+
+def prs_of(gh, slug, name, index):
+    """-> (prs, error) of one branch: from the one list when it is complete, else one call for this branch."""
+    if not slug:
+        return [], ""
+    return (index.get(name, []), "") if index is not None else pr_lookup(gh, slug, name)
+
+
+def classify_ref(repo, base, name, sha, slug, gh, content_on_base, index=None):
     ref = {"name": name, "sha": sha, "cls": "", "why": "", "prs": []}
     if git(repo, "merge-base", "--is-ancestor", sha, f"origin/{base}").returncode == 0:
         ref.update(cls="on-base", why=f"its commit is in origin/{base}")
         return ref
-    prs, err = (pr_lookup(gh, slug, name) if slug else ([], ""))
+    prs, err = prs_of(gh, slug, name, index)
     if prs is None:
         ref.update(cls="unknown", why=f"pull requests not readable: {err}")
         return ref
@@ -105,8 +131,9 @@ def classify(repo=".", base="main", gh=None, slug=None, content_on_base=None):
     if gh is not None and slug is None:
         slug = sr.repo_slug(repo)
     refs, errors = [], []
+    index = pr_index(gh, slug) if gh is not None and slug else None
     for name, sha in remote_refs(repo, base):
-        r = classify_ref(repo, base, name, sha, slug if gh is not None else None, gh, content_on_base)
+        r = classify_ref(repo, base, name, sha, slug if gh is not None else None, gh, content_on_base, index)
         refs.append(r)
         if r["cls"] == "unknown":
             errors.append(f"{name}: {r['why']}")

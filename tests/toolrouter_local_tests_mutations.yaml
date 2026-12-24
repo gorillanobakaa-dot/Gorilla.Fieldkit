@@ -13,7 +13,7 @@
   swap: ['    return "".join("" if SEARCH.match(x) else x for x in re.split', '    return "".join(x for x in re.split']
   why: a search for the word pytest is not a test run
 - file: fieldkit/migrate/landed.py
-  swap: ['        if not ok:\n            continue\n        for h in', '        for h in']
+  swap: ["        if not ok:\n            continue\n        for h in e.get(\"hunks\") or []:", "        for h in e.get(\"hunks\") or []:"]
   why: a stale landed quote is never accepted by verify
 - file: fieldkit/autopilot/toolrouter.py
   swap: ['    return _QUOTE_LINE if "<<" in command else _QUOTE_ANY', '    return _QUOTE_LINE']
