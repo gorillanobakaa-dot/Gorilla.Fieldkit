@@ -22,3 +22,6 @@
 - file: fieldkit/thermal/budget.py
   swap: ["    return gate(label, **kw) if known else \"\"", "    return \"\""]
   why: "a running scan still pauses while the computer is measured hot"
+- file: fieldkit/thermal/budget.py
+  swap: ["    if hit and hit[0] == key:", "    if False:"]
+  why: "budget.yaml is parsed once per change of the file, not on every gate call (G19.43)"

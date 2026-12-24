@@ -1318,6 +1318,11 @@ def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
     assert slotfill._main_file_rows(tmp_path, slotfill.ROWS_REL) is None, "a plan with a row missing is never used"
 
 
+def test_the_row_brief_warns_of_the_words_the_guard_refuses_in_a_branch_name():
+    """2026-12-23: a finished repair stayed on no branch because its branch name held the word `clean`."""
+    assert "none of the words clean, reset, rebase" in slotfill.BRIEF and "git commit --amend" in slotfill.BRIEF
+
+
 def test_a_pass_reads_the_state_of_every_pull_request_in_one_question():
     """2026-12-23 22:44: 366 of 420 seconds of a pass were one `gh pr view` after another; job places stood empty."""
     lists, alone = [], []

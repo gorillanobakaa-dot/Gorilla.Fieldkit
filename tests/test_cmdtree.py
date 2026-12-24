@@ -80,15 +80,7 @@ def test_check_is_fast():
 
 
 def test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands():
-    files = subprocess.run(["git", "ls-files", "docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md",
-                            "fieldkit/desk/tools.yaml", "fieldkit"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    bad = []
-    for f in files:
-        if not f.endswith((".md", ".yaml", ".yml", ".py")) or f.startswith("fieldkit/") and not (
-                f.endswith(".py") or f == "fieldkit/desk/tools.yaml"):
-            continue
-        for x in cmdtree.scan_file(ROOT / f):
-            bad.append(f"{f}:{x['line']}: {cmdtree.describe(x)}")
+    bad = cmdtree.named_command_findings(ROOT)                   # the same reader the push gate uses
     assert not bad, "\n".join(bad[:30])
 
 

@@ -212,6 +212,32 @@ def test_the_real_reader_brings_the_end_time_so_the_waiter_gives_up(monkeypatch)
 
 
 
+def test_a_test_red_on_two_systems_is_named_and_one_system_is_not():
+    """Both shapes of a failed log: `gh run view --log-failed` (job name, tab) and one job's own log under its head."""
+    red = "FAILED tests/t.py::t - x"
+    assert train.on_two_systems([f"shard (ubuntu-latest, 8)\tstep\t{red}", f"shard (windows-latest, 5)\tstep\t{red}"]) == ["tests/t.py::t"]
+    assert train.on_two_systems([f"shard (ubuntu-latest, 8)\tstep\t{red}", f"shard (ubuntu-latest, 5)\tstep\t{red}"]) == []
+    head = [train.JOB_HEAD + "shard (ubuntu-latest, 8)", red, train.JOB_HEAD + "shard (windows-latest, 5)", red]
+    assert train.on_two_systems(head) == ["tests/t.py::t"]
+    assert train.on_two_systems([head[0], red, train.JOB_HEAD + "lint", red]) == [] == train.on_two_systems(None)
+
+
+def test_the_failed_log_says_which_tests_were_red_on_two_systems():
+    logs = {"11": "FAILED tests/t.py::t - x", "12": "FAILED tests/t.py::t - x"}
+
+    def gh(*a, **k):
+        if a[0] == "run":
+            return 1, "", "stream error"
+        if a[1] == "--allow-escape-sequences":
+            return 0, logs[a[2].split("/")[-2]], ""
+        if a[1] == "--paginate":
+            return 0, '[[11, "shard (ubuntu-latest, 1)"], [12, "shard (windows-latest, 1)"]]', ""
+        return 0, '[{"id": 7, "workflow_id": 1, "run_number": 1, "conclusion": "failure"}]', ""
+    g = object.__new__(train.GH)
+    g.slug, g._gh = "o/r", gh
+    assert train.TWO_SYSTEMS + "tests/t.py::t" in g.failed_log("abc")
+
+
 def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():
     """The tail of a failed log (30 lines) holds the names; the reason lines stand far above it."""
     log = ["job\tstep\t2026-12-23T16:20:11Z E   AssertionError: not a list of rows that loads: ['x_mutations.yaml']",

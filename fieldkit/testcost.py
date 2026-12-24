@@ -441,7 +441,7 @@ REGISTRY_CLI = "fieldkit/cli.py"
 # What proves the registry file still loads and dispatches, whatever entry changed (each exists; a missing one is skipped).
 REGISTRY_INTEGRITY = {
     REGISTRY_TOOLS: ("tests/test_cards.py", "tests/test_cards_catalogue.py", "tests/test_platform_gate.py",
-                     "tests/test_registry_cli.py", "tests/test_tools_find.py"),
+                     "tests/test_registry_cli.py", "tests/test_tools_find.py", "tests/test_methods.py"),
     REGISTRY_CLI: ("tests/test_core.py", "tests/test_methods_help.py", "tests/test_registry_cli.py",
                    "tests/test_integration.py", "tests/test_tools_find.py"),
 }

@@ -8,6 +8,7 @@ Why: cmdtree.json, aliases_generated.yaml and platform_index.json changed in 48 
 merge driver, so any two pull requests that added a command conflicted. They are derived from the code, so each machine
 builds its own: at the first command after a clone, after a pull or branch switch (hooks/post-merge), and in CI.
 """
+import contextlib
 import os
 import sys
 from pathlib import Path
@@ -53,7 +54,13 @@ def _quiet():
     return back
 
 
-KEEP = 8                                             # commits whose files are kept (about 2 MB each)
+KEEP = 40                                            # commits whose files are kept, the last USED ones (about 2 MB each)
+
+
+def _changes_the_build(line):
+    """A line of `git status --porcelain`: False only for a file outside fieldkit/ that git does not know. Nothing reads
+    such a file here, and a checkout people work in always has one: the main checkout never used its kept files."""
+    return not line.startswith("??") or line[2:].strip(' "').startswith("fieldkit/")
 
 
 def _shelf(root=None):
@@ -64,7 +71,7 @@ def _shelf(root=None):
     code, tree = _git(root, "rev-parse", "HEAD^{tree}")
     clean, changed = _git(root, "status", "--porcelain")
     where, common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if code or clean or where or len(tree) != 1 or changed or not common:
+    if code or clean or where or len(tree) != 1 or any(map(_changes_the_build, changed)) or not common:
         return None
     return Path(common[0]) / "fieldkit-generated" / f"{tree[0]}-py{sys.version_info[0]}.{sys.version_info[1]}"
 
@@ -77,12 +84,15 @@ def _take(shelf, root=None):
         return None
     if not all(texts.values()):
         return None
+    with contextlib.suppress(OSError):          # used now: main's files, taken by every new job, are the last to go
+        os.utime(shelf)
     return [rel for rel, text in texts.items() if _put((root or ROOT) / rel, text)]
 
 
 def _keep(shelf, root=None):
-    """Keep what was just made, and only the newest KEEP commits. A full or read-only disk costs nothing but the copy."""
-    import contextlib
+    """Keep what was just made, and only the KEEP commits used last. A full or read-only disk costs nothing but the copy.
+    2026-12-24: eight were kept by the time they were made; every push makes one, so main's own files were gone after
+    three minutes and each new job folder made them again, 214 s on a busy disk."""
     import shutil
     with contextlib.suppress(OSError):
         for rel in FILES:
@@ -90,6 +100,8 @@ def _keep(shelf, root=None):
         old = sorted((x for x in shelf.parent.iterdir() if x.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True)
         for x in old[KEEP:]:
             shutil.rmtree(x, ignore_errors=True)
+            with contextlib.suppress(OSError):
+                Path(f"{x}.oslock").unlink()
 
 
 def build_here(missing_only=False, fresh=False):
@@ -122,7 +134,6 @@ def _build_alone(shelf, missing_only):
 
 
 def _make_here(missing_only=False):
-    import contextlib
     import io
 
     os.environ[BUSY] = "1"
