@@ -34,7 +34,7 @@ procedures:
          check: "fieldkit privacy scan . --git", systems: [linux, windows], next: C5, enforced_by: [hook:pre-commit]}
       - {id: C5, does: "Run the gates a push runs, before pushing.", run: "fieldkit ship preflight",
          check: "fieldkit ship preflight", systems: [linux, windows], next: C6, enforced_by: [gate:ship-preflight]}
-      - {id: C6, does: "Push the branch; the dispatcher batches it and it merges on green CI.", run: "fieldkit ship push --auto",
+      - {id: C6, does: "Push the branch; the merge train batches it and it merges on green CI.", run: "fieldkit ship push --auto",
          check: "fieldkit ship status", systems: [linux, windows], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: new-command

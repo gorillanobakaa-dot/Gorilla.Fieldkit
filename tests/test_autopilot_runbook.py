@@ -111,3 +111,23 @@ def test_a_brief_quoting_a_fenced_log_survives_the_runbook_round_trip(tmp_path):
     steps = runbook.load(p)["steps"] if isinstance(runbook.load(p), dict) else runbook.load(p)
     step = steps[0] if isinstance(steps, list) else steps
     assert step["agent"] == brief
+
+
+class _FakeProc:
+    waited = []
+    pid = 0
+
+    def __init__(self, *a, **k):
+        pass
+
+    def wait(self, timeout=None):
+        _FakeProc.waited.append(timeout)
+        return 0
+
+
+def test_an_agent_step_is_never_killed_by_the_clock_but_a_command_step_keeps_its_timeout(tmp_path):
+    _FakeProc.waited = []
+    log = tmp_path / "l.log"
+    runbook._run_step({"id": "a", "run": "x", "agent": "claude"}, log, lambda m: None, run=_FakeProc)
+    runbook._run_step({"id": "b", "run": "x", "timeout": 77}, log, lambda m: None, run=_FakeProc)
+    assert _FakeProc.waited == [None, 77]

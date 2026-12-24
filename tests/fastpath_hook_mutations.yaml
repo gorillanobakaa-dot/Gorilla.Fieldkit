@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/fastpath_hook_mutations.yaml -- python -m pytest -q -x tests/test_ci_gh_budget.py tests/test_ci_tests.py tests/test_fastpath.py
 - file: hooks/post-merge
   swap:
   - '"$c" -m fieldkit.core.generated build '

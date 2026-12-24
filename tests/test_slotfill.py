@@ -1102,6 +1102,11 @@ def test_g17_79_only_the_word_blocked_about_this_row_holds_it(env, tmp_path):
     assert slotfill.said_blocked(("J", {"note": "ROWS: F4=blocked"}), "F4") == "no reason given"
     assert slotfill.said_blocked(("J", {"note": "F4 is blocked, I think"}), "F4") == ""
     assert slotfill.said_blocked(None, "F4") == ""
+    alone = {"status": "blocked", "brief": "row-F4.md", "note": "F4 stays PARTLY: a Linux start is missing. No edit"}
+    assert slotfill.said_blocked(("J", alone), "F4") == "F4 stays PARTLY: a Linux start is missing"
+    assert slotfill.said_blocked(("J", {**alone, "note": ""}), "F4") == "no reason given"
+    for other in ({"brief": "row-F4-F5.md"}, {"status": "done"}, {"note": "ROWS: F4=partly:9"}):
+        assert slotfill.said_blocked(("J", {**alone, **other}), "F4") == "", other
 
 
 def test_g17_79_the_newest_ended_job_of_a_row_is_found_in_one_pass(tmp_path):
@@ -1316,6 +1321,11 @@ def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(argv, 0, b"aaa blob %d\n%s\nbbb missing\n" % (len(text), text), b"")
     monkeypatch.setattr(fkproc, "run", run)
     assert slotfill._main_file_rows(tmp_path, slotfill.ROWS_REL) is None, "a plan with a row missing is never used"
+
+
+def test_the_row_brief_warns_of_the_words_the_guard_refuses_in_a_branch_name():
+    """2026-12-23: a finished repair stayed on no branch because its branch name held the word `clean`."""
+    assert "none of the words clean, reset, rebase" in slotfill.BRIEF and "git commit --amend" in slotfill.BRIEF
 
 
 def test_a_pass_reads_the_state_of_every_pull_request_in_one_question():
