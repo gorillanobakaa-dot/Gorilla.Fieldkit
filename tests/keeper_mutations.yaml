@@ -1,4 +1,4 @@
-# P9: each mutation must make tests/test_lifecycle_keeper.py fail
+# P9: each mutation must make tests/test_lifecycle_keeper.py tests/test_zero_autoreport.py fail
 - file: fieldkit/lifecycle/keeper.py
   swap: ["pr.get(\"mergeStateStatus\") != \"BEHIND\" or not pr.get(\"autoMergeRequest\")", "pr.get(\"mergeStateStatus\") != \"BEHIND\""]
 - file: fieldkit/lifecycle/keeper.py

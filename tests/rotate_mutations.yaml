@@ -1,5 +1,5 @@
 # fieldkit rotate: every line of the rule, the hook, the handover and the autopilot restart broken once; all CAUGHT.
-#   python -m fieldkit mutate --plan tests/rotate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rotate.py tests/test_rotate_agents.py tests/test_antigravity_rotate_300k.py
+#   python -m fieldkit mutate --plan tests/rotate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_rotate.py tests/test_rotate_agents.py tests/test_antigravity_rotate_300k.py tests/test_session_parity_w4g.py
 - file: fieldkit/tokens/rotate.py
   swap: ["        elif value >= rot:", "        elif value > rot:"]
   why: "ROTATE at the line, not above it"
