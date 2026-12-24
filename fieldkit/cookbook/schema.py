@@ -161,13 +161,19 @@ def _bad_say(s):
     return "say" in s and (not isinstance(y, dict) or set(y) != set(SAY_LANGS) or any(not _one_line(y[k]) for k in y))
 
 
-def _step_problems(where, s, params, programs):
-    out = []
+def _no_step(where, s):
     if not isinstance(s, dict):
         return [f"{where}: a step must be a mapping"]
     if "uses" in s:                                  # a sound call was replaced by its full step when the file was read
         from . import shared
         return shared.problems(where, s)
+    return []
+
+
+def _step_problems(where, s, params, programs):
+    out = []
+    if wrong := _no_step(where, s):
+        return wrong
     for k in STEP_KEYS:
         if k not in s:
             out.append(f"{where}: missing {k}" + (" (a step names the ONE command that does it)" if k == "run" else

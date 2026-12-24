@@ -7,7 +7,7 @@
   swap: ['        return shared.problems(where, s)', '        return []']
   why: "a call that names no shared step must be refused"
 - file: fieldkit/cookbook/shared.py
-  swap: ['call.get("uses") in steps and not set(call) - set(CALL_KEYS)', 'call.get("uses") in steps']
+  swap: ['call["uses"] in steps and not set(call) - set(CALL_KEYS)', 'call["uses"] in steps']
   why: "a call with its own run must be refused, never quietly run"
 - file: fieldkit/cookbook/shared.py
   swap: ['if shape.fullmatch(s["run"])]', 'if False]']

@@ -30,21 +30,25 @@ def _whole(call, step, given):
 
 
 def _callable(call, steps):
-    return isinstance(call, dict) and call.get("uses") in steps and not set(call) - set(CALL_KEYS)
+    return call["uses"] in steps and not set(call) - set(CALL_KEYS)
+
+
+def _calls(doc):
+    """-> [(the list a call stands in, its place, the call)]"""
+    lists = [p["steps"] for p in doc.get("procedures") or [] if isinstance(p, dict) and isinstance(p.get("steps"), list)]
+    return [(steps, i, s) for steps in lists for i, s in enumerate(steps) if isinstance(s, dict) and "uses" in s]
 
 
 def expand(doc):
     """The cookbook with every sound call replaced by its full step (in place). An unsound call stays for problems()."""
-    procs = [p for p in doc.get("procedures") or [] if isinstance(p, dict) and isinstance(p.get("steps"), list)]
-    if not any(isinstance(s, dict) and "uses" in s for p in procs for s in p["steps"]):
+    calls = _calls(doc)
+    if not calls:
         return doc
-    common = book()
-    needs = set()
-    for p in procs:
-        for i, call in enumerate(p["steps"]):
-            if _callable(call, common["steps"]):
-                s = p["steps"][i] = _whole(call, common["steps"][call["uses"]], call.get("with") or {})
-                needs.update(PARAM.findall(s["run"] + s["check"]), (c.split()[0] for c in (s["run"], s["check"])))
+    common, needs = book(), set()
+    for steps, i, call in calls:
+        if _callable(call, common["steps"]):
+            s = steps[i] = _whole(call, common["steps"][call["uses"]], call.get("with") or {})
+            needs.update(PARAM.findall(s["run"] + s["check"]), (c.split()[0] for c in (s["run"], s["check"])))
     for kind in ("params", "programs"):
         have = doc.get(kind) or {}
         doc[kind] = {**{k: v for k, v in common[kind].items() if k in needs}, **have}
