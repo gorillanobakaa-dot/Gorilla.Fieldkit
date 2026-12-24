@@ -98,8 +98,13 @@
   why: a batch red that is nobody's re-runs its failed jobs before the batch is given up
 - file: fieldkit/method/batch.py
   swap:
-  - '        return "red", []'
-  - '        pass'
+  - 'NOBODYS = ("unproven", "flake") '
+  - 'NOBODYS = ("unproven", "flake", "main-red") '
+  why: a red that is main's own is never re-run, the same test would fail again
+- file: fieldkit/method/batch.py
+  swap:
+  - "    if not ok:\n        return None, was\n    polls = 0"
+  - "    polls = 0"
   why: a re-run GitHub refused is not waited for
 - file: fieldkit/method/batch.py
   swap:
@@ -263,8 +268,8 @@
   why: a failed test that names one member's file is that member's red, with no bisect run (2026-12-23, batch PR 2731)
 - file: fieldkit/method/batch.py
   swap:
-  - '            r["ci"] = "red"                            # the failed test names a member''s file: somebody''s, never re-run'
-  - '            pass'
+  - '        return "red", []'
+  - '        pass'
   why: a red that names a member's file is not re-run as nobody's (12 minutes of the whole suite, PR 2731)
 - file: fieldkit/method/batch.py
   swap:
