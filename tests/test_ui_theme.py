@@ -166,3 +166,13 @@ def test_theme_audit_layout_exits_3_on_plain(monkeypatch):
     assert theme.main(["audit", "--layout"]) == 3
     monkeypatch.setattr(audit, "audit_layout", lambda: [])
     assert theme.main(["audit", "--layout"]) == 0
+
+
+def test_a_theme_with_unreadable_text_fails_the_audit(monkeypatch):
+    import copy
+    name = theme.DEFAULT
+    bad = copy.deepcopy(theme.themes())
+    bad[name]["body"] = bad[name]["surface"]                     # text the same colour as its background: 1:1
+    monkeypatch.setattr(theme, "themes", lambda: bad)
+    problems = theme.audit_theme(name)
+    assert problems and "under 4.5:1" in problems[0] and "body" in problems[0]

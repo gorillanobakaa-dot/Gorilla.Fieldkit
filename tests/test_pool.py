@@ -140,3 +140,12 @@ def test_quiet_time_alone_never_clears_a_session_without_a_done_mark():
     p = run([S(2, "[VAIO-LNX] job")], reserve=0)
     assert act(p)[sid(2)] == "KEEP" and "no proof" in p["decisions"][0]["why"]
     assert act(run([S(2, "[VAIO-LNX] job", done=True)], reserve=0))[sid(2)] == "RECYCLE"
+
+
+def test_running_parent_and_open_pr_are_kept_even_when_marked_done():
+    """G17.103: a done mark must not clear a running session, a parent, or one with an open PR."""
+    ss = [S(2, "[VAIO-LNX] run", done=True, isRunning=True), S(3, "[VAIO-LNX] parent", done=True),
+          S(4, "[VAIO-LNX] child", startedBy=sid(3), isRunning=True),
+          S(5, "[VAIO-LNX] pr", done=True, prNumber=9, prState="OPEN")]
+    a = act(run(ss, reserve=0))
+    assert a[sid(2)] == a[sid(3)] == a[sid(5)] == "KEEP"

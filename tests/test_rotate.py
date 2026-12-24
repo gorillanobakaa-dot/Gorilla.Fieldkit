@@ -867,3 +867,9 @@ def test_stop_hook_names_its_error_on_stderr_and_still_exits_0(capsys, monkeypat
     assert rotate.stop_hook(io.StringIO('{"transcript_path": "x/s.jsonl"}')) == 0
     seen = capsys.readouterr()
     assert "boom" in seen.err and not seen.out.strip()
+
+
+def test_a_cli_session_is_told_to_start_its_own_cli_never_the_desktop_calls():
+    row = {"source": "claude-code", "entrypoint": "sdk-cli", "cwd": "X", "level": "ROTATE"}
+    text = rotate.start_text(row)
+    assert "fresh `claude` in X" in text and "archive_session" not in text and "start_session" not in text
