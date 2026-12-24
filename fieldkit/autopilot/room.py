@@ -716,9 +716,28 @@ def _update(call, event):
     except Exception:  # noqa: BLE001 - an update that cannot start never breaks the hook
         pass
 
+#: G18.92 (2026-12-24): with eight jobs at work a room row came with every second tool call (224 of 403), and each one
+#: is read again on every later call. Between two tool calls the rows gather and come together; a prompt shows them at once
+ROWS_EVERY_S = 300
+
+
+def _rows(session_id, event):
+    """-> the unseen room rows as text. During work at most once in ROWS_EVERY_S; nothing is lost, the cursor waits."""
+    mark = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', session_id or '?')}.rows"
+    try:
+        if event == "PreToolUse" and 0 <= time.time() - mark.stat().st_mtime < ROWS_EVERY_S:
+            return ""
+    except OSError:
+        pass
+    rows = context(unseen(session_id))
+    if rows and session_id:
+        mark.write_text("", encoding="utf-8")
+    return rows
+
+
 def _context(call, event):
     """-> the added context for this hook call: the room's unseen lines, then the riders' lines not shown before."""
-    rows = context(unseen(call.get("session_id")))      # already only the unseen room lines
+    rows = _rows(call.get("session_id"), event)         # already only the unseen room lines
     if rows and call.get("session_id") and not only_new(call["session_id"] + ".ask", ASK_FIRST):
         rows = rows.removesuffix("\n" + ASK_FIRST)      # said once per session; a repeat adds nothing (item 1)
     sid = call.get("session_id")
