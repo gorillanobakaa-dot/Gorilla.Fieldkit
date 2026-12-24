@@ -84,3 +84,12 @@
 - file: fieldkit/zero/net.py
   swap: ["        out.extend(_auto_assume(me, net, event, now))", "        pass"]
   why: "the room hook of a live session takes over a MISSING Zero"
+- file: fieldkit/zero/net.py
+  swap: ['        if miss_due(int(rec.get("logged_miss") or 0), m, ended):', '        if int(rec.get("logged_miss") or 0) < m:']
+  why: "a station silent for weeks is written into the net log every half hour"
+- file: fieldkit/zero/net.py
+  swap: ['    return logged < min(m, 2) or (not ended and m >= 2 * logged)', '    return logged < min(m, 2)']
+  why: "a missing station is never told again, however long it stays away"
+- file: fieldkit/zero/net.py
+  swap: ['(not ended and m >= 2 * logged)', '(m >= 2 * logged)']
+  why: "an ended station is written again and again"

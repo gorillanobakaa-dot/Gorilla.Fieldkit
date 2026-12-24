@@ -359,6 +359,13 @@ def thin(st, leads, now):
     return out
 
 
+def miss_due(logged, m, ended):
+    """Is the `m`-th missed check-in news, when `logged` was the last one written? The first and the second are; after
+    that an ended station is never written again and a missing one only when its count has doubled. 2026-12-24: 278
+    stations, some silent since November, were written every half hour: 5 MB a day, most of a 160 MB log."""
+    return logged < min(m, 2) or (not ended and m >= 2 * logged)
+
+
 def thinned_line(names):
     return [f"{len(names)} station record(s) taken out: ended over {THIN_AFTER_S // 86400} days ago"] if names else []
 
@@ -1524,7 +1531,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                      "has_order": bool(rec.get("order") and not rec["order"].get("closed"))})
         if state in ("OFF", "IDLE") or m == 0:
             continue
-        if int(rec.get("logged_miss") or 0) < (min(m, 2) if ended else m):    # an ended station: logged once
+        if miss_due(int(rec.get("logged_miss") or 0), m, ended):
             append("miss", "net", to=s, text=f"{s} {'SILENT' if m == 1 else state}: {m} missed check-in(s)",
                    data={"misses": m}, now=now)
             rec["logged_miss"] = m

@@ -104,6 +104,11 @@ rules:
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
     do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
     proof: tests/test_row_never_reached.py
+  - id: loop.known-news-is-not-written-again
+    dont: "Write a line, a note or an alarm for the same unchanged fact at every round of a loop."
+    cost: "2026-12-24: 'station X did not check in' was written every half hour for 278 stations, some gone since November: 12,000 lines and 5 MB a day, most of a 160 MB log that other programs read."
+    do: "Write the fact when it starts, then only when it changed for the reader: when the count doubled, the state changed, or it ended."
+    proof: tests/test_zero_net.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
