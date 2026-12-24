@@ -1,0 +1,17 @@
+# G15.5 (items 8, 20, 37): every repair broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/g155_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_recipe_test_marks.py tests/test_ship_tags.py
+- file: fieldkit/emerge/recipe.py
+  swap:
+  - '        if unmarked_suites(raw_stages):'
+  - '        if False:'
+  why: a recipe stage that runs a test suite must say `tests: ci` or `tests: local`
+- file: fieldkit/exam/guard.py
+  swap:
+  - '    if r.returncode != 0:'
+  - '    if False:'
+  why: a failed unload is said, never reported as unloaded
+- file: fieldkit/method/shiptags.py
+  swap:
+  - '        if rows is None:'
+  - '        if False:'
+  why: ship audit/tags --all reads the owner's repos by the API when the gh program is not signed in

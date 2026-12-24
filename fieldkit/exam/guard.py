@@ -81,5 +81,10 @@ def after(model, state) -> str:
     ids = [m.get("identifier") or m.get("modelKey") for m in loaded if model in _key(m)]
     if not ids:
         return "nothing to unload"
-    fkproc.run([exe, "unload", ids[0]], capture_output=True, text=True, timeout=120)   # one exam loads one copy
+    try:
+        r = fkproc.run([exe, "unload", ids[0]], capture_output=True, text=True, timeout=120)   # one exam loads one copy
+    except Exception as e:      # runs in a `finally`: never hide the exam's own error
+        return f"not unloaded: lms failed ({type(e).__name__}); free it with: lms unload --all"
+    if r.returncode != 0:
+        return f"not unloaded: lms said {(r.stderr or r.stdout or '').strip()[:100]!r}; free it with: lms unload --all"
     return f"unloaded {ids[0]}" + (f" ({len(ids) - 1} more copy(ies) left: lms unload --all)" if len(ids) > 1 else "")

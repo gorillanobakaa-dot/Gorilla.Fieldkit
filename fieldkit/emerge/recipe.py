@@ -71,6 +71,21 @@ class RecipeError(ValueError):
     pass
 
 
+_TEST_RUNNERS = {"cargo", "go", "npm", "pytest", "ctest", "make"}
+
+
+def is_suite_stage(s):
+    """A stage that runs a test suite: `test` in its id, or a runner (cargo, go, npm ...) followed by `test`."""
+    cmd = [str(x) for x in ((s.get("run") or {}).get("cmd") or []) if not str(x).startswith("-")]
+    return "test" in str(s.get("id", "")).lower() or (cmd[:1] and cmd[0] in _TEST_RUNNERS and "test" in cmd[1:2]) \
+        or cmd[:1] == ["pytest"]
+
+
+def unmarked_suites(stages):
+    """Ids of the suite stages with no `tests: ci|local` mark (TESTS ONCE: the mark says where the suite runs)."""
+    return [s.get("id") for s in stages if is_suite_stage(s) and s.get("tests") not in ("ci", "local")]
+
+
 VERSION_RE = re.compile(r"^v?\d+(\.\d+)+([-.+][0-9A-Za-z.-]*)?$")
 OTHER_OS = {"windows": "windows", "linux": "linux", "debian": "linux"}    # stage platform -> household alias
 
@@ -279,6 +294,9 @@ class Recipe:
             s.update((overlay or {}).get(s.get("id"), {}) or {})
             if "tier" in s and s["tier"] not in TIERS:
                 raise RecipeError(f"{source}: stage {s['id']}: tier must be one of {TIERS}")
+        if unmarked_suites(raw_stages):
+            raise RecipeError(f"{source}: test stage(s) {unmarked_suites(raw_stages)} need `tests: ci` (GitHub CI ran "
+                              "it) or `tests: local` with `tests_why` (this repository has no CI)")
         unknown = set(overlay or {}) - {s.get("id") for s in raw_stages}
         if unknown:
             raise RecipeError(f"{source}: overlay for stages the pipeline does not have: {sorted(unknown)}")
