@@ -133,13 +133,13 @@ Counted on 2026-12-01: 596 registered tools in 58 groups, 26 build recipes, 38 s
 
 ### See it
 
-The review list: everything that waits for the owner, in one place.
+The waiting list: everything only you can decide, in one place, one line of reason each.
 
-![The fk review list, showing items that wait for the owner](docs/img/02-review-list-full.png)
+![Three requests that wait for a person, each with its reason](docs/img/v0.12.0/waiting-list.png)
 
-One item, opened, with the plain-words explanation and the command it runs.
+One request, opened: what it is, what a yes does, what happens if you leave it, the worst case, and how to undo it.
 
-![One review item opened](docs/img/03-review-item-open.png)
+![One request on one screen](docs/img/v0.12.0/one-request.png)
 
 ### Quick start: three commands
 
@@ -523,7 +523,7 @@ The full list, item by item, is in [docs/CAPABILITIES.md](docs/CAPABILITIES.md).
 - Long answers go through a **pager** (a viewer that shows one screen at a time):
   arrow keys scroll, PgUp and PgDn turn the page, `q` or Esc goes back.
 
-![The fk menu in Windows PowerShell, ending with the hints for fk what and fk man](docs/img/fk-menu.png)
+![You type "my laptop is too hot" and fk what offers one numbered choice](docs/img/v0.12.0/your-own-words.png)
 
 **What it touches.** Nothing. These commands only read.
 
@@ -537,12 +537,11 @@ Before, they were scattered across notes and messages.
 - `fk inbox` lists only the things you alone can do, for example a step that needs your physical presence at the laptop.
 - `fk review` is one full-screen list of everything that waits for you: ideas and inbox items together, newest first.
 - You open one item at a time. Each item says, in plain words, what it is, what happens if you approve it, and what happens if you leave it.
-- One key approves an item. Approve-all asks you to press `A` a second time, so a slip of the finger does nothing.
+- `fk review 1` opens request 1 and nothing else. There, one `A` is the yes, and pressing it twice changes nothing.
+- On the main list, `A A` says yes to all of them. One `A` alone does nothing, so a slip of the finger is safe.
 - The screen redraws itself when you resize the window.
 
-![The fk inbox: things only the owner can do](docs/img/fk-inbox.png)
-
-![The fk review index: 21 items waiting, newest first](docs/img/fk-review-index.png)
+![The list of requests that wait for you](docs/img/v0.12.0/waiting-list.png)
 
 **What it touches.** Your answers are written to the plan and ideas files in the local `state/` folder. Nothing is sent anywhere.
 
