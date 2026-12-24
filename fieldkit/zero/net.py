@@ -339,6 +339,30 @@ def gone_proof(sid, rec):
     return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
 
 
+_GONE = {}                        # station -> (its last check-in, proven gone, when asked)
+
+
+def _proof_due(rec, was, now):
+    """Is the proof `was` of this station missing, older than its last check-in, or unproven for a whole lease?"""
+    if was is None or was[0] != rec.get("last"):
+        return True
+    return not was[1] and now - was[2] >= float(rec.get("ttl") or 1800)
+
+
+def gone_stations(stations, now):
+    """-> the stations of this computer whose session is proven gone. Their leases lapsed AND its process is no longer
+    there; an idle session stays. A proof holds until the station checks in again; an unproven one is asked again after a
+    lease. 2026-12-24: one listener kept an ear open for 1,462 sessions, of which 13 were alive: every broadcast was
+    written 1,462 times, and every 10 s it read as many files."""
+    silent = {s: r for s, r in stations.items() if misses(r, now) >= 2}
+    ask = [s for s, r in silent.items() if _proof_due(r, _GONE.get(s), now)]
+    if ask:
+        with alive.snapshot():
+            for s in ask:
+                _GONE[s] = (silent[s].get("last"), alive.proof(s, silent[s], machine())[0] is True, now)
+    return {s for s in silent if _GONE[s][1]}
+
+
 THIN_AFTER_S = 7 * 24 * 3600      # the same week after which an unread note is closed (peers/unread_ledger.py)
 
 

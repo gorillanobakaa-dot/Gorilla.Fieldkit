@@ -134,6 +134,11 @@ rules:
     cost: "2026-12-24: 'station X did not check in' was written every half hour for 278 stations, some gone since November: 12,000 lines and 5 MB a day, most of a 160 MB log that other programs read."
     do: "Write the fact when it starts, then only when it changed for the reader: when the count doubled, the state changed, or it ended."
     proof: tests/test_zero_net.py
+  - id: loop.a-list-lets-go-of-the-dead
+    dont: "Add something per session, job or branch to a list a loop walks, with nothing that takes it out when that session is gone."
+    cost: "2026-12-24: one listener held 1,462 ears, 13 of living sessions; every broadcast was written 1,462 times and every 10 s as many files were read, for days."
+    do: "The walk leaves out what is PROVEN gone (process no longer there, never silence alone), remembers the proof, and takes it back at the next sign of life."
+    proof: tests/test_ear_hub.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
