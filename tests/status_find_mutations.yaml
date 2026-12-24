@@ -1,8 +1,8 @@
 # E10 test 2, status finds the status: each mutation must make tests/test_status_find.py fail
 - file: fieldkit/desk/goals.yaml
-  swap: ["  sitrep: [where are we and what is left, status report, status, how far,", "  sitrep: [where are we and what is left, status report, how far,"]
+  swap: ["  - status report\n  - status\n  - how far\n", "  - status report\n  - how far\n"]
 - file: fieldkit/desk/goals.yaml
-  swap: ["\"command:plan progress\": [progress, how much is done,", "\"command:plan progress\": [progress,"]
+  swap: ["  command:plan progress:\n  - progress\n  - how much is done\n", "  command:plan progress:\n  - progress\n"]
 - file: fieldkit/desk/aliases.yaml
   swap: ["run: \"sitrep gather --render\"", "run: \"sitrep\""]
 - file: fieldkit/plan_progress.py
@@ -20,15 +20,15 @@
 - file: fieldkit/desk/findlist.py
   swap: ["        if any(i.get(\"required\") for i in card.get(\"inputs\") or []) or not set(card.get(\"effects\") or []) <= {\"reads-files\"}:", "        if False:"]
 - file: fieldkit/desk/goals.yaml
-  swap: ["sitrep: {inputs: {action: gather, render: true}, looks: true}", "sitrep: {inputs: {action: check}}"]
+  swap: ["  sitrep:\n    inputs:\n      action: gather\n      render: true\n    looks: true", "  sitrep:\n    inputs:\n      action: check"]
 - file: fieldkit/desk/goals.yaml
-  swap: ["\"Shows where we are:", "\"Checks where we are:"]
+  swap: ["  sitrep: 'Shows where we are:", "  sitrep: 'Checks where we are:"]
 - file: fieldkit/desk/finder.py
   swap: ["    if kind == \"command\" and words[-1] == \"--help\":", "    if False:"]
 - file: fieldkit/sitrep/gather.py
   swap: ["    t.join(source_seconds())", "    t.join()"]
 - file: fieldkit/sitrep/gather.py
-  swap: ["        print(f\"reading {name}...\", file=sys.stderr, flush=True)", "        pass"]
+  swap: ["    step(f\"reading {name}...\")", "    pass"]
 - file: fieldkit/aliases.py
   swap: ["    except KeyboardInterrupt:", "    except ZeroDivisionError:"]
 - file: fieldkit/desk/finder.py
@@ -36,4 +36,4 @@
 - file: fieldkit/sitrep/gather.py
   swap: ["timeout=40, cwd=str(REPO))", "timeout=40)"]
 - file: fieldkit/sitrep/gather.py
-  swap: ["[s(\"ask_do\" if i.get(\"do\") else \"ask\"", "[s(\"ask\""]
+  swap: ["        out = s(\"ask_do\" if i.get(\"do\") else \"ask\", title=\" \".join(words), n=i[\"n\"])", "        out = s(\"ask\", title=\" \".join(words), n=i[\"n\"])"]

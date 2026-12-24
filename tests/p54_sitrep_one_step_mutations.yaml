@@ -7,7 +7,7 @@
   swap: ["\"--touches program --plain", "\"--touches nothing --plain"]
   why: "the example carries a valid --touches value"
 - file: fieldkit/sitrep/gather.py
-  swap: ["        if len(line.split()) <= ASK_WORDS or len(words) <= 1:", "        if True:"]
+  swap: ["        if len(out.split()) <= ASK_WORDS or len(words) <= 1:", "        if True:"]
   why: "an ask sentence is cut to 25 words"
 - file: fieldkit/github/kpi.py
   swap: ["    fid = f\" (finding {findings.roadblock_id('kpi', blocker.split(':')[0])})\"", "    fid = \"\""]

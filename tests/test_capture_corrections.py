@@ -62,3 +62,11 @@ def test_last_ungated_kinds_and_job_titles():
 def test_a_line_the_owner_typed_is_never_hidden_as_a_job_title():
     for said in ("Yeah, about that: never do it again", "Before you go ahead, don't touch the fan", "Run the full test again"):
         assert c.classify(said)[0] is True, said
+
+
+def test_the_title_of_a_step_is_never_a_correction_of_the_owner():
+    """2026-12-23: 38 "ungated corrections" were titles an agent gave its own steps; the real number was 0."""
+    step = {"problem": "Stop my own train run", "description": "Stop my own train run"}
+    typed = {"problem": "Stop my own train run", "description": "Stop the run"}
+    assert c.from_state({"items": {"a": step}})["corrections"] == 0
+    assert c.from_state({"items": {"a": typed}})["corrections"] == 1

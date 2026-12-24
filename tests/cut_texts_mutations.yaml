@@ -25,7 +25,7 @@
   swap: ['    if not fresh and st.get("ok") is False and', '    if False and']
   why: a login that just failed is not asked again at once
 - file: fieldkit/lifecycle/worktrees.py
-  swap: ['        return bool(f and f.is_file() and 0 <=', '        return bool(False and f and f.is_file() and 0 <=']
+  swap: ["        return bool(f and f.is_file() and -2 <=", "        return bool(False and f and f.is_file() and -2 <="]
   why: a fetch a minute ago is not repeated
 - file: fieldkit/thermal/watch.py
   swap: ['    return 0 <= (now or time.time()) - at < NO_SENSOR_S', '    return False']

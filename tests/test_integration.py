@@ -205,3 +205,18 @@ def test_a_merged_card_may_own_the_folded_package(tmp_path):
     tools.write_text("tools:\n- id: bar\n  path: ${FIELDKIT}/fieldkit/bar.py\n  aliases: [foo]\n  packages: [foo]\n",
                      encoding="utf-8")
     assert core.check_package_card(core.Repo(tmp_path), {}, rule, "foo") is None
+
+
+def test_the_card_list_is_parsed_once_however_many_cards_are_checked(tmp_path, monkeypatch):
+    """2026-12-23: once per card. A branch of 180 changed cards took 83 s to check, at every commit, push and batch member."""
+    tools = tmp_path / "fieldkit/desk/tools.yaml"
+    tools.parent.mkdir(parents=True)
+    tools.write_text("tools:\n" + "".join(f"- id: t{i}\n  entry: [python, t{i % 4}.py]\n" for i in range(5)), encoding="utf-8")
+    parsed, load = [], core.load_yaml
+    monkeypatch.setattr(core, "load_yaml", lambda text: parsed.append(1) or load(text))
+    repo = core.Repo(tmp_path)
+    said = {i: core.only_one_gap(repo, card, "twice") for i, card in core.load_cards(repo, "fieldkit/desk/tools.yaml").items()}
+    assert said == {"t0": "twice: same entry as t4", "t1": None, "t2": None, "t3": None, "t4": "twice: same entry as t0"}
+    assert len(parsed) == 1
+    tools.write_text("tools: []\n", encoding="utf-8")
+    assert core.load_cards(core.Repo(tmp_path), "fieldkit/desk/tools.yaml") == {}      # the next check reads the file again

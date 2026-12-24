@@ -392,21 +392,21 @@ def leftovers(ctx, gh=None):
 
 # ---- the pipeline ---------------------------------------------------------------------------------------------------
 def spec(project, version, release=None):
-    m = "fieldkit.method.releasecycle"
+    m = "fieldkit.method.releasecycle"  # every stage runs a python function: the pipeline applies no clock to those
     st = lambda sid, fn, vfn, **k: dict({"id": sid, "run": {"python": f"{m}:{fn}"},
                                          "verify": [{"python": {"target": f"{m}:{vfn}"}}]}, **k)
     return {"name": f"release-cycle-{project}",
             "description": f"the whole release cycle of {project}",
             "vars": {"project": project, "version": version, "release_file": str(release or release_file(project))},
             "stages": [st("audit-start", "audit_start", "verify_audit_start"),
-                       st("build", "build", "verify_build", timeout=10800),
+                       st("build", "build", "verify_build"),
                        st("checksums", "checksums", "verify_checksums"),
                        st("screenshots", "screenshots", "verify_screenshots"),
                        st("notes", "notes", "verify_notes"),
                        st("on-base", "on_base", "verify_on_base"),
                        st("publish", "publish", "verify_page"),
                        st("verify-page", "verify_page", "verify_page"),
-                       st("installed", "installed", "verify_installed", timeout=1800),
+                       st("installed", "installed", "verify_installed"),
                        st("leftovers", "leftovers", "leftovers")]}
 
 

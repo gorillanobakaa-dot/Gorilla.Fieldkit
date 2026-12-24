@@ -301,6 +301,13 @@ def _ref(member):
     return member.get("frozen_ref") or f"refs/remotes/origin/{member['branch']}"
 
 
+def owner_files(paths):
+    """The files of a member that no model may change, by the one list the guard itself uses. 2026-12-23: a job's change of
+    hardlines.py passed its own CI and stood in batch PR 2851; a person saw it, no check did."""
+    from ..autopilot import hardlines
+    return [p for p in paths if hardlines.ENFORCING.search(p)]
+
+
 def merge_member(work, member, pol, who, verify=True):
     """Merge one PR head into the checked-out batch branch. -> {"ok": True, "regenerated": [...]} or
     {"ok": False, "why", "files"}; on a refusal the tree is back as it was (merge --abort). verify=False: the commit
@@ -404,6 +411,14 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
     return bad
 
 
+def _refused_here(work, before, seen, gaps, base):
+    """Why a member that merged cleanly still may not ride: {} when it may."""
+    if owners := owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines()):
+        return {"why": f"changes {', '.join(owners)}: only the owner merges that file"}
+    new = [x for x in gaps(work, base) if x not in seen]
+    return {"gaps": new, "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"} if new else {}
+
+
 def _join(repo, work, members, base, branch, pol, who, gaps, verify):
     """Each member merged into the batch branch in turn. -> (joined, left); every one is a journal row."""
     joined, left = [], []
@@ -411,13 +426,9 @@ def _join(repo, work, members, base, branch, pol, who, gaps, verify):
     for m in members:
         before = mp.rev(work, "HEAD")
         got = merge_member(work, m, pol, who, verify)
-        if got["ok"]:
-            now_ = gaps(work, base)
-            new = [x for x in now_ if x not in seen]
-            if new:
-                mp._git(work, "reset", "--hard", "--quiet", before)
-                got = {"ok": False, "files": [], "gaps": new,
-                       "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"}
+        if got["ok"] and (no := _refused_here(work, before, seen, gaps, base)):
+            mp._git(work, "reset", "--hard", "--quiet", before)
+            got = {"ok": False, "files": [], **no}
         if got["ok"]:
             joined.append(dict(m, regenerated=got["regenerated"]))
             journal(repo, "joined", pr=m.get("pr"), source=m["branch"], branch=branch, regenerated=got["regenerated"])
@@ -888,6 +899,19 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0))
 
 
+def _land(gh, n, head, members):
+    """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
+    commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
+    if gh.pr(n).get("state") != "MERGED":
+        done, said = gh.merge(n, head)
+        if not done and gh.pr(n).get("state") != "MERGED":
+            return said or "no reason given"
+    for m in members:                                  # GitHub closes them as merged; a still-open one is closed with a note
+        if gh.pr(m["pr"]).get("state") == "OPEN":
+            gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
+    return ""
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -992,12 +1016,10 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 journal(repo, "red-twice", pr=n, branch=b["branch"], was=r["ci"], tests=twice)
                 r["ci"] = "red"
         if res.get("ok"):
-            if gh.pr(n).get("state") != "MERGED":
-                gh.merge(n, b["head"])
+            if said := _land(gh, n, b["head"], members):
+                return _stopped(repo, rep, "not-merged", f"GitHub refused the merge of #{n}: {said}",
+                                f"#{n} is green and stays open; its members stay open too", b["branch"])
             rep["merged"] += [m["pr"] for m in members]
-            for m in members:                          # GitHub closes them as merged; a still-open one is closed with a note
-                if gh.pr(m["pr"]).get("state") == "OPEN":
-                    gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
             journal(repo, "merged", pr=n, members=[m["pr"] for m in members], dropped=rep["dropped"])
             r["batch_pr"] = rep["batch_pr"] = n
             continue

@@ -42,7 +42,7 @@
   swap: ["    return f\"{t} {station}\" if t and station else station", "    return station"]
   why: "roll call, status and the Board row carry the station's machine tag"
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["    title = machine.prefix(title or text.splitlines()[0][:100], tag_for(on))", "    title = title or text.splitlines()[0][:100]"]
+  swap: ["    title = machine.prefix(plain, tag_for(on))", "    title = plain"]
   why: "task start titles carry the tag of where the job runs"
 - file: fieldkit/tokens/rotate.py
   swap: ["    title = machine.prefix(title)\n", "    pass\n"]

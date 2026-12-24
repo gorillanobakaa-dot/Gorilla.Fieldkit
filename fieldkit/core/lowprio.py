@@ -11,7 +11,7 @@
                        (closing the window, killing the parent). Programs that must outlive it are started with
                        CREATE_BREAKAWAY_FROM_JOB (fieldkit.proc does that for daemons). Linux: SIGHUP and SIGTERM end
                        the children first. Not set up when an outer job forbids breakaway: daemons would die with it.
-    cool_point(label)  call inside a long scan loop: while the heat budget says WAIT it says so once and waits
+    cool_point(label)  call inside a long scan loop: while a sensor reads too hot it says so once and waits
                        (Ctrl+C stops it); one clock read when nothing is wrong.
 """
 import os
@@ -189,10 +189,10 @@ def kill_on_close():
 
 
 def _budget_gate():
-    """The heat budget's gate (fieldkit/thermal/budget.py), or a gate that never says wait where it is not there."""
+    """The heat budget's gate for running work (fieldkit/thermal/budget.py), or a gate that never says wait where it is not there."""
     try:
         from ..thermal import budget
-        return budget.gate
+        return budget.heat_gate
     except ImportError:
         return lambda label: None
 
