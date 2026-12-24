@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/autopilot_run_effort_mutations.yaml -- python -m pytest -q -x tests/test_autopilot_run.py
 - file: fieldkit/autopilot/run.py
   swap:
   - '        effort = "low"'

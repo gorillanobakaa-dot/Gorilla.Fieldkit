@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/keeper_pass2_mutations.yaml -- python -m pytest -q -x tests/test_costguard.py tests/test_job_truth.py
 - file: fieldkit/lifecycle/costguard.py
   swap: ['path=paths[sid], pol=pol)', 'pol=pol)']
   why: every session walks all project folders again

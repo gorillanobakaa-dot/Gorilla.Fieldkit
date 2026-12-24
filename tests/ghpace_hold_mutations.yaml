@@ -34,8 +34,3 @@
   - '        _heard(pace, e)'
   - '        pass'
   why: a checked gh call that is refused tells nobody
-- file: fieldkit/proc.py
-  swap:
-  - '        if _deadline is not None:                      # a program'
-  - '        if False:                                      # a program'
-  why: the dispatcher's round waits 15 minutes past its own wall clock

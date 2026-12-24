@@ -7,7 +7,7 @@ import pytest
 
 from fieldkit.github import engine
 from fieldkit.lifecycle import keeper, prwake
-from fieldkit.method import dispatch, ship, shipdoctor as sd
+from fieldkit.method import ship, shipdoctor as sd
 
 SLUG = "gorillanobakaa-dot/example"
 BOTH = ["test (ubuntu-latest)", "test (windows-latest)"]
@@ -42,7 +42,6 @@ def test_the_shipped_settings_file_is_the_fast_path():
     want = sd.wanted("gorillanobakaa-dot/Gorilla.Fieldkit")
     assert want["checks_up_to_date"] is False and want["auto_merge"] is True and want["tag_protection"] is True
     assert set(want["required_checks"]) == set(ship.expected_contexts("gorillanobakaa-dot/Gorilla.Fieldkit"))
-    assert dispatch.policy()["live_repos"] == []
 
 
 def test_a_matching_repository_has_nothing_to_change():
@@ -161,57 +160,7 @@ def test_the_background_check_starts_once_a_day_and_never_in_autopilot(tmp_path,
     assert not go(2_000_000)
 
 
-# -- G1: the queue the dispatcher leaves behind, conflicts, and green PRs that stay open -----------------------------
-def fake_gh(calls, rules_names=BOTH, view=None):
-    def run(argv, **kw):
-        calls.append(argv[1:])
-        if argv[1:3] == ["pr", "view"]:
-            out = json.dumps(view or {"state": "OPEN", "isDraft": False, "headRefOid": "abc", "headRefName": "feat/x",
-                                      "baseRefName": "main"})
-        elif argv[1] == "api":
-            out = json.dumps([{"type": "required_status_checks", "parameters": {
-                "required_status_checks": [{"context": c} for c in rules_names]}}] if "/rules/" in argv[2] else None)
-        else:
-            out = ""
-        return SimpleNamespace(returncode=0, stdout=out, stderr="")
-    return run
-
-
-@pytest.fixture
-def queued(tmp_path, monkeypatch):
-    monkeypatch.setenv("FIELDKIT_DISPATCH_DIR", str(tmp_path))
-    left = []
-    monkeypatch.setattr(dispatch, "dequeue", lambda slug, prs, gh=None: left.extend(prs))
-    monkeypatch.setattr(ship, "expected_contexts", lambda slug: tuple(BOTH))
-    monkeypatch.setattr("fieldkit.method.shiprelease.repo_slug", lambda repo: SLUG)
-    return left
-
-
-def release(calls, **kw):
-    return dispatch.release_queue(".", SLUG, labelled=[5], run=fake_gh(calls, **kw), gh=object(), parked=lambda b: False)
-
-
-def test_a_pr_left_in_the_dispatcher_queue_gets_auto_merge(queued):
-    calls = []
-    assert release(calls)["released"] == [5] and queued == [5]
-    assert ["pr", "merge", "5", "--auto", "--merge", "--match-head-commit", "abc"] in calls
-
-
-def test_a_batch_culprit_stays_held_until_its_head_changes(queued, tmp_path):
-    f = dispatch.home(SLUG) / "state.json"
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({"held": {"5": {"why": "culprit", "head": "abc"}}}), encoding="utf-8")
-    assert release([]) is None
-    f.write_text(json.dumps({"held": {"5": {"why": "culprit", "head": "old"}}}), encoding="utf-8")
-    assert release([])["released"] == [5]
-
-
-def test_no_auto_merge_where_both_checks_are_not_required(queued):
-    calls = []
-    assert release(calls, rules_names=BOTH[:1]) is None and queued == []
-    assert not [c for c in calls if c[:2] == ["pr", "merge"]]
-
-
+# -- G1: conflicts, and green PRs that stay open -----------------------------
 def test_a_conflicting_auto_merge_pr_reaches_its_owner():
     pr = {"number": 3, "headRefOid": "h", "mergeStateStatus": "DIRTY", "autoMergeRequest": {}, "isDraft": False}
     assert prwake.conflicts([pr], SLUG, 1) == []                 # auto-merge not on: not ours to chase
@@ -408,3 +357,21 @@ def test_an_unlisted_repository_gets_its_check_names_from_its_base_and_workflows
     have = {"lint": None, "Build it": None}
     assert ship.derived_wanted("someone/new-repo", have, tmp_path, ship.REQUIRED_CONTEXTS) == ("lint", "Build it")
     assert ship.derived_wanted("someone/new-repo", {"lint": None}, tmp_path, ship.REQUIRED_CONTEXTS) == ship.REQUIRED_CONTEXTS
+
+
+def test_unchanged_workflow_listing_reads_no_file_again(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GITHUB_DOCTOR_DIR", str(tmp_path))
+    calls = []
+
+    def api(method, path):
+        calls.append(path)
+        if path.endswith("workflows?ref=main"):
+            return [{"name": "a.yml", "path": ".github/workflows/a.yml", "sha": "s1"}]
+        import base64
+        return {"content": base64.b64encode(b"on: merge_group").decode()}
+
+    assert sd.merge_group_ready("o/r", api=api) is True
+    first = len(calls)
+    assert sd.merge_group_ready("o/r", api=api) is True
+    assert len(calls) - first == 1          # only the listing; the file read is skipped
+    assert first == 2
