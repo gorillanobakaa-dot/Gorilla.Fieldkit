@@ -43,6 +43,7 @@ import time
 from .net import (
     current_ssid,
     fallback_saved_ssid,
+    saved_ssids,
     manual_switch_active,
     read_remembered_ssid,
     reconnect,
@@ -171,8 +172,24 @@ def ssid_due(last_read, now, just_back, every=SSID_EVERY_S):
     return last_read is None or just_back or now - last_read >= every
 
 
+def _reconnect_target(remembered, tries, saved, platform, forever):
+    """-> (the network to reconnect to, the saved profile names). With none remembered, or after two tries, a saved
+    network in range is tried; the profile names are read once per offline episode, the scan is fresh each time."""
+    if not (forever and (not remembered or tries >= 2)):
+        return remembered, saved
+    saved = saved_ssids(platform) if saved is None else saved
+    alt = fallback_saved_ssid(exclude=(remembered,) if tries >= 2 and remembered else (), platform=platform, saved=saved)
+    if alt:
+        log(f"reconnect fallback: trying saved network '{alt}' in range", platform)
+        return alt, saved
+    return remembered, saved
+
+
+ONLINE_EVERY_S = 30     # while online the link is checked this often; while offline, every `interval` (G19.49)
+
+
 def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
-         platform=None, forever=True, _now=time.time, _sleep=time.sleep):
+         platform=None, forever=True, _now=time.time, _sleep=time.sleep, online_interval=ONLINE_EVERY_S):
     """The watchdog itself. `forever=False` runs one pass, which is what tests use."""
     log(f"watchdog started (pid {os.getpid()}), reconnect after {reconnect_after} s, "
         f"alarm after {alarm_after} s", platform)
@@ -182,8 +199,11 @@ def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
     tries = 0
     alarmed = False
     ssid_read = None
+    saved = None                       # the saved profile names, read once per offline episode
     while True:
-        if online():
+        is_online = online()
+        if is_online:
+            saved = None
             just_back = offline_since is not None
             if just_back:
                 log(f"back online after {int(_now() - offline_since)} s", platform)
@@ -210,12 +230,7 @@ def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
                 if forever and manual_switch_active(platform, now=now):
                     log("reconnect skipped: manual Wi-Fi switch in progress", platform)
                 else:
-                    target = remembered
-                    if forever and (not target or tries >= 2):
-                        alt = fallback_saved_ssid(exclude=(remembered,) if tries >= 2 and remembered else (), platform=platform)
-                        if alt:
-                            log(f"reconnect fallback: trying saved network '{alt}' in range", platform)
-                            target = alt
+                    target, saved = _reconnect_target(remembered, tries, saved, platform, forever)
                     tries += 1
                     reconnect(target, platform, log=lambda s: log(s, platform))
             if down >= alarm_after and now - last_alarm >= repeat and not paused(platform):
@@ -223,4 +238,4 @@ def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
                 speak(ALARM, platform)
         if not forever:
             return {"offline_since": offline_since, "remembered": remembered, "alarmed": alarmed}
-        _sleep(interval)
+        _sleep(online_interval if is_online else interval)

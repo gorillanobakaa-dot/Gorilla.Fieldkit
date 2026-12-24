@@ -229,3 +229,43 @@ def test_ssid_due():
     assert watchdog.ssid_due(100, 101, True)
     assert not watchdog.ssid_due(100, 399, False)
     assert watchdog.ssid_due(100, 400, False)
+
+
+def test_online_waits_thirty_seconds_between_passes_and_offline_five(monkeypatch):
+    """G19.49: about 17,000 connections a day to a public address, down to a sixth, with the offline pace as it was."""
+    waits, seq = [], iter([True, False, True])
+    monkeypatch.setattr(watchdog, "online", lambda *a, **k: next(seq))
+    monkeypatch.setattr(watchdog, "current_ssid", lambda *a, **k: "Home")
+    for name in ("log", "speak", "reconnect"):
+        monkeypatch.setattr(watchdog, name, lambda *a, **k: None)
+    monkeypatch.setattr(watchdog, "paused", lambda *a, **k: False)
+
+    def sleep(s):
+        waits.append(s)
+        if len(waits) == 3:
+            raise StopIteration
+    with pytest.raises(StopIteration):
+        watchdog.loop(_now=lambda: 1000.0, _sleep=sleep)
+    assert waits == [watchdog.ONLINE_EVERY_S, 5, watchdog.ONLINE_EVERY_S]
+
+
+def test_the_saved_profiles_are_listed_once_per_offline_episode(monkeypatch):
+    listed, scans = [], []
+    seq = iter([False] * 4 + [True] + [False] * 4)     # the first two tries of an episode go to the remembered network
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(watchdog, "online", lambda *a, **k: next(seq))
+    monkeypatch.setattr(watchdog, "current_ssid", lambda *a, **k: "Home")
+    monkeypatch.setattr(watchdog, "saved_ssids", lambda platform=None: listed.append(1) or {"A"})
+    monkeypatch.setattr(watchdog, "fallback_saved_ssid", lambda exclude=(), platform=None, saved=None: scans.append(saved) or "")
+    monkeypatch.setattr(watchdog, "manual_switch_active", lambda *a, **k: False)
+    for name in ("log", "speak", "reconnect", "write_remembered_ssid"):
+        monkeypatch.setattr(watchdog, name, lambda *a, **k: None)
+    monkeypatch.setattr(watchdog, "paused", lambda *a, **k: False)
+
+    def sleep(_):
+        clock["t"] += 20                               # past the 15 s retry gap on every pass
+        if clock["t"] > 1000.0 + 20 * 9:
+            raise StopIteration
+    with pytest.raises(StopIteration):
+        watchdog.loop(ssid="", _now=lambda: clock["t"], _sleep=sleep, reconnect_after=0, alarm_after=10 ** 9)
+    assert len(scans) >= 4 and len(listed) == 2          # two offline episodes, two listings; every try scanned
