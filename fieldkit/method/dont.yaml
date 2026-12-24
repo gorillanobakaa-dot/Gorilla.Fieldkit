@@ -104,6 +104,11 @@ rules:
     cost: "The network line failed at every sitrep (a name read as a record) and was missing; nobody saw it until 2026-12-24."
     do: "One test calls the real source, not a prepared answer; a source that failed is named in the report."
     proof: tests/test_zero_stations_thinned.py
+  - id: ci.what-is-switched-off-takes-its-users-along
+    dont: "Switch a way of working off (tests on this computer) without looking who lived from it."
+    cost: "The proof that a red is the branch's own ran the tests here. From 2026-11-19 to 2026-12-24: 2,084 reds unproven, 0 proven; no automatic repair started, and paid sessions were asked to judge instead, 13 of 22 with no result."
+    do: "Search every caller before the switch and give each a new source; a judge that answers 'I do not know' every time for a day is said as a defect. A red is proven from GitHub: one test red on two systems while main is green."
+    proof: tests/test_strikes.py
   - id: loop.a-row-never-reached-is-not-blocked
     dont: "Hold a row because its job wrote 'blocked' for a row it never worked on; charge the row a try for that job."
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
