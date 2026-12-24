@@ -15,6 +15,8 @@ from __future__ import annotations
 import compileall
 import importlib.util
 import json
+from fieldkit import readable
+import sys
 import py_compile
 import struct
 import time
@@ -195,7 +197,7 @@ def main(argv=None) -> int:
             for s in res["stale"][:20]:
                 print(f"  [STALE] {s['file']}: {s['why']}")
             print(f"COMPILEONCE CHECK: STALE ({res['stale_count']} of {res['total']} missing or stale; exit 3)")
-            print("NEXT: fieldkit compileonce build")
+            readable.err("NEXT: fieldkit compileonce build", stream=sys.stdout)
         return 0 if res["ok"] else 3
 
     res = build(root, force=a.force)
