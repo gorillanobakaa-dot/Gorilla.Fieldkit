@@ -208,8 +208,23 @@ def _state_rank(state):
     return word, {"OPEN": 0, "DOING": 1, "WAITING": 1, "PARTLY": 1, "DONE": 2, "DROPPED": 2}.get(word, 9)
 
 
+def _head_and_notes(text):
+    head, line, notes = text.partition("\n---\n")
+    if not line or not head.startswith("---\n"):
+        raise Conflict
+    return dict(ln.split(":", 1) for ln in head.splitlines()[1:]), notes
+
+
+def _pick_notes(base, ours, theirs):
+    if base not in (ours, theirs) and ours != theirs and ours.startswith(base) and theirs.startswith(base):
+        return ours.rstrip("\n") + "\n\n" + theirs[len(base):].lstrip("\n")
+    return pick(base, ours, theirs)
+
+
 def _pick_state(base, ours, theirs):
     """The state both sides changed: the further one; two PARTLY notes joined; two DONE: the first proof holds."""
+    if base in (ours, theirs) or ours == theirs:
+        return pick(base, ours, theirs)
     (_, b), (ow, o), (tw, t) = map(_state_rank, (base, ours, theirs))
     if 9 in (o, t) or min(o, t) < b or (o == t and (ow != tw or not o)):
         raise Conflict
@@ -220,27 +235,9 @@ def _pick_state(base, ours, theirs):
 
 def merge_planrow(base, ours, theirs):
     """One plan row (docs/plan/rows/ID.md): `key: value` lines between two `---`, then the notes."""
-    cut = [t.split("\n---\n", 1) for t in (base, ours, theirs)]
-    if any(len(c) != 2 or not c[0].startswith("---\n") for c in cut):
-        raise Conflict
-    heads = [dict(ln.split(":", 1) for ln in c[0].splitlines()[1:]) for c in cut]
-    out = {}
-    for key in dict.fromkeys([*heads[1], *heads[2]]):
-        three = [h.get(key) for h in heads]
-        try:
-            out[key] = pick(*three)
-        except Conflict:
-            if key != "state":
-                raise
-            out[key] = _pick_state(*(v.strip() for v in three))
-            out[key] = " " + out[key]
-    b, o, t = (c[1] for c in cut)
-    try:
-        body = pick(b, o, t)
-    except Conflict:
-        if not (o.startswith(b) and t.startswith(b)):
-            raise
-        body = o.rstrip("\n") + "\n\n" + t[len(b):].lstrip("\n")
+    (hb, b), (ho, o), (ht, t) = map(_head_and_notes, (base, ours, theirs))
+    out = {k: _pick_state(hb[k], ho[k], ht[k]) if k == "state" else pick(hb.get(k), ho.get(k), ht.get(k)) for k in {**ho, **ht}}
+    body = _pick_notes(b, o, t)
     return "---\n" + "".join(f"{k}:{v}\n" for k, v in out.items() if v is not None) + "---\n" + body
 
 
@@ -358,9 +355,13 @@ def rowset_gate(root, files=None):
     return "; ".join(f"{b}: not a list of rows that loads" for b in bad)
 
 
+NOT_YAML = {*ROWS, "planrow"}
+BY_ENTRY = {*STARTS, *SECTIONS, *SETS, *NOT_YAML}
+
+
 def _parses(text, kind):
     """The merged YAML still loads and holds every block once (skipped when PyYAML is not installed)."""
-    if kind in ROWS or kind == "planrow":
+    if kind in NOT_YAML:
         return True
     try:
         import yaml
@@ -370,8 +371,6 @@ def _parses(text, kind):
         data = yaml.safe_load(text)
     except yaml.YAMLError:
         return False
-    if kind in ROWS:
-        return True
     if kind in SECTIONS:
         return isinstance((data or {}).get(SECTIONS[kind]), dict)
     if kind in SETS:                            # a list of entries, each one cut out once
@@ -441,6 +440,18 @@ def merge(o, a, b, path):
         sweep_temp_files(Path(a).resolve().parent, keep=(o, a, b))
 
 
+def _by_entry(kind, base, ours, theirs):
+    if kind in ROWS:
+        return merge_rows(base, ours, theirs, ROWS[kind])
+    if kind == "planrow":
+        return merge_planrow(base, ours, theirs)
+    if kind in SECTIONS:
+        return merge_section(base, ours, theirs, SECTIONS[kind])
+    if kind in SETS:
+        return merge_set(base, ours, theirs, SETS[kind])
+    return merge_blocks(base, ours, theirs, STARTS[kind], pick_done if kind == "parity" else pick)
+
+
 def _merge(o, a, b, path):
     kind = kind_of(path)
     try:
@@ -448,22 +459,13 @@ def _merge(o, a, b, path):
         if kind == "index":
             text = dump_index(merge_index(json.loads(base or "{}"), json.loads(ours or "{}"),
                                           json.loads(theirs or "{}")))
-        elif kind in STARTS or kind in ROWS or kind in SECTIONS or kind in SETS or kind == "planrow":
+        elif kind in BY_ENTRY:
             # git's line merge first: a clean one is what git would have done anyway
             saved = Path(a).read_bytes()
             if _line_merge(o, a, b) == 0:
                 return 0
             Path(a).write_bytes(saved)
-            if kind in ROWS:
-                text = merge_rows(base, ours, theirs, ROWS[kind])
-            elif kind == "planrow":
-                text = merge_planrow(base, ours, theirs)
-            elif kind in SECTIONS:
-                text = merge_section(base, ours, theirs, SECTIONS[kind])
-            elif kind in SETS:
-                text = merge_set(base, ours, theirs, SETS[kind])
-            else:
-                text = merge_blocks(base, ours, theirs, STARTS[kind], pick_done if kind == "parity" else pick)
+            text = _by_entry(kind, base, ours, theirs)
             if not _parses(text, kind):
                 raise Conflict
         else:
