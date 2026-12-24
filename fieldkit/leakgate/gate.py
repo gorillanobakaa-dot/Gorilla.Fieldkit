@@ -129,9 +129,11 @@ def ensure_ca(work):
         p = fkproc.Popen([mitmdump, "--listen-port", str(se.free_port()), "--set", f"confdir={conf}", "-q"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         t0 = time.time()
-        while not ca.exists() and time.time() - t0 < 30:
+        while not ca.exists() and p.poll() is None and time.time() - t0 < 600:      # an old disk starts it slowly
             time.sleep(0.5)
         stop_started(p)
+        if not ca.exists():
+            raise RuntimeError(f"mitmdump wrote no certificate into {conf}: start it once by hand to see why")
     return ca
 
 
