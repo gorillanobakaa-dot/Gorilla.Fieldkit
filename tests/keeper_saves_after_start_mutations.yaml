@@ -14,3 +14,8 @@
   - '        if cur:                                    # an empty queue has nothing to count'
   - '        if True:'
   why: an empty queue prints a count of nothing
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '            mark(name)'
+  - '            mark("rules")'
+  why: a round over its limit does not say which rule cost it, so the repair needs a new measurement every time
