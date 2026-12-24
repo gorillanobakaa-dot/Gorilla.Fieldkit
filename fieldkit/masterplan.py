@@ -130,7 +130,8 @@ def counts(root=None):
 
 def left_line(root=None):
     c = counts(root)
-    return f"MASTER PLAN: {c['left']} left ({c['done']} done, {c['dropped']} dropped, {c['total']} rows)"
+    from .core import uilang
+    return uilang.say(Path(__file__).with_name("master_words.yaml"), "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
 
 
 # -- the generated copy ------------------------------------------------------------------------------------------------

@@ -17,6 +17,7 @@ then ask `next` again.
 """
 import json
 import shlex
+from pathlib import Path
 
 from .host import host, platform_ok
 from .pipeline import Pipeline
@@ -89,12 +90,15 @@ def _again(p):
                                         if ov else "")
 
 
-def lines(d):
+def lines(d, lang=None):
+    """The screen of `fk next`; the words come from next_words.yaml in the chosen language (G17.50)."""
+    from . import uilang
+    w = lambda k, **b: uilang.say(Path(__file__).with_name("next_words.yaml"), k, lang, **b)  # noqa: E731
     if d["kind"] == "DO":
-        return [f"DO: {d['command']}", f"   why: stage '{d['stage']}' - {d['why']}",
-                f"NEXT: run that command, then ask again: {d.get('again') or 'fieldkit next'}"]
+        return [f"DO: {d['command']}", w("why", stage=d["stage"], why=d["why"]),
+                "NEXT: " + w("next_do", again=d.get("again") or "fieldkit next")]
     if d["kind"] == "DONE":
         return [f"DONE: {d['why']}"]
-    head = "BLOCKED" if d["kind"] == "BLOCKED" else "CANNOT HERE"
-    return ([f"{head}: {d['why']}", "CHOOSE:"] + [f"  {i}. {c}" for i, c in enumerate(d["choices"], 1)]
-            + ["NEXT: pick one number; do only that."])
+    head = w("blocked") if d["kind"] == "BLOCKED" else w("cannot")
+    return ([f"{head}: {d['why']}", w("choose")] + [f"  {i}. {c}" for i, c in enumerate(d["choices"], 1)]
+            + ["NEXT: " + w("pick")])

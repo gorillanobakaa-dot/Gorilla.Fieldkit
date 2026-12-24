@@ -273,43 +273,58 @@ def report(root=None, plan=PLAN, since=None, every="day", now=None, run=fkproc.r
             "commit": samples[-1][1][:8], "line": one_line(c, original, w)}
 
 
-def render(r, by=None):
+def _w(key, lang, **b):
+    """One sentence of the screen in the chosen language (progress_words.yaml, G17.50); English in a pipe or a job."""
+    from .core import uilang
+    return uilang.say(Path(__file__).with_name("progress_words.yaml"), key, lang or uilang.screen(), **b)
+
+
+def _line(r, lang):
+    c, w = r["now"], r["window"]
+    n = w["per_day"]
+    trend = _w("growing" if n > 0 else "shrinking" if n < 0 else "still", lang, n=f"{abs(n):g}")
+    return _w("line", lang, original=r["started_rows"], done=c["done"], added=c["added"], left=c["open"], trend=trend,
+              hours=w["hours"], new=w["added"], fin=w["done"]) + " - fk progress"
+
+
+def render(r, by=None, lang=None):
     c = r["now"]
-    out = [r["line"], "",
-           f"Plan: {r['plan']} (times are UTC, as of commit {r['commit']})",
-           f"Start {r['started']}: {r['started_rows']} rows, {r['started_done']} done",
-           f"Now: {c['total']} rows = {c['done']} done + {c['open']} left + {c['dropped']} dropped",
-           f"First rows done: {c['done_original']} of {r['started_rows']}",
-           f"Added rows done: {c['done_added']} of {c['added']}"]
+    out = [_line(r, lang), "",
+           _w("plan", lang, plan=r["plan"], commit=r["commit"]),
+           _w("start", lang, at=r["started"], rows=r["started_rows"], done=r["started_done"]),
+           _w("now", lang, total=c["total"], done=c["done"], left=c["open"], dropped=c["dropped"]),
+           _w("first", lang, done=c["done_original"], rows=r["started_rows"]),
+           _w("added", lang, done=c["done_added"], rows=c["added"])]
     if c["removed"]:
-        out.append(f"Rows taken out of the file: {c['removed']}")
+        out.append(_w("removed", lang, n=c["removed"]))
     out.append("")
     if by == "stage":
-        out.append("stage  left  done")
+        out.append(_w("stage_head", lang))
         out += [f"{s['stage']:<5}  {s['open']:>4}  {s['done']:>4}" for s in r["stages"]]
     else:
         width = max([4] + [len(t["at"]) for t in r["table"]])
-        out.append(f"{'when':<{width}}  rows  done  left  added")
+        out.append(f"{_w('when', lang):<{width}}  " + _w("heads", lang))
         out += [f"{t['at']:<{width}}  {t['total']:>4}  {t['done']:>4}  {t['open']:>4}  {t['added']:>5}" for t in r["table"]]
         if not r["table"]:
-            out.append("(the plan did not change in this time)")
+            out.append(_w("unchanged", lang))
     return out
 
 
-def next_line(r):
+def next_line(r, lang="en"):
+    """The NEXT line; English for the saved copy and --json, the person's language when printed at a terminal."""
     open_ = [s for s in r["stages"] if s["open"]]
     if not open_:
-        return "NEXT: nothing left in this plan"
+        return _w("next_none", lang)
     if r["window"]["per_day"] > 0:
         top = max(open_, key=lambda s: s["open"])
-        return f"NEXT: finish rows before adding more; stage {top['stage']} has the most left ({top['open']})"
-    return "NEXT: fk progress --by stage"
+        return _w("next_finish", lang, stage=top["stage"], n=top["open"])
+    return _w("next_stage", lang)
 
 
 def write(r, root=None):
     """-> the files written: state/coordination/PROGRESS.md and, when this computer names one, the plan folder."""
     root = Path(root or ROOT)
-    text = "# Plan progress\n\n```\n" + "\n".join(render(r) + [""] + render(r, "stage")[-len(r["stages"]) - 1:]
+    text = "# Plan progress\n\n```\n" + "\n".join(render(r, None, "en") + [""] + render(r, "stage", "en")[-len(r["stages"]) - 1:]
                                               + ["", next_line(r)]) + "\n```\n"
     targets = [state_root(root) / "state" / "coordination" / "PROGRESS.md"]
     folder = _progress_dir(root)
@@ -407,8 +422,8 @@ def main(argv=None):
         return 0
     print("\n".join(render(r, a.by)))
     for f in r["written"]:
-        print(f"written: {f}")
-    print(r["next"])
+        print(_w("written", None, path=f))
+    print(next_line(r, None))
     return 0
 
 
