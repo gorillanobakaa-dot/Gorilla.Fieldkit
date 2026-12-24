@@ -341,3 +341,33 @@ def test_a_broken_budget_never_stops_a_scan():
     def broken(label):
         raise RuntimeError("no sensor")
     assert lowprio.cool_point("x", every_s=0, gate=broken, _state={"at": -100.0}) is False
+
+
+def test_a_file_that_did_not_change_is_not_even_hashed_again(tmp_path, monkeypatch):
+    monkeypatch.delenv("FIELDKIT_PRIVACY_FULL", raising=False)
+    (tmp_path / "a.txt").write_text("nothing here", encoding="utf-8")
+    hashed, real = [], privacy._content_key
+    monkeypatch.setattr(privacy, "_content_key", lambda name, data: hashed.append(name) or real(name, data))
+    for _ in range(2):
+        assert privacy.scan_path(tmp_path, terms=["zzprivate"]) == {}
+    assert hashed == ["a.txt"]
+
+
+def test_a_finding_inside_a_pdf_is_found_again_the_next_time(tmp_path, monkeypatch):
+    """Its finding comes from the pages, not from the text of the file: the file must not be called clean."""
+    monkeypatch.delenv("FIELDKIT_PRIVACY_FULL", raising=False)
+    (tmp_path / "a.pdf").write_bytes(b"%PDF-1.4 nothing in the open")
+    monkeypatch.setattr(privacy, "_scan_pdf", lambda data, terms, name, **kw: {name: [{"kind": "in-the-pages"}]})
+    for _ in range(2):
+        assert len(privacy.scan_path(tmp_path, terms=["zzprivate"])) == 1
+
+
+@pytest.mark.parametrize("verb", ["dupes", "hash", "types"])
+def test_a_size_scan_runs_under_the_heat_watch(verb, monkeypatch, tmp_path):
+    from fieldkit.desk import size
+    exe = tmp_path / "gorilla-size.exe"
+    exe.write_bytes(b"")
+    monkeypatch.setattr(size, "locate", lambda: exe)
+    monkeypatch.setattr(size, "_run_scan", lambda e, argv: 77)
+    monkeypatch.setattr(size.fkproc, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    assert size.main([verb, str(tmp_path)]) == 77

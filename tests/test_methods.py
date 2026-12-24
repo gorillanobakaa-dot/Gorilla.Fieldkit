@@ -340,7 +340,8 @@ def test_a_push_joins_main_first_when_github_could_not(tmp_path):
     _, work = _remote_and_clone(tmp_path)
     (work / mergeproof.DRIVER).parent.mkdir(parents=True)
     (work / mergeproof.DRIVER).write_bytes((Path(mergeproof.__file__).with_name("mergedriver.py")).read_bytes())
-    _git(work, "add", mergeproof.DRIVER)                # the driver is read from the tree it joins
+    (work / ".gitattributes").write_text("docs/plan/rows/*.md merge=fieldkit-generated\n", encoding="utf-8")
+    _git(work, "add", mergeproof.DRIVER, ".gitattributes")   # the driver is read from the tree it joins
     _git(work, "commit", "-q", "-m", "driver")
     row = "---\nstate: open\nplan: a thing\n---\nWhy: a reason.\n"
     _both_changed(work, "docs/plan/rows/G1.1.md", row, row + "\nNote of main.\n", row + "\nNote of the branch.\n")

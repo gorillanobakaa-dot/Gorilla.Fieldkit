@@ -244,3 +244,14 @@ def test_task_log_read_only_what_is_used(tmp_path, nowhole):
     got = {}
     peak = _peak(lambda: got.update(q=tasks._agent_quota({"agent": "claude", "log": str(log)})))
     assert peak < size // 8
+
+
+def test_the_benchmark_never_reads_a_whole_file_to_hash_it(tmp_path, monkeypatch):
+    from fieldkit.lifecycle.lmbench import benchmark
+    f = tmp_path / "model.gguf"
+    f.write_bytes(b"abc")
+
+    def whole(self):
+        raise AssertionError("the whole file was read into memory")
+    monkeypatch.setattr(pathlib.Path, "read_bytes", whole)
+    assert benchmark.digest(f) == hashlib.sha256(b"abc").hexdigest()
