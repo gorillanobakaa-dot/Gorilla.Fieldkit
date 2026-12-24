@@ -44,6 +44,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import emit
@@ -191,6 +192,20 @@ def company_wait(repo, pr, pol=None, now=None):
     return max(0, math.ceil((need - (now - min(first))) / 60))
 
 # -- 1. collect --------------------------------------------------------------------------------------------------------
+READERS = 8        # CI answers read side by side (2026-12-23: 66 requests one after another took 5 minutes, 143 calls)
+
+
+def _not_wanted(pr, pol, parked):
+    """Why this request is not for a batch, from the list alone; "" when its CI decides."""
+    if pr.get("isDraft"):
+        return "draft"
+    if pr["headRefName"].startswith("night/batch-"):
+        return "a batch branch itself"
+    if not (pr.get("autoMergeRequest") or in_train(pr, pol)):
+        return "not declared final (no auto-merge, no train label)"
+    return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
+
+
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
     """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub.
     `only` (--only N ...) is applied before any CI read: 2026-12-09 main went red because `build --only 0` still read
@@ -200,35 +215,31 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
     # 2026-12-10: e2e-ship-batch-collect read the CI of every open PR (2 calls each) on two runners and drained the
     # CI token. A full batch reads no more CI, and the reads stop at a budget: the rest wait for the next batch.
     budget = max(2 * limit, 4)
-    reads = 0
-    take, left = [], []
+    reads, take, left, rest = 0, [], [], []
+
+    def leave(pr, why):
+        left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
-        n, br = pr["number"], pr["headRefName"]
-        why = ""
-        if only and n not in only:                    # an empty --only means every PR, as before
+        if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
-        if pr.get("isDraft"):
-            why = "draft"
-        elif br.startswith("night/batch-"):
-            why = "a batch branch itself"
-        elif not (pr.get("autoMergeRequest") or in_train(pr, pol)):
-            why = "not declared final (no auto-merge, no train label)"
-        elif parked(br):
-            why = "parked: its own CI failures beat every model allowed now"
-        elif len(take) >= limit:
-            why = f"over --max {limit}: the next batch (its CI not read)"
-        elif reads >= budget:
-            why = f"CI read budget ({budget}) spent: the next batch (its CI not read)"
-        else:
-            reads += 1
-            state, detail = gh.required_ok(pr["headRefOid"], pol.get("need_checks") or train.NEED_OS)
-            if state != "green":
-                why = (f"its own CI is {state} ({detail}): send it back to its own fix first, never batched"
-                       if state == "red" else f"its own CI is {state} ({detail}): wait for it, never batched")
-        if why:
-            left.append({"pr": n, "branch": br, "why": why})
-        else:
-            take.append({"pr": n, "branch": br, "head": pr["headRefOid"], "title": pr.get("title") or "", "auto": bool(pr.get("autoMergeRequest"))})
+        why = _not_wanted(pr, pol, parked)
+        leave(pr, why) if why else rest.append(pr)
+    need = pol.get("need_checks") or train.NEED_OS
+    with ThreadPoolExecutor(READERS) as pool:
+        # never more reads at once than places left, so a full batch still reads no more CI
+        while room := max(0, min(READERS, limit - len(take), budget - reads, len(rest))):
+            now, rest = rest[:room], rest[room:]
+            reads += room
+            for pr, (state, detail) in zip(now, pool.map(lambda x: gh.required_ok(x["headRefOid"], need), now)):
+                if state == "green":
+                    take.append({"pr": pr["number"], "branch": pr["headRefName"], "head": pr["headRefOid"],
+                                 "title": pr.get("title") or "", "auto": bool(pr.get("autoMergeRequest"))})
+                else:
+                    what = "send it back to its own fix first" if state == "red" else "wait for it"
+                    leave(pr, f"its own CI is {state} ({detail}): {what}, never batched")
+    full = f"over --max {limit}" if len(take) >= limit else f"CI read budget ({budget}) spent"
+    for pr in rest:
+        leave(pr, f"{full}: the next batch (its CI not read)")
     return {"take": take, "left": left}
 
 
@@ -288,6 +299,13 @@ def _no_hooks(work):
 
 def _ref(member):
     return member.get("frozen_ref") or f"refs/remotes/origin/{member['branch']}"
+
+
+def owner_files(paths):
+    """The files of a member that no model may change, by the one list the guard itself uses. 2026-12-23: a job's change of
+    hardlines.py passed its own CI and stood in batch PR 2851; a person saw it, no check did."""
+    from ..autopilot import hardlines
+    return [p for p in paths if hardlines.ENFORCING.search(p)]
 
 
 def merge_member(work, member, pol, who, verify=True):
@@ -370,6 +388,12 @@ def _gate(work, base):
     return bool(pf.get("ok")), "" if pf.get("ok") else shippreflight.refusal(pf)
 
 
+def _out_of_time(p):
+    """True when every gate that refused this push only ran out of its own time: it judged nothing."""
+    failed = (p.get("preflight") or {}).get("failed") or []
+    return not p.get("ok") and bool(failed) and all("TimeoutExpired" in (f.get("said") or "") for f in failed)
+
+
 def refused_alone(work, start, branch, joined, pol, who, base, said):
     """The push gates refused the joined tree: which member do they refuse ALONE on the base? Only the members whose
     files the refusal names are asked; when it names none, every member. -> [(member, the gates' words)].
@@ -382,9 +406,17 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
         mp._git(work, *_no_hooks(work), "checkout", "--quiet", "-B", branch, start)
         if merge_member(work, m, pol, who, verify=False)["ok"]:
             ok, why = _gate(work, base)
-            if not ok:
+            if not ok and "TimeoutExpired" not in why:    # a busy machine is not the member's fault
                 bad.append((m, why))
     return bad
+
+
+def _refused_here(work, before, seen, gaps, base):
+    """Why a member that merged cleanly still may not ride: {} when it may."""
+    if owners := owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines()):
+        return {"why": f"changes {', '.join(owners)}: only the owner merges that file"}
+    new = [x for x in gaps(work, base) if x not in seen]
+    return {"gaps": new, "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"} if new else {}
 
 
 def _join(repo, work, members, base, branch, pol, who, gaps, verify):
@@ -394,13 +426,9 @@ def _join(repo, work, members, base, branch, pol, who, gaps, verify):
     for m in members:
         before = mp.rev(work, "HEAD")
         got = merge_member(work, m, pol, who, verify)
-        if got["ok"]:
-            now_ = gaps(work, base)
-            new = [x for x in now_ if x not in seen]
-            if new:
-                mp._git(work, "reset", "--hard", "--quiet", before)
-                got = {"ok": False, "files": [], "gaps": new,
-                       "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"}
+        if got["ok"] and (no := _refused_here(work, before, seen, gaps, base)):
+            mp._git(work, "reset", "--hard", "--quiet", before)
+            got = {"ok": False, "files": [], **no}
         if got["ok"]:
             joined.append(dict(m, regenerated=got["regenerated"]))
             journal(repo, "joined", pr=m.get("pr"), source=m["branch"], branch=branch, regenerated=got["regenerated"])
@@ -463,7 +491,9 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         from .ship import push as push_
         push = push_
     p = push(work, base)
-    if not p.get("ok") and p.get("state") == "preflight":
+    if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
+        p = push(work, base)
+    if not p.get("ok") and p.get("state") == "preflight" and not _out_of_time(p):
         said = " ".join([str(p.get("error") or "")] + [f.get("said") or "" for f in p.get("preflight", {}).get("failed", [])])
         bad = refused_alone(work, start, branch, joined, pol, who, base, said)
         if bad:                                          # they leave at their heads; the rest is built again and pushed
@@ -635,9 +665,12 @@ def owners_of(failed_files, member_tests):
 
 
 def attribute(failed_files, member_tests):
-    """The deterministic part: -> ("culprit", PR) when exactly one member owns every failing test file;
-    ("candidates", [PRs]) to bisect among (the members that own any failing file; all members when none does)."""
-    own = owners_of(failed_files, member_tests)
+    """The deterministic part: -> ("culprit", PR) when exactly one member owns every failing test file that has an
+    owner; ("candidates", [PRs]) to bisect among (the members that own any failing file; all members when none does).
+    A failed file no member owns blames nobody and clears nobody: 2026-12-23, batch PR 2777, the name `tests/t.py` was
+    read from a source line a traceback printed, had no owner and emptied the common owners of the real failing test:
+    22 members went into halves for what one member's change broke."""
+    own = {f: prs for f, prs in owners_of(failed_files, member_tests).items() if prs}
     if own:
         common = set.intersection(*[set(v) for v in own.values()])
         if len(common) == 1:
@@ -866,6 +899,19 @@ def drop_member(repo, gh, rep, bad, n, found, log):
     journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0))
 
 
+def _land(gh, n, head, members):
+    """Merge the green batch PR and close its members. -> "" or GitHub's refusal: then nobody is closed, for their
+    commits are not in main (2026-12-23: a refusal was ignored and every member would have been closed as merged)."""
+    if gh.pr(n).get("state") != "MERGED":
+        done, said = gh.merge(n, head)
+        if not done and gh.pr(n).get("state") != "MERGED":
+            return said or "no reason given"
+    for m in members:                                  # GitHub closes them as merged; a still-open one is closed with a note
+        if gh.pr(m["pr"]).get("state") == "OPEN":
+            gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
+    return ""
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -970,12 +1016,10 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                 journal(repo, "red-twice", pr=n, branch=b["branch"], was=r["ci"], tests=twice)
                 r["ci"] = "red"
         if res.get("ok"):
-            if gh.pr(n).get("state") != "MERGED":
-                gh.merge(n, b["head"])
+            if said := _land(gh, n, b["head"], members):
+                return _stopped(repo, rep, "not-merged", f"GitHub refused the merge of #{n}: {said}",
+                                f"#{n} is green and stays open; its members stay open too", b["branch"])
             rep["merged"] += [m["pr"] for m in members]
-            for m in members:                          # GitHub closes them as merged; a still-open one is closed with a note
-                if gh.pr(m["pr"]).get("state") == "OPEN":
-                    gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
             journal(repo, "merged", pr=n, members=[m["pr"] for m in members], dropped=rep["dropped"])
             r["batch_pr"] = rep["batch_pr"] = n
             continue
@@ -993,8 +1037,13 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
             gh.close(n, "Batch CI red: " + (f"split in halves to find the PR ({found.get('why', '')})"
                                             if len(members) > 1 else found.get("why", found["state"])))
             if len(members) > 1:
+                # G18.117: the members that own a failed test go apart; the others, most of the batch, merge in one run.
+                # Halves put some of both in each half: 2026-12-23, 3 owners among 22 members made both halves suspect.
+                own = set(found.get("candidates") or ()) if found["state"] == "candidates" else set()
+                named = [m for m in members if m["pr"] in own]
                 half = len(members) // 2
-                queue[0:0] = [(members[:half], splits + 1), (members[half:], splits + 1)]
+                parts = ([m for m in members if m["pr"] not in own], named) if 0 < len(named) < len(members) else (members[:half], members[half:])
+                queue[0:0] = [(parts[0], splits + 1), (parts[1], splits + 1)]
             else:                                      # alone, and no failing test is its own: main's red or a flake
                 stopped.append({"pr": members[0]["pr"], "why": found.get("why") or "no failing test is its own",
                                 "log": log[-30:], "twice": twice, "member": members[0], "batch": n})

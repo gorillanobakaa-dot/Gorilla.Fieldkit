@@ -174,3 +174,33 @@ def test_it_fails_on_any_command_row_that_is_still_a_gap():
     e = d["commands"]["cost"]["entries"][0]
     e.update(status="gap", wave=next(iter(d.get("waves") or {1: 1})))   # a gap with a listed wave must still fail
     assert any(e["id"] in p and "still a gap" in p for p in chk.problems(d))
+
+
+def test_a_push_that_changes_a_listed_reader_wakes_the_parity_gate():
+    """PR 2828: a new function in kpi.py was found by a whole CI run, not by the 2-second check before the push."""
+    import fnmatch
+    from pathlib import Path
+
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    gates = {g["id"]: g for g in yaml.safe_load((root / "fieldkit/method/preflight.yaml").read_text(encoding="utf-8"))["gates"]}
+    read = [f for files, *_ in gen.COMMANDS.values() for f in files]
+    for name in ("parity-map", "parity-settled"):        # listed, and settled: a listed gap is red in CI too
+        assert read and not [f for f in read if not any(fnmatch.fnmatch(f, w) for w in gates[name]["when"])], name
+
+
+def test_the_audit_proof_never_waits_for_stderr_without_a_deadline():
+    """G19.56: a bare readline() loop blocked the e2e job until the platform ended it."""
+    script = (CRATE.parents[1] / ".github" / "e2e" / "gorilla_audit.py").read_text(encoding="utf-8")
+    assert "p.stderr.readline()" not in script and "timeout=STDERR_SILENCE_S" in script
+
+
+def test_a_new_helper_is_settled_like_the_function_it_was_cut_from():
+    text = (CRATE / "parity.yaml").read_text(encoding="utf-8")
+    like = "cost:fn:cost_daily.from_cable"
+    row = "    - id: cost:fn:cost_daily.zz\n      kind: routine\n      what: x\n      status: gap\n      wave: 1\n"
+    grown = text.replace(f"    - id: {like}\n", row + f"    - id: {like}\n")
+    rows = {e["id"]: e for e in yaml.safe_load(gen.settle(grown, "cost:fn:cost_daily.zz", like))["commands"]["cost"]["entries"]}
+    new, old = rows["cost:fn:cost_daily.zz"], rows[like]
+    assert (new["status"], new["why"], new["what"]) == ("keep-python", old["why"], "x")
+    assert gen.main(["--settle", "no:such:row", like]) == 2

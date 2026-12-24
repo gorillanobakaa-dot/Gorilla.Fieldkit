@@ -39,3 +39,9 @@
 - file: .github/ci_tests.py
   swap: ["        if os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" and batch_merge_already_proven():", "        if batch_merge_already_proven():"]
   why: "the nightly run and a run by hand ask for the whole suite, whatever the last merge was"
+- file: .github/ci_tests.py
+  swap: ["cmd.extend([\"-vv\", \"-p\",", "cmd.extend([\"-o\", \"faulthandler_timeout=300\", \"-vv\", \"-p\","]
+  why: "no fixed-time dump: it read the stacks of working tests and ended a worker (main red 2026-12-23)"
+- file: .github/workflows/tests.yml
+  swap: ["range \"$PR_BASE..${{ github.event.pull_request.head.sha }}\"", "range \"${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}\""]
+  why: "a pull request is compared with the main of its last event, not the one it is tested with (PR 2872)"

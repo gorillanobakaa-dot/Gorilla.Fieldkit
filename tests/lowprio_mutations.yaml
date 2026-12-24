@@ -7,7 +7,7 @@
   swap: ["            os.nice(10 - current)", "            pass"]
   why: "9. background work really runs at nice 10 (Linux)"
 - file: fieldkit/core/lowprio.py
-  swap: ["    if first in verbs():", "    if False:"]
+  swap: ["    if first in (lists.get(\"verbs\") or ()):", "    if False:"]
   why: "9. the verbs in lowprio.yaml are the ones lowered"
 - file: fieldkit/core/lowprio.py
   swap: ["            info.Basic.LimitFlags = KILL_ON_JOB_CLOSE | BREAKAWAY_OK", "            info.Basic.LimitFlags = BREAKAWAY_OK"]
@@ -25,7 +25,7 @@
   swap: ["        elif stamp is not None and len(report) == before:", "        elif stamp is not None:"]
   why: "7. a file with a finding is never remembered as clean"
 - file: fieldkit/core/privacy.py
-  swap: ["    h.update(\"\0\".join(sorted(terms)).encode(\"utf-8\", \"replace\"))", "    pass"]
+  swap: ["    h.update(\"\\0\".join(sorted(terms)).encode(\"utf-8\", \"replace\"))", "    pass"]
   why: "7. new private terms forget every clean verdict"
 - file: fieldkit/core/privacy.py
   swap: ["        lowprio.cool_point(\"privacy scan\")", "        pass"]
@@ -52,8 +52,17 @@
   swap: ["            return None                                   # never a default that touches everything", "            return str(Path.home())"]
   why: "10. an empty answer never means a default that touches everything"
 - file: fieldkit/desk/goals.yaml
-  swap: ["  gorilla-size-dupes: {ask: {paths: where}}", "  gorilla-size-dupes: {ask: {paths: folder}}"]
+  swap: ["  gorilla-size-dupes:\n    ask:\n      paths: where", "  gorilla-size-dupes:\n    ask:\n      paths: folder"]
   why: "10. the duplicate-file card asks WHERE first"
 - file: fieldkit/core/lowprio.py
   swap: ["        return gate(label)\n    except Exception:\n        return None", "        return gate(label)\n    except Exception:\n        raise"]
   why: "10. a broken sensor never stops a scan"
+- file: fieldkit/core/lowprio.py
+  swap: ["    if first in (lists.get(\"foreman\") or ()):", "    if False:"]
+  why: "G18.111: the keeper is a foreman, put at normal priority and never lowered"
+- file: fieldkit/core/lowprio.py
+  swap: ["        disk = nt.NtSetInformationProcess(h, 33, ctypes.byref(word(2)), 4) == 0      # ProcessIoPriority: normal", "        disk = True"]
+  why: "G18.111: a foreman started with LOW disk priority ends at normal (Windows)"
+- file: fieldkit/core/lowprio.py
+  swap: ["        cpu = k.GetPriorityClass(h) not in (IDLE, BELOW_NORMAL) or bool(k.SetPriorityClass(h, NORMAL))", "        cpu = True"]
+  why: "G18.111: a foreman started below normal ends at normal processor priority (Windows)"

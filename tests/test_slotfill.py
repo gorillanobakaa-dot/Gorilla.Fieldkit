@@ -439,6 +439,12 @@ def test_the_batch_brief_asks_for_the_rows_line(env):
     assert "ROWS: R1=done R2=partly:PR_NUMBER" in env.started[0][0].read_text(encoding="utf-8")
 
 
+def test_the_brief_sends_github_reads_to_zero_not_the_owner_inbox():
+    """G17.80 (3): inbox 649 asked the owner for a GitHub download Zero's session could make."""
+    text = slotfill.brief_text({"row": "R1", "repo": "Fieldkit", "what": "a row", "state": "TODO"})
+    assert "ask Zero through the net, `fieldkit zero send" in text and "never the owner's inbox" in text
+
+
 def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_done(env):
     keeper.tick(env, CFG, NOW)
     first = env.started[0][0]
@@ -1310,3 +1316,20 @@ def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(argv, 0, b"aaa blob %d\n%s\nbbb missing\n" % (len(text), text), b"")
     monkeypatch.setattr(fkproc, "run", run)
     assert slotfill._main_file_rows(tmp_path, slotfill.ROWS_REL) is None, "a plan with a row missing is never used"
+
+
+def test_a_pass_reads_the_state_of_every_pull_request_in_one_question():
+    """2026-12-23 22:44: 366 of 420 seconds of a pass were one `gh pr view` after another; job places stood empty."""
+    lists, alone = [], []
+
+    class Port:
+        def pr_states(self): return lists.append(1) or {1: "OPEN", 2: "MERGED", 3: "CLOSED"}
+        def pr_merged(self, n): return alone.append(n) or {"state": "OPEN"}
+    P = Port()
+    slotfill.round_begin()
+    try:
+        assert [slotfill.pr_state(P, n) for n in (1, 2, 3, 1)] == ["OPEN", "MERGED", "CLOSED", "OPEN"]
+        assert slotfill.pr_state(P, 9) == "OPEN" and (lists, alone) == ([1], [9])       # 9 is not in the list: asked alone
+    finally:
+        slotfill.round_end()
+    assert slotfill.pr_state(P, 1) == "OPEN" and (lists, alone) == ([1], [9, 1])        # outside a pass: only the one

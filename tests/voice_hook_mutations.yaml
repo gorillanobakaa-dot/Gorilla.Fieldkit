@@ -16,7 +16,7 @@
   swap: ['        return "continuation"', '        return None']
   why: a Stop-hook continuation would speak
 - file: fieldkit/voice/hook.py
-  swap: ['        if not (kind in ad.get("notify_types", []) if kind else', '        if not (True if kind else']
+  swap: ["        if not (ad.get(\"notify_always\") or (kind in ad.get(\"notify_types\", []) if kind else", "        if not (ad.get(\"notify_always\") or (True if kind else"]
   why: an idle ping would speak
 - file: fieldkit/voice/hook.py
   swap: ['        if len(titles) == 1:', '        if True:']
@@ -31,7 +31,7 @@
   swap: ['    if settings_path is None and not folder.is_dir():', '    if False:']
   why: an install would create folders for agents that are not there
 - file: fieldkit/voice/hook.py
-  swap: ['            if (had_bare or add) and not had_ours:\n                if w.get("async"):', '            if add and not had_ours:\n                if w.get("async"):']
+  swap: ["            had_ours = any(mark in (h.get(\"command\") or \"\") for h in kept)\n            if (had_bare or add) and not had_ours:\n                kept.append(", "            had_ours = any(mark in (h.get(\"command\") or \"\") for h in kept)\n            if add and not had_ours:\n                kept.append("]
   why: an update would leave a user with no voice where the faulty hook was
 - file: fieldkit/voice/hook.py
   swap: ['    title = scrub(title) or ("a background job " + folder).strip()', '    title = title or folder']

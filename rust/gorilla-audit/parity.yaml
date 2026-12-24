@@ -632,6 +632,13 @@ commands:
       wave: 1
       why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/)
         and never opens a connection
+    - id: cost:fn:cost_daily.kept
+      kind: routine
+      what: fieldkit/tokens/cost_daily.py::kept
+      status: keep-python
+      wave: 1
+      why: it calls the Python peer link over the cable and keeps the answer in state/cost; Rust reads the files the link leaves (--peer, received/)
+        and never opens a connection
     - id: cost:fn:cost_daily.line
       kind: routine
       what: fieldkit/tokens/cost_daily.py::line
@@ -1819,6 +1826,15 @@ commands:
       status: keep-python
       wave: 4
       why: 'it WRITES: it appends one handover record to state/rotate/handovers.jsonl'
+    - id: rotate:fn:rotate._journal_rows
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_journal_rows
+      status: rust
+      wave: 4
+      rust: rotate cumulative-done
+      flag: cumulative-done
+      proof: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
+      proven_by: tests/test_session_parity_w4k.py::test_cumulative_done_is_the_same
     - id: rotate:fn:rotate._latest_work
       kind: routine
       what: fieldkit/tokens/rotate.py::_latest_work
@@ -2491,6 +2507,12 @@ commands:
       flag: first-record
       proof: tests/test_session_parity_w4l.py::test_window_readers_are_the_same
       proven_by: tests/test_session_parity_w4l.py::test_window_readers_are_the_same
+    - id: rotate:fn:rotate_window.first_record_of
+      kind: routine
+      what: fieldkit/tokens/rotate_window.py::first_record_of
+      status: keep-python
+      wave: 4
+      why: 'it STARTS a process: it opens a named terminal window with a fresh claude that reads the brief, then locks the old session'
     - id: rotate:fn:rotate_window.start_claude
       kind: routine
       what: fieldkit/tokens/rotate_window.py::start_claude
@@ -6966,6 +6988,20 @@ commands:
       wave: 2
       why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
         and judges facts it is given
+    - id: kpi:fn:kpi.oldest_green
+      kind: routine
+      what: fieldkit/github/kpi.py::oldest_green
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
+    - id: kpi:fn:kpi.queue_time
+      kind: routine
+      what: fieldkit/github/kpi.py::queue_time
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.read_batches
       kind: routine
       what: fieldkit/github/kpi.py::read_batches
@@ -7116,6 +7152,13 @@ commands:
       flag: --working
       proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
       proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+    - id: kpi:fn:kpi.with_oldest_green
+      kind: routine
+      what: fieldkit/github/kpi.py::with_oldest_green
+      status: keep-python
+      wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:output:state.json + kpi.json
       kind: output
       what: state.json + kpi.json

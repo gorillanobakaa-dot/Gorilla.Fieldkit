@@ -53,3 +53,26 @@ def test_measure_counts_rereads(tmp_path):
     m = read_guard.measure(t)
     assert (m["reads"], m["chars"], m["reread_chars"], m["files"]) == (3, 300, 100, 2)
     assert cost_daily.main(["reads", str(t)]) == 0
+
+
+def test_a_broken_guard_passes_the_read_and_leaves_one_line(tmp_path, monkeypatch):
+    from fieldkit.antigravity import reads
+    monkeypatch.setenv("FIELDKIT_READGUARD_DIR", str(tmp_path / "log"))
+    monkeypatch.setattr(reads, "refusal", lambda payload: (_ for _ in ()).throw(RuntimeError("outline broke")))
+    f = _big(tmp_path)
+    assert read_guard.check("claude", "Read", {"file_path": str(f)}, "c-x") is None
+    assert read_guard.error_count() == 1
+    assert "outline broke" in read_guard.errors_file().read_text(encoding="utf-8")
+
+
+def test_the_rules_are_parsed_once_per_process(monkeypatch):
+    """G19.22: each read call parsed read_guard.yaml up to three times; now once."""
+    import yaml
+    read_guard.rules.cache_clear()
+    parsed = []
+    real = yaml.safe_load
+    monkeypatch.setattr(yaml, "safe_load", lambda *a, **k: parsed.append(1) or real(*a, **k))
+    for _ in range(3):
+        read_guard.rules()
+    assert len(parsed) == 1
+    read_guard.rules.cache_clear()

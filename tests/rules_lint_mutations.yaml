@@ -47,8 +47,8 @@
   why: per-rule byte budget
 - file: fieldkit/rules_lint.py
   swap:
-  - '        if size + LOCAL_RESERVE > FILE_LIMIT:'
-  - '        if False:'
+  - "        if size > FILE_LIMIT:"
+  - "        if False:"
   why: per-file byte budget
 - file: fieldkit/rules_lint.py
   swap:

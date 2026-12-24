@@ -786,8 +786,22 @@ fn values(facts: &Json, cfg: &Json, state: &mut Vec<(String, Json)>, now: f64, a
         }
         if !waits.is_empty() {
             let (m, repo) = waits.iter().cloned().fold(waits[0].clone(), |a, b| if (b.0, &b.1) > (a.0, &a.1) { b } else { a });
-            out.insert("queue_time".into(), (n(pyround(m) as f64), format!("median {} min ({})", pyround(m), repo), Some(m > fnum(k.get("queue_time").get("max_min")))));
+            let mut slow = 0.0f64;
+            for r in sp.get("repos").arr() {
+                if r.get("green_to_merge_median_s").num().is_some() && fnum(r.get("green_known")) >= 3.0 { slow = slow.max(fnum(r.get("green_to_merge_p90_s")) / 60.0); }
+            }
+            let mut text = format!("median {} min ({})", pyround(m), repo);
+            if pyround(slow) > pyround(m) { text.push_str(&format!(", the slowest 1 in 10 over {} min", pyround(slow))); }
+            out.insert("queue_time".into(), (n(pyround(m) as f64), text, Some(m.max(slow) > fnum(k.get("queue_time").get("max_min")))));
         } else { unknown(&mut out, "queue_time", "fewer than 3 merged PRs with a known green time"); }
+    }
+    let og = live.get("oldest_green");
+    if err_of(live).is_none() && !empty(og) {
+        if let Some((value, text, bad)) = out.remove("queue_time") {
+            let late = fnum(og.get("min")) > fnum(k.get("queue_time").get("max_min"));
+            out.insert("queue_time".into(), (value, format!("{}; oldest green PR still open: {}, {} min since its last commit", text, og.get("pr").s(), numstr(og.get("min"))),
+                if late { Some(true) } else { bad }));
+        }
     }
     if err_of(live).is_some() || empty(live) {
         unknown(&mut out, "slots", &err_of(live).unwrap_or("no live data".into()));

@@ -1,5 +1,5 @@
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["    \"waiting_start\": rule_waiting_start,\n    \"plan_flip\": rule_plan_flip,\n", "    \"plan_flip\": rule_plan_flip,\n    \"waiting_start\": rule_waiting_start,\n"]
+  swap: ["    \"waiting_start\": rule_waiting_start,\n    \"batch_join\": rule_batch_join,\n", "    \"batch_join\": rule_batch_join,\n    \"waiting_start\": rule_waiting_start,\n"]
   why: a free slot waits for the rest of the pass
 - file: fieldkit/lifecycle/keeper.py
   swap: ['if waited >= SLOW_RULE_WALL_S:', 'if False:']

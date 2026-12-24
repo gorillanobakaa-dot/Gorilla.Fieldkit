@@ -315,3 +315,10 @@ def test_local_subnets_on_each_system(monkeypatch, sysname, text, want):
     monkeypatch.setattr(cs.platform, "system", lambda: sysname)
     monkeypatch.setattr(cs, "_run", lambda *a, **k: (0, text))
     assert cs._local_ipv4_subnets() == want
+
+
+def test_network_e2e_help_runs_once():
+    """G19.59: seven program starts only for help text."""
+    import pathlib
+    script = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "e2e" / "network_cli.py").read_text(encoding="utf-8")
+    assert 'sh(["show", "--help"])' not in script and "HELP_ONCE" in script

@@ -23,3 +23,6 @@
   - '        self._mine += self.own() - began'
   - '        self._mine += 0'
   why: the watchdog takes its own reading for progress and a sleeping test holds a runner for hours
+- file: fieldkit/method/cistall.py
+  swap: ['for line in programs()))', 'for line in ()))']
+  why: a test stopped while it waits for a program does not say which program (batch 2885)

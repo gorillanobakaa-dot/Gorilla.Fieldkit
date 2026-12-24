@@ -458,3 +458,21 @@ def test_one_ledger_per_operation_across_branches(store):
     strikes.record_failure("fix/b", "h2", pr=7, op=key, inbox=Inbox())
     r = strikes.record_failure("fix/c", "h3", pr=7, op=key, inbox=Inbox())
     assert r["rounds"] == 3 and r["parked"]
+
+
+def test_g17_51_a_save_goes_through_while_another_program_has_the_file_open(tmp_path):
+    """2026-12-23: `ship push` crashed after its push, because another Fieldkit program was reading parked.json. Here a
+    real program holds the real file (Windows refuses to swap it; Linux and macOS allow it)."""
+    import subprocess
+    import sys
+    p = tmp_path / "parked.json"
+    p.write_text("{}", encoding="utf-8")
+    reader = subprocess.Popen([sys.executable, "-c", "import sys; f = open(sys.argv[1]); print(1, flush=True); sys.stdin.read()",
+                               str(p)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        reader.stdout.readline()
+        strikes.save({"strikes": {"fix/x": {"n": 1}}}, p)
+        assert strikes.load(p)["strikes"] == {"fix/x": {"n": 1}}
+        assert [f.name for f in tmp_path.iterdir() if f.name.endswith(".tmp")] == []
+    finally:
+        reader.communicate()

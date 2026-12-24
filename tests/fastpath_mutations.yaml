@@ -40,8 +40,8 @@
   why: a child's help text reaches the terminal during a build
 - file: fieldkit/lifecycle/keeper.yaml
   swap:
-  - 'plan: R7 '
-  - 'plan: G11.44 '
+  - 'plan: G12.6 '
+  - 'plan: G99.99 '
   why: the red-main fix job names no plan row, so it is refused and never starts
 - file: fieldkit/method/mainred.py
   swap: ["    if act[\"ok\"]:\n        seen[key] = {\"at\"", "    if False:\n        seen[key] = {\"at\""]
@@ -69,3 +69,6 @@
   - '        for s in sorted(read.get(p, ())):'
   - '        for s in ():'
   why: a change of a Python file an e2e script imports runs that script before the merge
+- file: .github/ci_e2e.py
+  swap: ["if args\\[:1\\] (?:==|in) (", "if args\\[:1\\] (?:==) ("]
+  why: a dispatch line that names several verbs ties each of them to its file (fieldkit trim, 2026-12-23)

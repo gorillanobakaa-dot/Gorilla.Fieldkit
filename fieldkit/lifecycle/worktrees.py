@@ -22,6 +22,7 @@ from fieldkit import proc as fkproc
 from pathlib import Path
 
 PREFIX = "wt-job-"
+REPO = Path(__file__).resolve().parents[2]
 
 
 class Refused(ValueError):
@@ -29,11 +30,11 @@ class Refused(ValueError):
 SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
-def _git(repo, *a, run=fkproc.run, timeout=None):
+def _git(repo, *a, env=None, run=fkproc.run, timeout=None):
     """No time limit on local git (rules/CORE.md LONG HORIZON): on a busy disk `worktree add` takes minutes, and a job
     that stopped at 120 s was lost (2026-12-13 01:09). Only the network fetch may give up; its failure is harmless."""
     try:
-        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout)
+        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout, **({"env": env} if env else {}))
     except (OSError, subprocess.SubprocessError) as e:
         return 1, str(e)
     return r.returncode, (r.stdout if r.returncode == 0 else (r.stderr or r.stdout)).strip()
@@ -95,9 +96,14 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
         _fetch_origin(main, run)
     base = "origin/main" if _git(main, "rev-parse", "--verify", "-q", "origin/main", run=run)[0] == 0 else "HEAD"
     root.mkdir(parents=True, exist_ok=True)
-    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run)
-    if rc != 0:
-        raise Refused(f"git worktree add {path} failed: {out[:200]}")
+    # G18.107: the checkout hook compiled the whole tree while the keeper waited (3 s a job, 25 s on a busy disk), then
+    # warm_background compiled it again. The hook now leaves the compile to that one detached process.
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")
+    from . import spares
+    if not spares.take(main, path, base, root, run=run, env=later):       # one made ahead: 2 s; else all files are written
+        rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)
+        if rc != 0:
+            raise Refused(f"git worktree add {path} failed: {out[:200]}")
     from ..pycache.core import warm_background
     warm_background(path)                    # P9: a job worktree has no bytecode; compile it in the background
     return path, f"own worktree {path} at {base} (detached: the job makes its branch)"

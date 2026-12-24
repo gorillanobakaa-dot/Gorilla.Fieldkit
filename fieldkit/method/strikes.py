@@ -36,6 +36,7 @@ import time
 from pathlib import Path
 
 from . import emit
+from ..core import heldfile
 
 LIMIT = 3                                   # own failed rounds on one model before the next stronger model takes over
 FLAKE_LIMIT = 2                             # timing-flake rounds forgiven per branch; the next one counts (fail closed)
@@ -75,9 +76,9 @@ def save(d, p=None):
     p = Path(p or path())
     if not p.parent.is_dir():
         raise StoreError(f"{p.parent} does not exist; this is not a Fieldkit checkout's state folder")
-    tmp = p.with_name(p.name + ".tmp")
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")       # its own name: five sessions save at the same time
     tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)
 
 
 def _now():

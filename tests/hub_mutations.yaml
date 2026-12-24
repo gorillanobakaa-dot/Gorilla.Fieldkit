@@ -1,6 +1,6 @@
 # I-54/I-55 fieldkit hub: each mutation must make tests/test_hub.py fail
 - file: fieldkit/hub/client.py
-  swap: ["    msg = f\"{name}\n{t}\n{nonce}\n{method}\n{target}\n\".encode() + body", "    msg = f\"{name}\n{t}\n{nonce}\n{method}\n{target}\n\".encode()"]
+  swap: ["    msg = f\"{name}\\n{t}\\n{nonce}\\n{method}\\n{target}\\n\".encode() + body", "    msg = f\"{name}\\n{t}\\n{nonce}\\n{method}\\n{target}\\n\".encode()"]
 - file: fieldkit/hub/client.py
   swap: ["    if got[\"reset\"] and not from_start:", "    if False:"]
 - file: fieldkit/hub/client.py
@@ -25,3 +25,7 @@
 - file: fieldkit/zero/net.py
   swap: ["        if event == \"SessionStart\":\n            hub.ensure()", "        if False:\n            hub.ensure()"]
   tests: tests/test_hub_server.py
+- file: fieldkit/hub/client.py
+  swap: ['    name = name or member(as_name, env)', '    name = member(as_name, env)']
+- file: fieldkit/hub/client.py
+  swap: ['    if _AGENTS:', '    if False:']

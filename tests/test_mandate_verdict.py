@@ -52,6 +52,15 @@ def test_a_pass_on_this_os_and_fewer_tests_is_a_fail(repo):
     assert r["status"] == "fail" and "fewer tests" in r["evidence"]
 
 
+def test_a_commit_origin_already_holds_costs_no_fetch(repo, monkeypatch):
+    w, sha = repo
+    calls = []
+    real = V._git
+    monkeypatch.setattr(V, "_git", lambda p, *a, **k: calls.append(a[0]) or real(p, *a, **k))
+    r = V.verdict(w, sha, name="Gorilla.Opencode", branches=FEAT, run=_go("ok x\n", "ok x\n"), local={})
+    assert r["status"] == "pass" and "fetch" not in calls, calls
+
+
 def test_only_pushed_work_on_a_mandated_branch_is_run(repo):
     w, sha = repo
     assert V.verdict(w, sha, name="Gorilla.Opencode", branches=["release/*"], run=_go("ok x\n", "ok x\n"),

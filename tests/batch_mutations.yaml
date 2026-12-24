@@ -22,13 +22,13 @@
   why: an infrastructure red re-runs, it never bisects
 - file: fieldkit/method/batch.py
   swap:
-  - '        if pr.get("isDraft"):'
+  - '    if pr.get("isDraft"):'
   - '        if False:'
   why: a draft PR is never batched
 - file: fieldkit/method/batch.py
   swap:
-  - '            if state != "green":'
-  - '            if state == "none":'
+  - '                if state == "green":'
+  - '                if state != "none":'
   why: a red PR is sent back to its own fix, never batched
 - file: fieldkit/method/batch.py
   swap:
@@ -56,10 +56,10 @@
   - '    if False:'
   why: a parked branch is not pushed through a batch
 - file: fieldkit/method/batch.py
-  swap: ["        elif len(take) >= limit:\n            why = f\"over --max {limit}: the next batch (its CI not read)\"\n", ""]
+  swap: ['min(READERS, limit - len(take), budget - reads, len(rest))', 'min(READERS, budget - reads, len(rest))']
   why: a full batch reads no more CI (the e2e drained the CI token, 2026-12-10)
 - file: fieldkit/method/batch.py
-  swap: ['        elif reads >= budget:', '        elif False:']
+  swap: ['limit - len(take), budget - reads, len(rest)', 'limit - len(take), len(rest)']
   why: CI reads stop at the read budget
 - file: fieldkit/method/batch.py
   swap:
@@ -276,3 +276,33 @@
   - '        if len(prs) == 1 and f not in skip:'
   - '        if f not in skip:'
   why: a file two members change names nobody
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return [p for p in paths if hardlines.ENFORCING.search(p)]'
+  - '    return []'
+  why: a member that changes a file only the owner may change is left out and named (2026-12-23, batch PR 2851)
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if not done and gh.pr(n).get("state") != "MERGED":'
+  - '        if False:'
+  why: a merge GitHub refuses closes no member as merged (its change would be lost)
+- file: fieldkit/method/batch.py
+  swap:
+  - '    own = {f: prs for f, prs in owners_of(failed_files, member_tests).items() if prs}'
+  - '    own = owners_of(failed_files, member_tests)'
+  why: 'G18.112: a failed file nobody owns does not clear the one member that owns the real failure'
+- file: fieldkit/method/batch.py
+  swap:
+  - '                parts = ([m for m in members if m["pr"] not in own], named) if 0 < len(named) < len(members) else (members[:half], members[half:])'
+  - '                parts = (members[:half], members[half:])'
+  why: the owners of a failed test go apart, the rest of the batch merges in one run
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if _out_of_time(p):'
+  - '    if False:'
+  why: G18.130 - a push gate that ran out of time judged nothing, the push is asked once more
+- file: fieldkit/method/batch.py
+  swap:
+  - '            if not ok and "TimeoutExpired" not in why:'
+  - '            if not ok:'
+  why: G18.130 - a busy machine is not the member's fault

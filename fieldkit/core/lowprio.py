@@ -3,12 +3,15 @@
 
     lower()            this process runs at below-normal priority (Windows) / nice 10 (Linux). Never raises, never raises
                        a priority. FIELDKIT_LOWPRIO=0 turns it off for one command.
-    lower_for(args)    lower() when the command line starts with one of the verbs in lowprio.yaml (data, not code)
+    lower_for(args)    lower() when the command line starts with one of the verbs in lowprio.yaml (data, not code);
+                       foreman() when it starts with one of its foremen
+    foreman()          Windows: this process runs at NORMAL processor, disk and memory priority. For the program that
+                       hands out the work (the keeper): a timer starts it below its own workers. Never lowers one.
     kill_on_close()    Windows: this process joins a Job Object with KILL_ON_JOB_CLOSE, so every child dies with it
                        (closing the window, killing the parent). Programs that must outlive it are started with
                        CREATE_BREAKAWAY_FROM_JOB (fieldkit.proc does that for daemons). Linux: SIGHUP and SIGTERM end
                        the children first. Not set up when an outer job forbids breakaway: daemons would die with it.
-    cool_point(label)  call inside a long scan loop: while the heat budget says WAIT it says so once and waits
+    cool_point(label)  call inside a long scan loop: while a sensor reads too hot it says so once and waits
                        (Ctrl+C stops it); one clock read when nothing is wrong.
 """
 import os
@@ -17,7 +20,7 @@ import time
 from pathlib import Path
 
 CFG = Path(__file__).with_name("lowprio.yaml")
-BELOW_NORMAL = 0x00004000
+BELOW_NORMAL, NORMAL, IDLE = 0x00004000, 0x00000020, 0x00000040
 KILL_ON_JOB_CLOSE, BREAKAWAY_OK, SILENT_BREAKAWAY_OK = 0x2000, 0x800, 0x1000
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 _job = None
@@ -52,17 +55,47 @@ def lower():
         return False
 
 
-def verbs():
+def foreman():
+    """-> True when this process now runs at normal processor, disk and memory priority."""
+    if sys.platform != "win32":
+        return False           # a Linux or macOS timer says Nice=10: the processor only, the disk queue is left alone
+    try:
+        import ctypes
+        k, nt, word = ctypes.windll.kernel32, ctypes.windll.ntdll, ctypes.c_ulong
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.GetPriorityClass.argtypes = [ctypes.c_void_p]
+        k.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        k.SetProcessInformation.argtypes = nt.NtSetInformationProcess.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint]
+        h = k.GetCurrentProcess()
+        cpu = k.GetPriorityClass(h) not in (IDLE, BELOW_NORMAL) or bool(k.SetPriorityClass(h, NORMAL))
+        disk = nt.NtSetInformationProcess(h, 33, ctypes.byref(word(2)), 4) == 0      # ProcessIoPriority: normal
+        memory = bool(k.SetProcessInformation(h, 0, ctypes.byref(word(5)), 4))       # ProcessMemoryPriority: normal
+        return cpu and disk and memory
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
+def _lists():
     import yaml
-    return tuple((yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}).get("verbs") or ())
+    return yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}
+
+
+def verbs():
+    return tuple(_lists().get("verbs") or ())
 
 
 def lower_for(args):
-    """Lower the priority for the commands that run in the background or scan a lot (lowprio.yaml)."""
+    """The priority a command runs at (lowprio.yaml): lowered for the commands that run in the background or scan a
+    lot, normal for a foreman. -> True when it was lowered."""
     if not args:
         return False
     first = next((a for a in args if not a.startswith("-")), "")
-    if first in verbs():
+    lists = _lists()
+    if first in (lists.get("foreman") or ()):
+        foreman()
+        return False
+    if first in (lists.get("verbs") or ()):
         return lower()
     return False
 
@@ -156,10 +189,10 @@ def kill_on_close():
 
 
 def _budget_gate():
-    """The heat budget's gate (fieldkit/thermal/budget.py), or a gate that never says wait where it is not there."""
+    """The heat budget's gate for running work (fieldkit/thermal/budget.py), or a gate that never says wait where it is not there."""
     try:
         from ..thermal import budget
-        return budget.gate
+        return budget.heat_gate
     except ImportError:
         return lambda label: None
 
