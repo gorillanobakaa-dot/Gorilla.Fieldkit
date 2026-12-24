@@ -35,8 +35,7 @@ Columns: reads / changes / cost per call / who calls it / alias and findability 
 | `ship` status/push/gh-release (`method/ship.py`, 20 call sites) | PRs, rules, required checks | pushes, PRs, auto-merge, releases | several per call | sessions, hooks | the only code allowed to change GitHub. KEPT as the actor. |
 | `ship watch` (`method/ciwatch.py`) | main CI, open PR checks | none | 2 per 45 s per computer | sessions, hooks | `fk gh pr`, `fk gh runs` |
 | `ship ci-wait` (`ship.py`, `strikes.py`) | one PR's checks | strike count | ~1 per poll | background, one per PR | `fk gh pr N` (view); ci-wait stays the WAITER |
-| `ship batch *` (`method/batchwatch.py`, `train.py`) | PRs behind each other, CI | joins PRs into one | ~3 + per PR | keeper, dispatch | `fk gh pr` queue part |
-| `dispatch` (`method/dispatch.py`) | queued PRs, CI | merges via the train | uses `Client` (reserve 1500) | sessions | `fk gh` queue view |
+| `ship batch *` (`method/batchwatch.py`, `train.py`) | PRs behind each other, CI | joins PRs into one | ~3 + per PR | keeper | `fk gh pr` queue part |
 | `ship doctor` (`method/shipdoctor.py`) | repo settings, branch rules | applies settings as data | ~3 per repo | owner, sessions | branch-protection drift (here); `fk gh` only reports |
 | `ship tags`, `ship prune/audit --all` (`method/shiptags.py`) | tags, branches, every owner repo | deletes branches (prune only) | ~2 per repo | owner | `fk gh branches` lists; prune stays the only deleter |
 | `ship overlap`, `ship proof`, `ship ci-record`, `ship ci-local` | commit proofs, CI result for one head | records a proof | ~1 | ship | `fk gh pr` shows the proof |
@@ -60,7 +59,7 @@ on". `fk what github` returns `bh-leakgate-ci`, `ship ci-local`, `ship ci-record
 
 ## 3. Overlaps to merge
 
-1. Three readers of the same PR checks (`ship watch`, `batchwatch`, `dispatch`) each decide freshness on their own. One
+1. Three readers of the same PR checks (`ship watch`, `batchwatch`, `ship ci-wait`) each decide freshness on their own. One
    cached read in `fk gh` core; the three call it.
 2. `ciaudit` and `analytics` both walk workflow runs; `analytics` already has the paced cache. `ciaudit` moves to `Client`.
 3. `tidy status` and `ship prune/audit --all` both list stale branches. `fk gh branches` lists; prune deletes; tidy
@@ -156,7 +155,7 @@ the keeper and ship together); the ledger shows about 384 REST and 79 GraphQL pe
 | Item | Measured | Setting or code | Fix |
 |---|---|---|---|
 | Required checks, up-to-date rule | ruleset "main" requires `test (ubuntu-latest)` and `test (windows-latest)`; strict is **off** | ruleset | none: strict on would force every PR behind main to re-run (one merge re-runs every open PR) |
-| Merge queue | not offered on a user-owned repository | GitHub plan | none; `ship dispatch` is the queue |
+| Merge queue | not offered on a user-owned repository | GitHub plan | none; `fk train` is the queue |
 | Update branch button, auto-merge, delete on merge | `allow_update_branch` false, auto-merge true, delete on merge true | repo settings via `ship doctor` | none; `fk gh update` uses the compare API (behind_by), since `mergeable_state` says "behind" only under strict |
 | Concurrency | a new push to a PR cancels its old run; before 1175 GitHub also cancelled a pending main run when a newer one queued (4 of 12 main runs) | `concurrency` in every workflow | fixed in 1175: a main, tag or schedule run has its own group (`github.run_id`), so none replaces another |
 | Timeouts | PR shard 25 min (main 120), test step 10 min (main 90), selection 10 min | `tests.yml` | none: a hang ends within 25 min on a PR |
