@@ -7,8 +7,8 @@
   why: only a Fieldkit main checkout is taken as the shared state root
 - file: fieldkit/core/settings.py
   swap:
-  - '    return common.parent if common.name == ".git" else None'
-  - '    return common.parent'
+  - '    if common.name != ".git":'
+  - '    if False:'
   why: a commondir that is not a .git folder (bare repo) keeps the worktree root
 - file: fieldkit/core/settings.py
   swap:

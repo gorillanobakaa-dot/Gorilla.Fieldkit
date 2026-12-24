@@ -96,7 +96,7 @@ def state_root(root=None):
     root = Path(root)
     try:
         st = (root / ".git").stat()
-        main = None if stat.S_ISDIR(st.st_mode) else _main_checkout(root, st.st_mtime_ns)
+        main = None if stat.S_ISDIR(st.st_mode) else _main_checkout(root, (st.st_mtime_ns, st.st_size))
     except OSError:
         return root                                   # no git at all, or a link that cannot be read now
     return main if main is not None and (main / "fieldkit").is_dir() else root
@@ -104,15 +104,17 @@ def state_root(root=None):
 
 @functools.lru_cache(maxsize=8)
 def _main_checkout(root, _changed):
-    """-> the main checkout a linked worktree names, or None. Asked for every state file (about 20,000 times in one
-    keeper round), so the answer is kept until the .git file changes. A failed read raises, so it is never kept."""
+    """-> the main checkout a linked worktree names. Asked for every state file (about 20,000 times in one keeper round),
+    so the answer is kept until the .git file changes. No answer raises OSError, so only a good one is kept."""
     line = (root / ".git").read_text(encoding="utf-8").strip()
     if not line.startswith("gitdir:"):
-        return None
+        raise OSError("not a linked worktree")
     gitdir = Path(line[len("gitdir:"):].strip())
     gitdir = gitdir if gitdir.is_absolute() else (root / gitdir)
     common = (gitdir / (gitdir / "commondir").read_text(encoding="utf-8").strip()).resolve()
-    return common.parent if common.name == ".git" else None
+    if common.name != ".git":
+        raise OSError("a bare repository has no main checkout")
+    return common.parent
 
 
 def read_file(path):
