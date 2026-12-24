@@ -203,6 +203,16 @@ def floods(rows, wins, now, flood=FLOOD, min_age_s=FLOOD_MIN_AGE_S):
             and not (busy and wins[r["pid"]] < FLOOD_HARD and _handed_over(r, by_pid))]
 
 
+def _rows_and_wins(rows, wins):
+    """The marked table and the window counts: what the caller passed, else read now."""
+    if rows is None:
+        rows = [{"pid": p.info["pid"], "name": p.info["name"], "ppid": p.info["ppid"],
+                 "created": p.info["create_time"] or 0}
+                for p in table_iter(["pid", "name", "ppid", "create_time"])]
+        mark_hosts(rows)
+    return rows, window_counts() if wins is None else wins
+
+
 def reap_floods(act=True, now=None, flood=FLOOD, rows=None, wins=None):
     """Live: find (with act, stop by PID) the terminal floods. -> {windows, floods, stopped}. Never raises.
     rows, wins: the table (marked with hosts) and window counts the caller already read."""
@@ -212,13 +222,7 @@ def reap_floods(act=True, now=None, flood=FLOOD, rows=None, wins=None):
     try:
         import time
         import psutil
-        if rows is None:
-            rows = [{"pid": p.info["pid"], "name": p.info["name"], "ppid": p.info["ppid"],
-                     "created": p.info["create_time"] or 0}
-                    for p in table_iter(["pid", "name", "ppid", "create_time"])]
-            mark_hosts(rows)
-        if wins is None:
-            wins = window_counts()
+        rows, wins = _rows_and_wins(rows, wins)
         out["windows"] = sum(terminal_windows(rows, wins).values())
         out["floods"] = floods(rows, wins, now or time.time(), flood)
         if act:
@@ -312,6 +316,17 @@ def _win_session_id(pid):
     return None
 
 
+def _shell_rows(rows=None):
+    """The table with command line and session id: what the caller passed, else read now."""
+    if rows is None:
+        rows = [{"pid": p.info["pid"], "name": p.info["name"], "ppid": p.info["ppid"] or 0,
+                 "created": p.info["create_time"] or 0, "cmd": " ".join(p.info["cmdline"] or [])}
+                for p in table_iter(["pid", "name", "ppid", "cmdline", "create_time"])]
+    for r in rows:
+        r.setdefault("session_id", _win_session_id(r["pid"]))
+    return rows
+
+
 def reap_orphan_shells(act=True, now=None, min_age_s=ORPHAN_SHELL_MIN_AGE_S, rows=None, wins=None):
     """Live: detect (with act, stop by PID+create_time) orphaned/idle shells. -> {orphan_shells, stopped}.
     rows (with "cmd"), wins: the table and window counts the caller already read."""
@@ -321,18 +336,7 @@ def reap_orphan_shells(act=True, now=None, min_age_s=ORPHAN_SHELL_MIN_AGE_S, row
     try:
         import time
         import psutil
-        if rows is None:
-            rows = []
-            for p in table_iter(["pid", "name", "ppid", "cmdline", "create_time"]):
-                i = p.info
-                rows.append({
-                    "pid": i["pid"],
-                    "name": i["name"],
-                    "ppid": i["ppid"] or 0,
-                    "created": i["create_time"] or 0,
-                    "cmd": " ".join(i["cmdline"] or []),
-                    "session_id": _win_session_id(i["pid"]),
-                })
+        rows = _shell_rows(rows)
         if wins is None:
             wins = window_counts()
         found = orphan_shells(rows, now or time.time(), min_age_s=min_age_s, wins=wins,
@@ -392,11 +396,9 @@ def audit(reap=False):
         return out
     try:
         import psutil
-        rows = []
-        for p in table_iter(["pid", "name", "ppid", "cmdline", "create_time"]):
-            i = p.info
-            rows.append({"pid": i["pid"], "name": i["name"], "ppid": i["ppid"], "created": i["create_time"] or 0,
-                         "cmd": " ".join(i["cmdline"] or [])})
+        rows = [{"pid": p.info["pid"], "name": p.info["name"], "ppid": p.info["ppid"],
+                 "created": p.info["create_time"] or 0, "cmd": " ".join(p.info["cmdline"] or [])}
+                for p in table_iter(["pid", "name", "ppid", "cmdline", "create_time"])]
         groups, mine = owners(rows)
         out.update(hosts=sum(len(v) for v in groups.values()), groups=groups, fieldkit_owned=mine)
         mark_hosts(rows)
@@ -404,8 +406,6 @@ def audit(reap=False):
         out["empty"], out["stopped"] = sweep(dry=not reap, rows=rows)
         fl = reap_floods(act=reap, rows=rows, wins=wins)
         out.update(terminal_windows=fl["windows"], floods=fl["floods"], floods_stopped=fl["stopped"])
-        for r in rows:
-            r.setdefault("session_id", _win_session_id(r["pid"]))
         sh = reap_orphan_shells(act=reap, rows=rows, wins=wins)
         out.update(
             orphan_shells=[x["pid"] for x in sh["orphan_shells"]],
