@@ -72,6 +72,41 @@ def table(sums_path, folder=None):
     return "\n".join(rows) + "\n"
 
 
+def _proven_file(got, target, pattern):
+    """The one file of `got` whose name is the target's installer. Raises ValueError."""
+    found = [p for p in sorted(Path(got).rglob("*")) if p.is_file() and re.fullmatch(pattern, p.name)]
+    if len(found) != 1:
+        raise ValueError(f"{target}: {len(found)} file(s) match {pattern}, one is needed")
+    return found[0]
+
+
+def candidate(version, repo, run_id, notes, out, policy, gh="gh"):
+    """The candidate folder of a release whose installers were built AND proven by one GitHub run: the files of that run,
+    never a new build, with SHA256SUMS, page.md (the notes and the measured table) and candidate.yaml. -> its path."""
+    import shutil
+    import yaml
+    from fieldkit.core import settings
+    targets = settings.load_yaml(Path(policy).read_text(encoding="utf-8"))["targets"]
+    out = Path(out)
+    if out.exists() and any(out.iterdir()):
+        raise ValueError(f"{out} is not empty: name a new folder, an old file must not reach the release")
+    got = out / "from-github"
+    names = []
+    for target, row in targets.items():
+        _gh(["run", "download", str(run_id), "-R", repo, "-n", f"installer-{target}", "-D", str(got / target)], gh)
+        f = _proven_file(got / target, target, row["installer"].format(version=re.escape(version)))
+        shutil.move(str(f), out / f.name)
+        names.append(f.name)
+    sums = out / f"SHA256SUMS-v{version}.txt"
+    sums.write_text("".join(f"{sha256(out / n)}  {n}\n" for n in names), encoding="utf-8", newline="\n")
+    page = Path(notes).read_text(encoding="utf-8").rstrip() + "\n\n## Files\n\n" + table(sums)
+    (out / "page.md").write_text(page, encoding="utf-8", newline="\n")
+    plan = {"version": version, "title": f"{repo.split('/')[-1]} {version}", "notes": "page.md", "assets": names,
+            "runs": {t: int(run_id) for t in targets}}
+    (out / "candidate.yaml").write_text(yaml.safe_dump(plan, sort_keys=False), encoding="utf-8", newline="\n")
+    return out / "candidate.yaml"
+
+
 NO_TABLE = "no 'File | Bytes | SHA-256' table found"
 
 

@@ -1820,6 +1820,7 @@ command:voice hook|Speaks agent stop and notification alerts.|Rostește alertele
 command:voice install|Installs the neural voice on Linux.|Instalează vocea neurală pe Linux.
 command:voice say|Speaks one sentence using the configured voice.|Rostește o propoziție cu vocea configurată.
 command:release init|Gives a program project its installer files: a setup for every system.|Dă unui proiect fișierele de instalare: un program de instalare pentru fiecare sistem.
+command:release candidate|Makes the folder of a new version from the files GitHub proved.|Face folderul unei versiuni noi din fișierele verificate pe GitHub.
 command:release checklist|Shows what a real installer must put on the computer.|Arată ce trebuie să pună pe calculator un program de instalare adevărat.
 command:release prove-local|Records a real install made on a household computer.|Notează o instalare reală făcută pe un calculator din casă.
 command:icons crisp check|Checks an icon has transparent corners, fills its frame and has a sharp frame per size.|Verifică dacă o pictogramă are colțuri transparente, umple cadrul și are un cadru clar pentru fiecare mărime.
