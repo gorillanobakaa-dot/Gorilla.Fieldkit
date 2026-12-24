@@ -1,7 +1,10 @@
 """The ready-made gorilla-audit programs that come with Fieldkit (fieldkit/desk/auditbin.py, audit_bin/)."""
+import hashlib
+import json
 import re
 import shutil
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 
@@ -143,3 +146,74 @@ def test_the_release_builds_the_programs_and_packs_the_tree_that_holds_them():
     assert packing.index("fieldkit.desk.auditbin built") < packing.index('"$tree"')
     called = yaml.safe_load((flows / "audit-binaries.yml").read_text(encoding="utf-8"))
     assert "workflow_call" in (called.get("on") or called[True])
+
+
+def _release(tmp_path, monkeypatch, version="9.9.9", program=b"the program", listed=None, broken=False):
+    """A published release on disk, as FIELDKIT_RELEASES_URL lets a mirror be. -> the folder the program goes to"""
+    name = auditbin.PROGRAMS[1]
+    monkeypatch.setattr(auditbin, "here", lambda: name)
+    top = f"fieldkit-v{version}"
+    archive, feed = tmp_path / f"{top}.zip", tmp_path / "feed.json"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr(f"{top}/fieldkit/__init__.py", f'__version__ = "{version}"\n')
+        z.writestr(f"{top}/fieldkit/core/doctor.py", "")
+        z.writestr(f"{top}/fieldkit/desk/audit_bin/{name}", program)
+        z.writestr(f"{top}/fieldkit/desk/audit_bin/manifest.json",
+                   json.dumps({"files": {name: hashlib.sha256(listed or program).hexdigest()}}))
+    sums = tmp_path / f"SHA256SUMS-v{version}.txt"
+    sums.write_text(f"{'0' * 64 if broken else hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
+    feed.write_text(json.dumps({"tag_name": f"v{version}", "assets": [
+        {"name": f.name, "browser_download_url": f.as_uri()} for f in (archive, sums)]}))
+    monkeypatch.setenv("FIELDKIT_RELEASES_URL", feed.as_uri())
+    return tmp_path / "ready"
+
+
+def test_a_copy_made_with_git_takes_the_program_of_the_release_once(tmp_path, monkeypatch):
+    folder, said = _release(tmp_path, monkeypatch), []
+    exe, why = auditbin.bring(folder, say=said.append)
+    assert (exe.read_bytes(), why, len(said)) == (b"the program", "", 1)
+    assert auditbin.kept(folder) == exe and not list(folder.rglob("*.part"))
+    assert auditbin.bring(folder, say=said.append) == (exe, "") and len(said) == 1, "the newest is here: nothing is fetched again"
+    exe.write_bytes(b"changed")
+    assert auditbin.kept(folder) is None
+
+
+@pytest.mark.parametrize("wrong,said", [({"broken": True}, "does not match"), ({"listed": b"another"}, "no sound program")])
+def test_a_program_that_differs_from_its_published_sum_is_not_kept(tmp_path, monkeypatch, wrong, said):
+    folder = _release(tmp_path, monkeypatch, **wrong)
+    exe, why = auditbin.bring(folder, say=lambda _: None)
+    assert exe is None and said in why and auditbin.kept(folder) is None
+
+
+def test_a_computer_without_network_is_not_kept_waiting_at_each_command(tmp_path, monkeypatch):
+    folder = _release(tmp_path, monkeypatch)
+    monkeypatch.setenv("FIELDKIT_RELEASES_URL", (tmp_path / "gone.json").as_uri())
+    assert auditbin.bring(folder)[0] is None
+    monkeypatch.setenv("FIELDKIT_RELEASES_URL", (tmp_path / "feed.json").as_uri())
+    assert "less than an hour ago" in auditbin.bring(folder)[1]
+    assert auditbin.bring(folder, now=lambda: time.time() + 3700, say=lambda _: None)[0], "an hour later it tries again"
+
+
+def test_a_program_from_an_older_release_is_replaced(tmp_path, monkeypatch):
+    folder = _release(tmp_path, monkeypatch, version="1.2.3")
+    exe = auditbin.bring(folder, say=lambda _: None)[0]
+    assert auditbin.old(exe, folder, own="1.3.0") and not auditbin.old(exe, folder, own="1.2.3")
+    assert not auditbin.old(tmp_path / "built" / "gorilla-audit", folder, own="1.3.0"), "a program built here is the person's own"
+    monkeypatch.setattr(auditbin, "old", lambda e: e == exe)
+    monkeypatch.setattr(audit, "_bring", lambda: (Path("new"), ""))
+    assert audit._newest(exe) == Path("new") and audit._newest(Path("built")) == Path("built")
+    monkeypatch.setattr(audit, "_bring", lambda: (None, "no network"))
+    assert audit._newest(exe) == exe, "with no network the older program still answers"
+
+
+def test_the_command_runs_the_program_it_just_fetched(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(audit, "binaries", lambda: [])
+    monkeypatch.setattr(audit, "packaged", lambda: (None, "no ready program came with this copy of Fieldkit"))
+    monkeypatch.setattr(audit, "_bring", lambda: (tmp_path / "ga", ""))
+    ran = []
+    monkeypatch.setattr(audit.fkproc, "call", lambda c, **k: ran.append(c) or 0)
+    assert audit.engine(["status"]) == 0 and ran == [[str(tmp_path / "ga"), "status"]]
+    monkeypatch.setattr(audit, "_bring", lambda: (None, "no network"))
+    assert audit.engine(["status"]) == 1
+    err = capsys.readouterr().err
+    assert "could not be fetched: no network" in err and "NEXT: python -m fieldkit emerge run gorilla-audit" in err

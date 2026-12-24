@@ -1,0 +1,20 @@
+# A copy made with git takes the ready program of the newest release: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/ready_program_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_auditbin.py
+- file: fieldkit/desk/auditbin.py
+  swap: ['    relupdate.verify_download(data, listed.decode("utf-8"), zipped)', '    pass']
+  why: a download that differs from its published sum is used
+- file: fieldkit/desk/auditbin.py
+  swap: ['    if not program or hashlib.sha256(program).hexdigest() != known.get(name):', '    if not program:']
+  why: a program that differs from the release's own list is used
+- file: fieldkit/desk/auditbin.py
+  swap: ['        if 0 <= now() - tried.stat().st_mtime < AGAIN:', '        if False:']
+  why: a computer with no network waits again at each command
+- file: fieldkit/desk/auditbin.py
+  swap: ['is_file() and sha256(folder / n) == want)', 'is_file())']
+  why: a changed program is still run
+- file: fieldkit/desk/auditbin.py
+  swap: ['    if folder not in Path(exe).parents:', '    if False:']
+  why: a program the person built is replaced by the release's
+- file: fieldkit/desk/audit.py
+  swap: ['        return (_bring()[0] or exe) if auditbin.old(exe) else exe', '        return exe']
+  why: the program of an old release stays for ever
