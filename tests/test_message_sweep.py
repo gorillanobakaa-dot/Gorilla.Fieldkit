@@ -156,6 +156,20 @@ def test_a_command_of_the_sweep_changes_its_own_copy_never_this_checkout(monkeyp
     assert not root.exists()                                         # and gone when the sweep ends
 
 
+def test_a_command_that_stays_open_holds_its_place_for_seconds_not_minutes(monkeypatch):
+    """2026-12-24: 15 windows and watches were each waited for 120 s, and the slowest test machine took 11 minutes."""
+    from fieldkit.core.settings import load_yaml
+    monkeypatch.setenv("CI", "1")
+    monkeypatch.setattr(tester_path, "names", lambda shard: (["wlan-gui", "next"], 0))
+    seen = {}
+    monkeypatch.setattr(tester_path, "judge", lambda c, idle=None, root=None: seen.update({c: idle}) or {"problems": []})
+    tester_path.sweep()
+    assert seen == {"fk wlan-gui": tester_path.STAYS_OPEN_S, "fk next": None}
+    listed = load_yaml(tester_path.SKIP.read_text(encoding="utf-8"))["stays_open"]
+    monkeypatch.undo()
+    assert set(listed) <= set(tester_path.names()[0]) and all(str(v).strip() for v in listed.values())
+
+
 def test_the_parts_of_the_sweep_cover_every_command_once():
     """The parts run on different CI machines (tests/test_command_sweep_N.py): one test part held them all and took 17
     minutes while the others took 4 (2026-12-22)."""

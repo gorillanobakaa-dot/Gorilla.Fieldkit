@@ -39,6 +39,14 @@ def skipped():
     return (load_yaml(SKIP.read_text(encoding="utf-8")) or {}).get("verbs", {})
 
 
+STAYS_OPEN_S = 20            # a command of the stays_open list is closed after this long without a new line
+
+
+def idle_of(name):
+    """The idle window of one command in the sweep: short for one that is known to stay open, None = the usual one."""
+    return STAYS_OPEN_S if name in ((load_yaml(SKIP.read_text(encoding="utf-8")) or {}).get("stays_open") or {}) else None
+
+
 def argv_for(command):
     """'fk NAME ...' or 'fieldkit VERB ...' -> the argv that runs it with this Python."""
     words = split_command(command)
@@ -136,7 +144,7 @@ def sweep(shard=None, workers=3, idle=None):
                          "computer, so it runs only on a throwaway test machine.\nNEXT: fk tester-path \"fk next\"")
     kept, skipped_n = names(shard)
     with own_copy() as root, ThreadPoolExecutor(max_workers=workers) as ex:
-        results = list(ex.map(lambda n: judge("fk " + n, idle, root), kept))
+        results = list(ex.map(lambda n: judge("fk " + n, idle or idle_of(n), root), kept))
     return {"ran": len(results), "skipped": skipped_n, "offenders": [r for r in results if r["problems"]]}
 
 

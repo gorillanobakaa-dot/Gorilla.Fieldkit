@@ -107,6 +107,8 @@ def test_alarm_needs_three_in_a_row_and_never_for_changed_sources():
     assert cireuse.stays_zero([bad, bad]) == ""                              # two are not three
     assert cireuse.stays_zero([bad, {"shards": 1, "files_reused": 3}, bad]) == ""     # reuse worked in between
     assert cireuse.stays_zero([bad, _zero("sources changed"), bad]) == ""
+    moved = _zero("every passed file changed since that head (3 of 3 covered by the change map): 6")
+    assert cireuse.stays_zero([moved, moved, moved]) == ""                   # main moved under them: nothing to repair
     assert cireuse.stays_zero([bad, {}, bad]) == ""                          # an unmeasured run ends the streak
 
 
@@ -186,3 +188,28 @@ def test_a_file_a_red_run_stopped_in_is_not_recorded_as_passed(tmp_path):
                       '</testsuite>', encoding="utf-8")
     proof.write_receipt(out, report, ["tests/test_a.py", "tests/test_b.py"], CTX, {}, unrun=["tests/test_b.py::t2"])
     assert json.loads(out.read_text(encoding="utf-8"))["passed"] == ["tests/test_a.py"]
+
+
+def test_the_push_before_is_found_after_the_branch_took_main_in(tmp_path):
+    """2026-12-24: `git log -5` of a branch that joined main named five commits of main, so the earlier run was not read."""
+    from fieldkit import proc
+
+    def git(*a):
+        return proc.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                        capture_output=True, text=True, check=True).stdout.strip()
+
+    def commit(text):
+        git("commit", "-q", "--allow-empty", "-m", text)
+        return git("rev-parse", "HEAD")
+    git("init", "-q", "-b", "main")
+    commit("start")
+    git("switch", "-q", "-c", "work")
+    before = commit("the push before")
+    git("switch", "-q", "main")
+    for n in range(6):
+        commit(f"main {n}")
+    git("switch", "-q", "work")
+    git("merge", "-q", "--no-ff", "-m", "take main in", "main")
+    git("switch", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "what GitHub tests", "work")
+    assert before in _proof().pushed_heads(tmp_path)

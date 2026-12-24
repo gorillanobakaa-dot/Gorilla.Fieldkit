@@ -98,9 +98,7 @@ def merged(texts, found):
     return out
 
 
-def kind(state):
-    u = state.lstrip("*` ").upper()
-    return "done" if u.startswith("DONE") else "dropped" if u.startswith("DROPPED") else "open"
+kind = planrows.kind
 
 
 def private_states(root=None):
@@ -124,7 +122,7 @@ def alias_ids(root=None):
 def counts(root=None):
     rows = entries(root)
     k = [kind(r["state"]) for r in rows.values()]
-    return {"total": len(rows), "done": k.count("done"), "dropped": k.count("dropped"), "left": k.count("open"),
+    return {"total": len(rows) - k.count("parked"), "parked": k.count("parked"), "done": k.count("done"), "dropped": k.count("dropped"), "left": k.count("open"),
             "private": sum(1 for r in rows.values() if r["private"])}
 
 
