@@ -1,5 +1,6 @@
 """A file somebody left open never stops the work (plan row G17.51). Real child processes hold real files; nothing
 of the laptop's own programs is touched."""
+import json
 import subprocess
 import sys
 import textwrap
@@ -277,3 +278,22 @@ def test_a_read_only_file_is_called_read_only(tmp_path, monkeypatch):
     with pytest.raises(PermissionError, match="read-only"):
         heldfile.replace(tmp, target)
     assert not said and not list(tmp_path.glob("ROADMAP.md.*new")) and not list(tmp_path.glob("ROADMAP.md.bak-*"))
+
+
+def test_the_state_files_of_jobs_and_sends_are_written_while_a_program_reads_them(tmp_path):
+    """G17.51: `os.replace` on a file another program reads fails on Windows; the life sign of a program and the record
+    of a send stopped their caller there. A second program holds each real file, on the three systems."""
+    from fieldkit.core import liveness
+    from fieldkit.method import shipjob
+    hold = "import sys; f = open(sys.argv[1]); print('ready', flush=True); sys.stdin.read()"
+    for save, name in ((liveness._wj, "beat.json"), (shipjob.save, "send.json")):
+        target = tmp_path / name
+        target.write_text("{}", encoding="utf-8")
+        reader = subprocess.Popen([sys.executable, "-c", hold, str(target)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        try:
+            reader.stdout.readline()
+            save(target, {"n": 1})
+            assert json.loads(target.read_text(encoding="utf-8")) == {"n": 1}
+        finally:
+            reader.communicate()
+    assert not list(tmp_path.glob("*.tmp"))
