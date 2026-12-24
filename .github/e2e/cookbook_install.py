@@ -21,12 +21,11 @@ LESSONS_2026_12 = """
 from fieldkit.build import triage
 from fieldkit.core import contain
 from fieldkit.github import engine
-from fieldkit.method import dispatch, shipdoctor
+from fieldkit.method import shipdoctor
 from fieldkit.wintweak import data
 assert shipdoctor.policy()["repos"] == ["@me/*"], "ship doctor must cover the new user's own repositories"
 assert shipdoctor.policy()["defaults"]["checks_up_to_date"] is False, "strict up-to-date held every PR"
 assert engine.catalogue()["profiles"]["long-horizon"]["settings"]["checks_up_to_date"] is False
-assert dispatch.policy()["live_repos"] == [], "the home-made dispatcher is off"
 names = {n.lower() for n in contain.protected_names()}
 assert {"explorer", "tpfancontrol", "svchost"} <= names, names
 for names in data.tweaks()["services"]["services"].values():

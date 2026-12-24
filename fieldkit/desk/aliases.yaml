@@ -196,8 +196,6 @@ aliases:
   master:       {run: "plan master", does: "the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   relapse:      {run: "audit relapse", does: "which failures came back after a promise to repair them, read from a session log"}
-  dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
-  enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   flaky:        {run: "ci flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
   heavy:        {run: "guard", does: "run any heavy command with the fan in Compile mode and the temperature watched"}
