@@ -8,6 +8,7 @@ import ctypes
 import json
 import os
 import shutil
+import struct
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -15,6 +16,7 @@ import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 import psutil
 
@@ -71,15 +73,56 @@ def share(on=True):
     _SNAP["on"], _SNAP["rows"] = on, None
 
 
+def kernel_table(pointer=ctypes.sizeof(ctypes.c_void_p)):
+    """{pid: {name, create_time, cpu_times, memory_info, num_handles}} of every process on Windows from ONE call; None
+    where that call is not to be had (another system, a 32-bit Python, a refusal): the caller asks psutil as before.
+    2026-12-24: psutil answers a protected process by reading the kernel's WHOLE table again. For two values of 118
+    protected processes that was 236 whole-table reads in one look (0.5 CPU-s on a quiet computer, and it grows with
+    the square of what runs: 30-50 CPU-s while eight jobs worked)."""
+    if sys.platform != "win32" or pointer != 8:
+        return None
+    ask = ctypes.WinDLL("ntdll").NtQuerySystemInformation
+    ask.argtypes, ask.restype = [ctypes.c_ulong, ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_ulong)], ctypes.c_ulong
+    size, need = 1 << 19, ctypes.c_ulong()
+    for _ in range(6):                                    # programs start between two calls: the table may outgrow the room
+        buf = ctypes.create_string_buffer(size)
+        got = ask(5, buf, size, ctypes.byref(need))       # 5 = SystemProcessInformation
+        if got != 0xC0000004:                             # STATUS_INFO_LENGTH_MISMATCH
+            break
+        size = max(size, need.value) + (1 << 16)
+    return None if got else _read_table(buf, need.value)
+
+
+def _read_table(buf, length):
+    """The records of SYSTEM_PROCESS_INFORMATION (64-bit layout), each at the offset the one before it names.
+    The kernel itself (0 and 4) has no start time, as psutil says it: `processes` leaves it out."""
+    out, at, base = {}, 0, ctypes.addressof(buf)
+    while at + 152 <= length:
+        step, = struct.unpack_from("<I", buf, at)
+        made, user, kernel, chars = struct.unpack_from("<qqqH", buf, at + 32)
+        where, = struct.unpack_from("<Q", buf, at + 64)
+        pid, = struct.unpack_from("<Q", buf, at + 80)
+        handles, = struct.unpack_from("<I", buf, at + 96)
+        rss, = struct.unpack_from("<Q", buf, at + 144)
+        name = bytes(buf[where - base:where - base + chars]).decode("utf-16-le", "replace") if where else "System Idle Process"
+        out[pid] = {"name": name, "create_time": (made - 116444736000000000) / 1e7 if pid > 4 else 0.0, "num_handles": handles,
+                    "cpu_times": SimpleNamespace(user=user / 1e7, system=kernel / 1e7), "memory_info": SimpleNamespace(rss=rss)}
+        if not step:
+            break
+        at += step
+    return out
+
+
 def table_iter(attrs, ttl=SNAP_TTL_S):
     """psutil.process_iter(attrs) from ONE shared scan: the watch pass asks for the process table seven times (each
     scan 0.5-6 CPU-s on Windows, measured 2026-12-17); every ask within `ttl` s reuses the first. ppid comes from the
     kernel's whole-table map (one call), status only off Windows (zombies; suspended-check costs 1.4 s there)."""
-    from types import SimpleNamespace
     now = time.monotonic()
     if _SNAP["rows"] is None or not _SNAP["on"] or now - _SNAP["at"] > ttl:
         want = ["pid", "name", "cmdline", "create_time", "memory_info", "cpu_times"]
-        ppids = contain.parents(psutil)
+        ppids, known = contain.parents(psutil), kernel_table()
+        if known is not None:
+            want = ["pid", "cmdline"]
         if sys.platform != "win32":
             want.append("status")
         if ppids is None:
@@ -87,6 +130,10 @@ def table_iter(attrs, ttl=SNAP_TTL_S):
         rows = []
         for p in psutil.process_iter(want):
             i = dict(p.info)
+            if known is not None:
+                if i["pid"] not in known:                 # started after the table was read: the next look has it
+                    continue
+                i.update(known[i["pid"]])
             if ppids is not None:
                 if i["pid"] not in ppids:
                     continue
@@ -103,7 +150,7 @@ def processes(top=40, keep=()):
     same field `ps -o ppid` shows)."""
     rows, alive = [], []
     keep = set(keep)
-    for p in table_iter(["name", "memory_info", "create_time", "cpu_times", "ppid"]):
+    for p in table_iter(["name", "memory_info", "create_time", "cpu_times", "ppid", "num_handles"]):
         i = p.info
         if not i.get("create_time"):
             continue
@@ -111,7 +158,8 @@ def processes(top=40, keep=()):
         alive.append([p.pid, c])
         mi, cpu = i.get("memory_info"), i.get("cpu_times")
         rows.append({"pid": p.pid, "ppid": i.get("ppid"), "ctime": c, "name": i.get("name") or "?",
-                     "rss": mi.rss if mi else 0, "cpu_s": round(cpu.user + cpu.system, 2) if cpu else None})
+                     "rss": mi.rss if mi else 0, "cpu_s": round(cpu.user + cpu.system, 2) if cpu else None,
+                     "handles": i.get("num_handles")})
     rows.sort(key=lambda r: -r["rss"])
     procs = rows[:top] + [r for r in rows[top:] if (r["pid"], r["ctime"]) in keep]
     return procs, alive, rows
@@ -348,9 +396,10 @@ def limits(rows=None):
             gui = _gui_counts(list(names))
             out["gui"] = sorted(([pid, names[pid], g, u] for pid, (g, u) in gui.items()), key=lambda r: -max(r[2:]))[:10]
             hs = []
-            for pid in names:
+            for r in rows:
                 try:
-                    hs.append([pid, names[pid], psutil.Process(pid).num_handles()])
+                    n = r.get("handles")
+                    hs.append([r["pid"], names[r["pid"]], psutil.Process(r["pid"]).num_handles() if n is None else n])
                 except Exception:   # noqa: BLE001 - protected or gone
                     pass
             out["handles"] = sorted(hs, key=lambda r: -r[2])[:10]
@@ -366,5 +415,5 @@ def gather(cfg, keep=(), with_temp=True, now=None):
     return {"t": now or time.time(), "host": sys.platform, "ram": ram(), "commit": commit(), "procs": procs,
             "alive": alive, "table": [[r["pid"], r["ppid"], r["ctime"], r["name"], r["rss"]] for r in rows],
             "lms": lms(rows, cfg), "ollama": ollama(rows, cfg), "disks": disks(),
-            "limits": limits([{"pid": r["pid"], "name": r["name"]} for r in rows]),
+            "limits": limits([{k: r[k] for k in ("pid", "name", "handles")} for r in rows]),
             "temp": temp() if with_temp else {"c": None, "sensor": None}}

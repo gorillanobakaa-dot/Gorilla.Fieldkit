@@ -32,3 +32,9 @@
 - file: fieldkit/hog/registry.py
   swap: ['now - _PARTS.pop("", 0), 2)', 'now, 2)']
   why: every part of a look is blamed for all the parts before it
+- file: fieldkit/hog/probe.py
+  swap: ['                if i["pid"] not in known: ', '                if False: ']
+  why: a program that starts between the two reads ends the whole look with a KeyError
+- file: fieldkit/hog/probe.py
+  swap: ["if known is not None:\n            want = ", "if known is None:\n            want = "]
+  why: without the kernel's table (Linux, macOS, a refusal) the look has no memory and no time of any program
