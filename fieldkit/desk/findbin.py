@@ -10,6 +10,7 @@ import json
 import os
 import platform
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -122,8 +123,11 @@ def fetch(ctx=None, run: str = "", src: str = "", workflow: str = "find-binaries
     view = ["gh", "run", "view", run, "--json", "status,conclusion,headSha,workflowName,url"]
     seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
     if seen.returncode == 0 and json.loads(seen.stdout)["status"] != "completed":
-        fkproc.run(["gh", "run", "watch", run], cwd=root, capture_output=True, text=True, encoding="utf-8",
-                   errors="replace", timeout=3600)
+        try:
+            fkproc.run(["gh", "run", "watch", run], cwd=root, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=3600)
+        except subprocess.TimeoutExpired:            # only this waiter gives up; the run goes on
+            return {"ok": False, "detail": f"run {run} still works on GitHub after an hour: run this again, it goes on waiting"}
         seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
     if seen.returncode != 0:
         return {"ok": False, "detail": seen.stderr.strip()[-300:]}

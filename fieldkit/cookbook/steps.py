@@ -133,9 +133,9 @@ def view(project, pid, given=None, root=None):
 def run_check(cmd, cwd=None, timeout=900):
     """-> (exit code, the last lines of its output). The one place a cookbook check runs."""
     try:
-        r = fkproc.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = fkproc.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout, moving=True)
     except subprocess.TimeoutExpired:
-        return 124, f"the check did not finish in {timeout} s"
+        return 124, f"the check made no progress for {timeout} s"
     except OSError as e:
         return 127, str(e)
     tail = "\n".join(((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-8:])

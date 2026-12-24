@@ -29,7 +29,7 @@ def plan(verb: str, name: str, env=None) -> dict:
 
 def run(p: dict, env=None) -> int:
     env = env or probe.Env()
-    code, _ = env.out(p["argv"], timeout=1800)
+    code, _ = env.out(p["argv"], timeout=1800, moving=True)
     return code
 
 

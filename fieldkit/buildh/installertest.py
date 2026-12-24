@@ -154,7 +154,8 @@ def run_exe(task_id, say=print, runner=fkproc.run, work=None):
     ini = base / "install.ini"
     ini.write_text(INI.format(dir=target), encoding="utf-8")
     t0 = time.time()
-    r = runner([str(installer), "/S", f"/INI={ini}"], capture_output=True, text=True, errors="replace", timeout=1800)
+    r = runner([str(installer), "/S", f"/INI={ini}"], capture_output=True, text=True, errors="replace", timeout=1800,
+               moving=True)
     row("the installer ran silently", r.returncode == 0, f"exit {r.returncode} in {time.time() - t0:.0f} s")
     missing, different, extra = compare(target, expected)
     row("every file of the package is installed, byte-identical", not missing and not different and target.is_dir(),

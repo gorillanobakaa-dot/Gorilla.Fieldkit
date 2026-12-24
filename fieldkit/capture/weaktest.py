@@ -97,7 +97,8 @@ def model_check(recipe, runner):
 
 
 def lms(*args):
-    return fkproc.run(["lms", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+    return fkproc.run(["lms", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
+                      moving=True)
 
 
 def server_answers(url=URL):
@@ -125,7 +126,7 @@ def load(model):
     try:
         r = lms("load", model, "--yes")
     except subprocess.TimeoutExpired:
-        return False, f"load timed out ({why})"
+        return False, f"the load stood still for 15 minutes ({why})"
     if r.returncode:
         return False, f"{(r.stderr or r.stdout).strip()[:200]} ({why})"
     return True, f"LM Studio's own settings, so slower than measured: {why}"

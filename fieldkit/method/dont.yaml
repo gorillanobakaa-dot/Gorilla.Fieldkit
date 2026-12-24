@@ -1225,3 +1225,8 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: code.slow-work-is-not-stopped-by-the-clock
+    dont: "Give an install, a test run, a conversion or a model load a fixed limit that kills it while it still works."
+    cost: "2026-12-24: the audit found 24 places where an old laptop lost finished work, or was told 'failed', only because it was slow."
+    do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without any progress stop it, never N seconds of work. Catch TimeoutExpired, so one step that stands still does not end the rest."
+    proof: "tests/test_proc_idle.py"

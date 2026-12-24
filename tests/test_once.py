@@ -124,7 +124,8 @@ def test_a_hung_command_is_killed_and_journalled_as_exit_124(tmp_path, capsys):
     j = tmp_path / "j.jsonl"
     seen = {}
 
-    def hang(argv, timeout=None):
+    def hang(argv, timeout=None, moving=False):
+        assert moving, "a slow command that still works is not hung"
         seen["timeout"] = timeout
         raise subprocess.TimeoutExpired(argv, timeout)
     res, rc = O.run(j, "k", "s", ["x"], runner=hang, timeout=5)

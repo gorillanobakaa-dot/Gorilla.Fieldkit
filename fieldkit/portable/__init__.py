@@ -17,6 +17,7 @@ and `prove`; an update test installs the previous release, runs `fieldkit sync -
 import argparse
 import json
 import os
+import subprocess
 
 import sys
 import time
@@ -42,8 +43,12 @@ def _env(home):
 
 
 def _run(args, home, cwd=None, stdin=None, timeout=300):
-    return fkproc.run([sys.executable, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                          env=_env(home), cwd=str(cwd or ROOT), input=stdin, timeout=timeout)
+    argv = [sys.executable, *args]
+    try:
+        return fkproc.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          env=_env(home), cwd=str(cwd or ROOT), input=stdin, timeout=timeout, moving=True)
+    except subprocess.TimeoutExpired:                  # this step failed; the steps after it still run
+        return subprocess.CompletedProcess(argv, 124, "", f"no progress for {timeout} s")
 
 
 def _row(item, ok, why):

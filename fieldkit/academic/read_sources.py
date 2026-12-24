@@ -589,7 +589,7 @@ def convert_legacy(path, out_dir=None):
         try:
             fkproc.run([soffice, "--headless", "--convert-to", new_ext,
                             "--outdir", out_dir, path], check=True,
-                           timeout=240, capture_output=True)
+                           timeout=240, moving=True, capture_output=True)
             if os.path.isfile(target):
                 return target, "LibreOffice"
         except Exception:
