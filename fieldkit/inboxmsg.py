@@ -71,12 +71,12 @@ def _idea_lines(text, root=None):
 
 
 def glossary(text, root=None):
+    from . import review
     from .autopilot import inbox
-    words = [f"   {meaning}" for pattern, meaning in inbox.JARGON if re.search(pattern, text)]
+    words = [f"   {review._tr(meaning)}" for pattern, meaning in inbox.JARGON if re.search(pattern, text)]
     named_ideas = _idea_lines(text, root) if IDEA.search(text) else []
     from pathlib import Path
 
-    from . import review
     from .core import uilang
     lang = review._LANG.get()
     table = Path(__file__).with_name("review_words.yaml")      # the two fixed lines in the chosen language (G17.50)

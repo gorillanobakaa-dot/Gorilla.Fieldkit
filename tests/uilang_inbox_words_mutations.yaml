@@ -3,3 +3,6 @@
 - file: fieldkit/autopilot/inbox.py
   swap: ['uilang.say(TABLE, key, uilang.screen(), **blanks)', 'uilang.say(TABLE, key, uilang.pick(), **blanks)']
   why: the steps of an inbox item read by an agent through a pipe are translated
+- file: fieldkit/inboxmsg.py
+  swap: ["{review._tr(meaning)}", "{meaning}"]
+  why: the meanings of the special words in a card stay English for a person who chose another language

@@ -467,3 +467,16 @@ def test_the_english_labels_of_the_marks_record_are_the_ones_of_its_table():
     from fieldkit.academic import record
     said = uilang.words(Path(record.__file__).with_name("record_words.yaml"))["en"]
     assert {k: said.get(k) for k, *_ in record.FAULTS} == {k: label for k, label, *_ in record.FAULTS}
+
+
+def test_the_meanings_of_the_special_words_in_a_card_speak_the_chosen_language(monkeypatch):
+    from fieldkit import inboxmsg, review
+    from fieldkit.autopilot import inbox
+    text = "mandate P12 PR 7 UAC gh CI DACL conhost EC Compile mode"
+    terms = [meaning for _, meaning in inbox.JARGON]
+    monkeypatch.delenv("FIELDKIT_LANG", raising=False)
+    assert [x.strip() for x in inboxmsg.glossary(text)[:len(terms)]] == terms
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "ro")
+    told = [x.strip() for x in inboxmsg.glossary(text)[:len(terms)]]
+    assert not set(told) & set(terms) and "CI = testele automate de pe GitHub" in told
+    assert set(terms) <= {v for k, v in uilang.words(review.TABLE)["en"].items() if k.startswith("s_term_")}
