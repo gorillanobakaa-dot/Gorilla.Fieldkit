@@ -107,17 +107,29 @@ def test_a_pause_before_the_own_output_becomes_a_wait_for_its_end(trees, monkeyp
 
 
 @pytest.mark.parametrize("line", [
-    "sleep 60; git log --oneline -1",                    # nothing says what is waited for
     "sleep 300",
+    "sleep 60; sleep 60; git log --oneline -1",
+    "sleep 60 & git log --oneline -1",
+    "sleep 60; git log > x.sh; rm -rf /srv/x",           # what is left is refused too
     f"until grep -q done {OUT}; do sleep 30; done",      # a loop is not a plain statement
     f"sleep 60; sleep 60; cat {OUT}",
     f"sleep 60; for i in 1 2; do cat {OUT}; done",
     f"cat {OUT}; sleep 60",                              # the look came first
 ])
-def test_a_pause_that_names_no_output_stays_refused(trees, monkeypatch, line):
+def test_any_other_line_with_a_pause_stays_refused(trees, monkeypatch, line):
     _old, tree, plain = trees
     monkeypatch.setattr(tr, "updated_tree", lambda environ=None: tree)
     assert tr.route(line, plain) and tr.rewrite(line, plain) is None
+
+
+@pytest.mark.parametrize("line, left", [
+    ("sleep 60; git log --oneline -1", "git log --oneline -1"),
+    ("sleep 100 && git status -sb | head -2; git log -1", "git status -sb | head -2; git log -1"),
+])
+def test_a_pause_before_any_other_look_is_left_out(trees, monkeypatch, line, left):
+    """2026-12-24: each was refused and typed again without the pause: one lost turn, the same look."""
+    monkeypatch.setattr(tr, "updated_tree", lambda environ=None: None)
+    assert tr.rewrite(line, trees[2]) == (left, "sleep-to-wait")
 
 
 def test_the_wait_ends_with_the_command_not_with_the_file(tmp_path):

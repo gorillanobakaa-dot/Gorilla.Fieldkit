@@ -40,6 +40,8 @@ def test_the_line_to_copy_is_allowed(cmd):
 
 @pytest.mark.parametrize("cmd", [
     "for b in main dev; do git log -1 $b; done",
+    "for n in " + " ".join(map(str, range(3100, 3120))) + "; do gh pr view $n --json state; done",      # 20 named things
+    "for j in $(gh pr checks 3147 | grep fail | cut -f4 | head -3); do gh api jobs/$j/logs; done",      # at most 3
     'for f in *.txt; do echo "$f"; done',
     'for f in *.txt; do mv "$f" "old-$f"; done',
     "git ls-files | xargs ruff check",
@@ -51,6 +53,17 @@ def test_the_line_to_copy_is_allowed(cmd):
 ])
 def test_small_and_harmless_loops_pass(cmd):
     assert toolrouter.route(cmd) is None
+
+
+@pytest.mark.parametrize("cmd", [
+    "for n in " + " ".join(map(str, range(21))) + "; do gh pr view $n; done",
+    "for j in $(git ls-files | head -300); do ruff check $j; done",
+    "for j in $(git ls-files | head -3; git ls-files); do ruff check $j; done",
+    "for j in $(git ls-files) $(ls | head -3); do ruff check $j; done",
+    "for j in $(ls | head -3) *.py; do ruff check $j; done",
+])
+def test_a_loop_that_may_be_long_stays_refused(cmd):
+    assert toolrouter.route(cmd) is loops.ROUTE
 
 
 def test_the_other_agents_get_the_same_refusal():
