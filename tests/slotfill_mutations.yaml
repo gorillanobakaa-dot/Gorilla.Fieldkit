@@ -111,6 +111,11 @@
   why: the same finished row is paid for every five minutes
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "    if said in (\"open\", \"partly\"):"
-  - "    if False:"
+  - "    if said in (\"open\", \"partly\") or"
+  - "    if"
   why: a row whose job says it is still open would never be worked on again
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "or _unmerged_request(p, led, r[\"row\"]):"
+  - "or False:"
+  why: a row whose pull request is still open or was closed would be read as finished work
