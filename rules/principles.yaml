@@ -39,14 +39,14 @@ principles:
 - id: plain-words
   title: Explain in plain words, result first
   text: |-
-    Result in one line, then at most 3-5 short lines, one idea each, an everyday comparison for each technical thing.
+    Result in one line, then at most 4 short points (Cowan, 2001: people hold about four things), one idea each, an everyday comparison for each technical thing.
     No plan codes, bare PR numbers or jargon without a plain meaning. Answer the question asked; never assume a complaint.
     Anything shown for review is grouped by the goal it serves and every label is explained.
   owner_words: "clear layman ADHD style, as the norm"
   date: 2026-12-14
   audience: all
   scope: every project
-  enforced_by: [fieldkit sitrep check, fieldkit/desk/rationale]
+  enforced_by: [fieldkit sitrep check, fieldkit/desk/rationale, fieldkit/autopilot/replysize.py]
 - id: readable-inbox
   title: Inbox items an outsider can read
   text: |-

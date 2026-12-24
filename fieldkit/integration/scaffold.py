@@ -80,6 +80,7 @@ def problems(tpl, root):
     for k in ("plain_en", "plain_ro"):
         if _words(tpl.get(k)) < 4:
             out.append(f"{k}: the sentence a person finds it by, at least 4 words")
+    out += core.person_problems(tpl.get("person"))
     rat = tpl.get("rationale") or {}
     for k in RATIONALE_FIELDS:
         if _words(rat.get(k)) < (1 if k == "it_term" else 5):
@@ -106,6 +107,7 @@ def card_of(tpl):
             "safety": "reversible" if _s(undo.get("how")) else ("irreversible" if changing else "read-only"),
             "output": "own", "platforms": list(tpl["platforms"]), "cost": tpl["cost"],
             "test": ["python", "-m", "pytest", "-q", "${FIELDKIT}/" + _s(tpl["test"])]}
+    card["person"] = {"holds": [_s(h) for h in tpl["person"]["holds"]], "twice": _s(tpl["person"]["twice"])}
     if _s(tpl.get("platforms_why")):
         card["platforms_why"] = _s(tpl["platforms_why"])
     if _s(undo.get("how")):

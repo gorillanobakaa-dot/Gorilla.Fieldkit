@@ -27,13 +27,13 @@ For all; scope: every project; enforced by: docs/VISION.md test 6, fieldkit visi
 
 ## plain-words: Explain in plain words, result first
 
-Result in one line, then at most 3-5 short lines, one idea each, an everyday comparison for each technical thing.
+Result in one line, then at most 4 short points (Cowan, 2001: people hold about four things), one idea each, an everyday comparison for each technical thing.
 No plan codes, bare PR numbers or jargon without a plain meaning. Answer the question asked; never assume a complaint.
 Anything shown for review is grouped by the goal it serves and every label is explained.
 
 > Owner, 2026-12-14: "clear layman ADHD style, as the norm"
 
-For all; scope: every project; enforced by: fieldkit sitrep check, fieldkit/desk/rationale.
+For all; scope: every project; enforced by: fieldkit sitrep check, fieldkit/desk/rationale, fieldkit/autopilot/replysize.py.
 
 ## readable-inbox: Inbox items an outsider can read
 

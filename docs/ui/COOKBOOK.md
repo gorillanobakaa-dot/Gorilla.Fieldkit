@@ -14,7 +14,9 @@ all nine themes: `docs/ui/cookbook/README.md`. Code: `fieldkit/ui/theme.py`, dat
 6. One key footer line, primary action first; the full key map sits behind `?`.
 7. No blink, no motion.
 8. `NO_COLOR`, `TERM=dumb`, a pipe, a file and `--json` give plain text (`theme.enabled()`).
-9. It must work with no model and no network, in Windows Terminal, conhost and Linux terminals.
+9. People in general hold about four things in mind (Cowan, 2001; Miller, 1956, had said seven), and they press a key twice. At most
+   four things to hold per screen; one request, one screen, one answer. A second press inside it is the same answer.
+10. It must work with no model and no network, in Windows Terminal, conhost and Linux terminals.
 
 ## Commands
 

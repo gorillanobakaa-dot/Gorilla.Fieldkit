@@ -142,6 +142,10 @@ six before it is made. A change that fails one is not done.
    the work continues around them. An owner interruption is a defect to fix, not a step.
 2. **Easy for a person with ADHD and no IT background.** One short screen, the result first, plain words, no wall of
    text. Someone who cannot keep focus still knows what happened and what to do next.
+   **The measure is four.** People in general hold about four things in mind at once (Cowan, 2001; Miller, 1956, had
+   said about seven), and fewer under stress. No screen, command, tool or workflow asks a person to hold more than
+   four, one question has one answer, and a key pressed twice does what it did once
+   ([sources and limits](research/WHY-FIELDKIT-EXISTS.md)).
 3. **Usable from the terminal by that person.** Every command has a short alias a person can remember and type
    (`fk review`). Long commands with absolute paths are for models only. A person can find, filter and run any
    tool without reading source (`fk what WORDS`, `fk man NAME`).

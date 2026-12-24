@@ -2,6 +2,6 @@ problem: Things waiting for the owner are scattered across several lists.
 without_it: An important approval is missed because it sat in a list nobody opened.
 analogy: One tray on the desk with every paper needing a signature, each explained.
 it_term: consolidated owner decision queue
-protects_against: Forgotten decisions and repeated interruptions.
-how_it_works: It shows parked ideas and open inbox items together. Each message gives the answer keys first, explains unfamiliar terms, and points to the records a reader can open. Each line reads KIND (JOB, DECIDE, IDEA), project, date, title; the list is grouped by project with counts (--project, --kind), --show REF prints the plain 'if you say yes' page, and approve-all checks every command first and never marks a failed one done.
+protects_against: Forgotten decisions, repeated interruptions, and a yes nobody meant to give.
+how_it_works: Parked ideas and open inbox items stand in one list, grouped by project, each with the answer keys first, its terms explained, and a page (--show REF) that says what a yes does. `fk review 679` opens request 679 alone, takes one answer and closes, and `A A` on the main list is a yes to all, except every request that is older than a week or already built. The reason is working memory, about seven items in Miller (1956) and about four in Cowan (2001), so a person told to press A often presses it twice to be done, and inside one request that is still one yes (sources and limits in docs/research/WHY-FIELDKIT-EXISTS.md, part 2).
 limits: Only the owner can answer; until then the items wait.

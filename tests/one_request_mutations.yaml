@@ -1,0 +1,41 @@
+# fieldkit mutate --plan tests/one_request_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_request.py tests/test_inbox_index.py
+- file: fieldkit/inbox_index.py
+  swap:
+  - '        return [e for e in super().entries(root) if e["ref"] == self.ref]'
+  - '        return super().entries(root)'
+  why: the screen of one request holds that request and no other
+- file: fieldkit/inbox_index.py
+  swap:
+  - '            index.read_one() if only else index.loop()'
+  - '            index.loop()'
+  why: the command of one request never opens the list
+- file: fieldkit/inbox_index.py
+  swap:
+  - '            k = self.key().replace("A", "a")          # one request is open: `A`, `a` and `A A` are the same one yes'
+  - '            k = self.key()'
+  why: inside one request a capital A is the same yes
+- file: fieldkit/inbox_index.py
+  swap:
+  - '        while self.ready(self.QUIET):'
+  - '        while False:'
+  why: a second tap that lands just after the first answer is dropped
+- file: fieldkit/review.py
+  swap:
+  - '    if (index or only) and inbox_index.usable():'
+  - '    if index and inbox_index.usable():'
+  why: fk inbox show N opens the screen of one request
+- file: fieldkit/review.py
+  swap:
+  - '    elif ix is None and len(numbered) > 1:'
+  - '    elif False:'
+  why: on the plain list a yes to all leaves out the old requests
+- file: fieldkit/review.py
+  swap:
+  - '    return _w("aside_old", days=days) if days > FRESH_DAYS else ""'
+  - '    return ""'
+  why: a request older than a week is left out of a yes to all
+- file: fieldkit/ideas.py
+  swap:
+  - '    t = re.sub(r"^([apf])\1+$", r"\1", text.strip().lower())'
+  - '    t = text.strip().lower()'
+  why: a key pressed twice is one answer

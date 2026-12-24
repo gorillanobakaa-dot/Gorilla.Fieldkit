@@ -22,6 +22,8 @@ from . import inboxmsg  # noqa: E402
 
 KEYS = ("↑↓ select", "Enter read", "a approve", "f forget", "d done", "Space mark", "A approve all", "q quit")
 VIEW_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "f forget", "d done", "q/Esc back")
+CONFIRM_KEYS = ("A or y = YES to all of these", "↑↓ scroll", "any other key = NO")
+ONE_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a yes", "p later", "f no, forget it", "q/Esc leave")
 RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "Enter back to the list")
 
 _WINDOWS = {"H": "up", "P": "down", "I": "pgup", "Q": "pgdn", "G": "home", "O": "end"}
@@ -56,6 +58,7 @@ class Keyboard:
     """The real keys. A resized window is a key too ("resize"), so the screen is redrawn without a key press (owner,
     2026-12-01). flush() drops what was typed while a command ran, so it cannot answer the next item."""
     TICK = 0.2
+    QUIET = 0.5                      # Windows' own double-click time: a second tap inside it belongs to the first
 
     def __init__(self, size=None, ready=None, read=None):
         self.pending = []
@@ -98,6 +101,13 @@ class Keyboard:
         else:
             import termios
             termios.tcflush(sys.__stdin__.fileno(), termios.TCIFLUSH)
+
+    def settle(self):
+        """Drop what was typed, and go on dropping until no key came for QUIET seconds: the second tap of "a a" lands
+        just after the first was answered, and must not answer the next request (owner, 2026-12-24)."""
+        self.flush()
+        while self.ready(self.QUIET):
+            self.flush()
 
 
 def _windows_vt():
@@ -191,15 +201,28 @@ class InboxView:
         from .autopilot import inbox
         it = e["raw"]
         tags = ("[APPROVED, not done] " if it.get("approved") else "") +                ("[at the laptop] " if inbox.at_laptop(it) else "") +             (f"[choose 1-{len(it['options'])}] " if it.get("options") else "")
-        return f"{it['n']:>3}  {tags}{clean(it.get('title', ''))}"
+        return f"{it['n']:>3}  {aside_tag(e)}{tags}{clean(it.get('title', ''))}"
 
     def detail(self, e):
         from . import inboxmsg
         from .autopilot import inbox
         return inbox.detail(e["raw"], here=True) if e["raw"].get("options") else inboxmsg.message(e["raw"], here=True)
 
-    def confirm(self, entries, running):
-        return f"Approve all {len(entries)}? {running} command(s) will run. Press y or A = YES, any other key = cancel"
+    def confirm(self, new, left, running):
+        """The page before a yes to all: how many, which ones, and which are left out and why."""
+        rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in new)
+        out = [inboxmsg.PRESS + f"Press A again = YES to these {len(new)}. Any other key = NO.", "",
+               *(f"  {e['ref']}  {clean(e['title'])}" for e in new), "",
+               f"{running} command(s) will run, {rows} idea(s) become plan rows."]
+        if left:
+            out += ["", inboxmsg.HEAD + "LEFT OUT: OPEN EACH ONE AND DECIDE",
+                    *(f"  {e['ref']}  {clean(e['title'])} ({e['aside']})" for e in left)]
+        return out
+
+
+def aside_tag(e) -> str:
+    """The mark on a request that a yes to all leaves out: old, already built, already in the plan."""
+    return f"[{e['aside']}] " if e.get("aside") else ""
 
 
 def _added(e):
@@ -227,7 +250,7 @@ class ReviewView(InboxView):
         if e["type"] == "inbox":
             number = f"{e['raw']['n']:>3}  "
             return f"{e['ref']:>5}  {super().row(e)[len(number):]}"
-        return f"{e['ref']:>5}  [idea] {clean(e['title'])}"
+        return f"{e['ref']:>5}  [idea] {aside_tag(e)}{clean(e['title'])}"
 
     def detail(self, e):
         from . import inboxmsg, review
@@ -246,9 +269,18 @@ class ReviewView(InboxView):
             return inboxmsg.message(item, here=True, root=self.root)
         return review._item_lines(None, e, {}, self.root)
 
-    def confirm(self, entries, running):
-        rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in entries)
-        return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. Press y or A = YES, any other key = cancel"
+
+class OneView(ReviewView):
+    """`fk review 679`, `fk inbox show 679`: this one request and no other. Nothing else can be answered here."""
+    name, view_keys = "ONE REQUEST", ONE_KEYS
+
+    def __init__(self, root, ref):
+        super().__init__(root)
+        self.ref = ref
+        self.empty = f"{ref} is answered. Nothing else was touched."
+
+    def entries(self, root):
+        return [e for e in super().entries(root) if e["ref"] == self.ref]
 
 
 COL_W, MARGIN = 80, "  "
@@ -342,7 +374,7 @@ class Index:
         foot = self.footer(self.view.keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
-            foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
+            foot = [note] + foot
         room = max(1, height - len(foot) - 2)
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
         head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
@@ -366,7 +398,7 @@ class Index:
         foot = self.footer(keys, self.col(width) - 3)
         if self.note:
             note = self.note[:width - 1]
-            foot = [f"!! {note}" if getattr(self, "alert", False) else note] + foot
+            foot = [note] + foot
         room, body, used = height - len(foot) - 1, [], 0
         pin = 0
         while pin < len(lines) and lines[pin][:1] == inboxmsg.PIN:      # the "where am I" lines never scroll away
@@ -419,9 +451,9 @@ class Index:
         options = {o["key"]: o for o in e["raw"].get("options") or ()} if e["type"] == "inbox" else {}
         chosen = next((o for o in options.values() if o.get("recommended")), None)
         while True:
-            lines = self.wrapped(self.view.detail(e), keep={command})
+            lines = self.wrapped(self.checked(e), keep={command})
             fit = self.page(lines, top, self.choice_keys(options) if options else self.view.view_keys)
-            k = self.key()
+            k = self.key().replace("A", "a")          # one request is open: `A`, `a` and `A A` are the same one yes
             if k in ("q", "Q", "esc", "quit", "backspace"):
                 return
             if k in options or (k == "enter" and chosen):        # a decision: one key answers it (owner, 2026-12-11)
@@ -429,6 +461,13 @@ class Index:
             if k in self.view.actions and not (options and k == "a"):
                 return self.decide(k, [e])
             top = self.scroll(k, top, fit, len(lines))
+
+    def checked(self, e) -> list:
+        """The item's page; an old or already built one says so first, under the pinned lines."""
+        shown = list(self.view.detail(e))
+        if e.get("aside"):
+            shown.insert(sum(x[:1] == inboxmsg.PIN for x in shown), inboxmsg.HEAD + f"CHECK FIRST: {e['aside']}")
+        return shown
 
     def choice_keys(self, options):
         rec = next((o["key"] for o in options.values() if o.get("recommended")), "")
@@ -522,20 +561,35 @@ class Index:
             self.note = said[0] if len(targets) == 1 and said else f"{len(targets)} item(s) answered; the list is up to date."
 
     def approve_all(self):
-        everything = list(self.items)
-        self.note = self.view.confirm(everything, len(self.will_run(everything)))
-        self.alert = True                                           # highlighted: the owner missed the plain line
-        self.draw_list()
-        self.flush()
-        answer = self.key()
-        while answer == "resize":
-            self.draw_list()
-            answer = self.key()
-        self.note, self.alert = "", False
-        if answer in ("y", "Y", "A"):
-            self.decide("a", everything)
-        else:
-            self.note = "Nothing changed."
+        """`A A` on the main screen is a yes to all, tapped as fast as a person likes (owner, 2026-12-24): the second tap
+        is the yes, so no key is dropped before it. Only new requests are in it; an old or already built one is read and
+        answered by itself."""
+        new, left = [e for e in self.items if not e.get("aside")], [e for e in self.items if e.get("aside")]
+        if not new:
+            self.note = "Nothing new to approve together. Open each one with Enter and decide."
+            return
+        yes = self.says_yes(self.view.confirm(new, left, len(self.will_run(new))))
+        self.note = "Nothing changed."
+        if yes:
+            self.decide("a", new)
+
+    def says_yes(self, lines) -> bool:
+        """Show `lines`; True on `A` or `y`. The arrows scroll; every other key means no."""
+        top = 0
+        while True:
+            shown = self.wrapped(lines)
+            fit = self.page(shown, top, CONFIRM_KEYS)
+            k = self.key()
+            if k in ("up", "down", "pgup", "pgdn"):
+                top = self.scroll(k, top, fit, len(shown))
+            elif k != "resize":
+                return k in ("y", "Y", "A")
+
+    def read_one(self):
+        """Read and answer the one request, then end: the list never opens."""
+        if self.items:
+            self.read()
+            self.flush()                        # the last taps must not reach the shell as a new command
 
     def loop(self):
         while True:
@@ -563,17 +617,19 @@ class Index:
                 self.approve_all()
 
 
-def run(root=None, say=print, view=None, intro=()) -> list:
+def run(root=None, say=print, view=None, intro=(), only=None) -> list:
     """The index on the real terminal. The caller has checked that a person sits at it. -> review.apply's results.
+    `only`: the ref of one request; it is read, answered and the screen closes, without the list ever opening.
     `intro`: lines the owner reads before the list (what the harness accepted by itself)."""
     keys, out = Keyboard(), sys.__stdout__
     index = None
     try:
         with screen(out):
-            index = Index(keys, out, root=root, flush=keys.flush, view=view)
+            index = Index(keys, out, root=root, flush=keys.settle,
+                          view=OneView(root, only) if only else view)
             if intro:
                 index.show_result([clean(x) for x in intro], set())
-            index.loop()
+            index.read_one() if only else index.loop()
     except KeyboardInterrupt:
         pass
     if index is None:
