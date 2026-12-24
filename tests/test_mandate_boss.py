@@ -184,7 +184,17 @@ def test_the_startup_check_names_the_next_thing(tmp_path, linkhome, monkeypatch)
     mp = tmp_path / "m.yaml"
     mp.write_text("x")
     jid, _ = jobs.send("test", "R", "a" * 40, mp, call=lambda q: {"ok": True})
-    assert f"job wait {jid}" in project.start(smoke={"ok": True})[1]
+    assert f"task watch {jid}" in project.start(smoke={"ok": True})[1]
+
+
+def test_the_startup_check_reads_the_ledger_once_and_never_blocks_on_a_wait(linkhome, monkeypatch):
+    from fieldkit.mandate import project
+    reads = []
+    real = jobs.events
+    monkeypatch.setattr(jobs, "events", lambda *a, **k: (reads.append(1), real(*a, **k))[1])
+    project.start(smoke={"ok": True})
+    assert len(reads) == 1
+    assert "job wait" not in project.start(smoke={"ok": True})[1]
 
 
 def test_the_morning_report_is_one_page_from_the_ledger(tmp_path, linkhome):
