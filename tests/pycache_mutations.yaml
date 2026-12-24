@@ -27,13 +27,13 @@
   why: warming a folder that is not a Fieldkit tree is refused (no process for nothing)
 - file: fieldkit/pycache/audit.py
   swap:
-  - '            if cold - warm > b["extra_cold_ms"]:'
-  - '            if False:'
+  - 'for m, c, w in over if c - w > cold_ms]'
+  - 'for m, c, w in []]'
   why: an import that costs too much when cold is a finding
 - file: fieldkit/pycache/audit.py
   swap:
-  - '            if warm > b["warm_ms"]:'
-  - '            if False:'
+  - 'for m, _c, w in over if w > warm_ms])'
+  - 'for m, _c, w in []])'
   why: a warm import above its budget is a finding
 - file: fieldkit/pycache/audit.py
   swap:
@@ -88,9 +88,6 @@
 - file: fieldkit/pycache/audit.py
   swap: ['    k = (slower or core.times_slower)(b.get("python_start_ms"))', '    k = 1.0']
   why: a slow computer is not a module that got heavy
-- file: fieldkit/pycache/audit.py
-  swap: ['for m, c, w in over if c - w > cold_ms]', 'for m, c, w in []]']
-  why: a module over its budget on a normal computer is still named
 - file: fieldkit/pycache/core.py
   swap: ['    return max(1.0, ms / python_start_ms) if ms else 1.0', '    return ms / python_start_ms if ms else 1.0']
   why: a fast computer does not make the budget smaller
