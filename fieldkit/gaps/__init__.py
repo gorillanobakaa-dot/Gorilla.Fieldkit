@@ -320,6 +320,28 @@ def close_gone(state_dir, live):
     return out
 
 
+#: the looks that can find a gap of a kind (the first words of its row's name); each takes (home, by_design)
+LOOKS = {"voice": [lambda home, bd: scan_voice(home)], "hook": [scan_hooks, scan_opencode], "plugin": [scan_opencode],
+         "skill": [scan_skills], "rules": [scan_rules], "memory": [scan_memory],
+         "local-dir": [lambda home, bd: scan_local(bd)], "local-key": [lambda home, bd: scan_local(bd)],
+         "task": [lambda home, bd: scan_tasks(bd)], "repo-hook": [lambda home, bd: scan_git_hooks(bd)],
+         "left-hold": [lambda home, bd: scan_left(bd)]}
+
+
+def close_repaired(state_dir, ids, home=None, looks=None):
+    """Asked just before a job is paid for the gap rows `ids`: only the looks that can find them run (0.05 s for a note,
+    the whole scan is 2.6 s of processor). -> the ids whose gap is gone; their row files are moved to closed/."""
+    home, bd, looks = Path(home or Path.home()), by_design(), LOOKS if looks is None else looks
+    of = {i: k for i in ids for k in looks if i.startswith(f"G11.45-{k}-")}      # a kind nobody can look for stays open
+    known, live = set(of), set()
+    for look in {f for k in set(of.values()) for f in looks[k]}:
+        live |= {g["id"] for g in look(home, bd)}
+    gone = known - live
+    here = {f.stem for f in (Path(state_dir) / "rows").glob("*.md")}
+    close_gone(state_dir, here - gone)
+    return sorted(gone)
+
+
 def daily(state_dir, now=None, every_h=24, home=None):
     """The keeper's once-a-day look: scan, and put each gap with no row yet in `state_dir`/rows/ (untracked, so a checkout
     stays clean; `fieldkit gaps rows --write` in a worktree turns them into tracked rows). Never deletes anything.
