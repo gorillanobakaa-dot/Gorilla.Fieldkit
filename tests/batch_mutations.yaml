@@ -1,5 +1,5 @@
 # fieldkit ship batch + shard balancer: every rule must be CAUGHT (2026-11-12):
-#   fieldkit mutate --plan tests/batch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch.py tests/test_shard.py
+#   fieldkit mutate --plan tests/batch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_batch.py tests/test_shard.py tests/test_train_fresh.py tests/test_rules_noticed_ship.py
 - file: fieldkit/method/batch.py
   swap:
   - '        if len(common) == 1:'
