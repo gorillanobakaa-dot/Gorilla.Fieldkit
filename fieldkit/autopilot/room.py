@@ -429,6 +429,8 @@ def _rotate(call, event, ctx):
 def _goalcost(call, event):
     """The cost warning before /goal (fieldkit/tokens/goal_cost.py): the model gets it as context, the person sees it
     as a system message (see hook). Never blocks, never fails the hook."""
+    if event not in ("UserPromptSubmit", "BeforeAgent", "PreInvocation"):
+        return ""                                     # G19.15: goal_cost.hook_line speaks only at these events
     try:
         from ..tokens import goal_cost
         line = goal_cost.hook_line(call, event)
@@ -442,6 +444,8 @@ def _goalcost(call, event):
 def _agentmodels(call, event, ctx):
     """Claude Code's Explore subagent kept on Haiku (fieldkit/tokens/agent_models.py): silent when the file is right,
     one line when it was repaired or an override was ignored."""
+    if event != "SessionStart":
+        return ctx                                    # G19.15: agent_models.hook_line speaks only at SessionStart
     try:
         from ..tokens import agent_models
         line = agent_models.hook_line(call, event)
@@ -471,6 +475,8 @@ def _primer(call, event, ctx):
 
 def _installed(call, event, ctx):
     """The installed Fieldkit behind origin/main (fieldkit/core/installed.py): SessionStart, report only, silent when level."""
+    if event != "SessionStart":
+        return ctx                                    # G19.15: the import is paid only where the line can be shown
     try:
         from ..core import installed
         line = installed.hook_line(call, event)

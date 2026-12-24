@@ -28,6 +28,7 @@ from pathlib import Path
 
 from ..core.settings import ROOT, state_root
 from ..tokens import rotate_stop
+from ..core import heldfile
 
 KINDS = ("plan", "order", "decision", "succession")
 CLOSED = ("done", "merged", "closed", "cancelled", "released", "dropped")
@@ -45,7 +46,7 @@ def _write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    heldfile.replace_quiet(tmp, path)
 
 
 LOCK_WAIT_S = 10          # how long a verb waits for the ledger lock (FIELDKIT_ANCHOR_LOCK_S)
@@ -258,9 +259,10 @@ def after_action(env=None):
 
 
 def injection(text=None):
-    """The anchor as it goes into a context: whole, long lines shortened only when the whole would be cut."""
+    """The anchor as it goes into a context: whole, long lines shortened only when the whole would be cut.
+    `text` is what write() just returned: a caller that wrote it does not make write() read the net and inbox again."""
     path = folder() / "ANCHOR.md"
-    text = write() if text is None else text  # a caller that just wrote passes its text: no second read of net and inbox
+    text = write() if text is None else text
     if len(text) <= LIMIT:
         return text
     short = render(load(), _try(net_facts, {})[0], _try(inbox_titles, [])[0], clip=80)
@@ -359,7 +361,7 @@ def _anchor_event(sid, call, event, now=None):
     """The room hook's call for the seat holder (Claude Code): rewrite the anchor; -> its text after a start or a new
     compaction, else "". This also covers a computer whose PreCompact / SessionStart hooks are not wired yet."""
     now = time.time() if now is None else now
-    text = write()
+    written = write()
     if event not in ("UserPromptSubmit", "SessionStart"):
         return ""
     seen = _read_seen(sid)
@@ -367,7 +369,7 @@ def _anchor_event(sid, call, event, now=None):
     if seen and seen.get("compactions") == count and not (event == "SessionStart" and now - seen.get("at", 0) > 30):
         return ""
     _write(_seen(sid), json.dumps({"compactions": count, "at": now}))
-    return injection(text)
+    return injection(written)
 
 
 def inject_for(sid, agent, event, now=None):

@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from .. import proc
+from ..core import heldfile
 
 HERE = Path(__file__).parent
 HIVES = ("HKLM", "HKCU")
@@ -204,7 +205,7 @@ def apply(fix, backend, folder):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".part")
         tmp.write_text(json.dumps({"id": fix["id"], "ops": fix["ops"], "before": before}, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        heldfile.replace_quiet(tmp, path)
     try:
         for op in fix["ops"]:
             backend.write(op, wanted(op))

@@ -29,3 +29,8 @@
   - '        used += max(0.0, min(end, now) - max(start, since))'
   - '        used += max(0.0, min(end, now) - start)'
   why: work done before the window is counted into it
+- file: fieldkit/plan.py
+  swap:
+  - '        a.repo = a.repo or str(planrows.standing_in() or ROOT)      # a row is written where its writer stands'
+  - '        a.repo = a.repo or str(ROOT)'
+  why: a row typed in a job's work folder is written into the folder of the running code, and the installed copy refuses its update (2026-12-23)

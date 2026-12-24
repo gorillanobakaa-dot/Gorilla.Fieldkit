@@ -324,6 +324,10 @@ aliases:
   home:         {run: "cookbook home {name}", does: "the one project a tool, recipe, skill or document belongs to, and all it owns"}
   step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
   step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
+  step-add:     {run: "cookbook add {project} {procedure}", does: "add a step to a project's procedure; refused unless it is sound and proven"}
+  step-update:  {run: "cookbook update {project} {procedure}", does: "change a step, or record that the procedure was seen working today"}
+  step-retire:  {run: "cookbook deprecate {project} {procedure}", does: "say that a procedure is not to be used any more, and which one to use"}
+  step-stale:   {run: "cookbook stale", does: "the procedures nobody has proved in the last 90 days"}
   step-audit:   {run: "cookbook audit", does: "does every procedure step have a real hook, loop, gate or test behind it? exit 3 if not"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   tools.measure: {run: "tools measure", does: "how many tool cards are left to merge, and the list size in tokens"}

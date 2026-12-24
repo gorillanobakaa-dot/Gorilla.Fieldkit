@@ -208,3 +208,13 @@ def test_a_session_start_reads_net_and_inbox_once(monkeypatch):
     monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
     assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "SessionStart", now=1000)
     assert reads == ["inbox"]
+
+
+def test_a_room_hook_event_writes_the_anchor_once(monkeypatch):
+    """G19.28: write() reads the net and the inbox; the hook that wrote it hands the text on."""
+    calls = []
+    real = anchor.write
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
+    monkeypatch.setattr(anchor, "write", lambda *a, **k: calls.append(1) or real(*a, **k))
+    assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "UserPromptSubmit", now=1000)
+    assert len(calls) == 1
