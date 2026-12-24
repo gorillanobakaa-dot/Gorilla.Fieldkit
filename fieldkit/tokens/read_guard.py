@@ -10,6 +10,7 @@ same session, so the guard can be judged on real sessions (`fieldkit cost reads`
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import time
@@ -18,6 +19,7 @@ from pathlib import Path
 _DEFAULT = {"limits": {"limit": 8000, "paged": 16000, "few_lines": 20, "max_file": 5000000}, "agents": {}}
 
 
+@functools.lru_cache(maxsize=None)
 def rules():
     try:
         import yaml

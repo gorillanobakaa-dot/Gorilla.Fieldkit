@@ -1,0 +1,6 @@
+# G19.19: each mutation must make tests/test_cost_cable.py fail
+- file: fieldkit/tokens/cost_daily.py
+  swap:
+  - "    if p and now - at < KEEP_S:"
+  - "    if False and p:"
+  why: the link is asked on every run again, up to 120 s each
