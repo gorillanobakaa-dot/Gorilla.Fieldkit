@@ -77,7 +77,7 @@ def bring(folder: Path | None = None, now=time.time, say=print) -> tuple[Path | 
         return None, "no ready program is made for this kind of computer"
     tried = folder / "tried.txt"
     with contextlib.suppress(OSError):
-        if 0 <= now() - tried.stat().st_mtime < AGAIN:
+        if -60 < now() - tried.stat().st_mtime < AGAIN:      # a file just written can be some ms ahead of the clock
             return None, f"the last try, less than an hour ago, said: {tried.read_text(encoding='utf-8')}"
     try:
         folder.mkdir(parents=True, exist_ok=True)
