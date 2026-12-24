@@ -21,7 +21,7 @@ kinds:
     - {id: menus, text: "shows in the app menu, GNOME Activities search, KDE and Xfce menus, can join the dock"}
     - {id: terminal_entry, text: "a terminal program: the .desktop opens it in a terminal"}
     - {id: remove_clean, text: "apt remove removes all of it"}
-    - {id: no_shadow_copy, text: "after install, the program found first on PATH and in the menus is the one just installed; older copies were moved aside"}
+    - {id: no_shadow_copy, text: "after install, the program found first on PATH and in the menus is the one just installed; older copies were moved aside (the proof first plants one in /usr/local/bin and ~/.local/bin)"}
   arch:        # Arch .pkg.tar.zst
     - {id: usr_bin, text: "binary in /usr/bin"}
     - {id: desktop_file, text: "/usr/share/applications/<app>.desktop exists and passes desktop-file-validate"}
@@ -29,7 +29,7 @@ kinds:
     - {id: menus, text: "shows in the app menu, GNOME Activities search, KDE and Xfce menus, can join the dock"}
     - {id: terminal_entry, text: "a terminal program: the .desktop opens it in a terminal"}
     - {id: remove_clean, text: "pacman -R removes all of it"}
-    - {id: no_shadow_copy, text: "after install, the program found first on PATH and in the menus is the one just installed; older copies were moved aside"}
+    - {id: no_shadow_copy, text: "after install, the program found first on PATH and in the menus is the one just installed; older copies were moved aside (the proof first plants one in /usr/local/bin and ~/.local/bin)"}
   macos:       # .pkg (an install .command zip may be a second way)
     - {id: app_bundle, text: "<App>.app with its .icns icon in /Applications or ~/Applications"}
     - {id: launchpad_spotlight, text: "shows in Launchpad and Spotlight"}
@@ -37,4 +37,4 @@ kinds:
     - {id: on_path, text: "the command works from PATH"}
     - {id: dock, text: "can be kept in the Dock"}
     - {id: uninstall_clean, text: "an Undo/uninstall removes all of it"}
-    - {id: no_shadow_copy, text: "after install, the program found first on PATH and in the menus is the one just installed; older copies were moved aside"}
+    - {id: no_shadow_copy, text: "after install, the program found first on PATH and in the menus is the one just installed; older copies were moved aside (the proof first plants one in /usr/local/bin and ~/.local/bin)"}
