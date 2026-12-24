@@ -14,7 +14,7 @@ MADE = {"windows-x86_64": "app-1.2.3-setup.exe", "debian-x86_64": "app_1.2.3_amd
 
 @pytest.fixture
 def made(tmp_path, monkeypatch):
-    (tmp_path / "policy.yaml").write_text(yaml.safe_dump(POLICY), encoding="utf-8")
+    (tmp_path / "policy.yaml").write_text(yaml.safe_dump(POLICY, sort_keys=False), encoding="utf-8")
     (tmp_path / "notes.md").write_text("# App\n\nWords.\n", encoding="utf-8")
     files = dict(MADE)
 

@@ -1227,23 +1227,28 @@ def _release_candidate(a, relfiles):
     return 0
 
 
+def _release_table(a, relfiles):
+    from pathlib import Path
+    if a.check:
+        folder = Path(a.dir) if a.dir else Path(a.spec).parent
+        sums = relfiles.parse_sums(Path(a.spec))
+        bad = relfiles.check_table(Path(a.check).read_text(encoding="utf-8"), sums,
+                                   {n: (folder / n).stat().st_size for n in sums if (folder / n).is_file()})
+        _emit({"ok": not bad, "problems": bad}, a.json, lambda r: print(
+            "OK  the page's table matches " + Path(a.spec).name if not bad else
+            chr(10).join(["FAILED  the page's table is not the measured one:"] + ["  " + x for x in bad])))
+        return 0 if not bad else 3
+    print(relfiles.table(a.spec, a.dir), end="")
+    return 0
+
+
 def _release_files(a):
     from pathlib import Path
     from .build import relfiles
     from .core import settings
     try:
         if a.action == "table":
-            if a.check:
-                folder = Path(a.dir) if a.dir else Path(a.spec).parent
-                sums = relfiles.parse_sums(Path(a.spec))
-                bad = relfiles.check_table(Path(a.check).read_text(encoding="utf-8"), sums,
-                                           {n: (folder / n).stat().st_size for n in sums if (folder / n).is_file()})
-                _emit({"ok": not bad, "problems": bad}, a.json, lambda r: print(
-                    "OK  the page's table matches " + Path(a.spec).name if not bad else
-                    chr(10).join(["FAILED  the page's table is not the measured one:"] + ["  " + x for x in bad])))
-                return 0 if not bad else 3
-            print(relfiles.table(a.spec, a.dir), end="")
-            return 0
+            return _release_table(a, relfiles)
         if a.action == "candidate":
             return _release_candidate(a, relfiles)
         if not a.repo:

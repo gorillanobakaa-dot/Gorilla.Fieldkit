@@ -4,6 +4,9 @@ schema: 1
 project: gorilla-web
 params:
   v: "the version being released (no leading v)"
+  repo: "OWNER/NAME of Gorilla.Web on GitHub"
+  run: "the number of main's green release-candidate run on the tagged commit"
+  cand: "a new folder for the release files, outside the checkout"
 programs:
   cargo: "the Rust toolchain (rustup.rs); the recipe's toolchain stage checks it"
 procedures:
