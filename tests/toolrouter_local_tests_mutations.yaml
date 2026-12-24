@@ -1,5 +1,5 @@
 # Rules the local-tests refusal must hold (TESTS ONCE, owner 2026-11-15):
-#   fieldkit mutate --plan tests/toolrouter_local_tests_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_toolrouter_local_tests.py tests/test_migrate_landed.py
+#   fieldkit mutate --plan tests/toolrouter_local_tests_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_toolrouter_local_tests.py tests/test_migrate_landed.py tests/test_rules_noticed_router.py
 - file: fieldkit/autopilot/toolrouter.py
   swap: ['    lt = local_tests_refusal(cmd)                    # before the override', '    lt = None                    # before the override']
   why: the hook route refuses a test runner
