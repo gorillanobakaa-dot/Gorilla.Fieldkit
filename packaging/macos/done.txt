@@ -1,0 +1,3 @@
+Fieldkit is installed.
+
+Double-click Fieldkit on your Desktop. The first start takes a few minutes, once.

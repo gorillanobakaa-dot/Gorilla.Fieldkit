@@ -1,0 +1,7 @@
+Fieldkit is a menu that finds the right tool for what you want to do.
+
+It goes into your own Applications folder. No administrator password is needed and nothing is downloaded.
+
+It also adds an icon to your Desktop, and the word fk to Terminal.
+
+To remove it later, type fk-uninstall in Terminal. Your own files stay.

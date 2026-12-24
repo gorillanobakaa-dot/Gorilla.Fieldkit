@@ -2,7 +2,7 @@
 # Version: 1.3.0 · updated 26-12-11-15-50
 # Fieldkit on a computer WITHOUT git (macOS or Linux): no Homebrew, no Xcode, no admin password needed.
 #
-#   sh install.sh [--yes] [--full] [--wheel] [--rules|--no-rules] [--branch NAME] [FOLDER]
+#   sh install.sh [--yes|--setup] [--full] [--wheel] [--rules|--no-rules] [--branch NAME] [FOLDER]
 #
 # Downloaded on its own:   curl -fLO https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Fieldkit/main/install.sh
 #                          sh install.sh                (it downloads Fieldkit's zip into ./Fieldkit)
@@ -21,6 +21,8 @@
 #     --full every dependency; outside FOLDER only what is asked for first: the "Find with Fieldkit" shortcut and 5
 #   5 runs the doctor, asks to add the rules for AI coding agents (a text block in each agent's own rules file;
 #     --no-rules: not asked; --rules: a no is exit 3) and writes INSTALLED.txt
+# --setup: for the double-click installers (packaging/): yes to every step inside FOLDER, no to everything outside it;
+#     with --rules the agent rules are added too. FIELDKIT_PYTHON names the Python to use.
 # --wheel: Fieldkit itself as a wheel (a copy), not editable, for an agent in a sandbox that may not read FOLDER;
 #     taken without a question when an Antigravity agent (agy) is found; the sandbox is not widened; after an update:
 #     fieldkit doctor --wheel
@@ -28,16 +30,17 @@
 set -u
 REPO_ZIP="https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads"
 RELEASES="${FIELDKIT_RELEASES_PAGE:-https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/releases}"   # another address: tests, a mirror
-YES=0; FULL=0; WHEEL=0; RULES=ask; RULES_DONE=0; BRANCH=""; DEST=""
+YES=0; SETUP=0; FULL=0; WHEEL=0; RULES=ask; RULES_DONE=0; BRANCH=""; DEST=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
+    --setup) SETUP=1 ;;
     --full) FULL=1 ;;
     --wheel) WHEEL=1 ;;
     --rules) RULES=1 ;;
     --no-rules) RULES=0 ;;
     --branch) shift; BRANCH="${1:-main}" ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
     -*) echo "unknown option $1 (sh install.sh --help)"; exit 2 ;;
     *) DEST="$1" ;;
   esac
@@ -46,6 +49,7 @@ done
 
 ask() {   # ask "question": 0 = yes
   [ "$YES" = 1 ] && { echo "$1 yes (--yes)"; return 0; }
+  [ "$SETUP" = 1 ] && { echo "$1 no (--setup)"; return 1; }   # outside the folder: never without the person's own yes
   printf '%s [y/N] ' "$1"
   a=""; { read -r a </dev/tty; } 2>/dev/null || read -r a || true   # no keyboard (a script, a test): the answer is no
   case "$a" in y|Y|yes|YES|da|DA) return 0 ;; *) return 1 ;; esac
@@ -59,7 +63,7 @@ note() { LOG="$LOG$*
 
 # 1 Python 3.11+
 PY=""
-for c in python3 /usr/local/bin/python3 /usr/local/bin/python3.14 /usr/local/bin/python3.13 /usr/local/bin/python3.12 \
+for c in ${FIELDKIT_PYTHON:+"$FIELDKIT_PYTHON"} python3 /usr/local/bin/python3 /usr/local/bin/python3.14 /usr/local/bin/python3.13 /usr/local/bin/python3.12 \
          /usr/local/bin/python3.11 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
          python3.14 python3.13 python3.12 python3.11 "$HOME/.local/bin/python3"; do
   p=$(command -v "$c" 2>/dev/null) || continue
@@ -87,8 +91,8 @@ say "WILL DOWNLOAD"
 say "  Fieldkit, about 29 MB, from GitHub (GitHub sees this computer's address)"
 say "  A few small Python packages from PyPI (PyPI sees the address and the package names)"
 say "  They go into a private environment in the folder, so they never clash with your own Python packages."
-if [ "$YES" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( : </dev/tty ) 2>/dev/null; then
-  if [ "$YES" = 1 ]; then A=y; echo "Install everything? [Y = yes / n = no / d = ask me step by step] y (--yes)"
+if [ "$YES" = 1 ] || [ "$SETUP" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( : </dev/tty ) 2>/dev/null; then
+  if [ "$YES" = 1 ] || [ "$SETUP" = 1 ]; then A=y; echo "Install everything? [Y = yes / n = no / d = ask me step by step] y (--yes)"
   else
     printf 'Install everything? [Y = yes / n = no / d = ask me step by step] '
     A=""; { read -r A </dev/tty; } 2>/dev/null || read -r A || true
@@ -224,13 +228,13 @@ fi
 "$VPY" -m fieldkit.compileonce build || exit 3
 
 # GitHub repository settings against fieldkit/desk/github-settings.yaml: read only, never stops the install
-if [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
+if [ "$SETUP" = 0 ] && [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
 
 # Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
-if [ -f "$SRC/fieldkit/voice/hook.py" ]; then "$VPY" -m fieldkit voice wire --add || say "(voice alerts not set up; later: fieldkit voice wire --add)"; fi
+if [ "$SETUP" = 0 ] && [ -f "$SRC/fieldkit/voice/hook.py" ]; then "$VPY" -m fieldkit voice wire --add || say "(voice alerts not set up; later: fieldkit voice wire --add)"; fi
 
 # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice. Never stops the install.
-if [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || say "(GitHub speed settings not looked at; later: fieldkit github welcome)"; fi
+if [ "$SETUP" = 0 ] && [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || say "(GitHub speed settings not looked at; later: fieldkit github welcome)"; fi
 
 # 5 the doctor, optional rules, and the list
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
@@ -238,7 +242,7 @@ if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then
   RHOME="${FIELDKIT_RULES_HOME:-$HOME}"
   say "The Fieldkit rules for AI coding agents (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): one short block of text"
   say "in the rules file of each agent found under $RHOME, plus the guard hooks, skills and subagent settings. Your text and settings stay, with a backup first. Nothing is downloaded."
-  if ask "Add them?"; then
+  if { [ "$SETUP" = 1 ] && [ "$RULES" = 1 ]; } || ask "Add them?"; then
     RULES_DONE=1
     "$VPY" -m fieldkit.rules install --home "$RHOME" && "$VPY" -m fieldkit.rules check --home "$RHOME" || RC=3
     # G11.32: the guard hooks came with the rules; now the skills and the subagent settings, then the one check

@@ -1410,3 +1410,8 @@ rules:
     cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
     do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: port.a-new-computer-has-no-git
+    dont: "Start git, a compiler or any other developer program from code that runs on a user's first start, and take it for granted."
+    cost: "2026-12-24: the proof of the double-click installer ran on clean computers. Without git the first start of Fieldkit stopped with an error and had no commands; the public v0.12.0 has the same fault for everyone who installs it from the zip. Every earlier test ran on computers that have git."
+    do: "Catch FileNotFoundError and go on without the program, and prove an install on a computer that has none of the developer programs (.github/workflows/installers.yml)."
+    proof: "tests/generated_shelf_mutations.yaml"

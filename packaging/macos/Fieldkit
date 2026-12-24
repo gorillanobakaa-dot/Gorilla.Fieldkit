@@ -1,0 +1,3 @@
+#!/bin/sh
+# What a double click on Fieldkit.app starts: the menu, in a Terminal window.
+exec open -a Terminal "$(cd "$(dirname "$0")/../Resources" && pwd)/Open Fieldkit.command"

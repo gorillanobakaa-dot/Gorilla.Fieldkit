@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fieldkit
+Comment=A menu that finds the right tool for what you want to do
+Exec=fk
+Icon=fieldkit
+Terminal=true
+Categories=Utility;
+Keywords=fk;tools;menu;help;

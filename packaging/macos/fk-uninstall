@@ -1,0 +1,14 @@
+#!/bin/sh
+# Takes Fieldkit off this Mac for the person who runs it. Their own files stay and are named.
+app="$HOME/Applications/Fieldkit.app"
+sh "$app/Contents/Resources/kit/fk-remove.sh"
+for f in "$HOME/.zprofile" "$HOME/.bash_profile"; do
+  if [ -f "$f" ]; then sed '/# added by Fieldkit$/d' "$f" > "$f.fieldkit" && cat "$f.fieldkit" > "$f"; rm -f "$f.fieldkit"; [ -s "$f" ] || rm -f "$f"; fi
+done
+[ -L "$HOME/Desktop/Fieldkit" ] && rm "$HOME/Desktop/Fieldkit"
+for n in fk fieldkit; do
+  if [ -f "$HOME/.local/bin/$n" ] && grep -q "Fieldkit.app" "$HOME/.local/bin/$n"; then rm "$HOME/.local/bin/$n"; fi
+done
+pkgutil --volume "$HOME" --forget io.github.gorillanobakaa-dot.fieldkit >/dev/null 2>&1
+rm -rf "$app"; rm -f "$HOME/.local/bin/fk-uninstall"
+echo "Fieldkit is removed."

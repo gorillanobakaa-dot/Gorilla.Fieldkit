@@ -27,5 +27,5 @@
   swap: ['    if not done["ok"]:', '    if False:']
   why: a release ships with one system's program missing
 - file: .github/workflows/release.yml
-  swap: ['-o "candidate/$zip" "$tree"', '-o "candidate/$zip" HEAD']
+  swap: ['-o "archive/fieldkit-$TAG.zip" "$tree"', '-o "archive/fieldkit-$TAG.zip" HEAD']
   why: the programs are built and left out of the zip

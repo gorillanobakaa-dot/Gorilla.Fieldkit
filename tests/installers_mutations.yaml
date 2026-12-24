@@ -1,0 +1,13 @@
+# python -m fieldkit mutate --plan tests/installers_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_installers.py
+- file: fieldkit/method/releasecandidate.py
+  swap: ["if set(assets) != {*named, sums_name}:", "if not {zip_name, sums_name} <= set(assets):"]
+  count: 1
+  why: "a release without its installers, or with a file nobody named, must be refused"
+- file: .github/workflows/release.yml
+  swap: ["needs: [test, archive, installers]", "needs: [test, archive]"]
+  count: 1
+  why: "the release must wait until each installer was installed for real"
+- file: install.ps1
+  swap: ["if ($Setup) { Write-Host 'n (-Setup)'; return $false }", "if ($Setup) { Write-Host 'y (-Setup)'; return $true }"]
+  count: 1
+  why: "a double click must never change things outside the folder without a yes"
