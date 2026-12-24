@@ -1151,7 +1151,7 @@ def rule_train_run(p, cfg, st, ctx):
     keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
     for k in [k for k in first if k not in keys]:
         del first[k]
-    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr, ctx)]
     if not ready:
         return []
     if p.train_running():
@@ -1346,7 +1346,7 @@ def rule_job_truth(p, cfg, st, ctx):
             key = f"truth:{pr['url']}:{pr.get('head') or ''}"
             if key in st["done"]:
                 continue
-            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):
+            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None), ctx):
                 continue                                 # G18.83: the merge train's; `ship train` takes it after the limit
             st["done"][key] = ctx["stamp"]
             green = ctx["ci"](pr.get("head") or "")[0] == "green"
@@ -1427,15 +1427,21 @@ def rule_combo_guard(p, cfg, st, ctx):
     return out
 
 
-def train_wait_s(pr):
+def train_wait_s(pr, ctx=None):
     """G18.83: the seconds a pull request that carries the train label is left to the merge train before the keeper
-    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off."""
+    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off.
+    Without end while a batch is in its tests: 2026-12-24 03:07, four requests went in alone 45 minutes after they were
+    green, clashed with the batch of 33 that carried them, and its half hour of tests began again."""
     if os.environ.get("FIELDKIT_TRAIN") == "off":
         return 0.0
     from ..method import batch
     limit = batch.train_cfg().get("direct_after_min")
     if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr or {}):
         return 0.0
+    from ..method import batchwatch
+    ctx = ctx or {}
+    if batchwatch.inflight(ctx.get("prs") or [], red=lambda sha: ctx["ci"](sha)[0] == "red"):
+        return float("inf")
     return float(limit) * 60
 
 
@@ -1452,7 +1458,7 @@ def rule_clean_merge(p, cfg, st, ctx):
         key = f"clean:{n}:{head}"
         live.add(key)
         first = seen.setdefault(key, ctx["now"])
-        if ctx["now"] - first < max(after, train_wait_s(pr)) or key in st["done"] or ctx["ci"](head)[0] != "green":
+        if ctx["now"] - first < max(after, train_wait_s(pr, ctx)) or key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
         start = getattr(p, "merge_start", None)
         r = start(n) if start else None
