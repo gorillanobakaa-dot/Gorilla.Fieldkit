@@ -153,3 +153,9 @@ def test_sitrep_sentences_exist_in_every_language():
         assert not missing, f"{lang} lacks sitrep sentences: {missing}"
         for key, text in data[lang].items():
             assert set(re.findall(r"{(\w+)}", text)) == set(re.findall(r"{(\w+)}", en[key])), f"{lang}.{key} slots"
+
+
+def test_a_request_for_tests_is_not_answered_with_the_recorded_commands_of_a_local_run():
+    """G19.90: tests run in GitHub CI; the recorded recipe (release builds, whole-tree builds) stays as history."""
+    line = workflows.offer_line("run all the tests")
+    assert "skills/fieldkit-ship/SKILL.md" in line and "historical" in line
