@@ -2,19 +2,19 @@
 #   python -m fieldkit mutate --plan tests/zero_stations_thinned_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_stations_thinned.py
 - "file": "fieldkit/zero/net.py"
   "swap":
-  - "THIN_AFTER_S = 7 * 24 * 3600 "
+  - "THIN_AFTER_S = 2 * 24 * 3600 "
   - "THIN_AFTER_S = 1 * 24 * 3600 "
-  "why": "a station is taken out after one silent day, while its session is only idle over a weekend"
+  "why": "a station leaves the file after one silent day"
 - "file": "fieldkit/zero/net.py"
   "swap":
-  - "        if s in leads or now - float(rec.get(\"last\") or rec.get(\"first\") or 0) < THIN_AFTER_S:"
-  - "        if now - float(rec.get(\"last\") or rec.get(\"first\") or 0) < THIN_AFTER_S:"
-  "why": "Zero and the 2IC are taken out of the registry when they were silent for a week"
+  - "        if s in leads or now - _heard(rec) < THIN_AFTER_S:"
+  - "        if now - _heard(rec) < THIN_AFTER_S:"
+  "why": "Zero and the 2IC are taken out of the registry when they were silent for two days"
 - "file": "fieldkit/zero/net.py"
   "swap":
-  - "rec.get(\"first\") or 0) < THIN_AFTER_S:"
-  - "rec.get(\"first\") or 0) <= THIN_AFTER_S:"
-  "why": "a week is no longer a week: the station silent for exactly seven days stays"
+  - "now - _heard(rec) < THIN_AFTER_S:"
+  - "now - _heard(rec) <= THIN_AFTER_S:"
+  "why": "two days are no longer two days: the station silent for exactly that long stays"
 - "file": "fieldkit/zero/net.py"
   "swap":
   - "        if rec.get(\"order\") and not rec[\"order\"].get(\"closed\"):\n            continue\n        if rec.get(\"off\") or is_ended"
@@ -27,18 +27,18 @@
   "why": "a station with an open order is taken out: its order is lost"
 - "file": "fieldkit/zero/net.py"
   "swap":
-  - "        if rec.get(\"off\") or is_ended(rec, s, leads, now):\n            del"
-  - "        if True:\n            del"
+  - "        if rec.get(\"off\") or is_ended(rec, s, leads, now):\n            out[s]"
+  - "        if True:\n            out[s]"
   "why": "a station that checks in by hand and is not proven gone is taken out: its MISSING alarm is silenced by age alone"
 - "file": "fieldkit/zero/net.py"
   "swap":
-  - "        if rec.get(\"off\") or is_ended(rec, s, leads, now):\n            del"
-  - "        if is_ended(rec, s, leads, now):\n            del"
+  - "        if rec.get(\"off\") or is_ended(rec, s, leads, now):\n            out[s]"
+  - "        if is_ended(rec, s, leads, now):\n            out[s]"
   "why": "a station that said OFF stays for ever"
 - "file": "fieldkit/zero/net.py"
   "swap":
-  - "            del st[\"stations\"][s]\n            out.append(s)"
-  - "            out.append(s)"
+  - "            out[s] = st[\"stations\"].pop(s)"
+  - "            out[s] = st[\"stations\"][s]"
   "why": "the names are reported and the records stay: the registry only grows"
 - "file": "fieldkit/zero/net.py"
   "swap":
@@ -50,3 +50,18 @@
   - "    events += thinned\n"
   - "    events += []\n"
   "why": "records leave the registry and nothing says so"
+- file: fieldkit/zero/net.py
+  swap: ['_archive().get(sid) or {"first"', '{"first"']
+  why: a session that comes back after days is a stranger and never hears what was sent to it
+- file: fieldkit/zero/net.py
+  swap: ['_heard(r) < ARCHIVE_S}', '_heard(r) >= 0}']
+  why: the archive only grows
+- file: fieldkit/zero/net.py
+  swap: ['json.dumps({**kept, **out}, ensure', 'json.dumps(out, ensure']
+  why: each round throws away the archive of the round before
+- file: fieldkit/sitrep/gather.py
+  swap: ['{"zero": N.zero_of(n) or "", "epoch"', '{"zero": N.zero_of(n).get("station"), "epoch"']
+  why: the net line fails and is missing from every sitrep
+- file: fieldkit/sitrep/gather.py
+  swap: ['if isinstance(f.get(k), dict) and "error" in f[k]]', 'if False]']
+  why: a source that failed is left out of the report with no word

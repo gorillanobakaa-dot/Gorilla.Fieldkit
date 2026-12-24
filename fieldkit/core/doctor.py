@@ -267,23 +267,26 @@ def probe(run=_run, h=None):
     return {"facts": f, "way": way, "lean": lean, "why": why, "ready_to_install": bool(good)}
 
 
-def probe_lines(r):
+def probe_lines(r, lang=None):
+    """The install screen: what this computer is and the way in (words: doctor_words.yaml, G17.50)."""
+    from . import uilang
+    w = lambda k, **b: uilang.say(Path(__file__).with_name("doctor_words.yaml"), k, lang, **b)  # noqa: E731
     f = r["facts"]
-    out = ["THIS COMPUTER",
-           f"  system      {f['os']} ({f['machine']})",
-           f"  memory      {f['memory_gb']} GB      free disk {f['disk_free_gb']} GB",
-           f"  python      {', '.join(f['python']) or 'none found'}",
-           f"  git         {f['git']}      Homebrew {'yes' if f['brew'] else 'no'}      C compiler {'yes' if f['compiler'] else 'no'}",
-           f"  curl        {'yes' if f['curl'] else 'no'}      unzip {'yes' if f['unzip'] else 'no'}",
+    yes, no = w("said_yes"), w("said_no")
+    out = [w("p_head"),
+           f"  {w('p_system'):<11} {f['os']} ({f['machine']})",
+           f"  {w('p_memory'):<11} {f['memory_gb']} GB      {w('p_disk')} {f['disk_free_gb']} GB",
+           f"  python      {', '.join(f['python']) or w('p_none')}",
+           f"  git         {f['git']}      Homebrew {yes if f['brew'] else no}      {w('p_compiler')} {yes if f['compiler'] else no}",
+           f"  curl        {yes if f['curl'] else no}      unzip {yes if f['unzip'] else no}",
            *([f"  SIP         {f['sip']} (System Integrity Protection)"] if "sip" in f else []),
-           f"WAY IN: {r['way']}{' + lean' if r['lean'] else ''}   (how to get Fieldkit here: git when git works, "
-           "else the zip)"]
-    out += [f"  because {w}" for w in r["why"]]
+           f"{w('p_way')}: {r['way']}{' + lean' if r['lean'] else ''}   ({w('p_way_why')})"]
+    out += [f"  {w('p_because')} {x}" for x in r["why"]]
     if r["ready_to_install"]:
         py = f["python_to_use"]
         out.append("NEXT: " + (f"{py} -m fieldkit.core.doctor --lean" if r["lean"] else f"{py} -m fieldkit.core.doctor"))
     else:
-        out.append("NEXT: install Python first (see above), then run this again")
+        out.append("NEXT: " + w("p_python_first"))
     return out
 
 
@@ -294,14 +297,17 @@ def _installed(name):
         return None
 
 
-def lines(r):
-    out = [f"doctor: {r['family']} machine" + (f", for pipeline {r['pipeline']}" if r["pipeline"] else "")]
+def lines(r, lang=None):
+    """The report a person reads; the words come from doctor_words.yaml in the chosen language (G17.50)."""
+    from . import uilang
+    w = lambda k, **b: uilang.say(Path(__file__).with_name("doctor_words.yaml"), k, lang, **b)  # noqa: E731
+    out = [w("head", family=r["family"]) + (w("for_pipeline", pipeline=r["pipeline"]) if r["pipeline"] else "")]
     for row in r["rows"]:
-        out.append(f"  {'ok  ' if row['ok'] else 'MISS'} {row['kind']:<15} {row['name']:<16} {row['detail']}")
+        out.append(f"  {w('ok') if row['ok'] else w('miss'):<5} {row['kind']:<15} {row['name']:<16} {row['detail']}")
     if r["install"]:
-        out.append("TO INSTALL (the person runs these; doctor installs nothing):")
+        out.append(w("to_install"))
         out += [f"  {l}" for l in r["install"]]
-    out.append(("READY" if r["ok"] else f"NOT READY - {sum(not x['ok'] for x in r['rows'])} missing"))
+    out.append(w("ready") if r["ok"] else w("not_ready", n=sum(not x["ok"] for x in r["rows"])))
     out.append(f"NEXT: {r['next']}")
     return out
 

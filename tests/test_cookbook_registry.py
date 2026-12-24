@@ -45,6 +45,13 @@ def test_cwd_lookup_is_by_deepest_folder_name():
     assert registry.by_cwd("/tmp/nothing") is None
 
 
+def test_the_deepest_marker_wins_whichever_project_loads_first(monkeypatch):
+    """G17.103: the shallow project loads first here; a first-match rule would pick it and this test must fail."""
+    docs = [{"id": "outer", "cwd_markers": ["Documents"]}, {"id": "inner", "cwd_markers": ["work"]}]
+    monkeypatch.setattr(registry, "load_all", lambda root=None: docs)
+    assert registry.by_cwd(WIN + "u\\Documents\\work\\x")["id"] == "inner"
+
+
 def test_unknown_cwd_loads_nothing_exit_0(capsys):
     assert cli.main(["load", "--cwd", "/tmp/nothing"]) == 0
     assert capsys.readouterr().out.strip() == "no project"

@@ -21,3 +21,15 @@
 - file: fieldkit/plan_progress.py
   swap: ['extra = list(EXTRA) if key == PLAN else []', 'extra = []']
   why: the master plan and its row files count with the action plan
+- file: fieldkit/plan_progress.py
+  swap: ['range(0, len(commits), CHUNK)', 'range(0, len(commits), 10 ** 9)']
+  why: only the first portion of the history is counted
+- file: fieldkit/plan_progress.py
+  swap: ['part = commits[i:i + CHUNK]', 'part = commits[i:]']
+  why: every version of the plan is held in memory at once
+- file: fieldkit/plan_progress.py
+  swap: ['if text is not None else None', 'if text else {"state": "TODO", "plan": PLAN, "text": ""}']
+  why: a row file that was removed still counts
+- file: fieldkit/plan_progress.py
+  swap: ['if not blobs:', 'if False:']
+  why: a commit that only removes files starts a git process for nothing

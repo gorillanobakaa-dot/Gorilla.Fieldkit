@@ -805,3 +805,13 @@ def test_a_withdrawn_pr_loses_both_labels_and_its_auto_merge_on_github(tmp_path)
     gh.leave(7)
     assert "pr edit 7 -R o/r --remove-label train" in asked and "pr edit 7 -R o/r --remove-label fieldkit-ready" in asked
     assert "pr merge 7 -R o/r --disable-auto" in asked
+
+
+def test_a_public_marker_never_names_the_computer(monkeypatch):
+    for name in ("COMPUTERNAME", "HOSTNAME"):
+        monkeypatch.setenv(name, "PRIVATE-NAME")
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    monkeypatch.delenv("FIELDKIT_STATION", raising=False)
+    assert train._who() == "a command line"
+    monkeypatch.setenv("FIELDKIT_STATION", "codex:12ab@PRIVATE-NAME")
+    assert "PRIVATE-NAME" not in train.marker("ready", sha="a" * 40, by=train._who())

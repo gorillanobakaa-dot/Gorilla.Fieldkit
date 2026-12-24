@@ -403,6 +403,16 @@ def person_at_console():
 
 SCREEN_NAMES = {"inbox": "fk inbox: what only you can do", "master": "fk master: the one plan", "find": "fk find: files and lines"}   # read-only screens
 
+def _frame_words(name):
+    """-> (hint, title, env for a captured child): the frame of a read-only screen in the person's language (G17.50).
+    Only a person at a terminal gets another language; the child, captured through a pipe, is told the language."""
+    from fieldkit.core import uilang
+    words = Path(__file__).with_name("aliases_words.yaml")
+    lang = uilang.screen()
+    return (uilang.say(words, "hint", lang, name=name), uilang.say(words, "title_" + name, lang),
+            {**os.environ, "FIELDKIT_SCREEN_LANG": lang})
+
+
 def _main(argv, run):
     if argv and argv[0] in VERSION_ARGS and all(x == "--json" for x in argv[1:]):
         from . import __version__
@@ -480,21 +490,21 @@ def _main(argv, run):
         print(echo, flush=True)
     if show:
         return 0
-    hint = "Next: fk man " + name + " shows every option; --json for a script"
+    hint, title, child = _frame_words(name)
     # A person at a real console typed `fk inbox`: open the inbox itself (arrows, Enter, answer keys), never a captured
     # list with no way in (owner 2026-12-19: "once you type fk inbox you are already in the inbox").
     if name == "inbox" and not rest and person_at_console():
         from fieldkit.ui import layout
         streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
         rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
-        print("\n".join(layout.frame(SCREEN_NAMES[name], [], hint) or [hint]))     # the manual line stays
+        print("\n".join(layout.frame(title, [], hint) or [hint]))     # the manual line stays
         return rc
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
     if captured:
         r = fkproc.run([sys.executable, "-m", "fieldkit", *words], capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", stdin=subprocess.DEVNULL)
+                           errors="replace", stdin=subprocess.DEVNULL, env=child)
         from fieldkit.ui import layout
-        layout.show(SCREEN_NAMES[name], [echo, ""] + (r.stdout + r.stderr).rstrip("\n").split("\n"),
+        layout.show(title, [echo, ""] + (r.stdout + r.stderr).rstrip("\n").split("\n"),
                     hint)
         return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}

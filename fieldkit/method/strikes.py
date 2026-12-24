@@ -172,6 +172,15 @@ def record_failure(branch, head, why="", pr=None, inbox=None, p=None, model=None
 FAILED_TEST = re.compile(r"^(?:[^\t]*\t)*(?:\S+Z\s+)?\s*FAILED\s+([\w./\\-]+\.py::\S+)")
 
 
+def telling_lines(log_lines, lines=60):
+    """-> the last `lines` of a failed log, and before them every earlier line that names a failed test. The tail alone
+    lost the names: the checks that only add up come last, and 1,357 reds were filed as "no failed test id could be
+    read" (2026-11-19 to 2026-12-24)."""
+    log_lines = list(log_lines or ())
+    cut = max(0, len(log_lines) - lines)
+    return [x for x in log_lines[:cut] if FAILED_TEST.match(str(x))] + log_lines[cut:]
+
+
 def failed_tests(log_lines):
     """-> the pytest ids a failed log names (`FAILED tests/x.py::test_y`)."""
     return {m.group(1) for x in log_lines or () for m in [FAILED_TEST.match(str(x))] if m}
@@ -396,6 +405,35 @@ def prove_more(ids, base_sha="", fetch=None, logger=None):
     return None
 
 
+def proven_by_ci(log_lines, job="", fetch=None):
+    """-> evidence that the red is the branch's own, from GitHub alone, or "". One test failed on two systems (two
+    computers, so no hiccup of one machine) while main's newest finished run of the same workflow is green. Tests known
+    to depend on the clock never count. Why: the only proof there was ran the tests here, and tests run on GitHub only
+    since November: 2,084 reds unproven against 13 proven, and no repair started by itself (2026-12-24)."""
+    from . import train                                    # the one reader of "red on two systems", also in a log it cut
+    said = [str(x)[len(train.TWO_SYSTEMS):] for x in log_lines or () if str(x).startswith(train.TWO_SYSTEMS)]
+    both = sorted({*said, *train.on_two_systems(log_lines)} - set(timing_tests()))
+    if not both:
+        return ""
+    runs = [r for r in (fetch or (lambda: runs_from_gh("main")))() if r.get("name") == job]
+    last = next((r for r in runs if r.get("conclusion") in ("success", "failure")), {})
+    if last.get("conclusion") != "success":
+        return ""
+    return (f"{', '.join(both[:3])} failed on two systems while main's own run on {str(last.get('headSha') or '?')[:10]} "
+            "is green: the failure is this branch's")
+
+
+def _judged_by_ci(kind, ev, log, job, fetch=None):
+    """An unproven red gets the evidence of GitHub's own runs; every other verdict stays."""
+    if kind != "unproven":
+        return kind, ev
+    try:
+        own = proven_by_ci(log, job, fetch)
+    except Exception:  # noqa: BLE001 - GitHub does not answer: the red stays unproven, never a strike
+        own = ""
+    return ("own", own) if own else (kind, ev)
+
+
 def default_proof(ids, base_sha=""):
     try:
         return prove_more(ids, base_sha)
@@ -434,7 +472,7 @@ def escalate_for(branch, p=None):
         return None
 
 
-def count_red(branch, head, log, base_sha, why="", pr=None, job="", runner=None, inbox=None, p=None, proof=None):
+def count_red(branch, head, log, base_sha, why="", pr=None, job="", runner=None, inbox=None, p=None, proof=None, mains=None):
     """One red CI verdict of `head`, judged by whose_red. -> {"kind": own|main|unproven, "evidence", "counted": bool,
     "rounds", "parked", "new"}; only an OWN round is a strike. An unproven red is never counted: it is recorded, filed
     once in the owner's inbox, and `escalate_to` names the stronger model that should judge it (None: nobody stronger)."""
@@ -447,6 +485,7 @@ def count_red(branch, head, log, base_sha, why="", pr=None, job="", runner=None,
     proof = proof or default_proof
     kind, ev = whose_red(head, ids, base_sha, runner or default_runner, job,
                          more=lambda i: proof(i, base_sha))
+    kind, ev = _judged_by_ci(kind, ev, log, job, mains)
     if kind == "main":
         _attempt(branch, job, False, p)
         return {"kind": kind, "evidence": ev, "counted": False, "parked": parked_for(branch, p) is not None}
@@ -619,7 +658,7 @@ def run_log(run, lines=60):
         return []
     r = fkproc.run(["gh", "run", "view", str(run["databaseId"]), "--log-failed"], capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=300)
-    return r.stdout.splitlines()[-lines:] if r.returncode == 0 else []
+    return telling_lines(r.stdout.splitlines(), lines) if r.returncode == 0 else []
 
 
 def merge_base(head, base="main", repo="."):
@@ -671,8 +710,9 @@ def recount(branch, fetch=runs_from_gh, p=None, logger=run_log, base_of=merge_ba
     out = {}
     for h in heads:
         run = runs.get(h) or {}
-        kind, ev = whose_red(h, failed_tests(logger(run)) if run else (), base_of(h), runner or default_runner,
-                             run.get("name") or "")
+        log, job = logger(run) if run else (), run.get("name") or ""
+        kind, ev = whose_red(h, failed_tests(log), base_of(h), runner or default_runner, job)
+        kind, ev = _judged_by_ci(kind, ev, log, job)
         out[h] = {"kind": kind, "evidence": ev}
     own = sum(1 for v in out.values() if v["kind"] == "own")
     parked = branch in d["parked"]

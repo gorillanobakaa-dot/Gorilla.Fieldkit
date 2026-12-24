@@ -167,10 +167,13 @@ LOCK_CAP_S = 0.5      # F3.4: a hook never waits longer than this for the room l
 class _Lock:
     """A short exclusive lock on ROOM.lock (msvcrt on Windows, fcntl elsewhere): one whole line per writer."""
 
+    def __init__(self, cap=LOCK_CAP_S):
+        self.cap = cap                                # 0 = one try, no sleep (the tool-call hook, G19.15 B003-20)
+
     def __enter__(self):
         ROOM_DIR.mkdir(parents=True, exist_ok=True)
         self.f = open(ROOM_DIR / "ROOM.lock", "a+b")
-        deadline = time.time() + LOCK_CAP_S
+        deadline = time.time() + self.cap
         while True:
             try:
                 if os.name == "nt":
@@ -182,7 +185,8 @@ class _Lock:
                     fcntl.flock(self.f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 return self
             except OSError:
-                if time.time() > deadline:
+                if self.cap <= 0 or time.time() > deadline:
+                    self.f.close()
                     raise
                 time.sleep(0.05)
 
@@ -210,10 +214,10 @@ def line_for(session_id, cwd, verb, obj, detail="", now=None):
 
 
 def append(line):
-    """-> True when written, False when the lock stayed held past LOCK_CAP_S (the line is skipped: a hook must stay
+    """-> True when written, False when the lock is held (one try, no sleep: the line is skipped, a hook must stay
     fast, the room is a courtesy log)."""
     try:
-        with _Lock():
+        with _Lock(cap=0):
             with open(_log(), "a", encoding="utf-8", newline="\n") as f:
                 f.write(line.replace("\n", " ") + "\n")
         return True

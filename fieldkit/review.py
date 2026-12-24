@@ -735,30 +735,30 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             continue
         if action == "a":
             if e["words"] and not typed:
-                say(f"{e['ref']} needs a choice: answer again with words after ':' (left open)")
+                say(_w("needs_choice", ref=e["ref"]))
                 continue
             why = left_to_owner(e["raw"])
             if why and not owner_hand(e["raw"]):      # no command: the yes is the owner's whole part
                 with _journal("inbox-keep", n):
                     ib.keep_approved(n, answer=typed)
-                say(f"{e['ref']} APPROVED. Nothing more for you: an agent does it and closes it.")
+                say(_w("approved_nothing", ref=e["ref"]))
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             if why:
                 with _journal("inbox-keep", n):
                     ib.keep_approved(n, answer=typed)
-                say(f"{e['ref']} APPROVED, still open: {why}.")
+                say(_w("approved_open", ref=e["ref"], why=why))
                 if str(e["raw"].get("command") or "").strip():
-                    say(f"COPY THIS (not run):\n{e['raw']['command']}")
-                say(f"When it is done:\n  fk inbox done {n}")
+                    say(f"{_w('copy_not_run')}\n{e['raw']['command']}")
+                say(f"{_w('when_done')}\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             bad = review_view.dry_problem(e)
             if bad:                                   # G15.50: a command that would fail is never run nor marked done
-                say(f"{e['ref']} NOT run, left open: {bad}.")
+                say(_w("not_run", ref=e["ref"], bad=bad))
                 res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
+            say(_w("approved", ref=e["ref"]) + (_w("you_chose", typed=typed) if e["raw"].get("options") else ""))
             ran = run_approved(e["raw"], say=say, run=run)       # run FIRST; only rc 0 closes (G15.28, idea I-124)
             rc = (ran or {}).get("rc")
             asks = bool(ran and ran.get("ran") and ASKS_TERMINAL.search(str(ran.get("tail") or "")))
@@ -772,30 +772,29 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 with _journal("inbox-keep", n):
                     ib.keep_approved(n, answer=typed, needs_terminal=asks)
                 if asks:
-                    say(f"{e['ref']} APPROVED, still open: its command asks questions, so it needs your terminal.")
-                    say(f"COPY THIS (not run):\n{e['raw']['command']}")
-                    say(f"When it is done:\n  fk inbox done {n}")
+                    say(_w("asks_terminal", ref=e["ref"]))
+                    say(f"{_w('copy_not_run')}\n{e['raw']['command']}")
+                    say(f"{_w('when_done')}\n  fk inbox done {n}")
                 elif ran.get("ran"):
                     tail = str(ran.get("tail") or "")[-300:]
-                    say(f"{e['ref']} APPROVED, still open: it failed (exit {rc})." + (f" Last lines: {tail}" if tail else ""))
-                    say("Nothing more for you: an agent repairs it and closes it.")
+                    say(_w("failed", ref=e["ref"], rc=rc) + (_w("last_lines", tail=tail) if tail else ""))
+                    say(_w("repairs"))
                 else:
-                    say(f"{e['ref']} APPROVED, still open: nothing ran.")
-                    say("Nothing more for you: an agent does it and closes it.")
+                    say(_w("nothing_ran", ref=e["ref"]))
+                    say(_w("agent_does"))
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": rc})
                 continue
         else:
             with _journal("inbox-deny", n):
                 ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
-            say(f"{e['ref']} dismissed")
+            say(_w("dismissed", ref=e["ref"]))
         res.append({"id": e["ref"], "status": "approved" if action == "a" else "dismissed", "brief": None, "plan_id": None,
                     "ran": (ran or {}).get("status") if action == "a" else None, "rc": (ran or {}).get("rc")})
     if action == "a" and len([e for e in chosen if e["type"] == "inbox"]) > 1:
         said = {}
         for r in res:
             said[r["status"]] = said.get(r["status"], 0) + 1
-        say(f"SUMMARY: {said.get('approved', 0)} done, {said.get('approved-open', 0)} still open (an agent's or yours), "
-            f"{said.get('dry-check-failed', 0)} skipped by the dry check. One approve, no question in between.")
+        say(_w("summary", done=said.get("approved", 0), open=said.get("approved-open", 0), skipped=said.get("dry-check-failed", 0)))
     return res
 
 
@@ -832,6 +831,12 @@ INBOX_PROMPT = ("Answer: a = approve all (their commands run now), f = forget al
 NOT_ASKED = "The owner answers these by running `fk inbox` in a terminal."
 
 
+def _w(key, **blanks):
+    """One fixed sentence of an answer in the chosen language (review_words.yaml, G17.50); English in a pipe or a job."""
+    from .core import uilang
+    return uilang.say(Path(__file__).with_name("review_words.yaml"), key, **blanks)
+
+
 def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
     """Ask once, parse, record: the one answer path of `fieldkit review` and `fk inbox`. numbered: {number: entry}."""
     top = max(numbered)
@@ -840,7 +845,7 @@ def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
         c = ideas.parse_answer(head, top)
         if c and all(i in numbered for i in c[1] or ()):
             break
-        say("Not understood: a, p, f, numbers such as 1,3, or both such as 1,3 a (then ': words' if you like).")
+        say(_w("not_understood"))
     else:
         return []
     kind, ix = c
@@ -854,12 +859,12 @@ def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
         else:
             return []
     if kind == "p":
-        say("Kept waiting.")
+        say(_w("kept"))
         return []
     res = apply(chosen, kind, words, root, now, say)
     write_page(root)
     briefs = [r["brief"] for r in res if r.get("brief")]
-    say("NEXT: " + (f"fieldkit task start {briefs[0]}" if briefs else "the jobs waiting on these read the answer and go ahead"))
+    say(_w("next_start", brief=briefs[0]) if briefs else _w("next_jobs"))
     return res
 
 
@@ -889,7 +894,7 @@ def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, i
     try:
         typed = pager.browse(text, ask, key or pager.read_key) if text else None
         if typed == "":
-            say("Kept waiting.")
+            say(_w("kept"))
             return []
         first = [typed] if typed else []
         return answer(numbered, "\n" + INBOX_PROMPT, root, lambda p: first.pop() if first else ask(p), say)
@@ -949,7 +954,7 @@ def main(argv=None):
         return 0
     except (Refused, ideas.Refused) as ex:
         say_error(f"fieldkit review: {ex}")
-        print("Next: fk inbox (read the list now)   or open your own terminal window and type: fk review")
+        print(_w("next_inbox"))
         return 1
     except (OSError, ValueError) as ex:
         say_error(f"fieldkit review: a store could not be read or written: {ex}")

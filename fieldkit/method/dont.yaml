@@ -84,11 +84,36 @@ rules:
     do: "Cap by measured dollars per session and per day. The fixed money line and the lock after it stay: they are the brake for a model gone wrong (owner 2026-12-22)."
     proof: tests/test_rotate.py
   # ---- hooks and loops ------------------------------------------------------------------------------------------
+  - id: loop.pay-for-the-laptop-not-for-yours
+    dont: "Call a loop, hook or watcher cheap because this computer hardly notices, or trust a temperature limit to protect an old one."
+    cost: "2026-12-24: one keeper round cost 113 CPU-seconds (budget 5), 2,612 in 6 hours. A 2010 laptop has 2 slow cores and a BIOS that keeps the fan quiet until 80-90 C: it slows to a crawl or switches off, and for some people it is the only link to the world."
+    do: "Give CPU-seconds and MB of one round, before and after. Ask each question once per round, read the one file you need. A scheduled loop calls registry.note_loop at its end and registry.rest_left at its start: it rests as long as it cost."
+    proof: "tests/test_watcher_budget.py"
   - id: loop.looking-is-not-acting
     dont: "Let a status, list or --help command start work, spend money or write a tracked file."
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
     do: "Reading commands only read. Work starts in ONE loop that owns it, once per job, and writes down that it did."
     proof: tests/test_subcommand_help.py
+  - id: loop.a-history-is-read-in-portions
+    dont: "Read a whole log or every version of a file into memory at once; a caller that wants one fact never loads the history."
+    cost: "2026-12-24: one look for the newest seat change took 790 MB (a log of 161 MB), and the plan count took 300 MB inside the keeper, in 19 of 29 rounds. A laptop with 4 GB stands still."
+    do: "Read line by line or in portions and let each go; remember the place reached and read only what is new. Measure the peak, not only the time: the budget of a loop is 80 MB."
+    proof: tests/test_plan_progress.py
+  - id: loop.no-paper-nobody-reads
+    dont: "Let a loop write a draft, report or note at every event while the last one lies unread."
+    cost: "2026-12-24: 587 draft reviews in nine days, none ever filled in; each read the whole plan history and woke Zero once."
+    do: "One open paper at a time: a new event is noted in it, and a new one is written when it was used or a day has passed."
+    proof: tests/test_report_templates.py
+  - id: data.a-swallowed-error-is-shown-once
+    dont: "Catch the error of one source and leave its line out with no word."
+    cost: "The network line failed at every sitrep (a name read as a record) and was missing; nobody saw it until 2026-12-24."
+    do: "One test calls the real source, not a prepared answer; a source that failed is named in the report."
+    proof: tests/test_zero_stations_thinned.py
+  - id: ci.what-is-switched-off-takes-its-users-along
+    dont: "Switch a way of working off (tests on this computer) without looking who lived from it."
+    cost: "The proof that a red is the branch's own ran the tests here. From 2026-11-19 to 2026-12-24: 2,084 reds unproven, 0 proven; no automatic repair started, and paid sessions were asked to judge instead, 13 of 22 with no result."
+    do: "Search every caller before the switch and give each a new source; a judge that answers 'I do not know' every time for a day is said as a defect. A red is proven from GitHub: one test red on two systems while main is green."
+    proof: tests/test_strikes.py
   - id: loop.a-row-never-reached-is-not-blocked
     dont: "Hold a row because its job wrote 'blocked' for a row it never worked on; charge the row a try for that job."
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
@@ -104,6 +129,21 @@ rules:
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
     do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-dead-writer-leaves-no-file
+    dont: "Write NAME.PID.tmp and rename it, and leave the case where the program dies in between to nobody."
+    cost: "2026-12-24: 93 half-written copies of the unread list, 10 to 25 MB each, stood in ~/.fieldkit: 1.7 GB on a disk that may have 32."
+    do: "Name the temporary file with the PID (core/heldfile.py HALF_WRITTEN): the keeper takes it away once a day when that program is proven gone."
+    proof: tests/test_heldfile.py
+  - id: loop.a-cache-forgets
+    dont: "Key a kept answer by its file's size or time and never drop the answers of the old versions."
+    cost: "2026-12-24: the parity cache held 1,303 answers, 16 MB, read and written whole before every guarded command; one checkout needs ten."
+    do: "Write it only when an answer is new, and keep a fixed number of the newest."
+    proof: tests/test_parity.py
+  - id: hook.no-walk-before-every-command
+    dont: "Walk folders or start a program before every command for a warning a person sees once a day."
+    cost: "2026-12-24: the check before every guarded command counted 3,800 scratch folders: 10 s each time, and the line was then held back as said already."
+    do: "Keep the answer of a report-only check for half an hour and let every asker share it; only a check that can stop the command runs fresh."
+    proof: tests/test_watcher_budget.py
   - id: loop.a-hold-names-its-program
     dont: "Take a lock, a hold or a switch without writing down the PID that took it."
     cost: "2026-12-24: a forgotten recording was found by hand after 17 hours; a hold with no PID can only be judged by its age, which is no proof."
@@ -414,6 +454,21 @@ rules:
     cost: "The isolation of real state lives in tests/conftest.py and its always-on fixtures: two sessions did it on 2026-12-22 and the tests wrote 254 rows into the real job ledger, a lease and the process list; the keeper woke on a job that never existed."
     do: "Tests run with pytest (in CI; here only `python -m pytest FILE` when the owner allows it). The state folder now refuses a loaded test file that has no runner."
     proof: tests/test_outside_runner.py
+  - id: session.a-test-reaches-no-real-session
+    dont: "Add a state folder that a program writes to without giving the tests a folder of their own for it."
+    cost: "2026-12-24: a proof run of a strikes test wrote 'CI #166 finished: PARKED - feat/x' to the wake file of every running session; each read news about a branch that does not exist."
+    do: "The line that names a new state folder and its line in tests/conftest.py go in the same commit."
+    proof: tests/test_refusals_test_isolation.py
+  - id: ci.a-time-is-judged-against-its-own-computer
+    dont: "Fail a check on a number of milliseconds without asking how fast the computer that measured it is."
+    cost: "2026-12-24: one GitHub computer, five times slower than the others, went over the start-up budget; a whole group of Windows tests went red before one test had run (PR 3094)."
+    do: "Measure a known small thing on the same computer in the same run (a bare Python start) and let the budget grow by as much."
+    proof: tests/test_pycache.py
+  - id: guard.a-guard-reads-the-result-not-the-words
+    dont: "Guard a file only by reading the command that would change it."
+    cost: "A job wrote autopilot/budget.py, a file only the owner changes, through a Python script; the hook refused only its one sed. `git add -A && git commit` passed the commit check too, because nothing was staged yet when it looked (2026-12-24, PR 3084). Of the eleven commits that changed such files in the week before, ten cite no yes of the owner."
+    do: "Judge the result as well: a push gate reads the changed files of the branch (`owner-files`), and the owner's yes is an approved inbox item cited in the commit."
+    proof: tests/test_ownerfiles.py
   - id: tool.repair-the-door-every-caller-uses
     dont: "Repair a fault in the one caller where it was seen, when other callers reach the same function by another door."
     cost: "The wheel built from an old folder was repaired for the runtime repair on 2026-12-20; `fieldkit doctor --wheel` and the speech hook kept the old default and replaced a newer running copy with code 148 merges behind (2026-12-22)."
@@ -495,6 +550,21 @@ rules:
     cost: "2026-12-22: a brief written 22:53 said OPEN for a row DONE on main since 22:25 and for a row DROPPED since 22:10; four briefs named every row a live session was working, and one job's change duplicated a change merged 15 minutes later. Each job is a paid session."
     do: "Read the row from origin/main after a fetch at the moment the brief is written. A row whose state names a branch with an open pull request is not free. A row a live session holds says so in the row, and the filler honors it."
     proof: "open: slot_fill reads a held copy of the row before origin/main, and a row has no line that says who holds it"
+  - id: loop.no-repair-for-what-is-merging
+    dont: "Start a repair job for a pull request that an open merge batch already carries."
+    cost: "2026-12-24: two paid jobs repaired requests 3011 and 3059 while the batch that held them merged."
+    do: "Read the member list of the open batch first. Only a batch that is red or in conflict gives its members back."
+    proof: "tests/test_one_job_per_pr.py"
+  - id: loop.a-finished-job-lets-its-branch-go
+    dont: "Send a job to a branch without asking which folder still stands on it."
+    cost: "2026-12-24: git gives a branch to one folder at a time, and the folder of the ended job kept it. The repair jobs made up names of their own: about 15 refused pushes in five hours, and some fixes came back as a second pull request."
+    do: "Detach the folders of ended jobs from the branch before the start (files, index and commits stay). Say in the brief what to do when a live folder holds it."
+    proof: "tests/test_one_job_per_pr.py"
+  - id: loop.ask-again-right-before-the-start
+    dont: "Start paid work on a list that was read when the pass began."
+    cost: "2026-12-24: the pass read the open pull requests at 06:00, one of them repaired row G19.117 at 06:01, and at 06:03 the row got a job that did the work again and asked the owner two answered questions."
+    do: "Ask the one deciding question again right before the start. One second of asking is cheaper than one job."
+    proof: "tests/test_row_rechecked_before_start.py"
   - id: guard.a-narrow-reading-falls-back-when-unsure
     dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
     cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."
@@ -945,3 +1015,23 @@ rules:
     cost: "2026-12-24: after one prompt hook, every later tool call paid 100 ms of reloading for modules it never used, and the server passed its 50 MB and started again every 5 to 108 calls."
     do: "Load again only the list the helper starts with; a rare call pays for its own modules. Measure a mixed run of calls, never one kind."
     proof: "tests/test_hook_server_lives.py"
+  - id: loop.the-head-is-read-when-it-is-used
+    dont: "Re-run or merge a pull request at the commit you remembered when you made it."
+    cost: "2026-12-24: a batch repaired by a push was red on two tests of a slow machine; the program re-ran the tests of its first commit, which could merge nothing."
+    do: "Read the head from GitHub at the moment of the re-run or merge."
+    proof: "tests/test_batch.py"
+  - id: data.no-computer-name-on-github
+    dont: "Put the computer's name, or a station name that ends with it, into a comment, a title or a file that GitHub shows."
+    cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
+    do: "Write the session number or 'a command line'. The computer's name stays in the local journals."
+    proof: "tests/test_train.py"
+  - id: loop.a-list-made-before-a-long-wait-is-read-again
+    dont: "After a wait of many minutes, go on with the list you made before it."
+    cost: "2026-12-24: the train began a new round of 20 minutes for a request that had been merged ten minutes before, while 15 green ones waited."
+    do: "After every long wait ask which items are still open, drop the rest, then go on."
+    proof: "tests/test_batch.py"
+  - id: loop.what-was-read-is-written-down-even-when-nothing-changed
+    dont: "Write down the time of a look only when it found something new."
+    cost: "2026-12-24: the plan had not changed, so the hourly look ran in every round: up to 45 s of processor each, on a loop that runs all day."
+    do: "Write the time of the look itself. Then 'once an hour' is true also in a quiet hour."
+    proof: "tests/test_watcher_budget.py"

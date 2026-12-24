@@ -300,7 +300,7 @@ def open_window(what, ps=ps_json, platform=None):
         raise ValueError(f"open {what!r}: sound, devices, settings or maker")
     if not Path(exe).is_file():
         return {"ok": False, "status": "missing", "next": f"not on this machine: {exe}"}
-    r = ps(launch_script(exe, arguments), timeout=60)
+    r = ps(launch_script(exe, arguments), idle=60)
     return {"ok": True, "status": "started", "result": r.get("last_result"),
             "next": "look at the screen: from an agent's hidden desktop the window cannot be seen; ask the person"}
 
