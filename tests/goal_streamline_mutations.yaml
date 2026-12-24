@@ -6,5 +6,11 @@
   swap: ['    if cur and cur.get("pid") != os.getpid() and _holder_alive(cur):', '    if False:']
   why: a live supervisor keeps the lock whatever its heartbeat age
 - file: fieldkit/autopilot/goal.py
-  swap: ['        if v.get("run_cmd") == c["run"] and v.get("sha") == sha:', '        if False:']
+  swap: ['        if (v.get("run_cmd"), v.get("sha"), v.get("cwd")) == (c["run"], sha, cwd):', '        if False:']
   why: a PASS on the same command and sha is not run again
+- file: fieldkit/autopilot/goal.py
+  swap: ['== (c["run"], sha, cwd):', '== (c["run"], sha, v.get("cwd")):']
+  why: the same command words in another folder are another check
+- file: fieldkit/autopilot/goal.py
+  swap: ['    r = _same_pass(gid, c, getattr(fx, "sha", ""), _where(c, goal))', '    r = None']
+  why: a criterion that passed on this sha asks the record before it runs

@@ -54,6 +54,7 @@ from . import budget as bud
 from . import goal_fresh
 from . import goal_peer
 from . import hardlines
+from ..core import filecache
 from ..core.settings import state_root as _state_root
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -476,11 +477,9 @@ def _run_check(fx, c, goal, gid, run):
     cid = c.get("id") or c.get("run", "")[:60]
     if getattr(fx, "failed", ""):
         return {"verdict": "FAIL", "rc": None, "why": f"no fresh tree: {fx.failed}", "evidence": "", "seconds": 0}
-    cached = _same_pass(gid, c, getattr(fx, "sha", ""))
-    if cached:
-        return cached
-    r = run_check(fx.remap(c, goal.get("cwd")), goal.get("cwd"), run=run, hist=history(gid, cid))
-    if fx.label():
+    r = _same_pass(gid, c, getattr(fx, "sha", ""), _where(c, goal))
+    r = r or run_check(fx.remap(c, goal.get("cwd")), goal.get("cwd"), run=run, hist=history(gid, cid))
+    if fx.label():                       # a PASS that ran nothing names its tree like every other verdict
         r["tree"] = fx.label()
     return r
 
@@ -500,21 +499,25 @@ def verify(gid, goal, st, ids=None, extra=(), claude=None, run=fkproc.run, who="
         fx.__exit__(None, None, None)
 
 
-def _same_pass(gid, c, sha):
-    """The earlier PASS record of command criterion c on the same origin sha, as a verdict that ran nothing; else None.
-    Read from the end of verdicts.jsonl, newest first (B002-09)."""
+def _where(c, goal):
+    return c.get("cwd") or goal.get("cwd")
+
+
+def _same_pass(gid, c, sha, cwd):
+    """The earlier PASS record of command criterion c in the same folder on the same origin sha, as a verdict that ran
+    nothing; else None. Only the end of verdicts.jsonl is read, newest first (B002-09)."""
     if not sha or not c.get("run"):
         return None
     try:
-        lines = (gdir(gid) / "verdicts.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = filecache.tail_lines(gdir(gid) / "verdicts.jsonl", 500)
     except OSError:
         return None
-    for ln in reversed(lines[-500:]):
+    for ln in reversed(lines):
         try:
             v = json.loads(ln)
         except ValueError:
             continue
-        if v.get("run_cmd") == c["run"] and v.get("sha") == sha:
+        if (v.get("run_cmd"), v.get("sha"), v.get("cwd")) == (c["run"], sha, cwd):
             if v.get("verdict") == "PASS":
                 return {"verdict": "PASS", "rc": v.get("rc"), "why": f"same command passed on {sha}: not run again",
                         "evidence": v.get("evidence", ""), "cached": True}
@@ -560,7 +563,7 @@ def _verify(gid, goal, st, ids, extra, claude, run, who, fx):
         if r["verdict"] != "PASS":
             failed.append(c.get("id") or c.get("run", "")[:60])
         r.update(id=c.get("id") or c.get("run", "")[:60], at=time.strftime("%Y-%m-%d %H:%M:%S"), who=who,
-                 run_cmd=c.get("run"), sha=getattr(fx, "sha", ""))
+                 run_cmd=c.get("run"), sha=getattr(fx, "sha", ""), cwd=_where(c, goal))
         if r["verdict"] == "TIMEOUT":
             event(gid, f"criterion {r['id']}: TIMEOUT ({r['why']}); the supervisor goes on")
         with open(gdir(gid) / "verdicts.jsonl", "a", encoding="utf-8") as f:
