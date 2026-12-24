@@ -1020,6 +1020,11 @@ rules:
     cost: "2026-12-24: a batch repaired by a push was red on two tests of a slow machine; the program re-ran the tests of its first commit, which could merge nothing."
     do: "Read the head from GitHub at the moment of the re-run or merge."
     proof: "tests/test_batch.py"
+  - id: owner.a-new-deletion-is-looked-up-in-the-inbox-first
+    dont: "Write code that deletes by itself before you have read the open questions to the owner about the same files."
+    cost: "2026-12-24: a clean-up of old scratch folders ran from its own branch during the checks of its push. 40 folders were gone for good while the owner still had the question open."
+    do: "Run `fieldkit inbox list` first. An open question about the same files means: no code that deletes them, on any branch, until the owner answers. A branch runs its own code during its push."
+    proof: "open: a person reads the inbox; no program compares a change with the open questions"
   - id: data.no-computer-name-on-github
     dont: "Put the computer's name, or a station name that ends with it, into a comment, a title or a file that GitHub shows."
     cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
