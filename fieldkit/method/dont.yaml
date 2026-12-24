@@ -924,4 +924,4 @@ rules:
     dont: "Rebuild a red batch from its old members only."
     cost: "2026-12-24: the train went out with 2 requests while 18 more were waiting. The same round of CI carried all 20 after they were joined by hand."
     do: "At every rebuild read the waiting requests again and take all that are ready."
-    proof: "open: a rebuilt batch still keeps only its old members"
+    proof: "tests/test_batch.py"
