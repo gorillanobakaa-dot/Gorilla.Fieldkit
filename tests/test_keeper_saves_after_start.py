@@ -39,3 +39,36 @@ def test_queue_line_states():
     assert slotfill.queue_state_of("c.md", q, led) == "waits"
     assert slotfill.queue_state_of("x/b.md", q, led) == "started T-9"
     assert slotfill.queue_state_of("r.md", q, led) == "refused no row"
+
+
+def test_a_round_names_its_costly_rules(tmp_path, monkeypatch):
+    """Scheduled rounds cost 4 to 7 CPU-seconds against a limit of 5, and none of them said where it went (2026-12-24)."""
+    import time
+
+    from fieldkit.hog import registry
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "is_open", lambda *a: False)
+    monkeypatch.setattr(keeper, "slots_alarm", lambda *a: None)
+    monkeypatch.setattr(registry, "_PARTS", {})
+    clock = [0.0]
+    monkeypatch.setattr(time, "process_time", lambda: clock[0])
+
+    def costs(seconds):
+        def rule(p, rc, st, ctx):
+            clock[0] += seconds
+            return []
+        return rule
+
+    monkeypatch.setattr(keeper, "RULES", {"cheap": costs(0.5), "dear": costs(2.0)})
+
+    class P:
+        repo = str(tmp_path)
+
+        def __getattr__(self, n):
+            return lambda *a, **k: []
+
+        def ledger(self):
+            return {}
+    keeper.tick(P(), {"every_min": 5, "hours": 24, "rules": {"cheap": {"enabled": True}, "dear": {"enabled": True}}})
+    assert registry._PARTS["cheap"] == 0.5 and registry._PARTS["dear"] == 2.0
