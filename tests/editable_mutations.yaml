@@ -7,7 +7,7 @@
   why: where Antigravity is, the install must not go back to editable
 - file: fieldkit/core/editable.py
   swap:
-  - 'mode, code = "wheel", wheel(src, run=run, stamp=stamp)'
+  - 'mode, code = "wheel", wheel(src, run=run, stamp=stamp, force=True)'
   - 'mode, code = "wheel", run(["pip", "install", "-e", str(src)]).returncode'
   why: the Antigravity path must install a wheel
 - file: fieldkit/core/sync.py

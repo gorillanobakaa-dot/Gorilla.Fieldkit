@@ -318,9 +318,21 @@ def _pip_in_place(argv, run, moved):
         _unpark(moved)                                 # any launcher pip did not write again is put back, pass or fail
 
 
-def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
+def _runs_already(src, stamp, run):
+    """The copy in use was built from what `src` holds now, by this Python, and it starts."""
+    have = read_stamp(stamp)
+    if (have.get("source"), have.get("python")) != (str(src), sys.executable) or not have.get("commit"):
+        return False
+    if have["commit"] != _commit(src, "HEAD", run):
+        return False
+    r = run([sys.executable, "-I", "-c", "import fieldkit.cli; print(fieldkit.__file__)"], capture_output=True, text=True)
+    return r.returncode == 0 and "-packages" in (r.stdout or "")
+
+
+def wheel(src=None, run=fkproc.run, stamp=None, scripts=None, force=False):
     """Install Fieldkit as a wheel (not editable) from `src` and stamp the commit it was built from. With no `src`:
-    the tree level with origin/main (level_source), else the folder in the stamp, else this folder.
+    the tree level with origin/main (level_source), else the folder in the stamp, else this folder. A copy that is
+    already that commit and starts is left alone, unless a person asks (`force`).
     -> exit code; one line, and the command when it fails."""
     # from a wheel, ROOT is site-packages: the stamp remembers the folder it was built from
     if src is None:
@@ -334,12 +346,21 @@ def wheel(src=None, run=fkproc.run, stamp=None, scripts=None):
     # old test renamed the live fk.exe away and fk was gone for 3 minutes)
     from . import launcher_guard as lg
     with lg.repair_lock():                             # one sync/update/repair at a time
+        # asked here and not before the wait: 2026-12-24 21:16 one merge was installed three times in 80 seconds, by a
+        # session that had waited its turn and by the voice step of every update; `fk` was gone each time
+        if not force and _runs_already(src, stamp, run):
+            return 0
         r = _put(argv, src, run, scripts)
     if r.returncode:
         last = _pip_reason(r.stderr)
         print(f"fk wheel: install FAILED ({last or 'pip gave no reason'}); fk may be unusable until it is installed. "
               f"Copy this:\n  {wheel_command(src)}")
         return 1
+    return _stamp(src, stamp, run)
+
+
+def _stamp(src, stamp, run):
+    """Write down what the copy just installed was built from. -> 0"""
     data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable}
     try:
         Path(stamp or stamp_path()).write_text(json.dumps(data, indent=1), encoding="utf-8")
@@ -366,7 +387,7 @@ def install(src, forced=False, agy=None, run=fkproc.run, stamp=None):
     """How install.ps1 and install.sh put Fieldkit itself in: a wheel where Antigravity is (or when asked), else
     editable. -> exit code; the last line printed is `mode: wheel` or `mode: editable`."""
     if forced or (antigravity_here() if agy is None else agy):
-        mode, code = "wheel", wheel(src, run=run, stamp=stamp)
+        mode, code = "wheel", wheel(src, run=run, stamp=stamp, force=True)
     else:
         mode = "editable"
         r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "-q", "-e", str(src)),

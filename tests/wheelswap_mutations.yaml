@@ -30,3 +30,13 @@
   - '            with contextlib.suppress(OSError):        # one'
   - '            if True:        # one'
   why: one file that will not go back leaves the others out too
+- file: fieldkit/core/editable.py
+  swap:
+  - '        if not force and _runs_already(src, stamp, run):'
+  - '        if False:'
+  why: every session that waited its turn installs the same commit again
+- file: fieldkit/core/editable.py
+  swap:
+  - '    return r.returncode == 0 and "-packages" in (r.stdout or "")'
+  - '    return True'
+  why: a copy that no longer starts is called level and never repaired
