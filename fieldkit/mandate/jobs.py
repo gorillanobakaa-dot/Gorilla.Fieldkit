@@ -352,8 +352,12 @@ def flush(call=None):
     """Resend every result waiting in the outbox (asked by a restarted boss: verb resend). -> how many went."""
     sent = 0
     for p in sorted(outbox().glob("*.json")) if outbox().is_dir() else []:
-        r = json.loads(p.read_text(encoding="utf-8"))
-        res = (call or _link().call)({"verb": "result", "result": r, "text": f"RESULT {r['repo']} (resent)"})
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+            text = f"RESULT {r['repo']} (resent)"
+        except (OSError, ValueError, KeyError, TypeError):
+            continue                                      # one unreadable file stays in the outbox; the rest go on
+        res = (call or _link().call)({"verb": "result", "result": r, "text": text})
         if res.get("ok"):
             p.unlink()                                    # delivered: the boss holds it now
             sent += 1

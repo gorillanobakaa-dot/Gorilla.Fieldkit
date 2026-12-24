@@ -497,6 +497,12 @@ class Ports(HookPorts):
         from ..zero import schedule
         return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
 
+    def rules_follow(self):
+        """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
+        Only a hand-typed `fieldkit sync --apply` did it, so on 2026-12-24 five agents still had old rules."""
+        return detached([sys.executable, "-c", "from fieldkit.core import sync; sync.rules_row(); sync.portable_row()"],
+                        updated_folder(self.repo))
+
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
         rows = []
@@ -506,6 +512,8 @@ class Ports(HookPorts):
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
+        if any(x.get("verdict") == "TAKEN" and Path(x["repo"]) == Path(self.repo) for x in rows):
+            self.rules_follow()
         return rows
 
     def main_state(self):                                # rule main_red
@@ -832,6 +840,15 @@ class Ports(HookPorts):
         except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
             return {}
         return {r["number"]: r["state"] for r in rows or []}
+
+    def row_requests(self):
+        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
+        A parked one holds no row: nobody works on it."""
+        g = self.gh()
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
+                       "--json", "number,headRefName,files") or []
+        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+                for f in r.get("files") or [] if f["path"].startswith("docs/plan/rows/")}
 
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
