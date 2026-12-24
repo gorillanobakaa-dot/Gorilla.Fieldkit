@@ -2478,6 +2478,18 @@ def refill(p, cfg, st, ctx):
 
 
 def between_rules(p, cfg, st, ctx):
+    """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
+    `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
+    t0 = time.monotonic()
+    try:
+        _look_between(p, cfg, st, ctx)
+    finally:
+        looks, spent = ctx.get("between", (0, 0.0))
+        ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
+        st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+def _look_between(p, cfg, st, ctx):
     """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
     (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
     is read again here: the pass's own list still shows the batch that has closed."""

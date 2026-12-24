@@ -80,3 +80,11 @@ def test_the_keepers_own_port_starts_the_process_and_does_not_push(tmp_path, mon
     monkeypatch.setattr(keeper, "detached", lambda argv, cwd, **k: seen.append(argv) or os.getpid())
     monkeypatch.setattr(keeper.Ports, "ship_flips_now", lambda *a: pytest.fail("the loop waited for the push"))
     assert keeper.Ports(tmp_path).ship_flips({"a": "b"}, ["X1"])[0] and "fieldkit.lifecycle.flipship" in seen[0]
+
+
+def test_the_looks_between_rules_are_counted_with_their_time(monkeypatch):
+    monkeypatch.setattr(keeper, "_look_between", lambda *a: None)
+    st, ctx = {}, {}
+    keeper.between_rules(None, {}, st, ctx)
+    keeper.between_rules(None, {}, st, ctx)
+    assert st["between"]["looks"] == 2 and st["between"]["seconds"] >= 0
