@@ -1130,18 +1130,7 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                 out.append(t["id"])
                 continue
             if gone:
-                from . import modelauth
-                # a job that finished (exit 0, a done: line) did not die of a lost login, whatever its report says
-                if t.get("log") and not finished_ok(t["log"]) and modelauth.log_says_auth(t["log"]):
-                    # P9 f: a worker that died of a lost login waits for it and resumes (resume_waiting)
-                    t["status"] = modelauth.WAITING
-                    t["answer"] = f"process {t['pid']} lost the claude login; resumes from its checkpoint once the " \
-                                  f"CLI can log in again; log {t['log']}"
-                    if not t.get("auth_marked"):
-                        modelauth.mark_failed(f"task {t['id']}: see {t['log']}")
-                        t["auth_marked"] = True
-                        _append({"id": t["id"], "status": modelauth.WAITING, "answer": t["answer"],
-                                 "auth_marked": True})
+                if _waits_for_login(t):
                     continue
                 fin = finished_ok(t.get("log"))
                 if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
@@ -1165,6 +1154,22 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                 slotfill._once(("died", t["id"]), dict).update(status="died", answer=t["answer"])
                 out.append(t["id"])
     return out
+
+
+def _waits_for_login(t):
+    """P9 f: a worker that died of a lost login waits for it and resumes (resume_waiting). In place; -> True then."""
+    from . import modelauth
+    # a job that finished (exit 0, a done: line) did not die of a lost login, whatever its report says
+    if not t.get("log") or finished_ok(t["log"]) or not modelauth.log_says_auth(t["log"]):
+        return False
+    t["status"] = modelauth.WAITING
+    t["answer"] = f"process {t['pid']} lost the claude login; resumes from its checkpoint once the " \
+                  f"CLI can log in again; log {t['log']}"
+    if not t.get("auth_marked"):
+        modelauth.mark_failed(f"task {t['id']}: see {t['log']}")
+        t["auth_marked"] = True
+        _append({"id": t["id"], "status": modelauth.WAITING, "answer": t["answer"], "auth_marked": True})
+    return True
 
 
 def _settle_end(t, status, note, pr, source, gate_fn=None):

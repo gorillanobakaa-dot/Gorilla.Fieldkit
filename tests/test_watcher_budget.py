@@ -180,10 +180,12 @@ def test_a_dead_job_is_examined_once_per_round(tmp_path, monkeypatch):
 def test_the_live_session_look_is_asked_once_per_round(monkeypatch):
     from fieldkit.lifecycle import models, slotfill
     looks = []
-    monkeypatch.setattr(models, "_live_session_ok", lambda *a: looks.append(1) or 5.0)
+    monkeypatch.setattr(models, "live_session_ok", lambda *a: looks.append(1) or 0.0)
+    monkeypatch.setattr(models, "_read_agent_avail", lambda d: {"claude": {"until": 2e9, "reason": "limit"}})
     slotfill.round_begin()
     try:
-        assert [models.live_session_ok("claude", 1.0) for _ in range(4)] == [5.0] * 4
+        for _ in range(4):
+            assert "claude" in models.unavailable_agents(1.8e9, {})
     finally:
         slotfill.round_end()
     assert len(looks) == 1

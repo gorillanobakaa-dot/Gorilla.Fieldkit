@@ -19,7 +19,7 @@
   swap: ["                slotfill._once((\"died\", t[\"id\"]), dict).update(status=\"died\", answer=t[\"answer\"])\n", ""]
   why: "39 dead jobs are examined again at each look of a round"
 - file: fieldkit/lifecycle/models.py
-  swap: ["    return slotfill._once((\"live_session\", agent, since, str(home)), lambda: _live_session_ok(agent, since, data, home))", "    return _live_session_ok(agent, since, data, home)"]
+  swap: ["slotfill._once((\"live_session\", k, _rec_ts(rec)),", "(lambda key, ask: ask())((\"live_session\", k, _rec_ts(rec)),"]
   why: "every job start walks every transcript"
 - file: fieldkit/core/settings.py
   swap: ["@functools.lru_cache(maxsize=8)\ndef _main_checkout", "@functools.lru_cache(maxsize=0)\ndef _main_checkout"]

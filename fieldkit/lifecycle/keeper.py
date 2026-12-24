@@ -2764,6 +2764,19 @@ def hook_off(env):
     return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
 
 
+def _timer_restarted(p, minutes):
+    try:
+        why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
+    except Exception:  # noqa: BLE001 - the restart below is what matters
+        why = "timer state unreadable"
+    res = p.timer_on()
+    line = (f"KEEPER WATCHDOG: no keeper tick for {minutes} min while PRs/jobs are open ({why}); timer restart: {res}; "
+            "a tick was started from this hook. Check `fieldkit keeper status`.")
+    with contextlib.suppress(Exception):
+        p.room("keeper", line[:300])
+    return line
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
@@ -2799,17 +2812,7 @@ def hook_tick(now=None, spawn=None, port=None):
                 from ..core import procs
                 procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
-                p = port or HookPorts()
-                dead = f"{int((now - last) / 60)} min"
-                try:
-                    why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
-                except Exception:  # noqa: BLE001 - the restart below is what matters
-                    why = "timer state unreadable"
-                res = p.timer_on()
-                line = (f"KEEPER WATCHDOG: no keeper tick for {dead} while PRs/jobs are open ({why}); timer restart: {res}; "
-                        "a tick was started from this hook. Check `fieldkit keeper status`.")
-                with contextlib.suppress(Exception):
-                    p.room("keeper", line[:300])
+                line = _timer_restarted(port or HookPorts(), int((now - last) / 60))
         return line
     except Exception:  # noqa: BLE001 - a hook never breaks the session
         return ""
@@ -2836,6 +2839,16 @@ def stop_guard(led=None, timer=None, now=None):
 
 # ---- the command ------------------------------------------------------------------------------------------------------
 
+def _status(as_json):
+    led = tasks.ledger()
+    d = {"timer": Ports().timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
+         "last": last_actions(5)}
+    print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
+          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
+          "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
+    return 0
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit keeper", description=__doc__.split("\n\n")[0])
@@ -2849,14 +2862,7 @@ def main(argv=None):
         print(f"keeper timer: {r}\nNEXT: fieldkit keeper status")
         return 0 if not r.startswith("ERROR") else 1
     if a.action == "status":
-        p = Ports()
-        led = tasks.ledger()
-        d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
-             "last": last_actions(5)}
-        print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-              "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
-        return 0
+        return _status(a.json)
     if a.scheduled and not a.dry_run:
         from ..hog import registry as _hog
         left = _hog.rest_left("keeper tick")
