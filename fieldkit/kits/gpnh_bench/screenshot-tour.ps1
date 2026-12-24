@@ -212,7 +212,8 @@ try {
     "  sent three pieces of work through the page"
     python (Join-Path $PSScriptRoot 'screenshot-phone-page.py') --url http://127.0.0.1/ --prefix (Join-Path $OutDir "phone-$Ver")
     # Messages and private help, as a child and the trusted adult (0.10.0).
-    python (Join-Path $PSScriptRoot 'chat-flow-test.py') --url http://127.0.0.1 --password nurse-demo-pass --out $OutDir --prefix "phone-$Ver"
+    python (Join-Path $PSScriptRoot 'chat-flow-test.py') --url http://127.0.0.1 --received (Join-Path $Demo 'Teacher\Documents') --out $OutDir --prefix "phone-$Ver"
+    $chat = $LASTEXITCODE                                    # said again at the end: the pictures go on
     Start-Sleep -Seconds 3
     Shot "windows-$Ver-work-arrived"
     Keys 'm' 1200                                            # Messages: the child who wrote
@@ -247,3 +248,4 @@ finally {
         "hotspot settings could not be read at the start, so nothing was put back"
     }
 }
+if ($chat) { "*** the messages check failed (code $chat): the tour is not complete ***"; exit 1 }

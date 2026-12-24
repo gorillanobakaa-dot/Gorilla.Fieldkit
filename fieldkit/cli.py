@@ -3219,6 +3219,7 @@ def build_parser():
                                                        "speedtest, verdict (fieldkit/shot)")
     sh.add_argument("action", choices=["read", "speedtest", "verdict"])
     sh.add_argument("files", nargs="+", help="the image files")
+    sh.add_argument("--wan", choices=["fixed", "cellular"], help="verdict: the kind of line (`fieldkit net kind` says which)")
     sh.set_defaults(fn=cmd_shot)
 
     rp = sub.add_parser("repro", parents=[common],
@@ -3902,7 +3903,7 @@ def cmd_shot(a):
              if r["complete"] else f"  {r['file']:<14} INCOMPLETE: {r['error']}")
             for r in x["results"])))
         return 0 if any(r["complete"] for r in results) else 3
-    v = shot.verdict(results)
+    v = shot.verdict(results, wan=a.wan)
     _emit(v, a.json, lambda x: print("\n".join(shot.lines(x))))
     return shot.exit_code(v)
 

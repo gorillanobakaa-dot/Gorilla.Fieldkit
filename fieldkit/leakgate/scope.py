@@ -29,8 +29,14 @@ KNOWN_TREES = {"20261004224302": "109fd17fb5b9926e5e0c17115e9a69418b8173be"}    
 BUILD_LINE = re.compile(r"leakgate: build (\d{14})")
 
 
+OUTSIDE = re.compile(r"(?<![:\w/])//[\w-]+\.[\w.-]+|<script\b|<foreignObject\b|javascript:", re.I)     # a host without its scheme, code in a picture
+
+
 def _git(w, *args, run=fkproc.run):
-    return run(["git", "-C", str(w), *args], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    r = run(["git", "-C", str(w), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:                                     # an unread change is not "no change"
+        raise OSError(f"git {args[0]} failed: {(r.stderr or '').strip()[:200]}")
+    return r.stdout
 
 
 def last_pass(launcher_dir, task_id, builds_jsonl):
@@ -66,9 +72,9 @@ def classify(w, a, b, run=fkproc.run):
             continue
         added = [l[1:] for l in _git(w, "diff", a, b, "--", n, run=run).splitlines()
                  if l.startswith("+") and not l.startswith("+++")]
-        urls = [l for l in added if URL.search(NAMESPACE.sub("", l))]
+        urls = [l for l in added if URL.search(NAMESPACE.sub("", l)) or OUTSIDE.search(l)]
         if urls:
-            can.append((n, f"adds a web address: {urls[0].strip()[:80]}"))
+            can.append((n, f"adds a web address or code: {urls[0].strip()[:80]}"))
         else:
             cannot.append((n, "picture, style or text, no web address added"))
     return cannot, can
@@ -78,11 +84,15 @@ def run(w, launcher_dir, task_id, builds_jsonl, from_tree=None, run_cmd=fkproc.r
     """-> {"from", "to", "cannot", "can", "verdict"}."""
     lp = last_pass(launcher_dir, task_id, builds_jsonl)
     a = from_tree or (lp or {}).get("tree")
-    b = _git(w, "rev-parse", "HEAD^{tree}", run=run_cmd).strip()
+    try:
+        b = _git(w, "rev-parse", "HEAD^{tree}", run=run_cmd).strip()
+        cannot, can = classify(w, a, b, run=run_cmd) if a else ([], [])
+    except OSError as why:
+        return {"from": a, "to": None, "cannot": [], "can": [], "last_pass": lp,
+                "verdict": f"full gate: the change could not be read ({why})"}
     if not a:
         return {"from": None, "to": b, "cannot": [], "can": [], "last_pass": lp,
                 "verdict": "full gate: no passed gate whose source tree is known"}
-    cannot, can = classify(w, a, b, run=run_cmd)
     verdict = ("the last pass still stands: nothing that can reach the network changed; a short confirmation run is enough"
                if not can else f"full gate: {len(can)} changed file(s) can reach the network")
     return {"from": a, "to": b, "cannot": cannot, "can": can, "last_pass": lp, "verdict": verdict}

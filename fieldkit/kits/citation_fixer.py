@@ -86,6 +86,19 @@ def fix_text(text):
     return new
 
 
+def rewrite(path, new):
+    try:                                       # the kit also runs as one file: the journal is optional there
+        from fieldkit.method import undo
+        rec = undo.record("setting", [path], what="of a file (citations fixed)")
+    except ImportError:
+        import contextlib
+        rec = contextlib.nullcontext()
+    with rec:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(new)
+    print("Fixed citations in: %s" % path)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Public citations must be live learn.microsoft.com links.")
     ap.add_argument("dir")
@@ -93,34 +106,27 @@ def main():
     ap.add_argument("--all-files", action="store_true", help="also check files git does not publish")
     a = ap.parse_args()
 
-    bad = 0
+    bad = unread = 0
     for path in published_md(a.dir, a.all_files):
         if os.path.basename(path) == "GEMINI.md" or not os.path.isfile(path):
             continue
         try:
             with open(path, "r", encoding="utf-8") as f:
                 text = f.read()
-        except (UnicodeDecodeError, OSError):
+        except (UnicodeDecodeError, OSError) as why:
+            print("[NOT READ] %s: %s" % (path, why))      # its links were not looked at: never a clean answer
+            unread += 1
             continue
         new = fix_text(text)
         if new == text:
             continue
         if a.fix:
-            try:                                       # the kit also runs as one file: the journal is optional there
-                from fieldkit.method import undo
-                rec = undo.record("setting", [path], what="of a file (citations fixed)")
-            except ImportError:
-                import contextlib
-                rec = contextlib.nullcontext()
-            with rec:
-                with open(path, "w", encoding="utf-8", newline="") as f:
-                    f.write(new)
-            print("Fixed citations in: %s" % path)
+            rewrite(path, new)
         else:
             hits = len(PATH_RE.findall(text)) + len(DEAD_RE.findall(text)) + len(LOCAL_RE.findall(text))
             print("[CITATION VIOLATION] %d offline path(s) or dead link(s) in: %s" % (hits, path))
             bad += 1
-    if bad and not a.fix:
+    if unread or (bad and not a.fix):
         return 1
     return 0
 

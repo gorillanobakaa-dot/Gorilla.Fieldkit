@@ -58,10 +58,10 @@ def test_too_little_disk_stops_a_build(world, monkeypatch):
     assert rows()["disk space"]["ok"] and not rows(build=True)["disk space"]["ok"]
 
 
-def test_too_little_memory_stops_a_job(world, monkeypatch):
-    monkeypatch.setattr(preflight, "_ram_gb", lambda: 7.8)
-    r = rows()["memory"]
-    assert not r["ok"] and "8 GB installed" in r["evidence"]
+def test_too_little_memory_stops_a_build(world, monkeypatch):
+    monkeypatch.setattr(preflight, "_ram_gb", lambda: 6.0)
+    r = rows(build=True)["memory"]
+    assert not r["ok"] and "6 GB installed, need 8 GB" in r["evidence"]
 
 
 def test_the_memory_reading_is_real_on_this_machine():
@@ -81,4 +81,10 @@ def test_the_report_says_ready_or_not(world):
 
 def test_linux_memtotal_of_a_16gb_laptop_counts_as_16():
     assert preflight._installed_gb(16154852 / 2 ** 20) == 16.0
-    assert preflight._installed_gb(11.5) == 12.0 < preflight.MIN_RAM_GB
+    assert preflight._installed_gb(11.5) == 12.0
+
+
+def test_an_old_laptop_may_do_a_small_job_and_a_build_needs_what_the_link_step_needs(world, monkeypatch):
+    monkeypatch.setattr(preflight, "_ram_gb", lambda: 4.0)
+    memory = [next(r for r in preflight.run("p1", build=b) if r["check"] == "memory")["ok"] for b in (False, True)]
+    assert memory == [True, False]

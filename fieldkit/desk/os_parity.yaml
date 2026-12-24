@@ -96,8 +96,6 @@ rows:
   fieldkit-gtk-theme-check:
     status: NATIVE-ONLY
     reason: GTK and libadwaita user stylesheets exist only on a Linux desktop
-    status: EQUIVALENT
-    counterpart: fieldkit network show
   net-route:
     status: EQUIVALENT
     counterpart: fieldkit network routes
@@ -165,17 +163,11 @@ items:
   module:fieldkit/kits/firefox_scripts/audit_privacy_claims.py:
     reason: finds the Windows Gorilla Unleashed install through its Desktop shortcut (WScript.Shell); the Linux build is checked by the Debian package path
     status: NATIVE-ONLY
-  module:fieldkit/kits/firefox_scripts/capture_call_log.py:
-    reason: reads the Windows process list (tasklist) of the Windows browser build under test; elsewhere it returns not-this-platform
-    status: NATIVE-ONLY
   module:fieldkit/kits/firefox_scripts/capture_chrome.py:
     reason: captures the Windows browser window through PowerShell; Linux screenshots use fieldkit screen tools instead
     status: NATIVE-ONLY
   module:fieldkit/kits/firefox_scripts/make_decode_profile.py:
     reason: drives the Windows browser build through PowerShell to make a decode profile; elsewhere it returns not-this-platform
-    status: NATIVE-ONLY
-  module:fieldkit/kits/firefox_scripts/profile_prefs.py:
-    reason: stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; elsewhere it returns not-this-platform
     status: NATIVE-ONLY
   module:fieldkit/kits/firefox_scripts/verify_address_bar.py:
     reason: checks the Windows browser window through PowerShell UI automation; elsewhere it returns not-this-platform

@@ -147,11 +147,11 @@ def test_the_model_call_is_capped_and_goes_through_the_spend_guard(monkeypatch, 
         class P:
             returncode, stdout, stderr = 0, "{}", ""
         return P()
-    import subprocess
+    from fieldkit import proc
     from fieldkit.lifecycle import counsel
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
     monkeypatch.setattr(counsel, "advisor_for", lambda w, data=None, check=None, env=None: {"advisor": "opus", "why": "t"})
-    monkeypatch.setattr(subprocess, "run", fake)
+    monkeypatch.setattr(proc, "run", fake)
     R.run_sonnet("hi")
     a = seen["argv"]
     assert a[a.index("--advisor") + 1] == "opus"                       # I10: the naming call carries the advisor too

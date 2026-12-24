@@ -45,7 +45,7 @@
   why: a git command that is truly stuck is never stopped
 - file: fieldkit/proc.py
   swap:
-  - "    if _slow_git(a, kw):\n        return _run_while_moving(a[0], **kw)"
+  - "    if _slow_git(a, kw) or moving and not pace:\n        return _run_while_moving(a[0], **kw)"
   - "    if False:\n        return _run_while_moving(a[0], **kw)"
   why: the shared starter does not use the rule
 - file: fieldkit/laptop/winps.py
@@ -58,3 +58,13 @@
   - '    r = fkproc.run_idle([node, "--check", str(path)])'
   - '    r = fkproc.run([node, "--check", str(path)], capture_output=True, text=True, timeout=60)'
   why: a slow computer is not a file that does not parse
+- file: fieldkit/proc.py
+  swap:
+  - 'or moving and not pace:'
+  - 'or moving:'
+  why: a gh call would leave its pace and its limit
+- file: fieldkit/portable/__init__.py
+  swap:
+  - '    except subprocess.TimeoutExpired:                  # this step failed; the steps after it still run'
+  - '    except ZeroDivisionError:'
+  why: one step that stands still ends the whole install

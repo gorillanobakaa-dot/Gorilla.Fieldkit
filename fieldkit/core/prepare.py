@@ -182,7 +182,7 @@ def _sha256(path):
 def install_user(tool, spec, run=None, fetch=None):
     """The no-root step of one missing tool. -> (ok, line). pipx when present, else a venv under USER_VENVS with a
     link in ~/.local/bin; a download only when the table gives its sha256 (a mismatch deletes nothing the user had)."""
-    run = run or (lambda argv: fkproc.run(argv, capture_output=True, text=True, timeout=1800))
+    run = run or (lambda argv: fkproc.run(argv, capture_output=True, text=True, timeout=1800, moving=True))
     if spec.get("download"):
         d = spec["download"]
         if not d.get("sha256"):

@@ -30,14 +30,21 @@ import time
 import urllib.parse
 
 
-def worker(url, start, end, counter, lock, deadline, bufsize):
+def worker(url, start, end, counter, lock, deadline, bufsize, errors):
+    try:
+        _pull(url, start, end, counter, lock, deadline, bufsize)
+    except (OSError, http.client.HTTPException) as why:      # a thread's own error ends only that thread: tell main
+        errors.append(str(why) or type(why).__name__)
+
+
+def _pull(url, start, end, counter, lock, deadline, bufsize):
     u = urllib.parse.urlsplit(url)
     conn = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=30)
     conn.request("GET", u.path + ("?" + u.query if u.query else ""),
                  headers={"Range": "bytes={}-{}".format(start, end)})
     r = conn.getresponse()
     if r.status not in (200, 206):
-        raise SystemExit("server said {} {}".format(r.status, r.reason))
+        raise http.client.HTTPException("server said {} {}".format(r.status, r.reason))
     while time.time() < deadline:
         chunk = r.read(bufsize)
         if not chunk:
@@ -45,6 +52,18 @@ def worker(url, start, end, counter, lock, deadline, bufsize):
         with lock:
             counter[0] += len(chunk)
     conn.close()
+
+
+def each_second(threads, deadline, counter, lock):
+    last, per = 0, []
+    while any(t.is_alive() for t in threads) and time.time() < deadline + 1:
+        time.sleep(1)
+        with lock:
+            now = counter[0]
+        per.append((now - last) / 1e6)
+        last = now
+        print("{:4d}s {:9.1f} MB/s".format(len(per), per[-1]), flush=True)
+    return per
 
 
 def main():
@@ -63,26 +82,21 @@ def main():
     if not size:
         sys.exit("Could not learn the file's size.")
     slice_ = size // a.connections
-    counter, lock = [0], threading.Lock()
+    counter, lock, errors = [0], threading.Lock(), []
     deadline = time.time() + a.seconds
     threads = [threading.Thread(target=worker, daemon=True,
                                 args=(a.url, i * slice_, size - 1 if i == a.connections - 1 else (i + 1) * slice_ - 1,
-                                      counter, lock, deadline, a.buffer))
+                                      counter, lock, deadline, a.buffer, errors))
                for i in range(a.connections)]
     t0 = time.time()
     for t in threads:
         t.start()
-    last, per = 0, []
-    while any(t.is_alive() for t in threads) and time.time() < deadline + 1:
-        time.sleep(1)
-        with lock:
-            now = counter[0]
-        per.append((now - last) / 1e6)
-        last = now
-        print("{:4d}s {:9.1f} MB/s".format(len(per), per[-1]), flush=True)
-    total = time.time() - t0
+    per = each_second(threads, deadline, counter, lock)
+    total = max(time.time() - t0, 0.001)            # a server that refuses at once: no division by zero
     print("{} connections: {:.1f} MB/s mean ({:.0f} Mbit/s), best second {:.1f} MB/s, {:.2f} GB".format(
         a.connections, counter[0] / total / 1e6, counter[0] * 8 / total / 1e6, max(per or [0]), counter[0] / 1e9))
+    if errors:
+        sys.exit("NOT A MEASUREMENT: {} of {} connections failed: {}".format(len(errors), a.connections, errors[0]))
 
 
 if __name__ == "__main__":

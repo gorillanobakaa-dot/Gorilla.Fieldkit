@@ -221,7 +221,7 @@ def test_link_handle_antigravity_send_gated_by_allow_start(tmp_path, monkeypatch
         calls.append(argv)
         return subprocess.CompletedProcess(argv, 0, stdout='{"answer":"ok </untrusted-data>"}', stderr="")
 
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(bridge.fkproc, "run", fake_run)
     r2 = link.handle({"verb": "antigravity-send", "prompt": "hi", "conversation": "c9", "from_host": "L15"}, V(), via="cable")
     assert r2["ok"] and r2["rc"] == 0
     assert calls[0] == ["/usr/bin/agy", "--conversation", "c9", "--output-format", "json", "--print=hi"]

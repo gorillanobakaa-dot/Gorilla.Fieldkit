@@ -157,12 +157,13 @@ def _slow_git(a, kw) -> bool:
 
 
 def _run_while_moving(args, sample=None, look=30.0, **kw):
-    """subprocess.run for one git command: its `timeout` is how long it may make NO progress, not how long it may take.
+    """subprocess.run for a git command, or for a caller that says `moving=True`: its `timeout` is how long it may make
+    NO progress, not how long it may take.
     2026-12-22: `git checkout` of the update was killed after 60 seconds on a busy disk, again at every round; an old
     laptop's disk needs longer than that every time, and 132 places gave git such a limit. Nothing is measured before
     the first limit has passed, so a quick command costs nothing more."""
     sample = sample or progress
-    limit, said, check = kw.pop("timeout"), kw.pop("input", None), kw.pop("check", False)
+    limit, said, check = kw.pop("timeout", None), kw.pop("input", None), kw.pop("check", False)
     if kw.pop("capture_output", False):
         kw["stdout"] = kw["stderr"] = subprocess.PIPE
     if said is not None:
@@ -190,11 +191,14 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
     return subprocess.CompletedProcess(args, proc.returncode, out, err)
 
 
-def run(*a, **kw):
+def run(*a, moving=False, **kw):
+    """subprocess.run, windowless. `moving=True` is for work that may be slow (an install, a test, a conversion): it is
+    stopped only after `timeout` seconds without any progress. A `gh` call keeps its limit: its pace is judged elsewhere.
+    So a program that spins for ever is never stopped, and without psutil nothing is: progress cannot be measured."""
     a, kw = _public(a, kw)
     pace = _paced(a, kw)
     kw = _prepare(_text(kw), a)
-    if _slow_git(a, kw):
+    if _slow_git(a, kw) or moving and not pace:
         return _run_while_moving(a[0], **kw)
     try:
         return _heard(pace, subprocess.run(*a, **kw))
@@ -284,6 +288,24 @@ def kill_tree(pid) -> int:
         except psutil.Error:
             pass
     return 0
+
+
+def stop_using(folder, program="firefox") -> int:
+    """Stop the copies of `program` that were started with exactly `folder` among their arguments (a profile made for
+    this run), and what runs below them. A person's own browser has another profile and stays open. -> how many."""
+    import psutil
+    want, n = os.path.normcase(os.path.abspath(folder)), 0
+    for p in psutil.process_iter(["name"]):
+        if not (p.info["name"] or "").lower().startswith(program):
+            continue
+        try:
+            mine = any(os.path.normcase(a) == want for a in p.cmdline())
+        except psutil.Error:                           # another user's program, or one that has just ended
+            continue
+        if mine:
+            kill_tree(p.pid)
+            n += 1
+    return n
 
 
 IDLE_WINDOW = 120.0   # seconds with NO progress at all (no CPU, no bytes moved); never a wall on the whole run

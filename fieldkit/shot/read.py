@@ -134,7 +134,7 @@ def verdict(results, wan=None):
                             "line and on a mobile connection: on cellular a 10x swing with a "
                             "flat upload is normal, not a fault. Establish which this is "
                             "first."),
-                "next": "fieldkit net kind", "usable": len(done), "ignored": skipped,
+                "next": "fieldkit net kind   (then this command again with --wan fixed or --wan cellular)", "usable": len(done), "ignored": skipped,
                 "download_min": min(dl), "download_max": max(dl),
                 "download_spread": round(dl_spread, 2),
                 "upload_min": min(ul), "upload_max": max(ul),

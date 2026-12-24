@@ -62,7 +62,7 @@ def _sh(cmd, cwd=None, timeout=900, input=None):
     cmd = [sys.executable if c in ("python", "python3") else str(c) for c in cmd]
     try:
         r = fkproc.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout, input=input)
+                           timeout=timeout, moving=True, input=input)
         return r.returncode, (r.stdout or "") + (r.stderr or "")
     except (OSError, subprocess.TimeoutExpired) as e:
         return 99, f"could not run: {e}"

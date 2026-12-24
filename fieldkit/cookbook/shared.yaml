@@ -104,6 +104,17 @@ steps:
     check: "fieldkit ship ci-wait --main"
     systems: [linux, windows, macos]
     enforced_by: [loop:main_red]
+  github/old-copy:
+    does: "Before the tag: make sure the install proof plants an old copy of the program first, in /usr/local/bin and in ~/.local/bin (apt leaves /usr/local/bin out of PATH), and that the new one still starts."
+    say:
+      es: "Antes de la etiqueta: asegúrate de que la prueba de instalación pone primero una copia vieja del programa, en /usr/local/bin y en ~/.local/bin (apt deja /usr/local/bin fuera del PATH), y de que arranca la nueva."
+      it: "Prima del tag: verifica che la prova di installazione metta prima una vecchia copia del programma, in /usr/local/bin e in ~/.local/bin (apt lascia /usr/local/bin fuori dal PATH), e che parta quella nuova."
+      pt: "Antes da tag: confirme que a prova de instalação põe antes uma cópia antiga do programa, em /usr/local/bin e em ~/.local/bin (o apt deixa /usr/local/bin fora do PATH), e que a nova é a que abre."
+      ro: "Înainte de tag: verifică dacă proba de instalare pune întâi o copie veche a programului, în /usr/local/bin și în ~/.local/bin (apt lasă /usr/local/bin în afara PATH-ului), și că pornește tot cea nouă."
+    run: 'git grep -n "echo old" -- .github'
+    check: 'git grep -q "echo old" -- .github'
+    systems: [linux, windows, macos]
+    enforced_by: [gate:release-gate]
   github/publish:
     does: "Publish the release through the one release door."
     say:

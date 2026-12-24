@@ -34,8 +34,11 @@ def _run(action, **kw):
 def _ps_lines(cmd):
     if sys.platform != "win32":
         return {"ok": False, "error": "not-this-platform: Windows only"}
-    r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True,
+    try:
+        r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True, timeout=90,  # waiter: the loop asks again
                        creationflags=NO_WINDOW)
+    except subprocess.TimeoutExpired:
+        return []
     return [x.strip() for x in r.stdout.splitlines() if x.strip()]
 
 

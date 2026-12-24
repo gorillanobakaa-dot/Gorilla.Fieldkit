@@ -134,23 +134,23 @@ def check(journal, key, sig):
     return {"done": False, "key": key, "sig": sig, "why": why}
 
 
-DEFAULT_TIMEOUT = 4 * 3600      # seconds: a hung command is killed and journalled, never left "running" forever
+DEFAULT_TIMEOUT = 4 * 3600      # seconds without progress: a hung command is killed and journalled, never left "running" forever
 TIMEOUT_EXIT = 124              # the exit code `timeout(1)` uses
 
 
 def run(journal, key, sig, argv, runner=fkproc.run, clock=time.time, timeout=DEFAULT_TIMEOUT):
-    """Run argv unless it already succeeded. -> (result line dict, exit code). A command still running after
-    `timeout` seconds is killed and recorded as exit 124 (a failure: the next run runs again)."""
+    """Run argv unless it already succeeded. -> (result line dict, exit code). A command that made no
+    progress for `timeout` seconds is killed and recorded as exit 124 (a failure: the next run runs again)."""
     c = check(journal, key, sig)
     if c["done"]:
         c["skipped"] = True
         return c, 0
     t0 = clock()
     try:
-        rc = runner(list(argv), timeout=timeout).returncode
+        rc = runner(list(argv), timeout=timeout, moving=True).returncode
     except subprocess.TimeoutExpired:
         rc = TIMEOUT_EXIT
-        print(f"once: {argv[0]} still running after {timeout} s: killed, recorded as exit {rc}", file=sys.stderr)
+        print(f"once: {argv[0]} made no progress for {timeout} s: killed, recorded as exit {rc}", file=sys.stderr)
     except OSError as e:
         rc = 127
         print(f"once: cannot start {argv[0]}: {e}", file=sys.stderr)
