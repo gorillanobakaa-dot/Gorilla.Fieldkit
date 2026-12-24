@@ -66,11 +66,14 @@ def resident_mb():
         return 0.0
 
 
-STAY = ("ctypes",)   # never imported twice: each import of ctypes builds its types again and the old ones are never freed
+# never imported twice. ctypes: each import builds its types again and the old ones are never freed. yaml: its compiled half
+# (yaml._yaml) stays loaded and holds the classes of the first import, so a second import of the Python half reads nothing
+# (2026-12-24: from the second call on the list of covered repositories was empty, and a hand-typed push passed).
+STAY = ("ctypes", "yaml")
 
 
 def drop_strangers(baseline):
-    """Forget the pure-Python modules a hook pulled in on its own (yaml, ast, inspect, email ...): they are not
+    """Forget the pure-Python modules a hook pulled in on its own (ast, inspect, email ...): they are not
     needed for the next call and hold the most memory. Modules loaded at start (baseline) stay, and so does STAY:
     dropping ctypes cost 0.3 MB that never came back on EVERY call, so the server passed its budget after four calls
     (2026-12-23, measured: 42 MB after the first call, 68 MB after 40; with ctypes kept 48 MB after 55)."""
