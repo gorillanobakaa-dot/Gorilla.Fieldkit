@@ -530,6 +530,16 @@ rules:
     cost: "2026-12-22: a brief written 22:53 said OPEN for a row DONE on main since 22:25 and for a row DROPPED since 22:10; four briefs named every row a live session was working, and one job's change duplicated a change merged 15 minutes later. Each job is a paid session."
     do: "Read the row from origin/main after a fetch at the moment the brief is written. A row whose state names a branch with an open pull request is not free. A row a live session holds says so in the row, and the filler honors it."
     proof: "open: slot_fill reads a held copy of the row before origin/main, and a row has no line that says who holds it"
+  - id: loop.no-repair-for-what-is-merging
+    dont: "Start a repair job for a pull request that an open merge batch already carries."
+    cost: "2026-12-24: two paid jobs repaired requests 3011 and 3059 while the batch that held them merged."
+    do: "Read the member list of the open batch first. Only a batch that is red or in conflict gives its members back."
+    proof: "tests/test_one_job_per_pr.py"
+  - id: loop.a-finished-job-lets-its-branch-go
+    dont: "Send a job to a branch without asking which folder still stands on it."
+    cost: "2026-12-24: git gives a branch to one folder at a time, and the folder of the ended job kept it. The repair jobs made up names of their own: about 15 refused pushes in five hours, and some fixes came back as a second pull request."
+    do: "Detach the folders of ended jobs from the branch before the start (files, index and commits stay). Say in the brief what to do when a live folder holds it."
+    proof: "tests/test_one_job_per_pr.py"
   - id: guard.a-narrow-reading-falls-back-when-unsure
     dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
     cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."
