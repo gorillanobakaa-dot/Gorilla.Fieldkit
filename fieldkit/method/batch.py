@@ -112,9 +112,15 @@ def journal(repo, kind, **kw):
     return row
 
 
-def read_journal(repo):
+def read_journal(repo, last=0):
+    """-> the rows of the journal, oldest first; with `last`, only that many from its end: it grows without a limit
+    (16,000 rows in 13 days) and what the train did today stands there."""
+    from ..core import filecache
     p = mp.state_dir(repo) / JOURNAL
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.is_file() else []
+    if not p.is_file():
+        return []
+    lines = filecache.tail_lines(p, last) if last else p.read_text(encoding="utf-8").splitlines()
+    return [json.loads(x) for x in lines if x.strip()]
 
 
 # -- GitHub, through gh (a fake in the tests) --------------------------------------------------------------------------

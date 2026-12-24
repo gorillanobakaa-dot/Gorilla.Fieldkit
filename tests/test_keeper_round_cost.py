@@ -286,3 +286,119 @@ def test_forty_jobs_are_answered_by_one_list(monkeypatch, tmp_path):
     other = tmp_path / "c.md"
     other.write_text("https://github.com/o/other\n", encoding="utf-8")
     assert p.truth_lookup({"id": "T", "brief": str(other), "branch": "b1"}) == [] and len(alone) == 2      # another repository
+
+
+# -- the plan rows and the owner's copy (2026-12-24: 850 files read four times a round, to write nothing) ------------------
+def _plan(tmp_path, monkeypatch):
+    from fieldkit import masterplan, planrows
+    monkeypatch.setattr(planrows, "private_dir", lambda root=None: tmp_path / "private")
+    monkeypatch.setattr(masterplan, "_base_path", lambda root, path: tmp_path / "seen" / "copy.base.md")
+    planrows._READ.clear()
+    folder = tmp_path / planrows.FOLDER
+    folder.mkdir(parents=True)
+    for i in range(1, 4):
+        _row(folder / f"G1.{i}.md", "OPEN", old=100)
+    return masterplan, planrows, folder
+
+
+def _row(path, state, old=0):
+    path.write_text(f"---\nstate: {state}\nplan: docs/P53-ACTION-PLAN.md\n---\nRow {path.stem}\n", encoding="utf-8")
+    if old:
+        os.utime(path, (time.time() - old, time.time() - old))
+
+
+def _opened(monkeypatch):
+    from pathlib import Path
+    names, real = [], Path.read_text
+
+    def read(self, *a, **k):
+        names.append(self.name)
+        return real(self, *a, **k)
+    monkeypatch.setattr(Path, "read_text", read)
+    return names
+
+
+def test_a_row_file_is_read_again_only_when_it_changed(tmp_path, monkeypatch):
+    _, planrows, folder = _plan(tmp_path, monkeypatch)
+    first, names = planrows.load(tmp_path), _opened(monkeypatch)
+    assert planrows.load(tmp_path) == first and names == []
+    _row(folder / "G1.2.md", "DONE", old=50)              # same length, another time
+    assert planrows.load(tmp_path)["G1.2"]["state"] == "DONE" and names == ["G1.2.md"]
+    (folder / "G1.3.md").unlink()
+    assert sorted(planrows.load(tmp_path)) == ["G1.1", "G1.2"]
+
+
+def test_two_writes_of_one_length_in_one_clock_tick_are_both_seen(tmp_path, monkeypatch):
+    _, planrows, folder = _plan(tmp_path, monkeypatch)
+    row, tick = folder / "G1.1.md", time.time_ns() + 60_000_000_000      # a time that is still young when it is read
+    _row(row, "OPEN")
+    os.utime(row, ns=(tick, tick))
+    assert planrows.load(tmp_path)["G1.1"]["state"] == "OPEN"
+    _row(row, "DONE")
+    os.utime(row, ns=(tick, tick))
+    assert planrows.load(tmp_path)["G1.1"]["state"] == "DONE"
+
+
+def test_the_caller_may_change_a_plan_row_it_gets(tmp_path, monkeypatch):
+    _, planrows, _ = _plan(tmp_path, monkeypatch)
+    planrows.load(tmp_path)["G1.1"]["state"] = "changed"
+    assert planrows.load(tmp_path)["G1.1"]["state"] == "OPEN"
+
+
+def test_the_copy_reads_no_row_when_nothing_changed_and_follows_each_change(tmp_path, monkeypatch):
+    masterplan, planrows, folder = _plan(tmp_path, monkeypatch)
+    copy = tmp_path / "copy.md"
+    from fieldkit.core import privacy
+    monkeypatch.setattr(privacy, "private_terms", lambda *a, **k: [])
+
+    then = time.time() - 40
+
+    def look():
+        if copy.is_file():
+            os.utime(copy, (then, then))
+        planrows._READ.clear()                             # every round is a new process
+        return masterplan.refresh_copy(tmp_path, copy)
+    assert look()["written"] is True
+    same = look()
+    assert same["written"] is False
+    names = _opened(monkeypatch)
+    assert look() == same and [n for n in names if n.startswith("G1.")] == []
+    _row(folder / "G1.2.md", "DONE", old=50)
+    assert look()["written"] is True and "G1.2" not in copy.read_text(encoding="utf-8")
+    look()
+    copy.write_text(copy.read_text(encoding="utf-8").replace("Row G1.1", "Row G1.9"), encoding="utf-8")      # a hand edit
+    os.utime(copy, (time.time() - 30, time.time() - 30))
+    planrows._READ.clear()
+    assert masterplan.refresh_copy(tmp_path, copy)["written"] is True
+
+
+# -- the search for a later job, and the train's journal --------------------------------------------------------------------
+def test_a_later_job_is_found_and_the_older_jobs_are_not_compared(monkeypatch):
+    from fieldkit.lifecycle import watch
+    asked, real = [], watch._same_work
+    monkeypatch.setattr(watch, "_same_work", lambda o, t, pid: asked.append(o["id"]) or real(o, t, pid))
+    led = {f"T-{i}": {"id": f"T-{i}", "title": f"job {i}", "status": "done", "at": f"2026-11-12 10:{i:02d}:00"} for i in range(50)}
+    led["T-49"]["title"] = "job 45"
+    assert watch._followed(led["T-45"], led) is True
+    assert watch._followed(led["T-47"], led) is False
+    assert not {"T-1", "T-30"} & set(asked)
+
+
+def test_a_job_answered_before_is_not_looked_for_again(monkeypatch):
+    from fieldkit.lifecycle import watch
+    t = {"id": "T-1", "status": "died", "on": "here", "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(NOW - 60))}
+    asked = []
+    monkeypatch.setattr(watch, "_followed", lambda t, led: asked.append(t["id"]) or True)
+    ctx = {"led": {"T-1": t}, "now": NOW, "hours": 48, "stamp": "now"}
+    assert keeper.rule_died_restart(None, {}, {"done": {"restart:T-1": "before"}}, ctx) == [] and asked == []
+    assert keeper.rule_died_restart(None, {}, {"done": {}}, ctx) == [] and asked == ["T-1"]
+
+
+def test_the_end_of_the_train_journal_is_read_without_the_rest(tmp_path, monkeypatch):
+    from fieldkit.method import batch
+    monkeypatch.setattr(batch.mp, "state_dir", lambda repo: tmp_path)
+    assert batch.read_journal("x", last=5) == []
+    for i in range(30):
+        batch.journal("x", "built", n=i)
+    assert [r["n"] for r in batch.read_journal("x")] == list(range(30))
+    assert [r["n"] for r in batch.read_journal("x", last=5)] == [25, 26, 27, 28, 29]
