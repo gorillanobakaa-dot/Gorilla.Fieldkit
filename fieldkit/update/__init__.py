@@ -289,44 +289,48 @@ def survey(sources=None, run=_run):
             "behind_count": len(behind), "unknown_count": len(unknown)}
 
 
-def lines(r):
-    """The report a person reads."""
+def lines(r, lang=None):
+    """The report a person reads; the words come from update_words.yaml in the chosen language (G17.50)."""
+    from ..core import uilang
+    from pathlib import Path
+    table = Path(__file__).with_name("update_words.yaml")
+    w = lambda k, **b: uilang.say(table, k, lang, **b)  # noqa: E731
     out = []
     a = r["apt"]
-    out.append("FROM APT")
+    out.append(w("h_apt"))
     if a["status"] == UNKNOWN:
-        out.append(f"  COULD NOT CHECK: {a['why']}")
-        out.append("  That is not 'up to date'. Nothing was read.")
+        out.append("  " + w("no_check", why=a["why"]))
+        out.append("  " + w("not_uptodate"))
     elif not a["items"]:
-        out.append("  nothing pending")
+        out.append("  " + w("nothing"))
     else:
         for i in a["items"]:
             mark = "!" if i["security"] else ("*" if i["watched"] else " ")
             out.append(f"  {mark} {i['name']:<28} {i['installed']:<22} -> {i['candidate']}")
         if a["security_count"]:
-            out.append(f"  ! {a['security_count']} of these are SECURITY updates")
-        out.append(f"  run: {a['command']}")
+            out.append("  ! " + w("security", n=a["security_count"]))
+        out.append("  " + w("run", command=a["command"]))
 
     out.append("")
-    out.append("PUBLISHED BY US, WHICH APT CANNOT SEE")
+    out.append(w("h_ours"))
     for row in r["github"]:
         if row["status"] == BEHIND:
             out.append(f"  * {row['name']:<28} {row['installed']:<22} -> {row['latest']}")
             out.append(f"      {row['what']}")
-            out.append(f"      run: {row['command']}")
+            out.append("      " + w("run", command=row["command"]))
         elif row["status"] == OK:
-            out.append(f"    {row['name']:<28} {row['installed']:<22} current")
+            out.append(f"    {row['name']:<28} {row['installed']:<22} {w('current')}")
         elif row["status"] == DROPPED:
             out.append(f"  ! {row['name']:<28} {row['installed']:<22} current for this platform, but "
                        f"{row.get('newest_any')} exists")
             out.append(f"      {row['why']}")
         elif row["status"] == ABSENT:
-            out.append(f"    {row['name']:<28} not installed here")
+            out.append(f"    {row['name']:<28} {w('not_here')}")
         else:
-            out.append(f"  ? {row['name']:<28} COULD NOT CHECK: {row['why']}")
+            out.append(f"  ? {row['name']:<28} " + w("no_check", why=row["why"]))
 
     out.append("")
-    out.append("INSTALLED BY HAND, WHICH NOTHING WATCHES")
+    out.append(w("h_hand"))
     for row in r["native"]:
         head = f"  {row['name']:<28} {row['installed'] or 'unknown'}"
         if row["status"] == BEHIND:
@@ -341,10 +345,10 @@ def lines(r):
 
     out.append("")
     if r["unknown_count"]:
-        out.append(f"{r['behind_count']} behind, {r['unknown_count']} COULD NOT BE CHECKED.")
-        out.append("An unchecked thing is not a current thing.")
+        out.append(w("tail_unknown", behind=r["behind_count"], unknown=r["unknown_count"]))
+        out.append(w("tail_unchecked"))
     else:
-        out.append(f"{r['behind_count']} behind, everything else checked and current.")
+        out.append(w("tail_ok", behind=r["behind_count"]))
     return out
 
 

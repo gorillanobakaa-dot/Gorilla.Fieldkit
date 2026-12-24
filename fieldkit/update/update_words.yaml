@@ -1,0 +1,71 @@
+# The words of `fk update` per language (G17.50). Program names, versions and commands stay as they are.
+en:
+  h_apt: FROM APT
+  h_ours: PUBLISHED BY US, WHICH APT CANNOT SEE
+  h_hand: INSTALLED BY HAND, WHICH NOTHING WATCHES
+  no_check: "COULD NOT CHECK: {why}"
+  not_uptodate: "That is not 'up to date'. Nothing was read."
+  nothing: nothing pending
+  security: "{n} of these are SECURITY updates"
+  run: "run: {command}"
+  current: current
+  not_here: not installed here
+  tail_unknown: "{behind} behind, {unknown} COULD NOT BE CHECKED."
+  tail_unchecked: An unchecked thing is not a current thing.
+  tail_ok: "{behind} behind, everything else checked and current."
+es:
+  h_apt: DE APT
+  h_ours: PUBLICADO POR NOSOTROS, QUE APT NO VE
+  h_hand: INSTALADO A MANO, QUE NADIE VIGILA
+  no_check: "NO SE PUDO COMPROBAR: {why}"
+  not_uptodate: "Eso no significa «al día». No se leyó nada."
+  nothing: nada pendiente
+  security: "{n} de estas son actualizaciones de SEGURIDAD"
+  run: "ejecuta: {command}"
+  current: al día
+  not_here: no instalado aquí
+  tail_unknown: "{behind} atrasados, {unknown} NO SE PUDIERON COMPROBAR."
+  tail_unchecked: Lo que no se comprobó no está al día.
+  tail_ok: "{behind} atrasados, todo lo demás comprobado y al día."
+it:
+  h_apt: DA APT
+  h_ours: PUBBLICATO DA NOI, CHE APT NON VEDE
+  h_hand: INSTALLATO A MANO, CHE NESSUNO CONTROLLA
+  no_check: "CONTROLLO NON RIUSCITO: {why}"
+  not_uptodate: "Questo non vuol dire «aggiornato». Non è stato letto nulla."
+  nothing: niente in sospeso
+  security: "{n} di questi sono aggiornamenti di SICUREZZA"
+  run: "esegui: {command}"
+  current: aggiornato
+  not_here: non installato qui
+  tail_unknown: "{behind} indietro, {unknown} NON CONTROLLATI."
+  tail_unchecked: Ciò che non è controllato non è aggiornato.
+  tail_ok: "{behind} indietro, tutto il resto controllato e aggiornato."
+pt:
+  h_apt: DO APT
+  h_ours: PUBLICADO POR NÓS, QUE O APT NÃO VÊ
+  h_hand: INSTALADO À MÃO, QUE NINGUÉM VIGIA
+  no_check: "NÃO FOI POSSÍVEL VERIFICAR: {why}"
+  not_uptodate: "Isso não quer dizer «atualizado». Nada foi lido."
+  nothing: nada pendente
+  security: "{n} destas são atualizações de SEGURANÇA"
+  run: "executa: {command}"
+  current: atualizado
+  not_here: não instalado aqui
+  tail_unknown: "{behind} atrasados, {unknown} NÃO FORAM VERIFICADOS."
+  tail_unchecked: O que não foi verificado não está atualizado.
+  tail_ok: "{behind} atrasados, tudo o resto verificado e atualizado."
+ro:
+  h_apt: DIN APT
+  h_ours: PUBLICAT DE NOI, PE CARE APT NU-L VEDE
+  h_hand: INSTALAT DE MÂNĂ, CARE NU E URMĂRIT DE NIMENI
+  no_check: "NU S-A PUTUT VERIFICA: {why}"
+  not_uptodate: "Asta nu înseamnă „la zi”. Nu s-a citit nimic."
+  nothing: nimic în așteptare
+  security: "{n} dintre acestea sunt actualizări de SECURITATE"
+  run: "rulează: {command}"
+  current: la zi
+  not_here: neinstalat aici
+  tail_unknown: "{behind} în urmă, {unknown} NU AU PUTUT FI VERIFICATE."
+  tail_unchecked: Ce nu a fost verificat nu e la zi.
+  tail_ok: "{behind} în urmă, restul verificat și la zi."

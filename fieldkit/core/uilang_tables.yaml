@@ -11,5 +11,13 @@ tables:
   - fieldkit/autopilot/refusal_words.yaml
   - fieldkit/peers/ear_words.yaml
   - fieldkit/peers/unread_words.yaml
+  - fieldkit/core/next_words.yaml
+  - fieldkit/core/doctor_words.yaml
+  - fieldkit/update/update_words.yaml
+  - fieldkit/method/undo_words.yaml
+  - fieldkit/hog/hog_words.yaml
+  - fieldkit/master_words.yaml
+  - fieldkit/ui/layout_words.yaml
+  - fieldkit/sitrep/wrote_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
 baseline: []

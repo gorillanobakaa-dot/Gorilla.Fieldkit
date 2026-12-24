@@ -1,0 +1,81 @@
+# The words of the review screen (fk review, fk inbox) per language (G17.50). Key letters, commands and the tag Next stay as they are.
+en:
+  filter: "Filter: "
+  filter_none: "Filter: none"
+  empty: Nothing here.
+  loading: Reading the lists, one moment.
+  error: Something went wrong.
+  small: "The window is too small (need {w}x{h})."
+  next: "Next: "
+  keys: KEYS (each one also has a command, so a script or an agent needs no terminal)
+  open: open
+  mark: mark
+  approve: approve marked
+  none: mark none
+  undo: undo last
+  allkeys: all keys
+  leave: leave
+es:
+  filter: "Filtro: "
+  filter_none: "Filtro: ninguno"
+  empty: Aquí no hay nada.
+  loading: Leyendo las listas, un momento.
+  error: Algo salió mal.
+  small: "La ventana es demasiado pequeña (hacen falta {w}x{h})."
+  next: "Siguiente: "
+  keys: TECLAS (cada una tiene también un comando, así un script o un agente no necesita terminal)
+  open: abrir
+  mark: marcar
+  approve: aprobar marcados
+  none: no marcar
+  undo: deshacer
+  allkeys: todas las teclas
+  leave: salir
+it:
+  filter: "Filtro: "
+  filter_none: "Filtro: nessuno"
+  empty: Qui non c'è nulla.
+  loading: Leggo le liste, un momento.
+  error: Qualcosa è andato storto.
+  small: "La finestra è troppo piccola (servono {w}x{h})."
+  next: "Poi: "
+  keys: TASTI (ognuno ha anche un comando, così uno script o un agente non ha bisogno del terminale)
+  open: apri
+  mark: segna
+  approve: approva i segnati
+  none: nessuno
+  undo: annulla
+  allkeys: tutti i tasti
+  leave: esci
+pt:
+  filter: "Filtro: "
+  filter_none: "Filtro: nenhum"
+  empty: Aqui não há nada.
+  loading: A ler as listas, um momento.
+  error: Algo correu mal.
+  small: "A janela é demasiado pequena (precisa de {w}x{h})."
+  next: "A seguir: "
+  keys: TECLAS (cada uma tem também um comando, por isso um script ou um agente não precisa de terminal)
+  open: abrir
+  mark: marcar
+  approve: aprovar marcados
+  none: não marcar
+  undo: desfazer
+  allkeys: todas as teclas
+  leave: sair
+ro:
+  filter: "Filtru: "
+  filter_none: "Filtru: niciunul"
+  empty: Aici nu e nimic.
+  loading: Citesc listele, o clipă.
+  error: Ceva a mers prost.
+  small: "Fereastra e prea mică (trebuie {w}x{h})."
+  next: "Urmează: "
+  keys: TASTE (fiecare are și o comandă, ca un script sau un agent să nu aibă nevoie de terminal)
+  open: deschide
+  mark: marchează
+  approve: aprobă ce e marcat
+  none: nimic marcat
+  undo: anulează
+  allkeys: toate tastele
+  leave: ieși

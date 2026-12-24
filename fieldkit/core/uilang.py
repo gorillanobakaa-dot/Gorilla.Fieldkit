@@ -30,6 +30,25 @@ def pick(wanted=None, env=None):
     return chosen(wanted, env) or "en"
 
 
+def screen(wanted=None):
+    """The language of a screen a person reads: the chosen one at a terminal, English in a pipe, a job or a log."""
+    import sys
+    return pick(wanted) if sys.stdout.isatty() else "en"
+
+
+def say(table, key, lang=None, **blanks):
+    """One word of a screen. `table` is the path of the words table next to the calling module.
+    English where the language or the word is missing."""
+    import yaml
+    from pathlib import Path
+    try:
+        d = yaml.safe_load(Path(table).read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError, yaml.YAMLError):
+        d = {}
+    text = (d.get(lang or screen()) or {}).get(key) or (d.get("en") or {}).get(key) or key
+    return text.format(**blanks) if blanks else text
+
+
 def saved():
     return _home() / "language"
 

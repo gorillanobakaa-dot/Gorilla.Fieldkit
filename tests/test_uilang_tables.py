@@ -35,3 +35,33 @@ def test_find_offers_only_the_five():
     rows = findlist.export()
     assert {k.split(":")[1] for k in rows if k.startswith("lang:")} <= set(uilang.LANGUAGES)
     assert "lang:ro" in rows and "lang:de" not in rows
+
+
+def test_every_screen_a_person_reads_has_a_table_its_code_reads(tmp_path):
+    assert t.screens() == {}
+    assert {"fk", "next", "master", "progress", "review", "sitrep", "hog", "update", "doctor", "undo", "install"} <= set(
+        t._yaml(t.LIST)["screens"])
+    (tmp_path / "a.py").write_text("x = 'a_words.yaml'\n", encoding="utf-8")
+    (tmp_path / "a_words.yaml").write_text("en: {}\n", encoding="utf-8")
+    row = {"table": "a_words.yaml", "code": "a.py"}
+    assert t.screens(tmp_path, {"tables": ["a_words.yaml"], "screens": {"s": row}}) == {}
+    assert "no table" in t.screens(tmp_path, {"screens": {"s": {**row, "table": "b_words.yaml"}}})["s"]
+    assert "not in `tables`" in t.screens(tmp_path, {"tables": [], "screens": {"s": row}})["s"]
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    assert "never reads" in t.screens(tmp_path, {"tables": ["a_words.yaml"], "screens": {"s": row}})["s"]
+
+
+def test_a_screen_speaks_the_chosen_language_and_falls_back_to_english():
+    from fieldkit.core import doctor, next as nxt
+    d = {"kind": "BLOCKED", "why": "w", "choices": ["a"]}
+    assert nxt.lines(d, "ro")[0].startswith("BLOCAT") and nxt.lines(d, "en")[0].startswith("BLOCKED")
+    assert nxt.lines(d, "xx")[0].startswith("BLOCKED")
+    r = {"family": "debian", "pipeline": "", "rows": [{"ok": True, "kind": "k", "name": "n", "detail": "d"}],
+         "install": [], "ok": True, "next": "x"}
+    assert doctor.lines(r, "pt")[-2] == "PRONTO" and doctor.lines(r, "en")[-2] == "READY"
+
+
+def test_a_pipe_gets_english_whatever_was_chosen(monkeypatch):
+    from fieldkit.core import uilang
+    monkeypatch.setenv("FIELDKIT_LANG", "ro")
+    assert uilang.screen() == "en"          # the test's stdout is no terminal

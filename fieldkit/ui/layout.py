@@ -21,6 +21,21 @@ KEYS = (("Enter", "open", "fk review --show REF [--json]"),
         ("Q", "leave", "(nothing to run)"))
 FOOTER = (0, 1, 2, 4, 5)       # the 5 actions shown on the bottom line; ? shows the rest
 
+def _w(key, **blanks):
+    """One sentence of the screen in the chosen language (layout_words.yaml, G17.50); English in a pipe or a job."""
+    from pathlib import Path
+    from fieldkit.core import uilang
+    return uilang.say(Path(__file__).with_name("layout_words.yaml"), key, **blanks)
+
+
+_LABELS = {"open": "open", "mark": "mark", "approve marked": "approve", "mark none": "none", "undo last": "undo",
+           "all keys": "allkeys", "leave": "leave"}
+
+
+def _label(english):
+    return _w(_LABELS[english]) if english in _LABELS else english
+
+
 def _paint(text, role, color):
     return theme.paint(text, role, color) if color else text
 
@@ -35,23 +50,21 @@ def selector(text, focused=False, marked=False, width=80, color=False):
     return band(row, width, "row_focus", color) if focused else _paint(row[:width], "body", color)
 
 def top(title, filters, width=80, color=False):
-    f = ("Filter: " + ", ".join(f"{k}={v}" for k, v in filters.items() if v)) if any(filters.values()) else "Filter: none"
+    f = (_w("filter") + ", ".join(f"{k}={v}" for k, v in filters.items() if v)) if any(filters.values()) else _w("filter_none")
     return [_paint(title[:width], "masthead", color), _paint(f[:width], "muted", color)]
 
 def bottom(status, width=80, color=False, keys=KEYS):
-    shown = " | ".join(f"{keys[i][0]} {keys[i][1]}" for i in FOOTER)
+    shown = " | ".join(f"{keys[i][0]} {_label(keys[i][1])}" for i in FOOTER)
     return [_paint(status[:width], "info", color), _paint(shown[:width], "command", color)]
 
 def keymap():
     """The `?` page: every key and the CLI verb that does the same without a terminal."""
-    return ["KEYS (each one also has a command, so a script or an agent needs no terminal)"] + [
-        f"  {k:<6} {label:<16} {verb}" for k, label, verb in KEYS]
+    return [_w("keys")] + [f"  {k:<6} {_label(label):<16} {verb}" for k, label, verb in KEYS]
 
 def state_page(kind, next_action):
     """The empty, loading, error and too-small screens always say what to do next."""
-    head = {"empty": "Nothing here.", "loading": "Reading the lists, one moment.",
-            "error": "Something went wrong.", "small": f"The window is too small (need {MIN_W}x{MIN_H})."}[kind]
-    return [head, f"Next: {next_action}"]
+    head = _w("small", w=MIN_W, h=MIN_H) if kind == "small" else _w(kind)
+    return [head, _w("next") + next_action]
 
 def fits(width, height):
     return width >= MIN_W and height >= MIN_H
