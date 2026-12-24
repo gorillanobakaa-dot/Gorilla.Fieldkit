@@ -1,4 +1,4 @@
-"""P134: the flaky-repeat workflow is manual only and names both flaky tests."""
+"""P134: the flaky-repeat workflow is manual only and names the flaky test."""
 from pathlib import Path
 
 import yaml
@@ -14,7 +14,6 @@ def test_flaky_repeat_is_manual_only():
     assert list(on) == ["workflow_dispatch"], on
 
 
-def test_flaky_repeat_names_both_flaky_tests_and_both_systems():
-    for needle in ("test_put_retries_by_itself_after_a_drop", "test_a_dead_holder_is_taken_over_at_once",
-                   "windows-latest", "ubuntu-latest"):
+def test_flaky_repeat_names_the_flaky_test_and_both_systems():
+    for needle in ("test_put_retries_by_itself_after_a_drop", "windows-latest", "ubuntu-latest"):
         assert needle in TEXT

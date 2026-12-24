@@ -177,3 +177,40 @@ def test_on_main_asks_the_real_git(tmp_path):
     assert slotfill.on_main(tmp_path, paths=["x.py", "fieldkit"]) == "yes", "a bare file name, and a folder"
     assert slotfill.on_main(tmp_path, paths=["fieldkit/x.py", "fieldkit/y.py"]) == "no", "y.py is only on the side branch"
     assert slotfill.on_main(tmp_path, paths=["tests/test_x.py."]) == "no"
+
+
+# --- G17.113: a row whose every finding has its verdict closes by itself -------------------------------------------
+
+@pytest.mark.parametrize("said,whole", [
+    (["repaired in a74f42239"], True), (["untrue: gone", "repaired"], True), (["repaired", "not judged yet"], False),
+    (["partly. Stage 1 done"], False), (["Needs a decision: keep it?"], False), ([""], False), ([], False)])
+def test_a_row_is_judged_when_no_finding_waits(said, whole):
+    text = "---\nstate: OPEN\nplan: a\n---\nText.\n" + "".join(f"\n## F\n\nVerdict: {v}\n" for v in said)
+    assert slotfill.row_of_text("G1.1", text)["judged"] is whole
+
+
+def test_the_keeper_closes_the_judged_rows_and_sends_none_twice(tmp_path):
+    """2026-12-24: twelve rows had every verdict written, stood OPEN and were given to new jobs."""
+    folder = tmp_path / "docs" / "plan" / "rows"
+    folder.mkdir(parents=True)
+    for row, state, said in (("G1.1", "OPEN", "untrue: gone"), ("G1.2", "OPEN", "not judged yet"),
+                             ("G1.3", "'PARTLY: the owner looks'", "repaired"), ("G1.4", "OPEN", "repaired")):
+        (folder / f"{row}.md").write_text(f"---\nstate: {state}\nplan: a\n---\nText.\n\nVerdict: {said}\n", encoding="utf-8")
+    shipped = {}
+
+    class P:
+        repo = str(tmp_path)
+
+        def plan_rows(self):
+            return slotfill.file_rows(folder)
+
+        def row_requests(self):
+            return {"G1.4": 7}                              # sent in the last pass, not merged yet
+
+        def ship_flips(self, files, names):
+            shipped.update(files)
+            return True, "pr"
+
+    acts = slotfill.rule_plan_flip(P(), {}, {"rows": {}}, {"led": {}, "now": 1})
+    assert sorted(shipped) == ["docs/plan/rows/G1.1.md"] and "every finding below has its verdict" in shipped["docs/plan/rows/G1.1.md"]
+    assert [a["key"] for a in acts] == ["row:G1.1", "ship:G1.1"]
