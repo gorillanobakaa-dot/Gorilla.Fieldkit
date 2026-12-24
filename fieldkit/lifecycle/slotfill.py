@@ -630,10 +630,15 @@ def ledger_look(led, row, since=0, job=""):
 
 
 def said_blocked(ended, row):
-    """-> what blocks the row, in the words of its newest ended job (`ROWS: row=blocked:WHY`); '' when it said no such thing."""
+    """-> what blocks the row, in the words of its newest ended job (`ROWS: row=blocked:WHY`); '' when it said no such thing.
+    A job of this one row that ended `blocked` said it without the ROWS line: 2026-12-24, 02:51 to 02:59, row G18.107 got
+    three jobs one after another, each with the same answer."""
     from . import batchrows
     if not ended:
         return ""
+    t = ended[1]
+    if t.get("status") == "blocked" and _row_ids_cached(str(t.get("brief") or "")) == (row,) and "ROWS:" not in (t.get("note") or ""):
+        return (t.get("note") or "no reason given").split(". ")[0][:200]
     word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))   # G17.109: the sentence, not its first word
     return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""
 
