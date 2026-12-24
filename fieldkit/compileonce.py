@@ -12,7 +12,6 @@ Both [L15-WIN] (Windows) and [VAIO-LNX] (Linux) run this deterministically on `f
 """
 from __future__ import annotations
 
-import compileall
 import importlib.util
 import json
 import py_compile
@@ -87,7 +86,8 @@ def pyc_is_fresh(py_file: Path) -> tuple[bool, Path, str]:
         return False, pyc_path, "missing"
     try:
         st = py_file.stat()
-        header = pyc_path.read_bytes()[:16]
+        with pyc_path.open("rb") as fh:                   # the header alone, not the whole file
+            header = fh.read(16)
     except OSError as e:
         return False, pyc_path, f"unreadable: {e}"
     if len(header) < 16:
@@ -125,50 +125,45 @@ def check(root: Path = ROOT, dirs: tuple[str, ...] = DEFAULT_DIRS) -> dict:
     }
 
 
+def _compile_one(f: Path, root: Path) -> str:
+    """-> "" when `f` has its bytecode now, else why not. If __pycache__ or its .pyc was left root-owned inside a
+    user-writable package directory, the stale __pycache__ is moved out of the way and it is tried once more."""
+    try:
+        compile_source(f, root)
+        return ""
+    except PermissionError as e:
+        pyc_dir, first = f.parent / "__pycache__", e
+    except (py_compile.PyCompileError, OSError) as e:
+        return str(e)
+    if not pyc_dir.is_dir():
+        return str(first)
+    try:
+        pyc_dir.rename(f.parent / f".pycache-stale-{int(time.time())}")
+        compile_source(f, root)
+        return ""
+    except (py_compile.PyCompileError, OSError) as e:
+        return str(e)
+
+
 def build(root: Path = ROOT, dirs: tuple[str, ...] = DEFAULT_DIRS, force: bool = False) -> dict:
-    """Compile every .py file in the DEFAULT_DIRS folders under root into .pyc bytecode ahead-of-time."""
+    """Compile every .py file under root that has no current .pyc: only those, one after another, in this process.
+    2026-12-24: every update started one Python for each processor of the computer and handed them all 1,192 files,
+    also when none had changed: 6 CPU-seconds here, and more memory than a 4 GB laptop has free."""
     t0 = time.monotonic()
     root = Path(root).resolve()
     files = iter_py_files(root, dirs=dirs)
-    stale_before = {f for f in files if force or not pyc_is_fresh(f)[0]}
-    for d in dirs:
-        target = root / d
-        if target.is_dir():
-            compileall.compile_dir(str(target), quiet=1, force=force, workers=0)
-    errors: list[dict] = []
-    for f in files:
-        ok, _, _ = pyc_is_fresh(f)
-        if force or not ok:
-            try:
-                compile_source(f, root)
-                stale_before.add(f)
-            except (py_compile.PyCompileError, OSError) as e:
-                # If __pycache__ or its .pyc was left root-owned inside a user-writable package directory,
-                # move the stale __pycache__ out of the way and retry once.
-                if isinstance(e, PermissionError):
-                    pyc_dir = f.parent / "__pycache__"
-                    backup = f.parent / f".pycache-stale-{int(time.time())}"
-                    try:
-                        if pyc_dir.is_dir():
-                            pyc_dir.rename(backup)
-                        compile_source(f, root)
-                        stale_before.add(f)
-                        continue
-                    except (py_compile.PyCompileError, OSError) as e2:
-                        e = e2
-                errors.append({"file": str(f.relative_to(root)), "error": str(e)})
-    chk = check(root, dirs=dirs)
-    compiled = max(0, len(stale_before) - len(errors))
-    elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+    stale = [f for f in files if force or not pyc_is_fresh(f)[0]]
+    errors = [{"file": str(f.relative_to(root)), "error": why} for f in stale if (why := _compile_one(f, root))]
+    left = sum(not pyc_is_fresh(f)[0] for f in stale)
     return {
-        "ok": len(errors) == 0 and chk["ok"],
+        "ok": not errors and not left and bool(files),
         "root": str(root),
-        "total": chk["total"],
-        "fresh": chk["fresh"],
-        "compiled_now": compiled,
-        "stale_count": chk["stale_count"],
+        "total": len(files),
+        "fresh": len(files) - left,
+        "compiled_now": len(stale) - len(errors),
+        "stale_count": left,
         "errors": errors,
-        "elapsed_ms": elapsed_ms,
+        "elapsed_ms": round((time.monotonic() - t0) * 1000.0, 1),
     }
 
 

@@ -52,6 +52,49 @@ def test_compileonce_build_and_check(tmp_path: Path):
     assert compileonce.check(tmp_path, dirs=("fieldkit", "kits"))["ok"] is True
 
 
+def test_an_update_compiles_only_what_changed_and_starts_no_other_python(tmp_path, monkeypatch):
+    """2026-12-24: every update started one Python per processor and gave them all the files."""
+    import concurrent.futures
+
+    from fieldkit.pycache import core
+
+    def no_pool(*a, **k):
+        raise AssertionError("a pool of programs was started")
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", no_pool)
+    pkg = tmp_path / "fieldkit"
+    pkg.mkdir()
+    for n in range(4):
+        (pkg / f"m{n}.py").write_text("X = 1\n", encoding="utf-8")
+    done, real = [], compileonce.compile_source
+    monkeypatch.setattr(compileonce, "compile_source", lambda f, root: done.append(f.name) or real(f, root))
+    assert compileonce.build(tmp_path)["compiled_now"] == 4
+    (pkg / "m2.py").write_text("X = 22\n", encoding="utf-8")
+    done.clear()
+    res = compileonce.build(tmp_path)
+    assert done == ["m2.py"] and (res["ok"], res["fresh"], res["total"]) == (True, 4, 4)
+    (pkg / "m3.py").write_text("X = = 3\n", encoding="utf-8")
+    bad = compileonce.build(tmp_path)
+    assert not bad["ok"] and bad["stale_count"] == 1 and [e["file"][-5:] for e in bad["errors"]] == ["m3.py"]
+    (pkg / "m3.py").unlink()
+    assert core.warm(tmp_path)[2]
+
+
+def test_bytecode_that_may_not_be_written_is_moved_aside_once(tmp_path, monkeypatch):
+    pkg = tmp_path / "fieldkit"
+    (pkg / "__pycache__").mkdir(parents=True)
+    (pkg / "a.py").write_text("X = 1\n", encoding="utf-8")
+    real, tries = compileonce.compile_source, []
+
+    def once_refused(f, root):
+        tries.append(f)
+        if len(tries) == 1:
+            raise PermissionError("root owns it")
+        return real(f, root)
+    monkeypatch.setattr(compileonce, "compile_source", once_refused)
+    assert compileonce.build(tmp_path)["ok"] and len(tries) == 2
+    assert [p.name for p in pkg.iterdir() if p.name.startswith(".pycache-stale-")]
+
+
 def test_compileonce_cli_json(tmp_path: Path, capsys):
     pkg = tmp_path / "fieldkit"
     pkg.mkdir()
