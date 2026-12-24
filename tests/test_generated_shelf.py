@@ -65,4 +65,22 @@ def test_a_half_kept_commit_is_built_and_old_ones_go(tmp_path, monkeypatch):
         old.mkdir()
         os.utime(old, (1, 1))
     g._keep(shelf)
-    assert shelf.is_dir() and len(list(shelf.parent.iterdir())) == g.KEEP
+    assert shelf.is_dir() and len([x for x in shelf.parent.iterdir() if x.is_dir()]) == g.KEEP
+
+
+def test_a_second_builder_of_one_commit_waits_for_the_first(tmp_path, monkeypatch):
+    """cmdtree and registry gates ask together: the build runs under the shelf's lock, so the second takes the copy."""
+    from fieldkit.core import oslock
+    root, git, made = _repo(tmp_path, monkeypatch)
+    inner = g._make_here
+    seen = []
+
+    def make(missing_only=False):
+        probe = oslock.FileLock(str(g._shelf()) + ".oslock")
+        seen.append(probe.take())
+        if seen[-1]:
+            probe.release()
+        return inner(missing_only)
+    monkeypatch.setattr(g, "_make_here", make)
+    g.build_here()
+    assert seen == [False]
