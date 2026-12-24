@@ -22,8 +22,8 @@
   why: only the user's own words exempt a turn, never every turn
 - file: fieldkit/autopilot/ownercmd.py
   swap:
-  - '    return _SYSTEM.sub("", last).strip()'
-  - '    return last.strip()'
+  - '            return _SYSTEM.sub("", content).strip()'
+  - '            return content.strip()'
   why: an automated turn (system blocks only) is not the owner asking
 - file: fieldkit/autopilot/ownercmd.py
   swap:
