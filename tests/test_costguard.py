@@ -175,43 +175,11 @@ def test_a_resume_with_a_big_context_goes_fresh():
     assert checkpoint.resume_mode(cp, context=110_000) == ("checkpoint", None)
 
 
-def test_infrastructure_red_is_rerun_once_then_dropped_with_no_model():
-    from fieldkit.method import dispatch
-
-    class GH:
-        slug, calls = "o/r", []
-
-        def rerun_failed(self, run):
-            self.calls.append("rerun")
-
-        def close(self, pr, why):
-            self.calls.append("close")
-
-    gh, b = GH(), {"pr": 5, "members": [1], "head": "h"}
-    st, rep = {"stack": [b]}, {"notes": []}
-    found = lambda *a: {"state": "infra", "run_id": "9"}                  # noqa: E731
-    for _ in range(2):
-        dispatch._red(".", gh, {}, st, b, rep, found, None, False, NOW)
-    assert gh.calls == ["rerun", "close"] and st["stack"] == []
-
-
 def test_runner_loss_and_shard_timeout_are_known_flaky():
     from fieldkit.method import strikes
     assert strikes.infra(["The hosted runner lost communication with the server."])
     assert strikes.infra(["##[error]The job running on runner GitHub Actions 3 has exceeded the maximum execution time of 30 minutes."])
     assert not strikes.infra(["FAILED tests/test_x.py::test_y", "The runner has received a shutdown signal"])
-
-
-def test_the_prs_own_failure_goes_to_a_fresh_job_with_the_log():
-    from fieldkit.method import dispatch
-    seen = []
-
-    def start(brief, pol, cwd=""):
-        seen.append(brief.read_text(encoding="utf-8"))
-        return {"id": "T-2"}
-
-    assert dispatch._fix_job(3, "deadbeefcafe", "PR #3 fails", "E assert 1 == 2", start=start)["job"] == "T-2"
-    assert "E assert 1 == 2" in seen[0]
 
 
 # -- the call sites -----------------------------------------------------------------------------------------------------

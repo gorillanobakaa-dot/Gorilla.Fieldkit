@@ -34,7 +34,7 @@
 - file: fieldkit/core/filecache.py
   swap: ["    if hit and hit[0] == stamp:", "    if False:"]
 - file: fieldkit/core/filecache.py
-  swap: ["        return hit[1] if shared else copy.deepcopy(hit[1])", "        return hit[1]"]
+  swap: ["        if hit[2] is None:\n            return hit[1] if shared else copy.deepcopy(hit[1])", "        if hit[2] is None:\n            return hit[1]"]
 - file: fieldkit/hookd/server.py
   swap: ['"fieldkit.core.filecache", ', ""]
 - file: fieldkit/hookd/server.py

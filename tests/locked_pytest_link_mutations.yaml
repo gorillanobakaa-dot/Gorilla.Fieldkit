@@ -1,0 +1,3 @@
+- file: tests/conftest.py
+  swap: ["        return own\n    except OSError:", "        return \"\"\n    except OSError:"]
+  why: a link left by a run as administrator stops every later proof on the computer

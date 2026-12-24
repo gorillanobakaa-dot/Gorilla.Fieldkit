@@ -66,9 +66,9 @@ def _imports(tree):
 def _long(path, old, new):
     before = functions(old) if old else {}
     out = []
-    for name, (node, n) in functions(new).items():
+    for name, (_, n) in functions(new).items():
         was = before.get(name)
-        grew = was is None or (ast.dump(was[0]) != ast.dump(node) and n > was[1])
+        grew = was is None or n > was[1]
         if n > LIMIT and grew:
             out.append(f"{path}: function {name} has {n} branches (limit {LIMIT}"
                        + (f", was {was[1]}" if was else ", new") + "): split it by what it decides")
@@ -103,14 +103,14 @@ def _git(repo, *args):
 
 def check(repo, base="origin/main"):
     """Findings for every changed .py file under fieldkit/ or hooks/ (diff BASE...HEAD)."""
+    from ..roadmap.core import _git_blobs as texts      # one git program for all the files, not two for each
     names = _git(repo, "diff", "--name-only", "--diff-filter=AM", f"{base}...HEAD") or ""
-    mb = (_git(repo, "merge-base", base, "HEAD") or base).strip()
+    names = [p for p in names.split() if p.endswith(".py") and p.startswith(ROOTS)]
+    new, old = texts(repo, "HEAD", names), texts(repo, (_git(repo, "merge-base", base, "HEAD") or base).strip(), names)
     out = []
-    for path in names.split():
-        if path.endswith(".py") and path.startswith(ROOTS):
-            new = _git(repo, "show", f"HEAD:{path}")
-            if new:
-                out += review(path, _git(repo, "show", f"{mb}:{path}"), new)
+    for path in names:
+        if new.get(path):
+            out += review(path, old.get(path), new[path])
     return out
 
 

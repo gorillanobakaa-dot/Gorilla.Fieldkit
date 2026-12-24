@@ -41,8 +41,8 @@ import re
 import shutil
 import struct
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 SRC = Path("docs") / "hidden-pages"
 REGISTER = Path("decisions") / "ABOUT-PAGES.yaml"
@@ -65,7 +65,7 @@ class Refused(Exception):
 
 
 def _yaml(p):
-    return yaml.safe_load(Path(p).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(p).read_text(encoding="utf-8")) or {}
 
 
 def register(owner):

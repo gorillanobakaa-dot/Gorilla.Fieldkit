@@ -36,3 +36,18 @@
   - "    return (f\"CI reuse: ran {s['ran']} tests"
   - "    return (f\"CI reuse: ran {s['reused']} tests"
   why: ci-wait says the real ran number
+- file: .github/ci_file_proof.py
+  swap:
+  - '    same = [p for p in proofs if p.get("context") == identity]'
+  - '    same = list(proofs)'
+  why: a re-run reuses a pass only of the same files, image and packages
+- file: .github/ci_file_proof.py
+  swap:
+  - '    return pending, {n for n in nodes if n.split("::", 1)[0] in set(pending)}'
+  - '    return pending, set()'
+  why: a re-run would run the whole shard again for one failed test
+- file: .github/ci_file_proof.py
+  swap:
+  - ' - {n.split("::", 1)[0] for n in unrun})'
+  - ')'
+  why: a file a red run stopped in would count as passed and its other tests would never run

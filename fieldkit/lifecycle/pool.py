@@ -34,6 +34,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 RULES = Path(__file__).with_name("pool.yaml")
 TOOL_SM = "mcp__ccd_session_mgmt__"
@@ -41,8 +42,7 @@ TOOL_S = "mcp__ccd_session__"
 
 
 def load_rules(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or RULES).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or RULES).read_text(encoding="utf-8")) or {}
 
 
 def _ts(s):

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from ..core import privacy
 from ..method import mutate as M
+from fieldkit.core.settings import load_yaml
 
 ADOPTED = "fieldkit/capture/adopted"
 TESTS = "tests/capture/adopted"
@@ -48,8 +49,7 @@ def _plan(script):
 
 
 def _rules():
-    import yaml
-    return yaml.safe_load((Path(__file__).with_name("adopt_rules.yaml")).read_text(encoding="utf-8"))
+    return load_yaml((Path(__file__).with_name("adopt_rules.yaml")).read_text(encoding="utf-8"))
 
 
 def _toolchain(cmd, table):
@@ -214,7 +214,7 @@ def _git(wt, *a, check=True):
 def _card_text(cdir, cid):
     """The candidate's card with its paths moved to where install puts the files (script beside the others, test in tests/)."""
     import yaml
-    cards = yaml.safe_load((Path(cdir) / "card.yaml").read_text(encoding="utf-8"))
+    cards = load_yaml((Path(cdir) / "card.yaml").read_text(encoding="utf-8"))
     for c in cards:
         c["path"] = "${FIELDKIT}/" + ADOPTED
         c["entry"] = ["python", "-m", "fieldkit", "capture", "adopted", cid]     # one command: `fieldkit capture adopted ID`

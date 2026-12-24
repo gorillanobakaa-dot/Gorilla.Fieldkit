@@ -31,6 +31,7 @@ import tempfile
 from pathlib import Path
 from ..core.heldfile import replace_quiet
 from ..core.settings import state_root as _state_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG = _state_root(ROOT) / "state" / "flaky-tests.log"
@@ -140,8 +141,7 @@ _HEAD = ("# Tests that failed in a dispatcher batch and passed when only the fai
 
 def parse_list(text):
     """-> {node: {"first", "last", "run", "count"}}. A malformed file fails loud (never silently skips tests)."""
-    import yaml
-    tests = (yaml.safe_load(text or "") or {}).get("tests") or {}
+    tests = (load_yaml(text or "") or {}).get("tests") or {}
     if not isinstance(tests, dict) or any(not isinstance(v, dict) or "::" not in str(k) for k, v in tests.items()):
         raise ValueError(f"{LIST}: `tests:` must map a test id (file::test) -> its record")
     return tests
@@ -203,10 +203,13 @@ def _main_list(repo):
         return {}
 
 
+def ledger_dir():
+    """The folder the removed merge dispatcher used: the records in it are not lost."""
+    return Path(os.environ.get("FIELDKIT_DISPATCH_DIR") or Path.home() / ".fieldkit" / "dispatch")
+
+
 def home(slug):
-    """The per-repository folder of small state files (the folder the dispatcher used: no record is lost)."""
-    from . import duration
-    return duration.ledger_dir() / slug.replace("/", "__")
+    return ledger_dir() / slug.replace("/", "__")
 
 
 def _read(p, default):

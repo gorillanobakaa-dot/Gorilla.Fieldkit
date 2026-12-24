@@ -36,6 +36,8 @@ def iso(tmp_path, monkeypatch):
         monkeypatch.setenv(k, v)
     from fieldkit.core import eta
     monkeypatch.setattr(eta, "HISTORY", tmp_path / "history.jsonl")
+    yield
+    goal_fresh.release_kept()
 
 
 @pytest.fixture
@@ -72,8 +74,10 @@ def test_the_check_runs_on_origin_main_while_the_main_checkout_sits_on_a_stale_b
     assert res[0]["tree"].startswith("origin/main ")
     assert git(main, "branch", "--show-current") == "stale"                 # the main checkout was never touched
     assert (main / "check.py").read_text().endswith("exit(1)\n")
-    assert git(main, "worktree", "list").count("\n") == 0                  # the fresh tree is removed
-    assert not list((tmp_path / "scr").glob("verify-*"))                    # and its scratch job folder
+    assert git(main, "worktree", "list").count("\n") == 1                  # the goal's one tree is kept for its next verify
+    goal_fresh.release_kept()
+    assert git(main, "worktree", "list").count("\n") == 0                  # and removed when the goal's verifying ends
+    assert not list((tmp_path / "scr").glob("verify-*"))                    # with its scratch job folder
 
 
 def test_local_goal_checks_are_copied_into_the_tree(main, tmp_path):
@@ -206,3 +210,23 @@ def test_verifies_inside_one_window_share_one_fetch(main, tmp_path):
     with goal_fresh.Tree(str(main), "g1", run=run, clock=lambda: now[0]):
         pass
     assert fetches() == 2
+
+
+def test_the_second_verify_moves_the_kept_tree_instead_of_making_a_new_one(main, tmp_path):
+    seen = []
+
+    def run(cmd, *a, **k):
+        seen.append(cmd)
+        return subprocess.run(cmd, *a, **k)
+
+    with goal_fresh.Tree(str(main), "g1", run=run) as t1:
+        first = t1.path
+        (first / "junk.txt").write_text("left by a check")
+    with goal_fresh.Tree(str(main), "g1", run=run) as t2:
+        assert t2.path == first and not (first / "junk.txt").exists()
+        assert (t2.path / "local" / "goal-checks" / "c.py").is_file()
+        with goal_fresh.Tree(str(main), "g1", run=run) as t3:      # a parallel verify never shares the busy tree
+            assert t3.path != first
+    adds = sum("add" in c and "worktree" in c for c in seen)
+    assert adds == 2                                            # one kept + one parallel, not three
+    assert git(main, "worktree", "list").count("\n") == 1

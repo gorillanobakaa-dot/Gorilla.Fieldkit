@@ -731,22 +731,6 @@ pages:
     see:
     - fk audit
     - fk overhead
-  dispatch:
-    folder: any clone of the repository
-    examples:
-    - args:
-      - dispatch
-      - --show
-      out: 'dispatch = the old merge dispatcher (off: GitHub merges by itself); shows what is left in it (full command:
-        fieldkit dispatch status)'
-    errors:
-    - when: 'budget-hold (dispatcher budget: N of M REST calls used this hour)'
-      next: nothing; the next keeper pass tries again after the hour resets
-    - when: another dispatcher's batch is open
-      next: nothing; one dispatcher per repository, this one only watches
-    see:
-    - fk enqueue
-    - fk ci-board
   flaky:
     folder: any clone of Fieldkit
     examples:
@@ -759,21 +743,7 @@ pages:
     - when: 'FLAKY: not on the list'
       next: run fk flaky and copy the test id exactly
     see:
-    - fk dispatch
-  enqueue:
-    folder: any clone of the repository
-    examples:
-    - args:
-      - enqueue
-      - '1021'
-      - --show
-      out: 'enqueue = the old queue (off): switches GitHub auto-merge on for your PR (full command: fieldkit enqueue
-        1021)'
-    errors:
-    - when: 'held: culprit of batch #N'
-      next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
-    see:
-    - fk dispatch
+    - fk train
   heavy:
     folder: any folder
     examples:
@@ -842,7 +812,6 @@ pages:
     - when: row:ID is held by SESSION
       next: fieldkit next-order leases; the holder gives it back with fieldkit next-order release row:ID --why WHY
     see:
-    - fk dispatch
     - fieldkit next-order leases
   crashed:
     folder: any folder; it reads this computer and writes nothing
@@ -1973,6 +1942,19 @@ pages:
     see:
     - fk gh
     - fk ship-tags
+  where:
+    examples:
+    - args:
+      - where
+      - --show
+      out: 'where = the ONE narrowest place now: merging, starting jobs or job length; also kpi compare, batch,
+        seconds, rows (full command: fieldkit kpi where)'
+    errors:
+    - when: no batch in the journal
+      next: fk train
+    see:
+    - fk kpi compare --at "2026-12-23 21:30"
+    - fk kpi batch
   kpi:
     examples:
     - args:

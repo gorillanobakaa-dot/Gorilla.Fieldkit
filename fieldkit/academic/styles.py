@@ -14,15 +14,15 @@ by hand, and a style variant a university prefers is not wrongly failed.
 import re
 from pathlib import Path
 
-import yaml
 
 from . import reference_auditor as ra
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 
 
 def load():
-    return yaml.safe_load((HERE / "styles.yaml").read_text(encoding="utf-8"))["styles"]
+    return load_yaml((HERE / "styles.yaml").read_text(encoding="utf-8"))["styles"]
 
 
 def names():

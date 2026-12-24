@@ -80,15 +80,7 @@ def test_check_is_fast():
 
 
 def test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands():
-    files = subprocess.run(["git", "ls-files", "docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md",
-                            "fieldkit/desk/tools.yaml", "fieldkit"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    bad = []
-    for f in files:
-        if not f.endswith((".md", ".yaml", ".yml", ".py")) or f.startswith("fieldkit/") and not (
-                f.endswith(".py") or f == "fieldkit/desk/tools.yaml"):
-            continue
-        for x in cmdtree.scan_file(ROOT / f):
-            bad.append(f"{f}:{x['line']}: {cmdtree.describe(x)}")
+    bad = cmdtree.named_command_findings(ROOT)                   # the same reader the push gate uses
     assert not bad, "\n".join(bad[:30])
 
 
@@ -205,3 +197,58 @@ def test_a_plain_choice_beside_a_deepened_one_passes():
          "open": False}
     assert cmdtree.check_argv(["plan", "masters"], t) is None          # a choice, close to a deepened one: no finding
     assert cmdtree.check_argv(["plan", "master", "lefft"], t)["word"] == "lefft"
+
+
+def test_reading_a_command_starts_no_program(monkeypatch):
+    """`onestart` reads its words by hand: each build of the tree ran it for real, nine programs, 7.7 s (2026-12-24)."""
+    import threading
+
+    from fieldkit import cli
+    went_on, beside = [], []
+
+    def other_gate():
+        beside.append(subprocess.run([sys.executable, "-c", ""]).returncode)
+
+    def by_hand(argv):
+        other = threading.Thread(target=other_gate)              # another gate of the same push goes on
+        other.start()
+        other.join()
+        subprocess.Popen(["no-such-program"])
+        went_on.append(argv)
+
+    before = subprocess.Popen.__init__
+    monkeypatch.setattr(cli, "main", by_hand)
+    assert cmdtree._capture(["onestart"]) is None and went_on == [] and beside == [0]
+    assert subprocess.Popen.__init__ is before
+
+
+def test_yaml_is_read_by_the_fast_reader_with_the_same_answer(monkeypatch):
+    import yaml
+
+    from fieldkit.core.settings import load_yaml
+    text = "a: [1, yes, 2026-12-24]\nb: |\n  two\n  lines\n"
+    assert load_yaml(text) == yaml.safe_load(text)
+    used = []
+
+    class Fast(yaml.SafeLoader):
+        def __init__(self, stream):
+            used.append(1)
+            super().__init__(stream)
+
+    monkeypatch.setattr(yaml, "CSafeLoader", Fast, raising=False)
+    assert load_yaml("a: 1") == {"a": 1} and used == [1]
+
+
+def test_no_module_reads_yaml_with_the_slow_reader():
+    """2026-12-24: 195 modules did; one push check spent 7 of its 8 seconds there (G18.19)."""
+    may = {"fieldkit/core/settings.py", "fieldkit/repair/ps_compat_check.py"}   # one names it, one runs alone
+    slow = {f.relative_to(ROOT).as_posix() for f in (ROOT / "fieldkit").rglob("*.py")
+            if "yaml.safe_load(" in f.read_text(encoding="utf-8", errors="replace")}
+    assert slow <= may, "read it with fieldkit.core.settings.load_yaml: " + ", ".join(sorted(slow - may)[:5])
+
+
+def test_a_docstring_is_read_without_the_code_below_it():
+    from fieldkit import aliases
+    assert aliases._docstring('"""One\n\n    fieldkit a b   does it\n"""\nthis is not python') == "One\n\nfieldkit a b   does it"
+    assert aliases._docstring("'single'\nx = 1\n") == "single"
+    assert aliases._docstring('x = """not the docstring"""\n') == ""

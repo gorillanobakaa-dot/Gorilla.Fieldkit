@@ -12,8 +12,12 @@ from fieldkit.desk import finder, findlist
 
 ROOT = Path(__file__).resolve().parents[2]
 os.environ["FIELDKIT_LANG"] = "en"
-for verb in ("test", "build"):
-    subprocess.run(["cargo", verb, "--release", "--offline", "--locked"], cwd=ROOT / "rust" / "fieldkit-find", check=True)
+# clippy: only what costs time or memory fails. The names stand here and not in Cargo.toml: the shipped programs are tied to
+# the exact source, and a lint table would ask for four new builds of the same program.
+LINTS = ["--", "-D", "clippy::perf", "-A", "clippy::large_enum_variant", "-D", "clippy::inefficient_to_string",
+         "-D", "clippy::trivially_copy_pass_by_ref", "-D", "clippy::unnecessary_wraps", "-D", "clippy::redundant_clone"]
+for verb in ("test", "build", "clippy"):
+    subprocess.run(["cargo", verb, "--release", "--offline", "--locked", *(LINTS if verb == "clippy" else [])], cwd=ROOT / "rust" / "fieldkit-find", check=True)
 
 
 def find(*words, typed=None):
@@ -111,7 +115,8 @@ for code, words, want in (
         ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office")):
     for screens in ("en", code):
         os.environ["FIELDKIT_LANG"] = screens
-        assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
+        got = finder.search(words.split()) or []            # G19.55: in process, as the sentences above (no Python start per pair)
+        assert want in got[:1], (screens, words, want, got)
     back = find(typed="1\n2\n1\n2\n0\n")                # numbers only: things I can do, My computer, the first one, read it
     from fieldkit.desk import findlist      # hog is answered by Fieldkit itself: its page gives no command to type
     reads = findlist.languages()[code]["say"]["reads"]

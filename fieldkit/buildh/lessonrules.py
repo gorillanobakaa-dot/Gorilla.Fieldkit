@@ -7,15 +7,15 @@ does not close a migration while one waits.
 """
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 DATA = Path(__file__).resolve().parent.parent / "firefox" / "lesson_rules.yaml"
 KINDS = ("tool", "port-rule", "no-rule")
 
 
 def load(path=DATA):
-    rows = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or []
+    rows = load_yaml(Path(path).read_text(encoding="utf-8")) or []
     for r in rows:
         if r.get("kind") not in KINDS:
             raise ValueError(f"{path}: {r.get('id')}: kind must be one of {KINDS}")

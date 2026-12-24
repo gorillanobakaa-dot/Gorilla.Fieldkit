@@ -20,6 +20,7 @@ Merged per name: {name, sources: [{file, line, how, condition, target, flags}], 
 import re
 import subprocess
 from fieldkit import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 REDIRECT_TABLES = ("docshell/base/nsAboutRedirector.cpp", "browser/components/about/AboutRedirector.cpp")
 CONF_LISTS = ("docshell/build/components.conf", "browser/components/about/components.conf")
@@ -180,11 +181,10 @@ def pristine_of(workdir):
 def with_register(entries, register):
     """Add the owner's verdict, shown state and reason (decisions/ABOUT-PAGES.yaml) to each entry; names the register
     does not know get verdict None (the about_register decision check fails them before a build)."""
-    import yaml
     from pathlib import Path
     pages = {}
     if register and Path(register).is_file():
-        pages = {e["name"]: e for e in (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []}
+        pages = {e["name"]: e for e in (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []}
     for e in entries:
         r = pages.get(e["name"], {})
         e["verdict"], e["shown"], e["why"], e["decision"] = r.get("verdict"), r.get("shown"), r.get("why"), r.get("decision")
