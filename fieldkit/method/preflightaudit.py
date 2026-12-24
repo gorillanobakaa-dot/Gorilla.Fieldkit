@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-CMD = re.compile(r"python3? (?:-m [\w.]+|[\w./-]+\.py)[^;&|\n#]*")
+CMD = re.compile(r"python3? (?:-m [\w.]+|[\w./-]+\.py)[^;&|\n#]*|(?:(?<=\n)|^|(?<=[;&|]))[ \t]*(?:fieldkit|fk) [a-z][^;&|\n#]*")
 SKIP = ("-m pip", "-m uv", "pip install")
 
 
@@ -29,7 +29,7 @@ def wakes_on(when, glob):
 
 
 def ci_commands(root, workflows):
-    """Every python command in the `run:` steps of the given workflows, one entry each, whitespace folded."""
+    """Every python, fieldkit and fk command in the `run:` steps of the given workflows, one entry each, whitespace folded."""
     from ..core import settings
     out = {}
     for rel in workflows:

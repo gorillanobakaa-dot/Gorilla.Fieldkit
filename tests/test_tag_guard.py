@@ -7,9 +7,15 @@ import subprocess
 
 import pytest
 
-from fieldkit.method import ship, tagguard
+from fieldkit.method import redleft, ship, tagguard
 
 TAG = "v0.8.0"
+
+
+@pytest.fixture(autouse=True)
+def _nothing_left_red(monkeypatch):
+    """The runs of the release's commits are GitHub's answer; tests/test_redleft.py tests the reading of it."""
+    monkeypatch.setattr(redleft, "row", lambda repo, commit, slug, run=None: (True, "no workflow is left red"))
 
 
 def _g(repo, *a):
@@ -52,7 +58,7 @@ def rows(r):
 def test_a_ready_tag_passes_every_row(repo):
     r = tagguard.check(repo, TAG, dry_run=True, ci=GREEN, page=PAGE_OK, ci_os=[])
     assert r["ok"], r
-    assert [x["check"] for x in r["rows"]] == ["tag-free", "version", "notes", "page", "installers", "ci"]
+    assert [x["check"] for x in r["rows"]] == ["tag-free", "version", "notes", "page", "installers", "ci", "left-red"]
 
 
 def test_missing_release_notes_refuse_with_the_fix_command(repo):
