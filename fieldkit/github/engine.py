@@ -163,8 +163,9 @@ def read_state(repo):
     st["rulesets"] = [r for r in (_try("GET", f"repos/{repo}/rulesets/{x['id']}", x) for x in (listed or []))]
     br = _try("GET", f"repos/{repo}/branches?per_page=100")
     st["branches"] = [b["name"] for b in br] if isinstance(br, list) else []
-    closed = _try("GET", f"repos/{repo}/pulls?state=closed&per_page=10")
-    closed = closed if isinstance(closed, list) else []
+    prs = _try("GET", f"repos/{repo}/pulls?state=all&per_page={PR_SAMPLE}")      # one list: closed ones and the sample
+    prs = prs if isinstance(prs, list) else []
+    closed = [p for p in prs if p.get("state") == "closed"]
     st["merged_heads"] = [p["head"]["ref"] for p in closed
                           if p.get("merged_at") and (p.get("head", {}).get("repo") or {}).get("full_name") == repo]
     shas = [default] + [p["head"]["sha"] for p in closed[:5] if p.get("head", {}).get("sha")]
@@ -178,8 +179,7 @@ def read_state(repo):
     st["ran"] = sorted(ran)
     st["ran_readable"] = ok
     # which checks the recent pull requests really report (a required name they never report blocks every PR forever)
-    prs = _try("GET", f"repos/{repo}/pulls?state=all&per_page={PR_SAMPLE}")
-    pr_shas = [p["head"]["sha"] for p in (prs if isinstance(prs, list) else []) if (p.get("head") or {}).get("sha")]
+    pr_shas = [p["head"]["sha"] for p in prs if (p.get("head") or {}).get("sha")]
     counts, sampled, newest = {}, 0, None
     for s in pr_shas[:PR_SAMPLE]:
         r = runs_of(s)
@@ -661,6 +661,21 @@ def set_value(st, sid, value):
         raise KeyError(sid)
 
 
+def read_back(repo, sid):
+    """The value of one setting now. A repository field reads only what it lives in; a ruleset reads the whole state."""
+    if cat_kind(sid) != "repo":
+        return values(read_state(repo)).get(sid)
+    st = {"repo": repo, "default": "main", "rulesets": [], "info": {}}
+    if sid == "dependabot_alerts":
+        st["dependabot_alerts"] = _try("GET", f"repos/{repo}/vulnerability-alerts") is not None
+    elif sid == "actions_enabled":
+        acts = _try("GET", f"repos/{repo}/actions/permissions")
+        st["actions_enabled"] = acts.get("enabled") if isinstance(acts, dict) else None
+    else:
+        st["info"] = api("GET", f"repos/{repo}")
+    return values(st).get(sid)
+
+
 def privacy_scan(path="."):
     """-> (clean, text). A public switch is allowed only when this is clean."""
     rc, out, err = _exec([sys.executable, "-m", "fieldkit", "privacy", "scan", path, "--git"], timeout=600)
@@ -784,7 +799,7 @@ def apply_profile(profile_id, repo, ask=input, out=print, owner=None, checks=Non
         try:
             # a repository field needs only the repo name; only a ruleset change needs a fresh read
             set_value(read_state(repo) if cat_kind(sid) != "repo" else {"repo": repo}, sid, c["wanted"])
-            after = values(read_state(repo)).get(sid)
+            after = read_back(repo, sid)
         except GhError as e:
             failed.append(sid)
             out(f"  FAILED: GitHub said: {e.text}")
