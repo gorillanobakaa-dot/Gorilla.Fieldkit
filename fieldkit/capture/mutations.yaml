@@ -122,3 +122,8 @@
 - {file: fieldkit/capture/store.py, swap: ['        if first <= last_sealed:', '        if False:'], why: "a crash between sealing and emptying never leaves the same lines twice"}
 - {file: fieldkit/capture/store.py, swap: ['        self._cache_offset = None                           # the cache must be rewritten now', '        pass                           # the cache must be rewritten now'], why: "the index is rewritten after a rotation"}
 - {file: fieldkit/capture/store.py, swap: ['tmp.write_bytes(gzip.compress(json.dumps(st).encode("utf-8"), 1))', 'tmp.write_bytes(json.dumps(st).encode("utf-8"))'], why: "the index is stored compressed"}
+- {file: fieldkit/capture/loop.py, swap: ['    release_left(home)\n    cur', '    cur'], why: "a new run takes the capture a dead run left behind"}
+- {file: fieldkit/capture/loop.py, swap: ['return not jobpid._pid_alive(int(m[1])) or jobpid.reused(', 'return jobpid.reused('], why: "a capture whose run is gone is switched off"}
+- {file: fieldkit/capture/loop.py, swap: ['or jobpid.reused({"pid": int(m[1]), "at": at})', ''], why: "another program with the old number does not keep the capture on"}
+- {file: fieldkit/capture/admit.py, swap: ['if not loop.release_left():', 'if True:'], why: "the drain lets a left capture go"}
+- {file: fieldkit/capture/cli.py, swap: ['    if timer:', '    if False:'], why: "the timer lets a left capture go"}

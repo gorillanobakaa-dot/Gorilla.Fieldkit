@@ -104,6 +104,11 @@ rules:
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
     do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
     proof: tests/test_row_never_reached.py
+  - id: loop.what-is-switched-on-is-switched-off
+    dont: "Switch something on (a recording, a hold, a lock, a pause, a changed setting) and trust the same program to switch it off."
+    cost: "A build died before its last step (2026-12-23): recording stayed on for 17 hours and would have for a week. 37 programs a minute, about 10 s after every command of every session, processor 95 %. Nobody was told."
+    do: "Write down WHO switched it on (PID and start). Whoever meets it next, and a timer, looks: that program is gone = switch it off and say so; still there = leave it, however old."
+    proof: tests/capture/test_loop.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."
