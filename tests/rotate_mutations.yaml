@@ -82,7 +82,7 @@
   swap: ["    ctx = _rotate(call, event, ctx)", "    pass"]
   why: "the room hook carries the rotation line"
 - file: fieldkit/autopilot/budget.py
-  swap: ["        if row and row[\"level\"] == \"ROTATE\":", "        if row and row[\"level\"] == \"never\":"]
+  swap: ["    if row and row[\"level\"] == \"ROTATE\":", "    if row and row[\"level\"] == \"never\":"]
   why: "a job over the ROTATE line is stopped"
 - file: fieldkit/autopilot/budget.py
   swap: ["        if m.get(\"exhausted\") == \"rotate\":\n            why =", "        if False:\n            why ="]

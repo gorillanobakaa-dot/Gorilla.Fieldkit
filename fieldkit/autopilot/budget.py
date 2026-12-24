@@ -155,6 +155,18 @@ def _transcript_changed(m, transcript):
     return True
 
 
+def _measure_rotate(m, transcript, due):
+    """R19: every 10th call, and every call once the last reading was WARN and the file changed: a session near the
+    line must not run up to nine more calls past it (Zero 21 ran at 364k per call against ROTATE 350k)"""
+    if m.get("exhausted") == "rotate" or not due:
+        return
+    row = rotate_verdict(transcript)
+    m["rotate_level"] = row["level"] if row else None
+    if row and row["level"] == "ROTATE":
+        m["exhausted"] = "rotate"
+        m["rotate_why"] = "; ".join(row["why"])
+
+
 def _measure(b, m, transcript):
     """Cost and rotate readings of the transcript: every 10th call, and in between only when the file changed."""
     if not transcript:
@@ -163,15 +175,8 @@ def _measure(b, m, transcript):
     tenth = m["calls"] % COST_EVERY == 1
     if (tenth or (m.get("usd") is None and changed)) and b.get("cost_usd"):
         m.update(transcript_dollars(transcript))          # unreadable: the last reading stays
-    # R19: every 10th call, and every call once the last reading was WARN: a session near the line must not run up to
-    # nine more calls past it (Zero 21 ran at 364k per call against ROTATE 350k)
     warn = m.get("rotate_level") == "WARN" and changed
-    if m.get("exhausted") != "rotate" and (tenth or warn):
-        row = rotate_verdict(transcript)
-        m["rotate_level"] = row["level"] if row else None
-        if row and row["level"] == "ROTATE":
-            m["exhausted"] = "rotate"
-            m["rotate_why"] = "; ".join(row["why"])
+    _measure_rotate(m, transcript, tenth or warn)
 
 
 def hook_pre(job_dir, tool, args, transcript=None, now=None, read_tool=False):
