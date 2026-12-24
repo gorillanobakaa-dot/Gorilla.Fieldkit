@@ -132,8 +132,7 @@ def status(repo=".", base="main", fetch=True):
         rep.update(ok=False, state="behind", next=f"someone pushed to {branch}: git merge --ff-only origin/{branch}")
     else:
         tree = _tree(repo, remote)
-        squashed = base_ref and any(_tree(repo, c) == tree for c in
-                                    git(repo, "rev-list", "--max-count=200", base_ref).stdout.split())
+        squashed = base_ref and tree in git(repo, "log", "--format=%T", "--max-count=200", base_ref).stdout.split()
         if squashed:
             rep.update(ok=True, state="squash-merged", next="fieldkit ship sync records it (merge -s ours), then push")
         else:

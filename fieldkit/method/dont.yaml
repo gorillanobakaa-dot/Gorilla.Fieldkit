@@ -449,6 +449,11 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: guard.one-program-per-file-is-slow-and-hides-holes
+    dont: "Start one git program per file or per commit in a check that runs at every push, or tell a header from a file's own text by its first characters alone."
+    cost: "2026-12-24: a push that joined main (187 files) waited 15.4 s for 290 git programs, on a fast laptop. The same check skipped, in older commits, every file with an accent in its name and every line after one that starts with two plus signs."
+    do: "Ask git once: cat-file --batch for files (at most 16 MB held at a time), one show for 50 commits. An answer that ends early, or a commit git did not show, is a finding, never clean. Test with names and lines made to confuse it."
+    proof: tests/test_push_check_reads_all.py
   - id: tool.read-back-what-you-write
     dont: "Write a file in a form of your own and leave the tools that read such files without it."
     cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
