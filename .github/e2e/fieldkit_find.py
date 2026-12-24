@@ -111,7 +111,8 @@ for code, words, want in (
         ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office")):
     for screens in ("en", code):
         os.environ["FIELDKIT_LANG"] = screens
-        assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
+        got = finder.search(words.split()) or []            # G19.55: in process, as the sentences above (no Python start per pair)
+        assert want in got[:1], (screens, words, want, got)
     back = find(typed="1\n2\n1\n2\n0\n")                # numbers only: things I can do, My computer, the first one, read it
     from fieldkit.desk import findlist      # hog is answered by Fieldkit itself: its page gives no command to type
     reads = findlist.languages()[code]["say"]["reads"]

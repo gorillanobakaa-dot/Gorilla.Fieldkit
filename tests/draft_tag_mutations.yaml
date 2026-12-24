@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/draft_tag_mutations.yaml -- python -m pytest -q -x tests/test_releasedoor.py
 - file: fieldkit/method/releasedraft.py
   swap: ['if row.get("tag_name") != tag:                 # G17.16', 'if False:                 # G17.16']
   why: a draft that lost its tag is called ready

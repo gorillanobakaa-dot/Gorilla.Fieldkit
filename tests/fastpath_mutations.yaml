@@ -11,7 +11,7 @@
   - 'if done:'
   why: a red main reads as green
 - file: fieldkit/method/mainred.py
-  swap: ["return key if now - at >= again_h * 3600 else \"\"", "return key"]
+  swap: ["    return now - at >= again_h * 3600", "    return True"]
   why: a red main never gets a second job
 - file: fieldkit/planrows.py
   swap:
