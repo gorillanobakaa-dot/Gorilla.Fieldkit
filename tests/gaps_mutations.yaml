@@ -23,3 +23,30 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["            self.rules_follow()", "            pass"]
   why: the agents keep old rules until somebody types the sync command
+- file: fieldkit/gaps/left.py
+  swap: ["or now - got[2] < OLD_S:", ":"]
+  why: "a hold taken a minute ago is reported"
+- file: fieldkit/gaps/left.py
+  swap: ["if start > written + SLACK_S else", "if False else"]
+  why: "a reused number hides a left hold"
+- file: fieldkit/gaps/left.py
+  swap: ["    if start is None:", "    if False:"]
+  why: "a program that is gone still counts as holding"
+- file: fieldkit/gaps/left.py
+  swap: ["if not hold and d.get(\"on\") is not True:", "if False:"]
+  why: "a switch that is off is reported"
+- file: fieldkit/gaps/left.py
+  swap: ["if not hold and _over(d, now):", "if False:"]
+  why: "a switch whose time is over is not seen"
+- file: fieldkit/gaps/left.py
+  swap: ["            inner.clear()", "            pass"]
+  why: "the look walks every work folder"
+- file: fieldkit/gaps/left.py
+  swap: ["depth <= SWITCH_DEPTH and ", ""]
+  why: "every JSON file of the state folder is opened"
+- file: fieldkit/gaps/__init__.py
+  swap: [" + scan_git_hooks(bd) + scan_left(bd)", " + scan_git_hooks(bd)"]
+  why: "the daily look does not ask for left holds"
+- file: fieldkit/gaps/__init__.py
+  swap: ["if not _ok(\"left_hold\", name, bd)]", "]"]
+  why: "a hold named by design is reported for ever"
