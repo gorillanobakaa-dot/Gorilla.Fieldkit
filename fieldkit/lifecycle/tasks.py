@@ -30,6 +30,7 @@ from .. import proc
 from ..core import filecache
 from . import jobcard, protocol
 from .roles import kept
+from fieldkit.core.settings import load_yaml
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
                     r"(?: branch=(?P<branch>\S+))?(?: pr=(?P<pr>\S+))?(?: (?P<note>.*))?")
@@ -401,16 +402,22 @@ def _edited_since(brief, t):
 
 
 def _is_repair(title):
-    """A repair job names itself so ("Repair red pull request N"): another subject than the row's own work."""
-    return bool(re.search(r"\brepair\b", title or "", re.I))
+    """A repair job ("Repair red pull request N") or a decision the keeper asks for names itself so: its plan row only
+    carries it, its subject is another than the row's own work."""
+    return bool(re.search(r"\brepair\b|\bDecide what only a model can\b", title or "", re.I))
+
+
+def _same_subject(title, other):
+    """May two jobs of one plan row be the same work? Not when one of them is a repair, unless both have the same title."""
+    return title == other or not (_is_repair(title) or _is_repair(other))
 
 
 def finished_twin(h, brief, plan="", tasks=None, root=None, title=""):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
     The same plan row counts only while the row is not known to be open: a stage of an open row is new work, and a REPAIR
-    job with another title (a repair of a pull request that carries the row's id) is another subject; any other
-    job of a done row is refused (L09, G18.31)."""
+    job with another title (a repair of a pull request that carries the row's id) is another subject, whichever of the two
+    is the repair; any other job of a done row is refused (L09, G18.31)."""
     tasks = ledger() if tasks is None else tasks
     want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
     row_counts = bool(plan and ROW_ID.match(plan)) and not row_still_open(plan, root)
@@ -419,7 +426,7 @@ def finished_twin(h, brief, plan="", tasks=None, root=None, title=""):
             continue
         same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
             and not _edited_since(brief, t)
-        same_row = row_counts and t.get("plan") == plan and (not _is_repair(title) or t.get("title") == title)
+        same_row = row_counts and t.get("plan") == plan and _same_subject(title, t.get("title"))
         if t.get("hash") == h or same_file or same_row:
             return t
     return None
@@ -636,6 +643,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if smallbrief.is_small(model):                     # G15.26: added after routing, so its words never pick the model
         text = smallbrief.with_rules(text)
     brief = full_brief(text, tid, on, title)
+    began = time.monotonic()
     chosen_agent = agent or "claude"
     rec = {"id": tid, "title": title, "brief": str(p.resolve()), "on": on or "here", "tag": tag_for(on),
            "from": socket.gethostname(), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
@@ -719,6 +727,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         except Exception as e:  # noqa: BLE001 - the refusal is the answer, recorded
             rec.update(how="autopilot runbook", runbook=str(rb), status="not-started", answer=str(e)[:300])
             worktrees.own(wt, -1, tid)               # no process: reap takes the tree back once it is clean
+    rec["start_s"] = round(time.monotonic() - began, 1)  # `fk where` shows the median
     _append(rec)
     _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec.get('answer') or rec.get('how')})")
     return rec
@@ -1293,6 +1302,7 @@ def _agent_quota(t, read=None):
     last = [ln.strip() for ln in tail.splitlines() if ln.strip()][-1:]
     if last == ["exit 0"]:                       # finished fine: the agent's account works (I-34 proof of life)
         try:
+            from . import models
             models.note_agent_success(t.get("agent") or "claude")
         except Exception:                        # noqa: BLE001 - the note is best effort, never fails a status read
             pass
@@ -1368,7 +1378,7 @@ def _w(key, **blanks):
     import yaml
     from fieldkit.core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         d = {}
     return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)

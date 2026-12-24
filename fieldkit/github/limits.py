@@ -21,6 +21,7 @@ import sys
 import time
 from datetime import date, datetime, timezone
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 FILE = HERE / "limits.yaml"
@@ -28,8 +29,7 @@ OSES = ("linux", "windows", "macos")
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or FILE).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or FILE).read_text(encoding="utf-8")) or {}
 
 
 def _pick(measured, observed):

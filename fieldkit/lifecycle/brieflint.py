@@ -9,6 +9,7 @@ nothing but the brief, and every token of it is re-sent on every call.
 """
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 MAX_TOKENS = 1500
 CHARS_PER_TOKEN = 4
@@ -106,7 +107,7 @@ def e2e_jobs(root="."):
     names = set()
     for f in sorted(Path(root).glob(".github/workflows/*.y*ml")):
         try:
-            for jid, job in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("jobs", {}).items():
+            for jid, job in (load_yaml(f.read_text(encoding="utf-8")) or {}).get("jobs", {}).items():
                 for n in (str(jid), str(job.get("name", "")) if isinstance(job, dict) else ""):
                     if n.startswith("e2e"):
                         names.add(n)

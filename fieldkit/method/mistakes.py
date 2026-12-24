@@ -12,6 +12,7 @@ needs a PR URL and a tag in ships_in; an entry is empty. Same loop as the CI sig
 import re
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).resolve().parent / "mistakes.yaml"
 BARRIERS = ("in_command", "hook", "fail_fast", "ci_test", "mutation", "signature")
@@ -157,9 +158,8 @@ def dont_gate(root):
 
 def _dont_head(path=None):
     """The small first block of the list (when_editing, when_words), without parsing the rules: the hook's fast path."""
-    import yaml
     text = Path(path or DONT).read_text(encoding="utf-8")
-    return yaml.safe_load(text.split("\nrules:\n", 1)[0]) or {}
+    return load_yaml(text.split("\nrules:\n", 1)[0]) or {}
 
 
 def _dont_block(areas, rules, lead):

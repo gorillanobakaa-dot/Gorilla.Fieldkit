@@ -501,6 +501,7 @@ def test_release_reuses_a_green_main_run_and_has_no_probe_job():
     assert "\n  reuse:" in text and text.count("needs: [reuse, checks]") == 2    # F1.1: both OS shard sets wait for the lookup
     assert text.count("if: needs.reuse.outputs.run == ''") == 2       # and run only when no green main run exists
     assert "reused green main run" in text                             # the reused run id is logged
+    assert "for try in 1 2 3" in text and "lookup failed 3 times" in text and "|| true" not in text.split("id: find")[1].split("shard-windows")[0]   # G19.63
 
 
 def test_f16_cheap_checks_run_first_and_shards_wait_for_them():
@@ -574,8 +575,9 @@ def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]
     for name in ("shard-windows-latest", "shard-ubuntu-latest"):
-        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly and tags still run all of them
-        assert jobs[name]["strategy"]["fail-fast"] == "${{ contains('pull_request merge_group', github.event_name) }}"
+        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly, tags and a merge batch run all
+        assert jobs[name]["strategy"]["fail-fast"] == (
+            "${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}")
     assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
 
 
@@ -604,6 +606,13 @@ def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monke
     monkeypatch.setenv("GITHUB_HEAD_REF", "night/batch-1")
     tests, why = ci.selection("abc123")
     assert tests is None and "whole suite" in why                    # None = every test file; the member selection is ignored
+
+
+def test_a_merge_batch_names_every_fault_in_one_round():
+    """2026-12-24: the first red shard ended the six beside it and each shard stopped at its first failed test."""
+    pr = {"GITHUB_EVENT_NAME": "pull_request"}
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "fix/x"}) == ["-x"] and ci.stop_after({"GITHUB_EVENT_NAME": "push"}) == []
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "night/batch-20261224-0200"}) == ["--maxfail=20"]
 
 
 def test_a_green_run_that_lost_a_planned_test_is_red(capsys):

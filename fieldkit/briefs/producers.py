@@ -27,6 +27,7 @@ from pathlib import Path
 import yaml
 
 from . import schema
+from fieldkit.core.settings import load_yaml
 
 PRIVACY_NOTE = "the default for an unproven privacy or security claim is to make it true and prove it, never to delete it"
 # each kind its own rank: two kinds never tie, so their differently shaped `_sort` keys are never compared
@@ -334,7 +335,7 @@ def load_backlog(owner, version_major):
     if not p.is_file():
         return None
     try:
-        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+        data = load_yaml(p.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return None
     if isinstance(data, dict):

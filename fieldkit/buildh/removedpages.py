@@ -13,6 +13,7 @@ import json
 import re
 import tempfile
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 PROBE = Path(__file__).parent / "probes" / "removed-pages.js"
 # the files of removed pages, by their chrome:// address (D-157-40 round 2: not packaged)
@@ -27,8 +28,7 @@ CHROME_FILES = [
 
 def removed(register):
     """Pages the register marks remove -> sorted names."""
-    import yaml
-    pages = (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []
+    pages = (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []
     return sorted(e["name"] for e in pages if e.get("verdict") == "remove")
 
 

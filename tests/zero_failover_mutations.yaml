@@ -39,3 +39,15 @@
 - file: fieldkit/zero/net.py
   swap: ["        if bad:                                       # failover.py: a revoked", "        if False:                                     # failover.py: a revoked"]
   why: "a revoked computer's notes and claims are refused at ingest"
+- file: fieldkit/zero/net.py
+  swap: ['    if e.get("kind") in MOVES and not data.get("relayed"):', '    if e.get("kind") in MOVES:']
+  why: "a seat change the other computer made hides our own that it never adopted"
+- file: fieldkit/zero/net.py
+  swap: ['data.get("executed") and e.get("ref") == (idx["move"] or {}).get("id"):', 'data.get("executed"):']
+  why: "an answer to another change counts as an answer to the newest"
+- file: fieldkit/zero/net.py
+  swap: ['        idx["move"] = None', '        pass']
+  why: "an adopted seat change is pushed again at every check"
+- file: fieldkit/zero/net.py
+  swap: ['    if idx.get("moved_to") != idx.get("off"):  ', '    if False:  ']
+  why: "an index from before says no seat change waits, and the other computer keeps the old Zero"

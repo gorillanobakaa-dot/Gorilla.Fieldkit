@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from . import procs
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 ACTIONS = ("stop", "pause", "resume", "restart", "clear")
@@ -27,8 +28,7 @@ def adapters():
     if j.is_file():
         data = json.loads(j.read_text(encoding="utf-8"))
     else:
-        import yaml
-        data = yaml.safe_load((HERE / "adapters.yaml").read_text(encoding="utf-8"))
+        data = load_yaml((HERE / "adapters.yaml").read_text(encoding="utf-8"))
     return data.get("defaults") or {}, data.get("agents") or {}
 
 

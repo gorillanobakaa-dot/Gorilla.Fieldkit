@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from .core.settings import state_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = Path(__file__).with_name("ideas") / "vision_rules.yaml"
@@ -31,8 +32,7 @@ PREFIX = "WORKS AGAINST YOUR GOAL"
 
 
 def load_rules(path=None):
-    import yaml
-    data = yaml.safe_load(Path(path or RULES).read_text(encoding="utf-8")) or {}
+    data = load_yaml(Path(path or RULES).read_text(encoding="utf-8")) or {}
     rules = []
     for r in data.get("rules", []):
         rules.append({**r, "_any": [re.compile(p, re.I) for p in r.get("any", [])],

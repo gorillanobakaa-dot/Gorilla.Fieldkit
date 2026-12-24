@@ -24,3 +24,8 @@
   - '        carried = [f for f in dirty if f not in hit]'
   - '        carried = dirty'
   why: a file put aside is not also called carried
+- file: fieldkit/core/installed.py
+  swap:
+  - '    moved = _new_files_aside(tree, new)'
+  - '    moved = ""'
+  why: a file written here before the update brought it holds the copy on old code

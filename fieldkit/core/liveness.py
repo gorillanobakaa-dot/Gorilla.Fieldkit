@@ -41,7 +41,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import contain
+from . import contain, heldfile
 
 HEARTBEAT_S = 30
 STALE_MIN_S = 180                      # a heartbeat older than max(3 x every, this) is stalled
@@ -115,7 +115,7 @@ def state_dir():
 def _wj(p, data):
     tmp = p.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    os.replace(tmp, p)
+    heldfile.replace_quiet(tmp, p)              # another program reads it at this moment: wait, never crash (G17.51)
 
 
 def _rj(p):

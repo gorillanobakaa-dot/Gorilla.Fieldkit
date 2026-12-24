@@ -1,0 +1,11 @@
+# The rules tests/test_contain_walk_cost.py must hold. Every one CAUGHT:
+#   fieldkit mutate --plan tests/contain_walk_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_contain_walk_cost.py
+- file: fieldkit/core/contain.py
+  swap: ['    ppids = parents() if "ppid" in attrs else None', '    ppids = None']
+  why: the parents of all processes come from one read, never one read each
+- file: fieldkit/core/contain.py
+  swap: ['        elif p.info["pid"] in ppids:', '        else:']
+  why: a process that started after the one read is left out, never given a guessed parent
+- file: fieldkit/core/contain.py
+  swap: ['    return sys.platform != "win32" and p.status() == psutil.STATUS_ZOMBIE', '    return p.status() == psutil.STATUS_ZOMBIE']
+  why: Windows is never asked whether a process is a zombie

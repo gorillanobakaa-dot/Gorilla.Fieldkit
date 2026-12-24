@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import allow as al, audit, restart, scenarios as sc, sensors as se
 from ..buildh.proof import VENDOR_HOST, AD_HOSTS
+from fieldkit.core.settings import load_yaml
 
 TELEMETRY_HOSTS = ("incoming.telemetry.mozilla.org", "*.telemetry.mozilla.org", "telemetry*.mozilla.org", "*glean*",  # telemetry-ok: block list: hosts the leak gate fails on
                    "crash-reports.mozilla.com", "crash-stats.mozilla.org", "*.crash-reports.mozilla.com")  # telemetry-ok: block list: hosts the leak gate fails on
@@ -456,8 +457,7 @@ def canon(sensor):
 
 def sensors_required():
     """-> the per-OS sensor data (sensors_required.yaml)."""
-    import yaml
-    return yaml.safe_load((Path(__file__).parent / "sensors_required.yaml").read_text(encoding="utf-8"))
+    return load_yaml((Path(__file__).parent / "sensors_required.yaml").read_text(encoding="utf-8"))
 
 
 def os_key():

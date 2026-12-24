@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 SECRET_WORDS = ("key", "token", "secret", "password")
 FLAGS = ("yolo", "autoapprove", "auto_approve", "alwaysallow", "bypasspermissions")
@@ -36,7 +37,7 @@ def kiro_files(home):
 
 def audit_kiro(p):
     try:
-        d = yaml.safe_load(_read(p)) or {}
+        d = load_yaml(_read(p)) or {}
     except (OSError, yaml.YAMLError) as exc:
         return [f"{p}: unreadable ({exc})"]
     out = []

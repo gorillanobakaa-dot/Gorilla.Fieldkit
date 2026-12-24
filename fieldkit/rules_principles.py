@@ -13,6 +13,7 @@ from pathlib import Path
 import yaml
 
 from .core.rulesroot import rules_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = rules_root(Path(__file__).resolve().parents[1])
 DATA = "rules/principles.yaml"
@@ -36,7 +37,7 @@ def load(root=None):
     p = Path(root or ROOT) / DATA
     if not p.is_file():
         return []                                   # a tree without Fieldkit's principles (another project)
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("principles", [])
+    return (load_yaml(p.read_text(encoding="utf-8")) or {}).get("principles", [])
 
 
 def _entry(p):
@@ -138,7 +139,7 @@ def profile_values(home=None):
     if not p.is_file():
         return []
     try:
-        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        data = load_yaml(p.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError:
         return []
     out = []

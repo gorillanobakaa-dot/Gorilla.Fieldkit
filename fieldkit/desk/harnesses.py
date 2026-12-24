@@ -17,9 +17,9 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
 
 from . import cards
+from fieldkit.core.settings import load_yaml
 
 CARD = re.compile(r"^- id:", re.M)            # a card starts at column 0 in tools.yaml and local/tools.yaml
 HARNESS = re.compile(r"^(  harness:[ \t]*)[^\s#]*", re.M)    # the value only: a comment after it stays
@@ -52,7 +52,7 @@ def rewrite(path: Path, write: bool = False) -> dict:
     """Set the `harness:` line of every card in a tools.yaml-shaped file to its domain. -> {file, cards, changed:
     {"old -> new": n}, written}. Refused (ok False) when the cards in the text and in the YAML do not line up."""
     text = Path(path).read_text(encoding="utf-8")
-    tools = (yaml.safe_load(text) or {}).get("tools") or []
+    tools = (load_yaml(text) or {}).get("tools") or []
     starts = [m.start() for m in CARD.finditer(text)]
     if len(starts) != len(tools):
         return {"ok": False, "file": str(path), "why": f"{len(starts)} card lines but {len(tools)} cards in the YAML"}
@@ -86,7 +86,7 @@ def card_files(files=None) -> list:
 def load(files) -> list:
     out = []
     for f in files:
-        out += (yaml.safe_load(Path(f).read_text(encoding="utf-8")) or {}).get("tools") or []
+        out += (load_yaml(Path(f).read_text(encoding="utf-8")) or {}).get("tools") or []
     return out
 
 

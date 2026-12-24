@@ -10,10 +10,10 @@ import json
 import re
 from pathlib import Path
 
-import yaml
 
 from . import profile as prof
 from . import store, takehome
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 PACK_VERSION = 1
@@ -21,7 +21,7 @@ MAX_EVIDENCE = 4
 
 
 def _tpl():
-    return yaml.safe_load((HERE / "templates.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "templates.yaml").read_text(encoding="utf-8"))
 
 
 def _norm(s):

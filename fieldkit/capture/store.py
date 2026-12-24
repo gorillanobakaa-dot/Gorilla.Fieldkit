@@ -25,6 +25,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 STATES = ("raw", "processing", "tool", "procedure", "promoted")
 DONE_STATES = ("tool", "procedure", "promoted")
@@ -128,13 +129,11 @@ def _locked(path):
 
 @functools.lru_cache(maxsize=1)
 def _budget_file():
-    import yaml
-    return yaml.safe_load((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
+    return load_yaml((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
 
 def budget():
     """The size budget (data: budget.yaml next to this file). Env FIELDKIT_CAPTURE_SEGMENT_BYTES overrides segment_bytes."""
-    import yaml
-    b = yaml.safe_load((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
+    b = load_yaml((Path(__file__).with_name("budget.yaml")).read_text(encoding="utf-8")) or {}
     with contextlib.suppress(KeyError, ValueError, TypeError):
         b["segment_bytes"] = int(os.environ["FIELDKIT_CAPTURE_SEGMENT_BYTES"])
     return b

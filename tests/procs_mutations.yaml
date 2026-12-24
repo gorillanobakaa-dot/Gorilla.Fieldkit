@@ -28,3 +28,6 @@
   - '    return 3 if res["findings"] and not (done and not done["left"] and all(a["ok"] for a in done["stopped"])) else 0'
   - '    return 0'
   why: a finding exits 3
+- file: fieldkit/core/procs.py
+  swap: [" and not (ppid in tab and ct < tab[ppid][2] - contain.CT_TOL):", ":"]
+  why: "an orphan clean-up takes older programs for the orphan's children"

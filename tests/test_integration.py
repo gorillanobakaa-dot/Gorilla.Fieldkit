@@ -212,8 +212,8 @@ def test_the_card_list_is_parsed_once_however_many_cards_are_checked(tmp_path, m
     tools = tmp_path / "fieldkit/desk/tools.yaml"
     tools.parent.mkdir(parents=True)
     tools.write_text("tools:\n" + "".join(f"- id: t{i}\n  entry: [python, t{i % 4}.py]\n" for i in range(5)), encoding="utf-8")
-    parsed, load = [], core.yaml.load
-    monkeypatch.setattr(core.yaml, "load", lambda text, Loader: parsed.append(1) or load(text, Loader=Loader))
+    parsed, load = [], core.load_yaml
+    monkeypatch.setattr(core, "load_yaml", lambda text: parsed.append(1) or load(text))
     repo = core.Repo(tmp_path)
     said = {i: core.only_one_gap(repo, card, "twice") for i, card in core.load_cards(repo, "fieldkit/desk/tools.yaml").items()}
     assert said == {"t0": "twice: same entry as t4", "t1": None, "t2": None, "t3": None, "t4": "twice: same entry as t0"}

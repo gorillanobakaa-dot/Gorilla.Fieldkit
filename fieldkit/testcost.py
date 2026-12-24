@@ -35,6 +35,7 @@ import tempfile
 import time
 from pathlib import Path
 from .core.settings import state_root as _state_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -294,8 +295,7 @@ def local_policy(repo=ROOT):
     out = dict(POLICY_DEFAULT)
     f = Path(repo) / POLICY_FILE
     try:
-        import yaml
-        cfg = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("local") or {}
+        cfg = (load_yaml(f.read_text(encoding="utf-8")) or {}).get("local") or {}
     except Exception:             # unreadable or broken policy: the defaults, never a stop
         cfg = {}
     for k, v in cfg.items():
@@ -346,8 +346,7 @@ def testmap(repo):
     f = Path(repo) / TESTMAP
     if not f.is_file():
         return []
-    import yaml
-    rows = yaml.safe_load(f.read_text(encoding="utf-8")) or []
+    rows = load_yaml(f.read_text(encoding="utf-8")) or []
     return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and not r.get("also")]
 
 
@@ -358,8 +357,7 @@ def testmap_also(repo):
     f = Path(repo) / TESTMAP
     if not f.is_file():
         return []
-    import yaml
-    rows = yaml.safe_load(f.read_text(encoding="utf-8")) or []
+    rows = load_yaml(f.read_text(encoding="utf-8")) or []
     return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and r.get("also")]
 
 
@@ -441,7 +439,7 @@ REGISTRY_CLI = "fieldkit/cli.py"
 # What proves the registry file still loads and dispatches, whatever entry changed (each exists; a missing one is skipped).
 REGISTRY_INTEGRITY = {
     REGISTRY_TOOLS: ("tests/test_cards.py", "tests/test_cards_catalogue.py", "tests/test_platform_gate.py",
-                     "tests/test_registry_cli.py", "tests/test_tools_find.py"),
+                     "tests/test_registry_cli.py", "tests/test_tools_find.py", "tests/test_methods.py"),
     REGISTRY_CLI: ("tests/test_core.py", "tests/test_methods_help.py", "tests/test_registry_cli.py",
                    "tests/test_integration.py", "tests/test_tools_find.py"),
 }
@@ -467,7 +465,7 @@ def retired_card_refs(repo, base=None, new_ref=None):
     if old_text is None or new_text is None:
         return {}
     try:
-        ids = lambda t: {e["id"] for e in (yaml.safe_load(t) or {}).get("tools", []) if isinstance(e, dict) and "id" in e}
+        ids = lambda t: {e["id"] for e in (load_yaml(t) or {}).get("tools", []) if isinstance(e, dict) and "id" in e}
         gone = ids(old_text) - ids(new_text)
     except yaml.YAMLError:
         return {}
@@ -500,7 +498,7 @@ def _registry_tools_tests(repo, base, test_files, imports, new_ref=None):
     if old_text is None or new_text is None:
         return None
     try:
-        old, new = yaml.safe_load(old_text) or {}, yaml.safe_load(new_text) or {}
+        old, new = load_yaml(old_text) or {}, load_yaml(new_text) or {}
         if {k: v for k, v in old.items() if k != "tools"} != {k: v for k, v in new.items() if k != "tools"}:
             return None
         olds = {e["id"]: e for e in old.get("tools", [])}

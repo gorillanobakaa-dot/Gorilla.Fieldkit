@@ -11,6 +11,7 @@ Run as `python -m fieldkit.method.registrygates NAME` from the repository folder
 never the installed copy's. Exit 0 pass, 3 finding (one line says what to add), 2 bad usage.
 """
 import sys
+from fieldkit.core.settings import load_yaml
 
 
 def crossos_missing():
@@ -26,9 +27,8 @@ def crossos_gate():
 
 def inventory_drift():
     """-> (recipes no project names, projects' recipes that do not exist, projects without a recipe)."""
-    import yaml
     from ..emerge import recipe as R
-    inv = yaml.safe_load((R.HERE / "inventory.yaml").read_text(encoding="utf-8"))["projects"]
+    inv = load_yaml((R.HERE / "inventory.yaml").read_text(encoding="utf-8"))["projects"]
     named = set()
     for p in inv.values():
         r = p.get("recipe")
