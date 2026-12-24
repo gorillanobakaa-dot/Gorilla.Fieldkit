@@ -633,7 +633,7 @@ def cpu_busy_percent(sample=2.0):
 BUSY_MAX = 35.0          # above this % of processor use a load of our own shows nothing: the sensor cannot rise further
 
 
-def wait_for_idle(say, busy_max=BUSY_MAX, timeout=600, sleep=time.sleep):
+def wait_for_idle(say, busy_max=35.0, timeout=600, sleep=time.sleep):
     """The proof loads the CPU and expects the sensor to rise; on a machine already busy (02 Oct 11:40: the test
     suite ran beside the gate) it cannot rise and the sensor reads as dead. Wait for the machine first, up to
     `timeout` s. -> busy percent at the end."""
