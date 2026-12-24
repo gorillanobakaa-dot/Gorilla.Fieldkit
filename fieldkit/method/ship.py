@@ -208,7 +208,16 @@ def _preflight(repo, base):
     return shippreflight.preflight(repo, base)
 
 
+def note_push(repo, branch, began):
+    """The seconds from the command to the branch on GitHub, gates included; `fk where` reads the end of this file."""
+    from . import mergeproof
+    row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "branch": branch, "s": round(time.monotonic() - began, 1)}
+    with (mergeproof.state_dir(repo) / "pushes.jsonl").open("a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row) + "\n")
+
+
 def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
+    began = time.monotonic()
     lock = stale_lock(repo)
     if lock:
         return {"ok": False, "state": "stale-lock", "pushed": False, "error": lock_refusal(lock),
@@ -244,6 +253,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
     for _ in range(tries):
         r = git(repo, "push", "-u", "origin", st["branch"], env=ship_env())
         if r.returncode == 0:
+            note_push(repo, st["branch"], began)
             if verdict == "allow":
                 _mandate_log(mpath, "push", why, branch=st["branch"], commit=st.get("local"))
             return overlap_note(repo, base, pushed_report(repo, base, st, why if verdict == "allow" else ""))

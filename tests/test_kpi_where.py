@@ -22,9 +22,9 @@ def job(start, end=None, pr="", status="done"):
     return {"at": at(start), "status": status, "pr": pr, **({"reported": at(end)} if end is not None else {})}
 
 
-def src(batch=(), jobs=(), singles=(), keeper=(), places=2, cut=0):
+def src(batch=(), jobs=(), singles=(), keeper=(), places=2, cut=0, pushes=()):
     return {"batch": list(batch), "jobs": list(jobs), "singles": list(singles), "keeper": list(keeper), "places": places,
-            "cut": cut}
+            "cut": cut, "pushes": list(pushes)}
 
 
 def test_a_batch_counts_by_its_members_and_a_single_merge_by_one():
@@ -79,6 +79,28 @@ def test_one_batch_step_by_step():
     assert (branch, joined) == ("b", 2)
     assert steps == [(2.0, "#3 left out: a real conflict"), (1.0, "hook-once: fine"), (1.0, "built: 2 in, 1 left out"),
                      (20.0, "tests ended: merged"), (1.0, "merged: 2")]
+
+
+def test_a_red_batch_names_its_failed_tests():
+    from fieldkit.method import batch
+    tests = batch.named({"log": ["x", "FAILED tests/test_a.py::test_b - boom"]})
+    assert tests == ["tests/test_a.py::test_b"] and batch.named({}) == []
+    _, steps, _ = where.batch_steps([row(0, "built", branch="b"), row(9, "ci", branch="b", pr=9, state="red", tests=tests),
+                                     row(9, "red-twice", branch="b", pr=9, tests=tests)])
+    assert steps[1:] == [(9.0, "tests ended: red; tests/test_a.py::test_b"),
+                         (0.0, "the same test failed twice: tests/test_a.py::test_b")]
+
+
+def test_the_seconds_of_a_job_start_and_of_a_push(tmp_path, monkeypatch):
+    from fieldkit.method import mergeproof, ship
+    monkeypatch.setattr(mergeproof, "state_dir", lambda repo: tmp_path)
+    ship.note_push(".", "fix/x", time.monotonic() - 40)
+    pushed, _ = where.rows_of(tmp_path / "pushes.jsonl")
+    assert pushed[0]["branch"] == "fix/x" and 40 <= pushed[0]["s"] < 45
+    n = where.measure(src(jobs=[dict(job(1, 5), start_s=3.0), dict(job(2, 5), start_s=5.0), dict(job(-9, 5), start_s=99), job(3, 5)],
+                          pushes=[{"t": A + 1, "s": 40.0}, {"t": B, "s": 9.0}]), A, B)
+    assert (n["start_seconds"], n["push_seconds"]) == (4.0, 40.0)
+    assert any("one push with its checks" in line and "40.0" in line for line in where.table([n]))
 
 
 def test_a_batch_on_main_is_not_counted_twice(monkeypatch):
