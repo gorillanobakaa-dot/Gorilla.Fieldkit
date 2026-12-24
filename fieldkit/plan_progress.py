@@ -142,18 +142,14 @@ def _versions(root, blobs, run):
     return kept
 
 
-def history(root, plan=PLAN, run=fkproc.run):
-    """-> [(epoch, sha, {id: status})], oldest first: the plan file at every change on main."""
+def _commits(root, key, extra, folder, run):
+    """-> [(epoch, sha, {path of a plan or row file: its new blob, or None})], oldest first."""
     ref, _ = tip_of(root, run)
     if _git(root, ["rev-parse", "--is-shallow-repository"], run).decode().strip() == "true":
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
-    key = str(plan).replace("\\", "/")
-    folder = planrows.FOLDER if key in planrows.PLANS else None
-    extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
-                      ref, "--", plan, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
-    plans = (key, *extra)
-    commits = []                                      # [(epoch, sha, {path of a plan or row file: new blob or None})]
+                      ref, "--", key, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
+    plans, commits = (key, *extra), []
     for line in log:
         if line.startswith("@"):
             at, sha = line[1:].split()
@@ -163,8 +159,43 @@ def history(root, plan=PLAN, run=fkproc.run):
             if path in plans or (folder and path.startswith(folder + "/") and path.endswith(".md")):
                 commits[-1][2][path] = None if meta.split()[4] == "D" else meta.split()[3]
     if not commits:
-        raise ProgressError(f"{plan} has no history on {ref}")
-    out, started = [], False
+        raise ProgressError(f"{key} has no history on {ref}")
+    return commits
+
+
+def _joined(commits, wanted):
+    """The same history told in fewer steps: each commit of `wanted` (indexes) carries what the ones before it changed."""
+    out, changed = [], {}
+    for i, (at, sha, new) in enumerate(commits[:max(wanted) + 1]):
+        changed.update(new)
+        if i in wanted:
+            out.append((at, sha, changed))
+            changed = {}
+    return out
+
+
+def history(root, plan=PLAN, run=fkproc.run, since=None):
+    """-> [(epoch, sha, {id: status})], oldest first: the plan file at every change on main. With `since` (an epoch) only
+    the three moments the one line needs: the start, the plan as it was then, and now. Every version was read each hour,
+    931 of them on 2026-12-24 and more with every commit; old laptops paid for it, longer each week."""
+    key = str(plan).replace("\\", "/")
+    folder = planrows.FOLDER if key in planrows.PLANS else None
+    extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
+    commits = _commits(root, key, extra, folder, run)
+    samples = _samples(root, commits, key, extra, folder, run)
+    first = next(samples, None)
+    if first is None:
+        raise ProgressError(f"{plan} has no table with ids and a State or Status column")
+    if since is None:
+        return [first, *samples]
+    start = [sha for _, sha, _ in commits].index(first[1])
+    then = max([i for i, c in enumerate(commits) if c[0] <= since and i > start], default=start)
+    return list(_samples(root, _joined(commits, {start, then, len(commits) - 1}), key, extra, folder, run))
+
+
+def _samples(root, commits, key, extra, folder, run):
+    """Yield (epoch, sha, {id: status}) after each commit, from the action plan's own first table on."""
+    plans, started = (key, *extra), False
     for at, sha, now_, live in _replay(root, commits, plans, run):
         found = {}
         text = now_.get(key)
@@ -173,17 +204,12 @@ def history(root, plan=PLAN, run=fkproc.run):
             if t is not None:                         # a row file wins over the table, whatever plan it names
                 found.update(rows(planrows.overlay(t, f, live)))
         mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
-        started = started or bool(mine)               # the start is the action plan's own first table
+        started = started or bool(mine)
         found.update(mine)
         if folder and key == PLAN:                    # a row file that names no plan file is a row of the plan too
             found.update({i: r["state"] for i, r in live.items() if i not in found})
-        if not started and not out:
-            continue
-        if found or out:
-            out.append((at, sha, found))
-    if not out:
-        raise ProgressError(f"{plan} has no table with ids and a State or Status column")
-    return out
+        if started:
+            yield at, sha, found
 
 
 def parse_since(text, now):
@@ -402,9 +428,12 @@ def refresh(root=None, now=None, run=fkproc.run):
         tip, old = tip_of(root, run)[1], saved(root)
         if old.get("tip") == tip and now - float(old.get("at") or 0) < STALE_S:
             return old.get("line") or ""
-        r = report(root, now=now, run=run)
-        save(r, tip, root, now)
-        return r["line"]
+        samples = history(root, PLAN, run, since=now - DAY)
+        original = samples[0][2]
+        samples[-1] = _one_list(root, samples[-1])
+        line = one_line(counts(samples[-1][2], original), len(original), window(samples, now - DAY, now))
+        save({"line": line}, tip, root, now)
+        return line
     except Exception:  # noqa: BLE001 - the line never breaks the command that carries it
         return ""
 
