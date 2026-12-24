@@ -185,3 +185,36 @@ def test_a_command_of_several_lines_and_the_pick_prompt_speak_the_chosen_languag
     asked = []
     review.answer({1: {"ref": "#1"}}, "?", ask=lambda p: asked.append(p) or ("1" if p == "?" else "p"), say=lambda s: None)
     assert asked == ["?", "Pentru #1 [a/p/f]: "]
+
+
+def test_a_cookbook_say_block_holds_all_four_languages_or_none():
+    import glob
+    import yaml
+    from fieldkit.cookbook import schema
+    for f in glob.glob("projects/*/cookbook.yaml"):
+        for p in yaml.safe_load(open(f, encoding="utf-8"))["procedures"]:
+            for s in p["steps"]:
+                assert set(s.get("say") or schema.SAY_LANGS) == set(schema.SAY_LANGS), (f, s["id"])
+    s = {"id": "A", "does": "x", "say": {"es": "y"}}
+    assert any("all four" in x for x in schema._step_problems("w", s, {}, set()))
+    assert not any("all four" in x for x in schema._step_problems("w", {**s, "say": dict.fromkeys(schema.SAY_LANGS, "y")}, {}, set()))
+
+
+def test_the_cookbook_page_speaks_the_chosen_language_and_english_reads_no_table(monkeypatch):
+    from fieldkit.cookbook import schema
+    doc = {"project": "p", "procedures": [{"id": "a", "title": "T", "steps": [
+        {"id": "S1", "does": "Do it.", "say": dict(es="Hazlo.", it="Fallo.", pt="Faça.", ro="Fă-o."), "run": "fieldkit x",
+         "check": "fieldkit y", "systems": ["linux"], "next": None, "enforced_by": ["hook"]}]}]}
+    assert "Do it." in schema.text(doc) and "Done when this exits 0" in schema.text(doc)
+    ro = schema.text(doc, lang="ro")
+    assert "Fă-o." in ro and "Gata când aceasta se termină cu 0" in ro and "Do it." not in ro
+    monkeypatch.setattr(schema, "WORDS", schema.WORDS.with_name("missing.yaml"))   # English must not need the table
+    assert "Start: `fieldkit cookbook next p a`" in schema.text(doc, lang="en")
+
+
+def test_the_firefox_words_are_english_in_a_pipe_and_chosen_at_a_terminal(monkeypatch):
+    from fieldkit.firefox import words
+    monkeypatch.delenv("FIELDKIT_SCREEN_LANG", raising=False)
+    assert words.say("names_count", "names: {n} problem(s)", n=2) == "names: 2 problem(s)"
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "ro")
+    assert words.say("names_count", "names: {n} problem(s)", n=2) == "nume: 2 problemă/probleme"

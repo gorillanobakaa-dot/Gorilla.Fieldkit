@@ -400,35 +400,41 @@ def _sets(items):
     return out
 
 
-def _say(v, project, pid):
+def _say(v, project, pid, lang="en"):
+    w = schema.w
     if v["finished"]:
-        return [f"{project} {pid}: finished ({v['title']}).", "NEXT: fieldkit cookbook list"]
-    L = [f"{project} {pid} step {v['number']} of {v['of']}: {v['step']} ({', '.join(v['systems'])})",
-         f"  {v['does']}", f"  Run:   {v['run']}", f"  Check: {v['check']}"]
+        return [w(lang, "finished", "{project} {pid}: finished ({title}).", project=project, pid=pid, title=v["title"]),
+                "NEXT: fieldkit cookbook list"]
+    does = (v.get("say") or {}).get(lang) or v["does"]
+    L = [w(lang, "stepline", "{project} {pid} step {n} of {total}: {step} ({systems})", project=project, pid=pid,
+           n=v["number"], total=v["of"], step=v["step"], systems=", ".join(v["systems"])),
+         f"  {does}", f"  {w(lang, 'run', 'Run')}:   {v['run']}", f"  {w(lang, 'check', 'Check')}: {v['check']}"]
     if v.get("failed"):
-        L.append("  Last check FAILED: " + v["failed"].splitlines()[-1][:200] if v["failed"].strip() else
-                 "  Last check FAILED")
+        last = w(lang, "last_failed", "Last check FAILED")
+        L.append(f"  {last}: " + v["failed"].splitlines()[-1][:200] if v["failed"].strip() else f"  {last}")
     for k, why in (v.get("missing") or {}).items():
-        L.append(f"  Needs --set {k}=...: {why}")
+        L.append("  " + w(lang, "needs", "Needs --set {key}=...: {why}", key=k, why=why))
     L.append(f"NEXT: run the command above, then fieldkit cookbook done {project} {pid}")
     return L
 
 
 def walk(a):
+    from fieldkit.core import uilang
+    lang, w = uilang.screen(), schema.w
     as_json = a.json or getattr(a, "json_sub", False)
     try:
         if a.cmd == "text":
-            print(schema.text(steps.load(a.id), (registry.get(a.id) or {}).get("name")))
+            print(schema.text(steps.load(a.id), (registry.get(a.id) or {}).get("name"), lang))
             return 0
         if a.cmd == "reset":
             steps.reset(a.id, a.procedure)
-            print(f"{a.id} {a.procedure}: back to the first step")
+            print(w(lang, "reset", "{project} {pid}: back to the first step", project=a.id, pid=a.procedure))
             print(f"NEXT: fieldkit cookbook next {a.id} {a.procedure}")
             return 0
         given = _sets(a.set)
         if a.cmd == "next":
             v = steps.view(a.id, a.procedure, given)
-            print(json.dumps(v, indent=1) if as_json else "\n".join(_say(v, a.id, a.procedure)))
+            print(json.dumps(v, indent=1) if as_json else "\n".join(_say(v, a.id, a.procedure, lang)))
             return 0
         r = steps.done(a.id, a.procedure, a.step, given, cwd=a.cwd, timeout=a.timeout)
     except steps.CookbookError as e:
@@ -437,13 +443,15 @@ def walk(a):
     if as_json:
         print(json.dumps(r, indent=1))
     elif not r["ok"]:
-        print(f"{a.id} {a.procedure} step {r['step']}: the check FAILED (exit {r['rc']}): {r['ran']}")
+        print(w(lang, "check_failed", "{project} {pid} step {step}: the check FAILED (exit {rc}): {ran}", project=a.id,
+                pid=a.procedure, step=r["step"], rc=r["rc"], ran=r["ran"]))
         if r["output"]:
             print("\n".join("  " + x for x in r["output"].splitlines()))
-        print("There is no next step until this check passes.")
+        print(w(lang, "no_next", "There is no next step until this check passes."))
         print(f"NEXT: fix it, then fieldkit cookbook done {a.id} {a.procedure}")
     else:
         if r.get("done_step"):
-            print(f"{a.id} {a.procedure} step {r['done_step']}: check passed.")
-        print("\n".join(_say(r, a.id, a.procedure)))
+            print(w(lang, "passed", "{project} {pid} step {step}: check passed.", project=a.id, pid=a.procedure,
+                    step=r["done_step"]))
+        print("\n".join(_say(r, a.id, a.procedure, lang)))
     return 0 if r["ok"] else 3
