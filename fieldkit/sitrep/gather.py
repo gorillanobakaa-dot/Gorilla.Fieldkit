@@ -437,6 +437,7 @@ def _cut(sentence, most):
         else:
             row.append(x)
     row = [x.removeprefix("- ") for x in row]
+    row = row[:1] + [x[:1].upper() + x[1:] for x in row[1:]]
     return [x.rstrip(";:,") + "." for x in row[:-1]] + row[-1:]
 
 
@@ -445,7 +446,7 @@ def fit(line, most=ASK_WORDS):
     tidy check). 2026-12-24: two of them were 30 and 46 words long, the page failed its own check, and `fk status`
     showed the person nothing at all."""
     from . import _sentences
-    return " ".join(x[:1].upper() + x[1:] for sentence in _sentences(line) for x in _cut(sentence, most))
+    return " ".join(x for sentence in _sentences(line) for x in _cut(sentence, most))
 
 
 def fitted(sec):

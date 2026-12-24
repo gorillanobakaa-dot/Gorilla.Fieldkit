@@ -155,7 +155,7 @@ def test_a_long_line_of_another_tool_becomes_short_sentences_and_loses_no_word(l
 
 
 def test_a_short_line_stays_as_it_was():
-    for line in ("Nothing yet.", "Job a: done; next is b - soon.", "First. Second, with a comma."):
+    for line in ("Nothing yet.", "fk next shows the first one.", "Job a: done; next is b - soon.", "First. Second, with a comma."):
         assert gather.fit(line) == line
 
 
