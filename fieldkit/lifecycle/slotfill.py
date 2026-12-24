@@ -605,12 +605,25 @@ def ledger_look(led, row, since=0, job=""):
     return live, len(jobs), done_no_pr, ended
 
 
+def _blocked_by_status(task, row):
+    """-> {row: ("blocked", its note)} for a job of this one row that ended `--status blocked` and wrote no `ROWS:` line.
+    (2026-12-24: row G18.107 got three jobs in eight minutes; each ended blocked and said in plain words what is missing.)
+    A job of several rows does not say WHICH row its status is about: nothing is read from it."""
+    from . import batchrows
+    alone = set(_row_ids_cached(str(task.get("brief") or ""))) <= {row}
+    why = str(task.get("note") or "").strip()[:batchrows.WHY_MAX].strip()
+    return {row: ("blocked", why)} if alone and task.get("status") == "blocked" else {}
+
+
 def said_blocked(ended, row):
     """-> what blocks the row, in the words of its newest ended job (`ROWS: row=blocked:WHY`); '' when it said no such thing."""
     from . import batchrows
     if not ended:
         return ""
-    word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))   # G17.109: the sentence, not its first word
+    said = batchrows.whole(ended[1].get("note") or "")    # G17.109: the sentence, not its first word
+    if row not in said:
+        said = _blocked_by_status(ended[1], row)
+    word, detail = said.get(row, ("", ""))
     return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""
 
 

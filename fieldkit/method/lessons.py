@@ -110,6 +110,10 @@ def record(text, pr=None, branch="", sha="", now=time.time, path=None, sigs=None
         new.append(sid)
         if gated:
             repeats.append(sid)
+    if sha and not hits and not any(s.get("sha") == sha for s in sightings(p)):
+        # A red with no known cause is a red too: left out, the repeat rate read 99% (119 of 120, 2026-12-24) because
+        # only reds of a known cause were ever counted.
+        rows.append({"at": round(now()), "sig": "", "pr": pr, "branch": branch, "sha": sha, "gated": False})
     if rows:
         try:
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -222,11 +226,16 @@ def conduct_notice(now=time.time):
 
 
 def rate(rows=None, days=7, now=time.time):
-    """-> {"reds", "repeats", "rate", "target", "days"}: sightings in the window whose signature already had a gate."""
+    """-> {"reds", "repeats", "rate", "target", "days"}: red commits in the window, and those of them that show a
+    signature which already had a gate. One commit counts once, however many signatures its log shows."""
     rows = sightings() if rows is None else rows
     since = now() - days * 86400
-    win = [r for r in rows if (r.get("at") or 0) >= since]
-    rep = sum(1 for r in win if r.get("gated"))
+    win = {}
+    for i, r in enumerate(rows):
+        if (r.get("at") or 0) >= since:
+            key = r.get("sha") or i
+            win[key] = win.get(key, False) or bool(r.get("gated"))
+    rep = sum(win.values())
     return {"reds": len(win), "repeats": rep, "rate": round(rep / len(win), 3) if win else 0.0,
             "target": REPEAT_TARGET, "days": days}
 

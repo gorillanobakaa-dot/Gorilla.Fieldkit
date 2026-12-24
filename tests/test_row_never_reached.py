@@ -92,3 +92,22 @@ def test_a_row_whose_sentence_says_not_started_loses_no_try_and_is_not_closed_as
     assert (tries, done_no_pr) == (0, False)
     assert slotfill.ledger_look(led, "G18.10")[1] == 1
 
+
+
+# 2026-12-24: row G18.107 got three jobs in eight minutes. Each ended `--status blocked` with the reason in plain words and
+# no `ROWS:` line, so the keeper read no block and gave the row out again.
+WHY = "G18.107 stays PARTLY. Missing: time of 20 real starts on the installed copy and one Linux start."
+
+
+def test_a_job_of_one_row_that_ends_blocked_holds_the_row_without_a_rows_line():
+    task = {"status": "blocked", "brief": "row-G18.107.md", "note": WHY}
+    assert slotfill.said_blocked(("J", task), "G18.107") == WHY
+    assert slotfill.said_blocked(("J", {**task, "note": ""}), "G18.107") == "no reason given"
+    assert len(slotfill.said_blocked(("J", {**task, "note": "word " * 2000}), "G18.107")) <= batchrows.WHY_MAX
+
+
+@pytest.mark.parametrize("change", [{"status": "failed"}, {"brief": "row-G18.107-G18.108.md"},
+                                    {"note": "ROWS: G18.107=partly:9"}])
+def test_a_failed_job_a_job_of_two_rows_or_its_own_word_is_not_read_as_blocked(change):
+    task = {"status": "blocked", "brief": "row-G18.107.md", "note": WHY, **change}
+    assert slotfill.said_blocked(("J", task), "G18.107") == ""

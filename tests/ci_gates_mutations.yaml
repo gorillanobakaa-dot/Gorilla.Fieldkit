@@ -60,3 +60,12 @@
 - file: fieldkit/method/shippreflight.py
   swap: ['        ok = ok or bool(g.get("advisory"))', '        ok = bool(ok)']
   why: G18.130 - a gate that only warns refuses a push because GitHub answered slowly
+- file: fieldkit/method/lessons.py
+  swap: ['    if sha and not hits and not any(s.get("sha") == sha for s in sightings(p)):', '    if False:']
+  why: only reds of a known cause were counted, so the repeat rate always read about 99%
+- file: fieldkit/method/lessons.py
+  swap: ['    if sha and not hits and not any(s.get("sha") == sha for s in sightings(p)):', '    if sha and not hits:']
+  why: one red read twice is one red
+- file: fieldkit/method/lessons.py
+  swap: ['            key = r.get("sha") or i', '            key = i']
+  why: a red whose log shows two causes is one red

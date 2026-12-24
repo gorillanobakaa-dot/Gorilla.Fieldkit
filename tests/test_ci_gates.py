@@ -156,6 +156,24 @@ def test_the_repeat_rate_counts_only_reds_past_an_existing_gate():
     assert "33%" in lessons.review_lines(rows, now=lambda: now)[0]
 
 
+def test_a_red_with_no_known_cause_counts_as_a_red_once(tmp_path):
+    led = tmp_path / "s.jsonl"
+    known = "E   AssertionError: write a line in find_plain.txt for: ['command:x']\n"
+    lessons.record(known, sha="aaa", path=led)
+    for _ in range(2):                                     # the same red, read twice, is one red
+        assert lessons.record("E   nothing anybody has seen\n", sha="bbb", path=led)["new"] == []
+    lessons.record("", sha="aaa", path=led)                # a red already counted by its cause
+    r = lessons.rate(lessons.sightings(led))
+    assert (r["reds"], r["repeats"], r["rate"]) == (2, 1, 0.5)
+    assert lessons.check(lessons.sightings(led)) == [] and "" not in {c["sig"] for c in lessons.top_causes(lessons.sightings(led))}
+
+
+def test_one_red_commit_with_two_causes_is_one_red():
+    rows = [{"at": 10, "sha": "a", "sig": "x", "gated": True}, {"at": 10, "sha": "a", "sig": "y", "gated": False}]
+    r = lessons.rate(rows, now=lambda: 20)
+    assert (r["reds"], r["repeats"]) == (1, 1)
+
+
 def test_every_red_ci_wait_sees_is_recorded(tmp_path, monkeypatch):
     from fieldkit.method import strikes
     p = tmp_path / "parked.json"

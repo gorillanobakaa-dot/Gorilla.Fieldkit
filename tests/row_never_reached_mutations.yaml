@@ -45,3 +45,15 @@
   - 'tail[1:].lstrip("#").strip()[:WHY_MAX].strip())'
   - 'tail[1:].lstrip("#").strip())'
   why: a reason of any length would be written into the keeper's state and every wake line
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    if row not in said:', '    if False:']
+  why: a job that ends blocked in plain words is not believed, and its row gets the next job at once (three in eight minutes)
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['if alone and task.get("status") == "blocked" else {}', 'if task.get("status") == "blocked" else {}']
+  why: a job of two rows would hold both, whichever it meant
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['if alone and task.get("status") == "blocked" else {}', 'if alone else {}']
+  why: a job that failed would hold its row as if it had said what blocks it
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['.strip()[:batchrows.WHY_MAX].strip()', '.strip()']
+  why: a whole report would be written into the keeper's state and every wake line
