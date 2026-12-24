@@ -1250,3 +1250,23 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: port.the-installer-brings-what-was-released
+    dont: "Let an installer fetch other files than the release that was tested and published."
+    cost: "2026-12-24: both installers took the zip of the main branch. A new computer never got the ready programs of the release, nothing was compared with a published sum, and the screen promised 4 MB where 20 came."
+    do: "Take the newest published version, compare it with its own SHA256SUMS, and stop when it differs."
+    proof: "tests/install_published_mutations.yaml"
+  - id: data.a-shared-file-is-swapped-in-whole
+    dont: "Write a file that other programs read by emptying it and filling it again."
+    cost: "2026-12-24: one test rewrote the list of commands in place while another read it. The reader found an empty file, and a sound pull request turned red."
+    do: "Write a file beside it and replace the old one in one step (`put` in fieldkit/core/generated.py)."
+    proof: "tests/generated_in_one_step_mutations.yaml"
+  - id: gate.not-checked-is-never-read-as-fine
+    dont: "Let a check that could not run, or could not write its result, answer like one that found nothing."
+    cost: "2026-12-24: the vision check said an idea was fine when it had not looked, and a session clear said ok without its handover."
+    do: "Answer with a third word, not checked, and show it. Break the check once and see the test go red."
+    proof: "tests/not_checked_is_said_mutations.yaml"
+  - id: gate.a-release-is-checked-by-what-it-ships
+    dont: "Ask every release for the proofs of a kind of file it does not have."
+    cost: "2026-12-24: the public 0.12.0 was sound, and its own check refused it for a missing package install run it never needs."
+    do: "Read the kind of release from its data, check what it ships, and say what was not checked."
+    proof: "tests/relfiles_source_release_mutations.yaml"

@@ -228,7 +228,7 @@ def act(action, row, force_zero=False, ptable=None, do=None, journal=None):
                 res["handover"] = str(write_handover(row, short=action == "clear"))
                 res["detail"] = f"{text}. Handover to paste into the new context: {res['handover']}"
             except Exception as exc:  # noqa: BLE001 - the printed route still stands
-                res["warning"] = f"handover not written: {type(exc).__name__}: {exc}"
+                res.update(ok=False, warning=f"handover not written: {type(exc).__name__}: {exc}")
         return res
     _, agents = adapters()
     pats = (agents.get(row["agent"]) or {}).get("proc") or []
@@ -249,9 +249,9 @@ def act(action, row, force_zero=False, ptable=None, do=None, journal=None):
         res.update(ok=bool(done), detail=f"paused {len(done)} process(es)")
     elif action == "resume":
         done = do.resume(pids)
-        state.pop(row["conversation"], None)
-        _save_paused(state)
-        if done:
+        if done:                                 # nothing woke: the paused processes stay on the list for the next try
+            state.pop(row["conversation"], None)
+            _save_paused(state)
             _journal(journal, "session-resume", row, ["fk", "sessions", "control", "pause", row["conversation"]])
         res.update(ok=bool(done), detail=f"resumed {len(done)} process(es)")
     else:

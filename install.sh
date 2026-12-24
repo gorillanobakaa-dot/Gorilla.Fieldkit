@@ -12,7 +12,9 @@
 # the first Mac the harness met, where "git clone" could not work. What it does, asking before each step that
 # downloads or installs (--yes answers yes):
 #   1 finds a Python 3.11 or newer, also where python.org hides it (/usr/local/bin is missing from ssh's PATH)
-#   2 downloads GitHub's zip with curl (3.7 MB on 2026-10-23) and unzips it into FOLDER (default ./Fieldkit);
+#   2 downloads the newest published version with curl (29 MB on 2026-12-24: the ready programs are in it), compares
+#     it with the version's own SHA256SUMS and unzips it into FOLDER (default ./Fieldkit); --branch NAME takes
+#     GitHub's zip of that branch instead (20 MB, no ready audit program in it, no sums to compare with);
 #     never into a folder that already has files in it
 #   3 runs the doctor's probe: the machine, and the way in (zip; lean when memory is under 8 GB or no compiler)
 #   4 makes a private Python environment in FOLDER/.venv and installs the lean set (PyYAML, psutil), or with
@@ -25,7 +27,8 @@
 # Exit 0 ready, 3 something to do (the last lines say what), 2 bad usage.
 set -u
 REPO_ZIP="https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads"
-YES=0; FULL=0; WHEEL=0; RULES=ask; RULES_DONE=0; BRANCH=main; DEST=""
+RELEASES="${FIELDKIT_RELEASES_PAGE:-https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/releases}"   # another address: tests, a mirror
+YES=0; FULL=0; WHEEL=0; RULES=ask; RULES_DONE=0; BRANCH=""; DEST=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
@@ -34,7 +37,7 @@ while [ $# -gt 0 ]; do
     --rules) RULES=1 ;;
     --no-rules) RULES=0 ;;
     --branch) shift; BRANCH="${1:-main}" ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     -*) echo "unknown option $1 (sh install.sh --help)"; exit 2 ;;
     *) DEST="$1" ;;
   esac
@@ -81,7 +84,7 @@ say "ALREADY ON THIS COMPUTER (not downloaded again)"
 say "  ok  Python $("$PY" -c 'import sys; print(sys.version.split()[0])') ($PY)"
 command -v git >/dev/null 2>&1 && say "  ok  Git ($(command -v git))"
 say "WILL DOWNLOAD"
-say "  Fieldkit, about 4 MB, from GitHub (GitHub sees this computer's address)"
+say "  Fieldkit, about 29 MB, from GitHub (GitHub sees this computer's address)"
 say "  A few small Python packages from PyPI (PyPI sees the address and the package names)"
 say "  They go into a private environment in the folder, so they never clash with your own Python packages."
 if [ "$YES" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( : </dev/tty ) 2>/dev/null; then
@@ -109,7 +112,10 @@ else
     say "STOP: $DEST already has files in it. Choose an empty or new folder: sh install.sh /path/to/new-folder"
     exit 3
   fi
-  URL="${FIELDKIT_ZIP_URL:-$REPO_ZIP/$BRANCH.zip}"
+  WANT=""; WHICH="the newest published version, about 29 MB"
+  if [ -n "${FIELDKIT_ZIP_URL:-}" ]; then URL="$FIELDKIT_ZIP_URL"; WHICH="from $URL"
+  elif [ -n "$BRANCH" ]; then URL="$REPO_ZIP/$BRANCH.zip"; WHICH="branch $BRANCH, about 20 MB"
+  else URL="$RELEASES/latest"; fi
   if ! command -v curl >/dev/null 2>&1; then
     say "curl is missing, so download Fieldkit in a browser instead:"
     say "  1. open $URL"
@@ -117,7 +123,15 @@ else
     say "  3. in the unzipped folder run: sh install.sh"
     exit 3
   fi
-  ask_step "Download Fieldkit (about 4 MB, branch $BRANCH) into $DEST?" || { say "Nothing downloaded."; exit 3; }
+  ask_step "Download Fieldkit ($WHICH) into $DEST?" || { say "Nothing downloaded."; exit 3; }
+  if [ "$URL" = "$RELEASES/latest" ]; then      # the address of the newest version ends in its name: .../releases/tag/v1.2.3
+    TAG=$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "$URL"); TAG="${TAG##*/}"
+    printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+(\.[0-9]+)*$' || { say "STOP: GitHub did not say which version is the newest ($URL). Nothing downloaded; try again later."; exit 3; }
+    URL="$RELEASES/download/$TAG/fieldkit-$TAG.zip"
+    WANT=$(curl -fsSL --retry 3 "$RELEASES/download/$TAG/SHA256SUMS-$TAG.txt" | awk -v f="fieldkit-$TAG.zip" '$2 == f || $2 == "*" f { print tolower($1) }')
+    [ "${#WANT}" -eq 64 ] || { say "STOP: the list of sums of $TAG could not be read, so the download could not be checked. Nothing downloaded; try again later."; exit 3; }
+    say "The newest published version is $TAG."
+  fi
   TMP=$(mktemp -d 2>/dev/null || mktemp -d -t fieldkit)
   # A dropped connection resumes from where it stopped, not from zero (the people this is for are on single-digit
   # KB/s). Stops when a try makes no progress, after 6 tries, or when the server cannot resume twice in a row.
@@ -140,7 +154,13 @@ else
     done
     return 1
   }
-  zip_ok() { "$PY" -c 'import sys, zipfile; z = sys.argv[1]; sys.exit(0 if zipfile.is_zipfile(z) and zipfile.ZipFile(z).testzip() is None else 1)' "$1"; }
+  zip_ok() { "$PY" -c 'import hashlib, sys, zipfile
+z, want = sys.argv[1:]
+if not zipfile.is_zipfile(z) or zipfile.ZipFile(z).testzip() is not None: sys.exit(1)
+got = hashlib.sha256()
+with open(z, "rb") as f:
+    for part in iter(lambda: f.read(1 << 20), b""): got.update(part)
+sys.exit(1 if want and got.hexdigest() != want else 0)' "$1" "$WANT"; }
   if ! fetch; then
     say "The download failed ($URL). On a weak connection try again later; or download it in a browser and run install.sh inside the unzipped folder."
     exit 3
@@ -150,6 +170,7 @@ else
     rm -f "$TMP/fieldkit.zip"
     fetch && zip_ok "$TMP/fieldkit.zip" || { say "The zip is still damaged ($URL). Download it in a browser instead."; exit 3; }
   fi
+  [ -n "$WANT" ] && say "The download is the published one (SHA-256 $WANT)."
   SIZE=$(wc -c < "$TMP/fieldkit.zip" | tr -d ' ')
   if command -v unzip >/dev/null 2>&1; then unzip -q "$TMP/fieldkit.zip" -d "$TMP/x"
   else "$PY" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$TMP/fieldkit.zip" "$TMP/x"; fi
