@@ -70,3 +70,15 @@
 - file: fieldkit/review.py
   swap: ['ask(_w("pick_prompt", refs=', 'ask("For {refs} [a/p/f]: ".format(refs=']
   why: the question for picked numbers speaks the chosen language
+- file: fieldkit/cookbook/schema.py
+  swap: ['        if not isinstance(y, dict) or set(y) != set(SAY_LANGS) or any(not _one_line(y[k]) for k in y):', '        if False:']
+  why: a say block with fewer than all four languages fails
+- file: fieldkit/cookbook/schema.py
+  swap: ['    return (s.get("say") or {}).get(lang) or s.get("does")', '    return s.get("does")']
+  why: the cookbook page shows the step in the chosen language
+- file: fieldkit/cookbook/schema.py
+  swap: ['    if lang == "en":', '    if False:']
+  why: English reads no words table
+- file: fieldkit/firefox/words.py
+  swap: ['    return en.format(**kw) if lang == "en" else', '    return en.format(**kw) if False else']
+  why: a pipe or an English screen of fieldkit firefox reads no table

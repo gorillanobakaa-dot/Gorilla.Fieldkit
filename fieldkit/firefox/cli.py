@@ -21,6 +21,7 @@ import sys
 
 from ..core import concepts
 from . import handover as ho
+from .words import say
 
 
 def _latest_version():
@@ -138,8 +139,8 @@ def main(argv=None, prog="fieldkit firefox"):
             out({"problems": probs})
         else:
             for x in probs:
-                print(f"  WRONG NAME: {x}")
-            print(f"names: {len(probs)} problem(s)")
+                print("  " + say("wrong_name", "WRONG NAME: {x}", x=x))
+            print(say("names_count", "names: {n} problem(s)", n=len(probs)))
             print("NEXT: " + ("rename each to the scheme in fieldkit/firefox/cookbook.yaml naming" if probs
                               else "fieldkit release-page compose"))
         return 3 if probs else 0
@@ -148,15 +149,15 @@ def main(argv=None, prog="fieldkit firefox"):
         from ..buildh import lessonrules, task
         tid = a.task or (ho.task_id(v) if (v := _latest_version()) else None)
         if not tid:
-            print("no Linux migration task on this machine\nNEXT: fieldkit firefox status")
+            print(say("no_task", "no Linux migration task on this machine") + "\nNEXT: fieldkit firefox status")
             return 1
         waiting, ruled = lessonrules.split(task.lessons(tid))
         if a.json:
             out({"task": tid, "waiting": waiting, "ruled": [[r.get("lesson"), e["id"], e["kind"]] for r, e in ruled]})
         else:
-            print(f"{tid}: {len(ruled)} lesson(s) ruled, {len(waiting)} waiting")
+            print(say("lessons_count", "{tid}: {ruled} lesson(s) ruled, {waiting} waiting", tid=tid, ruled=len(ruled), waiting=len(waiting)))
             for w in waiting:
-                print(f"  WAITING {w.get('step')}: {str(w.get('lesson'))[:160]}")
+                print("  " + say("waiting", "WAITING {step}: {lesson}", step=w.get("step"), lesson=str(w.get("lesson"))[:160]))
             print("NEXT: " + ("add each waiting lesson to fieldkit/firefox/lesson_rules.yaml (tool, port-rule or no-rule)"
                               if waiting else "fieldkit firefox next"))
         return 3 if waiting else 0
@@ -167,11 +168,12 @@ def main(argv=None, prog="fieldkit firefox"):
         if a.json:
             out({"package": str(pkg), "manifest": man, "problems": problems})
         else:
-            print(f"handover {man['product']} -> {a.to}: {pkg}")
-            print(f"  patch set {str(man['patchset']['commit'])[:12]} (base {man['patchset']['base_branch']}), "
-                  f"upstream {man['upstream']['tag']}, {len(man['patches'])} patch(es)")
+            print(say("handover", "handover {product} -> {to}: {pkg}", product=man["product"], to=a.to, pkg=pkg))
+            print("  " + say("handover_set", "patch set {commit} (base {base}), upstream {tag}, {n} patch(es)",
+                         commit=str(man["patchset"]["commit"])[:12], base=man["patchset"]["base_branch"],
+                         tag=man["upstream"]["tag"], n=len(man["patches"])))
             for p in problems:
-                print(f"  CHECK FAILED: {p}")
+                print("  " + say("check_failed", "CHECK FAILED: {p}", p=p))
         if problems:
             print("NEXT: fix the failed checks above, then run the handover again (nothing was sent)")
             return 3
@@ -185,7 +187,7 @@ def main(argv=None, prog="fieldkit firefox"):
 
     version = getattr(a, "version", None) or _latest_version()
     if not version:
-        print("no Firefox version given and no Linux migration task on this machine\n"
+        print(say("no_version", "no Firefox version given and no Linux migration task on this machine") + "\n"
               "NEXT: fieldkit build-harness migrate seed firefox-MAJOR-linux")
         return 1
     w = where(version)
@@ -195,10 +197,11 @@ def main(argv=None, prog="fieldkit firefox"):
             return 0
         print(f"{concepts.product_name(version)} ({w['task']})")
         for k, s in w["systems"].items():
-            print(f"  {k:8} {s['what']}\n           device {s['device']}, recipe {s['recipe']}, skill {s['skill']}"
-                  + (f", stage {s['stage']}" if k == "linux" else ""))
+            print(f"  {k:8} {s['what']}\n           " + say("device_line", "device {device}, recipe {recipe}, skill {skill}", **{
+                x: s[x] for x in ("device", "recipe", "skill")})
+                  + (", " + say("stage", "stage {stage}", stage=s["stage"]) if k == "linux" else ""))
         for r in w["steps"]:
-            mark = {True: "done", False: "open", None: "  ? "}[r["done"]]
+            mark = {True: say("mark_done", "done"), False: say("mark_open", "open"), None: "  ? "}[r["done"]]
             print(f"  [{mark}] {r['id']:6} {r['system']:7} {r['does'][:90]}")
         n = _next(w)
         print("NEXT: " + (n["run"] if n else "fieldkit firefox release " + version))
@@ -210,15 +213,17 @@ def main(argv=None, prog="fieldkit firefox"):
         elif n:
             print(f"{n['id']} ({n['system']}): {n['does']}\nNEXT: {n['run']}")
         else:
-            print("every step done\nNEXT: fieldkit release-page compose")
+            print(say("every_done", "every step done") + "\nNEXT: fieldkit release-page compose")
         return 0
     # release: the whole chain, in order
     if a.json:
         out(w["steps"])
         return 0
-    print(f"{concepts.product_name(version)}: the chain from Mozilla's {concepts.upstream_tag(version)} to all three systems")
+    print(say("chain", "{product}: the chain from Mozilla's {tag} to all three systems",
+              product=concepts.product_name(version), tag=concepts.upstream_tag(version)))
+    run_l, gate_l = say("run_label", "run:"), say("gate_label", "gate:")
     for i, r in enumerate(w["steps"], 1):
-        print(f"  {i:2}. [{r['system']}] {r['does']}\n        run:  {r['run']}\n        gate: {r['gate']}")
+        print(f"  {i:2}. [{r['system']}] {r['does']}\n        {run_l:5} {r['run']}\n        {gate_l:5} {r['gate']}")
     n = _next(w)
     print("NEXT: " + (n["run"] if n else "fieldkit release-page compose"))
     return 0
