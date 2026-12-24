@@ -88,5 +88,5 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["ask Zero through the net, `fieldkit zero send", "ask the owner, `fieldkit inbox add"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ['    if t.get("status") == "blocked" and _row_ids_cached(', '    if False and _row_ids_cached(']
+  swap: ['        return said_alone(ended[1], row)', '        return ""']
   why: a row whose only job ended blocked gets the same job again five minutes later
