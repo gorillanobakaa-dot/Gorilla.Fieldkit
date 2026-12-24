@@ -1,14 +1,14 @@
 # The ready-made gorilla-audit programs for computers without Rust. This only builds them and keeps them as artifacts;
 # `fieldkit emerge run gorilla-audit-packaged --var run=ID` brings them into fieldkit/desk/audit_bin for a pull request.
-# The run starts by itself when a branch update touches the paths below; the recipe finds it, and waits for it, on its own.
+# The run starts by itself when a branch update or main touches the paths below (only those paths); the recipe finds it, and waits for it, on its own.
+# On main a run that has begun is never cancelled; of the pushes that wait behind it GitHub keeps only the newest.
 name: audit-binaries
 on:
   push:
     paths: ["rust/gorilla-audit/**", "fieldkit/capture/**", "fieldkit/harvest/agents/**", "fieldkit/lifecycle/roles.yaml", "fieldkit/agentsessions/current.yaml", ".github/workflows/audit-binaries.yml"]
-    branches-ignore: [main]
   workflow_dispatch:
 concurrency:
-  group: audit-binaries-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: audit-binaries-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
