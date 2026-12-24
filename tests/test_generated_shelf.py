@@ -112,6 +112,7 @@ def test_an_update_leaves_the_compiling_to_the_process_after_it(tmp_path, monkey
     assert seen == [{"FIELDKIT_COMPILE_LATER": "1"}, None]
     moves = [x for x in src.splitlines() if '"--quiet", target' in x]
     assert len(moves) == 2 and all("env=later" in x for x in moves)
+    assert 'FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1"' in src
 
 
 def test_the_files_every_new_job_takes_outlive_the_ones_nobody_takes(tmp_path, monkeypatch):
@@ -130,3 +131,15 @@ def test_the_files_every_new_job_takes_outlive_the_ones_nobody_takes(tmp_path, m
     assert shelf.is_dir() and not others[0].exists() and not (shelf.parent / "push0.oslock").exists()
     g.build_here()
     assert len(made) == 1
+
+
+def test_the_start_of_a_job_takes_kept_files_and_makes_none(tmp_path, monkeypatch):
+    """2026-12-24: main had moved, nobody had kept its files yet, and the keeper stood 274 s in one job start."""
+    root, git, made = _repo(tmp_path, monkeypatch)
+    monkeypatch.setenv(g.LATER, "1")
+    assert g.build_here() == [] and made == []
+    monkeypatch.delenv(g.LATER)
+    g.build_here()                                                     # the process of its own, right after
+    (root / g.FILES[0]).unlink()
+    monkeypatch.setenv(g.LATER, "1")
+    assert g.build_here() == [g.FILES[0]] and len(made) == 1            # kept by now: copied at once

@@ -54,3 +54,9 @@
 - file: fieldkit/core/heldfile.py
   swap: ["                inner.clear()\n            for m in", "                pass\n            for m in"]
   why: the daily look walks every job folder (72 s)
+- file: fieldkit/core/liveness.py
+  swap: ['    heldfile.replace_quiet(tmp, p) ', '    os.replace(tmp, p) ']
+  why: a program that shows its life sign dies when another one reads the file at that moment
+- file: fieldkit/method/shipjob.py
+  swap: ['    heldfile.replace_quiet(tmp, path) ', '    os.replace(tmp, path) ']
+  why: a send stops halfway because another program reads its record

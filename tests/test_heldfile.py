@@ -1,5 +1,6 @@
 """A file somebody left open never stops the work (plan row G17.51). Real child processes hold real files; nothing
 of the laptop's own programs is touched."""
+import json
 import os
 import subprocess
 import sys
@@ -111,6 +112,7 @@ def test_window_with_unsaved_text_is_never_forced(tmp_path):
         assert p.poll() is None and target.read_text() == "old"           # the unsaved window is still alive
     finally:
         p.kill()
+        p.wait()                                                          # else the leak guard sees it still ending
 
 
 @pytest.mark.skipif(not WIN, reason="window close is the Windows path here")
@@ -173,6 +175,22 @@ def test_in_place_shorter_text_leaves_no_old_tail(tmp_path):
     tmp.write_text("new")
     assert heldfile.in_place(tmp, target)
     assert target.read_text().strip() == "new"
+
+
+def test_a_held_file_that_may_not_become_shorter_is_filled_with_empty_lines(tmp_path, monkeypatch):
+    """Windows refuses the cut while a reader has the file: the old end must not stay behind the new text."""
+    import io
+
+    class NoCut(io.FileIO):
+        def truncate(self, size=None):
+            raise PermissionError(13, "held")
+    tmp, target = _pair(tmp_path)
+    target.write_bytes(b"old old old old")
+    tmp.write_bytes(b"new")
+    monkeypatch.setattr(heldfile, "open", lambda path, mode: NoCut(path, "r+"), raising=False)
+    assert heldfile.in_place(tmp, target)
+    monkeypatch.undo()
+    assert target.read_bytes() == b"new" + b"\n" * 12
 
 
 def test_a_reader_that_is_gone_in_a_moment_is_waited_for(tmp_path, monkeypatch):
@@ -309,3 +327,22 @@ def test_the_keeper_does_it_once_a_day():
     assert "3 temporary file(s)" in keeper.RULES["half_written"](port, {}, st, {"now": 100_000.0})[0]["what"]
     assert keeper.RULES["half_written"](port, {}, st, {"now": 100_000.0 + 3600}) == []
     assert keeper.RULES["half_written"](port, {}, st, {"now": 100_000.0 + 24 * 3600})
+
+
+def test_the_state_files_of_jobs_and_sends_are_written_while_a_program_reads_them(tmp_path):
+    """G17.51: `os.replace` on a file another program reads fails on Windows; the life sign of a program and the record
+    of a send stopped their caller there. A second program holds each real file, on the three systems."""
+    from fieldkit.core import liveness
+    from fieldkit.method import shipjob
+    hold = "import sys; f = open(sys.argv[1]); print('ready', flush=True); sys.stdin.read()"
+    for save, name in ((liveness._wj, "beat.json"), (shipjob.save, "send.json")):
+        target = tmp_path / name
+        target.write_text("{}", encoding="utf-8")
+        reader = subprocess.Popen([sys.executable, "-c", hold, str(target)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        try:
+            reader.stdout.readline()
+            save(target, {"n": 1})
+            assert json.loads(target.read_text(encoding="utf-8")) == {"n": 1}
+        finally:
+            reader.communicate()
+    assert not list(tmp_path.glob("*.tmp"))

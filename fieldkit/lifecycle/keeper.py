@@ -315,6 +315,10 @@ def _pr_text(r):
                      + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in commits])
 
 
+NET_LOCK_WAIT_S = 60            # nobody waits for the keeper: 2026-12-24 it gave up on the net's lock after a hook's 5 s,
+                                # and what it had to tell Zero was said to nobody
+
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -872,6 +876,8 @@ class Ports(HookPorts):
         zero = pw.zero()
         if not zero:
             raise RuntimeError("no Zero on the net")
+        from ..zero import net
+        net.LOCK_WAIT_S = NET_LOCK_WAIT_S
         pw.send(zero, text)
 
     # the queue

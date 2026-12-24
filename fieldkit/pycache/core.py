@@ -149,18 +149,24 @@ def warm(repo, workers=0):
     return before, count(sources(repo)), bool(ok)
 
 
+# the tree makes its own generated files; the bytecode is made by the running code (kits and the file finder too)
+WARM = ("import subprocess, sys; tree = sys.argv[1]\n"
+        "subprocess.run([sys.executable, '-m', 'fieldkit.core.generated', 'build'], cwd=tree)\n"
+        "subprocess.run([sys.executable, '-m', 'fieldkit.compileonce', 'build', '--root', tree])")
+
+
 def warm_background(path):
-    """Fail-soft warm of a new worktree, in a detached process so the job starts at once. Never raises."""
+    """Fail-soft warm of a new worktree, in a detached process so the job starts at once: its generated files, then its
+    bytecode. Never raises."""
     try:
         p = Path(path)
         if not (p / "fieldkit" / "__init__.py").is_file():
             return False
-        env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONDONTWRITEBYTECODE", "FIELDKIT_GENERATE_LATER")}
         # no window, own group, below normal: the one compile of the tree (the checkout hook's own), behind the jobs
         kw = {"creationflags": 0x08000000 | 0x00000200 | 0x00004000} if os.name == "nt" else {"start_new_session": True}
-        proc.Popen([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(p)], env=env,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         cwd=str(REPO), **kw)
+        proc.Popen([sys.executable, "-c", WARM, str(p)], env=env, stdin=subprocess.DEVNULL,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(REPO), **kw)
         return True
     except Exception:  # noqa: BLE001 - a warm is an optimization, never a reason to fail a job
         return False
