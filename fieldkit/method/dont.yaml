@@ -560,6 +560,11 @@ rules:
     cost: "2026-12-24: git gives a branch to one folder at a time, and the folder of the ended job kept it. The repair jobs made up names of their own: about 15 refused pushes in five hours, and some fixes came back as a second pull request."
     do: "Detach the folders of ended jobs from the branch before the start (files, index and commits stay). Say in the brief what to do when a live folder holds it."
     proof: "tests/test_one_job_per_pr.py"
+  - id: loop.ask-again-right-before-the-start
+    dont: "Start paid work on a list that was read when the pass began."
+    cost: "2026-12-24: the pass read the open pull requests at 06:00, one of them repaired row G19.117 at 06:01, and at 06:03 the row got a job that did the work again and asked the owner two answered questions."
+    do: "Ask the one deciding question again right before the start. One second of asking is cheaper than one job."
+    proof: "tests/test_row_rechecked_before_start.py"
   - id: guard.a-narrow-reading-falls-back-when-unsure
     dont: "Narrow what a guard reads (to parsed calls, to literal arguments) without the old reading for everything the narrow one cannot see."
     cost: "2026-12-22, a worker's change to the push guard: 4 of 8 probe scripts the guard refused the day before passed (a list in a variable, os.execl, a keyword argument, getattr of the runner). It had 4 green checks when it was taken out of the merge train."
