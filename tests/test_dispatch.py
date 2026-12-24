@@ -378,3 +378,18 @@ def test_board_is_what_sessions_read():
     s = d.status("o/r", 1)
     assert s["where"] == f"in batch #{b['pr']} (pending)"
     assert d.status("o/r", 77)["where"] == "not queued"
+
+
+def test_a_red_batch_reads_the_file_lists_stored_by_the_prediction():
+    """G19.69: _predict_rows stored each PR's files; the culprit search asks GitHub only for a PR with none stored."""
+    asked = []
+
+    class GH:
+        def files(self, pr):
+            asked.append(pr)
+            return [f"f{pr}.py"]
+
+    st = {"files": {"7@abc": {"files": ["a.py"], "pred": {}}}}
+    assert d._member_files(GH(), st, 7) == ["a.py"] and asked == []
+    assert d._member_files(GH(), st, 8) == ["f8.py"] and asked == [8]
+    assert d._member_files(GH(), None, 9) == ["f9.py"]

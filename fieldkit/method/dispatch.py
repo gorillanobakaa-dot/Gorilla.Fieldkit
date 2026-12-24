@@ -754,7 +754,7 @@ def _red(repo, gh, pol, st, b, rep, culprit_finder, notify, dry_run, now):
     if bis:                                               # this batch WAS a bisect probe: it answered red
         nxt = bisect_step(bis, False)
         return _after_probe(gh, pol, st, b, nxt, rep, notify, dry_run, now)
-    found = (culprit_finder or _find_culprit)(repo, gh, b)
+    found = culprit_finder(repo, gh, b) if culprit_finder else _find_culprit(repo, gh, b, st)
     rep["culprit"] = found
     st["excerpt"] = found.get("excerpt", "")
     if found.get("state") == "infra":
@@ -844,7 +844,15 @@ def _fix_job(pr, head, msg, excerpt, start=None):
         return {"started": False, "detail": str(e)[:200]}
 
 
-def _find_culprit(repo, gh, b):
+def _member_files(gh, st, pr):
+    """The file list _predict_rows stored for this PR (key `PR@head`); one REST call only when none is stored."""
+    for key, saved in ((st or {}).get("files") or {}).items():
+        if key.startswith(f"{pr}@") and isinstance(saved, dict) and saved.get("files") is not None:
+            return saved["files"]
+    return gh.files(pr)
+
+
+def _find_culprit(repo, gh, b, st=None):
     """Failing test names -> the member whose tests they are (batch.find_culprit), else unexplained."""
     from . import batch
     runs = gh.check_runs(b["head"])
@@ -853,7 +861,7 @@ def _find_culprit(repo, gh, b):
     log = []
     for c in failed[:3]:                                  # at most 3 logs: the budget, and 3 name the failing tests
         log += gh.log(c.get("id"))
-    files = {m: gh.files(m) for m in b["members"]}
+    files = {m: _member_files(gh, st, m) for m in b["members"]}
     try:
         found = batch.find_culprit(log, files, repo, is_green=None)
     except Exception as e:
