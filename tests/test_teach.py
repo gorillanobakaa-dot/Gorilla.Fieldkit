@@ -1,58 +1,51 @@
-"""fieldkit teach: a session transcript becomes a log of what was run, in order, with what came back."""
+"""fieldkit teach asks the one session program and passes its answer on; what the program writes is compared with the
+kept answers of the old reader in tests/test_session_parity_w5.py."""
 import json
+from types import SimpleNamespace
 
-from fieldkit import teach
+import pytest
 
-
-def _transcript(tmp_path):
-    p = tmp_path / "sess.jsonl"
-    rows = [
-        {"type": "assistant", "timestamp": "2026-10-14T14:00:00Z", "message": {"content": [
-            {"type": "text", "text": "I will look."},
-            {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "git status --short", "description": "Show status"}}]}},
-        {"type": "user", "timestamp": "2026-10-14T14:00:01Z", "message": {"content": [
-            {"type": "tool_result", "tool_use_id": "t1", "content": " M a.py\n"}]}},
-        {"type": "assistant", "timestamp": "2026-10-14T14:00:02Z", "message": {"content": [
-            {"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": "/x/y"}},
-            {"type": "tool_use", "id": "t3", "name": "Bash", "input": {"command": "false"}}]}},
-        {"type": "user", "timestamp": "2026-10-14T14:00:03Z", "message": {"content": [
-            {"type": "tool_result", "tool_use_id": "t2", "content": "file text"},
-            {"type": "tool_result", "tool_use_id": "t3", "content": [{"type": "text", "text": "exit 1"}], "is_error": True}]}},
-    ]
-    p.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
-    return p
+from fieldkit import cli, teach
+from fieldkit.desk import audit
 
 
-def test_only_shell_commands_in_order_with_their_results(tmp_path):
-    recs = teach.calls(str(_transcript(tmp_path)))
-    assert [r["command"] for r in recs] == ["git status --short", "false"]
-    assert recs[0]["result"].strip() == "M a.py" and not recs[0]["error"]
-    assert recs[1]["result"] == "exit 1" and recs[1]["error"]
+@pytest.fixture
+def program(monkeypatch):
+    """A stand-in for the program: it notes what it was asked and gives the answer set in `says`."""
+    asked = SimpleNamespace(argv=None, code=0, out='{"ok": true, "commands": 2, "failed": 1}\nNEXT: edit\n', err="")
+
+    def run(argv, **_):
+        asked.argv = argv
+        return SimpleNamespace(returncode=asked.code, stdout=asked.out, stderr=asked.err)
+    monkeypatch.setattr(audit, "ready", lambda: "ga")
+    asked.run = run
+    return asked
 
 
-def test_since_drops_earlier_commands(tmp_path):
-    recs = teach.calls(str(_transcript(tmp_path)), since="2026-10-14T14:00:02")
-    assert [r["command"] for r in recs] == ["false"]
+def test_every_option_reaches_the_program(program):
+    d = teach.write("abc", "l.md", since="2026-10-14", tools=("Bash",), max_chars=20, title="T", run=program.run)
+    assert d["ok"] and d["commands"] == 2
+    assert program.argv == ["ga", "teach", "abc", "--out", "l.md", "--tools", "Bash", "--max-chars", "20",
+                            "--since", "2026-10-14", "--title", "T", "--format", "json"]
+    teach.propose("l.md", "d", name="n", run=program.run)
+    assert program.argv == ["ga", "teach", "propose", "l.md", "--out", "d", "--name", "n", "--format", "json"]
 
 
-def test_write_makes_the_log_and_leaves_the_narration_out(tmp_path, monkeypatch):
-    src = _transcript(tmp_path)
-    monkeypatch.setattr(teach, "resolve", lambda s: str(src))
-    out = tmp_path / "log.md"
-    r = teach.write("any", str(out), title="Teaching log: test")
-    assert r["ok"] and r["commands"] == 2 and r["failed"] == 1
-    text = out.read_text(encoding="utf-8")
-    assert "git status --short" in text and "FAILED" in text and "I will look." not in text
-    assert "## Summary" in text
+def test_a_refusal_keeps_the_words_of_the_program(program):
+    program.code, program.out = 1, "no transcript found for 'x' under ~/.claude/projects\n"
+    assert teach.write("x", "l.md", run=program.run) == {"ok": False, "why": program.out.strip()}
+    program.out, program.err = "", "--max-chars needs a number\n"
+    assert teach.write("x", "l.md", run=program.run)["why"] == "--max-chars needs a number"
 
 
-def test_long_output_is_cut_and_says_so(tmp_path, monkeypatch):
-    recs = [{"time": "", "tool": "Bash", "command": "yes | head", "description": "", "result": "y\n" * 5000, "error": False}]
-    text = teach.render(recs, "t", "s.jsonl", max_chars=100)
-    assert "more characters not shown" in text
+def test_without_the_program_it_is_refused_not_invented(monkeypatch):
+    monkeypatch.setattr(audit, "ready", lambda: None)
+    d = teach.write("x", "l.md", run=lambda *a, **k: pytest.fail("nothing to start"))
+    assert not d["ok"] and "not on this computer" in d["why"]
 
 
-def test_a_missing_transcript_is_refused_not_invented(tmp_path, monkeypatch):
-    monkeypatch.setattr(teach, "resolve", lambda s: None)
-    r = teach.write("nope", str(tmp_path / "log.md"))
-    assert not r["ok"] and "no transcript" in r["why"] and not (tmp_path / "log.md").exists()
+@pytest.mark.parametrize("argv", [["teach", "x", "--out", "l.md"], ["teach", "propose", "l.md", "--out", "d"]])
+def test_a_refused_command_ends_with_3_and_says_why(monkeypatch, capsys, argv):
+    monkeypatch.setattr(teach, "_ask", lambda args, run=None: {"ok": False, "why": "no commands in it"})
+    assert cli.main(argv) == 3
+    assert "REFUSED: no commands in it" in capsys.readouterr().out

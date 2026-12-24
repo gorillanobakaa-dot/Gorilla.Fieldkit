@@ -1,0 +1,8 @@
+# fieldkit teach only asks the session program: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/teach_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_teach.py
+- file: fieldkit/teach/__init__.py
+  swap: ['    if r.returncode == 0:', '    if True:']
+  why: a refusal of the program is read as an answer
+- file: fieldkit/teach/__init__.py
+  swap: ['(["--since", since] if since else [])', '[]']
+  why: an option the person typed never reaches the program

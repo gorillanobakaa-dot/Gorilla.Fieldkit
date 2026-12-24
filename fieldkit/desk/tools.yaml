@@ -3232,8 +3232,9 @@ tools:
     - {name: since, flag: --since, type: str, required: false, help: "ISO time; earlier commands left out"}
   effects: [reads-files, writes-files]
   safety: reversible
-  platforms: [linux, darwin, windows, freebsd]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_teach.py", "${FIELDKIT}/tests/test_teach_propose.py"]
+  platforms: [linux, darwin, windows]
+  e2e: {linux: e2e-gorilla-audit-linux, windows: e2e-gorilla-audit-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_teach.py"]
 
 - id: sitrep
   title: "Comms and reports, one entry point: sitrep, coordination brief, job order, state of the job, after-action review; a template and a checker that fails on a missing part for each; job folder state files; the battle rhythm; gather = every fact collected with no model (P34)"

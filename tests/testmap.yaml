@@ -153,7 +153,7 @@
 - {glob: "fieldkit/lifecycle/roundup.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/metrics.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
-- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py, tests/test_teach.py], also: true}
 - {glob: "install.sh", tests: [tests/test_install_published.py], also: true}
 - {glob: "install.ps1", tests: [tests/test_install_published.py], also: true}
 - {glob: "tests/test_install_sh.py", tests: [tests/test_install_published.py], also: true}

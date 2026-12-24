@@ -96,6 +96,11 @@ def _newest(exe: Path | None) -> Path | None:
     return None
 
 
+def ready() -> Path | None:
+    """The program for a command that has no other reader; None after the reason was said."""
+    return _newest(find_binary())
+
+
 def _source_tree() -> Path | None:
     """The Fieldkit tree whose rust/gorilla-audit this Fieldkit was made from: this checkout, else the installed one."""
     here = Path(__file__).resolve().parents[2]
