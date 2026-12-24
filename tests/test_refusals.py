@@ -341,6 +341,17 @@ def test_a_stop_defect_opened_before_the_fix_no_longer_blocks(tmp_path, me):
     assert refusals.blocking_defect("h", {"T-1": {"hash": "h"}}, tmp_path) is None
 
 
+def test_g17_107_a_stop_defect_with_a_read_in_the_ledger_does_not_block(tmp_path, me):
+    """The ledger row that would keep the defect blocking is there: only the stop text lets the restart through."""
+    key = refusals.key_of("guard", ROTATION)
+    refusals._save(tmp_path, refusals.DEFECTS, {key: {"key": key, "status": "open", "blocks": True, "readonly": True,
+                                                      "jobs": ["T-1"], "last": ROTATION}})
+    refusals.state(tmp_path).mkdir(parents=True, exist_ok=True)
+    (refusals.state(tmp_path) / refusals.LEDGER).write_text(
+        json.dumps({"key": key, "job": "T-1", "command": "ls", "text": ROTATION}) + "\n", encoding="utf-8")
+    assert refusals.blocking_defect("h", {"T-1": {"hash": "h"}}, tmp_path) is None
+
+
 # 2026-12-14: the first word alone made a command "read-only", so a hard-line refusal of `git log; fieldkit ship push`
 # or `echo ... >> F` opened a blocking read-only defect and the brief was never started again (DefectOpen).
 

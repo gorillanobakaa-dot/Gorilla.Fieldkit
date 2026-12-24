@@ -217,3 +217,11 @@ def test_a_folder_named_fieldkit_after_a_quoted_pattern_is_not_a_call():
     from fieldkit.core import cmdtree
     assert cmdtree.verb_refusal('grep -rn "_QUOTED" fieldkit tests') == ""
     assert cmdtree.verb_refusal('echo "x" && fieldkit nosuchverbzz')
+
+
+@pytest.mark.parametrize("cmd", [
+    "echo x | cargo build",                    # a heavy statement after a pipe is fed by the pipe: no prefix
+    "go test ./a <<'EOF'\nx\nEOF",             # a heavy statement with a heredoc: its stdin stays where it is
+])
+def test_g17_107_pipe_and_heredoc_heavy_statements_are_not_prefixed(win, cmd):
+    assert tr.guard_rewrite(cmd) is None

@@ -111,3 +111,16 @@ def test_the_ledger_the_leases_and_the_places_use_the_same_lock(tmp_path, monkey
             with pytest.raises(TimeoutError), lock():
                 pass
         k.release()
+
+
+def test_g17_107_the_pace_lets_go_even_while_something_still_points_at_its_lock(tmp_path, monkeypatch):
+    """A lock freed only because its object was thrown away is not given back: whoever keeps the object blocks the rest."""
+    monkeypatch.setenv("FIELDKIT_GH_PACE_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_GH_PACE", "on")
+    kept, real = [], ghpace._lock
+    monkeypatch.setattr(ghpace, "_lock", lambda d, sleep: kept.append(real(d, sleep)) or kept[-1])
+    ghpace.wait("read")
+    assert kept
+    other = oslock.FileLock(tmp_path / "pace.oslock")
+    assert other.take()
+    other.release()

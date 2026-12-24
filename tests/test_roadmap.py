@@ -279,3 +279,24 @@ def test_the_page_names_the_jobs_that_run_now_and_the_ones_that_wait(toy, monkey
     assert "waiting for a place: Rust wave 4" in page
     assert "dead one" not in page and "finished one" not in page and "L15" not in page
     assert "Working right now" not in core.write(CFG, toy, toy / "R.md")      # only when the file asks for it
+
+
+def test_g17_107_a_held_page_that_may_not_be_cut_shorter_leaves_none_of_the_old_page(toy, monkeypatch):
+    """Windows refuses the cut while a reader holds the page (a Linux file never does, so the cut is refused here)."""
+    import io
+
+    from fieldkit.core import heldfile
+
+    class NoCut(io.FileIO):
+        def truncate(self, size=None):
+            raise PermissionError(13, "held")
+
+    def held(*a):
+        raise PermissionError(5, "Access is denied")
+    out = toy / "R.md"
+    out.write_text("old page " * 500, encoding="utf-8")
+    monkeypatch.setattr(core.os, "replace", held)
+    monkeypatch.setattr(heldfile, "open", lambda path, mode: NoCut(path, "r+"), raising=False)
+    core.write(CFG, toy, out)
+    monkeypatch.undo()
+    assert "# ROADMAP: Toy" in out.read_text(encoding="utf-8") and "old page" not in out.read_text(encoding="utf-8")

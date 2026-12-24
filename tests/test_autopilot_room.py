@@ -346,6 +346,7 @@ def test_a_session_whose_ear_is_not_running_is_told_the_line_once(monkeypatch, c
     assert said() == ""                                             # F3.1: the second prompt carries no EAR line
     assert said(event="PreToolUse") == ""                             # nor does a tool call
     assert said(cmd="fk peers link relay listen --as x") == ""        # the call that starts it
+    assert said(sid="r2", cmd="fk peers link relay listen --as x") == ""   # a session not yet told: still no nag
     alive["pid"] = 4242
     assert said(sid="r3") == ""                                      # its ear runs: nothing to say
     alive["pid"] = None

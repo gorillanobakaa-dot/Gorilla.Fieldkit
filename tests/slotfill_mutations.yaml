@@ -38,7 +38,8 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            if brieflint.ports_to_os(t) and not brieflint.e2e_named(t):\n                skipped.append(r[\"row\"])", "            if False:\n                skipped.append(r[\"row\"])"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if not ev or holds == \"no\":", "            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if holds == \"no\":"]
+  swap: ["            rec[\"evidence_checked\"] = ctx[\"now\"]\n            if not ev or holds == \"no\":", "            if not ev or holds == \"no\":"]
+  why: "a job that said done with no PR is judged once; without the mark every round wakes Zero again"
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["re.sub(r\"ROWS:|(?<![\\w.])[\\w.]+=\\w+\", \"\", note or \"\")", "re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\")"]
   why: "evidence written on the ROWS line must still count (G15.2)"
