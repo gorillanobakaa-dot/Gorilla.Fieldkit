@@ -66,14 +66,6 @@ procedures:
       - {id: B4, does: "Do the same work again and watch once more: it is repaired only when the count is 0, and then it is merged with the procedure named change.", say: {es: "Haz otra vez el mismo trabajo y mira de nuevo: está arreglado solo cuando la cuenta es 0, y entonces se une con el procedimiento llamado change.", it: "Rifai lo stesso lavoro e guarda di nuovo: è riparato solo quando il conto è 0, e allora si unisce con la procedura chiamata change.", pt: "Faça o mesmo trabalho de novo e observe outra vez: está consertado só quando a contagem é 0, e então se junta com o procedimento chamado change.", ro: "Fă din nou aceeași muncă și urmărește încă o dată: e reparat doar când numărul este 0, iar atunci se îmbină cu procedura numită change."},
          run: "fieldkit hog consoles --flash 60", check: "fieldkit hog consoles --flash 60", systems: [windows], next: null, enforced_by: [ci:test_hog_flash.py]}
 
-  - id: search-program-changed
-    title: "The Rust search program changed: bring the ready programs of all systems from GitHub"
-    steps:
-      - {id: P1, does: "Push the changed sources, so GitHub builds the program for Windows, Linux and macOS.", say: {es: "Sube las fuentes cambiadas, para que GitHub construya el programa para Windows, Linux y macOS.", it: "Carica i sorgenti cambiati, così GitHub costruisce il programma per Windows, Linux e macOS.", pt: "Envie as fontes alteradas, para que o GitHub construa o programa para Windows, Linux e macOS.", ro: "Trimite sursele schimbate, ca GitHub să construiască programul pentru Windows, Linux și macOS."},
-         run: "fieldkit ship push", check: "fieldkit ship status", systems: [linux, windows, macos], next: P2, enforced_by: [ci:test_desk_findbin.py]}
-      - {id: P2, does: "Fetch the four programs built from these sources and commit them with their list of checksums.", say: {es: "Trae los cuatro programas construidos con estas fuentes y guárdalos en un commit con su lista de sumas de control.", it: "Prendi i quattro programmi costruiti da questi sorgenti e salvali in un commit con la loro lista di somme di controllo.", pt: "Traga os quatro programas construídos com estas fontes e guarde-os num commit com a lista de somas de verificação.", ro: "Adu cele patru programe construite din aceste surse și salvează-le într-un commit cu lista lor de sume de control."},
-         run: "fieldkit emerge run fieldkit-find-packaged", check: "fieldkit emerge status fieldkit-find-packaged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_desk_findbin.py]}
-
   - id: release
     title: "Release Fieldkit"
     steps:
@@ -84,6 +76,14 @@ procedures:
          run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md",
          systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
+
+  - id: search-program-changed
+    title: "The Rust search program changed: bring the ready programs of all systems from GitHub"
+    steps:
+      - {id: P1, does: "Push the changed sources, so GitHub builds the program for Windows, Linux and macOS.", say: {es: "Sube las fuentes cambiadas, para que GitHub construya el programa para Windows, Linux y macOS.", it: "Carica i sorgenti cambiati, così GitHub costruisce il programma per Windows, Linux e macOS.", pt: "Envie as fontes alteradas, para que o GitHub construa o programa para Windows, Linux e macOS.", ro: "Trimite sursele schimbate, ca GitHub să construiască programul pentru Windows, Linux și macOS."},
+         run: "fieldkit ship push", check: "fieldkit ship status", systems: [linux, windows, macos], next: P2, enforced_by: [ci:test_desk_findbin.py]}
+      - {id: P2, does: "Fetch the four programs built from these sources and commit them with their list of checksums.", say: {es: "Trae los cuatro programas construidos con estas fuentes y guárdalos en un commit con su lista de sumas de control.", it: "Prendi i quattro programmi costruiti da questi sorgenti e salvali in un commit con la loro lista di somme di controllo.", pt: "Traga os quatro programas construídos com estas fontes e guarde-os num commit com a lista de somas de verificação.", ro: "Adu cele patru programe construite din aceste surse și salvează-le într-un commit cu lista lor de sume de control."},
+         run: "fieldkit emerge run fieldkit-find-packaged", check: "fieldkit emerge status fieldkit-find-packaged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_desk_findbin.py]}
 
   - id: icons
     title: "Make a crisp transparent icon for any project (look -> picture -> transparent -> trim -> Lanczos -> checks)"
