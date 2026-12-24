@@ -215,6 +215,11 @@ def running_rows(root=None):
         return []
 
 
+def _t(titles, row):
+    """A plan row's plain title, or the words for "(no title)" in the chosen language."""
+    return titles.get(row) or _w("no_title")
+
+
 def where_we_are(root=None, running=None):
     """Plain lines: what is running now (open plan rows with a live job), else the next open row; held rows apart."""
     from . import plan
@@ -226,18 +231,18 @@ def where_we_are(root=None, running=None):
     if running:
         out = [_w("where_running", n=len(running))]
         for row, title in running:
-            out.append(f"  - {_w('row_title', row=row, title=titles.get(row) or _w('no_title')) if row else _w('no_row')}: {title}")
+            out.append(f"  - {_w('row_title', row=row, title=_t(titles, row)) if row else _w('no_row')}: {title}")
     else:
         out = [_w("where_none")]
         opened = [i for ph in r["phases"] for i in ph["open"]][:5]
         if opened:
             out.append(_w("next_plan"))
-            out += [f"  - {i} - {titles.get(i) or _w('no_title')}" for i in opened]
+            out += [f"  - {i} - {_t(titles, i)}" for i in opened]
     # 2026-11-10 (owner): a row the owner holds (W10, the final goal) is never shown as work to do
     held = [i for ph in r["phases"] for i in ph.get("held", [])]
     if held:
         out.append(_w("held_head"))
-        out += [f"  - {i} - {titles.get(i) or _w('no_title')} {_w('held_tag')}" for i in held]
+        out += [f"  - {i} - {_t(titles, i)} {_w('held_tag')}" for i in held]
     return out
 
 
@@ -281,7 +286,7 @@ def _item_lines(k, e, titles, root=None):
         out.append(_w("idea_recorded", added=added))
     if e["plan"]:
         from . import plan
-        out.append(_w("plan_row", p=e["plan"], t=titles.get(e["plan"]) or _w("row_nf"), doc=plan.PLAN))
+        out.append(_w("plan_row", p=e["plan"], t=titles.get(e["plan"], _w("row_nf")), doc=plan.PLAN))
     if raw.get("files"):
         out.append(_w("files") + ", ".join(map(str, raw["files"])))
     if raw.get("why") and raw["why"] != e["what"]:

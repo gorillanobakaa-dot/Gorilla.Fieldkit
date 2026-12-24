@@ -32,7 +32,7 @@
   swap: ['    if not f.get("w"):', '    if False:']
   why: a finding with no words key still shows its English line
 - file: fieldkit/hog/rules.py
-  swap: ['    if blanks.get("parent") == "{gone}":', '    if False:']
+  swap: ['        blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else uilang.say(table, "gone")', '        blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else "gone"']
   why: a pile-up whose parent is gone says so in the chosen language
 - file: fieldkit/review_view.py
   swap: ['    nm = w("not_measured")', '    nm = "NOT measured"']

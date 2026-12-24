@@ -433,15 +433,16 @@ def pileup(facts, cfg):
         held = f"{len(kids)} {noun}" if many else \
             f"{len(stale)} {noun} started over {cfg['pileup_stale_h']} h before its newest (of {len(kids)})"
         rss = sum(k[1] for k in kids)
+        since = stamp(min(k[0] for k in kids))
         out.append(_f("pileup", "warn", f"{label} ({par[3]} {ppid}, started {stamp(par[2])}, parent "
-                      f"{f'{gp[3]} {gp[0]}' if gp else 'gone'}) holds {held} since {stamp(min(k[0] for k in kids))}, "
+                      f"{f'{gp[3]} {gp[0]}' if gp else 'gone'}) holds {held} since {since}, "
                       f"{rss / MB:.0f} MB: {fix}",
                       {"pid": ppid, "name": par[3], "cls": cls, "count": len(kids), "stale": len(stale),
                        "rss": rss, "parent_pid": par[1], "parent_name": gp[3] if gp else None},
                       w=("pileup",
                          {"label": label, "pname": par[3], "ppid": ppid, "started": stamp(par[2]),
                           "many": many, "n": len(kids), "noun": noun,
-                          "stale": len(stale), "h": cfg["pileup_stale_h"], "since": stamp(min(k[0] for k in kids)),
+                          "stale": len(stale), "h": cfg["pileup_stale_h"], "since": since,
                           "mb": f"{rss / MB:.0f}", "fix": fix})))
     return out
 
