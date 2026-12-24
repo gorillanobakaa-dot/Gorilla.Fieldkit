@@ -157,27 +157,11 @@ def _profile():
 
 
 def _tree_pids(root_pid):
-    if not WIN:
-        import psutil
-        try:
-            return {root_pid} | {c.pid for c in psutil.Process(root_pid).children(recursive=True)}
-        except psutil.Error:
-            return {root_pid}
-    ps = fkproc.run(["powershell", "-NoProfile", "-Command",
-                         "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }"],
-                        capture_output=True, text=True).stdout.split("\n")
-    kids = {}
-    for line in ps:
-        parts = line.split()
-        if len(parts) == 2:
-            kids.setdefault(int(parts[1]), []).append(int(parts[0]))
-    out, q = {root_pid}, [root_pid]
-    while q:
-        for k in kids.get(q.pop(), []):
-            if k not in out:
-                out.add(k)
-                q.append(k)
-    return out
+    import psutil                                    # it compares start times: a used-again number is no parent
+    try:
+        return {root_pid} | {c.pid for c in psutil.Process(root_pid).children(recursive=True)}
+    except psutil.Error:
+        return {root_pid}
 
 
 def _sockets(pids):

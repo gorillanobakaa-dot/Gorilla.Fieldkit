@@ -38,6 +38,7 @@ import sys
 import time
 from pathlib import Path
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 TAG_RE = re.compile(r"^\[[A-Z0-9]{1,12}-[A-Z]{2,6}\]$")
 LEADING_TAG = re.compile(r"^\s*\[[A-Z0-9]{1,12}-[A-Z]{2,6}\]\s*")
@@ -78,8 +79,7 @@ def rules(path=None):
                 return c["rules"]
         except (OSError, ValueError):
             pass
-    import yaml
-    d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    d = load_yaml(p.read_text(encoding="utf-8")) or {}
     if cache is not None:
         try:
             cache.parent.mkdir(parents=True, exist_ok=True)

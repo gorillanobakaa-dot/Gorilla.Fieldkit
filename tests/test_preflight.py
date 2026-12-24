@@ -202,7 +202,7 @@ def test_call_sites_are_guarded(monkeypatch, tmp_path):
     from fieldkit.leakgate import gate
     from fieldkit.method import mutate
     r = job.run_job(tmp_path / "j1", "BRIEF", str(tmp_path), say=lambda s: None)
-    assert r == {"status": "failed", "rc": 2, "why": "preflight: stop at job j1"}
+    assert r["status"] == "paused-resumable" and r["rc"] == 75 and r["why"] == "preflight: stop at job j1"
     with pytest.raises(RuntimeError, match="preflight refused the run"):
         gate.run("z", "o", "t", "u", "w", say=lambda s: None)
     assert mutate.main(["fieldkit/hog/rules.py", "--swap", "a", "b", "--", "python", "-c", "0"]) == 2

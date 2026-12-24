@@ -58,6 +58,16 @@ def _write(station, lines):
         os.fsync(f.fileno())
 
 
+def _wanted(stations):
+    """-> {station: offset} of the sessions of this computer that asked for a listener and may still read it."""
+    from ..zero import net
+    here = net.machine()
+    out = {s: r for s, r in stations.items() if "ear_since" in r and not r.get("off")
+           and net.machine_of(s) in (None, "", here)}
+    gone = net.gone_stations(out, time.time())           # nobody reads it; a check-in brings it back where it stopped
+    return {s: r["ear_since"] for s, r in out.items() if s not in gone}
+
+
 class Reader:
     """Keep one kernel claim per subscribed station, including during supervision."""
 
@@ -103,9 +113,7 @@ class Reader:
             return
         # A torn registry cannot authorize closing a subscription.
         stations = json.loads(path.read_text(encoding="utf-8"))["stations"]
-        here = net.machine()
-        wanted = {s: r["ear_since"] for s, r in stations.items() if "ear_since" in r and not r.get("off")
-                  and net.machine_of(s) in (None, "", here)}
+        wanted = _wanted(stations)
         for station in self.active.keys() - wanted.keys():
             self._drop(station)
         for station in wanted.keys() - self.active.keys():

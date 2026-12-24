@@ -19,6 +19,7 @@ import sys
 import time
 from pathlib import Path
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 CFG = Path(__file__).with_name("budget.yaml")
 GO, WAIT = "GO", "WAIT"
@@ -28,14 +29,13 @@ _YAML = {}   # path -> (mtime_ns, size, parsed): budget.yaml is parsed once unti
 
 
 def _read_yaml(path):
-    import yaml
     path = Path(path)
     st = path.stat()
     key = (st.st_mtime_ns, st.st_size)
     hit = _YAML.get(str(path))
     if hit and hit[0] == key:
         return hit[1]
-    cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    cfg = load_yaml(path.read_text(encoding="utf-8")) or {}
     _YAML[str(path)] = (key, cfg)
     return cfg
 

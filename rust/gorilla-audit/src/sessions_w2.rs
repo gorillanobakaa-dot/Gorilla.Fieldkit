@@ -392,8 +392,8 @@ fn claude_sessions(a: &Args) -> Vec<Sess> {
     out
 }
 
-fn chosen(a: &Args) -> Result<Vec<String>, (u8, String)> {
-    Ok(if a.agents.is_empty() { RUST_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() })
+fn chosen(a: &Args) -> Vec<String> {
+    if a.agents.is_empty() { RUST_AGENTS.iter().map(|s| s.to_string()).collect() } else { a.agents.clone() }
 }
 
 fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> { gather(a).map(|g| g.0) }
@@ -402,7 +402,7 @@ fn sessions_of(a: &Args) -> Result<Vec<Sess>, (u8, String)> { gather(a).map(|g| 
 fn gather(a: &Args) -> Result<(Vec<Sess>, Vec<String>), (u8, String)> {
     let mut found = vec![];
     let mut problems = vec![];
-    for g in chosen(a)? {
+    for g in chosen(a) {
         match g.as_str() {
             "claude" => found.extend(claude_sessions(a)),
             "codex" => found.extend(codex_sessions(a)),
@@ -1538,6 +1538,7 @@ fn gemini_sessions(a: &Args, source: &str) -> Vec<Sess> {
         if src != source { continue; }
         let m = transcripts.get(&(src.clone(), sid.clone()));
         let db = inventory.get(&(src.clone(), sid.clone()));
+        #[allow(clippy::redundant_clone)] // clippy is wrong here: sid goes into the row below
         let (mut title, mut workspace) = titles.get(&(src.clone(), sid.clone())).cloned().unwrap_or_default();
         if let Some(d) = db {
             if ext_of(d) == ".db" { let w = db_workspace(d); if !w.is_empty() { workspace = w; } }

@@ -84,6 +84,11 @@ def test_a_reused_pid_is_never_a_member():
     assert procs.check(records=[rec], entries=[], tab=tab, load=_load())["status"] == "OK"
 
 
+def test_a_program_older_than_the_parent_it_names_is_no_child():
+    tab = {10: (1, "S", 100.0), 11: (10, "S", 101.0), 12: (11, "S", 5.0), 13: (12, "S", 6.0)}
+    assert procs._below(tab, 10) == {11: 101.0}                  # 12 names 11, but was there long before it
+
+
 def test_a_registered_service_is_never_an_orphan_but_a_plain_one_whose_session_died_is():
     tab = _tab((20, 1, "S", 200.0), (21, 1, "S", 210.0))
     svc = {"pid": 20, "ctime": 200.0, "cls": "link-relay", "owner_pid": 99, "owner_ctime": 5.0, "name": "python"}

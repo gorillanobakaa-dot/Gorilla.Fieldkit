@@ -268,7 +268,7 @@ def test_unreadable_config_fails_closed(monkeypatch, tmp_path):
 
 def test_non_mapping_config_fails_closed(monkeypatch, tmp_path):
     _state(monkeypatch, tmp_path)
-    monkeypatch.setattr(rg.yaml, "safe_load", lambda text: ["not", "a", "mapping"])
+    monkeypatch.setattr(rg, "load_yaml", lambda text: ["not", "a", "mapping"])
     r = rg.guard("o/r", "v2", last=("v1", NOW - 25 * H), now=NOW)
     assert not r["ok"] and r["state"] == "gate-config-unreadable"
 

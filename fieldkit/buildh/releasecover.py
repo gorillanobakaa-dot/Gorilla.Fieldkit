@@ -17,8 +17,8 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 LIMIT = 125000
 DECISION = re.compile(r"\bD-\d{3}-\d{2}\b")
@@ -67,7 +67,7 @@ def uncovered(register, pages, since):
     named 6 of the 158 decisions; judged only by its date, the other 158 decisions counted as told and would never
     have reached a Windows page."""
     out = []
-    for e in (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("decisions") or []:
+    for e in (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("decisions") or []:
         d = str(e.get("decided", ""))
         if e.get("status") == "retired" or d < since:
             continue
@@ -80,7 +80,7 @@ def due_text(register, ids):
     """The register's own words for each due decision, in FULL: title, decided, status, platforms, why, cost fields.
     2026-10-18: a hand-made list cut each `why` at 900 characters and dropped `platforms`; the page then lost three
     costs (D-157-36, -39, -41) and called a Linux-only decision general (D-158-05). The writer works from this."""
-    data = {e["id"]: e for e in (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("decisions") or []}
+    data = {e["id"]: e for e in (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("decisions") or []}
     out = ["# Decisions the release page must name, in the register's own words (release-cover)", ""]
     for i in ids:
         e = data.get(i, {})
@@ -101,7 +101,7 @@ def due(register, previous_body, since):
     the previous page."""
     named = set(DECISION.findall(previous_body or ""))
     out = []
-    for e in (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("decisions") or []:
+    for e in (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("decisions") or []:
         if str(e.get("decided", "")) >= since and e["id"] not in named and e.get("status") != "retired":
             out.append((e["id"], e.get("title", "")))
     return sorted(out)

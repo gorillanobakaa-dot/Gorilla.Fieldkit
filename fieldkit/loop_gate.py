@@ -13,8 +13,8 @@ another function that the loop calls is not seen here; `fieldkit hog` sees the r
 import ast
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOW = Path(__file__).resolve().parent / "loop_allow.yaml"
@@ -118,7 +118,7 @@ def main(argv=None):
     if len(argv) == 2 and argv[0] == "--changed":        # the push gate: read the files this push changed
         from .method.shippreflight import read_changed
         only = read_changed(argv[1], WHOLE)
-    bad = check(scan_tree(only=only), yaml.safe_load(ALLOW.read_text(encoding="utf-8")) or {}, only)
+    bad = check(scan_tree(only=only), load_yaml(ALLOW.read_text(encoding="utf-8")) or {}, only)
     print("\n".join(bad) or "loop gate: no new loop starts a program per item"
           + ("" if only is None else f" (the {len(only)} changed file(s) only)"))
     return 3 if bad else 0

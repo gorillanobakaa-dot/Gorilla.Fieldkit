@@ -273,6 +273,17 @@ def _mark_attempt(now=None):
     (_state() / "last-attempt.json").write_text(json.dumps({"t": now or time.time()}), encoding="utf-8")
 
 
+def _mark_if_started(ok, why, now=None):
+    """The 12-hour wait is for a prompt that was put up; a run that never opened (no elevate kit) may try again."""
+    if ok or not str(why).startswith(("the elevate kit", "elevate run:")):
+        _mark_attempt(now)
+
+
+def _after(ran, rows, m, verify):
+    """The checks again only when a step ran that can change them; else the rows already read are the answer."""
+    return check(m, verify) if ran else rows
+
+
 def apply(m, in_force, verify=None, run=fkproc.run, elevate_fn=None, say=print, force=False, now=None, nt=None):
     """Apply the missing prerequisites of an IN-FORCE mandate. -> (code, lines). 0 all present, 3 something missing."""
     if not in_force:
@@ -282,7 +293,7 @@ def apply(m, in_force, verify=None, run=fkproc.run, elevate_fn=None, say=print, 
     if not missing:
         return 0, [f"PREREQS: all {len(rows)} present"]
     by_id = {e["id"]: e for e in entries(m)}
-    out, todo_admin = [], []
+    out, todo_admin, ran = [], [], []                     # ran: a step that can change a check was started
     for i in missing:
         e = by_id[i]
         ok, why = sha_ok(e)
@@ -294,6 +305,7 @@ def apply(m, in_force, verify=None, run=fkproc.run, elevate_fn=None, say=print, 
             continue
         cmd = command_argv(e["command"])
         r = run(cmd, capture_output=True, text=True, cwd=str(_root()))     # `python -m fieldkit` finds this one
+        ran.append(i)
         out.append(f"  {i}: {'applied' if r.returncode == 0 else 'FAILED exit ' + str(r.returncode)} (as you)")
     if todo_admin:
         win = (os.name == "nt") if nt is None else nt
@@ -303,8 +315,9 @@ def apply(m, in_force, verify=None, run=fkproc.run, elevate_fn=None, say=print, 
                 out.append(f"  {', '.join(e['id'] for e in todo_admin)}: the pkexec prompt was put up less than "
                            f"{ATTEMPT_EVERY_S // 3600} h ago; next session start (or prereqs apply --force)")
             else:
-                _mark_attempt(now)
+                ran.append("pkexec")
                 ok, why = (elevate_fn or elevated_linux)(todo_admin, run=run, say=say)
+                _mark_if_started(ok, why, now)
                 out.append(f"  pkexec run: {why}")
         elif not win:
             out.append(f"  {', '.join(e['id'] for e in todo_admin)}: administrator entries run on Windows, or on "
@@ -313,10 +326,11 @@ def apply(m, in_force, verify=None, run=fkproc.run, elevate_fn=None, say=print, 
             out.append(f"  {', '.join(e['id'] for e in todo_admin)}: the UAC prompt was put up less than "
                        f"{ATTEMPT_EVERY_S // 3600} h ago; next session start (or prereqs apply --force)")
         else:
-            _mark_attempt(now)
+            ran.append("uac")
             ok, why = (elevate_fn or elevated)(todo_admin, say=say)
+            _mark_if_started(ok, why, now)
             out.append(f"  elevated run: {why}")
-    after = check(m, verify)
+    after = _after(ran, rows, m, verify)
     still = [r["id"] for r in after if r["present"] is not True]
     out.append(f"PREREQS: {len(after) - len(still)} of {len(after)} present"
                + (f"; missing: {', '.join(still)}" if still else ""))

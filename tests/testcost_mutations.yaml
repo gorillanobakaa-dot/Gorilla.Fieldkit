@@ -109,6 +109,9 @@
   swap: ["- {glob: \"fieldkit/build/signatures/*.yaml\", tests: [tests/test_ghpr.py], also: true}\n", ""]
   why: "a changed lesson does not run the summary reader's test, whose logs are read with the real lessons"
 - file: fieldkit/testcost.py
+  swap: ['"tests/test_tools_find.py", "tests/test_methods.py"),', '"tests/test_tools_find.py"),']
+  why: a changed card runs the test that compares it with its command (kpi, 2026-12-23)
+- file: fieldkit/testcost.py
   tests: ["tests/test_testcost.py::test_a_project_with_its_own_test_command_is_told_that_command"]
   swap: ["    for cmd in project_commands(repo, paths):", "    for cmd in ():"]
   why: "a change in a Go or Rust project is told no test command, though its record names one"

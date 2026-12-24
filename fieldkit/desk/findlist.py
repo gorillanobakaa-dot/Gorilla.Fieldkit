@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 HEADER = "FIELDKIT-FIND\t2"
 
@@ -36,8 +37,7 @@ def clean(value):
 
 
 def read_yaml(path):
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)      # libyaml where built in: the menu reads these on every page
-    return yaml.load(path.read_text(encoding="utf-8-sig"), Loader=loader) or {}
+    return load_yaml(path.read_text(encoding="utf-8-sig")) or {}
 
 
 def command_words(argv):
@@ -259,7 +259,7 @@ def export(root=ROOT, strict=False):
             end = lines.index("---", 1)
         except ValueError:
             continue
-        meta = yaml.safe_load("\n".join(lines[1:end])) or {}
+        meta = load_yaml("\n".join(lines[1:end])) or {}
         name = meta.get("name") or path.parent.name
         add(records, "skill", name, name, meta.get("description"), f"fieldkit skills load {name}")
     for code, said in plain_lines(root).items():

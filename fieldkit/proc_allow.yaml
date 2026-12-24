@@ -37,6 +37,9 @@ allow:
   "fieldkit/core/contain.py:_hook_popen:subprocess.Popen": >-
     Wraps the Popen class itself (patches __init__) to record every child of this process so the reaper never takes
     its exit status; starts no child here. fkproc.Popen is a function, so the class must be named.
+  "fieldkit/core/cmdtree.py:_capture:subprocess.Popen": >-
+    It starts nothing: while a command is read for its options it replaces the start with a refusal, for this thread
+    only, and puts the real one back.
   "fieldkit/core/nowindow.py:install:subprocess.Popen": >-
     Wraps the Popen class itself (patches __init__) so a child of a console-less process starts with
     CREATE_NO_WINDOW; starts no child here. fkproc.Popen is a function, so the class must be named.

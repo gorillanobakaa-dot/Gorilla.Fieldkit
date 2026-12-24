@@ -26,9 +26,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import yaml
 
 from . import split_command
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP = ROOT / "fieldkit" / "desk" / "tester_skip.yaml"
@@ -36,7 +36,7 @@ LAUNCH = "import sys;from fieldkit import aliases;sys.exit(aliases.main(sys.argv
 
 
 def skipped():
-    return (yaml.safe_load(SKIP.read_text(encoding="utf-8")) or {}).get("verbs", {})
+    return (load_yaml(SKIP.read_text(encoding="utf-8")) or {}).get("verbs", {})
 
 
 def argv_for(command):

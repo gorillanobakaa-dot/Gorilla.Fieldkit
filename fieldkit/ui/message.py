@@ -9,14 +9,14 @@ of every short name. A message built through say() passes by construction; one b
 """
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 RULES = Path(__file__).with_name("message_rules.yaml")
 
 
 def rules():
-    return yaml.safe_load(RULES.read_text(encoding="utf-8"))
+    return load_yaml(RULES.read_text(encoding="utf-8"))
 
 
 def say(happened, why, safe="nothing is lost", next="nothing to do"):

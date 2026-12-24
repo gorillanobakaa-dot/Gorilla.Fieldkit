@@ -302,12 +302,21 @@ CAPTURE_JOB = {"task": WIN_TASK, "unit": LINUX_TIMER.removesuffix(".timer"), "la
                "what": "fieldkit capture scan: journal the work calls of agent transcripts that no hook captured"}
 
 
+def _no_timers(own=False):
+    """-> why the timers of this computer are left alone, or "". A store of its own (FIELDKIT_CAPTURE_DIR: a self-test, a
+    test) never sets or clears them: on 2026-12-24 one `capture self-test` switched the real scan timer on again ten minutes
+    after it was switched off. `own`: the caller brought its own runner, so nothing real is touched."""
+    name = "FIELDKIT_CAPTURE_NO_SCHEDULE" if os.environ.get("FIELDKIT_CAPTURE_NO_SCHEDULE") else \
+        "FIELDKIT_CAPTURE_DIR" if os.environ.get("FIELDKIT_CAPTURE_DIR") and not own else ""
+    return f"skipped ({name})" if name else ""
+
+
 def schedule_on(system=None, python=None, root=None, home=None, apply_fn=None):
     """P26: the periodic `capture scan`, only while capture is on (turn_off removes it, the scan itself does nothing
     when the switch is off). Same mechanism as the net check and the hog watch: a systemd user timer, a Task Scheduler
     task, a LaunchAgent (fieldkit/zero/schedule.py). -> "installed" | "ERROR ..."."""
-    if os.environ.get("FIELDKIT_CAPTURE_NO_SCHEDULE"):        # tests that run the real CLI against a temp HOME
-        return "skipped (FIELDKIT_CAPTURE_NO_SCHEDULE)"
+    if _no_timers(own=apply_fn):
+        return _no_timers(own=apply_fn)
     try:
         from ..core import settings
         from ..zero import schedule
@@ -322,8 +331,8 @@ def schedule_on(system=None, python=None, root=None, home=None, apply_fn=None):
 
 def schedule_off(run=_run, system=None):
     """Disable the periodic scan and the log-on catch-up where they exist. Returns {what: result}."""
-    if os.environ.get("FIELDKIT_CAPTURE_NO_SCHEDULE"):
-        return {"schedule": "skipped (FIELDKIT_CAPTURE_NO_SCHEDULE)"}
+    if _no_timers(own=run is not _run):
+        return {"schedule": _no_timers(own=run is not _run)}
     system = system or sys.platform
     out = {}
     if system.startswith("win"):
@@ -343,8 +352,8 @@ def schedule_off(run=_run, system=None):
 
 
 def schedule_state(run=_run, system=None):
-    if os.environ.get("FIELDKIT_CAPTURE_NO_SCHEDULE"):
-        return {"schedule": "skipped (FIELDKIT_CAPTURE_NO_SCHEDULE)"}
+    if _no_timers(own=run is not _run):
+        return {"schedule": _no_timers(own=run is not _run)}
     system = system or sys.platform
     if system.startswith("win"):
         rc, txt = run(["schtasks", "/query", "/tn", WIN_TASK, "/fo", "csv", "/nh"])

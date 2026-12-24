@@ -43,8 +43,8 @@ from fieldkit import proc as fkproc
 import sys
 import zipfile
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 REGISTER = Path("decisions") / "PRODUCT-DECISIONS.yaml"
 STATUSES = ("enforced", "pending", "trade-off", "retired")
@@ -146,7 +146,7 @@ def load(owner_root):
     if not p.is_file():
         raise FileNotFoundError(f"no decision register at {p}")
     raw = p.read_bytes()
-    data = yaml.safe_load(raw) or {}
+    data = load_yaml(raw) or {}
     entries = data.get("decisions") or []
     problems = []
     seen = set()
@@ -424,7 +424,7 @@ def about_register(path, workdir):
     from . import aboutregistry
     if not Path(path).is_file():
         raise Unreadable(f"{path} not found")
-    pages = {e["name"]: e for e in (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("pages") or []}
+    pages = {e["name"]: e for e in (load_yaml(Path(path).read_text(encoding="utf-8")) or {}).get("pages") or []}
     registered = set(aboutregistry.scan(workdir))
     unreviewed = sorted(registered - set(pages))
     back = sorted(n for n in registered if pages.get(n, {}).get("verdict") == "remove")

@@ -4,19 +4,19 @@ import json
 import re
 from pathlib import Path
 
-import yaml
 
 from . import advert
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 
 
 def weights():
-    return yaml.safe_load((HERE / "scoring.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "scoring.yaml").read_text(encoding="utf-8"))
 
 
 def _templates():
-    return yaml.safe_load((HERE / "templates.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "templates.yaml").read_text(encoding="utf-8"))
 
 
 def _hits(words, text):
