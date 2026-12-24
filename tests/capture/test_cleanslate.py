@@ -149,4 +149,4 @@ def test_recycle_passes_a_timeout_and_reports_a_hang(tmp_path):
         seen.update(kw)
         raise subprocess.TimeoutExpired(argv, kw["timeout"])
     r = C.recycle(tmp_path, run=hang, timeout=7)
-    assert seen["timeout"] == 7 and r["ok"] is False and r["exit"] == 124 and "timed out" in r["error"]
+    assert seen["timeout"] == 7 and r["ok"] is False and r["exit"] == 124 and "no progress" in r["error"]
