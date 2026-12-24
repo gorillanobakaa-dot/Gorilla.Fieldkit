@@ -130,17 +130,23 @@ def sort(local_tools, public_cards, rules, privacy=None):
         if row["group"] == "merge" and row["into"] and row["into"] != "recycle" and row["into"] not in targets:
             row["evidence"].append(f"merge target {row['into']} is not a public card")
             row.update(group="local", why=f"merge target {row['into']} missing: kept local until it exists")
-        if row["group"] == "publish" and privacy is not None:
-            n = privacy(t.get("path"))
-            row["evidence"].append("privacy scan: no file to read" if n is None else f"privacy scan: {n} finding(s)")
-            if n is None:
-                row.update(group="local", why="its file is not where the card says: nothing was scanned, so kept local",
-                           rule=row["rule"] + " + no file")
-            elif n:
-                row.update(group="local", why=f"privacy scan found {n} item(s): sanitize it, then sort again",
-                           rule=row["rule"] + " + privacy")
+        _screen(row, t, privacy)
         out.append(row)
     return out
+
+
+def _screen(row, tool, privacy):
+    """A tool that may be published is scanned first; a finding, or no file to scan, keeps it local."""
+    if row["group"] != "publish" or privacy is None:
+        return
+    n = privacy(tool.get("path"))
+    row["evidence"].append("privacy scan: no file to read" if n is None else f"privacy scan: {n} finding(s)")
+    if n is None:
+        row.update(group="local", why="its file is not where the card says: nothing was scanned, so kept local",
+                   rule=row["rule"] + " + no file")
+    elif n:
+        row.update(group="local", why=f"privacy scan found {n} item(s): sanitize it, then sort again",
+                   rule=row["rule"] + " + privacy")
 
 
 def privacy_count(path):
