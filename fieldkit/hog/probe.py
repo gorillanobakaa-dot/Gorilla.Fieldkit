@@ -113,33 +113,31 @@ def _read_table(buf, length):
     return out
 
 
+def _scan(known, ppids):
+    """-> one row per process: what the kernel's table says (`known`), psutil for the rest and where there is none."""
+    want = ["pid", "cmdline"] if known is not None else ["pid", "name", "cmdline", "create_time", "memory_info", "cpu_times"]
+    want += ["status"] if sys.platform != "win32" else []
+    want += ["ppid"] if ppids is None else []
+    rows = []
+    for p in psutil.process_iter(want):
+        i = dict(p.info)
+        if any(i["pid"] not in table for table in (known, ppids) if table is not None):
+            continue                                      # started after that table was read: the next look has it
+        if known is not None:
+            i.update(known[i["pid"]])
+        if ppids is not None:
+            i["ppid"] = ppids[i["pid"]]
+        rows.append(i)
+    return rows
+
+
 def table_iter(attrs, ttl=SNAP_TTL_S):
     """psutil.process_iter(attrs) from ONE shared scan: the watch pass asks for the process table seven times (each
     scan 0.5-6 CPU-s on Windows, measured 2026-12-17); every ask within `ttl` s reuses the first. ppid comes from the
     kernel's whole-table map (one call), status only off Windows (zombies; suspended-check costs 1.4 s there)."""
     now = time.monotonic()
     if _SNAP["rows"] is None or not _SNAP["on"] or now - _SNAP["at"] > ttl:
-        want = ["pid", "name", "cmdline", "create_time", "memory_info", "cpu_times"]
-        ppids, known = contain.parents(psutil), kernel_table()
-        if known is not None:
-            want = ["pid", "cmdline"]
-        if sys.platform != "win32":
-            want.append("status")
-        if ppids is None:
-            want.append("ppid")
-        rows = []
-        for p in psutil.process_iter(want):
-            i = dict(p.info)
-            if known is not None:
-                if i["pid"] not in known:                 # started after the table was read: the next look has it
-                    continue
-                i.update(known[i["pid"]])
-            if ppids is not None:
-                if i["pid"] not in ppids:
-                    continue
-                i["ppid"] = ppids[i["pid"]]
-            rows.append(i)
-        _SNAP["rows"], _SNAP["at"] = rows, now
+        _SNAP["rows"], _SNAP["at"] = _scan(kernel_table(), contain.parents(psutil)), now
     return [SimpleNamespace(pid=i["pid"], info={k: i.get(k) for k in attrs}) for i in _SNAP["rows"]]
 
 
@@ -375,6 +373,18 @@ def _paging_file():
     return settings.state_root() / "state" / "hog" / "paging.json"
 
 
+def _most_handles(rows):
+    """The ten processes with the most handles: [[pid, name, n]]; a process is asked only when its row has no count."""
+    hs = []
+    for r in rows:
+        try:
+            n = r.get("handles")
+            hs.append([r["pid"], r["name"] or "?", psutil.Process(r["pid"]).num_handles() if n is None else n])
+        except Exception:   # noqa: BLE001 - protected or gone
+            pass
+    return sorted(hs, key=lambda r: -r[2])[:10]
+
+
 def limits(rows=None):
     """Kernel limits that freeze a computer while RAM still looks fine (2026-11-23: 802 terminal windows exhausted the
     desktop heap; nothing could open a window). -> {windows, gui: [[pid, name, gdi, user]], handles: [[pid, name, n]],
@@ -395,14 +405,7 @@ def limits(rows=None):
             out["windows"] = sum(window_counts().values())
             gui = _gui_counts(list(names))
             out["gui"] = sorted(([pid, names[pid], g, u] for pid, (g, u) in gui.items()), key=lambda r: -max(r[2:]))[:10]
-            hs = []
-            for r in rows:
-                try:
-                    n = r.get("handles")
-                    hs.append([r["pid"], names[r["pid"]], psutil.Process(r["pid"]).num_handles() if n is None else n])
-                except Exception:   # noqa: BLE001 - protected or gone
-                    pass
-            out["handles"] = sorted(hs, key=lambda r: -r[2])[:10]
+            out["handles"] = _most_handles(rows)
         out["pagefile_pct"] = psutil.swap_memory().percent
         out["paging"] = _paging_rate()
     except Exception as e:  # noqa: BLE001 - a part that fails is reported missing, the watch goes on
