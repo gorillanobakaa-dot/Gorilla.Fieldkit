@@ -109,9 +109,9 @@ def test_audit_problem_and_failed_loop_become_wake_findings():
 
 def test_keeper_rule_is_registered_and_reports_through_wake(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
-    (tmp_path / "keeper.jsonl").write_text(j("dispatch", False, "boom") + "\n", encoding="utf-8")
+    (tmp_path / "keeper.jsonl").write_text(j("batch_join", False, "boom") + "\n", encoding="utf-8")
     cfg = keeper.load()
     assert "enforcement" in keeper.RULES and cfg["rules"]["enforcement"]["enabled"]
     ctx = {"wake": []}
     assert keeper.rule_enforcement(None, cfg, {}, ctx) == []
-    assert any(w["key"] == "enforcement:loop:dispatch" for w in ctx["wake"])
+    assert any(w["key"] == "enforcement:loop:batch_join" for w in ctx["wake"])

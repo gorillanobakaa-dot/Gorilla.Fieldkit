@@ -104,12 +104,10 @@ def conflicts(prs, slug, now):
 
 
 def _slug_off(repo):
-    """-> the repository's slug when the dispatcher does not run it, else ''."""
+    """-> the repository's slug, or '' when it has none."""
     try:
         from ..core import sync
-        from ..method import dispatch
-        slug = sync._slug(repo)
-        return "" if dispatch.live(slug) else slug
+        return sync._slug(repo)
     except Exception:  # noqa: BLE001 - no origin: nothing to say
         return ""
 
@@ -121,8 +119,7 @@ def text_of(ev):
     if ev["kind"] == "merged":
         return f"your PR #{ev['pr']} MERGED ({ev['why']}). Mark its plan row DONE if it is not, then take the next order."
     return (f"your PR #{ev['pr']} is back with you from the dispatcher ({ev['kind']}: {str(ev['why'])[:300]}). Fix it "
-            "on its branch and push: the dispatcher takes it back when its head changes (`fk dispatch status "
-            f"{ev['pr']}`).")
+            "on its branch and push: the dispatcher takes it back when its head changes (`fk train`).")
 
 
 _LAST_MERGE = {}
