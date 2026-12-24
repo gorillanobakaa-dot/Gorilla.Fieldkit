@@ -76,6 +76,10 @@ def older_prs(repo, wts, prs, run=fkproc.run):
     return out
 
 
+def _said(r):
+    return (r.stderr or "").strip()[:120] or r.returncode
+
+
 def live(repo, run=fkproc.run, now=None):
     """-> (worktrees as fixture dicts, prs, notes)."""
     rc, out = _git(repo, "worktree", "list", "--porcelain", run=run)
@@ -87,9 +91,9 @@ def live(repo, run=fkproc.run, now=None):
                 capture_output=True, text=True, timeout=120, cwd=str(repo))
         prs = json.loads(r.stdout or "[]") if r.returncode == 0 else []
         if r.returncode != 0:
-            notes.append("gh pr list failed: PR state not used, only the ancestry check")
-    except (OSError, ValueError, subprocess.SubprocessError):
-        notes.append("gh not available: PR state not used, only the ancestry check")
+            notes.append(f"gh pr list failed ({_said(r)}): PR state not used, only the ancestry check")
+    except (OSError, ValueError, subprocess.SubprocessError) as why:
+        notes.append(f"the pull requests could not be read ({type(why).__name__}): PR state not used, only the ancestry check")
     base = "origin/main" if _git(repo, "rev-parse", "--verify", "-q", "origin/main", run=run)[0] == 0 else "main"
     now = now or time.time()
     wts = []

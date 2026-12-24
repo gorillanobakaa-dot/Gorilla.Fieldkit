@@ -7,7 +7,6 @@ schema: 1
 project: gorilla-opencode
 params:
   ref: "the upstream tag or commit the code moves onto, e.g. v0.0.56"
-  pr: "the number of the release pull request, e.g. 371"
   v: "the version being released, e.g. 0.1.160 (no leading v)"
   candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
   pr: "the release pull request number in Gorilla.Opencode, e.g. 371"

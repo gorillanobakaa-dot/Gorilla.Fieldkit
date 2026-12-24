@@ -41,7 +41,8 @@ def verify(verb: str, name: str, env=None) -> dict:
     env = env or probe.Env()
     r = probe.find(name, env=env)
     want = verb != "uninstall"
-    return {"ok": r["installed"] == want, "installed": r["installed"], "line": probe.answer_line(r)}
+    sure = r["installed"] or not r.get("unchecked")         # "gone" needs every place looked at
+    return {"ok": r["installed"] == want and sure, "installed": r["installed"], "line": probe.answer_line(r)}
 
 
 def leftovers(name: str, env=None) -> list[str]:

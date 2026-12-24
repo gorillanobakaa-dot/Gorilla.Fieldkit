@@ -77,11 +77,16 @@ ALLOW_MARK = "privacy-scan: allow"
 FIXTURE = re.compile(r"FAKE|EXAMPLE|DUMMY|PLACEHOLDER", re.I)
 
 
-def git(repo, *args, check=False):
+GIT_FAILED = []         # (repository, command, git's words): an empty answer from these is not "nothing"
+
+
+def git(repo, *args, check=False, must=False):
     r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
     if check and r.returncode:
         raise SystemExit(f"git {' '.join(args)} in {repo}: {r.stderr.strip()[:300]}")
+    if must and r.returncode:
+        GIT_FAILED.append((str(repo), args[0], r.stderr.strip().replace("\n", " ")[:200]))
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
@@ -157,7 +162,7 @@ def repo_state(repo, since=None, fetch=False):
         lr = git(repo, "rev-list", "--left-right", "--count", f"{upstream}...HEAD").split()
         if len(lr) == 2:
             behind, ahead = int(lr[0]), int(lr[1])
-    status = git(repo, "status", "--porcelain").splitlines()
+    status = git(repo, "status", "--porcelain", must=True).splitlines()
     since_log = git(repo, "log", f"--since={since}", "--format=%cs %h %s") if since else ""
     return {"path": str(repo), "remote": remote, "branch": branch, "upstream": upstream or None,
             "ahead": ahead, "behind": behind,
@@ -226,7 +231,7 @@ def unpushed_work(repo, dst, max_untracked, exclude, log):
     untracked files. Returns a short summary."""
     dst.mkdir(parents=True, exist_ok=True)
     out = []
-    diff = git(repo, "diff", "HEAD", "--binary")
+    diff = git(repo, "diff", "HEAD", "--binary", must=True)
     if diff:
         (dst / "uncommitted.diff").write_text(diff + "\n", encoding="utf-8")
         out.append(f"uncommitted.diff ({len(diff.splitlines())} lines)")
@@ -243,13 +248,13 @@ def unpushed_work(repo, dst, max_untracked, exclude, log):
         else:
             log.append(f"bundle failed for {repo}: {r.stderr.strip()[:200]}")
     if up:
-        n = git(repo, "rev-list", "--count", f"{up}..HEAD")
+        n = git(repo, "rev-list", "--count", f"{up}..HEAD", must=True)
         if n and int(n) > 0:
             pd = dst / "unpushed-commits"
             pd.mkdir(exist_ok=True)
-            git(repo, "format-patch", "--quiet", "-o", str(pd), f"{up}..HEAD")
+            git(repo, "format-patch", "--quiet", "-o", str(pd), f"{up}..HEAD", must=True)
             out.append(f"{n} unpushed commit(s) as patches")
-    untracked = git(repo, "ls-files", "--others", "--exclude-standard").splitlines()
+    untracked = git(repo, "ls-files", "--others", "--exclude-standard", must=True).splitlines()
     total, copied, listed = 0, 0, []
     for rel in untracked:
         p = pathlib.Path(repo) / rel
@@ -289,6 +294,7 @@ def cmd_collect(a):
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} is not empty: choose a new folder (nothing is overwritten)")
     out.mkdir(parents=True, exist_ok=True)
+    GIT_FAILED.clear()
     log = [f"catchup collect {dt.datetime.now():%Y-%m-%d %H:%M} on {os.environ.get('COMPUTERNAME') or os.uname().nodename}"
            if hasattr(os, "uname") or os.environ.get("COMPUTERNAME") else "catchup collect"]
     since = a.since or (dt.date.today() - dt.timedelta(days=31)).isoformat()
@@ -302,6 +308,12 @@ def cmd_collect(a):
                                 cfg["exclude"], log)
         if summary:
             work[s["path"]] = summary
+    unread = [f"git {cmd} FAILED in {repo}: {why}" for repo, cmd, why in GIT_FAILED]
+    log += unread
+    if unread:
+        with open(out / "repos.md", "a", encoding="utf-8") as f:
+            f.write("\n## NOT READ: work in these repositories may be missing from this bundle\n\n"
+                    + "".join(f"- {x}\n" for x in unread))
     counts = {}
     for name, paths in cfg["sets"].items():
         n = 0
@@ -346,45 +358,57 @@ def cmd_collect(a):
               "  4. instructions/         CLAUDE.md / GEMINI.md / AGENTS.md as they are on the other machine",
               "  5. unpushed-work/        work GitHub does not have: diffs, patches, untracked files",
               "  6. the other folders     private tools, local registry, notes, earlier handovers",
-              "  mandate-hooks/           the clone hooks that honor the owner-wide mandate: README.txt inside", "",
+              ("  mandate-hooks/           the clone hooks that honor the owner-wide mandate: README.txt inside"
+               if "mandate-hooks" in counts else "  mandate-hooks            NOT in this bundle: collect.log says why"), "",
               "  7. QUESTIONS-OPEN.md     questions this machine is waiting on: answer each in your report", "",
               "Check the copy before reading: python3 catchup.py verify <the .zip>   (or <the unpacked folder>):",
               "the zip's SHA-256 against its .sha256 file, and every file against MANIFEST.json.", "",
               f"Open questions in this bundle: {len(questions)}",
               "Copied: " + ", ".join(f"{k} {v} file(s)" for k, v in counts.items()),
               f"Repositories: {len(states)}; with work not on GitHub: {len(work)}"]
+    readme += [f"NOT COMPLETE: {x}" for x in unread]
     (out / "README-FIRST.txt").write_text("\n".join(readme) + "\n", encoding="utf-8")
     (out / "MANIFEST.json").write_text(json.dumps(manifest(out), indent=1), encoding="utf-8")
     print("\n".join(readme))
-    return 0
+    return 3 if unread else 0
 
 
 # -- check -------------------------------------------------------------------------------
+def text_lines(path, piece=1 << 20, seam=200):
+    """-> (line number, text) of a file of any size, 1 MB in memory at most: a longer line comes in pieces that
+    overlap, so a key on the seam is still seen whole."""
+    n, tail = 1, b""
+    with open(path, "rb") as f:
+        while raw := f.readline(piece):
+            yield n, (tail + raw).decode("utf-8", "replace").rstrip("\r\n")
+            done = raw.endswith(b"\n")
+            n, tail = n + done, b"" if done else raw[-seam:]
+
+
 def scan(root):
     secret_rx = [(k, re.compile(r)) for k, r in SECRETS]
     personal_rx = [(k, re.compile(r)) for k, r in PERSONAL]
     secrets, personal = [], {}
     for p in sorted(pathlib.Path(root).rglob("*")):
-        if not p.is_file() or p.stat().st_size > 20 * 2**20:
+        if not p.is_file():
             continue
         try:
-            text = p.read_bytes().decode("utf-8", "replace")
-        except OSError:
-            continue
-        for n, line in enumerate(text.splitlines(), 1):
-            if ALLOW_MARK in line:
-                continue
-            for k, rx in secret_rx:
-                for m in rx.finditer(line):
-                    v = m.group(0)
-                    if FIXTURE.search(v):
-                        continue  # a planted fake in a test sandbox; a random real key never spells these
-                    secrets.append({"file": str(p.relative_to(root)), "line": n, "kind": k,
-                                    "masked": v[:4] + "…" + v[-2:]})
-            for k, rx in personal_rx:
-                if rx.search(line):
-                    personal[k] = personal.get(k, 0) + 1
+            for n, line in text_lines(p):
+                secrets += line_secrets(line, secret_rx, str(p.relative_to(root)), n)
+                for k, rx in personal_rx:
+                    if ALLOW_MARK not in line and rx.search(line):
+                        personal[k] = personal.get(k, 0) + 1
+        except OSError as why:          # a file nobody could read is never a clean file: pack refuses
+            secrets.append({"file": str(p.relative_to(root)), "line": 0, "kind": "NOT READ", "masked": type(why).__name__})
     return secrets, personal
+
+
+def line_secrets(line, secret_rx, name, n):
+    if ALLOW_MARK in line:
+        return []
+    found = [(k, m.group(0)) for k, rx in secret_rx for m in rx.finditer(line)]
+    # a planted fake in a test sandbox; a random real key never spells these
+    return [{"file": name, "line": n, "kind": k, "masked": v[:4] + "…" + v[-2:]} for k, v in found if not FIXTURE.search(v)]
 
 
 def cmd_check(a):
@@ -426,16 +450,15 @@ def public_findings(paths, terms=()):
             files = [p for p in root.rglob("*") if p.is_file() and not any(s in p.parts for s in SKIP_NAMES)]
         for p in files:
             try:
-                if not p.is_file() or p.stat().st_size > 5 * 2**20:
+                if not p.is_file():
                     continue
-                raw = p.read_bytes()
-                if bytes(1) in raw[:8192]:
-                    continue  # binary: pictures, icons, resources
-                text = raw.decode("utf-8", "replace")
-            except OSError:
-                continue
-            for n, line in enumerate(text.splitlines(), 1):
-                out += [{"file": str(p), "line": n, **f} for f in line_findings(line, terms)]
+                with open(p, "rb") as f:
+                    if bytes(1) in f.read(8192):
+                        continue  # binary: pictures, icons, resources
+                for n, line in text_lines(p):
+                    out += [{"file": str(p), "line": n, **f} for f in line_findings(line, terms)]
+            except OSError as why:
+                out.append({"file": str(p), "line": 0, "kind": "not-read", "excerpt": type(why).__name__})
     return out
 
 
@@ -475,11 +498,18 @@ def history_findings(repo, terms):
 
 def pages_findings(account, terms):
     """What GitHub shows outside git: repository descriptions, release pages, issues and their bodies."""
+    out = []
+
     def gh(*args):
         r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode and args[0] == "repo":
+            raise SystemExit(f"GitHub could not be read, so nothing was checked: {r.stderr.strip()[:200]}")
+        if r.returncode and "disabled issues" not in r.stderr:
+            out.append({"file": "gh " + " ".join(args[:5]), "line": 0, "kind": "not-read", "excerpt": r.stderr.strip()[:70]})
         return r.stdout if r.returncode == 0 else ""
-    out = []
     repos = json.loads(gh("repo", "list", account, "--limit", "500", "--json", "name,description") or "[]")
+    if not repos:
+        raise SystemExit(f"GitHub lists no repository of {account}: nothing was checked (is the name right?)")
     for r in repos:
         full = f"{account}/{r['name']}"
         texts = [("description", r.get("description") or "")]
@@ -521,7 +551,8 @@ def cmd_public_check(a):
     for f in found:
         print(f"{f['kind']:<13} {f['file']}:{f['line']}  {f['excerpt']}")
     print(f"{len(found)} finding(s): {sum(f['kind'] == 'romanian' for f in found)} Romanian, "
-          f"{sum(f['kind'] == 'private-term' for f in found)} private term(s). Third-party lists (block lists,"
+          f"{sum(f['kind'] == 'private-term' for f in found)} private term(s), "
+          f"{sum(f['kind'] == 'not-read' for f in found)} not read. Third-party lists (block lists,"
           f" public-suffix data) can match by chance: judge each line.")
     return 3 if found else 0
 

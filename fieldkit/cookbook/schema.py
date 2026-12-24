@@ -55,6 +55,23 @@ PARAM = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _LOADED = {}          # path -> (size, mtime_ns, parsed): a cookbook is parsed once until it changes
 
 
+def duplicate_keys(text):
+    """-> ["line N: KEY"] for every key written twice in one mapping: YAML keeps the last one and says nothing."""
+    out, todo = [], [yaml.compose(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))]
+    while todo:
+        n = todo.pop()
+        if isinstance(n, yaml.MappingNode):
+            seen = set()
+            for k, v in n.value:
+                if k.value in seen and isinstance(k, yaml.ScalarNode):
+                    out.append(f"line {k.start_mark.line + 1}: {k.value}")
+                seen.add(k.value if isinstance(k, yaml.ScalarNode) else id(k))
+                todo.append(v)
+        elif isinstance(n, yaml.SequenceNode):
+            todo += n.value
+    return sorted(out)
+
+
 def load(path):
     """-> the cookbook dict with its shared steps in full (shared.py), or {"_error": why} when the file is not YAML."""
     from . import shared

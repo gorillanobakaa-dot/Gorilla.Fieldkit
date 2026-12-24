@@ -208,7 +208,10 @@ def judge_sockets(rows, procs, sigs, svcs, listen_only=False, pid=None):
     return out
 
 
-def sockets_verdict(judged):
+def sockets_verdict(judged, listed=None):
+    """listed: how many sockets Windows gave before any filter; none at all means that nobody could look."""
+    if not (len(judged) if listed is None else listed):
+        return "UNKNOWN: Windows listed no socket at all, so nothing was checked", 3
     flagged = [s for s in judged if s["judgement"] == "FLAGGED"]
     unverified = [s for s in judged if s["judgement"] == "UNVERIFIED"]
     exposed = [s for s in judged if s["exposed"]]
@@ -230,7 +233,7 @@ def cmd_ss(a):
     procs = {p: process_facts(p) for p in pids}
     sigs = signatures([f["exe"] for f in procs.values() if f["exe"]])
     judged = judge_sockets(rows, procs, sigs, services_by_pid(), a.listen, a.pid)
-    verdict, code = sockets_verdict(judged)
+    verdict, code = sockets_verdict(judged, len(rows))
     lines = [f"{'proto':<5} {'state':<12} {'local':<30} {'remote':<30} {'pid':>6} {'process':<22} {'signature':<12} "
              f"judgement  services"]
     for s in judged:

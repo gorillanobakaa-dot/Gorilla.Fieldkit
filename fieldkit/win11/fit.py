@@ -6,6 +6,7 @@ profile (and the profiles under it: they are cumulative) whose fact does not hol
 not changed: the ThinkPad keeps its profiles; another computer gets told what to leave out.
 """
 import json
+import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -65,9 +66,11 @@ def _key_exists(path):
 # Each probe -> True (the profile's assumption holds here), False (it does not), None (could not tell).
 def _wwan_unused():
     out = _ps("netsh mbn show interfaces")
-    if out is None:
+    if not (out or "").strip():
         return None
-    return "There is no Mobile Broadband interface" in out or "Not connected" in out or not out.strip()
+    if "There is no Mobile Broadband interface" in out or "Not connected" in out:
+        return True
+    return False if re.search(r"^\s*State\s*:", out, re.M) else None      # another language: not read, never a guess
 
 
 def _file_history_off():
