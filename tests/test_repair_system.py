@@ -225,3 +225,18 @@ def test_cli_dispatches_to_the_module(tmp_path):
     assert cli.main(["repair", "brace-parity-check", str(f)]) == 3
     f.write_text("int a(){}\n", encoding="utf-8")
     assert cli.main(["repair", "brace-parity-check", str(f)]) == 0
+
+
+def test_a_process_that_cannot_be_read_is_not_called_gone(monkeypatch, capsys):
+    import psutil
+
+    def denied(pid):
+        raise psutil.AccessDenied(pid)
+    monkeypatch.setattr(psutil, "Process", denied)
+    assert pg.main(["--pid", "4242", "--name", "x"]) == 3
+    assert "may still run" in capsys.readouterr().out
+
+    def gone(pid):
+        raise psutil.NoSuchProcess(pid)
+    monkeypatch.setattr(psutil, "Process", gone)
+    assert pg.main(["--pid", "4242", "--name", "x"]) == 0

@@ -14,10 +14,11 @@ from pathlib import Path
 
 from fieldkit import proc as fkproc
 
+from ..core import settings
 from . import registry
 
 def folder():
-    return Path(os.environ.get("FIELDKIT_PENDING_DEVICES") or registry.ROOT / "state" / "pending-devices")
+    return Path(os.environ.get("FIELDKIT_PENDING_DEVICES") or settings.state_root(registry.ROOT) / "state" / "pending-devices")
 
 def _file(item_id):
     return folder() / f"{item_id}.json"

@@ -6,6 +6,7 @@ import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import urllib.request
 import webbrowser
@@ -37,7 +38,10 @@ NET_WORDS = ("could not resolve", "dial tcp", "timeout", "timed out", "connectio
 # ---- seams -------------------------------------------------------------------------------------------------
 
 def run_gh(args, text=None):
-    p = fkproc.run(["gh", *args], input=text, capture_output=True, text=True, encoding="utf-8")
+    try:
+        p = fkproc.run(["gh", *args], input=text, capture_output=True, text=True, encoding="utf-8", timeout=600)  # waiter: the step is saved and sent again
+    except subprocess.TimeoutExpired:
+        raise Offline("no network: GitHub did not answer for 10 minutes") from None
     if p.returncode:
         low = ((p.stderr or "") + (p.stdout or "")).lower()
         if any(w in low for w in NET_WORDS):

@@ -15,6 +15,13 @@ from .cli import sources
 QUESTIONS = [("CreateFile function", "win32"), ("Get-Service cmdlet", "PowerShell-Docs"), ("Hyper-V virtual switch", "windowsserverdocs")]
 
 
+def _repos_inside(man, problems):
+    inside = {r["id"] for r in man["repos"]}
+    if not any(repo in inside for _, repo in QUESTIONS):
+        problems.append("no test question could be asked: none of their repos is in the pack")
+    return inside
+
+
 def check(out):
     out = Path(out)
     s = sources()
@@ -35,8 +42,10 @@ def check(out):
         db = Path(t) / "k.sqlite"
         with lzma.open(xz, "rb") as fi, open(db, "wb") as fo:
             shutil.copyfileobj(fi, fo, 1 << 20)
+        inside = _repos_inside(man, problems)
         for q, repo in QUESTIONS:
-            if repo not in {r["id"] for r in man["repos"]}:
+            if repo not in inside:
+                print(f"NOT ASKED ({repo} is not in this pack): {q}")
                 continue
             hits = index.find(db, q, 3, repo)
             if not hits or not any(h["url"] and h["url"].startswith("https://learn.microsoft.com/") for h in hits):

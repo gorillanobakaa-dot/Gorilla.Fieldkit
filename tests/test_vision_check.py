@@ -30,6 +30,13 @@ def test_a_negation_cancels_the_hit():
     assert vc.check_idea({"title": "Never ask the owner", "why": "removes the wait for approval"}) == []
 
 
+def test_a_negation_cancels_only_its_own_sentence():
+    """2026-12-24: one "without approval" anywhere hid every other brake of the same text."""
+    text = "Works without approval. Ask the owner which model to start."
+    assert [h["rule"] for h in vc.scan(text)] == ["ask-the-owner"]
+    assert vc.scan("Works without approval; never ask the owner.") == []
+
+
 def test_the_goal_is_read_from_the_project(tmp_path):
     (tmp_path / "README.md").write_text("# X\n\n## Goal\n\nShip with no one watching. More.\n", encoding="utf-8")
     assert vc.goal_tests(tmp_path)[0] == "Ship with no one watching."
@@ -58,6 +65,24 @@ def test_the_gate_logs_each_hit_once(tmp_path):
     assert hits and vc.gate(e, tmp_path)
     lines = vc.log_path(tmp_path).read_text(encoding="utf-8").splitlines()
     assert len(lines) == len(hits) and json.loads(lines[0])["ref"] == "I-99"
+
+
+def test_a_check_that_could_not_run_says_so(tmp_path, monkeypatch):
+    """2026-12-24: a broken rules file gave no warning, which reads as "this idea is fine"."""
+    broken = tmp_path / "vision_rules.yaml"
+    broken.write_text("rules: [{id: x, any: ['(']}]", encoding="utf-8")
+    monkeypatch.setattr(vc, "RULES", broken)
+    hits = vc.gate({"id": "I-98", **BAD}, tmp_path)
+    assert [h["rule"] for h in hits] == [vc.NOT_CHECKED]
+    assert vc.warning_lines(hits)[0].startswith("NOT CHECKED AGAINST YOUR GOAL: ")
+    assert vc.warning_lines(hits, lang="ro")[0].startswith("NEVERIFICAT")
+
+
+def test_a_log_that_cannot_be_written_keeps_the_warnings(tmp_path, monkeypatch):
+    def full(*_a, **_k):
+        raise OSError("the disk is full")
+    monkeypatch.setattr(vc, "log_hits", full)
+    assert vc.NOT_CHECKED not in [h["rule"] for h in vc.gate({"id": "I-97", **BAD}, tmp_path)] != []
 
 
 def test_the_review_marks_the_item_and_never_hides_it():

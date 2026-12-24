@@ -160,3 +160,10 @@ def test_refuses_same_name_and_purge_unknown(test_key):
 def test_doctor_runs():
     code, out = run("doctor")
     assert code in (0, 3) and "profiles folder" in out, out
+
+
+def test_an_uninstaller_that_still_works_is_not_stopped():
+    class Slow:
+        def wait(self, timeout):
+            raise pf.subprocess.TimeoutExpired("u.exe", timeout)      # no kill() here: calling one fails the test
+    assert pf.wait_uninstaller("u.exe", 5, popen=lambda *a, **k: Slow()) is None

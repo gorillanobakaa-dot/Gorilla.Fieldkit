@@ -47,11 +47,14 @@ def spec_for(repo, run=fkproc.run):
 
 
 def changed_files(repo, base="main", run=fkproc.run):
-    """Files this branch changes against origin/BASE, plus staged and unstaged edits (forward slashes)."""
+    """Files this branch changes against origin/BASE, plus staged and unstaged edits (forward slashes). When git cannot
+    say what the branch changes (no origin/BASE here), every tracked file counts as changed: all gates run."""
     out = set()
-    for args in (["diff", "--name-only", f"origin/{base}...HEAD"], ["diff", "--name-only", "HEAD"],
-                 ["diff", "--name-only", "--cached"]):
+    for args, instead in ((["diff", "--name-only", f"origin/{base}...HEAD"], ["ls-files"]),
+                          (["diff", "--name-only", "HEAD"], None), (["diff", "--name-only", "--cached"], None)):
         r = run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode and instead:
+            r = run(["git", "-C", str(repo), *instead], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode == 0:
             out.update(x.strip().replace("\\", "/") for x in (r.stdout or "").splitlines() if x.strip())
     return sorted(out)

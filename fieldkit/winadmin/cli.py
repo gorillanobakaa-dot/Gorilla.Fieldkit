@@ -5,8 +5,8 @@
     fieldkit winadmin run KEY [VALUE] run one entry by its key or number
     fieldkit winadmin show KEY        what it runs and whether it changes the computer
 
-The rows are data (menu.yaml); every row is an existing fieldkit command, so a fix still previews first and can
-be undone. Exit 0 done, 2 bad input, else the exit of the command that ran.
+The rows are data (menu.yaml); every row is an existing fieldkit command, and whether a fix previews
+first is that command's own rule (`show KEY` says what it runs). Exit 0 done, 2 bad input, else the exit of the command that ran.
 """
 import argparse
 import sys
@@ -40,12 +40,9 @@ def find(token, path=None):
 def command_for(item, value=""):
     """-> the argument list after `fieldkit`; a row that needs a value takes it, else ''."""
     need = item.get("needs")
-    run = item["run"]
-    if need:
-        if not value:
-            return None
-        run = run.replace("{" + need + "}", value)
-    return run.split()
+    if need and not value:
+        return None
+    return [w.replace("{%s}" % need, value) if need else w for w in item["run"].split()]     # the value stays one argument
 
 
 def render(path=None):

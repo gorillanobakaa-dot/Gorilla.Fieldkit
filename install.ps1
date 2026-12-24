@@ -1,7 +1,7 @@
 # Version: 1.2.0 - updated 26-12-11-15-50
 <#
 .SYNOPSIS
-Install Fieldkit on a Windows computer that has no git: the GitHub zip, a private Python
+Install Fieldkit on a Windows computer that has no git: the newest published version, a private Python
 environment in the folder, only the lean packages, then `fieldkit doctor --lean`.
 
 .DESCRIPTION
@@ -25,7 +25,7 @@ copied, not downloaded); FIELDKIT_SKIP_PIP=1 skips the PyPI step (tests, no netw
 .PARAMETER Target
 The folder Fieldkit goes into. Created if missing; refused if it has files or is under OneDrive.
 .PARAMETER Branch
-The GitHub branch whose zip is downloaded (main).
+Take GitHub's zip of this branch instead of the newest published version (no ready audit program in it, no sums to compare with).
 .PARAMETER Yes
 Answer yes to every question (only for a run you have already read through).
 .PARAMETER Rules
@@ -40,7 +40,7 @@ question when an Antigravity agent (agy) is found. After an update: fieldkit doc
 [CmdletBinding()]
 param(
     [string]$Target = (Join-Path $env:USERPROFILE 'Fieldkit'),
-    [string]$Branch = 'main',
+    [string]$Branch = '',
     [switch]$Yes,
     [switch]$Rules,
     [switch]$NoRules,
@@ -105,6 +105,29 @@ function Test-TargetFolder([string]$Path) {
     if (Test-Path -LiteralPath $Path -PathType Container) {
         $first = Get-ChildItem -LiteralPath $Path -Force | Select-Object -First 1
         if ($first) { return "$Path already has files ($($first.Name) ...). Pick an empty or new folder; nothing is overwritten" }
+    }
+    return $null
+}
+
+function Get-NewestTag([string]$Releases) {
+    # The address of the newest version ends in its name (.../releases/tag/v1.2.3); $null when GitHub does not say.
+    $ask = [Net.HttpWebRequest]::Create("$Releases/latest")
+    $ask.AllowAutoRedirect = $false
+    $ask.UserAgent = 'fieldkit-install'
+    try { $said = $ask.GetResponse(); try { $where = $said.Headers['Location'] } finally { $said.Close() } } catch { return $null }
+    $tag = "$where".Split('/')[-1]
+    if ($tag -match '^v[0-9]+(\.[0-9]+)*$') { return $tag }
+    return $null
+}
+
+function Get-PublishedSum([string]$Releases, [string]$Tag) {
+    # The SHA-256 the version itself publishes for its zip; $null when it cannot be read.
+    $web = New-Object Net.WebClient
+    $web.Headers.Add('User-Agent', 'fieldkit-install')
+    try { $text = $web.DownloadString("$Releases/download/$Tag/SHA256SUMS-$Tag.txt") } catch { return $null } finally { $web.Dispose() }
+    foreach ($line in $text.Split("`n")) {
+        $part = $line.Trim() -split '\s+\*?'
+        if ($part.Count -eq 2 -and $part[1] -eq "fieldkit-$Tag.zip" -and $part[0] -match '^[0-9a-fA-F]{64}$') { return $part[0].ToLower() }
     }
     return $null
 }
@@ -232,12 +255,16 @@ if ($MyInvocation.InvocationName -eq '.') { return }
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # the progress bar slows Invoke-WebRequest tenfold in 5.1
 
-if ($Branch -notmatch '^[A-Za-z0-9._/-]+$') { Write-Host "bad branch name: $Branch"; exit 2 }
+if ($Branch -and $Branch -notmatch '^[A-Za-z0-9._/-]+$') { Write-Host "bad branch name: $Branch"; exit 2 }
 try { $Target = [IO.Path]::GetFullPath($Target) } catch { Write-Host "bad target: $Target"; exit 2 }
 $why = Test-TargetFolder $Target
 if ($why) { Write-Host "REFUSED: $why"; exit 2 }
 $ZipUrl = $env:FIELDKIT_ZIP_URL
-if (-not $ZipUrl) { $ZipUrl = "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads/$Branch.zip" }
+$releases = $env:FIELDKIT_RELEASES_PAGE      # another address: tests, a mirror
+if (-not $releases) { $releases = 'https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/releases' }
+$published = -not $ZipUrl -and -not $Branch
+if ($published) { $ZipUrl = "$releases/latest" }
+elseif (-not $ZipUrl) { $ZipUrl = "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads/$Branch.zip" }
 $isFile = $ZipUrl -like 'file:*'
 
 Write-Host 'Fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents.'
@@ -252,7 +279,7 @@ if ($havePy) { Write-Host "  ok  Python $($havePy.Version) ($($havePy.Path))" }
 if ($gitExe) { Write-Host "  ok  Git ($($gitExe.Source))" }
 Write-Host 'WILL DOWNLOAD'
 if ($isFile) { Write-Host '  Fieldkit: copied from a file on this computer, nothing downloaded' }
-else { Write-Host '  Fieldkit, about 4 MB, from GitHub (GitHub sees this computer''s address)' }
+else { Write-Host '  Fieldkit, about 29 MB, from GitHub (GitHub sees this computer''s address)' }
 Write-Host '  A few small Python packages from PyPI (PyPI sees the address and the package names)'
 Write-Host '  They go into a private environment in the folder, so they never clash with your own Python packages.'
 if (-not $havePy) {
@@ -267,6 +294,7 @@ if ($env:FIELDKIT_SUMMARY -eq '1' -or -not [Console]::IsInputRedirected -or $Yes
 if (-not $havePy -and (Read-Answer "Python $MinPython or newer is missing. Install Python 3.12 next to what you have (winget, this user only)?")) {
     $null = Invoke-Quiet { & winget install --id Python.Python.3.12 -e --scope user --silent --accept-package-agreements --accept-source-agreements }
 }
+$want = $null
 $work = Join-Path ([IO.Path]::GetTempPath()) ('fieldkit-install-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -284,6 +312,14 @@ try {
         Write-Host '   GitHub (Microsoft) sees this computer''s address and the time; nothing else is sent.'
         if (-not (Read-Step '   Download it?')) { Write-Host 'STOPPED at step 1: nothing was downloaded or written.'; exit 3 }
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        if ($published) {
+            $tag = Get-NewestTag $releases
+            if (-not $tag) { Write-Host "STOPPED at step 1: GitHub did not say which version is the newest ($ZipUrl). Nothing was written; try again later."; exit 3 }
+            $want = Get-PublishedSum $releases $tag
+            if (-not $want) { Write-Host "STOPPED at step 1: the list of sums of $tag could not be read, so the download could not be checked. Nothing was written; try again later."; exit 3 }
+            $ZipUrl = "$releases/download/$tag/fieldkit-$tag.zip"
+            Write-Host "   The newest published version is $tag."
+        }
         try { Invoke-WebRequest -Uri $ZipUrl -OutFile $zipPath -UseBasicParsing }
         catch { Write-Host "STOPPED at step 1: the download failed: $($_.Exception.Message)"; exit 3 }
     }
@@ -293,6 +329,8 @@ try {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     $fs = [System.IO.File]::OpenRead($zipPath)
     try { $zipHash = (-join ($sha.ComputeHash($fs) | ForEach-Object { $_.ToString('x2') })) } finally { $fs.Dispose(); $sha.Dispose() }
+    if ($want -and $zipHash -ne $want) { Write-Host "REFUSED: the download is not the published one (SHA-256 $zipHash, published $want). Nothing was written; run this again."; exit 3 }
+    if ($want) { Write-Host "   The download is the published one (SHA-256 $want)." }
     $why = Test-ZipFile $zipPath
     if ($why) { Write-Host "REFUSED: $why"; exit 3 }
 
@@ -392,6 +430,7 @@ for name in sys.argv[1:]:
         $how = if ($Wheel) { 'as a wheel (a copy; after an update run fieldkit doctor --wheel)' } else { 'editable' }
         Add-Record "Installed: Fieldkit itself, $how from $Target (setuptools downloaded into pip's throwaway build environment, not kept)"
         & $vpy -m fieldkit pycache warm --install-pth | Out-Null   # P9: compile once, keep .pyc writing on
+        if ($LASTEXITCODE -ne 0) { Add-Record 'NOT done: the program files were not prepared for a fast start; later: fieldkit pycache warm --install-pth' }
     }
 
     # 5. the check
@@ -415,12 +454,12 @@ for name in sys.argv[1:]:
     # Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\voice\hook.py')) {
         Push-Location -LiteralPath $Target
-        try { & $vpy -m fieldkit voice wire --add } catch { Write-Host "   (voice alerts not set up: $_)" } finally { Pop-Location }
+        try { & $vpy -m fieldkit voice wire --add; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE; later: fieldkit voice wire --add" } } catch { Write-Host "   (voice alerts not set up: $_)" } finally { Pop-Location }
     }
     # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice (shown, not quiet). Never stops the install.
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\github\standing.py')) {
         Push-Location -LiteralPath $Target
-        try { & $vpy -m fieldkit github welcome --if-new } catch { Write-Host "   (GitHub settings audit skipped: $_)" } finally { Pop-Location }
+        try { & $vpy -m fieldkit github welcome --if-new; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE; later: fieldkit github welcome" } } catch { Write-Host "   (GitHub settings audit skipped: $_)" } finally { Pop-Location }
     }
 
     # 6. optional agent rules and the record

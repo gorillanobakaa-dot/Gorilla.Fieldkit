@@ -25,10 +25,12 @@ from fieldkit.core.settings import load_yaml
 ROOT = Path(__file__).resolve().parents[1]
 RULES = Path(__file__).with_name("ideas") / "vision_rules.yaml"
 LOG_NAME = "vision-hits.jsonl"
+SENTENCE = re.compile(r"(?<=[.;!?])\s+")
 from .ui import theme as _theme
 
 RED, OFF = _theme.sgr("error"), "\033[0m"
 PREFIX = "WORKS AGAINST YOUR GOAL"
+NOT_CHECKED = "not-checked"          # the one hit of an item the check could not read: silence would say "no conflict"
 
 
 def load_rules(path=None):
@@ -88,15 +90,27 @@ def goal_tests(root=None):
     return tests
 
 
+def _hit(rule, sentences):
+    """The first match of a rule in a sentence that does not excuse itself, or None."""
+    for s in sentences:
+        if any(p.search(s) for p in rule["_unless"]):
+            continue
+        m = next((x for p in rule["_any"] if (x := p.search(s))), None)
+        if m:
+            return m
+    return None
+
+
 def scan(text, rules=None, root=None, goals=None):
-    """-> [{rule, test, why, fix, match, goal}]: one per rule that hits. A negating phrase cancels the hit."""
+    """-> [{rule, test, why, fix, match, goal}]: one per rule that hits. A negating phrase cancels only the hits of
+    its own sentence: one "without approval" must not hide a brake three sentences later."""
     rules = rules if rules is not None else load_rules()
     goals = goals if goals is not None else goal_tests(root)
-    text = re.sub(r"\s+", " ", str(text or ""))
+    sentences = SENTENCE.split(re.sub(r"\s+", " ", str(text or "")))
     out = []
     for r in rules:
-        m = next((x for p in r["_any"] if (x := p.search(text))), None)
-        if not m or any(p.search(text) for p in r["_unless"]):
+        m = _hit(r, sentences)
+        if not m:
             continue
         n = int(r.get("test", 0))
         out.append({"rule": r["id"], "test": n, "why": r["why"].strip(), "fix": r["fix"].strip(),
@@ -121,6 +135,8 @@ def warning_lines(hits, color=False, lang="en"):
     for h in hits:
         goal = _tell("vi_goal", ' Goal: "{goal}"', lang, goal=h["goal"]) if h["goal"] else ""
         t = _tell("vi_prefix", PREFIX, lang) + f": {h['rule']} - {h['why']}{goal}"
+        if h["rule"] == NOT_CHECKED:
+            t = _tell("vi_not_checked", "NOT CHECKED AGAINST YOUR GOAL: {why}", lang, why=h["why"])
         out.append(f"{RED}{t}{OFF}" if color else t)
     return out
 
@@ -154,13 +170,17 @@ def log_hits(ref, hits, root=None, now=None):
 
 def gate(e, root=None):
     """The gate used by `ideas add` and the review: hits for this item, logged. Never raises (a broken rules file must
-    not stop the store); -> the hits."""
+    not stop the store), and never silent: -> the hits; a check that could not run is one hit that says so."""
     try:
         hits = check_idea(e, root=root)
+    except Exception as x:  # noqa: BLE001 - the guard warns; it never breaks the store or the review
+        return [{"rule": NOT_CHECKED, "test": 0, "why": f"{type(x).__name__}: {str(x)[:120]}", "fix": "fk ideas vision-check",
+                 "match": "", "goal": ""}]
+    try:
         log_hits(e.get("id") or e.get("ref") or "?", hits, root)
-        return hits
-    except Exception:  # noqa: BLE001 - the guard warns; it never breaks the store or the review
-        return []
+    except OSError:                  # the log could not be written: the person still sees every warning
+        pass
+    return hits
 
 
 def report(rows, goals, lang="en"):

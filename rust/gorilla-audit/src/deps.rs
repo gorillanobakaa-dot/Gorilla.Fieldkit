@@ -65,15 +65,18 @@ fn is_admin() -> bool {
     }
 }
 
-/// Which catalog entries a folder (or a YouTube URL) needs, from what is in it.
-pub fn needs(path: &str) -> Vec<&'static str> {
+/// The files one look at a folder reads.
+pub const LOOK_AT: usize = 50_000;
+
+/// Which catalog entries a folder (or a YouTube URL) needs, from what is in it; false when the look stopped at `most`.
+pub fn needs(path: &str, most: usize) -> (Vec<&'static str>, bool) {
     let mut n: Vec<&'static str> = Vec::new();
-    if path.contains("youtube.com/") || path.contains("youtu.be/") { return vec!["yt-dlp"]; }
+    if path.contains("youtube.com/") || path.contains("youtu.be/") { return (vec!["yt-dlp"], true); }
     let mut stack = vec![PathBuf::from(path)];
-    let mut seen = 0usize;
+    let (mut seen, mut whole) = (0usize, true);
     while let Some(p) = stack.pop() {
         seen += 1;
-        if seen > 50_000 { break; }
+        if seen > most { whole = false; break; }
         let name = p.file_name().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
         if name == ".git" { n.push("git"); continue; }
         if p.is_dir() {
@@ -85,7 +88,7 @@ pub fn needs(path: &str) -> Vec<&'static str> {
     }
     n.sort();
     n.dedup();
-    n
+    (n, whole)
 }
 
 pub struct Plan {
@@ -289,6 +292,11 @@ mod tests {
     }
     #[test]
     fn youtube_needs_ytdlp() {
-        assert_eq!(needs("https://youtu.be/x"), vec!["yt-dlp"]);
+        assert_eq!(needs("https://youtu.be/x", LOOK_AT), (vec!["yt-dlp"], true));
+        let d = std::env::temp_dir().join(format!("ga-needs-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("a.txt"), "x").unwrap();
+        assert_eq!((needs(d.to_str().unwrap(), LOOK_AT).1, needs(d.to_str().unwrap(), 1).1), (true, false));
+        fs::remove_dir_all(&d).unwrap();
     }
 }

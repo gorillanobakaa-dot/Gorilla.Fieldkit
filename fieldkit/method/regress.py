@@ -12,7 +12,7 @@ running is not a pass).
 
 Test names are read from the output of: pytest (-rA or -v), go test -v, unittest -v, and "[PASS] / [FAIL] name"
 or "PASS: / FAIL: name" lines. Records live in state/regress/<label>.json.
-Exit 0 when there is nothing new failing, 3 when there is, 2 for bad input. `record` exits 3 when it read no
+Exit 0 when there is nothing new failing and no test vanished, 3 when there is, 2 for bad input. `record` exits 3 when it read no
 test name (the command never tested anything), else 0 even with failures (a baseline may hold them).
 """
 import argparse
@@ -101,7 +101,7 @@ def compare(before, after):
     appeared = sorted(n for n in a if n not in b)
     vanished = sorted(n for n in b if n not in a)
     new_failing_appeared = [n for n in appeared if a[n] == "fail"]
-    ok = not new and not new_failing_appeared and bool(a)
+    ok = bool(a) and not any((new, new_failing_appeared, vanished))
     return {"ok": ok, "before": f"{before['passed']} passed / {before['failed']} failed",
             "after": f"{after['passed']} passed / {after['failed']} failed", "new_failures": new, "fixed": fixed,
             "still_failing": still, "appeared": appeared, "vanished": vanished,
@@ -116,7 +116,8 @@ def _lines(d):
                      ("vanished", "VANISHED"), ("appeared", "APPEARED")):
         for n in d[key][:40]:
             out.append(f"  {tag} {n}")
-    out.append("OK: nothing new failing" if d["ok"] else "the change made things fail")
+    out.append("OK: nothing new failing" if d["ok"] else "the change made things fail" if d["new_failures"] else
+               "NOT OK: " + (d["next"] or "a new test fails"))
     return out
 
 

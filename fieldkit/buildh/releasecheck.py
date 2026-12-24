@@ -28,7 +28,7 @@ from . import task
 
 def _run(args, timeout=7200):
     r = fkproc.run([sys.executable, "-m", "fieldkit", "build-harness", *args], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=timeout)
+                       encoding="utf-8", errors="replace", timeout=timeout, moving=True)
     return r.returncode, (r.stdout + r.stderr)
 
 

@@ -10,6 +10,8 @@ ConsoleWindowClass without Windows Terminal), which belongs to the program, so i
 The causes and repairs are data: window_causes.yaml. This tool opens nothing and stops nothing. `Guard` lets a long test
 watch its own windows and stop itself at the third one (fieldkit stranger). Windows only; elsewhere there is nothing to see.
 """
+import collections
+import functools
 import json
 import re
 import sys
@@ -27,6 +29,15 @@ def causes(path=None):
     return load_yaml(Path(path or CAUSES).read_text(encoding="utf-8"))["causes"]
 
 
+@functools.lru_cache(1)
+def _user32():
+    """-> (user32, the type of its window callback), made once: each new WinDLL leaves a class behind for the garbage
+    collector, and a watch looks up to 60 times a second."""
+    import ctypes
+    from ctypes import wintypes as w
+    return ctypes.WinDLL("user32"), ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+
+
 def visible():
     """-> {window handle: pid} of the visible console windows. Empty off Windows. Never raises."""
     if sys.platform != "win32":
@@ -34,9 +45,8 @@ def visible():
     try:
         import ctypes
         from ctypes import wintypes as w
-        u = ctypes.WinDLL("user32")
+        u, cb_t = _user32()
         out = {}
-        cb_t = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 
         def cb(h, _):
             if u.IsWindowVisible(h):
@@ -61,12 +71,13 @@ def chain(pid):
         p = psutil.Process(pid)
         while p is not None and len(out) < 12:
             with p.oneshot():
-                row = {"pid": p.pid, "name": p.name(), "cmd": "", "cwd": ""}
-                try:
+                row = {"pid": p.pid, "name": "", "cmd": "", "cwd": ""}
+                out.append(row)
+                try:                       # a program just being born answers with a bare OSError: its parents still count
+                    row["name"] = p.name()
                     row["cmd"], row["cwd"] = " ".join(p.cmdline()), p.cwd()
-                except psutil.Error:
+                except (psutil.Error, OSError):
                     pass
-            out.append(row)
             p = p.parent()
     except Exception:  # noqa: BLE001 - it ended while we looked: what was read is kept
         pass
@@ -136,16 +147,18 @@ class Guard:
     """Watch the windows opened below one process while it works; at the `limit`-th one call `halt(pid)` once.
 
         with Guard(pid, halt) as g: ...
-        g.events, g.halted
+        g.events, g.halted; g.others = the last windows that were not traced to `pid`, to say in a failure
     """
 
     def __init__(self, pid, halt, limit=FLASHING, watcher=watch):
         self.pid, self.halt, self.limit, self.watcher = pid, halt, limit, watcher
         self.events, self.halted, self._stop, self._thread = [], False, threading.Event(), None
+        self.others = collections.deque(maxlen=5)
 
     def _window(self, ev):
         if not any(r["pid"] == self.pid for r in ev["chain"]):
-            return                                         # somebody else's window
+            self.others.append(ev)                         # somebody else's window
+            return
         self.events.append(ev)
         if len(self.events) >= self.limit and not self.halted:
             self.halted = True

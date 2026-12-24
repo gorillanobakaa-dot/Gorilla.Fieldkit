@@ -515,6 +515,16 @@ rules:
     cost: "A state file a local run had left in the work folder (lifecycle/reap.stamp) went into a commit on 2026-12-22 and needed a second commit to take out; it was pushed before it was seen."
     do: "`git status --short` first; add the job's files by name when anything else is listed, and recycle what the job does not own."
     proof: tests/test_run_state_is_never_added.py
+  - id: gate.a-failed-read-is-not-an-empty-answer
+    dont: "Turn a program that failed (git, gh, powercfg, dpkg, the event log) into an empty answer and then say OK, because nothing bad was found in it."
+    cost: "2026-12-24: 1,776 audit findings were sorted and 243 were of this kind. Without origin/main the check of commit names said OK on every commit, and a process that could not be read was called gone."
+    do: "Look at the exit code before the text. What could not be read is a finding of its own: say NOT CHECKED, name the program and its words, and never exit 0. Write one test where that program fails."
+    proof: "tests/failed_read_mutations.yaml"
+  - id: ci.a-cancelled-run-is-no-red
+    dont: "Read a run that was cancelled as a failed one and start a repair."
+    cost: "2026-12-24: a run stopped by hand became a paid repair job for a pull request with no fault."
+    do: "Red needs a job that failed by itself; the summary check of a system fails for a cancelled job too and proves nothing. Start the cancelled jobs again once, then look."
+    proof: "tests/test_lifecycle_keeper.py"
   - id: gate.judge-the-change-not-the-wording
     dont: "Let a gate decide from words in a commit message or a title."
     cost: "The push gate main-fix-lesson refused a change on 2026-12-22 because its message held the words 'a red main'; the change repaired no red run. The message was reworded and the same change passed: the gate judged nothing."
@@ -565,6 +575,11 @@ rules:
     cost: "2026-12-24: two paid jobs repaired requests 3011 and 3059 while the batch that held them merged."
     do: "Read the member list of the open batch first. Only a batch that is red or in conflict gives its members back."
     proof: "tests/test_one_job_per_pr.py"
+  - id: loop.once-is-counted-on-the-work
+    dont: "Write \"only once\" on the id of a job when each new try gets a new id."
+    cost: "2026-12-24: a finished row was started again every hour (15:05, 16:10, 17:15, 18:20); each job answered that the work was already on main, and none of them could end it."
+    do: "Count the tries on the work itself (the brief, the row), or let the new job carry that it is the second try and stop there. Test it with a chain of two jobs, not with one job asked twice."
+    proof: tests/test_job_truth.py
   - id: loop.a-finished-job-lets-its-branch-go
     dont: "Send a job to a branch without asking which folder still stands on it."
     cost: "2026-12-24: git gives a branch to one folder at a time, and the folder of the ended job kept it. The repair jobs made up names of their own: about 15 refused pushes in five hours, and some fixes came back as a second pull request."
@@ -910,6 +925,26 @@ rules:
     cost: "2026-12-23: seven lists of 'duplicate' or 'unused' code were read again in the source: most claims were untrue or the code was kept for a reason; three were real."
     do: "Each claim is looked up in the code first. Only a proved one becomes a row, with the file and line that prove it."
     proof: "open: no check asks a finding for its proof"
+  - id: ci.a-hung-program-in-a-test-uses-no-processor
+    dont: "Build the stand-in of a hung program from something that keeps the processor busy."
+    cost: "2026-12-24: two tests called a busy child 'hung'. Since a time limit means time without progress, the limit rightly left it alone and one repair went red on GitHub twice."
+    do: "A hung program in a test is a tree where nothing moves (it waits for input or sleeps); a busy one is a test of its own, and it must survive."
+    proof: tests/test_liveness.py
+  - id: ci.a-test-waits-for-the-event-not-for-half-a-second
+    dont: "Sleep a fixed half second in a test and then read whether the thing happened."
+    cost: "2026-12-24: the repair of a red main waited one more round because a slow Windows machine needed longer than a test's fixed 0.5 s wait."
+    do: "Ask again until the event is there, with a patient end that only a real defect reaches."
+    proof: tests/test_long_horizon.py
+  - id: guard.a-program-seconds-old-may-not-be-readable-yet
+    dont: "Read a program's name or parent once, right after it appeared, and call an empty answer clean."
+    cost: "2026-12-24: the guard that watches tests for real windows missed one whose program had just started; main was red until the repair merged."
+    do: "Look again after a moment while the program is new; what stays unread is named as unread."
+    proof: tests/test_hog_flash.py
+  - id: ci.bookkeeping-is-never-a-red-pull-request
+    dont: "End a run red because a record that only makes the next run faster could not be written."
+    cost: "2026-12-24 18:55: every test of the repair for a red main had passed; the step that stores test times found nothing to store, ended with an error, and the merge stopped."
+    do: "Such a step warns and skips. Only a check of the change itself may turn a pull request red."
+    proof: .github/workflows/tests.yml
   - id: loop.a-lock-file-is-never-read-to-be-deleted
     dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
     cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
@@ -1010,6 +1045,11 @@ rules:
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
     do: "Copy the command from the plan's header. When a row survives, first ask which test file covers the broken module; if it is missing from the header, add it there."
     proof: "open: no check"
+  - id: code.one-odd-line-ends-no-run
+    dont: "Let one line that is too long, is not UTF-8 or has an unexpected shape end a program that reads many."
+    cost: "2026-12-24: the search program closed its session at the first long question, and a failed test without a name stopped the reading of every CI log in that run."
+    do: "Cut or replace what cannot be read, count it as bad, and read the next line. Take a start and an end off a text with strip_prefix and strip_suffix, never with positions that may cross."
+    proof: "rust/gorilla-analytics/src/extract.rs"
   - id: code.a-missing-import-is-repaired-where-the-name-is-used
     dont: "Repair 'name X is not defined' from the message alone, one name at a time."
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
@@ -1235,3 +1275,58 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: code.slow-work-is-not-stopped-by-the-clock
+    dont: "Give an install, a test run, a conversion or a model load a fixed limit that kills it while it still works."
+    cost: "2026-12-24: the audit found 24 places where an old laptop lost finished work, or was told 'failed', only because it was slow."
+    do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without any progress stop it, never N seconds of work. Catch TimeoutExpired, so one step that stands still does not end the rest."
+    proof: "tests/test_proc_idle.py"
+  - id: code.close-only-what-you-opened
+    dont: "End a program by its name (every firefox.exe, every hub.exe) before or after a check."
+    cost: "2026-12-24: the audit found six check scripts that closed the person's own browser, with unsaved work, or their running hub."
+    do: "Give the check its own profile folder and end it with fieldkit.proc.stop_using(folder). When the thing exists only once (a hotspot), stop with a plain sentence if the person's is running."
+    proof: "tests/test_proc_tree.py"
+  - id: code.one-question-one-answer
+    dont: "Let two commands work out the same answer in two ways, or name an option in a help text that the command does not take."
+    cost: "2026-12-24: the audit found two wifi commands naming two channels for one scan, a project brief that read last year's plan, a short name written twice, and a screenshot command that asked for an answer nobody could give it."
+    do: "The second command calls the first one's function. A refusal names an option that exists. With --json every answer is JSON, the refusal too."
+    proof: "tests/test_one_answer.py"
+  - id: code.no-answer-is-not-not-started
+    dont: "Start the same session a second way because the first way gave no answer in time."
+    cost: "2026-12-24: the audit found that 30 s without an answer over the cable started the same paid session again over SSH."
+    do: "Say that it may have started and how to look. A second way is only for a start that was refused."
+    proof: "tests/one_holder_mutations.yaml"
+  - id: code.a-lock-belongs-to-its-holder
+    dont: "Take a lock over because it is old, or keep it because some program has the holder's number."
+    cost: "2026-12-24: the audit found a send lock taken after 120 s from a slow sender, and a migration lock that any new program with the same number held for ever."
+    do: "Use core/oslock.FileLock: the system lets go when the holder ends. A lock file that stays holds the PID and its start time, and both are compared."
+    proof: "tests/one_holder_mutations.yaml"
+  - id: ci.take-a-request-back-by-its-door
+    dont: "Take the train label off by hand to keep a pull request out of main."
+    cost: "2026-12-24 17:19: the label was off, the declaration stayed, and the train merged the pull request into main in the middle of a release."
+    do: "`fieldkit ship ready N --withdraw`: it takes the declaration and both labels off."
+    proof: "tests/test_train.py"
+  - id: port.the-installer-brings-what-was-released
+    dont: "Let an installer fetch other files than the release that was tested and published."
+    cost: "2026-12-24: both installers took the zip of the main branch. A new computer never got the ready programs of the release, nothing was compared with a published sum, and the screen promised 4 MB where 20 came."
+    do: "Take the newest published version, compare it with its own SHA256SUMS, and stop when it differs."
+    proof: "tests/install_published_mutations.yaml"
+  - id: data.a-shared-file-is-swapped-in-whole
+    dont: "Write a file that other programs read by emptying it and filling it again."
+    cost: "2026-12-24: one test rewrote the list of commands in place while another read it. The reader found an empty file, and a sound pull request turned red."
+    do: "Write a file beside it and replace the old one in one step (`put` in fieldkit/core/generated.py)."
+    proof: "tests/generated_in_one_step_mutations.yaml"
+  - id: gate.not-checked-is-never-read-as-fine
+    dont: "Let a check that could not run, or could not write its result, answer like one that found nothing."
+    cost: "2026-12-24: the vision check said an idea was fine when it had not looked, and a session clear said ok without its handover."
+    do: "Answer with a third word, not checked, and show it. Break the check once and see the test go red."
+    proof: "tests/not_checked_is_said_mutations.yaml"
+  - id: gate.a-release-is-checked-by-what-it-ships
+    dont: "Ask every release for the proofs of a kind of file it does not have."
+    cost: "2026-12-24: the public 0.12.0 was sound, and its own check refused it for a missing package install run it never needs."
+    do: "Read the kind of release from its data, check what it ships, and say what was not checked."
+    proof: "tests/relfiles_source_release_mutations.yaml"
+  - id: gate.one-good-word-does-not-clear-the-text
+    dont: "Let one excusing word anywhere in a text cancel a warning about another part of it."
+    cost: "2026-12-24: the vision check dropped its warning when the words 'without approval' stood in any sentence, even when the next one made the run wait for a person."
+    do: "Judge each sentence by itself; an excuse clears only the sentence it stands in."
+    proof: "tests/vision_sentence_mutations.yaml"

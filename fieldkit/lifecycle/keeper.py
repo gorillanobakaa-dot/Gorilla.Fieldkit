@@ -1413,6 +1413,8 @@ def _start_with_no_pr(p, t, st, ctx):
     st["done"][key] = ctx["stamp"]
     if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
         return []
+    if str(t.get("again") or "").startswith("job_truth:"):       # it was the second look, and a new job has a new id:
+        return []                                                # one finished row was started again every hour (2026-12-24)
     why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
     return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
 
@@ -1647,12 +1649,42 @@ def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
             f"PLAN ITEM: {plan}\n")
 
 
+CUT_SEEN_S = 1800              # GitHub may show the old end of a run for a while after it was started again
+
+
 def _waits_for_main(p, st, ctx):
     """The red pull requests whose only fault is a red main, decided once per round (method/mainred.waits_for_main)."""
     from ..method import mainred
     red = [pr for pr in ctx["prs"] if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES)
            and not p.parked(pr["headRefName"]) and ctx["ci"](pr["headRefOid"])[0] == "red"]
-    return mainred.waits_for_main(p, st, ctx, red)
+    cut, said = _run_cut_again(p, st, ctx, red)
+    held, out = mainred.waits_for_main(p, st, ctx, [pr for pr in red if pr["number"] not in cut])
+    return held | cut, said + out
+
+
+def _run_cut_again(p, st, ctx, red):
+    """-> (numbers of the red pull requests whose run was only cancelled, actions). Their jobs run again once per head:
+    nothing failed, so there is nothing to repair. Cut a second time (a job over its own time limit ends so too): the
+    usual path takes it."""
+    from ..method import train
+    if "cut" in ctx:                                     # two rules ask in one round
+        return ctx["cut"], []
+    cut, out = ctx.setdefault("cut", set()), []
+    again = st["cut_runs"] = {k: at for k, at in st.get("cut_runs", {}).items() if ctx["now"] - at < 7 * 86400}
+    for pr in red if hasattr(p, "rerun_failed") else []:
+        n, head = pr["number"], pr["headRefOid"]
+        key = f"cut:{n}:{head}"
+        if not ctx["ci"](head)[1].startswith(train.CUT) or ctx["now"] - again.get(key, ctx["now"]) > CUT_SEEN_S:
+            continue
+        cut.add(n)
+        if key in again:
+            continue
+        ok, _, msg = p.rerun_failed(head)
+        if ok:
+            again[key] = ctx["now"]
+        out.append(_act("red_fix", key, f"PR {n}: its run at {head[:8]} was cancelled, no test failed: "
+                        + ("the stopped jobs run again" if ok else f"starting them again FAILED ({msg[:80]}), tried again next round"), ok))
+    return cut, out
 
 
 def rule_red_fix(p, cfg, st, ctx):

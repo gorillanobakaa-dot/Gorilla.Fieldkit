@@ -236,7 +236,7 @@ NEXT: edit the drafts, then fieldkit pipeline plan NAME
     show DIR | open DIR | json DIR   the screen of what came back | the whole count as text | the result as data
     todo DIR [--mistakes FILE]       the work list (WORKLIST.md): one row per failure, its barrier, its next step; --format json for a model
     export DIR [--dest OUT]          CSV tables for Excel or a database: failures, occurrences, promises, by_day, calls, messages, worklist.json, README.md
-    verify DIR [FILE ...] --prices FILE   counts every call, error and dollar again with a second reader; writes VERIFY.md and MANIFEST.json (SHA-256 of every file); exit 3 if they differ
+    verify DIR [FILE ...] --prices FILE   counts every call, error and dollar again with a second reader; writes VERIFY.md and MANIFEST.json (SHA-256 of every file); exit 3 if they differ or only part was counted twice
     week DIR --baseline FILE         this week's outcomes against the audited week, per 1,000 calls
     debts DIR --ledger FILE   failures seen twice become debts; prints the one to repair next
     pay ID ... --commit SHA --test PATH   closes a debt only if the commit is on main and changes that test

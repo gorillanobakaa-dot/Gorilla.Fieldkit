@@ -87,3 +87,11 @@ def test_a_label_github_does_not_list_is_a_finding():
     assert len(f) == 1 and "fieldkit-release-inputs" in f[0]
     assert runners.check_labels("r.yml", wf, ["fieldkit-release-inputs"]) == []
     assert runners.check_labels("r.yml", wf, None) == []
+
+
+def test_unread_runner_labels_are_a_finding(monkeypatch, capsys):
+    monkeypatch.setattr(runners, "listed_labels", lambda slug: None)
+    assert runners.main(["--repo", "o/r"]) == 3
+    assert "could not be read" in capsys.readouterr().out
+    monkeypatch.setattr(runners, "listed_labels", lambda slug: [])
+    assert runners.main(["--repo", "o/r"]) == 0

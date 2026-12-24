@@ -136,7 +136,8 @@
 - {glob: "fieldkit/github/ghcore.py", tests: [tests/test_ghcore.py, tests/test_ghnow.py, tests/test_ghpr.py, tests/test_ghhist.py, tests/test_ghreds.py, tests/test_ghact.py, tests/test_ghspeed.py]}
 - {glob: "inventory.py", tests: [], why: "a stand-alone script at the root; no test or module imports it"}
 - {glob: "fieldkit/review_verdict.py", tests: [tests/test_review.py, tests/test_review_fix.py]}
-- {glob: "fieldkit/ui/layout.py", tests: [tests/test_review_view.py]}
+- {glob: "fieldkit/ui/layout.py", tests: [tests/test_review_view.py, tests/test_layout_lines.py]}
+- {glob: "tests/layout_lines_mutations.yaml", tests: [tests/test_layout_lines.py]}
 - {glob: "fieldkit/review_view.py",tests: [tests/test_review_view.py, tests/test_review.py]}
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}
 - {glob: "rust/agy-tools/**", tests: [tests/test_antigravity.py]}
@@ -153,10 +154,15 @@
 - {glob: "fieldkit/lifecycle/roundup.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/metrics.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
-- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py, tests/test_teach.py], also: true}
+- {glob: "install.sh", tests: [tests/test_install_published.py], also: true}
+- {glob: "install.ps1", tests: [tests/test_install_published.py], also: true}
+- {glob: "tests/test_install_sh.py", tests: [tests/test_install_published.py], also: true}
+- {glob: "tests/test_install_ps1.py", tests: [tests/test_install_published.py], also: true}
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py, tests/test_desk_findbin.py]}
 - {glob: "fieldkit/desk/auditbin.py", tests: [tests/test_auditbin.py]}
+- {glob: "fieldkit/desk/audit.py", tests: [tests/test_auditbin.py], also: true}
 - {glob: "fieldkit/desk/audit_bin/**", tests: [tests/test_auditbin.py]}
 - {glob: ".github/workflows/audit-binaries.yml", tests: [tests/test_auditbin.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}

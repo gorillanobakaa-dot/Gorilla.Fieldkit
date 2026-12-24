@@ -1,11 +1,14 @@
 # Each mutation must make tests/test_limit_gate.py fail
 #   fieldkit mutate --plan tests/limit_gate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_limit_gate.py
 - file: fieldkit/limit_gate.py
-  swap: ['        if FIXED.search(code) and not WAITER.search(comment):', '        if False:']
+  swap: ['        if FIXED.search(code) and not WAITER.search(comment) and not MOVING.search(code):', '        if False:']
   why: a new fixed time limit passes the gate
 - file: fieldkit/limit_gate.py
-  swap: ['        if FIXED.search(code) and not WAITER.search(comment):', '        if FIXED.search(code):']
+  swap: ['        if FIXED.search(code) and not WAITER.search(comment) and not MOVING.search(code):', '        if FIXED.search(code) and not MOVING.search(code):']
   why: a waiter that says why is refused, so people bypass the gate
 - file: fieldkit/limit_gate.py
   swap: ['            path = name if name and SCOPE.match(name) and name not in SKIP else None', '            path = name']
   why: test files with short timeouts are refused and the gate gets switched off
+- file: fieldkit/limit_gate.py
+  swap: ['MOVING.search(code)', 'MOVING.search(text)']
+  why: a comment that names the word lets a real clock through

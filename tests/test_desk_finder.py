@@ -291,7 +291,7 @@ def test_the_command_tree_is_built_without_pillow(monkeypatch):
     monkeypatch.delitem(sys.modules, "fieldkit.icons.iconkit", raising=False)
     mod = importlib.import_module("fieldkit.icons.iconkit")
     assert mod.Image is None and "build" in mod.build_parser()._subparsers._group_actions[0].choices
-    assert mod.main(["desktop-size"]) == 2
+    assert mod.main(["frames", "x.ico"]) == 2                 # needs Pillow: refused in words, no traceback
     monkeypatch.delitem(sys.modules, "fieldkit.icons.iconkit", raising=False)
 
 

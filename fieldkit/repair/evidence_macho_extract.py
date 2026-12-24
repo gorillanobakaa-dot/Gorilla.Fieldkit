@@ -142,10 +142,14 @@ def main(argv=None):
         for i, s in enumerate(slices):
             print(f"slice {i}: cpu={s['cpu']} min_os={[m['version'] + ('' if m['macos'] else '/plat' + str(m['platform'])) for m in s['min_os']]} "
                   f"deps={len(s['deps'])} rpaths={len(s['rpaths'])}")
-    if newest and newest > maximum:
+    if not newest:
+        emit(a.json, "FAIL", "NOT CHECKED: the binary states no minimum macOS, so there is nothing to compare",
+             "look at its deployment target by hand (otool -l), or build it with one", data_out)
+        return 3
+    if newest > maximum:
         emit(a.json, "FAIL", f"minimum macOS {'.'.join(map(str, newest))} is newer than {a.max_minos}",
              "build against an older SDK/deployment target, or raise --max-minos on purpose", data_out)
         return 3
-    emit(a.json, "PASS", f"{len(slices)} slice(s); newest macOS minimum {data_out['newest_macos_min'] or 'not stated'} (limit {a.max_minos})",
+    emit(a.json, "PASS", f"{len(slices)} slice(s); newest macOS minimum {data_out['newest_macos_min']} (limit {a.max_minos})",
          "none", data_out)
     return 0

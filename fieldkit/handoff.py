@@ -994,7 +994,7 @@ def dispatch_lmstudio(card: HandoffCard, args: argparse.Namespace, res: Dict[str
     req = urllib.request.Request(f"{LMSTUDIO_URL}/chat/completions", data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with urllib.request.urlopen(req, timeout=3600) as r:  # waiter: a small computer answers a long prompt slowly; only this reader gives up
             reply = json.loads(r.read().decode())["choices"][0]["message"]["content"]
     except Exception as exc:  # noqa: BLE001
         res.update(status="ERROR", message=f"LM Studio request failed (server on :1234 running?): {exc}")

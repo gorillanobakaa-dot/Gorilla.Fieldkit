@@ -31,15 +31,16 @@ fn classify(input: PathBuf, out: PathBuf, threads: Option<usize>) -> Result<Stri
     let (mut bad, mut total, mut used_threads) = (0usize, 0usize, 1usize);
     loop {
         let mut lines = Vec::with_capacity(batch.min(4096));
-        let mut buf = String::new();
+        let mut buf = Vec::new();
         while lines.len() < batch {
             buf.clear();
-            let n = reader.read_line(&mut buf).map_err(|e| e.to_string())?;
+            let n = reader.read_until(b'\n', &mut buf).map_err(|e| e.to_string())?;
             if n == 0 {
                 break;
             }
-            if !buf.trim().is_empty() {
-                lines.push(buf.trim_end().to_string());
+            let line = String::from_utf8_lossy(&buf); // a log may hold bytes that are no text; the run goes on
+            if !line.trim().is_empty() {
+                lines.push(line.trim_end().to_string());
             }
         }
         if lines.is_empty() {

@@ -42,6 +42,7 @@ en:
   rd_head: "The research page's citations are due for their three-month check ({why}):"
   rd_do: "    {page}: re-read each source, update its Status line and the 'Last checked' date."
   vi_prefix: "WORKS AGAINST YOUR GOAL"
+  vi_not_checked: "NOT CHECKED AGAINST YOUR GOAL: {why}"
   vi_goal: " Goal: \"{goal}\""
 es:
   aa_head: "{n} decisiones que el sistema tomó solo:"
@@ -85,6 +86,7 @@ es:
   rd_head: "Toca la comprobación trimestral de las citas de la página de investigación ({why}):"
   rd_do: "    {page}: vuelve a leer cada fuente, actualiza su línea Status y la fecha 'Last checked'."
   vi_prefix: "VA CONTRA TU OBJETIVO"
+  vi_not_checked: "NO SE COMPROBÓ CON TU OBJETIVO: {why}"
   vi_goal: " Objetivo: \"{goal}\""
 it:
   aa_head: "{n} decisioni che il sistema ha preso da solo:"
@@ -128,6 +130,7 @@ it:
   rd_head: "È ora del controllo trimestrale delle citazioni della pagina di ricerca ({why}):"
   rd_do: "    {page}: rileggi ogni fonte, aggiorna la sua riga Status e la data 'Last checked'."
   vi_prefix: "VA CONTRO IL TUO OBIETTIVO"
+  vi_not_checked: "NON CONTROLLATO CON IL TUO OBIETTIVO: {why}"
   vi_goal: " Obiettivo: \"{goal}\""
 pt:
   aa_head: "{n} decisões que o sistema tomou sozinho:"
@@ -171,6 +174,7 @@ pt:
   rd_head: "Está na altura da verificação trimestral das citações da página de investigação ({why}):"
   rd_do: "    {page}: relê cada fonte, atualiza a sua linha Status e a data 'Last checked'."
   vi_prefix: "VAI CONTRA O TEU OBJETIVO"
+  vi_not_checked: "NÃO VERIFICADO COM O TEU OBJETIVO: {why}"
   vi_goal: " Objetivo: \"{goal}\""
 ro:
   aa_head: "{n} decizii pe care sistemul le-a luat singur:"
@@ -214,4 +218,5 @@ ro:
   rd_head: "E timpul verificării la trei luni a citărilor din pagina de cercetare ({why}):"
   rd_do: "    {page}: recitește fiecare sursă, actualizează rândul ei Status și data 'Last checked'."
   vi_prefix: "LUCREAZĂ ÎMPOTRIVA SCOPULUI TĂU"
+  vi_not_checked: "NEVERIFICAT FAȚĂ DE SCOPUL TĂU: {why}"
   vi_goal: " Scop: \"{goal}\""

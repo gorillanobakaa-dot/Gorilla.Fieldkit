@@ -131,13 +131,21 @@ def check_source(root, exts, say):
     return bad
 
 
+UNCHECKED = []          # what this run could not look at: it is never part of an OK
+
+
+def skipped(say, what):
+    say("   NOT CHECKED: %s" % what)
+    UNCHECKED.append(what)
+    return []
+
+
 def check_build(root, exts, say):
     od = objdir(root)
     say("")
     say("2. BUILD OUTPUT")
     if not od or not od.is_dir():
-        say("   objdir not found - skipping")
-        return []
+        return skipped(say, "the build output (no objdir)")
     binroot = od / "dist" / "bin"
     bad = []
     for e in exts:
@@ -167,16 +175,14 @@ def check_build(root, exts, say):
 def check_runtime(install, exts, say, seconds):
     """Launch a REAL window and read the location the browser assigned."""
     if sys.platform != "win32":
-        say('not-this-platform: the running-browser check needs Windows')
-        return []
+        return skipped(say, "the running browser (this check needs Windows)")
     say("")
     say("3. RUNNING BROWSER  (a real window - headless does not run the hook)")
     exe = install / "firefox.exe"
     if not exe.is_file():
         exe = install / "firefox"
     if not exe.is_file():
-        say("   no firefox binary at %s - skipping" % install)
-        return []
+        return skipped(say, "the running browser (no firefox binary at %s)" % install)
     prof = Path(tempfile.mkdtemp(prefix="verifyext_"))
     bad = []
     try:
@@ -189,10 +195,7 @@ def check_runtime(install, exts, say, seconds):
         except Exception:
             pass
         time.sleep(2)
-        fkproc.run(["powershell", "-NoProfile", "-Command",
-                        "Get-Process firefox -ErrorAction SilentlyContinue |"
-                        " Stop-Process -Force"],
-                       capture_output=True)
+        fkproc.stop_using(prof)                      # never the browser the person has open
         j = prof / "extensions.json"
         if not j.is_file():
             say("   the browser wrote no extensions.json")
@@ -220,6 +223,19 @@ def check_runtime(install, exts, say, seconds):
     finally:
         shutil.rmtree(prof, ignore_errors=True)
     return bad
+
+
+def verdict(bad, source_only, say):
+    if bad:
+        print("FAIL: %d problem(s)" % len(bad))
+        for b in bad:
+            print("  - %s" % b)
+        return 1
+    if UNCHECKED:
+        print("NOT FULLY CHECKED: %s" % "; ".join(UNCHECKED))
+        return 2
+    say("OK: every bundled extension is packaged and registered%s." % ("" if source_only else ", and VISIBLE"))
+    return 0
 
 
 def main():
@@ -250,18 +266,11 @@ def main():
         if install:
             bad += check_runtime(install, exts, say, args.seconds)
         else:
-            say("")
-            say("3. RUNNING BROWSER - no install found, skipped")
+            skipped(say, "the running browser (no install found)")
 
     say("")
     say("=" * 68)
-    if bad:
-        print("FAIL: %d problem(s)" % len(bad))
-        for b in bad:
-            print("  - %s" % b)
-        return 1
-    say("OK: every bundled extension is packaged, registered, and VISIBLE.")
-    return 0
+    return verdict(bad, args.source_only, say)
 
 
 if __name__ == "__main__":

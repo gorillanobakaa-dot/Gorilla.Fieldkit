@@ -56,7 +56,7 @@ fn cases(j: &Json) -> Vec<(String, u64, String)> {
 
 /// Brings the book up to date with a scan. Returns one line for each change.
 pub fn update(b: &mut Book, j: &Json) -> Vec<String> {
-    let (mut said, to) = (Vec::new(), j.at("period.to").text());
+    let (mut said, from, to) = (Vec::new(), j.at("period.from").text(), j.at("period.to").text());
     for (id, episodes, last) in cases(j) {
         if episodes < 2 { continue; }
         match b.get_mut(&id) {
@@ -76,7 +76,9 @@ pub fn update(b: &mut Book, j: &Json) -> Vec<String> {
         }
     }
     for d in b.values_mut().filter(|d| d.state == "paid") {
-        if secs(&to) - secs(&d.paid) >= QUIET_DAYS * 86400 {
+        // The quiet days count only when this scan looked at them: a scan that began after the repair did not.
+        let looked = secs(&from) > 0 && secs(&from) <= secs(&d.paid);
+        if looked && secs(&to) - secs(&d.paid) >= QUIET_DAYS * 86400 {
             d.state = "closed".into();
             said.push(format!("CLOSED {}: {QUIET_DAYS} days of logs after the repair show no new case", d.id));
         }
@@ -127,8 +129,10 @@ pub fn read_scan(dir: &Path) -> Result<Json, String> {
 mod tests {
     use super::*;
 
-    fn scan(episodes: u64, last: &str, to: &str) -> Json {
-        json::parse(&format!(r#"{{"period":{{"from":"2026-12-01T00:00Z","to":"{to}"}},"failures":[
+    fn scan(episodes: u64, last: &str, to: &str) -> Json { scan_of("2026-12-01T00:00Z", episodes, last, to) }
+
+    fn scan_of(from: &str, episodes: u64, last: &str, to: &str) -> Json {
+        json::parse(&format!(r#"{{"period":{{"from":"{from}","to":"{to}"}},"failures":[
             {{"rule":"main-red","area":"ci","episodes":{episodes},"last":"{last}"}},
             {{"rule":"owner-again","area":"owner","episodes":9,"last":"{last}"}}]}}"#)).unwrap()
     }
@@ -144,6 +148,10 @@ mod tests {
         // Two quiet days prove nothing yet.
         assert!(update(&mut b, &scan(2, "2026-12-03T10:00Z", "2026-12-06T00:00Z")).is_empty());
         assert_eq!(b["main-red"].state, "paid");
+        // Nor does a scan that begins after the repair, or one that does not say where it begins.
+        for from in ["2026-12-06T00:00Z", "-"] {
+            assert!(update(&mut b, &scan_of(from, 2, "2026-12-03T10:00Z", "2026-12-20T00:00Z")).is_empty());
+        }
         assert_eq!(update(&mut b, &scan(2, "2026-12-03T10:00Z", "2026-12-07T00:00Z")).len(), 1);
         assert_eq!(b["main-red"].state, "closed");
         update(&mut b, &scan(3, "2026-12-09T00:00Z", "2026-12-09T01:00Z"));

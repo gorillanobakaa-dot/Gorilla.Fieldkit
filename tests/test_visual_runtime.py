@@ -489,3 +489,26 @@ def test_the_visual_command_takes_the_probe_change_options(monkeypatch, tmp_path
     assert rc == 3 and got["only"] == ("about:license",)
     assert got["change"] == {"omni": {"omni.ja:chrome/x.css": str(fix)}, "subs": [("old-logo.png", "new-logo.png")]}
     assert cli.main(["build-harness", "visual", "t1", f"omni=omni.ja:chrome/x.css={fix}", "--static"]) == 2
+
+
+def test_a_run_that_still_writes_pages_goes_on_and_a_silent_one_is_stopped(tmp_path):
+    """Audit 2026-12-24: the limit was made for 90 pages, so an old laptop's run was stopped while it measured."""
+    copy, killed = tmp_path / "browser", []
+    copy.mkdir()
+
+    class Slow(FakeProc):
+        looks = 0
+
+        def wait(self, timeout=None):
+            self.looks += 1
+            if self.looks <= 5:                            # five limits pass, a new page in each
+                runtime.results_file(copy, 1).write_text("x" * self.looks)
+                raise subprocess.TimeoutExpired("firefox", timeout)
+            if self.hang:
+                raise subprocess.TimeoutExpired("firefox", timeout)
+            return 0
+    for hang in (False, True):
+        r = runtime.launch(copy, tmp_path / "p", 1, 5, popen=lambda *a, **k: Slow(hang), kill=killed.append, sleep=lambda s: None)
+        assert r["timed_out"] is hang
+        runtime.results_file(copy, 1).unlink()
+    assert killed == [4242]

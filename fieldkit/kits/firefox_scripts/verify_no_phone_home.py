@@ -119,9 +119,11 @@ def main():
         "$deadline = (Get-Date).AddSeconds(%d);"
         "while ((Get-Date) -lt $deadline) {"
         "  $ids = @($p.Id);"
-        "  $kids = Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" "
-        "          | Select-Object -ExpandProperty ProcessId;"
-        "  $ids += $kids;"
+        # Only this run's browser: the one with our new profile, and its children. The person's own windows are
+        # neither watched (their traffic is not this build's) nor closed.
+        "  $all = @(Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\");"
+        "  $ids += @($all | Where-Object { $_.CommandLine -like '*%s*' } | ForEach-Object { $_.ProcessId });"
+        "  $ids += @($all | Where-Object { $ids -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId });"
         "  foreach ($id in ($ids | Select-Object -Unique)) {"
         "    try {"
         "      Get-NetTCPConnection -OwningProcess $id -ErrorAction SilentlyContinue |"
@@ -136,7 +138,6 @@ def main():
         "  }"
         "  Start-Sleep -Milliseconds 400"
         "};"
-        "Get-Process firefox -ErrorAction SilentlyContinue | Stop-Process -Force;"
         # Reverse DNS is useless for CDN-hosted services: a Fastly or Google
         # Cloud address resolves to nothing, or to a generic cloud PTR, and
         # 'four unidentified IPs' is not good enough to support a privacy
@@ -147,9 +148,12 @@ def main():
         "  Select-Object -ExpandProperty Entry -Unique } catch {};"
         "Write-Output '---END---';"
         "$seen.Keys | Sort-Object"
-    ) % (str(exe), str(prof), (",'%s'" % mode if mode else ""), args.seconds)
+    ) % (str(exe), str(prof), (",'%s'" % mode if mode else ""), args.seconds, prof.name)
 
-    out = ps(script, timeout=args.seconds + 180)
+    try:
+        out = ps(script, timeout=args.seconds + 180)
+    finally:
+        fkproc.stop_using(prof)
     dns, endpoints, bucket = [], [], None
     for line in out.splitlines():
         t = line.strip()

@@ -1,0 +1,14 @@
+# Each mutation must make tests/test_one_holder.py fail
+#   fieldkit mutate --plan tests/one_holder_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_one_holder.py
+- file: fieldkit/agents/ssh.py
+  swap: ["    except subprocess.TimeoutExpired:\n        raise RuntimeError(", "    except subprocess.TimeoutExpired:\n        raise OSError("]
+  why: no answer is not said in plain words
+- file: fieldkit/agents/bridge.py
+  swap: ["        try:\n            res = ssh.start_once(", "        try:\n            res = subprocess.CompletedProcess([], 1, '', '') if to else ssh.start_once("]
+  why: a session is started a second time over SSH
+- file: fieldkit/peers/link.py
+  swap: ["        while not self.lock.take():", "        while False:"]
+  why: two senders take the same number
+- file: fieldkit/migrate/guard.py
+  swap: ["(ct is None or contain.ctime(pid) is None or contain.same(pid, ct))", "True"]
+  why: another program with the same number holds the lock for ever
