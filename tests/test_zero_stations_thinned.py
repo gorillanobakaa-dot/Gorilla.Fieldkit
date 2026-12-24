@@ -113,6 +113,7 @@ def test_a_station_that_calls_again_gets_its_record_back_and_hears_what_it_misse
     registry()
     net.checkin(OLD, now=T0, env={"CLAUDE_CODE_SESSION_ID": "cccccccc-1"})
     st = net.load_stations()
+    net.renew(st, OLD, net.load_net(), T0, via="hook")      # the hook spoke for it, as for every desktop session
     net.renew(st, ZERO, net.load_net(), late, via="hook")
     net.save_stations(st)
     net.send(ZERO, "sent while it was away", to=OLD, now=late - DAY)
