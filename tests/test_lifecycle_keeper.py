@@ -539,6 +539,19 @@ def test_same_set_of_heads_is_not_started_again_within_the_cooldown(benv):
     assert benv.batches == [1, 1]
 
 
+def test_the_same_set_starts_again_at_once_when_main_moved(benv):
+    """2026-12-24, batch 3212: refused because main had moved; its four members then waited out the 30 minutes."""
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
+    benv.main_at = lambda: "m1"
+    keeper.tick(benv, BCFG, NOW)
+    keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.batches == [1]
+    benv.main_at = lambda: "m2"
+    keeper.tick(benv, BCFG, NOW + 600)
+    assert benv.batches == [1, 1]
+
+
 def test_one_green_pr_among_red_and_pending_ones_is_updated_alone_not_held_for_a_batch(benv):
     """2026-12-06, PRs 849 (red), 850 (green, BEHIND), 851 (pending): a batch of one was started, did nothing, and held 850."""
     benv.pr_list = [pr(849, "a1", state="BEHIND"), pr(850, "b1", state="BEHIND"), pr(851, "c1", state="BEHIND")]
