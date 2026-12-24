@@ -11,7 +11,7 @@ never to the owner, once per episode. Long horizon: nothing here stops, closes o
     fk kpi                 the table from the last pass (computes one when there is none)
     fk kpi --line          the one sitrep line
     fk kpi --compute       a pass now: read, judge, save, send new alarms
-    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch)
+    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch, seconds, rows)
 """
 from __future__ import annotations
 
@@ -519,17 +519,22 @@ def render(res):
     return "\n".join(L)
 
 
+LOCAL_WORDS = {"where": "where", "compare": "where", "batch": "where", "seconds": "wherecheck", "rows": "wherecheck"}
+
+
 def main(argv=None):
     import argparse
     argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] and argv[0] in ("where", "compare", "batch"):      # G18.106: local files only, no GitHub call
-        from . import where
-        return where.main(argv)
+    local = LOCAL_WORDS.get(argv[0]) if argv else None          # G18.106: local files only, no GitHub call
+    if local:
+        import importlib
+        return importlib.import_module("." + local, __package__).main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
                                  "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute",
                                  epilog="From this computer's files, no GitHub call: fk kpi where (the narrowest place "
                                  "now), fk kpi compare --at TIME (before and after), fk kpi batch (one merge batch step "
-                                 "by step); --hours N is the length of their window")
+                                 "by step), fk kpi seconds (slow keeper rules), fk kpi rows (DONE rows "
+                                  "with no proof); --hours N is the length of their window")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
     ap.add_argument("--line", action="store_true", help="only the sitrep line")
     ap.add_argument("--json", action="store_true")
