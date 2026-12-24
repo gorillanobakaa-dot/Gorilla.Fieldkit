@@ -45,6 +45,14 @@ def test_cwd_lookup_is_by_deepest_folder_name():
     assert registry.by_cwd("/tmp/nothing") is None
 
 
+def test_the_deepest_folder_wins_over_one_that_sorts_first(tmp_path):
+    for pid, marker in (("aaa", "Outer"), ("zzz", "Inner")):
+        (tmp_path / pid).mkdir()
+        (tmp_path / pid / "project.yaml").write_text(f"id: {pid}\ncwd_markers: [{marker}]\n", encoding="utf-8")
+    assert registry.by_cwd("/w/Outer/Inner/src", root=tmp_path)["id"] == "zzz"
+    assert registry.by_cwd("/w/Inner/Outer/src", root=tmp_path)["id"] == "aaa"
+
+
 def test_unknown_cwd_loads_nothing_exit_0(capsys):
     assert cli.main(["load", "--cwd", "/tmp/nothing"]) == 0
     assert capsys.readouterr().out.strip() == "no project"
