@@ -72,15 +72,19 @@ def compile_source(py_file, root):
         py_compile.compile(str(py_file), doraise=True)
 
 
+def _pfind_is_fresh(py_file: Path) -> tuple[bool, Path, str]:
+    pyc_path = Path(importlib.util.cache_from_source(str(py_file), optimization=""))
+    try:
+        checked_pfind(py_file)
+    except (OSError, ValueError) as exc:
+        return False, pyc_path, str(exc)
+    return True, pyc_path, "ok"
+
+
 def pyc_is_fresh(py_file: Path) -> tuple[bool, Path, str]:
     """Check whether `py_file` has an up-to-date PEP 3147 `.pyc` file with matching magic, source mtime, and size."""
     if py_file.parts[-3:] == Path(PFIND_FILE).parts:
-        pyc_path = Path(importlib.util.cache_from_source(str(py_file), optimization=""))
-        try:
-            checked_pfind(py_file)
-        except (OSError, ValueError) as exc:
-            return False, pyc_path, str(exc)
-        return True, pyc_path, "ok"
+        return _pfind_is_fresh(py_file)
     pyc_path = Path(importlib.util.cache_from_source(str(py_file)))
     if not pyc_path.is_file():
         return False, pyc_path, "missing"
