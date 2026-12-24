@@ -658,7 +658,7 @@ def failing_files(log):
     return {i.split("::")[0].replace("\\", "/") for i in ids}, ids
 
 
-def named(res):
+def failed_names(res):
     """The failed tests a finished run names, for the journal: at most ten."""
     return sorted(failing_files(res.get("log") or [])[1])[:10]
 
@@ -867,7 +867,7 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
         sleep(train.RERUN_POLL_S)
     res = waiter(n)
     state = res.get("state") or ("green" if res.get("ok") else "red")
-    journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=named(res))
+    journal(repo, "ci", pr=n, branch=b["branch"], state=state, rerun=True, tests=failed_names(res))
     return res, state
 
 
@@ -1026,7 +1026,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         r["pr"] = n
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
-        journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=named(res))
+        journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"], tests=failed_names(res))
         r["ci"], twice = first_verdict(repo, gh, n, b, r["ci"], res.get("log"), members)
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
             first = res.get("log")
