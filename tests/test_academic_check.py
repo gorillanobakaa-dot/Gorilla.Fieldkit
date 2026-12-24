@@ -81,7 +81,7 @@ def test_a_clean_draft_passes_and_is_delivered_into_the_output_folder(home):
     assert r["delivered"] and os.path.isfile(r["delivered"]) and "4 - HERE IS YOUR WORK" in r["delivered"]
     assert os.path.isfile(r["todo"])
     said = " ".join(assignment.next_step(str(folder), today=TODAY)["say"])
-    assert "The last check" in said and "NOT FULLY CHECKED: identifiers online" in said      # offline: not all was read
+    assert "The last check" in said and "NOT FULLY CHECKED" in said and "identifiers online" in said      # offline: not all was read
 
 
 def test_a_bad_draft_is_not_delivered_says_what_to_fix_first_and_leaves_the_draft_alone(home):
