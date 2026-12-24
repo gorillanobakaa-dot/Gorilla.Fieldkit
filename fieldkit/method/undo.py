@@ -29,8 +29,8 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 VERBS_FILE = HERE.parent / "desk" / "undo_verbs.yaml"
@@ -43,7 +43,7 @@ class Refused(Exception):
 
 
 def verbs():
-    return (yaml.safe_load(VERBS_FILE.read_text(encoding="utf-8")) or {}).get("verbs", {})
+    return (load_yaml(VERBS_FILE.read_text(encoding="utf-8")) or {}).get("verbs", {})
 
 
 def journal_dir(root=None, journal=None):
@@ -65,7 +65,7 @@ def final_warning(verb):
 
 def cannot_undo(card_id):
     """True when the card is marked in fieldkit/desk/undo_marks.yaml as one that cannot be undone (push, publish, send)."""
-    marks = (yaml.safe_load((Path(__file__).resolve().parent.parent / "desk" / "undo_marks.yaml").read_text(encoding="utf-8"))
+    marks = (load_yaml((Path(__file__).resolve().parent.parent / "desk" / "undo_marks.yaml").read_text(encoding="utf-8"))
              or {}).get("cannot_undo") or {}
     return card_id in marks
 

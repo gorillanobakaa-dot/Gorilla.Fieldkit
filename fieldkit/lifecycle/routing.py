@@ -27,6 +27,7 @@ from pathlib import Path
 from ..core import filecache
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("routing.yaml")
 MODES = ("solo", "multi")
@@ -44,7 +45,7 @@ class ModelParked(ValueError):
 def load(path=None):
     p = Path(path or DATA)
     try:
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as e:
         raise ValueError(f"routing data unreadable: {p}: {e}") from e
     miss = [k for k in ("mode", "ceiling", "ladder", "park_at", "parallel", "score", "high_words", "low_words")

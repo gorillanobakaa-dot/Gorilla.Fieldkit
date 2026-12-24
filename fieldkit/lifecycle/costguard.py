@@ -21,14 +21,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..core import filecache, heldfile
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cached_tokens")
 
 
 def policy():
-    import yaml
-    pol = yaml.safe_load((HERE / "costguard.yaml").read_text(encoding="utf-8"))["costguard"]
+    pol = load_yaml((HERE / "costguard.yaml").read_text(encoding="utf-8"))["costguard"]
     local = _read(HERE.parent.parent / "fieldkit.local.json", {}).get("costguard") or {}
     for k, v in list(local.items()) + list(_read(home() / "caps.json", {}).items()):
         if isinstance(v, dict) and isinstance(pol.get(k), dict):

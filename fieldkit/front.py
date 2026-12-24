@@ -15,8 +15,8 @@ import shlex
 import sys
 import textwrap
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 MENU = ROOT / "fieldkit" / "desk" / "menu.yaml"
@@ -44,7 +44,7 @@ def tokens(text):
 
 
 def _menu():
-    return yaml.safe_load(MENU.read_text(encoding="utf-8")) or {}
+    return load_yaml(MENU.read_text(encoding="utf-8")) or {}
 
 
 _CARDS = {}
@@ -53,7 +53,7 @@ _CARDS = {}
 def _cards():
     if _CARDS:
         return _CARDS
-    cards = (yaml.safe_load(CARDS.read_text(encoding="utf-8")) or {}).get("tools") or []
+    cards = (load_yaml(CARDS.read_text(encoding="utf-8")) or {}).get("tools") or []
     _CARDS.update({c["id"]: c.get("title", "") for c in cards if c.get("id")})
     return _CARDS
 

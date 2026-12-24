@@ -28,6 +28,7 @@ from pathlib import Path
 
 from .core.settings import state_root
 from .core import heldfile
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = "refusals.jsonl"
@@ -107,8 +108,7 @@ def policy():
         st = POLICY.stat()
         key = (str(POLICY), st.st_mtime_ns, st.st_size)
         if not _policy_cache or _policy_cache[0] != key:
-            import yaml
-            _policy_cache[:] = [key, yaml.safe_load(POLICY.read_text(encoding="utf-8")) or {}]
+            _policy_cache[:] = [key, load_yaml(POLICY.read_text(encoding="utf-8")) or {}]
         return _policy_cache[1]
     except Exception:  # noqa: BLE001 - no policy: nothing is read-only, no minutes are guessed
         return {}

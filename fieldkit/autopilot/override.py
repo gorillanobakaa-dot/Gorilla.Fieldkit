@@ -26,6 +26,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("gates.yaml")
 AGENTS = Path(__file__).resolve().parents[1] / "hub" / "agents.yaml"
@@ -50,8 +51,7 @@ def home():
 
 
 def data(path=DATA):
-    import yaml
-    d = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path).read_text(encoding="utf-8")) or {}
     d.setdefault("defaults", {})
     d.setdefault("groups", {})
     d.setdefault("gates", [])
@@ -99,8 +99,7 @@ def session_env(env=None):
     env = os.environ if env is None else env
     names = []
     try:
-        import yaml
-        agents = (yaml.safe_load(AGENTS.read_text(encoding="utf-8")) or {}).get("agents") or {}
+        agents = (load_yaml(AGENTS.read_text(encoding="utf-8")) or {}).get("agents") or {}
         names = [(a, v) for a, spec in agents.items() for v in (spec or {}).get("env") or []]
     except Exception:  # noqa: BLE001 - the built-in list below still names every agent
         pass

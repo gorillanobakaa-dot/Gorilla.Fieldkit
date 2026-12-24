@@ -1,0 +1,8 @@
+# The rule tests/test_peers_agentfind.py must hold. Every one CAUGHT:
+#   fieldkit mutate --plan tests/peers_agentfind_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_peers_agentfind.py
+- file: fieldkit/peers/agentfind.py
+  swap: ['return find_one(name, version=False, **kw)', 'return find_one(name, **kw)']
+  why: asking where a program is does not start it
+- file: fieldkit/peers/agentfind.py
+  swap: ['if wanted or must else', 'if wanted else']
+  why: the desktop app's own claude.exe is never taken for Claude Code

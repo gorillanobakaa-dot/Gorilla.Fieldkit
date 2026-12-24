@@ -27,10 +27,10 @@ import tempfile
 import time
 from uuid import uuid4
 
-import yaml
 
 from .. import proc as fkproc
 from . import cleanslate, retention, store as st
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 PROFILES_YAML = HERE / "profiles.yaml"
@@ -137,7 +137,7 @@ class Retained(ValueError):
 
 
 def load_spec():
-    return yaml.safe_load(PROFILES_YAML.read_text(encoding="utf-8")) or {}
+    return load_yaml(PROFILES_YAML.read_text(encoding="utf-8")) or {}
 
 
 def profile_names():

@@ -25,8 +25,8 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 SIGNATURES = Path(__file__).with_name("signatures.yaml")
 WANT_RATE = 48000                    # the rate Gorilla Firefox pins (CubebUtils / AudioContext) and the ALC269 runs
@@ -144,7 +144,7 @@ def _master(text):
 
 
 def load_signatures(path=None):
-    return (yaml.safe_load(Path(path or SIGNATURES).read_text(encoding="utf-8")) or {}).get("signatures", [])
+    return (load_yaml(Path(path or SIGNATURES).read_text(encoding="utf-8")) or {}).get("signatures", [])
 
 
 # -- analyse ------------------------------------------------------------------------------------------------------------

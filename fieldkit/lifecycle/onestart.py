@@ -30,8 +30,8 @@ import time
 from pathlib import Path
 
 from ..core import filecache
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 REGISTRY = Path(__file__).with_name("onestart.yaml")
 KINDS = ("task", "emerge", "goal")
@@ -40,7 +40,7 @@ REFUSED = ("owner commands are asked once, at the START of a job (fieldkit onest
 
 
 def load(path=None):
-    d = yaml.safe_load(Path(path or REGISTRY).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path or REGISTRY).read_text(encoding="utf-8")) or {}
     for a in d.get("actions") or []:
         if not a.get("id") or not a.get("what") or not a.get("kinds") or not a.get("fallback"):
             raise ValueError(f"onestart registry: entry {a.get('id')!r} lacks id, what, kinds or fallback")

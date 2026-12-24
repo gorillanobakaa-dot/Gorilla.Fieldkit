@@ -22,16 +22,16 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from .. import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).with_name("manifest.yaml")
 
 
 def items():
-    return yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))["items"]
+    return load_yaml(MANIFEST.read_text(encoding="utf-8"))["items"]
 
 
 def _env(home):

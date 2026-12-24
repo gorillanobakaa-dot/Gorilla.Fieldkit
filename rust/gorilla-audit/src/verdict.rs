@@ -370,8 +370,7 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
         }
         if !texts.is_empty() {
             let out = git(dir, &["grep", "--no-index", "-I", "-o", "-F", "-f", &ps]).unwrap_or_default();
-            let pl = place.clone();
-            mark(parse_grep(&out, false), &move |_r: &str| Some(pl.clone()), &mut at);
+            mark(parse_grep(&out, false), &move |_r: &str| Some(place.clone()), &mut at);
         }
         notes.push(format!("installed copy {}: text files searched; compiled binaries are matched by file name only", disp(dir)));
     }

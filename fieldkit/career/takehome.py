@@ -1,13 +1,13 @@
 """UK take-home pay from a gross annual salary (tax.yaml: the year and region are printed with every answer)."""
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).parent
 
 
 def take_home(gross, pension_pct=0.0, T=None):
-    T = T or yaml.safe_load((HERE / "tax.yaml").read_text(encoding="utf-8"))
+    T = T or load_yaml((HERE / "tax.yaml").read_text(encoding="utf-8"))
     gross = float(gross)
     pension = gross * float(pension_pct) / 100          # net pay arrangement: before income tax, not before NI
     taxable_pay = gross - pension

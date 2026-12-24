@@ -23,6 +23,7 @@ alias, run in BatchMode (never a password prompt).
 import json
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 PLAN = Path(__file__).with_name("household.yaml")
 PATHS = ("cable", "ssh")
@@ -32,11 +33,10 @@ GOOD = ("UP", "HERE", "NOT FROM HERE")
 
 def load(path=None):
     """-> [device rows] of household.yaml. A missing or malformed list is an error, never an empty household."""
-    import yaml
     p = Path(path or PLAN)
     if not p.is_file():
         raise ValueError(f"{p}: the household list is missing (it ships with Fieldkit; restore it from git)")
-    rows = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("devices")
+    rows = (load_yaml(p.read_text(encoding="utf-8")) or {}).get("devices")
     if not isinstance(rows, list) or not rows:
         raise ValueError(f"{p}: no `devices:` list")
     for r in rows:

@@ -26,18 +26,19 @@ def _run(cmd, **kw):
 
 
 def table():
-    """-> [{pid, ppid, name, cmd}] of every process; [] when the system gives none."""
+    """-> [{pid, ppid, name, cmd}] of every process, on Windows with `born`; [] when the system gives none."""
     rows = []
     try:
         if sys.platform == "win32":
-            ps = ("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | "
+            ps = ("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,"
+                  "@{n='Born';e={$_.CreationDate.ToFileTimeUtc()}} | "
                   "ConvertTo-Json -Compress")
             out = _run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
                                  timeout=60, encoding="utf-8", errors="replace").stdout
             data = json.loads(out) if out.strip() else []
             for r in data if isinstance(data, list) else [data]:
                 rows.append({"pid": int(r["ProcessId"]), "ppid": int(r["ParentProcessId"] or 0),
-                             "name": r.get("Name") or "", "cmd": r.get("CommandLine") or ""})
+                             "name": r.get("Name") or "", "cmd": r.get("CommandLine") or "", "born": r.get("Born")})
         else:
             out = _run(["ps", "-eo", "pid=,ppid=,comm=,args="], capture_output=True, text=True,
                                  timeout=30).stdout
@@ -52,9 +53,13 @@ def table():
 
 
 def descendants(rows, root):
-    """root and every process below it, by parent links only."""
-    kids = {}
+    """root and every process below it, by parent links. One older than the parent it names is not its child: Windows
+    gives the number of a parent that ended to a new program (Linux and macOS hand the child to another parent)."""
+    kids, born = {}, {r["pid"]: r.get("born") for r in rows}
     for r in rows:
+        mine, parent = r.get("born"), born.get(r["ppid"])
+        if mine is not None and parent is not None and mine < parent:
+            continue
         kids.setdefault(r["ppid"], []).append(r["pid"])
     seen, todo = [], [root]
     while todo:
