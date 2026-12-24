@@ -77,12 +77,12 @@ def jobs_of(gh, run, store=True):
             return json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-    d, _ = gh.json("api", f"repos/{run['repo']}/actions/runs/{run['id']}/jobs?per_page=100&filter=latest")
-    if d is None:
+    got = ghcore.run_jobs(gh, run["repo"], run["id"], run["attempt"])
+    if got is None:
         return None
     jobs = [{"os": runner_os(j.get("labels")), "status": j.get("status"), "conclusion": j.get("conclusion"),
              "created": ts(j.get("created_at")), "started": ts(j.get("started_at")),
-             "completed": ts(j.get("completed_at")), "name": j.get("name")} for j in d.get("jobs") or []]
+             "completed": ts(j.get("completed_at")), "name": j.get("name")} for j in got]
     if store and run["status"] == "completed":
         try:
             f.parent.mkdir(parents=True, exist_ok=True)

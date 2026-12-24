@@ -148,6 +148,15 @@ def test_slow_rules_come_longest_first_and_done_rows_need_proof(tmp_path):
     assert wherecheck.done_without_proof(tmp_path) == ["X1"]
 
 
+def test_the_last_keeper_rounds_show_their_cost_and_its_cause():
+    from fieldkit.github import wherecheck
+    row = lambda cpu, **k: {"name": "keeper tick", "t": 0, "cpu_s": cpu, "mb": 70, "parts": {"look": 1.2, "wake": 0.1}, **k}
+    got = wherecheck.rounds([row(9.0), row(3.0), row(4.0), row(1.0, name="hog watch"), row(2.0, parts=None)], last=2)
+    assert len(got) == 3 and "last 2: median 4.00" in got[0] and "most 4.00" in got[0]
+    assert "3.00 s" in got[1] and got[1].endswith("look 1.2, wake 0.1")
+    assert wherecheck.rounds([]) == []
+
+
 def _log(path, rows):
     """One session log: rows of (day, id, refusal text or None)."""
     path.parent.mkdir(parents=True, exist_ok=True)

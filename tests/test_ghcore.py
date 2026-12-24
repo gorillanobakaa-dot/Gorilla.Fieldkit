@@ -148,3 +148,33 @@ def test_snapshot_writes_the_rate_ledger(fake, tmp_path):
     ghnow.snapshot()
     rows = (tmp_path / "cache" / "rate-ledger.jsonl").read_text(encoding="utf-8").splitlines()
     assert rows and "core_used" in json.loads(rows[-1])
+
+
+class _Jobs:
+    """GitHub's job pages of one run with `n` jobs; a page over `most` jobs is given up with HTTP 502."""
+    def __init__(self, n, most=100, dead_page=0):
+        self.n, self.most, self.dead, self.asked = n, most, dead_page, []
+
+    def json(self, *args):
+        q = dict(p.split("=") for p in args[1].split("?")[1].split("&"))
+        size, page = int(q["per_page"]), int(q["page"])
+        self.asked.append((size, page))
+        if size > self.most or page == self.dead:
+            return None, "HTTP 502: Server Error" if size > self.most else "HTTP 404: Not Found"
+        return {"jobs": [{"id": i} for i in range(self.n)][(page - 1) * size:page * size]}, ""
+
+
+def test_every_job_of_a_run_is_read_also_when_github_gives_up_on_a_big_page():
+    first = _Jobs(250)
+    assert len(ghcore.run_jobs(first, "o/r", 1)) == 250 and first.asked == [(100, 1), (100, 2), (100, 3)]
+    slow = _Jobs(70, most=30)
+    assert [j["id"] for j in ghcore.run_jobs(slow, "o/r", 1)] == list(range(70))
+    assert slow.asked == [(100, 1), (30, 1), (30, 2), (30, 3)]
+    again = _Jobs(10, most=30)
+    assert len(ghcore.run_jobs(again, "o/r", 1, attempt=2)) == 10 and again.asked == [(30, 1)]
+
+
+def test_a_part_of_a_runs_jobs_is_never_given_as_all_of_them():
+    assert ghcore.run_jobs(_Jobs(250, dead_page=2), "o/r", 1) is None
+    gone = _Jobs(0, dead_page=1)
+    assert ghcore.run_jobs(gone, "o/r", 1) is None and len(gone.asked) == 1

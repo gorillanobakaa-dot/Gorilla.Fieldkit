@@ -185,6 +185,26 @@ def reader():
     return ApiReader()
 
 
+def run_jobs(gh, repo, rid, attempt=1):
+    """-> every job of the last attempt of one run, as GitHub gives them; None when a page could not be read.
+    The one reader of a run's jobs: a run here has up to 300, and a first page alone lost two thirds of them. GitHub
+    needs about 0.15 s for each job of a run that was started again and gives up (HTTP 502) after 10 s, so those are
+    asked for 30 at a time."""
+    size, page, out = 100 if attempt < 2 else 30, 1, []
+    while True:
+        d, why = gh.json("api", f"repos/{repo}/actions/runs/{rid}/jobs?per_page={size}&filter=latest&page={page}")
+        if d is None and size == 100 and "HTTP 50" in str(why):
+            size, page, out = 30, 1, []
+            continue
+        if d is None:
+            return None
+        got = d.get("jobs") or []
+        out += got
+        if len(got) < size:
+            return out
+        page += 1
+
+
 # ---- the rate limit -----------------------------------------------------------------------------------------------
 RATE_FLOOR = 100                  # fewer REST calls left than this: say so and stop, never retry in a loop
 
@@ -262,7 +282,7 @@ def calls_per_hour(since_s, now=None, base=None):
 REPOS_QUERY = ("query($after:String){viewer{login repositories(first:100,after:$after,isArchived:false,"
                "ownerAffiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER],"
                "affiliations:[OWNER,COLLABORATOR,ORGANIZATION_MEMBER]){pageInfo{hasNextPage endCursor} "
-               "nodes{nameWithOwner pushedAt viewerPermission owner{login __typename}}}}}")
+               "nodes{nameWithOwner pushedAt defaultBranchRef{name} viewerPermission owner{login __typename}}}}}")
 
 
 REACH_TTL = 30          # seconds a listing of reachable repositories is reused (as ghnow.cached)
@@ -313,7 +333,8 @@ def reachable(gh, owner=None, repos=None, pages=10):
             if owner and (o.get("login") or "").lower() != owner.lower():
                 continue
             kinds[o.get("login")] = o.get("__typename")
-            rows.append({"nameWithOwner": n.get("nameWithOwner"), "pushedAt": n.get("pushedAt")})
+            rows.append({"nameWithOwner": n.get("nameWithOwner"), "pushedAt": n.get("pushedAt"),
+                         "defaultBranchRef": n.get("defaultBranchRef")})
         pi = page.get("pageInfo") or {}
         if not pi.get("hasNextPage"):
             break

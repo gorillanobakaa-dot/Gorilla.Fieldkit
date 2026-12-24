@@ -116,8 +116,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
                 continue
             seen.add(run.get("id"))
             out["branches"].append([run.get("head_branch"), status])
-            jd, _ = gh.json("api", f"repos/{full}/actions/runs/{run['id']}/jobs?per_page=100&filter=latest")
-            for j in (jd or {}).get("jobs") or []:
+            for j in ghcore.run_jobs(gh, full, run["id"], run.get("run_attempt") or 1) or []:
                 out["jobs"].append({"os": runner_os(j.get("labels")), "status": j.get("status"),
                                     "created": ts(j.get("created_at")), "started": ts(j.get("started_at")),
                                     "completed": ts(j.get("completed_at")), "run": run.get("name") or "", "run_id": run.get("id"),

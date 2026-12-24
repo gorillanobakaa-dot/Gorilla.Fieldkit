@@ -333,7 +333,7 @@ class GH:
         and ended twice with "failed to get run log: stream error ... CANCEL", also with --job; the red was then
         "unproven" and no culprit could be named. One job's log is small and is read through the API; gh prints
         nothing for a log with colour codes unless --allow-escape-sequences is given."""
-        rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
+        rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=30&filter=latest",
                               "--jq", "[.jobs[] | select(.conclusion == \"failure\") | [.id, .name]]")
         ids = _job_rows(out if rc == 0 else "")
         parts, unread = [], [str(i) for i, _ in ids[self.FAILED_JOBS:]]
