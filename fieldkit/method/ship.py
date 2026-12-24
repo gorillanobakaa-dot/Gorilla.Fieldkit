@@ -203,6 +203,23 @@ def stale_proofs(repo):
             for f in L.proof_findings(rid, e, Path(top))]
 
 
+def join_main(repo, base, st):
+    """A head GitHub cannot join with main gets NO test run and waits for ever (2026-12-24: 5 of 72 open pull requests).
+    So main is brought in here first, by our merge driver. -> the branch state to push."""
+    from . import mergeproof
+    paths = mergeproof.conflicts_on_github(repo, base)
+    if not paths:
+        return st
+    got = mergeproof.update(repo, base, ci=False, fetch=False)
+    if got["state"] == "merged":
+        return dict(status(repo, base, fetch=False), synced=st.get("synced", False))
+    if got["state"] == "commit-refused":
+        git(repo, "merge", "--abort")
+    print(f"CONFLICT with {base} in {', '.join(paths[:5])} ({got['state']}): GitHub runs no test on this head until it is "
+          f"joined: git merge origin/{base}, resolve, commit, push again", file=sys.stderr)
+    return st
+
+
 def _preflight(repo, base):
     from . import shippreflight
     return shippreflight.preflight(repo, base)
@@ -225,6 +242,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
     st = sync(repo, base)
     if not st.get("ok"):
         return st
+    st = join_main(repo, base, st)
     if st["state"] == "in-step":
         # really nothing to push: say so and nothing else (no NEXT that reads like a step)
         return dict(st, pushed=False, next="",

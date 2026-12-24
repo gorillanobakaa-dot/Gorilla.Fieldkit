@@ -188,10 +188,17 @@ def line_merge(repo, b, o, t):
         return r.stdout if r.returncode == 0 else None
 
 
+def driven(path):
+    """True when the merge driver joins this file. The driver's own table says so: a second list here knew 3 of its 13
+    patterns, and `ship update` gave up on every plan row (2026-12-24)."""
+    from .mergedriver import kind_of
+    return bool(kind_of(path))
+
+
 def driver_merge(repo, result, path, b, o, t):
     """The card merge driver (PR #129) on the three blobs -> bytes when it merges, else None. The driver is read from
     the merged tree itself, so its rule is the one the result was made with; no driver in the tree -> None."""
-    if path not in DRIVER_FILES or not rev(repo, f"{result}:{DRIVER}"):
+    if not driven(path) or not rev(repo, f"{result}:{DRIVER}"):
         return None
     with tempfile.TemporaryDirectory() as td:
         fb, fo, ft = _three_files(repo, b, o, t, td)
@@ -334,11 +341,14 @@ def hook_decide(repo=".", key=None, base="main", seen=None, gens=None):
 
 # -- fieldkit ship update ----------------------------------------------------------------------------------------------
 def _resolve_with_driver(repo, path):
-    """A conflicted card file: run the merge driver from the working tree on the index stages -> True when merged."""
-    drv = Path(repo) / DRIVER
-    if path not in DRIVER_FILES or not drv.is_file():
+    """A conflicted card file: run main's merge driver on the index stages -> True when merged. Main's, not the branch's:
+    a branch cut last week holds last week's driver, and the proof reads the rule from the joined tree."""
+    code = _git(repo, "show", f"MERGE_HEAD:{DRIVER}", check=False, text=False)
+    if not driven(path) or code.returncode:
         return False
     with tempfile.TemporaryDirectory() as td:
+        drv = Path(td) / "mergedriver.py"
+        drv.write_bytes(code.stdout)
         files = []
         for stage, name in ((1, "base"), (2, "ours"), (3, "theirs")):
             p = Path(td) / name
@@ -361,6 +371,14 @@ def add_path(repo, path):
         return False
     _git(repo, "add", "--", path)
     return True
+
+def conflicts_on_github(repo, base="main", head="HEAD"):
+    """-> the files GitHub cannot join by lines. Our merge driver joins more than GitHub does, so a plain local merge says
+    nothing about it: here the driver is git's own line merge for this one question."""
+    r = _git(repo, "-c", "merge.fieldkit-generated.driver=git merge-file -q %A %O %B", "merge-tree", "--write-tree",
+             "--name-only", "--no-messages", f"refs/remotes/origin/{base}", head, check=False)
+    return [p for p in r.stdout.splitlines()[1:] if p.strip()] if r.returncode == 1 else []
+
 
 def update(repo=".", base="main", gens=None, ci=None, commit=True, fetch=True):
     """Merge origin/<base> into the checked-out branch, the train's way. Never forces; aborts rather than guess."""
