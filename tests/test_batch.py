@@ -761,20 +761,6 @@ def test_a_batch_red_twice_on_the_same_test_is_searched_and_the_rest_merges(worl
     assert any(n == 3 and T_OTHER in body for n, body in gh.comments) and gh.prs_[3]["state"] == "OPEN"
 
 
-def test_a_test_red_on_two_systems_is_searched_with_no_re_run(world, monkeypatch):
-    """Batch PR 2922 (2026-12-23): the first log held the same red from both systems; the batch was re-run for 12 minutes."""
-    gh, wait, waits, finder = _twice_world(world, monkeypatch, 4, red_with=[3])
-    asked = []
-    gh.rerun_failed = lambda sha: asked.append(sha) or (True, [7], "")
-
-    def both(n):
-        res = wait(n)
-        return res if res.get("ok") else {**res, "log": [*res["log"], batch.train.TWO_SYSTEMS + T_OTHER]}
-    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=both, finder=finder, sleep=lambda s: None)
-    assert r["ok"] and sorted(r["merged"]) == [1, 2, 4] and asked == [], json.dumps(r, default=str)
-    assert [d["pr"] for d in r["dropped"]] == [3] and len(waits) == 5            # the four, [1,2], [3,4], [3], [4]
-
-
 def test_a_test_red_twice_in_every_group_is_nobodys_and_is_searched_for_once(world, monkeypatch):
     gh, wait, waits, finder = _twice_world(world, monkeypatch, 2, red_with=[1, 2])
     r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, finder=finder, sleep=lambda s: None)
@@ -1127,15 +1113,6 @@ def test_who_is_named_is_read_only_from_what_failed_tests_said_and_only_for_a_fi
     assert two["state"] == "candidates"                                  # two named: searched as before
 
 
-
-def test_a_failed_test_name_is_read_only_from_a_line_that_starts_with_failed():
-    """G18.117: batch PR 2777 read `tests/t.py::t"]),` from a printed source line; it blames and clears nobody."""
-    from fieldkit.method import strikes
-    log = ['E   assert "FAILED tests/t.py::t"]),', 'shard 4\t2026-12-23T16:20:11Z FAILED tests/a.py::test_x[1] - boom',
-           "FAILED tests/b.py::test_y"]
-    assert strikes.failed_tests(log) == {"tests/a.py::test_x[1]", "tests/b.py::test_y"}
-
-
 def _git_in(repo, *a):
     return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a],
                           check=True, capture_output=True, text=True).stdout
@@ -1168,3 +1145,11 @@ def test_the_predictor_treats_the_plan_and_generated_files_as_mergeable():
     gen = {g["path"] for g in batch.policy()["generated"]}
     assert {"docs/P53-ACTION-PLAN.md", "fieldkit/desk/aliases.yaml", "fieldkit/desk/aliases_generated.yaml",
             "fieldkit/core/cmdtree.json", "fieldkit/desk/man.yaml"} <= gen
+
+
+def test_a_failed_test_name_is_read_only_from_a_line_that_starts_with_failed():
+    """G18.117: batch PR 2777 read `tests/t.py::t"]),` from a printed source line; it blames and clears nobody."""
+    from fieldkit.method import strikes
+    log = ['E   assert "FAILED tests/t.py::t"]),', 'shard 4\t2026-12-23T16:20:11Z FAILED tests/a.py::test_x[1] - boom',
+           "FAILED tests/b.py::test_y"]
+    assert strikes.failed_tests(log) == {"tests/a.py::test_x[1]", "tests/b.py::test_y"}

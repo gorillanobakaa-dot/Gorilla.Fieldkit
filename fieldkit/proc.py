@@ -126,7 +126,7 @@ GIT_WAITER = 30.0     # under this many seconds the caller only waits for an ans
 
 
 def _slow_git(a, kw) -> bool:
-    """A git command whose limit must not cut off work that still moves. A deadline of the whole program stays a wall."""
+    """A git command whose limit must not cut off work that still moves. A shorter limit stays a wall."""
     argv = a[0] if len(a) == 1 else None
     if not isinstance(argv, (list, tuple)) or not argv or (kw.get("timeout") or 0) < GIT_WAITER:
         return False
