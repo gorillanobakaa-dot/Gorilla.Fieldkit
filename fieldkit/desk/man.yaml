@@ -1698,8 +1698,7 @@ pages:
     - args:
       - gh-numbers
       - --show
-      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command:
-        fieldkit ship numbers)'
+      out: 'gh-numbers = the old name of fk kpi: merges per day and how long a green change waits (full command: fieldkit kpi)'
     errors:
     - when: GitHub refuses with a rate limit
       next: wait an hour, then fk gh-numbers again
