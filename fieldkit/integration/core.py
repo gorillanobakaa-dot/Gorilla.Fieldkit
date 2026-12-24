@@ -7,13 +7,13 @@ import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
 
-import yaml
+from fieldkit.core.settings import load_yaml
 
 RULES_FILE = Path(__file__).with_name("surfaces.yaml")
 
 
 def load_rules():
-    return yaml.safe_load(RULES_FILE.read_text(encoding="utf-8"))
+    return load_yaml(RULES_FILE.read_text(encoding="utf-8"))
 
 
 class Repo:
@@ -39,7 +39,7 @@ class Repo:
         further member took longer to join: 4 s for the 10th, 83 s for the 25th."""
         if rel not in self._data:
             text = self.text(rel)
-            self._data[rel] = None if text is None else yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+            self._data[rel] = None if text is None else load_yaml(text)
         return self._data[rel]
 
     def exists(self, rel):
@@ -176,7 +176,7 @@ def changed_names(repo, base, cap):
             rc, old = repo.git("show", f"{base}:{f}")
             before = {}
             if rc == 0:
-                before = {str(c["id"]): c for c in (yaml.load(old, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+                before = {str(c["id"]): c for c in (load_yaml(old)
                                                    or {}).get("tools", []) if isinstance(c, dict) and c.get("id")}
             derived = set(ch.get("derived") or [])      # written from data by a tool (surfaces.yaml says which)
 
@@ -206,7 +206,7 @@ def changed_names(repo, base, cap):
                         out.add(m.group(1))
                     out |= {str(x) for x in (c.get("packages") or [])}
                 return out
-            before = _pkgs(c for c in (yaml.load(old, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+            before = _pkgs(c for c in (load_yaml(old)
                                        or {}).get("tools", []) if isinstance(c, dict))
             names |= before - _pkgs(load_cards(repo, f).values())
         elif k == "bin_changed":
@@ -418,7 +418,7 @@ def rationale_gap(repo, card, what):
     r = card.get("rationale")
     if not isinstance(r, dict):
         text = repo.text(f"fieldkit/desk/rationale/{cid}.yaml")
-        r = yaml.safe_load(text) if text else None
+        r = load_yaml(text) if text else None
     if isinstance(r, dict):
         empty = [k for k in RATIONALE_FIELDS if not str(r.get(k) or "").strip()]
         return None if not empty else f"{what}: empty {', '.join(empty)}"
@@ -458,7 +458,7 @@ def hotpath_gap(repo, what):
     if not txt:
         return f"{what}: fieldkit/pycache/hotpath.yaml is missing"
     try:
-        mods = [m["module"] for m in (yaml.safe_load(txt) or {}).get("modules", [])]
+        mods = [m["module"] for m in (load_yaml(txt) or {}).get("modules", [])]
     except (yaml.YAMLError, KeyError, TypeError) as e:
         return f"{what}: hotpath.yaml unreadable ({e})"
     bad = []
@@ -482,7 +482,7 @@ def workflow_jobs(repo):
     jobs = {}
     for rel in repo.glob(".github/workflows/*.yml") + repo.glob(".github/workflows/*.yaml"):
         try:
-            data = yaml.safe_load(repo.text(rel) or "") or {}
+            data = load_yaml(repo.text(rel) or "") or {}
         except yaml.YAMLError:
             continue
         for jid, job in (data.get("jobs") or {}).items():
@@ -524,7 +524,7 @@ def platforms_due(repo, base):
     for ref in refs:
         rc, old = repo.git("show", f"{ref}:fieldkit/desk/tools.yaml")
         if rc == 0:
-            for c in (yaml.load(old, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}).get("tools", []):
+            for c in (load_yaml(old) or {}).get("tools", []):
                 if isinstance(c, dict) and c.get("id"):
                     before.setdefault(str(c["id"]), []).append(sorted(map(str, c.get("platforms") or [])))
     return {cid for cid, c in load_cards(repo, "fieldkit/desk/tools.yaml").items()
