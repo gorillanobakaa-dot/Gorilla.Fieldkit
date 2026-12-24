@@ -353,6 +353,13 @@ def _load(model, rest):
     return apply_preset.main(["--model", model, "--preset", str(path), *rest])
 
 
+def _print_keys(words):
+    for n, s in keys().items():
+        line = f"{s['section']:<9} {n}  {s['type']} {s.get('shape') or ''} {s.get('label') or ''} {json.dumps(s['constraints']) if s.get('constraints') else ''}"
+        if all(w.lower() in line.lower() for w in words):
+            print(line.rstrip())
+
+
 def preset(argv):
     cmd, rest = argv[0] if argv else "", argv[1:]
     try:
@@ -363,10 +370,7 @@ def preset(argv):
         elif cmd == "show" and len(rest) == 1 and rest[0] in shipped():
             print(shipped()[rest[0]].read_text(encoding="utf-8"))
         elif cmd == "keys":
-            for n, s in keys().items():
-                line = f"{s['section']:<9} {n}  {s['type']} {s.get('shape') or ''} {s.get('label') or ''} {json.dumps(s['constraints']) if s.get('constraints') else ''}"
-                if all(w.lower() in line.lower() for w in rest):
-                    print(line.rstrip())
+            _print_keys(rest)
         elif cmd == "blank" and len(rest) == 1:
             _save(rest[0], blank())
             print("NEXT: fill in values, then fieldkit models preset check FILE OUT (what is still empty is left out)")

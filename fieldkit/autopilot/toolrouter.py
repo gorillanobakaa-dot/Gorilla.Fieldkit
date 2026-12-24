@@ -845,7 +845,7 @@ def route(command, cwd="", shell=""):
             return {"route": name, "use": use, "example": example}
     from . import loops
     from ..method import releasedoor
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd) or model_refusal(cmd)
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or _better_place(cmd, cwd)
             or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or releasedoor.refusal_for_command(cmd, cwd)
             or loops.refusal(cmd))
@@ -1074,6 +1074,11 @@ PLAIN_LOAD = {"route": "local-model-without-its-preset",
               "use": "load the model with our fastest measured preset (fieldkit models preset list shows them all); "
                      "a plain load runs on settings nobody measured",
               "example": FK + " models preset load KEY"}
+
+
+def _better_place(command, cwd):
+    """The rows for a right command with the wrong copy behind it: an older code folder, a model without its preset."""
+    return wait_refusal(command, cwd) or model_refusal(command)
 
 
 def _preset_model(rest):
