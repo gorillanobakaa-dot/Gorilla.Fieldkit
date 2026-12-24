@@ -31,3 +31,9 @@
 - file: fieldkit/review.py
   swap: ["    return (not str(it.get(\"command\") or \"\").strip() and not owner_hand(it) and not it.get(\"approved\")\n            and not needs_words(it))", "    return not str(it.get(\"command\") or \"\").strip()"]
   why: an item for the owner's own hand is offered to an agent
+- file: fieldkit/review.py
+  swap: ["    return old if r.returncode else \"\"", "    return old"]
+  why: a yes is not carried out because main moved in files that have nothing to do with it
+- file: fieldkit/review.py
+  swap: ["    return review_view.dry_problem(e) or old_answer_code()", "    return review_view.dry_problem(e)"]
+  why: a review whose own answer code is old runs the command anyway

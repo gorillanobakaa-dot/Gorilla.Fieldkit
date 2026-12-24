@@ -137,3 +137,50 @@ def test_loosen_yes_needs_the_token(monkeypatch, tmp_path):
     from fieldkit.method import shipdoctor
     monkeypatch.delenv("FK_REVIEW_APPROVED", raising=False)
     assert shipdoctor.review_approved() is False
+
+
+def test_a_yes_runs_though_main_moved_elsewhere_and_waits_when_the_answer_code_is_old(tmp_path, monkeypatch):
+    """2026-12-24: the owner's yes ran nothing and left the list, because main was a few unrelated commits ahead."""
+    import subprocess
+
+    from fieldkit import review
+    from fieldkit.autopilot import inbox
+    from fieldkit.core import installed
+
+    from inbox_labels import LABELS
+    repo = tmp_path / "copy"
+    (repo / "fieldkit").mkdir(parents=True)
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t", *a], check=True, capture_output=True)
+
+    def moved(name):
+        (repo / name).write_text(name + str(len(ran)), encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", name)
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("reset", "-q", "--hard", "HEAD~1")
+    ran = []
+    git("init", "-q")
+    (repo / "a").write_text("a", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "a")
+    monkeypatch.setattr(review, "ROOT", repo)
+    monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
+    monkeypatch.setattr(installed, "running_behind", lambda *a, **k: "WARNING: this fieldkit runs OLD code")
+
+    def answer():
+        e = next(x for x in review.entries(tmp_path) if x["type"] == "inbox")
+        said = []
+        review.apply([e], "a", "", tmp_path, say=said.append,
+                     run=lambda c, **k: ran.append(c) or subprocess.CompletedProcess(c, 0, "", ""))
+        return said
+    inbox.add("Sync it", "why", "fieldkit sync", kind="hardline", explain=LABELS)
+    (repo / "fieldkit" / "x").write_text("x", encoding="utf-8")
+    moved("fieldkit/review.py")
+    said = answer()
+    assert not ran and "NOT run" in said[0] and "OLD code" in said[0]
+    assert not inbox.items("open")[0].get("approved")            # it still waits for the owner, in sight
+    moved("other.txt")
+    answer()
+    assert ran and inbox.items("done")[0]["approved"] is True

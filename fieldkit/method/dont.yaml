@@ -1060,6 +1060,11 @@ rules:
     cost: "2026-12-24: in `fk inbox show` the key a on page 1 only turned the page; a record of 60 pages would have taken 60 keys before the question."
     do: "Page 1 holds the abstract (what, if yes, if not, worst case, undo, advice) and the keys, whatever the length. The rest is for checking."
     proof: "tests/test_inbox_card.py"
+  - id: owner.a-yes-that-ran-nothing-stays-on-the-list
+    dont: "Mark an item approved when its command did not run, or refuse it because main moved in other files."
+    cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
+    do: "Check first whether the command can run. If it cannot, say it on the first line and leave the item waiting. Old code means: the files that read the answer changed (review.ANSWERS)."
+    proof: "tests/test_review_view.py"
   - id: owner.a-parked-thing-is-on-no-list
     dont: "Count or show what the owner has put aside, in a plan count, a roadmap or a report."
     cost: "2026-12-24: 13 points the owner had put aside five days before were still told to them as work left."
@@ -1075,3 +1080,8 @@ rules:
     cost: "2026-12-24: four rows had waited for weeks for a computer that is switched off; one of them was already proven on GitHub under a 4 GB memory limit."
     do: "Prove it on this computer or on GitHub with the limit set there (a memory cap, another system). What cannot be proven so is dropped with the reason."
     proof: "open: no check looks for the name of another computer in the state of a plan row"
+  - id: data.a-new-plan-row-takes-a-free-number
+    dont: "Give a new plan row the number after the last one you happened to read."
+    cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."
+    do: "List docs/plan/rows on origin/main and take the next free number. The commit must show the row file as new, never as changed."
+    proof: "open: a gate that refuses a row file whose text is replaced"
