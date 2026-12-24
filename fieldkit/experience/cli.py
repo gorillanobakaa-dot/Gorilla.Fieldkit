@@ -87,7 +87,7 @@ def _run_steps(todo):
     for r in todo:
         argv = shlex.split(r["cmd"])
         calls.append([sys.executable, "-m", "fieldkit"] + argv[1:] if argv[:1] == ["fieldkit"] else argv)
-    rep = many.run(calls, timeout=300)
+    rep = many.run(calls)
     done = [json.loads(x) for x in Path(rep["results"]).read_text(encoding="utf-8").splitlines() if x.strip()]
     for r, res in zip(todo, done):
         text = Path(res["output"]).read_text(encoding="utf-8", errors="replace") if res.get("output") else ""
