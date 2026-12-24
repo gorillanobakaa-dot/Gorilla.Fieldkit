@@ -18,6 +18,7 @@ from pathlib import Path
 
 import psutil
 
+from ..core import contain
 from .registry import ct  # noqa: F401 - one definition, kept light for the tool-call hook
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -78,13 +79,8 @@ def table_iter(attrs, ttl=SNAP_TTL_S):
     now = time.monotonic()
     if _SNAP["rows"] is None or not _SNAP["on"] or now - _SNAP["at"] > ttl:
         want = ["pid", "name", "cmdline", "create_time", "memory_info", "cpu_times"]
-        ppids = None
-        if sys.platform == "win32":
-            try:
-                ppids = dict(psutil._ppid_map()) or None
-            except Exception:  # noqa: BLE001
-                ppids = None
-        else:
+        ppids = contain.parents(psutil)
+        if sys.platform != "win32":
             want.append("status")
         if ppids is None:
             want.append("ppid")

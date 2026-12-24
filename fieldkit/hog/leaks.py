@@ -120,17 +120,6 @@ def findings(k, cfg=None, by_pid=None):
     return out
 
 
-def _ppids(psutil):
-    """-> {pid: ppid} read once for the whole table, or None. On Windows psutil's p.ppid() reads the whole table again for
-    every process: 1.8 s for 310 processes at every session start (measured 2026-12-08)."""
-    if sys.platform != "win32":
-        return None                                    # /proc: one small file per process, already fast
-    try:
-        return dict(psutil._ppid_map()) or None        # what Process.children() uses; not public, so never relied on
-    except Exception:  # noqa: BLE001
-        return None
-
-
 LISTEN_KEEP_S = 20
 _listen = {"at": None, "pids": set()}
 
