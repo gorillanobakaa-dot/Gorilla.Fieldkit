@@ -44,13 +44,45 @@ def test_unmatched_tool_stays_local():
     assert r["group"] == "local" and r["rule"] == "default"
 
 
+GENERAL = [{"match": {"id_prefix": "diag"}, "group": "publish", "why": "general"}]
+
+
 def test_publish_with_a_privacy_finding_is_kept_local():
-    r = one({"id": "diag", "path": "/fk/toolbox/windows-tweaks/READ-ONLY-diagnostics/Scan-System.ps1"},
-            privacy=lambda p: 2)
+    r = one({"id": "diag", "path": "/fk/scan.ps1"}, privacy=lambda p: 2, extra=GENERAL)
     assert r["group"] == "local" and "privacy" in r["why"]
-    r = one({"id": "diag", "path": "/fk/toolbox/windows-tweaks/READ-ONLY-diagnostics/Scan-System.ps1"},
-            privacy=lambda p: 0)
+    r = one({"id": "diag", "path": "/fk/scan.ps1"}, privacy=lambda p: 0, extra=GENERAL)
     assert r["group"] == "publish"
+
+
+def test_a_tool_whose_file_is_missing_is_not_called_a_privacy_finding(tmp_path):
+    """2026-12-24: 151 tools were reported as "privacy scan found 1 item(s)"; the installed copy had no such files."""
+    r = one({"id": "diag", "path": str(tmp_path / "gone.py")}, privacy=distill.privacy_count, extra=GENERAL)
+    assert r["group"] == "local" and "file" in r["why"] and "privacy" not in r["why"]
+
+
+def test_a_missing_file_is_looked_up_beside_the_state_folder(tmp_path, monkeypatch):
+    from fieldkit.core import settings
+    copy, main = tmp_path / "copy", tmp_path / "main"
+    (main / "toolbox").mkdir(parents=True)
+    (main / "toolbox" / "a.py").write_text("x = 1\n")
+    copy.mkdir()
+    monkeypatch.setattr(settings, "ROOT", copy)
+    monkeypatch.setattr(settings, "state_root", lambda: main)
+    want = str(copy / "toolbox" / "a.py")
+    assert distill._at(want, copy) == str(main) + want[len(str(copy)):]
+    assert distill._at(str(copy / "toolbox" / "b.py"), copy) == str(copy / "toolbox" / "b.py")
+
+
+def test_a_script_of_a_published_kit_is_merged_into_the_card_of_that_kit():
+    """Each `into` of these folders is a real public card, so a published kit is never listed as still to publish."""
+    cards = rationalecheck.published()
+    for path, card in (("windows-tweaks/READ-ONLY-diagnostics/Scan-System.ps1", "windows-diagnostics"),
+                       ("firefox-working-scripts/shell_icon.py", "firefox-scripts"),
+                       ("gpnh-bench/net-load-test.py", "gpnh-bench"),
+                       ("tpfanctrl2/linux", "fan-installer"),
+                       ("codex-agent-sandbox/agent_sandbox.py", "agent-sandbox")):
+        r = distill.sort([{"id": "t", "path": "/fk/toolbox/" + path}], cards, rules())[0]
+        assert (r["group"], r["into"]) == ("merge", card), r
 
 
 def test_merge_into_a_missing_card_is_kept_local():

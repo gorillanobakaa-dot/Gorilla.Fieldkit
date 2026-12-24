@@ -41,10 +41,10 @@ def _at(value, root):
         return value
     v = settings.expand(value, strict=False)
     here = str(Path(settings.ROOT))
-    if here != str(root) and v.startswith(here) and not Path(v).exists():
-        alt = str(root) + v[len(here):]
-        if Path(alt).exists():
-            return alt
+    if v.startswith(here) and not Path(v).exists():
+        for base in dict.fromkeys((str(root), str(Path(settings.state_root())))):   # an installed copy may link local/
+            if base != here and Path(base + v[len(here):]).exists():                 # and still have no toolbox/
+                return base + v[len(here):]
     return v
 
 
@@ -132,8 +132,11 @@ def sort(local_tools, public_cards, rules, privacy=None):
             row.update(group="local", why=f"merge target {row['into']} missing: kept local until it exists")
         if row["group"] == "publish" and privacy is not None:
             n = privacy(t.get("path"))
-            row["evidence"].append(f"privacy scan: {n} finding(s)")
-            if n:
+            row["evidence"].append("privacy scan: no file to read" if n is None else f"privacy scan: {n} finding(s)")
+            if n is None:
+                row.update(group="local", why="its file is not where the card says: nothing was scanned, so kept local",
+                           rule=row["rule"] + " + no file")
+            elif n:
                 row.update(group="local", why=f"privacy scan found {n} item(s): sanitize it, then sort again",
                            rule=row["rule"] + " + privacy")
         out.append(row)
@@ -144,7 +147,7 @@ def privacy_count(path):
     from fieldkit.core import privacy
     p = Path(str(path or ""))
     if not p.exists():
-        return 1        # a file we cannot read is never published
+        return None     # no file: never published, and never called a privacy finding
     try:
         return sum(len(v) for v in privacy.scan_path(p).values())
     except Exception:  # noqa: BLE001 - an unreadable file fails closed
