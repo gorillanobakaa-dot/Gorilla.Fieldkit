@@ -26,3 +26,6 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["            and f\"truth:{t['id']}:nopr\" not in st[\"done\"]]", '            ]']
   why: a job already started again is asked about for ever
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if str(t.get("again") or "").startswith("job_truth:"):', '    if False:']
+  why: a second look that found nothing to do is started again every hour

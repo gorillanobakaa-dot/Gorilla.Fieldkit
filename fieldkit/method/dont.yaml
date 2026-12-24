@@ -575,6 +575,11 @@ rules:
     cost: "2026-12-24: two paid jobs repaired requests 3011 and 3059 while the batch that held them merged."
     do: "Read the member list of the open batch first. Only a batch that is red or in conflict gives its members back."
     proof: "tests/test_one_job_per_pr.py"
+  - id: loop.once-is-counted-on-the-work
+    dont: "Write \"only once\" on the id of a job when each new try gets a new id."
+    cost: "2026-12-24: a finished row was started again every hour (15:05, 16:10, 17:15, 18:20); each job answered that the work was already on main, and none of them could end it."
+    do: "Count the tries on the work itself (the brief, the row), or let the new job carry that it is the second try and stop there. Test it with a chain of two jobs, not with one job asked twice."
+    proof: tests/test_job_truth.py
   - id: loop.a-finished-job-lets-its-branch-go
     dont: "Send a job to a branch without asking which folder still stands on it."
     cost: "2026-12-24: git gives a branch to one folder at a time, and the folder of the ended job kept it. The repair jobs made up names of their own: about 15 refused pushes in five hours, and some fixes came back as a second pull request."

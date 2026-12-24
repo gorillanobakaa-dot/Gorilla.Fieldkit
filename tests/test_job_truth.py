@@ -85,6 +85,20 @@ def test_rule_waits_for_the_hour_and_skips_merged():
     assert keeper.rule_job_truth(p, {"after_min": 60}, st, c) == []
 
 
+def test_a_job_that_was_the_second_look_is_not_started_again(monkeypatch):
+    began = []
+    monkeypatch.setattr(keeper, "_start", lambda p, rule, key, brief, why, c, again="", **k: began.append(again) or {"ok": True})
+    p, st = P(), {"done": {}}
+    p.truth_lookup = lambda t: []
+    led = {"a": T("a", brief="row.md")}
+    keeper.rule_job_truth(p, {"after_min": 60}, st, ctx(led, at("2026-12-20 08:00:00")))
+    assert len(began) == 1 and began[0].startswith("job_truth: a ")
+    led["b"] = T("b", brief="row.md", again=began[0])            # the second look found nothing to do either
+    for _ in range(3):
+        keeper.rule_job_truth(p, {"after_min": 60}, st, ctx(led, at("2026-12-20 12:00:00")))
+    assert len(began) == 1
+
+
 def test_a_repair_job_is_judged_by_the_pull_request_it_repaired(tmp_path, monkeypatch):
     from fieldkit.lifecycle import jobtruth, keeper
     brief = tmp_path / "conflict-pr7.md"
