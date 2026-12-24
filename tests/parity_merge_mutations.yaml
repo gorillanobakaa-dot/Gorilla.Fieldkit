@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/parity_merge_mutations.yaml -- python -m pytest -q -x tests/test_mergedriver.py
 # The Rust map merges row by row (2026-12-22)
 - file: fieldkit/method/mergedriver.py
   swap:

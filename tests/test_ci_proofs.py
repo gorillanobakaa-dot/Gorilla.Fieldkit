@@ -1,0 +1,79 @@
+"""G17.103: the proof plans run on GitHub, and a plan is run again only when its text, its code or its tests changed."""
+import importlib.util
+import json
+import subprocess
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+_s = importlib.util.spec_from_file_location("ci_proofs", ROOT / ".github" / "ci_proofs.py")
+proofs = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(proofs)
+
+
+def _repo(tmp_path, head="#   fieldkit mutate --plan tests/a_mutations.yaml -- python -m pytest -q -x tests/test_a.py -k \"one or two\"\n"):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "a.py").write_text("A = 1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_a.py").write_text("def test_one(): pass\n", encoding="utf-8")
+    (tmp_path / "tests" / "a_mutations.yaml").write_text(head + "- file: a.py\n  swap: ['1', '2']\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_the_tests_of_a_plan_come_from_its_command_or_its_name(tmp_path):
+    root = _repo(tmp_path)
+    plan = root / "tests" / "a_mutations.yaml"
+    assert proofs.tests_of(plan, root) == ["tests/test_a.py", "-k", "one or two"]
+    plan.write_text("- file: a.py\n", encoding="utf-8")
+    assert proofs.tests_of(plan, root) == ["tests/test_a.py"]
+    (root / "tests" / "test_a.py").unlink()
+    assert proofs.tests_of(plan, root) == []
+
+
+def test_a_proven_plan_runs_again_only_when_something_it_depends_on_changed(tmp_path):
+    root = _repo(tmp_path)
+    known = {r["plan"]: r["key"] for r in proofs.pick({}, root)}
+    assert len(known) == 1 and proofs.pick(known, root) == []
+    for f in ("a.py", "tests/test_a.py", "tests/a_mutations.yaml"):
+        p = root / f
+        was = p.read_text(encoding="utf-8")
+        p.write_text(was + "# more\n", encoding="utf-8")
+        assert [r["plan"] for r in proofs.pick(known, root)] == ["tests/a_mutations.yaml"], f
+        p.write_text(was, encoding="utf-8")
+
+
+def _said(text, rc):
+    return lambda cmd, **kw: subprocess.CompletedProcess(cmd, rc, text, "")
+
+
+def test_how_one_plan_went_is_read_from_the_tools_own_total():
+    row = {"plan": "tests/a_mutations.yaml", "tests": ["tests/test_a.py"], "key": "k"}
+    assert proofs.prove(row, run=_said("CAUGHT a\n2 caught, 0 survived, 0 refused\n", 0))["state"] == "clean"
+    r = proofs.prove(row, run=_said("SURVIVED a.py: the rule\n1 caught, 1 survived, 0 refused\n", 3))
+    assert r["state"] == "survived" and r["lines"] == ["SURVIVED a.py: the rule"]
+    assert proofs.prove(row, run=_said("REFUSED a.py: text gone\n0 caught, 0 survived, 1 refused\n", 2))["state"] == "refused"
+    assert proofs.prove(row, run=_said("the test fails untouched\n", 2))["state"] == "red"
+    assert proofs.prove({**row, "tests": []}, run=None)["state"] == "red"
+
+
+def test_only_a_clean_plan_is_remembered_and_a_survivor_turns_the_run_red(tmp_path, capsys):
+    rows = [{"plan": "tests/admission_mutations.yaml", "key": "1", "state": "clean", "lines": []},
+            {"plan": "tests/accept_mutations.yaml", "key": "2", "state": "survived", "lines": ["SURVIVED x"]}]
+    known, bad = proofs.join({"tests/accept_mutations.yaml": "2", "tests/b.yaml": "9"}, rows)
+    assert known == {"tests/admission_mutations.yaml": "1", "tests/b.yaml": "9"} and [r["key"] for r in bad] == ["2"]
+    ledger = tmp_path / "proofs.json"
+    (tmp_path / "got").mkdir()
+    (tmp_path / "got" / "proofs-1.json").write_text(json.dumps(rows), encoding="utf-8")
+    assert proofs.main(["join", "--ledger", str(ledger), str(tmp_path / "got")]) == 3
+    assert "::warning file=tests/accept_mutations.yaml::survived" in capsys.readouterr().out
+    (tmp_path / "got" / "proofs-1.json").write_text(json.dumps(rows[:1]), encoding="utf-8")
+    assert proofs.main(["join", "--ledger", str(ledger), str(tmp_path / "got")]) == 0
+
+
+def test_every_plan_of_this_repository_names_a_test_that_exists():
+    assert [r["plan"] for r in proofs.pick({}) if not r["tests"]] == []
+
+
+def test_the_workflow_runs_every_night_and_leaves_machines_for_the_pull_requests():
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8"))
+    assert (wf.get("on") or wf[True])["schedule"] and wf["jobs"]["prove"]["strategy"]["max-parallel"] <= 10
