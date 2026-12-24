@@ -575,8 +575,9 @@ def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
     workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]
     for name in ("shard-windows-latest", "shard-ubuntu-latest"):
-        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly and tags still run all of them
-        assert jobs[name]["strategy"]["fail-fast"] == "${{ contains('pull_request merge_group', github.event_name) }}"
+        # true on a pull request or a merge-queue group: one red shard ends the others; main, nightly, tags and a merge batch run all
+        assert jobs[name]["strategy"]["fail-fast"] == (
+            "${{ contains('pull_request merge_group', github.event_name) && !startsWith(github.head_ref, 'night/batch-') }}")
     assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
 
 
@@ -605,6 +606,13 @@ def test_a_full_batch_runs_the_whole_suite_and_nothing_else_does(tmp_path, monke
     monkeypatch.setenv("GITHUB_HEAD_REF", "night/batch-1")
     tests, why = ci.selection("abc123")
     assert tests is None and "whole suite" in why                    # None = every test file; the member selection is ignored
+
+
+def test_a_merge_batch_names_every_fault_in_one_round():
+    """2026-12-24: the first red shard ended the six beside it and each shard stopped at its first failed test."""
+    pr = {"GITHUB_EVENT_NAME": "pull_request"}
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "fix/x"}) == ["-x"] and ci.stop_after({"GITHUB_EVENT_NAME": "push"}) == []
+    assert ci.stop_after({**pr, "GITHUB_HEAD_REF": "night/batch-20261224-0200"}) == ["--maxfail=20"]
 
 
 def test_a_green_run_that_lost_a_planned_test_is_red(capsys):
@@ -674,3 +682,24 @@ def test_a_pull_request_is_compared_with_the_main_it_is_tested_with(tmp_path):
         env = {**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_ENV": str(tmp_path / event), "GROUP_BASE": "group"}
         subprocess.run(["sh", "-c", said[0]["run"]], cwd=tmp_path, env=env, check=True)
         assert (tmp_path / event).read_text().strip() == f"PR_BASE={want}"
+
+
+def test_g19_54_scoped_inputs_read_the_tree_once_not_one_git_run_per_path(monkeypatch):
+    proof = _file_proof()
+    calls = []
+    listing = ("100644 blob aaa\ta.py\x00040000 tree bbb\tsub\x00100644 blob ccc\tsub/b.py\x00"
+               "100644 blob ddd\tt1.py\x00100644 blob eee\tt2.py\x00")
+
+    def fake(*args, **kw):
+        calls.append(args)
+        return listing.strip()
+    monkeypatch.setattr(proof, "command", fake)
+    proof.head_entries.cache_clear()
+    declarations = {"t1.py": ["a.py", "sub"], "t2.py": ["sub/b.py"]}
+    monkeypatch.setattr(proof, "COMMON_INPUTS", ())
+    got = proof.scoped_inputs(["t1.py", "t2.py"], declarations)
+    again = proof.scoped_inputs(["t1.py"], declarations)
+    assert len(calls) == 1 and calls[0][:3] == ("git", "ls-tree", "-r")
+    assert proof.head_entry("sub") == "040000 tree bbb\tsub" and proof.head_entry("nope") == ""
+    assert set(got) == {"t1.py", "t2.py"} and set(again) == {"t1.py"}
+    proof.head_entries.cache_clear()

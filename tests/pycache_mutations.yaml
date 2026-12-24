@@ -1,5 +1,5 @@
 # fieldkit pycache: every rule must be CAUGHT (2026-11-12):
-#   fieldkit mutate --plan tests/pycache_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_pycache.py
+#   fieldkit mutate --plan tests/pycache_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_pycache.py tests/test_goal_fresh.py
 - file: fieldkit/pycache/core.py
   swap:
   - '    return "fresh" if mtime == (int(st.st_mtime) & 0xFFFFFFFF) and size == (st.st_size & 0xFFFFFFFF) else "stale"'
@@ -67,7 +67,7 @@
   why: the verifier's fresh tree is warmed like every job worktree
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")'
+  - '    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")'
   - '    later = dict(os.environ)'
   why: a new job worktree tells the checkout hook that the one compile comes from the warm (G18.107)
 - file: hooks/post-merge
@@ -77,6 +77,11 @@
   why: the hook leaves the compile to a caller that says it compiles later
 - file: fieldkit/pycache/core.py
   swap:
-  - '        proc.Popen([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(p)], env=env,'
-  - '        proc.Popen([sys.executable, "-m", "compileall", "-q", str(p / "fieldkit")], env=env,'
+  - "'-m', 'fieldkit.compileonce', 'build', '--root', tree])"
+  - "'-m', 'compileall', '-q', tree])"
   why: the one detached compile is the checkout hook's own build (kits and the file finder too)
+- file: fieldkit/pycache/core.py
+  swap:
+  - "'fieldkit.core.generated', 'build'], cwd=tree)"
+  - "'fieldkit.core.generated', 'check'], cwd=tree)"
+  why: a new job folder has no generated files and every command of the job makes them itself

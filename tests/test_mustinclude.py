@@ -89,9 +89,24 @@ def test_a_merged_pr_is_asked_of_github_once_across_checks(tmp_path, monkeypatch
 
     monkeypatch.setattr(mustinclude, "_pr_merge_gh", fake_gh)
     monkeypatch.setattr(mustinclude, "_MERGED", {})
+    monkeypatch.setattr(mustinclude, "_LOADED", [])
+    monkeypatch.setattr(mustinclude, "_state_file", lambda: tmp_path / "merged.json")
     lst = tmp_path / "list.md"
     lst.write_text("| Fix | PR / merge | How |\n|---|---|---|\n| A | 77 | x |\n| B | 78 | x |\n", encoding="utf-8")
     mustinclude.check(tmp_path, "o/r", "HEAD", path=lst)
     mustinclude.check(tmp_path, "o/r", "HEAD", path=lst)
     assert calls.count(77) == 1  # merged: asked once
     assert calls.count(78) == 2  # not merged: asked again each time
+
+
+def test_a_merged_pr_stays_known_in_a_new_process(tmp_path, monkeypatch):
+    """G19.78: the merge commit is kept in a state file, so a later run (a new process) asks GitHub nothing."""
+    calls = []
+    monkeypatch.setattr(mustinclude, "_pr_merge_gh", lambda slug, n: (calls.append(n) or ("b" * 40, "")))
+    monkeypatch.setattr(mustinclude, "_state_file", lambda: tmp_path / "merged.json")
+    monkeypatch.setattr(mustinclude, "_MERGED", {})
+    monkeypatch.setattr(mustinclude, "_LOADED", [])
+    assert mustinclude._pr_merge("o/r", "5") == ("b" * 40, "")
+    monkeypatch.setattr(mustinclude, "_MERGED", {})        # a new process: memory is empty, the file is not
+    monkeypatch.setattr(mustinclude, "_LOADED", [])
+    assert mustinclude._pr_merge("o/r", "5") == ("b" * 40, "") and calls == ["5"]
