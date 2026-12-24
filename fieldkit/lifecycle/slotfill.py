@@ -185,6 +185,14 @@ def plan_line(plan_text, row):
     return None, ""
 
 
+#: G17.23: 197 pushes in one day were refused because `&& `, `| grep` or `timeout` stood on the same line, 20 because the
+#: job's folder has no branch at the start. Every text that starts a job says it with these words.
+PUSH_ALONE = ("commit; then, as a call of its own with nothing before or after it (no `&&`, `;`, `timeout`, `| tail`): "
+              "`fieldkit ship push --auto`")
+FIRST_BRANCH = "Before the first commit: `git switch -c fix/<row>-<two words>` (this folder starts with no branch)."
+REFUSED_CALLS = ("Refused every time, so never typed: `sleep` (use `fieldkit task watch`), `pytest` (CI runs it), a loop that "
+                 "starts one program per file (use `fieldkit many`), `git push`.")
+
 BRIEF = """# {row} ({repo}): {short}
 
 THE REAL QUESTION: what the owner asked for in plan row {row}: {short}
@@ -211,12 +219,15 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 2. Do the row on a `fix/` or `feat/` branch (the mandate refuses `g/`) with a test that fails on the old code (`fieldkit mutate`). Tests run in CI.
    A large row is never skipped: do its first stage that fits in one PR, push it, and name the remaining stages in your
    report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent). "Too big" alone is not a result.
-3. Commit, then `fieldkit ship push --auto` (PR, auto-merge on green CI).
+   """ + FIRST_BRANCH + """
+3. Next: """ + PUSH_ALONE + """ (PR, auto-merge on green CI).
+   """ + REFUSED_CALLS + """
 4. `fieldkit task report <your job id> --status done --branch <branch> --pr <url> --note "<line>"` (the keeper then writes DONE, the PR
    and the merge commit into the row of the plan by itself: do not edit the plan row).
 5. `fieldkit size recycle` your leftovers; stop your own background jobs by PID; exit.
 
 A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --kind hardline`, then do the rest.
+A GitHub read or download your session cannot make (a run, an artifact, a sign-in): ask Zero through the net, `fieldkit zero send "TEXT"`, never the owner's inbox; Zero's session holds the same GitHub sign-in.
 
 PLAN ITEM: {row}
 """
@@ -490,15 +501,81 @@ def pr_waits(p, n):
     """True while the job's PR is open or merged (rule plan_flip flips the row). A PR CLOSED unmerged waits for
     nothing: the row starts again as a new try. 2026-12-15: 8 rows sat for days behind closed PRs
     (1518, 1574, 1616, 297). Unreadable: it waits (never a second job on a guess)."""
+    return pr_state(p, n) != "CLOSED"
+
+
+def _states(p):
+    """-> {number: state} of the list this pass read; {} outside a pass, where one question about one is cheaper."""
+    every = getattr(p, "pr_states", None)
+    return _once(("pr_states",), every) if every and _ROUND is not None else {}
+
+
+def _merged(p, n):
+    """pr_merged, asked only when the list does not say the pull request is open or closed."""
+    return (p.pr_merged(n) or {}) if _states(p).get(n, "MERGED") == "MERGED" else {}
+
+
+def pr_state(p, n):
+    """-> OPEN, MERGED or CLOSED; "" when it cannot be read. One question per pull request per pass (`_once`): the
+    pass asked again for every row and every look (2026-12-23: 65 s of `gh pr view` in four minutes of one pass). The
+    states of all of them come in one list first (22:44 the same day: 366 of 420 sampled seconds of a pass were
+    `gh pr view`, one after another, while job places stood empty)."""
+    known = _states(p).get(n)
+    if known:
+        return known
     look = getattr(p, "pr_merged", None)
     if not look:
-        return True
-    try:
-        info = look(n) or {}
-    except Exception:  # noqa: BLE001 - gh down: keep waiting
-        return True
-    state = info.get("state") or ("MERGED" if info.get("merged") else "")
-    return state != "CLOSED"
+        return ""
+
+    def ask():
+        try:
+            info = look(n) or {}
+        except Exception:  # noqa: BLE001 - gh down: not known
+            return ""
+        return str(info.get("state") or ("MERGED" if info.get("merged") else ""))
+    return _once(("pr_state", n), ask)
+
+
+def pr_of_row(t, row):
+    """-> the number of the pull request the ended job `t` names for `row`, or 0. A job says it row by row
+    (`ROWS: row=done:123`); a job of one row may carry it only in its pr field."""
+    from . import batchrows
+    word, detail = batchrows.outcomes(t.get("note") or "").get(row, ("", ""))
+    if word:
+        return int(detail) if word == "done" and (detail or "").isdigit() else 0
+    return pr_number(t.get("pr")) if len(_row_ids_cached(str(t.get("brief") or ""))) <= 1 else 0
+
+
+def jobs_of_row(led, row):
+    """-> the jobs whose brief or plan field names `row`, newest first."""
+    mine = [t for t in led.values()
+            if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row]
+    return sorted(mine, key=lambda t: t.get("at") or "", reverse=True)
+
+
+def taken_now(p, led, row, since=0):
+    """Why `row` gets no new job at this moment, or "". Asked on the ledger as it is NOW, right before a start and
+    before a row gets its tries back, never on what the pass saw when it began.
+
+    2026-12-23: gap row G11.45-rules-principles-md got seven jobs in two and a half hours. Its third job opened pull
+    request 2722; the pass then gave the row a "fresh look" (every try used, a slot idle) and a fourth job found the
+    pull request green and waiting. The rule that reads "its pull request waits for the merge" looked only at the one
+    job the keeper had written down for the row, and not at all on the fresh-look road. That day 42 of 146 jobs named
+    a pull request another job also named.
+
+    Taken: a job of the row runs; or the newest job of the row that says anything but "done, no pull request" said
+    done and its pull request is still OPEN. A job that failed, was blocked or was stopped after it frees the row (the
+    next job continues that pull request). `since`: jobs started before it do not count (`fk queue retry` wins)."""
+    jobs = jobs_of_row(led, row)
+    if any(t.get("status") == "started" for t in jobs):
+        return WAITS_RUNNING
+    for t in (t for t in jobs if _epoch(t.get("at")) > since):
+        if t.get("status") != "done":
+            return ""
+        n = pr_of_row(t, row)
+        if n:
+            return WAITS_MERGE if pr_state(p, n) == "OPEN" else ""
+    return ""
 
 
 def ledger_says(led, row, since=0):
@@ -588,12 +665,7 @@ def continue_text(p, led, ids):
                 line += f". Its whole report, read all of it first: {w['report']}"
             if w["pr"]:
                 if w["pr"] not in asked:
-                    state = ""
-                    ask = getattr(p, "pr_merged", None)
-                    if ask:
-                        with contextlib.suppress(Exception):
-                            state = str((ask(w["pr"]) or {}).get("state") or "")
-                    asked[w["pr"]] = state
+                    asked[w["pr"]] = pr_state(p, w["pr"])
                 state, name = asked[w["pr"]], w["url"] or f"pull request {w['pr']}"
                 branch = f" (branch {w['branch']})" if w["branch"] else ""
                 if state == "MERGED":
@@ -753,6 +825,7 @@ def recheck_closed(mine, now):
 
 WAITS_BLOCKED = "blocked: waits for a change in the row's text"
 WAITS_MERGE = "done: its pull request waits for the merge"
+WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
 
 
@@ -812,6 +885,34 @@ def stuck_rows(p, st):
     return [r["row"] for r in startable(p.plan_rows())
             if (mine.get(r["row"]) or {}).get("tries", 0) >= MAX_TRIES and not mine[r["row"]].get("closed")
             and mine[r["row"]].get("looked") == row_mark(p, r)]
+
+
+def _still_free(p, ctx, group, rows, waits):
+    """-> the rows of `group` no job and no open pull request has NOW, not when the pass began (G18.113); the reason of
+    every other row goes into `waits`."""
+    free = []
+    for r in group:
+        why_not = taken_now(p, ctx["led"], r["row"], (rows.get(r["row"]) or {}).get("reset_at", 0))
+        if why_not:
+            waits[r["row"]] = why_not
+        else:
+            free.append(r)
+    return free
+
+
+def _fresh_looks(p, ctx, exhausted, rows, waits, want):
+    """-> at most `want` rows that used every try and whose text changed since their last fresh look, oldest first; each
+    gets its tries back. One whose pull request waits or that has a job is left alone."""
+    out = []
+    for _at, r in sorted(exhausted, key=lambda x: x[0]):
+        if len(out) >= want:
+            break
+        mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+        if mine.get("looked") != mark and _still_free(p, ctx, [r], rows, waits):
+            rows[r["row"]] = {**mine, "tries": 0, "reset_at": ctx["now"], "looked": mark,
+                              "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
+            out.append(r)
+    return out
 
 
 def rule_slot_fill(p, cfg, st, ctx):
@@ -900,12 +1001,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # earlier reports) does. Proof, not time: the pool has a free slot and nothing else can start.
         # One fresh look per row TEXT: the old loop gave G14.101 its tries back 22 times (93 jobs, 2026-12-14..20) and
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
-        text_of = {r["row"]: row_mark(p, r) for _at, r in exhausted}
-        fresh = [x for x in exhausted if (rows.get(x[1]["row"]) or {}).get("looked") != text_of[x[1]["row"]]]
-        for _at, r in sorted(fresh, key=lambda x: x[0])[:max(1, n_free) * per_job]:
-            rows[r["row"]] = {**(rows.get(r["row"]) or {}), "tries": 0, "reset_at": ctx["now"], "looked": text_of[r["row"]],
-                              "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
-            ready.append(r)
+        ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle
@@ -933,9 +1029,15 @@ def rule_slot_fill(p, cfg, st, ctx):
             st["no_e2e_said"] = sorted(no_e2e)
             out.append(keeper._act("slot_fill", "no_e2e", f"rows {', '.join(no_e2e)} port a feature to an OS but have no "
                                    "`E2E: JOB` line in the plan row: skipped, the other rows start", False))
-    for group in groups:
+    if groups:                                       # the rows were chosen on the ledger the pass began with, and the
+        with contextlib.suppress(Exception):         # rules before this one may have taken minutes: read it again
+            ctx["led"] = p.ledger()
+    for chosen in groups:
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
+        group = _still_free(p, ctx, chosen, rows, waits)
+        if not group:
+            continue
         parts = [brief_text(r, (with_(r) or "") if with_ else "") for r in group]
         ids = [r["row"] for r in group]
         head = group[0]
@@ -1393,7 +1495,7 @@ def rule_plan_flip(p, cfg, st, ctx):
                     if holds != "yes":
                         _tell_unchecked(p, row, ev, how, rec["job"])
                     continue
-        m = p.pr_merged(n) or {}
+        m = _merged(p, n)
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
         if not names_row(m.get("text") or "", row):

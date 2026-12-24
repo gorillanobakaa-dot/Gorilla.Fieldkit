@@ -109,10 +109,36 @@ def test_signed_publisher_lock_is_shared_between_checkouts(monkeypatch, tmp_path
         with rg.publication_slot(slug="owner/unrelated", single_publisher=True):
             pass
         with pytest.raises(ValueError, match="another ship command"):
-            with rg.publication_slot(slug="Owner/Repo", single_publisher=True):
+            with rg.publication_slot(slug="Owner/Repo", single_publisher=True, wait_s=0):
                 pytest.fail("the second checkout acquired the lock")
     with rg.publication_slot(slug="owner/repo", single_publisher=True):
         pass
+
+
+def test_a_busy_slot_is_waited_for_until_its_holder_ends(monkeypatch, tmp_path):
+    monkeypatch.setattr(rg.Path, "home", lambda: tmp_path)
+    _state(monkeypatch, tmp_path / "checkout-a")
+    holder = rg.publication_slot(slug="owner/repo", single_publisher=True)
+    holder.__enter__()
+    naps = []
+
+    def sleep(s):
+        naps.append(s)
+        holder.__exit__(None, None, None)         # the holder ends during the first wait
+    with rg.publication_slot(slug="owner/repo", single_publisher=True, sleep=sleep):
+        assert naps == [2]
+
+
+def test_gh_release_list_has_no_clock(monkeypatch, tmp_path):
+    _state(monkeypatch, tmp_path)
+    seen = {}
+
+    def run(cmd, **kw):
+        seen.update(kw)
+        return type("R", (), {"returncode": 0, "stdout": "[]", "stderr": ""})()
+    monkeypatch.setattr(rg.fkproc, "run", run)
+    rg._gh_recent("o/r")
+    assert "timeout" not in seen
 
 
 def test_gh_failure_fails_closed(monkeypatch, tmp_path):
@@ -245,3 +271,15 @@ def test_non_mapping_config_fails_closed(monkeypatch, tmp_path):
     monkeypatch.setattr(rg.yaml, "safe_load", lambda text: ["not", "a", "mapping"])
     r = rg.guard("o/r", "v2", last=("v1", NOW - 25 * H), now=NOW)
     assert not r["ok"] and r["state"] == "gate-config-unreadable"
+
+
+def test_published_history_stops_after_three_rows_older_than_two_windows():
+    seen = []
+
+    def listing():
+        for i in range(100):
+            seen.append(i)
+            yield f"v{i}", NOW - i * 10 * H
+
+    out = list(rg._until_old(listing(), NOW, 48 * H))
+    assert [t for t, _ in out] == [f"v{i}" for i in range(8)] and len(seen) == 8

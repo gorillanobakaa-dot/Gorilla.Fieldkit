@@ -5,6 +5,7 @@ import json
 import math
 import re
 import subprocess
+import sys
 from fieldkit import proc as fkproc
 import tempfile
 import time
@@ -277,7 +278,7 @@ def retry_delay(status, headers, body, now, attempt):
     if delays:
         return max(1, max(delays))
     if status == 429 or "rate limit" in body.lower():
-        return 60 * 2 ** attempt
+        return 60 * 2 ** min(attempt, 4)
     return None
 
 
@@ -297,7 +298,7 @@ class GitHub:
     def api(self, path, *args):
         endpoint = f"repos/{self.slug}"
         cmd = ["gh", "api", "--include", f"{endpoint}/{path}" if path else endpoint, *args]
-        for attempt in range(3):
+        for attempt in count():
             result = self.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=900)
             head, _, body = result.stdout.replace("\r\n", "\n").partition("\n\n")
             status = re.match(r"HTTP/\S+\s+(\d{3})\b", head)
@@ -308,9 +309,8 @@ class GitHub:
             delay = retry_delay(int(status[1]), headers, body, self.now(), attempt) if status else None
             if delay is None:
                 raise Refused((result.stderr or body or "GitHub did not return an HTTP response").strip()[-500:])
-            if delay > 60 or attempt == 2:
-                raise Refused(f"GitHub rate limited {path or self.slug}; resume the same candidate after {delay} seconds")
-            self.pause(delay)
+            print(f"GitHub rate limited {path or self.slug}: waiting {delay} s for the reset", file=sys.stderr)
+            self.pause(delay)  # a rate limit is waited out, never a reason to end the release
 
     def releases(self):
         for page in count(1):

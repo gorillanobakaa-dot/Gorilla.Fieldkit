@@ -19,6 +19,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from ..core import heldfile
 
 HERE = Path(__file__).parent
 QUEUED = ("queued", "waiting", "pending", "requested")
@@ -61,7 +62,21 @@ def read_live(gh, now):
     return {"busy": sum(r.get("busy", 0) for r in hosted), "waiting": sum(r.get("waiting", 0) for r in hosted),
             "prs_waiting": res["prs"].get("waiting", 0), "red_main": res["recent"]["red_main"], "owner": res["owner"],
             "held_by_our_cap": held_by_cap([j for r in seen for j in r["jobs"]]),
-            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]}))}
+            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]})),
+            "oldest_green": oldest_green(res["prs"]["items"], now)}
+
+
+def oldest_green(items, now):
+    """-> {"pr", "min"}: the green pull request, not a draft, whose last commit is the oldest, or None (G18.120).
+
+    A median of merged pull requests is made of the ones that got through; the one still waiting is in none of them.
+    A draft is how a green pull request is parked on purpose, so a draft is never named here."""
+    late = [(i["pushed"], f"{i['repo']}#{i['number']}") for i in items
+            if i.get("state") == "green" and not i.get("draft") and i.get("pushed")]
+    if not late:
+        return None
+    t, pr = min(late)
+    return {"pr": pr, "min": max(0, round((now - t) / 60))}
 
 
 def held_by_cap(jobs):
@@ -80,10 +95,11 @@ def read_pending(gh, repos):
 
 
 def read_batches(repo):
-    """-> pull requests in the dispatcher's queue: work that waits although GitHub may show no job for it."""
-    from ..method import dispatch
-    from ..method.train import GH
-    return len(dispatch.load_queue(GH(repo).slug)["prs"])
+    """-> batches the merge train built that no merge followed: work that waits although GitHub may show no job for it."""
+    from ..method import batch
+    rows = batch.read_journal(repo)
+    after = max((i for i, r in enumerate(rows) if r.get("kind") == "merged"), default=-1)
+    return sum(1 for r in rows[after + 1:] if r.get("kind") == "built")
 
 
 def read_main_red(gh, repos, now):
@@ -222,6 +238,29 @@ def _err(v):
 
 
 # ---- judging (pure) -----------------------------------------------------------------------------------------------
+def queue_time(sp, max_min):
+    """-> (value, text, bad): green to merged. G18.120: the median hid a 2 h tail, so the slowest 1 in 10 is judged too."""
+    known = [r for r in sp["repos"] if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
+    if not known:
+        return None, "NOT MEASURED: fewer than 3 merged PRs with a known green time", None
+    m, repo = max((r["green_to_merge_median_s"] / 60, r["repo"]) for r in known)
+    slow = max((r.get("green_to_merge_p90_s") or 0) / 60 for r in known)
+    text = f"median {round(m)} min ({repo})"
+    if round(slow) > round(m):
+        text += f", the slowest 1 in 10 over {round(slow)} min"
+    return round(m), text, max(m, slow) > max_min
+
+
+def with_oldest_green(got, live, max_min):
+    """-> `got` with the green pull request still waiting: no number made of merged pull requests has it."""
+    og = None if _err(live) else live.get("oldest_green")
+    if not og:
+        return got
+    value, text, bad = got
+    return (value, f"{text}; oldest green PR still open: {og['pr']}, {og['min']} min since its last commit",
+            True if og["min"] > max_min else bad)
+
+
 def values(facts, cfg, state, now):
     """-> {id: (value, text, bad or None when unknown)}. `state` keeps what needs memory (slots full since)."""
     k, out = cfg["kpis"], {}
@@ -257,13 +296,8 @@ def values(facts, cfg, state, now):
                                 red / runs > k["red_share"]["max_share"])
         else:
             unknown("red_share", "no PR runs in the window")
-        waits = [(r["green_to_merge_median_s"] / 60, r["repo"]) for r in sp["repos"]
-                 if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
-        if waits:
-            m, repo = max(waits)
-            out["queue_time"] = (round(m), f"median {round(m)} min ({repo})", m > k["queue_time"]["max_min"])
-        else:
-            unknown("queue_time", "fewer than 3 merged PRs with a known green time")
+        out["queue_time"] = queue_time(sp, k["queue_time"]["max_min"])
+    out["queue_time"] = with_oldest_green(out["queue_time"], live, k["queue_time"]["max_min"])
     absolute, working = limit(cfg)
     if _err(live) or not live:
         unknown("slots", _err(live) or "no live data")
@@ -323,7 +357,7 @@ def idle_cause(live, batches):
         return f"stall at GitHub ({free_to_start} queued jobs that no cap of ours holds)"
     if cap or pending:
         return f"our concurrency ({cap} jobs held by max-parallel, {pending} runs held by a concurrency group)"
-    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the dispatcher queue)"
+    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the merge train, built and not merged)"
 
 
 def judge(facts, cfg, state, now):
@@ -432,7 +466,7 @@ def run(ports, cfg=None, now=None, send=send_zero):
     for name, data in (("state.json", state), ("kpi.json", res)):
         tmp = d / (name + ".tmp")
         tmp.write_text(json.dumps(data, default=str), encoding="utf-8", newline="\n")
-        os.replace(tmp, d / name)
+        heldfile.replace_quiet(tmp, d / name)
     with open(d / f"{time.strftime('%Y-%m-%d', time.gmtime(now))}.jsonl", "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps({"at": now, **{r["id"]: [r["value"], r["status"]] for r in res["kpis"]}}, default=str) + "\n")
     return res

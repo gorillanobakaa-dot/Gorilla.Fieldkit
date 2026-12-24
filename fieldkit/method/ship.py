@@ -430,7 +430,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if title or body_file:                         # gh wants a title and a body, or --fill
             cmd += ["--title", title or branch, *(["--body-file", body_file] if body_file else ["--body", ""])]
         else:
-            cmd += ["--fill"]
+            from . import codegate
+            cmd += codegate.fill(repo, f"origin/{base}", sha)
         from . import shipjournal as sj
 
         def _find():
@@ -479,17 +480,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
-    # G11.45: GitHub's native auto-merge is the path. The dispatcher is off (dispatch.yaml live_repos is empty); a
-    # repository listed there again is queued instead. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
-    if run is fkproc.run:
-        from ..core import sync as _sync
-        from . import dispatch as _dispatch
-        if _dispatch.live(_sync._slug(repo)):
-            q = _dispatch.route(repo, pr["number"])
-            return dict(rep, ok=True, auto=True, queued=q.get("queued", False), dispatch=q,
-                        said=f"{st.get('said', 'pushed')}; {pr['url']} queued for the dispatcher" if q.get("queued")
-                        else f"{st.get('said', 'pushed')}; {pr['url']} NOT queued: {q.get('error')}",
-                        next=q.get("next"))
+    # G11.45: GitHub's native auto-merge is the path. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)

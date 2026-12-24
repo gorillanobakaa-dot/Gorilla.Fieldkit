@@ -76,12 +76,19 @@ def key(env=None):
         raise HubError(f"no members key in {hub_dir(env)} (start the net first: fieldkit hub start)")
 
 
+_AGENTS = []   # agents.yaml is read once per process (G19.48)
+
+
 def _agents():
+    if _AGENTS:
+        return _AGENTS[0]
     try:
         import yaml
-        return (yaml.safe_load((Path(__file__).with_name("agents.yaml")).read_text(encoding="utf-8")) or {}).get("agents") or {}
+        table = (yaml.safe_load((Path(__file__).with_name("agents.yaml")).read_text(encoding="utf-8")) or {}).get("agents") or {}
     except Exception:  # noqa: BLE001 - the table is a convenience; --as always works
         return {}
+    _AGENTS.append(table)
+    return table
 
 
 def session_of(env=None):
@@ -136,11 +143,11 @@ def sign(k, name, t, nonce, method, target, body=b""):
     return hmac.new(k, msg, hashlib.sha256).hexdigest()
 
 
-def request(method, path, params=None, form=None, as_name=None, env=None, timeout=5.0, k=None, now=None):
-    """-> (status, text). Signed as this station's member. Raises HubError when the net is not reachable."""
+def request(method, path, params=None, form=None, as_name=None, env=None, timeout=5.0, k=None, now=None, name=None):  # waiter: the caller's own read of the room
+    """-> (status, text). Signed as this station's member (`name`: already worked out by the caller). Raises HubError when the net is not reachable."""
     import urllib.error                  # lazy: the hook's hook_line never sends a signed request (hook speed)
     import urllib.request
-    name = member(as_name, env)
+    name = name or member(as_name, env)
     k = key(env) if k is None else k
     target = path + ("?" + urllib.parse.urlencode(params) if params else "")
     body = urllib.parse.urlencode(form).encode() if form is not None else b""
@@ -224,7 +231,7 @@ def read(as_name=None, env=None, wait=0, max_lines=0, advance=True, from_start=F
     if max_lines:
         params["max"] = int(max_lines)
     code, body = request("GET", "/net/lines", params=params, as_name=as_name, env=env,
-                         timeout=timeout or (float(wait) + 5.0))
+                         timeout=timeout or (float(wait) + 5.0), name=name)
     if code != 200:
         raise HubError(f"the Hub said {code} {body.strip()[:80]}")
     got = parse_lines(body)

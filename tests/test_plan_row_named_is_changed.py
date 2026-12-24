@@ -29,6 +29,21 @@ def repo(tmp_path, with_rule=True):
     return tmp_path
 
 
+def test_a_row_typed_in_a_work_folder_is_written_there_and_not_into_the_folder_of_the_running_code(tmp_path, monkeypatch):
+    """2026-12-23 17:19: `fieldkit plan row G17.104 --state ...` in a job's work folder changed the installed copy."""
+    from fieldkit import plan
+    work = tmp_path / "work-folder"
+    work.mkdir()
+    repo(work)
+    monkeypatch.chdir(work / "docs")                               # anywhere inside the work folder
+    assert plan.main(["row", "G1.1", "--state", "DONE: the thing"]) == 0
+    assert "state: DONE: the thing" in (work / planrows.FOLDER / "G1.1.md").read_text(encoding="utf-8")
+    assert not (planrows.ROOT / planrows.FOLDER / "G1.1.md").exists()          # the running code's folder is untouched
+    outside = tmp_path / "no-checkout"
+    outside.mkdir()
+    assert planrows.standing_in(outside) is None and planrows.standing_in(work / "docs") == work.resolve()
+
+
 def test_the_subject_ids_are_read():
     assert planrows.named_rows("G17.96: two tests") == ["G17.96"]
     assert planrows.named_rows("G17.94, G17.95: keeper saves") == ["G17.94", "G17.95"]

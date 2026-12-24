@@ -62,3 +62,23 @@ def test_cli_says_which_products_are_not_readable(tmp_path, monkeypatch, capsys)
 def test_explore_template_is_bounded():
     fm = am.frontmatter(am.TEMPLATE)
     assert fm["maxturns"] == "12" and "Agent" not in fm["tools"] and "Write" not in fm["tools"]
+
+
+def test_a_parent_with_many_explore_runs_is_read_once(tmp_path, monkeypatch):
+    """G19.20: report() read the whole parent transcript once per Explore run; now once per parent."""
+    _run(tmp_path, read_chars=400_000, child_input=1000)
+    session = tmp_path / "projects" / "p" / "s1"
+    parent = session.with_suffix(".jsonl")
+    start2 = [{"type": "tool_use", "id": "u2", "name": "Agent", "input": {"prompt": "find y"}}]
+    rows = [json.loads(x) for x in parent.read_text(encoding="utf-8").splitlines()]
+    _write(parent, rows + [_assistant("m3", "parent", start2)])
+    (session / "subagents" / "agent-b.meta.json").write_text(
+        json.dumps({"agentType": "Explore", "toolUseId": "u2"}), encoding="utf-8")
+    (session / "subagents" / "agent-b.jsonl").write_bytes((session / "subagents" / "agent-a.jsonl").read_bytes())
+    es._index.cache_clear()
+    reads = []
+    real = es._lines
+    monkeypatch.setattr(es, "_lines", lambda p: reads.append(str(p)) or real(p))
+    r = es.report(tmp_path, prices=PRICES)
+    assert len(r["runs"]) == 2 and reads.count(str(parent)) == 1
+    assert r["counts"]["SAVES"] == 2

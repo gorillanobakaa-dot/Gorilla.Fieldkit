@@ -94,7 +94,7 @@ def test_every_spelling_resolves_to_one_entry_and_spellings_never_collide():
             assert seen.setdefault(sp, e["id"]) == e["id"] or sp == e["family"], sp
     assert modelnames.resolve("Claude-Opus-5-5[1m]")["id"] == "claude-opus-5-5"
     assert modelnames.resolve("nosuch") is None and modelnames.canonical("gpt-6.2-sol") == "gpt-6.2-sol"
-    assert modelnames.same("opus", "claude-opus-5-5") and not modelnames.same("opus-5-5", "fable-5-2")
+    assert modelnames.same("opus", "claude-opus-5-6") and not modelnames.same("opus-5-5", "fable-5-2")
 
 
 def test_without_the_owners_yes_the_spend_guard_still_refuses_opus_and_fable_workers():
@@ -107,8 +107,8 @@ def test_without_the_owners_yes_the_spend_guard_still_refuses_opus_and_fable_wor
 def test_the_owners_allow_is_a_standing_choice_nobody_asks_again():
     assert mx.allow("opus", "workers on Opus 5.5, helpers on Haiku", hours=2, confirm=True, say=_quiet) == 0
     st = mx.standing()
-    assert st["model"] == "claude-opus-5-5" and st["helper"] == "claude-haiku-5-5" and st["agent"] == "claude"
-    assert session_choice.command_refusal(_launch("opus-5-5"), "no-record") is None   # no session record: no question
+    assert st["model"] == "claude-opus-5-6" and st["helper"] == "claude-haiku-5-5" and st["agent"] == "claude"
+    assert session_choice.command_refusal(_launch("opus-5-6"), "no-record") is None   # no session record: no question
     assert mx.allow("opus", "x", hours=2, isatty=False, say=_quiet) == 3                # still owner-at-terminal only
 
 

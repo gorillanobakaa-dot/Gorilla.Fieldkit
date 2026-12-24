@@ -48,10 +48,8 @@
   swap: ["        if not costguard.guard(target, f\"Read net note {w['id']} to {target} and do what it asks.\")[\"allow\"]:", "        if False:"]
   why: the ear supervisor wakes only the allowed
 - file: fieldkit/lifecycle/keeper.py
-  swap:
-  - done = sweep() if sweep else []
-  - done = []
-  why: the keeper retires idle sessions
+  swap: ["    done = start() if start else []", "    done = []"]
+  why: "the keeper starts a waiting costguard note (and never retires a session on idle time)"
 - file: fieldkit/lifecycle/sitrepgate.py
   swap:
   - 'if sid and costguard.safe_to_archive(sid):'
@@ -91,5 +89,5 @@
   swap: ["    start_pending(now, pol, start)\n    return out", "    return out"]
   why: "a note that found no place for its fresh job is started by a later sweep, never lost"
 - file: fieldkit/lifecycle/costguard.py
-  swap: ["        if r[\"kind\"] != \"pending\" or h in done or", "        if True or r[\"kind\"] != \"pending\" or h in done or"]
+  swap: ["        if h in done or not Path(r.get(\"brief\") or \"\").is_file():", "        if True or h in done or not Path(r.get(\"brief\") or \"\").is_file():"]
   why: "a pending note starts when a place is free"

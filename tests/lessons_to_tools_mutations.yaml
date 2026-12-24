@@ -3,7 +3,7 @@
 #   fieldkit mutate --plan tests/lessons_to_tools_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lessons_to_tools.py
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run)'
+  - '    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)'
   - '    path = main'
   why: the job gets a tree of its own, not the main checkout
 - file: fieldkit/lifecycle/worktrees.py
@@ -18,8 +18,8 @@
   why: a running job's tree is never removed
 - file: fieldkit/desk/saferemove.py
   swap:
-  - '    if not on:'
-  - '    if False:'
+  - "    if not on and not unsaved_ok:                       # unsaved_ok: the caller has bundled the commits first"
+  - "    if False:"
   why: a tree whose HEAD is not on origin (not shipped) stays
 - file: fieldkit/lifecycle/worktrees.py
   swap:
@@ -33,8 +33,8 @@
   why: only wt-job-* trees, the ones a job start made, are reaped
 - file: fieldkit/lifecycle/tasks.py
   swap:
-  - '        rb.write_text(runbook_text(tid, brief, wt or Path(cwd or os.getcwd()).resolve(), wall), encoding="utf-8")'
-  - '        rb.write_text(runbook_text(tid, brief, Path(cwd or os.getcwd()).resolve(), wall), encoding="utf-8")'
+  - "runbook_text(tid, brief, wt or Path(cwd or os.getcwd()).resolve(), wall"
+  - "runbook_text(tid, brief, Path(cwd or os.getcwd()).resolve(), wall"
   why: the job here runs in its worktree
 - file: fieldkit/lifecycle/tasks.py
   swap:
@@ -53,8 +53,8 @@
   why: the job from the cable runs in its worktree
 - file: fieldkit/lifecycle/tasks.py
   swap:
-  - '    twin = None if again else running_twin(h, title, now)'
-  - '    twin = None'
+  - "FILE::TEST\")\n    twin = None if again else running_twin(h, title, now)"
+  - "FILE::TEST\")\n    twin = None"
   why: a second start of a started brief is refused
 - file: fieldkit/lifecycle/tasks.py
   swap:
@@ -63,8 +63,8 @@
   why: the same title counts as the same brief
 - file: fieldkit/lifecycle/tasks.py
   swap:
-  - '        if age <= int(t.get("wall") or 120) + SLACK_MINUTES:'
-  - '        if True:'
+  - "    return bool(wall) and minutes > wall + SLACK_MINUTES"
+  - "    return False"
   why: a task past its wall budget cannot still run and does not block
 - file: fieldkit/lifecycle/tasks.py
   swap:
@@ -93,8 +93,8 @@
   why: a lesson whose test file is missing has no tool yet
 - file: fieldkit/plan.py
   swap:
-  - '    line += lessons_note(ls)'
-  - '    pass'
+  - "    line += lessons_note(ls)\n    phases"
+  - "    pass\n    phases"
   why: the plan line carries the count
 - file: fieldkit/lifecycle/worktrees.py
   swap:
@@ -113,8 +113,8 @@
   why: "a job that ended in an older month is looked up in that month's file"
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - "        if said == \"stopped\" and _git("
-  - "        if False and _git("
+  - "        if said == \"stopped\" and ref is None:"
+  - "        if False and ref is None:"
   why: "a stopped job's folder stays while its commits are not in main"
 - file: fieldkit/lifecycle/worktrees.py
   swap:
@@ -148,7 +148,7 @@
   why: "no answer from origin deletes nothing"
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - "            _note_removed(facts, sha, task, log)"
+  - "            _note_removed(facts, sha, task, log, kept_at)"
   - "            pass"
   why: "each deleted folder leaves one line with its commit and the command that makes it again"
 - file: fieldkit/lifecycle/__init__.py

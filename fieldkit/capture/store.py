@@ -24,6 +24,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from ..core import heldfile
 
 STATES = ("raw", "processing", "tool", "procedure", "promoted")
 DONE_STATES = ("tool", "procedure", "promoted")
@@ -320,7 +321,7 @@ class Store:
         tmp = self.cache.with_suffix(".tmp")
         try:
             tmp.write_bytes(gzip.compress(json.dumps(st).encode("utf-8"), 1))
-            os.replace(tmp, self.cache)
+            heldfile.replace_quiet(tmp, self.cache)
         except OSError:
             pass
 
@@ -623,7 +624,7 @@ class Store:
         d.pop("chash", None)
         s = st["state"].get(iid, {})
         from . import episodes
-        d["request"], d["request_source"] = episodes.clean_request(d.get("problem"))
+        d["request"], d["request_source"] = episodes.request_of(d)
         d.update(state=s.get("state"), state_ts=s.get("ts"), evidence=s.get("evidence"), error=s.get("error"),
                  count=st["counts"].get(iid, 1), occurrences=st["occ"].get(iid, []),
                  corrected_by=st["links"].get(iid), fixes=st["fixes"].get(iid, []))

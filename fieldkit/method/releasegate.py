@@ -99,7 +99,7 @@ def _gh_recent(slug, limit=30):
     """-> [(tag, epoch seconds)] of the newest published releases, newest first; raises when gh fails."""
     r = fkproc.run(["gh", "release", "list", "-R", slug, "--limit", str(limit),
                         "--json", "publishedAt,tagName,isDraft"],
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True)  # no clock: a slow gh is not a failure; a gh error still raises
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout).strip()[-200:])
     out = []
@@ -117,12 +117,25 @@ def _gh_last(slug):
     return _gh_recent(slug) or None
 
 
+def _until_old(rows, now, span, run=3):
+    """The (tag, time) rows of a newest-first listing, ending after `run` in a row older than `span` seconds."""
+    old = 0
+    for tag, published in rows:
+        old = old + 1 if now - published > span else 0
+        yield tag, published
+        if old >= run:
+            return
+
+
 def _gh_published(slug):
-    """All published releases, including history needed to classify the earliest hotfix in the window."""
+    """Published releases newest first, read page by page only as far as the window and its predecessors reach:
+    a release counts as a hotfix when the one before it on its platform lies inside the window, so history older
+    than two windows never changes a count."""
     from .releasecandidate import GitHub
 
-    return [(row["tag_name"], calendar.timegm(time.strptime(row["published_at"], "%Y-%m-%dT%H:%M:%SZ")))
-            for row in GitHub(slug).releases() if not row["draft"] and row["published_at"]]
+    rows = ((row["tag_name"], calendar.timegm(time.strptime(row["published_at"], "%Y-%m-%dT%H:%M:%SZ")))
+            for row in GitHub(slug).releases() if not row["draft"] and row["published_at"])
+    return list(_until_old(rows, time.time(), 2 * min_hours() * 3600))
 
 
 def _published_hotfix_quota(rows, systems, aliases, matrix, now, hours):
@@ -175,8 +188,9 @@ def _record(slug, tag, why, now, systems=None):
 
 
 @contextmanager
-def publication_slot(*, slug="", single_publisher=False):
-    """Serialize each repository's draft and promotion on the designated host."""
+def publication_slot(*, slug="", single_publisher=False, wait_s=None, sleep=time.sleep):
+    """Serialize each repository's draft and promotion on the designated host. A busy slot is waited for (the holder's
+    lock ends with its process) for `wait_s` seconds, forever when None; only the waiter gives up."""
     import hashlib
 
     from .. import admission
@@ -184,7 +198,11 @@ def publication_slot(*, slug="", single_publisher=False):
     root = Path.home() / ".fieldkit" / "release-publication" if single_publisher else _log_path().parent
     if slug:
         root = root / hashlib.sha256(slug.casefold().encode()).hexdigest()
-    slot = admission.try_take(1, kind="releasegate", label=slug or "hotfix ledger", root=root)
+    slot, waited = admission.try_take(1, kind="releasegate", label=slug or "hotfix ledger", root=root), 0
+    while slot is None and (wait_s is None or waited < wait_s):
+        sleep(2)
+        waited += 2
+        slot = admission.try_take(1, kind="releasegate", label=slug or "hotfix ledger", root=root)
     if slot is None:
         raise ValueError("another ship command is checking or publishing a release; retry after it finishes")
     try:

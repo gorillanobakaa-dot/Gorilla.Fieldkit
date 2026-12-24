@@ -22,9 +22,15 @@ A cookbook is `projects/<id>/cookbook.yaml`: procedures made of steps. The step 
             enforced_by: [gate:release-gate]   # what makes it happen: hook:NAME, loop:NAME, gate:NAME, ci:TEST,
                                          # gap:ROW (plan row that builds it) or [{none: "a person at a screen"}]
 
+A procedure may also carry what the write door records (fieldkit/cookbook/door.py):
+
+        proven: {date: "2026-12-23", evidence: "https://..."}   # the last time somebody saw it work, and where
+        deprecated: "why nobody should use it"                # still readable; `cookbook next` refuses it
+
 problems(doc) -> the list of what is wrong ([] = sound). A step with no command or no check is refused, and so is a
 step that cannot be reached from the first, a loop, a {name} with no param, or a program nobody declared. With
 `commands=True` every fieldkit command must exist in the live command tree (fieldkit/core/cmdtree.json)."""
+import datetime
 import re
 import shlex
 from pathlib import Path
@@ -112,6 +118,24 @@ def enforcement_problems(where, eb):
     return out
 
 
+def _proven(v):
+    try:
+        datetime.date.fromisoformat(str(v["date"]))
+        return bool(_one_line(v["evidence"]))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _recorded_problems(pid, p):
+    """What the write door records about a procedure, when it is there at all."""
+    out = []
+    if "deprecated" in p and not _one_line(p["deprecated"]):
+        out.append(f"procedure {pid}: deprecated needs one line saying why")
+    if "proven" in p and not _proven(p["proven"]):
+        out.append(f"procedure {pid}: proven wants date (2026-12-31) and evidence (one line)")
+    return out
+
+
 def _step_problems(where, s, params, programs):
     out = []
     if not isinstance(s, dict):
@@ -191,6 +215,7 @@ def problems(doc, project=None, commands=False, tree=None):
         seen.add(pid)
         if not _one_line(p.get("title")):
             out.append(f"procedure {pid}: missing title")
+        out += _recorded_problems(pid, p)
         steps = p.get("steps")
         if not isinstance(steps, list) or not steps:
             out.append(f"procedure {pid}: steps must be a non-empty list")
@@ -276,6 +301,12 @@ def step(proc, sid):
     return None
 
 
+def _start(doc, p):
+    if p.get("deprecated"):
+        return f"Do not use it any more: {p['deprecated']}"
+    return f"Start: `fieldkit cookbook next {doc.get('project')} {p.get('id')}`"
+
+
 def text(doc, name=None):
     """-> the cookbook in words for people (Markdown), generated from the YAML: never typed by hand."""
     L = [f"# {name or doc.get('project')}: cookbook", "",
@@ -285,7 +316,7 @@ def text(doc, name=None):
         L += ["Values you give with `--set NAME=VALUE`:", ""] + [f"- `{k}`: {v}" for k, v in doc["params"].items()] + [""]
     for p in doc.get("procedures") or []:
         L += [f"## {p.get('title')} (`{p.get('id')}`)", "",
-              f"Start: `fieldkit cookbook next {doc.get('project')} {p.get('id')}`", ""]
+              _start(doc, p), ""]
         for n, s in enumerate(p.get("steps") or [], 1):
             L += [f"{n}. **{s.get('id')}** ({', '.join(s.get('systems') or [])}): {s.get('does')}",
                   f"   - Run: `{s.get('run')}`", f"   - Done when this exits 0: `{s.get('check')}`",

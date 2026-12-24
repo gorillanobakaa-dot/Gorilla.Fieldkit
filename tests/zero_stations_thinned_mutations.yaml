@@ -1,0 +1,52 @@
+# The station registry is thinned by the comms check; each rule broken once, all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/zero_stations_thinned_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_stations_thinned.py
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "THIN_AFTER_S = 7 * 24 * 3600 "
+  - "THIN_AFTER_S = 1 * 24 * 3600 "
+  "why": "a station is taken out after one silent day, while its session is only idle over a weekend"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "        if s in leads or now - float(rec.get(\"last\") or rec.get(\"first\") or 0) < THIN_AFTER_S:"
+  - "        if now - float(rec.get(\"last\") or rec.get(\"first\") or 0) < THIN_AFTER_S:"
+  "why": "Zero and the 2IC are taken out of the registry when they were silent for a week"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "rec.get(\"first\") or 0) < THIN_AFTER_S:"
+  - "rec.get(\"first\") or 0) <= THIN_AFTER_S:"
+  "why": "a week is no longer a week: the station silent for exactly seven days stays"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "        if rec.get(\"order\") and not rec[\"order\"].get(\"closed\"):\n            continue\n        if rec.get(\"off\") or is_ended"
+  - "        if rec.get(\"order\"):\n            continue\n        if rec.get(\"off\") or is_ended"
+  "why": "a closed order holds a record for ever"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "        if rec.get(\"order\") and not rec[\"order\"].get(\"closed\"):\n            continue\n        if rec.get(\"off\") or is_ended"
+  - "        if False:\n            continue\n        if rec.get(\"off\") or is_ended"
+  "why": "a station with an open order is taken out: its order is lost"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "        if rec.get(\"off\") or is_ended(rec, s, leads, now):\n            del"
+  - "        if True:\n            del"
+  "why": "a station that checks in by hand and is not proven gone is taken out: its MISSING alarm is silenced by age alone"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "        if rec.get(\"off\") or is_ended(rec, s, leads, now):\n            del"
+  - "        if is_ended(rec, s, leads, now):\n            del"
+  "why": "a station that said OFF stays for ever"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "            del st[\"stations\"][s]\n            out.append(s)"
+  - "            out.append(s)"
+  "why": "the names are reported and the records stay: the registry only grows"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "        thinned = thinned_line(thin(cur, leads, now))\n"
+  - "        thinned = []\n"
+  "why": "the comms check never thins: only a person calling the function would"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "    events += thinned\n"
+  - "    events += []\n"
+  "why": "records leave the registry and nothing says so"

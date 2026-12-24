@@ -3,8 +3,8 @@
   swap: ["        except OSError:\n            f.close()\n            return False", "        except OSError:\n            pass"]
   why: a lock another process holds is taken all the same
 - file: fieldkit/core/oslock.py
-  swap: ["        if time.monotonic() > end:", "        if False:"]
-  why: the waiter waits for ever
+  swap: ['raise TimeoutError(f"lock {path} held")', 'break']
+  why: a waiter that gave up goes on as if it had the lock
 - file: fieldkit/core/oslock.py
   swap: ["    finally:\n        lock.release()", "    finally:\n        pass"]
   why: the lock is never given back

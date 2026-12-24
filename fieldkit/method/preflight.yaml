@@ -56,9 +56,17 @@ gates:
   source: "owner 2026-12-15, docs/MANIFESTO.md (sabotage: a green light that no longer tests anything)"
   timeout: 20
 
+- id: takes-back
+  what: the branch does not undo a change main gained lately (an old copy of a file written over the new one)
+  fn: fieldkit.method.takesback:gate
+  fix: "read `git show COMMIT -- FILE` for each file named, put main's lines back, commit; if the undo is meant, add a commit line `Takes-back: WHY`"
+  source: "PR 2901 and PR 2915, 2026-12-23: a job copied whole files from an old branch; two repairs of the same day were gone, git saw no conflict"
+  timeout: 60
+
 - id: main-red
   what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate
+  advisory: true   # it only warns; 2026-12-23 GitHub was slow, this question ran out of time and three good PRs were put out
   fix: "wait for the fix of main, or fix main yourself on a branch named fix/main-*; `fk ci main` shows why main is red"
   source: "2026-12-10 onestart INBOX_CALLERS bug: main red, every open PR turned red with it"
   timeout: 20
@@ -180,6 +188,22 @@ gates:
   source: "main red 2026-12-22 (PR 2421 grew AGENTS.md to 1415 of 1400; its selection did not run tests/test_rules_song.py); trimmed twice before, 2026-12"
   timeout: 20
 
+- id: session-parity
+  what: every option and function of the old session readers has its row in rust/gorilla-audit/parity.yaml
+  cmd: [python, rust/gorilla-audit/parity_gen.py, --check]
+  when: &parity_reads ["fieldkit/desk/relapse.py", "fieldkit/tokens/*.py", "fieldkit/agentsessions/*.py", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/handoff.py", "fieldkit/harvest/*.py", "fieldkit/capture/cli.py", "fieldkit/teach/*.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/github/kpi.py", "rust/gorilla-audit/*"]
+  timeout: 60
+  fix: "python rust/gorilla-audit/parity_gen.py --add, then --settle NEW LIKE for each new row (LIKE: the row of the function it was cut out of)"
+  source: "PR 2906, 2912 and 2918, 2026-12-23: one new helper each, one red run each for a check that takes four seconds"
+
+- id: session-parity-settled
+  what: no row of rust/gorilla-audit/parity.yaml is an open gap or names a test that is gone
+  cmd: [python, rust/gorilla-audit/parity_check.py]
+  when: *parity_reads
+  timeout: 60
+  fix: "python rust/gorilla-audit/parity_gen.py --settle NEW LIKE, or write status keep-python with the reason"
+  source: "PR 2906, 2026-12-23: red a second time because the new row was added and not settled"
+
 - id: parity-os
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
@@ -187,6 +211,22 @@ gates:
   # no `when` (G12.11): the inventory reads every .py and the docs it writes (PR 2019: PLATFORMS.md went stale)
   fix: "python -m fieldkit parity os --write (or the command the finding names), then commit"
   source: "tests.yml shard 1 'OS parity inventory and generated documentation' (6 red runs)"
+
+- id: parity-map
+  what: rust/gorilla-audit/parity.yaml lists every routine and option of the session readers
+  cmd: [python, rust/gorilla-audit/parity_gen.py, --check]
+  when: ["fieldkit/agentsessions/**", "fieldkit/capture/**", "fieldkit/desk/relapse*.py", "fieldkit/github/kpi.py", "fieldkit/handoff.py", "fieldkit/harvest/**", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/teach/**", "fieldkit/tokens/**", "rust/gorilla-audit/**"]
+  timeout: 60
+  fix: "python rust/gorilla-audit/parity_gen.py --add, then commit rust/gorilla-audit/parity.yaml"
+  source: "PR 2828, 2026-12-23: one new function in kpi.py, found after a whole CI run; the check takes 2.4 s here"
+
+- id: parity-settled
+  what: every routine of the session readers is settled in parity.yaml (rust with a proof, or keep-python with the reason)
+  cmd: [python, rust/gorilla-audit/parity_check.py]
+  when: ["fieldkit/agentsessions/**", "fieldkit/capture/**", "fieldkit/desk/relapse*.py", "fieldkit/github/kpi.py", "fieldkit/handoff.py", "fieldkit/harvest/**", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/teach/**", "fieldkit/tokens/**", "rust/gorilla-audit/**"]
+  timeout: 60
+  fix: "in rust/gorilla-audit/parity.yaml give the row named: status rust with its verb and proof, or status keep-python with a why"
+  source: "PR 2828, 2026-12-23: parity_gen --add wrote the row as a gap, parity-map passed, CI went red on the gap"
 
 - id: unmapped
   what: every changed file is covered by some test (else CI runs the whole suite for it)
@@ -312,6 +352,7 @@ e2e_smoke:
 - tester-path "fk version"
 ci_steps:
 - {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
+- {run: fieldkit.method.codelimits size, exempt: "reads the size of the release binary the CI job has just built; no built binary exists at the push (tests/test_codelimits.py proves the cap)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}

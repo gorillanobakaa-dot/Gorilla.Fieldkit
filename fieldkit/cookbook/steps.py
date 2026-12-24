@@ -82,13 +82,21 @@ def values(project, pid, given=None):
     return have
 
 
+def _in_use(doc, project, pid):
+    """-> the procedure, or a refusal: no such procedure, or one nobody should use any more."""
+    proc = schema.procedure(doc, pid)
+    if not proc:
+        names = ", ".join(p["id"] for p in doc["procedures"] if not p.get("deprecated"))
+        raise CookbookError(f"{project} has no procedure {pid} (it has: {names})")
+    if proc.get("deprecated"):
+        raise CookbookError(f"{project} {pid} is not to be used any more: {proc['deprecated']}")
+    return proc
+
+
 def where(project, pid, root=None):
     """-> (doc, procedure, the step to do now or None when the procedure is finished, the last failure or None)."""
     doc = load(project, root)
-    proc = schema.procedure(doc, pid)
-    if not proc:
-        names = ", ".join(p["id"] for p in doc["procedures"])
-        raise CookbookError(f"{project} has no procedure {pid} (it has: {names})")
+    proc = _in_use(doc, project, pid)
     cur, failed = proc["steps"][0]["id"], None
     for r in history(project, pid):
         if r.get("event") == "reset":

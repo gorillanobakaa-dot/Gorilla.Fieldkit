@@ -524,6 +524,13 @@ def test_no_short_wall_ends_a_shard_that_still_passes_tests():
         assert wf["jobs"][job]["timeout-minutes"] > 90
 
 
+def test_only_the_no_progress_watch_dumps_a_running_test():
+    """Main red 2026-12-23 (run 51427221884): pytest's own dump at 300 s read the stacks of four sweeps that still
+    worked; one worker died inside its dump and the shard was red, though the same test then passed."""
+    text = (Path(__file__).resolve().parents[1] / ".github" / "ci_tests.py").read_text(encoding="utf-8")
+    assert "faulthandler_timeout" not in text and '"fieldkit.method.cistall"' in text
+
+
 def test_c5_a_shard_whose_tests_all_passed_by_receipt_is_green(capsys):
     """PR 678 run 45107033453: receipts deselected all 95 tests, pytest exited 5 and the shard went red."""
     assert ci.receipt_rc(5, {"tests/test_a.py::test_x"}) == 0
@@ -623,7 +630,9 @@ def test_the_run_itself_records_what_was_planned_and_never_reached(tmp_path):
 def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
     """G17.26: a pytest-looking process begun after `since` is a leftover; before it, or this very process, is not."""
     import subprocess, sys, time
-    since = time.time() - 1
+
+    import psutil
+    since = psutil.Process().create_time()      # the same clock as the child's: on Linux time.time() can be 1 s ahead of it
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)  # pytest-leak"])
     try:
         time.sleep(0.5)
@@ -632,3 +641,35 @@ def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
     finally:
         child.kill()
         child.wait()
+
+
+def test_a_pull_request_is_compared_with_the_main_it_is_tested_with(tmp_path):
+    """PR 2872, 2026-12-23: the event's base was main of 22:09, the checked-out merge commit held main of 22:34. All that
+    main gained between counted as the pull request's own: a row check refused it for a commit already on main, and the
+    selection ran the tests of 64 other pull requests."""
+    import shutil
+    import yaml
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    assert "pull_request.base.sha" not in text
+    jobs = yaml.safe_load(text)["jobs"]
+    said = [next(s for s in jobs[j]["steps"] if "PR_BASE=" in s.get("run", "")) for j in ("coverage", "selection")]
+    assert said[0] == said[1] and all("PR_BASE" not in (s.get("env") or {}) for j in jobs.values() for s in j.get("steps", []))
+    if os.name == "nt" or not shutil.which("sh"):
+        return                                        # the step runs on Linux only
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path), *a],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "the event's base")
+    git("branch", "pr")
+    git("commit", "-q", "--allow-empty", "-m", "main moved on")
+    moved = git("rev-parse", "HEAD")
+    git("switch", "-q", "pr")
+    git("commit", "-q", "--allow-empty", "-m", "the pull request")
+    git("switch", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "merge", "pr")
+    for event, want in (("pull_request", moved), ("merge_group", "group")):
+        env = {**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_ENV": str(tmp_path / event), "GROUP_BASE": "group"}
+        subprocess.run(["sh", "-c", said[0]["run"]], cwd=tmp_path, env=env, check=True)
+        assert (tmp_path / event).read_text().strip() == f"PR_BASE={want}"
