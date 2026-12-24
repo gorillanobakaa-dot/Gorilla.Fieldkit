@@ -3,10 +3,12 @@ are found, and how it is stopped (owner order 2026-12-10, scope M-e06da794).
 
 `fieldkit task start|stop|status`, here and `--on PEER`, and `fieldkit peers link stop JOB` all come here. A stop is by
 the job's recorded PID only: the polite stop first, a grace period, then a forced kill of what is still alive, each PID
-re-checked against its start time so a reused PID is never killed. The job's branch and worktree are kept. An agent
+re-checked against its start time so a reused PID is never killed. The list is written down before the first signal
+(state/lifecycle/stops.jsonl), and a list that reaches the desktop itself is refused whole. The job's branch and worktree are kept. An agent
 with no entry is `no-adapter` (a finding, exit 3), one whose program is missing is `not-installed`, one with no safe
 stop is `unsupported` with the reason. Windows, Linux and macOS alike (psutil).
 """
+import json
 import os
 import shutil
 import signal
@@ -94,6 +96,25 @@ def _inside(cwd, wt):
     return c == w or c.startswith(w.rstrip(os.sep) + os.sep)
 
 
+def _children(rows):
+    """-> {pid: [its children]}. A program older than the one it names as parent is not its child: Windows keeps the
+    number of a parent that ended and gives that number to a new program. On 2026-12-24 a small console window of a job
+    could own number 972, once the parent of wininit: the stop of one job then meant 305 of the 370 programs."""
+    born, kids = {r["pid"]: r.get("start") for r in rows}, {}
+    for r in rows:
+        mine, parent = r.get("start"), born.get(r.get("ppid"))
+        if mine is not None and parent is not None and mine < parent - SAME_START_S:
+            continue
+        kids.setdefault(r.get("ppid"), []).append(r["pid"])
+    return kids
+
+
+def _started(job):
+    """-> when the recorded process was born, in psutil's seconds, or None (a record of Linux ticks is not seconds)."""
+    born = job.get("born") or {}
+    return job.get("pid_started") or (born.get("create_time") if born.get("how") == "psutil" else None)
+
+
 def job_pids(job, ad, rows, me=None):
     """-> ({pid: start}, [kept names]) of the job: its PID, the PID's descendants and process group, and whatever
     works inside its own worktree; never by name, never this process or its parent, never a `keep` program."""
@@ -105,14 +126,12 @@ def job_pids(job, ad, rows, me=None):
     found = set()
     reused = False
     if pid and pid in by:
-        start = job.get("pid_started")
+        start = _started(job)
         if start is None or abs(float(by[pid]["start"] or 0) - float(start)) <= SAME_START_S:
             found.add(pid)                                  # the recorded PID, only if it is still that process
         else:
             reused = True                                   # PID and its group id now belong to another process
-    kids = {}
-    for r in rows:
-        kids.setdefault(r.get("ppid"), []).append(r["pid"])
+    kids = _children(rows)
     todo = list(found)
     while todo:
         for c in kids.get(todo.pop(), []):
@@ -133,6 +152,29 @@ def job_pids(job, ad, rows, me=None):
             continue
         out[p] = r.get("start")
     return out, kept
+
+
+def _desktop(found, ad, rows):
+    """-> the names of the person's own desktop in the list. No job starts these, so the list is wrong, not the desktop."""
+    never = {n.lower() for n in ad.get("never") or []}
+    return sorted({r["name"] for r in rows if r["pid"] in found and str(r["name"]).lower() in never})
+
+
+def _write_down(ev, found, rows):
+    """What will be stopped, on disk before the first signal: a wrong stop can close the program that ordered it."""
+    from . import tasks
+    names = {r["pid"]: r.get("name") for r in rows}
+    line = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "job": ev["job"], "agent": ev["agent"],
+            "stops": [[p, names.get(p), found[p]] for p in sorted(found)]}
+    with open(tasks.state_dir() / "stops.jsonl", "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+
+def _refusal(found, ad, rows):
+    """-> why this list is not stopped, "" when it may be."""
+    desktop = _desktop(found, ad, rows)
+    return desktop and (f"the list of {len(found)} programs holds {', '.join(desktop)}, which no job starts: "
+                        "nothing was stopped") or ""
 
 
 def _soft(pid):
@@ -173,10 +215,15 @@ def stop(job, data=None, rows=None, soft=_soft, hard=_hard, start_of=_start_of, 
     if ad.get("stop") == "none":
         return dict(ev, ok=False, state="unsupported", why=str(ad.get("unsupported") or "no stop method"))
     g = float(ad.get("grace_s", 10) if grace is None else grace)
-    found, kept = job_pids(job, ad, procs() if rows is None else rows)
+    rows = procs() if rows is None else rows
+    found, kept = job_pids(job, ad, rows)
     ev.update(pids=sorted(found), kept=kept, grace_s=g)
     if not found:
         return dict(ev, ok=True, state="gone", why="no process of this job is alive")
+    wrong = _refusal(found, ad, rows)
+    if wrong:
+        return dict(ev, ok=False, state="refused", why=wrong)
+    _write_down(ev, found, rows)
 
     def same(p):
         s = start_of(p)
@@ -210,10 +257,13 @@ def stop(job, data=None, rows=None, soft=_soft, hard=_hard, start_of=_start_of, 
         sleep(0.25)
     ev["left"] = left
     ok = not ev["left"]
-    return dict(ev, ok=ok, state="stopped" if ok else "left",
-                why=(f"{len(ev['signalled'])} signalled, {len(ev['killed'])} force-killed after {g:g} s"
-                     + (f", {len(ev['left'])} still alive" if ev["left"] else "")
-                     + (f"; kept {', '.join(kept)}" if kept else "")))
+    return dict(ev, ok=ok, state="stopped" if ok else "left", why=_what_happened(ev))
+
+
+def _what_happened(ev):
+    return (f"{len(ev['signalled'])} signalled, {len(ev['killed'])} force-killed after {ev['grace_s']:g} s"
+            + (f", {len(ev['left'])} still alive" if ev["left"] else "")
+            + (f"; kept {', '.join(ev['kept'])}" if ev["kept"] else ""))
 
 
 def evidence_line(ev):
