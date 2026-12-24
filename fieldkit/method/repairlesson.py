@@ -30,14 +30,17 @@ def known():
     return set(rules) | set(steps)
 
 
-def finding(branch, messages, numstat, ids):
-    """-> None (fine) or what is missing. numstat: lines `ADDED<tab>REMOVED<tab>PATH`."""
-    if not branch.startswith(PREFIX):
-        return None
+def adds_a_lesson(numstat):
+    """-> True when the branch adds a line to a place where lessons live. numstat: `ADDED<tab>REMOVED<tab>PATH`."""
     rows = [r.split("\t") for r in numstat.splitlines()]
-    if any(len(r) == 3 and r[0] not in ("0", "-") and PLACES.match(r[2]) for r in rows):
+    return any(len(r) == 3 and r[0] not in ("0", "-") and PLACES.match(r[2]) for r in rows)
+
+
+def finding(branch, messages, numstat, ids):
+    """-> None (fine) or what is missing."""
+    if not branch.startswith(PREFIX) or adds_a_lesson(numstat):
         return None
-    named = [m for text in messages for m in LINE.findall(text)]
+    named = LINE.findall("\n".join(messages))
     if any(i in ids or REQUEST.match(url) for i, url in named):
         return None
     if named:
