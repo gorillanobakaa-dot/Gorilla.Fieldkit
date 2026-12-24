@@ -2,25 +2,25 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["pr.get(\"mergeStateStatus\") != \"BEHIND\" or not pr.get(\"autoMergeRequest\")", "pr.get(\"mergeStateStatus\") != \"BEHIND\""]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if key in st[\"done\"] or ctx[\"ci\"](head)[0] != \"green\":", "if ctx[\"ci\"](head)[0] != \"green\":"]
+  swap: ["        key = f\"combo:{n}:{head}\"\n        if key in st[\"done\"] or ctx[\"ci\"](head)[0] != \"green\":", "        key = f\"combo:{n}:{head}\"\n        if ctx[\"ci\"](head)[0] != \"green\":"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if ctx[\"ci\"](head)[0] != \"red\":", "if ctx[\"ci\"](head)[0] == \"green\":"]
+  swap: ["if ctx[\"ci\"](head)[0] != \"red\" or n in held:", "if ctx[\"ci\"](head)[0] == \"green\" or n in held:"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["or p.parked(branch):\n            continue", "or False:\n            continue"]
+  swap: ["or p.parked(branch):\n            continue\n        if ctx[\"ci\"](head)[0] != \"red\"", "or False:\n            continue\n        if ctx[\"ci\"](head)[0] != \"red\""]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if st[\"restarts\"].get(root, 0) >= limit:", "if st[\"restarts\"].get(root, 0) >= limit + 99:"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["worktree=lambda repo, tid, _w=wt: (_w, f\"resumed worktree of {t['id']}\"))", "worktree=None)"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["        if not why:\n            continue                                     # nothing to resume", "        if False:\n            continue                                     # nothing to resume"]
+  swap: ["        if not why:\n            st[\"done\"][clean] = ctx[\"stamp\"]", "        if False:\n            st[\"done\"][clean] = ctx[\"stamp\"]"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if key in st[\"queue\"] or key in st[\"done\"]:", "if key in st[\"done\"]:"]
+  swap: ["        if key in st[\"done\"]:\n            why.append(f\"queued", "        if False:\n            why.append(f\"queued"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["ctx[\"retry\"].append(key)                         # no free slot", "pass                         # no free slot"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if age < after or f[\"key\"] in st[\"woken\"]:", "if age < 0 or f[\"key\"] in st[\"woken\"]:"]
+  swap: ["if age < (red_after if red else after) or f[\"key\"] in st[\"woken\"]:", "if age < 0 or f[\"key\"] in st[\"woken\"]:"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if spent >= day:", "if spent >= day + 99:"]
+  swap: ["        if spent >= limit:", "        if spent >= limit + 99:"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if not open_ and not gh_err:", "if not gh_err:"]
 - file: fieldkit/lifecycle/keeper.py
@@ -28,7 +28,7 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if on:\n            return \"\"\n        return (f\"KEEPER WARN", "        if False:\n            return \"\"\n        return (f\"KEEPER WARN"]
 - file: fieldkit/lifecycle/idle.py
-  swap: ["if len(f) >= 4 and _t(f[0]) is not None and not WORKER.search(f[1]):", "if len(f) >= 4 and _t(f[0]) is not None:"]
+  swap: ["if len(f) >= 4 and not WORKER.search(f[1]):", "if len(f) >= 4:"]
 - file: fieldkit/lifecycle/idle.py
   swap: ["if hi - lo >= min_s:", "if hi - lo >= min_s * 1000:"]
 - file: fieldkit/lifecycle/keeper.py
@@ -38,9 +38,7 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if f[\"key\"].startswith((\"rotating:\", \"silent:\", \"stale:\", \"approved:\")):", "if False:"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["    if d[\"action\"] != \"run\":
-        return out", "    if False:
-        return out"]
+  swap: ["    if d[\"action\"] != \"run\":\n        return out", "    if False:\n        return out"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if n in ctx.get(\"batch_hold\", ()):", "        if False:"]
 - file: fieldkit/method/batchwatch.py
@@ -50,9 +48,7 @@
 - file: fieldkit/method/batchwatch.py
   swap: ["        if age < after_s or inflight([], now):", "        if age < 0 or inflight([], now):"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["        if last and now - last < DUE_S:
-            return \"\"", "        if False:
-            return \"\""]
+  swap: ["        if last and now - last < DUE_S:\n            return \"\"", "        if False:\n            return \"\""]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if last and now - last >= DEAD_S and st.get(\"open\"):", "if False:"]
 - file: fieldkit/lifecycle/keeper.py
@@ -92,13 +88,13 @@
   why: the ledger remembers tries the keeper state lost
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '        if done_no_pr and not mine.get("closed"):'
-  - '        if False:'
+  - "        if done_no_pr and not mine.get(\"closed\") and not mine.get(\"verify\"):"
+  - "        if False:"
   why: a row whose job ended done with no PR is closed from the ledger alone
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))]'
-  - '    jobs = ledger_jobs(led, row)'
+  - "                and t.get(\"status\") not in (\"started\", None)]"
+  - "                and True]"
   why: a job Zero started by hand for the row is not a used try
 - file: fieldkit/lifecycle/slotfill.py
   swap:
@@ -115,10 +111,10 @@
   - '       "limit": 0,'
   - '       "limit": 5,'
   why: the keeper pass is never stopped on time
-- file: fieldkit/lifecycle/keeper.py
+- file: fieldkit/zero/schedule.py
   swap:
-  - '        if have != s[2]:'
-  - '        if False:'
+  - "                if Path(s[1]).read_text(encoding=\"utf-16\" if s[0] == \"write-utf16\" else \"utf-8\") != s[2]:"
+  - "                if False:"
   why: an update rewrites an older installed timer on machines that already have one
 - file: fieldkit/lifecycle/keeper.py
   swap:

@@ -4,15 +4,15 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    return bool(state) and state not in PARKED", "    return state in (\"TODO\", \"PARTLY\", \"STARTED\", \"OPEN\")"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    ok, why = p.admit(ctx[\"led\"], None)\n    if not ok:\n        st.pop(\"slots_idle\", None)", "    ok, why = True, \"\"\n    if not ok:\n        st.pop(\"slots_idle\", None)"]
+  swap: ["    ok, why = p.admit(ctx[\"led\"], None)\n    st[\"slots_next\"]", "    ok, why = True, \"\"\n    st[\"slots_next\"]"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if not m.get(\"merged\"):\n            continue", "        if False:\n            continue"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["or _live(ctx[\"led\"], r[\"row\"])", "or False"]
+  swap: ["        if (live or mine.get(\"closed\") or _live(ctx[\"led\"], r[\"row\"])", "        if (live or mine.get(\"closed\") or False"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if ((cfg.get(\"rules\") or {}).get(\"slot_fill\") or {}).get(\"enabled\"):\n        return None", "    if False:\n        return None"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["rows[r[\"row\"]] = {**mine, \"refused\": ctx[\"now\"]}", "rows[r[\"row\"]] = {**mine, \"tries\": MAX_TRIES}"]
+  swap: ["rows[i] = {**(rows.get(i) or {}), \"refused\": ctx[\"now\"]}   # the other rows get the slot", "rows[i] = {**(rows.get(i) or {}), \"tries\": MAX_TRIES}   # the other rows get the slot"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if last and ctx[\"now\"] - last < every:\n        return []", "    if last:\n        return []"]
 - file: fieldkit/lifecycle/slotfill.py
@@ -20,7 +20,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if len(c) < 3 or not ROW_ID.match(rid) or rid in seen:", "        if len(c) < 3 or rid in seen:"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    out = [by.pop(r[\"row\"], r) for r in master]", "    out = list(master)"]
+  swap: ["        f = by.pop(r[\"row\"], None)", "        f = None"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if st.get(\"plan_alarm\") == why:\n        return []", "    if False:\n        return []"]
 - file: fieldkit/lifecycle/slotfill.py
@@ -28,13 +28,13 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if says_part(m.get(\"text\") or \"\"):", "        if False:"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["and not died_before_model(t) and _epoch(t.get(\"at\")) > since]", "and True]"]
+  swap: ["and not died_before_model(t) and _epoch(t.get(\"at\")) > since", "and not died_before_model(t) and True"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if (rows.get(r[\"row\"]) or {}).get(\"hits\"):\n            picked", "        if False:\n            picked"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if on_main is not None:\n            text = on_main", "        if False:\n            text = on_main"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["    m = EVIDENCE.search(re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\"))\n    return m.group(0).strip() if m else \"\"", "    return \"done\""]
+  swap: ["    m = EVIDENCE.search(re.sub(r\"ROWS:|(?<![\\w.])[\\w.]+=\\w+\", \"\", note or \"\"))\n    return m.group(0).strip() if m else \"\"", "    return \"done\""]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["            if brieflint.ports_to_os(t) and not brieflint.e2e_named(t):\n                skipped.append(r[\"row\"])", "            if False:\n                skipped.append(r[\"row\"])"]
 - file: fieldkit/lifecycle/slotfill.py

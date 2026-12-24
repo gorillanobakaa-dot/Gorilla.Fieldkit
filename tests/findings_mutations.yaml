@@ -3,7 +3,7 @@
   swap: ['missing.append("by")', 'pass']
   why: a finding claims a rule or tool and names none
 - file: fieldkit/github/findings.py
-  swap: ['return 3 if late else 0', 'return 0']
+  swap: ["    return 3 if (late or alarm) else 0", "    return 3 if alarm else 0"]
   why: an old open finding stops being seen
 - file: fieldkit/github/findings.py
   swap: ['open(f, "a",', 'open(f, "w",']

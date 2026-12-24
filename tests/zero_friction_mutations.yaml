@@ -64,7 +64,7 @@
   swap: ["or f\"{i.get('from_host')}:{i.get('n')}\" in seen:", ":"]
   why: "a cable report is taken once"
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["    return text.rstrip() + \"\\n\" + protocol.brief_tail(None if on else tid, headless=True) + back", "    return text.rstrip() + back"]
+  swap: ["    return text.rstrip() + \"\\n\" + head + protocol.brief_tail(None if on else tid, headless=True) + back", "    return text.rstrip() + \"\\n\" + head + back"]
   why: "every brief ends with the done protocol"
 - file: fieldkit/lifecycle/protocol.py
   swap: ["        how = \"same\" if new == text else \"updated\"", "        how = \"updated\""]
