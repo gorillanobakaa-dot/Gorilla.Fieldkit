@@ -375,7 +375,7 @@ def not_read(f, say):
     sitrep and nothing said so (2026-12-24)."""
     lost = [NAMES[k] for k in ("tasks", "sessions", "builds", "inbox", "ideas", "defects", "progress", "watchers", "net", "tidy")
             if isinstance(f.get(k), dict) and "error" in f[k]]
-    return [say("not_read", names=", ".join(lost))] if lost else []
+    return [say("source_lost", names=", ".join(lost))] if lost else []
 
 
 def ask_title(title):
