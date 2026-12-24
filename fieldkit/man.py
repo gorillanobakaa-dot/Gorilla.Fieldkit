@@ -327,6 +327,10 @@ def main(argv=None):
             layout.show(title, body, hint)
         return 0
     text = page(argv[0], aliases=aliases)
+    if text is None:                                   # the name of a tool card: the page of the command it stands for
+        from . import front
+        name, run = front.to_type(argv[0], aliases=aliases) or (None, "")
+        text = page(name or run.split()[0], aliases=aliases) if name or run else None
     if text is None:
         print(f"fk man: no command '{argv[0]}'. Copy this:\n  fk help")
         return 2

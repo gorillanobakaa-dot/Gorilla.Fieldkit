@@ -790,6 +790,11 @@ rules:
     cost: "2026-12-23: the share of job places in use (286 of 480 place-minutes, 60%) took a session a hand count; the alarm that should have said it was false, and nothing in `keeper status` showed it."
     do: "The loop that owns the places prints their use for the last two hours in its own status line."
     proof: "tests/test_keeper_place_use.py"
+  - id: message.a-search-names-the-command-to-type
+    dont: "Answer a search with the name of a card, a file or a rule when there is a command to type."
+    cost: "2026-12-24: Gemma 4 26B, run on this computer, found the right tool and then typed its card's name; it solved 2 of 10 everyday tasks. The search showed `cards show gorilla-size-recycle`, never `fk recycle`."
+    do: "End each result with the shortest command that does it and the page that explains it. Try the search with a local model that knows nothing else."
+    proof: "tests/test_fk_front.py"
   - id: message.a-named-problem-is-repaired-not-listed
     dont: "Tell the owner what does not work yet and end the turn."
     cost: "2026-12-23: five problems were listed under 'not working yet'; the owner had to order their repair. Two hours earlier the same session stood idle from 08:30 to 10:30 after a status answer."

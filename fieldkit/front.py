@@ -263,6 +263,39 @@ def first(listing):
     return finder.main([] if typed == "1" else ["--", *typed.split()]) if typed not in ("", "0") else 0
 
 
+def to_type(card_id, cards=None, aliases=None):
+    """-> (the short name or None, the words of the command) of one tool card, or None when it is no Fieldkit command.
+    Of several short names the one that is the command's own last word wins (`recycle`, not `rm`, for `size recycle`)."""
+    if cards is None:
+        from .desk import registry
+        cards = registry.load()
+    entry = next((list(t.get("entry") or []) for t in cards if t.get("id") == card_id), [])
+    if entry[:3] != ["python", "-m", "fieldkit"] or len(entry) < 4:
+        return None
+    run = " ".join(str(x) for x in entry[3:] if x != "--json")
+    if aliases is None:
+        from . import aliases as A
+        aliases = A.load_all()[0]
+    names = [n for n, e in aliases.items() if e["run"] == run]
+    own = [n for n in names if n == run.split()[-1]]
+    return (own or names or [None])[0], run
+
+
+CARD_LINE = re.compile(r"NEXT: fieldkit cards show (\S+)[ \t]*$", re.M)
+
+
+def name_the_commands(text, cards=None, aliases=None):
+    """The search's text with the command to type where it named a card (2026-12-24: a small model found the right tool
+    and then typed its card's name, `fk trash`; it solved 2 of 10 everyday tasks). A card that is no command stays."""
+    def line(m):
+        got = to_type(m.group(1), cards, aliases)
+        if not got:
+            return m.group(0)
+        name, run = got
+        return f"NEXT: fk {name}   (its page: fk man {name})" if name else f"NEXT: fieldkit {run} --help"
+    return CARD_LINE.sub(line, text)
+
+
 def main(argv, aliases):
     """`fk what ...` and `fk primer`; -> exit code."""
     if argv[:1] == ["primer"]:
