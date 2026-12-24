@@ -125,3 +125,5 @@ def test_route_choose_help_prints_help_and_an_unknown_session_is_refused(capsys,
     monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
     assert routing.main(["choose", "--session-mode", "3"]) == 2
     assert "SESSION_ID" in capsys.readouterr().out
+    assert routing.main(["choose", "--session-agent", "codex", "--session-model", "m"]) == 2
+    assert "not known here" in capsys.readouterr().out

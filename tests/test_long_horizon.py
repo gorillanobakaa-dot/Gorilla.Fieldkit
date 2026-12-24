@@ -714,6 +714,8 @@ def test_startable_rules():
     assert goal.startable(st(j1=("running", pjob("j1", a, ["src"])), j2=("queued", pjob("j2", a, ["./src/x"]))),
                           limit=2) == []
     assert goal.max_workers({}) == 2 and goal.max_workers({"max_workers": 4}) == 4
+    asks = st(j1=("queued", {**pjob("j1", a, ["src"]), "waits_on": ["q1"]}))
+    assert goal.startable(asks) == [] and goal.startable({**asks, "answers": {"q1": "yes"}}) == ["j1"]
 
 
 def test_the_planner_saying_done_never_ends_a_goal_while_a_worker_runs(tmp_path, monkeypatch):

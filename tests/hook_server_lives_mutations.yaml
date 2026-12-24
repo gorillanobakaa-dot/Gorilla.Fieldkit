@@ -1,4 +1,4 @@
-# G18.98: each row breaks one line; tests/test_hook_server_lives.py must fail for it.
+# G18.98: each row breaks one line; tests/test_hook_server_lives.py tests/test_hookd.py must fail for it.
 - "file": "fieldkit/zero/switch.py"
   "swap":
   - "        if net.is_open(net.load_net()):\n            return True"

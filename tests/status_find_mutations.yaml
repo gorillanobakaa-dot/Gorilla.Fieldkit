@@ -1,4 +1,4 @@
-# E10 test 2, status finds the status: each mutation must make tests/test_status_find.py fail
+# E10 test 2, status finds the status: each mutation must make tests/test_status_find.py tests/test_desk_finder.py fail
 - file: fieldkit/desk/goals.yaml
   swap: ["  - status report\n  - status\n  - how far\n", "  - status report\n  - how far\n"]
 - file: fieldkit/desk/goals.yaml
