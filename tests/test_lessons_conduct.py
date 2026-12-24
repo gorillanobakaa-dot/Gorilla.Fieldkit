@@ -69,3 +69,11 @@ def test_the_counter_ignores_a_lesson_found_only_outside_the_failing_lines(tmp_p
     assert "ci-reuse-stays-zero" not in r["matched"]
     r = lessons.record(REUSE + "the job ended\n", sha="b", path=led)
     assert "ci-reuse-stays-zero" in r["matched"]
+
+
+def test_the_review_reads_each_ledger_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_LESSONS_DIR", str(tmp_path))
+    reads, real = [], lessons.sightings
+    monkeypatch.setattr(lessons, "sightings", lambda path=None: (reads.append(path), real(path))[1])
+    lessons.review_lines()
+    assert len(reads) == 2           # the CI ledger and the conduct ledger, once each (was five reads)

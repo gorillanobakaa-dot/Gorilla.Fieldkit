@@ -256,10 +256,13 @@ def top_causes(rows=None, sigs=None, gates=None, days=7, n=3, now=time.time, roo
 def review_lines(rows=None, now=time.time):
     """One block for `fieldkit review`; never raises."""
     try:
+        live = rows is None
+        rows = sightings() if live else rows              # each ledger is read once for the whole review
+        crows = sightings(conduct_ledger()) if live else []
         r = rate(rows, now=now)
-        f = check(rows) if rows is None else []
-        cr = conduct_repeats(now=now) if rows is None else 0
-        cf = conduct_check() if rows is None else []
+        f = check(rows) if live else []
+        cr = conduct_repeats(crows, now=now)
+        cf = conduct_check(crows)
     except Exception:  # noqa: BLE001
         return []
     mw = mistake_lines() if rows is None else []
