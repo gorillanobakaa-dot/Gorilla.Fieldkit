@@ -455,3 +455,28 @@ def test_a_tag_push_the_mandate_does_not_allow_pushes_nothing(clone):
     r = ship.push_tag(clone, "v5", mandate=lambda a, **k: ("ask", "not a tag the mandate lets sessions push", None))
     assert not r["ok"] and git(clone, "ls-remote", "origin", "refs/tags/v5").stdout == ""
     assert not ship.push_tag(clone, "v-missing")["ok"]
+
+
+def test_a_tag_and_a_release_go_out_only_when_the_mandate_allows_it(tmp_path, monkeypatch):
+    from fieldkit.core import sync
+    from fieldkit.method import releasecandidate, releasedoor, ship
+    monkeypatch.setattr(ship, "_rev", lambda repo, ref: "a" * 40)
+    monkeypatch.setattr(releasedoor, "folder_clash", lambda repo, tag: None)
+    monkeypatch.setattr(releasedoor, "door", lambda *a, **k: None)
+    monkeypatch.setattr(releasecandidate, "legacy_blocker", lambda *a: "")
+    monkeypatch.setattr(sync, "_slug", lambda repo: "o/r")
+    asked = []
+
+    def no(action, **k):
+        asked.append(action)
+        return "deny", "not this tag", None
+
+    def never(*a, **k):
+        raise AssertionError("a program was started without a mandate")
+    monkeypatch.setattr(ship.fkproc, "run", never)
+    for got in (ship.push_tag(str(tmp_path), "v1", mandate=no), ship.gh_release(str(tmp_path), "v1", mandate=no, run=never)):
+        assert got["state"] == "not-mandated" and got["error"] == "not this tag"
+    assert asked == ["tag", "release_tag"]
+    for own in (("--target", "abc"), ("--repo=a/b",), ("-R", "a/b")):
+        got = ship.gh_release(str(tmp_path), "v1", extra=own, mandate=no, run=never)
+        assert got["state"] == "bad-input" and got["error"].startswith("not allowed here: " + own[0])

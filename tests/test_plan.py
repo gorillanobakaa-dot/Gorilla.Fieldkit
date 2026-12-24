@@ -181,3 +181,10 @@ def test_next_reads_the_master_plan_not_the_history_file(tmp_path):
     assert r["ok"] and r["open"] == ["A2"]
     assert r["line"].startswith("MASTER PLAN: 1 left") and "A2: second thing to do" in r["line"]
     assert "HARNESS-PLAN" not in r["line"]
+
+
+def test_the_plan_line_rides_a_prompt_and_never_a_tool_call(monkeypatch):
+    from fieldkit.autopilot import room
+    monkeypatch.setattr(plan, "line", lambda live=False: "PLAN: phase 3")
+    assert room._plan({}, "PostToolUse", "before") == "before"
+    assert room._plan({}, "UserPromptSubmit", "before") == "before\nPLAN: phase 3"

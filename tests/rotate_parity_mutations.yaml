@@ -1,4 +1,4 @@
-# Each change must make tests/test_rotate_parity.py fail (fieldkit mutate).
+# Each change must make tests/test_rotate_parity.py tests/test_antigravity_hooks_and_choice.py fail (fieldkit mutate).
 - file: fieldkit/tokens/surfaces.yaml
   swap: ["  antigravity:\n    compacts: true", "  antigravity:\n    compacts: false"]
   why: "Antigravity compacts itself: context alone never rotates it"

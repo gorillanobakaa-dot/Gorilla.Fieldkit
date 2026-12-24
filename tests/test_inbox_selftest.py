@@ -19,3 +19,12 @@ def test_the_self_test_fails_when_an_agent_item_reaches_the_owner(monkeypatch, c
 
 def test_the_self_test_is_a_command():
     assert cli.build_parser().parse_args(["inbox", "self-test"]).action == "self-test"
+
+
+def test_an_item_that_is_not_the_owners_kind_goes_to_the_agent_ledger(tmp_path, monkeypatch):
+    monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
+    monkeypatch.setattr(inbox, "ledger_file", lambda: tmp_path / "ledger.jsonl")
+    monkeypatch.setattr(inbox, "_refresh", lambda: None)
+    for kind in ("report", "net", "decision"):
+        assert inbox._add("A title", "a reason", kind=kind)["routed"] == "ledger"
+    assert inbox.items(None) == [] and len((tmp_path / "ledger.jsonl").read_text(encoding="utf-8").splitlines()) == 3

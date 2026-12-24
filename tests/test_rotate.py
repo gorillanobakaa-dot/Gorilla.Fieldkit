@@ -873,3 +873,67 @@ def test_a_cli_session_is_told_to_start_its_own_cli_never_the_desktop_calls():
     row = {"source": "claude-code", "entrypoint": "sdk-cli", "cwd": "X", "level": "ROTATE"}
     text = rotate.start_text(row)
     assert "fresh `claude` in X" in text and "archive_session" not in text and "start_session" not in text
+
+
+def test_the_permanent_zero_gets_no_budget_line(tmp_path, monkeypatch):
+    from fieldkit.tokens import budget as budget_lines
+    _zero_list(tmp_path, monkeypatch, ["zero"])
+    read = []
+    monkeypatch.setattr(budget_lines, "lines", lambda row, tp, *_: read.append(Path(tp).stem) or "")
+    for name in ("zero", "other"):
+        rotate.hook_line({"transcript_path": str(monster(tmp_path, name=name))}, "UserPromptSubmit")
+    assert read == ["other"]
+
+
+def test_the_step_is_told_whose_turn_it_is(tmp_path, monkeypatch):
+    from fieldkit.tokens import budget as budget_lines
+    seen = []
+    monkeypatch.setattr(rotate, "next_step", lambda row, tp, owner=None: seen.append(owner) or "ROTATE")
+    monkeypatch.setattr(budget_lines, "handed_over", lambda sid: False)
+    p = monster(tmp_path)
+    for prompt in ("please go on", "<task-notification> done"):
+        rotate.hook_line({"transcript_path": str(p), "prompt": prompt}, "UserPromptSubmit")
+    assert seen == [True, False]
+    mark = rotate.state_dir() / "said" / (p.stem + ".json")
+    rotate.rotate_stop.write_mark(mark, {"level": "OK", "t": 0, "owner": True})
+    rotate.hook_line({"transcript_path": str(p)}, "PostToolUse")          # mid-turn: the kind its prompt had
+    assert seen == [True, False, True]
+
+
+def test_a_caller_named_twice_is_nobody():
+    one = {"CLAUDE_CODE_SESSION_ID": "a"}
+    assert rotate.caller(one) == ("claude-code", "a") and rotate.caller({}) is None
+    assert rotate.caller({**one, "CODEX_THREAD_ID": "b"}) is None
+
+
+def test_only_two_low_calls_in_a_row_are_a_compaction():
+    m = {"compactions": 0, "compact_at": 0, "context_last": 200_000}
+    rotate._note_drop(m, 60_000)
+    assert m["compactions"] == 0
+    rotate._note_drop(m, 61_000)
+    assert (m["compactions"], m["compact_at"]) == (1, 200_000)
+
+
+def test_an_old_session_of_any_agent_is_not_looked_at(tmp_path):
+    import types
+    new, old = tmp_path / "new.db", tmp_path / "old.db"
+    for f in (new, old):
+        f.write_text("x", encoding="utf-8")
+    now = time.time()
+    os.utime(old, (now - 7200, now - 7200))
+    a = types.SimpleNamespace(name="codex", sessions=lambda: [new, old])
+    assert [p.name for _, p in rotate.sessions(1, [a], now)] == ["new.db"]
+
+
+def test_a_handover_nobody_took_over_retires_nobody(tmp_path):
+    import sqlite3
+    from contextlib import closing
+    d = rotate.state_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(d / "takeovers.sqlite3")) as db:
+        db.execute("CREATE TABLE takeover (note TEXT)")
+        db.execute("INSERT INTO takeover VALUES ('n1')")
+        db.commit()
+    rows = [{"note": "n1", "session": "taken"}, {"note": "n2", "session": "waiting"}]
+    (d / "handovers.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert rotate._taken_over_ids() == {"taken"}

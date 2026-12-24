@@ -91,11 +91,18 @@ def test_a_wait_is_never_called_a_failure(fake):
     assert "nothing is broken" in v and "fail" not in v.lower()
 
 
+def test_every_runner_of_a_system_in_use_with_a_queue_says_busy_and_which_system():
+    one = {"busy": 5, "waiting": 2, "limit": 5, "free": 0}
+    res = {"runners": {"macos": one}, "recent": {"red_main": []}, "prs": {"open": 1}}
+    assert ghnow.verdict(res) == "BUSY: every " + ghnow.OS_NAMES["macos"] + " runner is in use, 2 jobs wait; nothing is broken"
+    assert ghnow.verdict({**res, "runners": {"macos": {**one, "free": 1}}}).startswith("WAITING: 5 running")
+
+
 def test_not_logged_in_is_one_plain_line(fake):
     fake({"auth": False})
     with pytest.raises(ghnow.Stop) as e:
         snap()
-    assert "gh auth login" in e.value.text and e.value.code == 1
+    assert e.value.text == "GitHub is not logged in. Run: gh auth login" and e.value.code == 1
 
 
 def test_low_rate_limit_stops_with_one_line(fake):

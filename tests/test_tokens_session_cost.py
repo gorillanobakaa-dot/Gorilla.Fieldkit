@@ -325,3 +325,10 @@ def test_live_walks_every_session_folder_at_most_once_a_minute(tmp_path, monkeyp
     walks.clear()
     sc.live([a], None, 0, None, {}, 2, io.StringIO())
     assert len(walks) == 2                                  # a minute later it looks again
+
+
+def test_a_half_written_line_waits_for_its_end(tmp_path):
+    ag, tx, state = object.__new__(sc.Antigravity), tmp_path / "transcript.jsonl", {}
+    tx.write_bytes(b'{"a": 1}\n{"type": "PLANNER_RESP')
+    ag._read_transcript_calls(tx, state)
+    assert state["tx_off"] == 9                                      # the half line is read again when it is whole

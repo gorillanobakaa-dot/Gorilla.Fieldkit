@@ -351,12 +351,9 @@ def check_rule(repo, cfg, rule, name, card=None):
         return only_one_gap(repo, card, what)
     if t == "card_undo":
         return undo_gap(repo, card, what)
-    if t == "card_cli":
-        return cli_gap(repo, card, what)
-    if t == "card_tui":
-        return tui_gap(repo, card, what)
-    if t == "card_agents":
-        return agents_gap(repo, card, what)
+    door = {"card_cli": cli_gap, "card_tui": tui_gap, "card_agents": agents_gap, "card_person": person_gap}.get(t)
+    if door:
+        return door(repo, card, what)
     if t == "card_platforms":
         pl = {str(x).lower() for x in (card.get("platforms") or [])}
         need = set(cfg.get("required_systems", []))
@@ -411,6 +408,32 @@ def agents_gap(repo, card, what):
     if _words(card.get("agents_why")).strip():
         return None
     return what
+
+HOLDS = 4                  # Cowan (2001), docs/research/WHY-FIELDKIT-EXISTS.md part 2: what people in general hold in mind
+
+
+def person_problems(person) -> list:
+    """The design question every new tool answers before it exists: what must a person hold in mind, and what does a
+    second press do? (owner, 2026-12-24: the research was on a page, and the tools were made without it)"""
+    person = person if isinstance(person, dict) else {}
+    holds, out = person.get("holds"), []
+    if not isinstance(holds, list) or not [h for h in holds if str(h or "").strip()]:
+        out.append(f"person.holds: name what a person must keep in mind to use it, 1 to {HOLDS} short lines")
+    elif len(holds) > HOLDS:
+        out.append(f"person.holds: {len(holds)} things; people hold about {HOLDS} (Cowan, 2001): split the tool or let "
+                   "it remember the rest")
+    if len(str(person.get("twice") or "").split()) < 4:
+        out.append("person.twice: say what a second press or a second run does; people press twice (at least 4 words)")
+    return out
+
+
+def person_gap(repo, card, what):
+    """Designed for a person: `person: {holds, twice}` on the card, or an old card in the backlog."""
+    bad = person_problems(card.get("person"))
+    if not bad or str(card.get("id")) in _backlog_ids(repo, "fieldkit/desk/person_baseline.txt"):
+        return None
+    return f"{what}: {'; '.join(bad)}"
+
 
 def rationale_gap(repo, card, what):
     """A card has a complete rationale (inline or fieldkit/desk/rationale/<id>.yaml) or sits in the old backlog."""

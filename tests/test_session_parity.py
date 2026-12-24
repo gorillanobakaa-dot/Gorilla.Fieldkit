@@ -204,3 +204,11 @@ def test_a_new_helper_is_settled_like_the_function_it_was_cut_from():
     new, old = rows["cost:fn:cost_daily.zz"], rows[like]
     assert (new["status"], new["why"], new["what"]) == ("keep-python", old["why"], "x")
     assert gen.main(["--settle", "no:such:row", like]) == 2
+
+
+def test_the_end_to_end_proofs_ask_instead_of_waiting_and_start_few_programs():
+    from pathlib import Path
+    e2e = Path(__file__).resolve().parents[1] / ".github" / "e2e"
+    server, many = ((e2e / n).read_text(encoding="utf-8") for n in ("hookd.py", "many.py"))
+    assert "time.sleep(5)" not in server and "socket.create_connection" in server
+    assert '"--files", few, "--one"' in many and "for i in range(20)" in many

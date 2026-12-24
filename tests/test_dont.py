@@ -162,4 +162,5 @@ def test_the_push_gate_reads_the_branchs_own_list_and_names_the_bad_rule(tmp_pat
     assert "limit.x: id must be AREA.short-name" in said
     from fieldkit.method import shippreflight
     gate = next(g for g in shippreflight.load() if g["id"] == "dont-list")
+    assert gate["fn"] == "fieldkit.method.mistakes:dont_gate"
     assert shippreflight.wakes(gate, ["fieldkit/method/dont.yaml"]) and not shippreflight.wakes(gate, ["README.md"])

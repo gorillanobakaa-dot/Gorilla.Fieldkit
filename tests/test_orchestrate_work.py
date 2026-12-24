@@ -545,3 +545,27 @@ def test_a_failed_agent_job_is_not_sent_to_the_reviewer(home, monkeypatch):
 def test_a_run_job_needs_no_verdict(home):
     r = go(home, run_req(), Ran(), reviewer=None)
     assert r["status"] == "pass" and r["verdict"] is None
+
+
+def test_the_workers_own_python_is_first_on_the_path_of_a_job(home, monkeypatch):
+    """The older test sees nothing on a computer whose PATH already starts with this Python (GitHub's does)."""
+    monkeypatch.setenv("PATH", os.pathsep.join(["/first/system/bin", os.environ.get("PATH", "")]))
+    ran = Said(FALSE_PASS_LOG)
+    go(home, run_req(argv=FALSE_PASS_ARGV, artefacts=[]), ran)
+    assert ran.calls[0]["env"]["PATH"].split(os.pathsep)[0] == os.path.dirname(sys.executable)
+
+
+def test_the_stall_limit_reaches_the_container(monkeypatch, tmp_path):
+    seen = {}
+    monkeypatch.setattr(contain, "run", lambda argv, **k: seen.update(k))
+    ow.run_contained(["x"], tmp_path, {}, tmp_path / "log", 60, 30, "job t")
+    assert seen["idle_s"] == 30 and seen["deadline_s"] == 60
+
+
+def test_a_regress_record_that_read_no_test_exits_3(monkeypatch, capsys):
+    from fieldkit.method import regress
+    rec = {"label": "x", "passed": 0, "failed": 0, "tests": {}, "exit": 0}
+    monkeypatch.setattr(regress, "record", lambda *a, **k: rec)
+    assert regress.main(["record", "x", "--", "true"]) == 3
+    monkeypatch.setattr(regress, "record", lambda *a, **k: dict(rec, tests={"t": "pass"}))
+    assert regress.main(["record", "x", "--", "true"]) == 0

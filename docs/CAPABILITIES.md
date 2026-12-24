@@ -21,6 +21,7 @@ Each line is one thing you can now do. Technical words are translated in bracket
 
 - `fk inbox`: only what you alone can do.
 - `fk review`: one full-screen list of everything waiting, one item at a time, in plain words.
+- `fk review 679`: only that request, one answer, then it closes. Press `A` once or twice, it is the same one yes. On the main list `A A` approves all that is new.
 - `fieldkit ideas add`: keep an idea for later, without stopping the current job.
 
 ### Safety

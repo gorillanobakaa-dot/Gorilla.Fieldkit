@@ -55,6 +55,14 @@ narrow it further for many people.
 one next step. A line that says which item you are looking at stays pinned at the top, so you never have to hold it
 in your head while you scroll.
 
+**The review screen (`fk review`), 2026-12-24.** The command given for one request used to open the whole list, and a
+person told to press `A` presses it twice, to be done with it. That is normal, not a mistake, so the screen is built
+for it. `fk review 679` shows request 679 and nothing else, and `A` or `A A` is the same one yes. On the main list
+`A A` is a yes to all, on purpose; requests that are old or already built are left out and named, to be read alone.
+
+**This is about everybody.** Both papers describe people in general, not a diagnosis. Four is what an ordinary adult
+holds on a good day, so four is the most a Fieldkit screen may ask anyone to hold, and fewer is better.
+
 ---
 
 ## 3. Many neurodivergent minds see the whole web of connections

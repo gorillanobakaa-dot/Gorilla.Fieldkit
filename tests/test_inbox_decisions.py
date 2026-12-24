@@ -122,6 +122,8 @@ def test_options_need_two_a_result_each_a_real_recommendation_and_no_command(env
     assert inbox.add(QUESTION, "w", kind="hardline", options=["No", OPTIONS[1]])["routed"] == "refused"
     assert inbox.add(QUESTION, "w", kind="hardline", options=OPTIONS, recommend="3")["routed"] == "refused"
     assert inbox.add(QUESTION, "w", "fieldkit sync", kind="hardline", options=OPTIONS)["routed"] == "refused"
+    said = inbox.add(QUESTION, "w", "fieldkit sync", kind="approval", options=OPTIONS)
+    assert said["routed"] == "refused" and "carries no COMMAND" in said["why"]
 
 
 def test_plain_check_on_the_command_line_but_not_on_old_callers(env):  # noqa: F811

@@ -4,9 +4,9 @@
 
 GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
 VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD, autistic,
-non-speaking, non-IT people; unclear orders do no harm; TWO DOORS: command line, text screen (TUI);
-(3) small and large models alike; (4) every agent and provider (Claude, Antigravity, ChatGPT/Codex, Kiro, OpenCode, local);
-(5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
+non-speaking, non-IT people: max 4 things in mind (Cowan 2001); unclear orders do no harm; TWO DOORS: CLI, TUI;
+(3) small and large models; (4) every agent and provider (Claude, Antigravity, Codex, Kiro, OpenCode, local);
+(5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model or
 network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
 dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. More: `fieldkit rules show TOPIC`.
 

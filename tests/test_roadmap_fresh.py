@@ -530,3 +530,9 @@ def test_a_pull_request_that_could_not_be_read_is_listed_as_unread(toy, monkeypa
     monkeypatch.setattr(core, "_run", boom)
     got, unread_nums = core.pr_read(toy, [7, 8], {"pr_all": {7: "MERGED"}})
     assert got == {7: "MERGED"} and unread_nums == [8]
+
+
+def test_the_first_status_word_after_the_number_is_the_claim():
+    from fieldkit.roadmap import core
+    assert core.pr_numbers("PR 7 merged, its checks were green", unfinished=True) == []
+    assert core.pr_numbers("PR 7 green, not merged", unfinished=True) == [7]

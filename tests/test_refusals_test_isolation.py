@@ -49,3 +49,24 @@ def test_a_faked_ci_result_wakes_no_real_session():
     from fieldkit.method import ci_wake
     real = refusals.state_root(refusals.ROOT) / "state"
     assert real.resolve() not in ci_wake.waits_dir().resolve().parents
+
+
+def test_an_inbox_item_of_a_test_never_rewrites_the_owners_pages(monkeypatch, tmp_path):
+    """2026-12-24: a test's item stood in the owner's real state/INBOX.md as the only thing that waits."""
+    from fieldkit import review
+    from fieldkit.autopilot import inbox
+    monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
+    real = review.state_root(review.ROOT) / "state"
+    assert real.resolve() not in review.inbox_page_path().resolve().parents
+    assert real.resolve() not in review.page_path().resolve().parents
+    inbox._refresh()
+    assert review.inbox_page_path().is_file()
+    assert review.inbox_page_path(tmp_path) == tmp_path / "state" / "INBOX.md"      # a named root still wins
+
+
+def test_a_tool_a_test_runs_leaves_no_log_in_the_real_state():
+    from fieldkit import agent
+    from fieldkit.core import settings
+    runner = agent._runner()
+    real = (settings.state_root() / "state").resolve()
+    assert real not in runner.pid_file.resolve().parents

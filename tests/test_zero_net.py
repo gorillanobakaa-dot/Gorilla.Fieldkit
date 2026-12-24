@@ -1210,3 +1210,15 @@ def test_the_keeper_waits_longer_than_a_hook(monkeypatch):
     monkeypatch.setattr(prwake.Ports, "send", lambda self, to, text: seen.append((to, text, net.LOCK_WAIT_S)))
     keeper.Ports.wake_zero(object(), "WAKE")
     assert seen == [("claude:z@m", "WAKE", keeper.NET_LOCK_WAIT_S)] and keeper.NET_LOCK_WAIT_S >= 60
+
+
+def test_a_seat_change_nobody_adopted_is_a_note_for_agents_never_an_owner_item(monkeypatch):
+    from fieldkit.autopilot import inbox
+    from fieldkit.zero import failover, pace
+    opened()
+    monkeypatch.setattr(failover, "unexecuted", lambda now: {"id": "M-9", "kind": "handover", "text": "Zero moved"})
+    monkeypatch.setattr(pace, "push", lambda *a, **k: ("P", ""))
+    filed = []
+    monkeypatch.setattr(inbox, "add", lambda title, why, command="", kind="", **k: filed.append((title, kind)))
+    net.check(heal=False, channels=[FakeChannel()], now=T0 + 60, board=False)
+    assert ("net: the other computer has not adopted the new Zero", "net") in filed

@@ -385,3 +385,22 @@ def test_a_module_one_call_needed_is_not_loaded_again_after_every_call():
             "print('fieldkit.zero.net' in sys.modules, 'fieldkit.autopilot.toolrouter' in sys.modules)\n")
     r = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True)
     assert r.stdout.split() == ["False", "True"], (r.stdout, r.stderr[-500:])
+
+
+def test_a_live_look_of_the_hog_asks_the_hook_server(monkeypatch):
+    from fieldkit import hog, scratch
+    from fieldkit.hog import leaks, probe, registry, rules
+    from fieldkit.lifecycle import sweep
+    from fieldkit.peers import ear_wake
+    monkeypatch.setattr(probe, "gather", lambda *a, **k: {"t": NOW, "alive": set()})
+    monkeypatch.setattr(registry, "mark", lambda name, value: value)
+    monkeypatch.setattr(registry, "loops", lambda: [])
+    for mod, name in ((scratch, "hog_findings"), (sweep, "hog_findings"), (ear_wake, "hog_findings")):
+        monkeypatch.setattr(mod, name, lambda *a, **k: [])
+    monkeypatch.setattr(leaks, "sweep", lambda **k: {"findings": []})
+    monkeypatch.setattr(ear_wake, "scan", lambda *a, **k: (None, []))
+    monkeypatch.setattr(rules, "evaluate", lambda *a, **k: [])
+    monkeypatch.setattr(rules, "worst", lambda found: "")
+    monkeypatch.setattr(rules, "summary", lambda found: "")
+    monkeypatch.setattr(hog, "_hook_server_lives", lambda: [{"rule": "hook-server"}])
+    assert hog.check({}, hist=[], reg=[])[1] == [{"rule": "hook-server"}]

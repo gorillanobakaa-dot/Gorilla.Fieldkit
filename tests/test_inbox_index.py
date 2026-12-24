@@ -86,16 +86,17 @@ def test_f_forgets_the_marked_batch_only(box):
     assert _states() == {1: ("open", None), 2: ("done", False), 3: ("done", False)} and not RAN.calls
 
 
-@pytest.mark.parametrize("answer", ["n", "enter", "a", "esc"])
-def test_approve_all_does_nothing_without_y(box, answer):
-    ix, out = _index(box, ["A", answer, "q"])
+@pytest.mark.parametrize("answer", [["n"], ["enter"], ["a"], ["esc"]])
+def test_approve_all_does_nothing_without_a_second_A(box, answer):
+    ix, out = _index(box, ["A", *answer, "q"])
     ix.loop()
-    assert "1 command(s) will run. Press y or A = YES" in out.getvalue()
+    assert "Press A again = YES to these 3" in out.getvalue() and "1 command(s) will run" in out.getvalue()
     assert set(_states().values()) == {("open", None)} and not RAN.calls
 
 
-def test_approve_all_with_y(box):
-    ix, _ = _index(box, ["A", "y", "q", "q"])
+@pytest.mark.parametrize("yes", ["y", "A"])
+def test_approve_all_with_a_second_key(box, yes):
+    ix, _ = _index(box, ["A", yes, "q", "q"])
     ix.loop()
     assert RAN.calls == [CMD]
     assert _states() == {1: ("done", True), 2: ("open", True), 3: ("open", True)}
@@ -135,7 +136,7 @@ def test_no_terminal_means_no_index_and_no_screen_codes(box, monkeypatch):
 
 def test_the_index_replaces_the_prompt_only_when_the_terminal_can_draw(box, monkeypatch):
     monkeypatch.setattr(review, "can_ask", lambda: True)
-    monkeypatch.setattr(inbox_index, "run", lambda root, say: ["index"])
+    monkeypatch.setattr(inbox_index, "run", lambda root, say, only="": ["index"])
     monkeypatch.setattr(inbox_index, "usable", lambda: True)
     assert review.answer_inbox(root=box, text=["INBOX"], index=True) == ["index"]
     monkeypatch.setattr(inbox_index, "usable", lambda: False)
@@ -145,7 +146,8 @@ def test_the_index_replaces_the_prompt_only_when_the_terminal_can_draw(box, monk
 
 
 @pytest.fixture
-def both(env):  # noqa: F811
+def both(env, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(review, "FRESH_DAYS", 10 ** 6)         # these fixtures carry fixed dates
     for title, command in (("Old release", CMD), ("New reboot", "fieldkit sync")):
         inbox.add(title, "why", command, kind="hardline", explain=LABELS)
     for path, added in zip(sorted(inbox.INBOX.glob("*.json")), ("2026-01-01 10:00:00", "2026-01-03 10:00:00")):
@@ -212,13 +214,12 @@ def test_review_f_forgets_an_idea(both):
     assert _idea(both) == "forgotten" and set(_states().values()) == {("open", None)}
 
 
-@pytest.mark.parametrize("answer", ["n", "y", "A"])
-def test_review_approve_all_counts_and_needs_y(both, answer):
-    ix, out = _review(both, ["A", answer, "q", "q"])
+@pytest.mark.parametrize("answer,yes", [(["n"], False), (["A"], True), (["down", "y"], True)])
+def test_review_approve_all_counts_and_needs_a_second_A(both, answer, yes):
+    ix, out = _review(both, ["A", *answer, "q", "q"])
     ix.loop()
-    assert "1 idea(s) become plan rows. Press y or A = YES" in out.getvalue()
-    assert _idea(both) == ("accepted" if answer in ("y", "A") else "parked")
-    assert bool(RAN.calls) == (answer in ("y", "A"))
+    assert "1 idea(s) become plan rows" in out.getvalue()
+    assert _idea(both) == ("accepted" if yes else "parked") and bool(RAN.calls) == yes
 
 
 def test_review_uses_the_index_only_when_the_terminal_can_draw(both, monkeypatch):

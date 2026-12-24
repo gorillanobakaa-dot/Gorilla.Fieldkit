@@ -54,8 +54,14 @@ class Refused(Exception):
     pass
 
 
+def _pages(root=None):
+    """The folder of the two pages. FIELDKIT_PAGES_DIR moves it for a caller that names no root (tests/conftest.py)."""
+    moved = os.environ.get("FIELDKIT_PAGES_DIR") if root is None else None
+    return Path(moved) if moved else state_root(root or ROOT) / "state"
+
+
 def page_path(root=None):
-    return state_root(root or ROOT) / "state" / "REVIEW.md"
+    return _pages(root) / "REVIEW.md"
 
 
 def _inbox():
@@ -74,17 +80,21 @@ GROUPS = (("goal", "Main goal: decisions that move it"),          # the English 
 
 
 def plan_titles(root=None):
-    """-> {row id: plain title} from docs/HARNESS-PLAN.md: the row's first sentence, cut at ':' or '('."""
-    from . import plan
+    """-> {row id: plain title}, the row's first sentence cut at ':' or '(': docs/HARNESS-PLAN.md, and for every other row
+    the master plan (2026-12-24: the owner's screen named five rows of docs/plan/rows and said "(no title)" to each)."""
+    from . import masterplan, plan
     p = ideas.docs_root(root) / plan.PLAN
-    out = {}
+    out = {i: t[:140] for i, r in masterplan.entries(ideas.docs_root(root)).items()
+           if (t := re.split(r"[:(]|\. ", " ".join(r["text"].split()).strip("*` "))[0].strip(" .*`"))}
     try:
         lines = p.read_text(encoding="utf-8").splitlines()
     except OSError:
         return out
+    seen = set()
     for line in lines:
         m = re.match(r"^\|\s*([RLOCIWPZ]\d+)\s*\|", line)
-        if m and m.group(1) not in out:
+        if m and m.group(1) not in seen:
+            seen.add(m.group(1))
             t = re.split(r"[:(]", plan._cells(line)[1])[0].strip(" .")
             out[m.group(1)] = t[:140]
     return out
@@ -120,6 +130,26 @@ def plain(text, titles=None):
                   lambda m: f"plan row {m.group(1)} ({titles[m.group(1)][:60]})" if m.group(1) in titles else m.group(0), t)
 
 
+#: older than this, a request is read by itself before a yes: the work under it has moved on (owner, 2026-12-24)
+FRESH_DAYS = 7
+
+
+def aside(e, built="", partly=(), today=None):
+    """Why a yes to all leaves this request out, in a few words, or "" for a new one: it is old, the work is already
+    built or in the plan, or part of it is. It can still be approved, alone, by a person who has read it."""
+    import datetime
+    if built:
+        return _w("aside_plan" if built.startswith("ALREADY IN") else "aside_built")
+    if partly:
+        return _w("aside_partly", prs=", ".join(partly))
+    try:
+        day = datetime.date.fromisoformat(str(e.get("added") or e.get("date") or "")[:10])
+    except ValueError:
+        return _w("aside_no_date")
+    days = ((today or datetime.date.today()) - day).days
+    return _w("aside_old", days=days) if days > FRESH_DAYS else ""
+
+
 def entries(root=None):
     """The page's items in page order (main-goal inbox items, everyday inbox items, parked ideas):
     [{"type", "group", "plan", "ref", "title", "what", "if_approve", "if_leave", "command", "words", "raw"}]."""
@@ -141,7 +171,7 @@ def entries(root=None):
         out.append({"type": "inbox", "group": "goal" if row else "problem", "plan": row, "ref": f"#{it['n']}",
                     "title": plain(it["title"], titles), "what": plain(w["what"], titles),
                     "if_approve": plain(w["if_approve"], titles), "if_leave": plain(w["if_leave"], titles), "command": it.get("command", ""), "words": needs_words(it),
-                    "raw": it})
+                    "raw": it, "aside": aside(it)})
     in_plan = ideas_in_plan(root)
     parked = ideas.listing("parked", root or ROOT)
     days = [str(e.get("date") or "")[:10] for e in parked if e.get("date")]
@@ -166,7 +196,7 @@ def entries(root=None):
                     + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
-                    "raw": e})
+                    "raw": e, "aside": aside(e, built, partly)})
     from . import vision_check                        # 2026-12-14 (G12.6): a brake against the goal is never shown unmarked
     for e in out:
         e["vision"] = vision_check.warning_lines(vision_check.gate(
@@ -434,7 +464,7 @@ def render(es, root=None):
 
 
 def inbox_page_path(root=None):
-    return state_root(root or ROOT) / "state" / "INBOX.md"
+    return _pages(root) / "INBOX.md"
 
 
 def ledger_rows(limit=30):
@@ -899,6 +929,23 @@ def _tr(text, lang=None):
     return text
 
 
+def pick_kind(chosen, ask):
+    """After "1,3": what to do with those. -> "a", "p", "f", or "" when no answer was understood."""
+    for _ in range(5):
+        a = ideas.parse_choice(ask(_w("pick_prompt", refs=", ".join(e["ref"] for e in chosen))), 0)
+        if a and a[0] in ("a", "p", "f"):
+            return a[0]
+    return ""
+
+
+def all_of(chosen, kind, say):
+    """A yes to every request at once takes the new ones; an old or already built one is named and left out."""
+    left = [e for e in chosen if e.get("aside")] if kind == "a" else []
+    for e in left:
+        say(_w("left_out", ref=e["ref"], n=e["ref"].lstrip("#"), why=e["aside"]))
+    return [e for e in chosen if e not in left]
+
+
 def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
     """Ask once, parse, record: the one answer path of `fieldkit review` and `fk inbox`. numbered: {number: entry}."""
     top = max(numbered)
@@ -913,14 +960,12 @@ def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
     kind, ix = c
     chosen = list(numbered.values()) if ix is None else [numbered[i] for i in ix]
     if kind == "pick":
-        for _ in range(5):
-            a = ideas.parse_choice(ask(_w("pick_prompt", refs=", ".join(e["ref"] for e in chosen))), 0)
-            if a and a[0] in ("a", "p", "f"):
-                kind = a[0]
-                break
-        else:
-            return []
-    if kind == "p":
+        kind = pick_kind(chosen, ask)
+    elif ix is None and len(numbered) > 1:
+        chosen = all_of(chosen, kind, say)
+    if not kind:
+        return []
+    if kind == "p" or not chosen:
         say(_w("kept"))
         return []
     res = apply(chosen, kind, words, root, now, say)
@@ -936,33 +981,56 @@ def can_ask():
     return bool(task.owner_terminal() and sys.stdout.isatty())
 
 
+def _only_print(text, numbered, say):
+    """Nobody can answer here, or nothing waits: the page is printed and nothing is asked."""
+    if text:
+        say("\n".join(text))
+    if numbered:
+        say(_w("not_asked"))
+    return []
+
+
 def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, index=False):
     """After `fk inbox` (all open items) or `fk inbox show N` (that one): the review's question, by item number.
     Without a person at the terminal it never asks. `index`: the full-screen list, when the terminal can draw it."""
     numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
     from . import pager
     if not numbered or not can_ask():
-        if text:
-            say("\n".join(text))
-        if not numbered:
-            return []
-        say(_w("not_asked"))
-        return []
+        return _only_print(text, numbered, say)
     _owner_only()
     pager.fresh_page()                  # the question is never on a hidden page
     from . import inbox_index
-    if index and n is None and inbox_index.usable():
-        return inbox_index.run(root, say)
+    only, prompt = (None, "inbox_prompt") if n is None else (f"#{n}", "one_prompt")
+    if (index or only) and inbox_index.usable():
+        return inbox_index.run(root, say, only=only)
     try:
         typed = pager.browse(text, ask, key or pager.read_key) if text else None
         if typed == "":
             say(_w("kept"))
             return []
         first = [typed] if typed else []
-        return answer(numbered, "\n" + _w("inbox_prompt"), root, lambda p: first.pop() if first else ask(p), say)
+        return answer(numbered, "\n" + _w(prompt), root,
+                      lambda p: first.pop() if first else ask(p), say)
     except (EOFError, KeyboardInterrupt):
         say("\n" + _w("kept"))
         return []
+
+
+def one(ref, root=None, ask=input, say=print):
+    """`fk review 679` or `fk review I-153`: that request alone, one answer, then the end. The list never opens, so a
+    key pressed twice has nothing else to approve (owner, 2026-12-24: the command for one request opened all of them)."""
+    _owner_only()
+    want = str(ref).lstrip("#").upper()
+    e = next((e for e in entries(root) if e["ref"].lstrip("#").upper() == want), None)
+    if e is None:
+        raise Refused(_w("no_such", ref=ref))
+    from . import inbox_index
+    if inbox_index.usable():
+        return inbox_index.run(root, say, only=e["ref"])
+    say("\n".join(paint(_item_lines(None, e, {}, root))))
+    if e["aside"]:
+        say(_w("check_first", why=e["aside"]))
+    return answer({1: e}, _w("one_prompt"), root, ask, say)
 
 
 def open_page(root=None, run=None, inbox=False):
@@ -981,6 +1049,7 @@ def open_page(root=None, run=None, inbox=False):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit review", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("ref", nargs="?", metavar="N", help="only this one: 679 or I-130; no other request can be answered")
     ap.add_argument("--open", action="store_true", help="write state/REVIEW.md and open it")
     ap.add_argument("--inbox", action="store_true", help="write state/INBOX.md (waiting items + agent ledger) and open it")
     ap.add_argument("--list", action="store_true", help="print the list, change nothing")
@@ -1015,6 +1084,11 @@ def _list(a):
     layout.show(*review_view.parts(entries(), a.project, a.kind))
 
 
+def _ask_person(ref):
+    """`fk review 679`: that one request. `fk review`: the whole list."""
+    return one(ref) if ref else review()
+
+
 def _run(a):
     """One parsed command -> the exit code. A refusal is said in the person's language."""
     try:
@@ -1028,7 +1102,7 @@ def _run(a):
         elif a.list or a.project or a.kind:
             _list(a)
         else:
-            review()
+            _ask_person(a.ref)
         return 0
     except (Refused, ideas.Refused) as ex:
         say_error(f"fieldkit review: {ex}")

@@ -1,4 +1,4 @@
-# proof for G17.98 (tests/test_plan_row_named_is_changed.py, tests/test_main_red_waits_for_pending_head.py)
+# proof for G17.98 (tests/test_plan_row_named_is_changed.py, tests/test_main_red_waits_for_pending_head.py tests/test_keeper_place_use.py)
 - file: fieldkit/planrows.py
   swap:
   - '    named = check_named(mb, root, run)'

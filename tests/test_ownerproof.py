@@ -47,8 +47,8 @@ def test_no_key_is_refused(tmp_path):
 
 def test_owner_or_proof_terminal_as_before_force_needs_the_proof(key):
     assert ownerproof.owner_or_proof("a", False, "")[0] is True
-    ok, why = ownerproof.owner_or_proof("a", False, "an agent's shell")
-    assert not ok and "--force" in why
+    ok, why = ownerproof.owner_or_proof("a", False, "an agent's shell", ask=lambda a: pytest.fail("asked without --force"))
+    assert not ok and why.startswith("an agent's shell; the owner can add --force")
     ok, why = ownerproof.owner_or_proof("a", True, "an agent's shell", ask=lambda a: "guess", key_paths=key["paths"],
                                         trusted=lambda: {key["fp"]: key["raw"]})
     assert not ok and "wrong passphrase" in why

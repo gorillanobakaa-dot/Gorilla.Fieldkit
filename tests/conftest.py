@@ -134,6 +134,10 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # 2026-11-16: refusals.record() with no root wrote fixture rows into the real state/refusals.jsonl, which
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
+# 2026-12-24: a test's inbox item replaced the owner's real state/INBOX.md ("vaio does not answer on the cable").
+_os.environ["FIELDKIT_PAGES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-pages-")
+# The same day: 8,300 logs of tools the tests ran lay in the real state/agent/logs.
+_os.environ["FIELDKIT_AGENT_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-agent-")
 _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
 # The STOP file fieldkit works with when nothing is replaced: the one a test meets when another test left it behind
 # (2026-12-23, run 51215873853: a guard test answered "STOPPED by the owner"). Read here, before any test changes

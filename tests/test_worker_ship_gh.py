@@ -61,3 +61,20 @@ def test_failed_gh_call_carries_the_verdict(monkeypatch):
     monkeypatch.setattr(shipwho, "facts", lambda: {"verdict": "V", "next": "N"})
     assert "ship whoami: V -> N" in ship._why_no_login("To get started with GitHub CLI, please run: gh auth login")
     assert ship._why_no_login("boom") == "boom"
+
+
+def test_a_hidden_folder_is_not_the_real_one_even_with_an_account_file_in_it(monkeypatch, tmp_path):
+    _clean(monkeypatch)
+    hidden, real = tmp_path / "no-credentials", tmp_path / "real" / "GitHub CLI"
+    monkeypatch.setattr(ship, "_default_gh_config", lambda env: str(real))
+    for d in (hidden, real):
+        d.mkdir(parents=True)
+        (d / "hosts.yml").write_text("x: 1")
+    assert ship._real_gh_config({"FIELDKIT_REAL_GH_CONFIG_DIR": str(hidden)}) == str(real)
+
+
+def test_ship_push_auto_says_why_gh_has_no_login(monkeypatch):
+    monkeypatch.setattr(shipwho, "facts", lambda: {"verdict": "V", "next": "N"})
+    monkeypatch.setattr(ship, "_gh", lambda *a: (False, "", "please run: gh auth login"))
+    got = ship.auto(pusher=lambda repo, base: {"ok": True, "branch": "b", "local": "abc"})
+    assert got["state"] == "auto-failed" and "ship whoami: V -> N" in got["error"]

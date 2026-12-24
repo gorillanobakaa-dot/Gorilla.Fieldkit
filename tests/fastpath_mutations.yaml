@@ -1,5 +1,5 @@
 # Proof the fast path tests can fail (plan G11.44):
-#   fieldkit mutate --plan tests/fastpath_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_fastpath.py
+#   fieldkit mutate --plan tests/fastpath_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_fastpath.py tests/test_emerge_trustci.py
 - file: .github/ci_e2e.py
   swap:
   - 'if any(s in run for s in scripts)'
@@ -57,8 +57,8 @@
   - '    if False:'
   why: a recipe's own CI jobs decide, not every red test of the commit
 - file: fieldkit/method/mainred.py
-  swap: ["    if job_running(rec, led):", "    if False:"]
-  why: "24 hours alone never starts a second fix job while the last one still runs"
+  swap: ["    if job and led is not None and job in led:", "    if False:"]
+  why: "24 hours alone never starts a second fix job while the fix of the last one waits in the train"
 - file: .github/ci_e2e.py
   swap:
   - '    if own not in scripts and not twins().isdisjoint(paths or []):'
