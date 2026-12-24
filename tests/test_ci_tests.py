@@ -501,6 +501,7 @@ def test_release_reuses_a_green_main_run_and_has_no_probe_job():
     assert "\n  reuse:" in text and text.count("needs: [reuse, checks]") == 2    # F1.1: both OS shard sets wait for the lookup
     assert text.count("if: needs.reuse.outputs.run == ''") == 2       # and run only when no green main run exists
     assert "reused green main run" in text                             # the reused run id is logged
+    assert "for try in 1 2 3" in text and "lookup failed 3 times" in text and "|| true" not in text.split("id: find")[1].split("shard-windows")[0]   # G19.63
 
 
 def test_f16_cheap_checks_run_first_and_shards_wait_for_them():
