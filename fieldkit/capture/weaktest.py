@@ -97,8 +97,8 @@ def model_check(recipe, runner):
 
 
 def lms(*args):
-    return fkproc.run(["lms", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
-                      moving=True)
+    return fkproc.run(["lms", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                      timeout=900, moving=True)
 
 
 def server_answers(url=URL):
