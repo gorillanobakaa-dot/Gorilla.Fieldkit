@@ -69,15 +69,15 @@ def test_windows_stop_reports_a_process_that_is_still_alive(tmp_path, monkeypatc
     old = taskstop.sys
     taskstop.sys = fake
     try:
-        r = taskstop.stop({"pid": 4242}, alive=lambda p: True, sleep=lambda s: None, run=lambda *a, **k: None)
+        r = taskstop.stop({"pid": 4242}, alive=lambda p: True, sleep=lambda s: None, kill_tree=lambda *a, **k: None)
         assert r["left"] == [4242]
-        r = taskstop.stop({"pid": 4242}, alive=lambda p: False, sleep=lambda s: None, run=lambda *a, **k: None)
+        r = taskstop.stop({"pid": 4242}, alive=lambda p: False, sleep=lambda s: None, kill_tree=lambda *a, **k: None)
         assert r["left"] == [] and r["note"] == ""
         # the PID is gone, but a worker that left its tree still works in the worktree; the caller itself never counts
         wt = str(tmp_path / "wt")
         rows = [{"pid": 77, "ppid": 1, "cwd": os.path.join(wt, "sub")}, {"pid": 78, "ppid": 1, "cwd": str(tmp_path)},
                 {"pid": os.getpid(), "ppid": 79, "cwd": wt}, {"pid": 79, "ppid": 0, "cwd": wt}]
-        go = dict(alive=lambda p: False, sleep=lambda s: None, run=lambda *a, **k: None)
+        go = dict(alive=lambda p: False, sleep=lambda s: None, kill_tree=lambda *a, **k: None)
         assert taskstop.stop({"pid": 4242, "worktree": wt}, rows=rows, **go)["left"] == [77]
 
         def no_list():

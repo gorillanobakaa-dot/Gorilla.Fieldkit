@@ -157,6 +157,15 @@ def test_linux_never_asks_xcode_select():
 
 def test_without_git_there_are_no_clones_and_the_router_stays_quiet(monkeypatch, clone):
     from fieldkit.autopilot import toolrouter as tr
+    import importlib.util
+    from fieldkit.core import sync
+
+    def no_catchup(*a, **k):
+        raise ImportError("no kits")
+    monkeypatch.setattr(importlib.util, "spec_from_file_location", no_catchup)   # the walk falls back to the sync list
+    monkeypatch.setattr(sync, "repos", lambda *a, **k: [clone])                   # which holds one real clone
+    monkeypatch.setattr(U, "git_here", lambda *a, **k: (True, ""))
+    assert U.find_clones()                                                        # with a git, the clone is found
     monkeypatch.setattr(U, "git_here", lambda *a, **k: (False, "stub"))
     assert U.find_clones() == {}
     assert tr.route("git push origin feat/x", cwd=str(clone)) is None

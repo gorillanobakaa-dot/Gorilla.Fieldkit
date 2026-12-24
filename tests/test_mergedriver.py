@@ -278,6 +278,13 @@ def test_the_real_dont_list_is_cut_into_every_rule_it_has():
     assert pre + "".join(t for _, t in cut) + epi == text and len(cut) == len(yaml.safe_load(text)["rules"])
 
 
+def test_a_merged_dont_list_with_one_rule_id_twice_is_refused():
+    rule = '  - id: {0}\n    dont: "{1}"\n    cost: "c"\n    do: "d"\n'
+    once = "rules:\n" + rule.format("a.one", "First.") + rule.format("a.two", "Second.")
+    twice = "rules:\n" + rule.format("a.one", "First.") + rule.format("a.one", "Second text.")   # same id, other words
+    assert md._parses(once, "dont") and not md._parses(twice, "dont")
+
+
 def test_a_pattern_row_names_the_rule_of_every_lesson_file():
     assert md.kind_of("fieldkit/build/signatures/ci-gates.yaml") == "signatures"
     assert md.kind_of("fieldkit\\build\\signatures\\captured.yaml") == "signatures"

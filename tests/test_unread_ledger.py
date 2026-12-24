@@ -151,6 +151,18 @@ def test_archive_and_stop_refused_while_unread():
     assert ul.archive_refusal(other, records={"local_x": {"cliSessionId": "abcd1234-0000"}})
 
 
+def test_the_archive_gate_lets_a_broadcast_pass_but_the_stop_gate_does_not():
+    call = {"tool_name": "mcp__ccd_session_mgmt__archive_session", "session_id": "abcd1234-0000",
+            "tool_input": {"session_id": "self"}}
+    ul.register("net", "M-1", ME, ZERO, "all", now=NOW)
+    d = ul.load()
+    d["notes"][next(iter(d["notes"]))]["broadcast"] = True
+    ul.save(d)
+    assert ul.archive_refusal(call) is None                                       # a broadcast never holds an archive
+    stop = dict(call, tool_name="mcp__ccd_session_mgmt__stop_session")
+    assert ul.archive_refusal(stop).startswith("STOP REFUSED (UNREAD)")           # but a stop still waits for it
+
+
 def test_archive_gate_fails_closed(monkeypatch):
     monkeypatch.setattr(ul, "open_rows", lambda *a, **k: 1 / 0)
     call = {"tool_name": "x__archive_session", "session_id": "abcd1234", "tool_input": {}}

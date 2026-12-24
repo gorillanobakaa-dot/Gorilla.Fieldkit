@@ -479,3 +479,12 @@ def test_webtest_fails_when_the_port_never_opens_and_still_stops_the_server(tmp_
     else:
         with pytest.raises(ProcessLookupError):
             __import__("os").kill(pid, 0)
+
+
+def test_g17_107_skill_md_is_found_by_the_stored_name(tmp_path):
+    d = mk(tmp_path, "a", "name: a\ndescription: x", name="skill.md")
+    assert spec.find_skill_md(d).name == "skill.md"
+
+
+def test_g17_107_localhost_with_a_port_placeholder_is_not_a_door():
+    assert doors.scan_text("s.py", "URL = 'http://localhost:{port}/x'\n") == []

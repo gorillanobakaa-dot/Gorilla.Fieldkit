@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_proc_tree.py fail
+#   fieldkit mutate --plan tests/proc_tree_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_proc_tree.py
+- file: fieldkit/proc.py
+  swap: ['            found += [c for c in p.children() if c not in found]', '            found += [c for c in p.children(recursive=True) if c not in found]']
+  why: a program younger than the job but older than its named parent is taken along, the desktop with it
+- file: fieldkit/proc.py
+  swap: ['    for p in reversed(tree(pid)):', '    for p in reversed(tree(pid)[:1]):']
+  why: only the first program is stopped, its children go on

@@ -1,4 +1,5 @@
 """G11.38: a queued brief starts whenever a slot is free, and the keeper says WHY when it does not."""
+import os
 from pathlib import Path
 
 import pytest
@@ -75,3 +76,34 @@ def test_soak_a_day_never_leaves_a_slot_empty_while_the_queue_has_work(env):
         if left == 0:
             break
     assert len(env.started) == 40
+
+
+def _brief(env, name, written):
+    f = Path(env.repo) / "state" / "briefs" / name
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("a brief", encoding="utf-8")
+    os.utime(f, (written, written))
+    return f"state/briefs/{name}"
+
+
+def _started_before(env, brief, stamp, at):
+    env.queue_items = [brief]
+    env.led["T-9"] = ledger_row("T-9", "failed", brief, "w", at=at)
+    st = keeper.load_state()
+    st["queue"]["queue:" + brief] = stamp
+    keeper.save_state(st)
+
+
+def test_a_rewritten_brief_starts_again(env):
+    """2026-12-24: the remembered start was taken out and then read again, a KeyError, and no brief after it started."""
+    b = _brief(env, "again.md", NOW - 60)
+    _started_before(env, b, "2026-11-12 10:00:00", "2026-11-12 10:00:05")
+    r = keeper.tick(env, CFG, NOW)
+    assert [x.name for x, _ in env.started] == ["again.md"], r["why"]
+
+
+def test_a_brief_written_while_the_pass_that_starts_it_runs_is_not_a_new_round(env):
+    b = _brief(env, "same.md", NOW - 7199)                    # one second after the pass began, 15 before its job did
+    _started_before(env, b, "2026-11-12 10:00:00", "2026-11-12 10:00:16")
+    r = keeper.tick(env, CFG, NOW)
+    assert not env.started and any("same.md" in w and "skipped, started" in w for w in r["why"]), r["why"]

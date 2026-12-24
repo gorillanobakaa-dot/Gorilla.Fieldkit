@@ -65,7 +65,7 @@ def kill_tree(proc):
         return
     try:
         if sys.platform.startswith("win"):
-            fkproc.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=30)
+            fkproc.kill_tree(proc.pid)
         else:
             import signal
             os.killpg(proc.pid, signal.SIGKILL)

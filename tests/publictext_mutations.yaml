@@ -1,0 +1,31 @@
+# fieldkit mutate --plan tests/publictext_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_publictext.py
+- file: fieldkit/proc.py
+  swap:
+  - '    argv, said = publictext.clean(a[0], before)'
+  - '    argv, said = a[0], before'
+  why: a comment leaves for GitHub with the private word in it
+- file: fieldkit/proc.py
+  swap:
+  - '    if "input" in cleaned:                                 # nobody here can hand the cleaned text to the child'
+  - '    if False:'
+  why: a started program is told to read a cleaned text that nobody gives it
+- file: fieldkit/core/publictext.py
+  swap:
+  - '    if new == old:'
+  - '    if True:'
+  why: a request's text that comes from a file is never cleaned
+- file: fieldkit/core/publictext.py
+  swap:
+  - '    new = _deep(doc, fix)'
+  - '    new = doc'
+  why: a body sent as JSON is never cleaned
+- file: fieldkit/core/privacy.py
+  swap:
+  - '    own = computer_names() if local is None else []'
+  - '    own = []'
+  why: the computer's name is private only when a person remembered to put it on a list
+- file: fieldkit/core/privacy.py
+  swap:
+  - '        out.update(_message_findings(repo, c, terms))'
+  - '        pass'
+  why: a private word in a commit message is pushed

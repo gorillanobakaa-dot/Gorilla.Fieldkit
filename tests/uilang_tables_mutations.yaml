@@ -28,3 +28,45 @@
 - file: fieldkit/core/uilang.py
   swap: ['    if short(os.environ.get("FIELDKIT_SCREEN_LANG")):', '    if False:']
   why: a captured screen no longer gets the language of the person
+- file: fieldkit/hog/rules.py
+  swap: ['"en" or not f.get("w") else', '"en" else']
+  why: a finding with no words key still shows its English line
+- file: fieldkit/hog/rules.py
+  swap: ['else uilang.say(table, "gone", lang)', 'else "gone"']
+  why: a pile-up whose parent is gone says so in the chosen language
+- file: fieldkit/review_view.py
+  swap: ['    nm = w("not_measured")', '    nm = "NOT measured"']
+  why: the impact page says NOT measured in the chosen language
+- file: fieldkit/review.py
+  swap: ["f\"{_w('g_' + g)} ({len(group)})\"", "f\"{head} ({len(group)})\""]
+  why: the three group headings of the review speak the chosen language
+- file: fieldkit/pager.py
+  swap: ['    return uilang.say(Path(__file__).with_name("pager_words.yaml"), key, **blanks)', '    return key']
+  why: the page line of long output speaks the chosen language
+- file: fieldkit/review.py
+  swap: ['    token = _LANG.set("en")', '    token = _LANG.set(None)']
+  why: the review page written to disk is English whoever triggered it
+- file: fieldkit/review.py
+  swap: ['        text = re.sub(rx, lambda m, k=key: uilang.say(TABLE, k, lang, **m.groupdict()), text, flags=re.DOTALL)', '        text = text']
+  why: the fixed sentences kept in an entry are said in the chosen language when drawn
+- file: fieldkit/core/uilang.py
+  swap: ['        if key not in _TABLES:', '        if True:']
+  why: a words table is parsed once per process, not once a sentence
+- file: fieldkit/hog/rules.py
+  swap: ['    return f["line"] if lang == "en" or not f.get("w") else _words(f, lang)', '    return _words(f, lang)']
+  why: English never opens the findings table
+- file: fieldkit/review_view.py
+  swap: ['_tr(e.get("if_approve"), lang)', 'e.get("if_approve")']
+  why: the impact page says the fixed approve sentence in the chosen language
+- file: fieldkit/review_view.py
+  swap: ['_tr(e.get("if_leave"), lang)', '_tr(e.get("if_leave"))']
+  why: the impact page asked for in English (--json) stays English on a translated screen
+- file: fieldkit/review_view.py
+  swap: ['    return _w("undated", lang) if day == "undated" else day', '    return day']
+  why: a missing date is said in the chosen language
+- file: fieldkit/review.py
+  swap: ['text, flags=re.DOTALL)', 'text)']
+  why: an approve sentence whose command has several lines is translated too
+- file: fieldkit/review.py
+  swap: ['ask(_w("pick_prompt", refs=', 'ask("For {refs} [a/p/f]: ".format(refs=']
+  why: the question for picked numbers speaks the chosen language

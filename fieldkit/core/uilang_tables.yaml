@@ -16,11 +16,13 @@ tables:
   - fieldkit/update/update_words.yaml
   - fieldkit/method/undo_words.yaml
   - fieldkit/hog/hog_words.yaml
+  - fieldkit/hog/findings_words.yaml
   - fieldkit/master_words.yaml
   - fieldkit/ui/layout_words.yaml
   - fieldkit/sitrep/wrote_words.yaml
   - fieldkit/progress_words.yaml
   - fieldkit/review_words.yaml
+  - fieldkit/pager_words.yaml
   - fieldkit/aliases_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
 baseline: []
@@ -34,8 +36,10 @@ screens:
   review: {table: fieldkit/review_words.yaml, code: fieldkit/review.py}
   sitrep: {table: fieldkit/sitrep/wrote_words.yaml, code: fieldkit/cli.py}
   hog: {table: fieldkit/hog/hog_words.yaml, code: fieldkit/hog/glance.py}
+  hog-findings: {table: fieldkit/hog/findings_words.yaml, code: fieldkit/hog/rules.py}
   update: {table: fieldkit/update/update_words.yaml, code: fieldkit/update/__init__.py}
   doctor: {table: fieldkit/core/doctor_words.yaml, code: fieldkit/core/doctor.py}
   undo: {table: fieldkit/method/undo_words.yaml, code: fieldkit/method/undo.py}
   install: {table: fieldkit/core/doctor_words.yaml, code: fieldkit/core/doctor.py}
+  pager: {table: fieldkit/pager_words.yaml, code: fieldkit/pager.py}
   frame: {table: fieldkit/aliases_words.yaml, code: fieldkit/aliases.py}

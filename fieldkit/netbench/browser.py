@@ -222,8 +222,7 @@ class Browser:
 
     def track(self):
         try:
-            root = psutil.Process(self.pid)
-            procs = [root] + root.children(recursive=True)
+            procs = fkproc.tree(self.pid)
         except psutil.Error:
             return []
         for p in procs:
@@ -257,7 +256,7 @@ class Browser:
         return self.proc.poll() is None
 
     def stop(self, clean_wait=30):
-        """A normal quit first (QUIT_FILE; the copy's autoconfig acts on it), then taskkill /T on our PID and any
+        """A normal quit first (QUIT_FILE; the copy's autoconfig acts on it), then a stop of our PID with its children and any
         recorded descendant still alive (same PID AND same start time). -> PIDs that had to be killed."""
         self._stop.set()
         if self._sampler:
@@ -275,7 +274,7 @@ class Browser:
             pass
         if not self.clean_exit:
             if os.name == "nt":
-                fkproc.run(["taskkill", "/PID", str(self.pid), "/T", "/F"], capture_output=True)
+                fkproc.kill_tree(self.pid)
             else:
                 self.proc.kill()
         try:

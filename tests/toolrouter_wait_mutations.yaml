@@ -42,6 +42,21 @@
   why: a named tree that does not exist is not where a wait is sent
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - '           else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"] else None)'
-  - '           else None)'
+  - '           else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"]'
+  - '           else None if r["route"] == OLD_FOLDER_WAIT["route"]'
   why: the router corrects the line instead of costing a turn
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '           else pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)'
+  - '           else None)'
+  why: a look at the own background command after a pause costs a turn again (48 of 156 refusals in one night)
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    return first if plain and pauses == 1 and PAUSE.fullmatch(parts[first][0]) and parts[first][1] in (";", "&&", "\n") else None'
+  - '    return first if PAUSE.fullmatch(parts[first][0]) and parts[first][1] in (";", "&&", "\n") else None'
+  why: only a line of plain statements with one pause is corrected, never a guess
+- file: fieldkit/method/wait.py
+  swap:
+  - '    return bool(re.search(matches, end, re.M)), end.strip()'
+  - '    return True, end.strip()'
+  why: the wait ends when the file is there, long before the command has ended

@@ -77,7 +77,7 @@
   why: skills eval costs tokens, opt-in only
 - file: fieldkit/skills/adopted.py
   swap:
-  - "        fkproc.run([\"taskkill\", \"/T\", \"/F\", \"/PID\", str(proc.pid)], capture_output=True)"
+  - "        fkproc.kill_tree(proc.pid)"
   - "        proc.terminate()"
   why: the whole server tree is stopped (upstream left the server running)
 - file: fieldkit/skills/adopted.py

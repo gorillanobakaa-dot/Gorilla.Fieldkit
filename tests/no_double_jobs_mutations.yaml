@@ -40,7 +40,7 @@
   swap: ["        return zero, None, \"the current Zero\"", "        return to, None, \"the current Zero\""]
   why: "a note to zero resolves to the current Zero"
 - file: fieldkit/zero/net.py
-  swap: ["    if to in former_zeros():", "    if False:"]
+  swap: ["    if to in former_zeros(net):", "    if False:"]
   why: "a note to a superseded Zero is forwarded"
 - file: fieldkit/zero/net.py
   swap: ["    if rec and (rec.get(\"off\") or is_ended(rec, to, leads_of(net), now)):", "    if False:"]
@@ -75,3 +75,9 @@
 - file: fieldkit/lifecycle/jobpid.py
   swap: ["    return born is not None and born > since + coreproc.CT_TOLERANCE", "    return time.time() - since > empty_s"]
   why: "a slow holder loses its lock and two write at once"
+- file: fieldkit/zero/net.py
+  swap: ['            save_net({**cur, "former_zeros": sorted(out)})', '            pass']
+  why: "a net older than the list reads 4 MB of log at every note, for ever"
+- file: fieldkit/zero/net.py
+  swap: ["        fz.add(old)", "        pass"]
+  why: "the Zero that just left the seat is not on the list"

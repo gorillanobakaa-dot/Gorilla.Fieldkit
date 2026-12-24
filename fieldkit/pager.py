@@ -26,11 +26,17 @@ COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs
 WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver", "mcp", "serve", "primer", "trim",
          "watch", "ci-wait", "wait", "slate"}
-MORE = "-- page {} · Enter/Space = next page, b = back, q = stop --"   # only when no screen told the page count first (expect)
 DASHES = re.compile(r"^\s*-{3,}\s*$")
 END_PATIENCE = 20                # Enter pressed 20 times at THE END: the reader means to leave
-END = "-- THE END: page {} of {} · b = back, q = leave --"
-FOOT = "-- page {}/{}: Enter next · b back · q stop · or type your answer (a, f, 1,3 a) --"
+
+
+def _w(key, **blanks):
+    """The page line in the chosen language (pager_words.yaml, G17.50): English in a pipe or a job."""
+    from pathlib import Path
+
+    from .core import uilang
+    return uilang.say(Path(__file__).with_name("pager_words.yaml"), key, **blanks)
+
 
 
 def whole_wanted(args) -> bool:
@@ -134,7 +140,7 @@ def browse(lines, ask=input, key=read_key, out=None):
         out.write("\n".join(pages[i]) + "\n")
         if len(pages) == 1:
             return None
-        foot = FOOT.format(i + 1, len(pages))
+        foot = _w("foot", i=i + 1, n=len(pages))
         out.write(foot)
         out.flush()
         while True:
@@ -234,11 +240,11 @@ class Budget:
         i = len(seen) - 1
         idle = 0                         # keys at THE END that are neither b nor q: a stuck key never loops forever
         while True:
-            line = END.format(i + 1, len(seen)) if end else MORE.format(i + 1)
+            line = _w("end", i=i + 1, n=len(seen)) if end else _w("more", i=i + 1)
             if not end and self.total:
-                line = f"-- page {i + 1} of {self.total} · Enter/Space = next page, b = back, q = stop --"
+                line = _w("of_stop", i=i + 1, n=self.total)
             if end and i < len(seen) - 1:
-                line = f"-- page {i + 1} of {len(seen)} · Enter/Space = next page, b = back, q = leave --"
+                line = _w("of_leave", i=i + 1, n=len(seen))
             self.stream.write(line)
             self.stream.flush()
             k = _waiting(self.key).lower()

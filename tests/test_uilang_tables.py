@@ -35,6 +35,10 @@ def test_find_offers_only_the_five():
     rows = findlist.export()
     assert {k.split(":")[1] for k in rows if k.startswith("lang:")} <= set(uilang.LANGUAGES)
     assert "lang:ro" in rows and "lang:de" not in rows
+    doc = {"name": "X", "english_name": "X", "say": {"title": "x"}}
+    offered = {}
+    findlist.speak(offered, {"ro": doc, "de": doc})              # a sixth table on disk stays out of the menu
+    assert set(offered) == {"lang:ro"}
 
 
 def test_every_screen_a_person_reads_has_a_table_its_code_reads(tmp_path):
@@ -85,3 +89,99 @@ def test_sitrep_next_line_holds_the_real_path():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "fieldkit" / "cli.py").read_text(encoding="utf-8")
     assert 'f"\\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}"' in src
+
+
+def test_hog_findings_say_the_same_in_english_and_speak_the_chosen_language(monkeypatch):
+    from fieldkit.hog import rules
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    facts = {"ram": {"used": 7 * rules.GB, "total": 8 * rules.GB}, "procs": [], "t": 0,
+             "disks": [{"path": "C:", "free": rules.GB, "total": 100 * rules.GB}],
+             "table": [[1, 0, 100.0, "boss.exe", 1], [2, 1, 200.0, "conhost.exe", 5 * rules.MB]]}
+    cfg = {"ram_act_pct": 95, "ram_warn_pct": 80, "top_n": 3, "disk_act_free_pct": 5, "disk_warn_free_pct": 10,
+           "pileup_classes": {"conhost": "conhost"}, "pileup_max_children": 0, "pileup_stale_h": 1, "pileup_stale_min": 99}
+    found = rules.ram(facts, cfg) + rules.disk(facts, cfg) + rules.pileup(facts, cfg)
+    assert [f["check"] for f in found] == ["ram", "disk", "pileup"] and all(f.get("w") for f in found)
+    assert all(rules._words(f, "en") == f["line"] for f in found)         # the English table is the English line
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    assert rules.said(found[0]).startswith("RAM 7.0/8.0 GB (88%); cei mai mari")
+    assert "părinte dispărut" in rules.said(found[2])
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "pt")
+    assert "disco C:" in rules.said(found[1])
+    assert rules.said({"line": "x", "w": None}) == "x"
+    assert "RAM 7.0/8.0 GB (88%); top" in rules.summary(found)
+
+
+def test_review_pages_and_the_page_line_speak_the_chosen_language(monkeypatch):
+    from fieldkit import pager, review, review_view
+    e = {"type": "inbox", "title": "T", "raw": {}, "ref": "#1", "what": "w", "command": "", "if_approve": "a", "if_leave": "b",
+         "group": "goal", "plan": "", "words": ""}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    assert "NU e măsurat" in "\n".join(review_view.impact_page(e))
+    assert "NOT measured" in "\n".join(review_view.impact_page(e, "en"))
+    assert any(l.startswith("Scopul principal: decizii") for l in review.render([e], None))
+    assert pager._w("end", i=1, n=2).startswith("-- SFÂRȘIT")
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    assert review.render([e], None)[0].startswith("THE MAIN GOAL") and pager._w("end", i=1, n=2) == "-- THE END: page 1 of 2 · b = back, q = leave --"
+
+
+def test_a_table_is_parsed_once_and_english_never_opens_it(monkeypatch, tmp_path):
+    from fieldkit.hog import rules
+    t = tmp_path / "w.yaml"
+    t.write_text("en: {a: x}\nro: {a: y}\n", encoding="utf-8")
+    n = []
+    from fieldkit.core import settings
+    orig = settings.load_yaml
+    monkeypatch.setattr(settings, "load_yaml", lambda text: n.append(1) or orig(text))
+    uilang._TABLES.clear()
+    assert [uilang.say(t, "a", "ro") for _ in range(20)] == ["y"] * 20 and len(n) == 1
+    monkeypatch.setattr(uilang, "words", lambda table: n.append(2) or {})
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    f = {"line": "L", "w": ["ram", {}], "numbers": {}}
+    n.clear()
+    assert rules.said(f) == "L" and n == []
+
+
+def test_the_page_written_to_disk_is_english_and_a_screen_reads_its_table_once(monkeypatch, tmp_path):
+    from fieldkit import review
+    from fieldkit.core import settings
+    e = {"type": "inbox", "title": "T", "raw": {}, "ref": "#1", "what": "w", "command": "", "if_approve": "a", "if_leave": "b",
+         "group": "goal", "plan": "", "words": ""}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    monkeypatch.setattr(review, "entries", lambda root=None: [dict(e) for _ in range(20)])
+    monkeypatch.setattr(review, "page_path", lambda root=None: tmp_path / "REVIEW.md")
+    table = review.TABLE.read_text(encoding="utf-8")
+    parses = []                                               # only the review table: the settings files differ per computer
+    orig = settings.load_yaml
+    monkeypatch.setattr(settings, "load_yaml", lambda text: parses.append(text == table) or orig(text))
+    uilang._TABLES.clear()
+    assert review.write_page() == tmp_path / "REVIEW.md"
+    assert "THE MAIN GOAL" in (tmp_path / "REVIEW.md").read_text(encoding="utf-8")
+    assert sum(parses) == 1                                   # once a process, not once a sentence
+    said = review.render(review.entries(), None)
+    assert said[0].startswith("SCOPUL PRINCIPAL")
+    assert review._tr("It is closed as approved; nothing is run, there is no command.").startswith("Se închide ca aprobat")
+
+
+def test_the_impact_page_says_the_fixed_approve_and_leave_sentences_in_one_language(monkeypatch):
+    from fieldkit import review, review_view
+    e = {"type": "inbox", "title": "T", "raw": {}, "ref": "#1", "command": "fk x",
+         "if_approve": review.approve_words({"command": "fk x"}),
+         "if_leave": review._inbox().words_for({"title": "T"})["if_leave"]}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    page = "\n".join(review_view.impact_page(e))
+    assert "Se închide ca aprobat" in page and "terminalul tău: fk x." in page
+    assert "Rămâne deschis și este arătat din nou" in page
+    assert "fără dată" in page.splitlines()[0] and "undated" not in page
+    english = "\n".join(review_view.impact_page(e, "en"))      # what --json prints, whatever the screen speaks
+    assert e["if_approve"] in english and e["if_leave"] in english and "undated" in english.splitlines()[0]
+    assert "fără dată" in review_view.row({**e, "type": "idea"})
+
+
+def test_a_command_of_several_lines_and_the_pick_prompt_speak_the_chosen_language(monkeypatch):
+    from fieldkit import review
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    said = review._tr(review.approve_words({"command": "line1\nline2"}))
+    assert said.startswith("Se închide ca aprobat") and said.endswith("terminalul tău: line1\nline2.")
+    asked = []
+    review.answer({1: {"ref": "#1"}}, "?", ask=lambda p: asked.append(p) or ("1" if p == "?" else "p"), say=lambda s: None)
+    assert asked == ["?", "Pentru #1 [a/p/f]: "]

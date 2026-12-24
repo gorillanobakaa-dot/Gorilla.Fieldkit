@@ -1,6 +1,7 @@
 """G17.57: a job, a reviewer or a person gets a whole text, or a marked cut, never a silent half; and no work is done twice."""
 import json
 import os
+import subprocess
 import time
 
 from fieldkit.lifecycle import (autoaccept, batchrows, brieflint, desktop, friction, modelauth, nested, nextorder,
@@ -43,7 +44,15 @@ def test_the_heartbeat_loses_no_line():
 
 def test_the_owner_is_never_asked_to_approve_more_than_the_dialog_shows(monkeypatch):
     monkeypatch.delenv("FIELDKIT_OWNERPROOF_ASK", raising=False)
-    assert ownerproof._dialog_passphrase("a" * (ownerproof.DIALOG_MAX + 1)) is None
+    shown = []
+    def fake_run(cmd, **kw):                                        # a dialog that would answer: only the length may stop it
+        shown.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "pw\n", "")
+    monkeypatch.setattr(ownerproof.fkproc, "run", fake_run)
+    monkeypatch.setattr(ownerproof.shutil, "which", lambda name: name)
+    monkeypatch.setattr(ownerproof.sys, "platform", "win32")
+    assert ownerproof._dialog_passphrase("a" * ownerproof.DIALOG_MAX) == "pw" and len(shown) == 1
+    assert ownerproof._dialog_passphrase("a" * (ownerproof.DIALOG_MAX + 1)) is None and len(shown) == 1
 
 
 def test_the_passphrase_prompt_gives_up(monkeypatch):

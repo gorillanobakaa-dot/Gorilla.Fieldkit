@@ -31,6 +31,8 @@ def test_hung_node_is_the_last_test_that_never_finished():
     assert cihang.hung_node(HUNG) == "tests/test_b.py::test_slow"
     assert cihang.hung_node(CLEAN) is None
     assert cihang.hung_node("tests/test_b.py::test_x FAILED\n") is None          # a plain failure is not a hang
+    finished = "tests/test_a.py::test_ok PASSED\n+++++++++++ Timeout ++++++++++++\n"
+    assert cihang.hung_node(finished) is None                                     # a test that finished is not the hung one
     assert cihang.hung_node(HUNG.replace("tests\\", "tests/")) == "tests/test_b.py::test_slow"
 
 
@@ -92,6 +94,13 @@ def test_the_same_hang_twice_is_red_and_names_the_quarantine_line(actions, monke
 def test_a_real_failure_is_never_rerun(actions, monkeypatch):
     calls = []
     monkeypatch.setattr(ci, "run_tests", lambda *a: (calls.append(1), actions.write_text("tests/test_a.py::t FAILED\n"), 1)[2])
+    assert ci.run_checked(["pytest"], [], "1/2") == 1 and len(calls) == 1
+
+
+def test_a_real_failure_beside_a_hang_is_not_rerun_away(actions, monkeypatch):
+    calls = []
+    log = "tests/test_a.py::test_x FAILED\n" + HUNG
+    monkeypatch.setattr(ci, "run_tests", lambda *a: (calls.append(1), actions.write_text(log), 1)[2])
     assert ci.run_checked(["pytest"], [], "1/2") == 1 and len(calls) == 1
 
 

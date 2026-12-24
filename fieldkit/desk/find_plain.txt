@@ -1663,7 +1663,7 @@ command:costguard cap|Money spent today and this month, and your limit|Banii che
 command:costguard estimate|What would waking that session cost|Cat costa trezirea acelei sesiuni
 command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua
 command:costguard retire|Write a session handover and never wake it again|Scrie predarea sesiunii si nu o mai trezi niciodata
-command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
+command:costguard sweep|List the sessions that have been quiet for long and what waking them costs|Arata sesiunile tacute de mult timp si cat costa trezirea lor
 command:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
 command:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.

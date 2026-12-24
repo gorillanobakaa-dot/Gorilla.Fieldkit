@@ -470,3 +470,13 @@ def test_start_text_names_each_agents_own_successor():
     assert "terminal window" in cli and "sidebar" not in cli
     assert "`claude`" in rt.start_text({"source": "claude"})
     assert "archive_session" in rt.start_text({"source": "claude", "entrypoint": "claude-desktop"}, owner=True)
+
+
+def test_g17_107_a_finished_zst_is_read_once_without_any_decoder(tmp_path, monkeypatch):
+    f = tmp_path / "rollout-x.jsonl.zst"
+    f.write_bytes(b'{"a": 1}\n{"b": 2}\n')
+    calls = []
+    monkeypatch.setattr(sc, "_zstd_reader", lambda: (calls.append(1), lambda b: b)[1])
+    st = {}
+    assert len(sc._new_lines(f, st, "k")) == 2
+    assert sc._new_lines(f, st, "k") == [] and len(calls) == 1

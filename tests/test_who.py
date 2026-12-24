@@ -269,3 +269,10 @@ def test_who_busy_answers_on_this_computer(capsys):
     assert who.main(["busy", "--seconds", "0.5"]) == 0
     assert capsys.readouterr().out.startswith("CPU ")
 
+
+
+def test_g17_107_a_model_servers_child_is_that_servers_work():
+    from fieldkit.who import busy
+    cfg = dict(BUSY_CFG, servers=[CFG["servers"][0], {"name": "llama.cpp", "names": ["llama-server.exe"]}])
+    found = busy.servers({8: _use(0.1), 9: _use(40)}, BUSY_TABLE, cfg)
+    assert [(s["server"], s["busy"]) for s in found] == [("LM Studio", True)]
