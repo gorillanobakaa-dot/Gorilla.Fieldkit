@@ -385,4 +385,5 @@ def test_a_fresh_ear_stamp_answers_a_tool_call_before_any_ear_read(monkeypatch, 
     monkeypatch.setattr(link_relay, "ear_state", lambda st, alive_=None: reads.append(st) or {"state": "stopped"})
     assert REAL_EAR({"session_id": "s1"}, "PreToolUse") == ""
     assert reads == []
-    assert room.EAR_NAG_S == link_relay.EAR_NAG_S
+    import inspect
+    assert inspect.signature(room._nagged_lately).parameters["nag_s"].default == link_relay.EAR_NAG_S

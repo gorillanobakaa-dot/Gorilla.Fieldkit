@@ -542,6 +542,17 @@ def _link(call, event):
         return ""
 
 
+def _ear_stamp(session_id):
+    return ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', session_id)}.ear"
+
+
+def _nagged_lately(stamp, nag_s=600):                 # 600 = link_relay.EAR_NAG_S (a test keeps the two equal)
+    try:
+        return time.time() - stamp.stat().st_mtime < nag_s
+    except OSError:
+        return False
+
+
 def _ear(call, event):
     """I-27 (owner, 2026-11-10: "that is not real-time communication"): every session runs its own ear, `relay listen
     --as STATION` as a background command (fieldkit/peers/link_relay.py): it ends when net traffic for the station
@@ -555,13 +566,9 @@ def _ear(call, event):
         return ""
     if "relay listen" in str((call.get("tool_input") or {}).get("command") or "") or "antigravity listen" in str((call.get("tool_input") or {}).get("command") or ""):
         return ""
-    stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', call['session_id'])}.ear"
-    if event == "PreToolUse":                         # G19.15 B003-05: one stat before any import; said at most every EAR_NAG_S
-        try:
-            if time.time() - stamp.stat().st_mtime < EAR_NAG_S:
-                return ""
-        except OSError:
-            pass
+    stamp = _ear_stamp(call["session_id"])
+    if event == "PreToolUse" and _nagged_lately(stamp):   # G19.15 B003-05: one stat before any import
+        return ""
     try:
         from ..peers import link, link_relay
         from ..zero import net
@@ -611,7 +618,6 @@ def _unread(call, event):
 
 
 SAID_MAX = 200
-EAR_NAG_S = 600                                   # the nag on tool calls; link_relay.EAR_NAG_S reads this one
 
 
 def only_new(session_id, text):
