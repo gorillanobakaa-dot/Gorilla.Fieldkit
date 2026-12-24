@@ -1150,6 +1150,11 @@ rules:
     cost: "2026-12-24: the command given for request 679 opened every request; four parked ideas were approved in the same 19 seconds. People press a key twice to be done with it; that is normal, not a mistake."
     do: "`fk inbox show N` or `fk review N`: that request, one answer however often A is tapped, the end. `A A` stays a yes to all on the main screen only, and leaves out requests older than a week or already built."
     proof: "tests/test_one_request.py"
+  - id: owner.no-wall-of-text-in-an-answer
+    dont: "Answer a person with everything you know: headings, ten points, every number."
+    cost: "2026-12-24: the answer about the four-things rule itself had 13 points; the owner: 'you just lost them from the very first second'."
+    do: "The result in one line, at most four short points, under 120 words. Offer the rest and give it when asked."
+    proof: "tests/test_replysize.py"
   - id: owner.a-yes-that-ran-nothing-stays-on-the-list
     dont: "Mark an item approved when its command did not run, or refuse it because main moved in other files."
     cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."

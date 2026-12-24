@@ -80,8 +80,8 @@ instructions.
 THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; on new
 dependencies/services state who acts and learns.
 
-THE OWNER. Result and evidence first; repository artefacts in US English; owner commands: one
-copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
+THE OWNER. Result and evidence first, max 4 short points; repo files in US English; commands: one
+copyable block, full paths, checked against the command tree, sent via inbox and Zero.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when slots fill.
 

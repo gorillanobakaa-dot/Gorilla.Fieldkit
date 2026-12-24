@@ -340,11 +340,12 @@ core:
   audience: all
   enforced_by:
   - fieldkit/autopilot/ownercmd.py (Stop hook over PowerShell blocks; each command named there is parsed against fieldkit/core/cmdtree.json and cmdargs.yaml)
+  - fieldkit/autopilot/replysize.py (an answer over 4 points or 120 words is named to the agent when the person writes next)
   - fieldkit/sitrep/__init__.py (G11.33, owner_step_problems, a command handed to the owner cites an open inbox item)
   owner: 2026-10-20; ADHD style 2026-11-02; command tree check 2026-12-10 (G10.5)
   text: |-
-    THE OWNER. Result and evidence first; repository artefacts in US English; owner commands: one
-    copyable block, full paths, checked against the command tree first, sent via inbox and Zero.
+    THE OWNER. Result and evidence first, max 4 short points; repo files in US English; commands: one
+    copyable block, full paths, checked against the command tree, sent via inbox and Zero.
 - id: DEVICES
   subject: devices
   kind: fact
