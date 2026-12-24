@@ -88,6 +88,17 @@ def test_g18_18_only_the_harness_capture_file_is_trimmed(tmp_path, monkeypatch):
         assert pager.agent_capture_file(c, tmp=str(tmp_path)) is False        # a person's terminal: whole
 
 
+def test_a_report_saved_to_a_named_file_keeps_every_line(tmp_path, monkeypatch):
+    """The whole question, not only its last step: `> report.txt` of an agent is never cut to one page."""
+    import sys
+    from fieldkit import pager
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "agent_shell", lambda *a, **k: "agent environment (test)")
+    with open(tmp_path / "report.txt", "w", encoding="utf-8") as f:
+        monkeypatch.setattr(sys, "__stdout__", f)
+        assert pager.wanted([], f, env={}) is False
+
+
 def test_the_verdict_of_a_proof_is_never_on_a_hidden_page():
     """2026-12-24: 26 rows were caught, the total was on page 3, and the script that waited for it did not send the work."""
     from fieldkit import pager

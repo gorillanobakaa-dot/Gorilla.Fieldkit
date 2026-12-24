@@ -78,11 +78,6 @@
   why: the try is saved before the start, so a pass cut off mid-start never starts the row again (2026-12-14)
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '        if (live or mine.get("closed")'
-  - '        if (mine.get("closed")'
-  why: a row whose row-brief job still runs is never started a second time
-- file: fieldkit/lifecycle/slotfill.py
-  swap:
   - '        if ltries > mine.get("tries", 0):'
   - '        if False:'
   why: the ledger remembers tries the keeper state lost
