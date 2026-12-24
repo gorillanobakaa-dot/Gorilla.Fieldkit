@@ -1020,3 +1020,8 @@ rules:
     cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
     do: "Write the session number or 'a command line'. The computer's name stays in the local journals."
     proof: "tests/test_train.py"
+  - id: loop.a-list-made-before-a-long-wait-is-read-again
+    dont: "After a wait of many minutes, go on with the list you made before it."
+    cost: "2026-12-24: the train began a new round of 20 minutes for a request that had been merged ten minutes before, while 15 green ones waited."
+    do: "After every long wait ask which items are still open, drop the rest, then go on."
+    proof: "tests/test_batch.py"

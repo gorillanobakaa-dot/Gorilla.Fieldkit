@@ -959,6 +959,14 @@ def newly_green(repo, gh, pol, max_n, only, rep, group):
     return new
 
 
+def still_open(gh, queue, rnd):
+    """The groups that wait, without the PRs somebody else merged or closed during the last round, which took a whole CI
+    run. 2026-12-24: 23 PRs merged in another batch at 06:52; at 07:03 the train began to build one of them again."""
+    if rnd:
+        queue = [([m for m in group if gh.pr(m["pr"]).get("state") not in ("MERGED", "CLOSED")], n) for group, n in queue]
+    return [x for x in queue if x[0]]
+
+
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, work=None, sleep=time.sleep):
     """collect -> build -> PR -> CI -> merge. Red: the PR the failing tests name is dropped; when they name none or
@@ -1010,7 +1018,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
                     next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
     waiter = waiter or (lambda n: train.ci_wait(gh, n, 3600 * 3))
     queue, rnd, made, stopped = [(take, 0)], 0, stamp(), []
-    while queue:
+    while queue := still_open(gh, queue, rnd):
         group, splits = queue.pop(0)
         rnd += 1
         b = (builder or build)(repo, group, base=base, pol=pol, push=push, work=work,
