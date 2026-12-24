@@ -279,7 +279,7 @@ gates:
   fn: fieldkit.method.e2esmoke:gate
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*", "fieldkit/core/*.yaml"]
   reads: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/**/tools.yaml", "fieldkit/desk/*", "fieldkit/core/*.yaml"]
-  timeout: 120          # about 25 s measured on the L15 (G12.11)
+  timeout: 120          # 5 s of it was agents started only for their version (G18.19)
   fix: "run the command the finding names and fix what it prints"
   source: "e2e.yml CLI smokes (G12.11 gap hunt: they had no local gate)"
 

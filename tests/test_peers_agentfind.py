@@ -72,6 +72,14 @@ def test_path_wins_and_newest_known_version_wins():
     assert r["path"] == b
 
 
+def test_a_path_question_starts_no_program_unless_the_version_decides():
+    run = runner({"/bin/claude": "2.1.9 (Claude Code)", "/bin/codex": "codex 1"})
+    kw = dict(which=lambda s: "/bin/" + s, procs=[], glob=lambda pat: [], isfile=lambda f: True, run=run,
+              osname="linux", home="/h", env={})
+    assert agentfind.find_path("codex", **kw) == "/bin/codex" and run.calls == []
+    assert agentfind.find_path("claude", **kw) == "/bin/claude" and run.calls == [["/bin/claude", "--version"]]
+
+
 def test_not_found():
     glob, isfile = fs(set())
     r = agentfind.find_one("gemini", which=lambda e: None, procs=[], run=runner({}), glob=glob, isfile=isfile,
