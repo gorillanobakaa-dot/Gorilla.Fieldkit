@@ -1588,7 +1588,8 @@ def train_takes(gh, n, now=None, pol=None):
             waited = max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
         except ValueError:
             waited = 0.0
-    if waited >= limit:
+    from . import batchwatch
+    if waited >= limit and not batchwatch.inflight([]):  # a batch in its tests is a train that came: no merge under it
         return None
     return {"waited_min": int(waited), "limit_min": limit,
             "next": f"the merge train merges #{n} with the other green PRs; nothing more to do (asked again after "
