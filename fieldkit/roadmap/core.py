@@ -194,8 +194,8 @@ def plan_summary(repo, ref, rows):
     c = {"done": 0, "dropped": 0, "parked": 0, "open": 0}
     for v in rows.values():
         c[row_class(v)] += 1
-    total, today = len(rows) - c["dropped"], _closed_today(repo, ref, rows) if ref != "folder" else 0
-    return {"total": total, "done": c["done"], "left": c["open"] + c["parked"], "open": c["open"], "parked": c["parked"],
+    total, today = c["done"] + c["open"], _closed_today(repo, ref, rows) if ref != "folder" else 0
+    return {"total": total, "done": c["done"], "left": c["open"], "open": c["open"], "parked": c["parked"],
             "today": today or 0, **({"today_unread": True} if today is None else {})}
 
 

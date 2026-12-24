@@ -66,9 +66,7 @@ def rows(text):
     return out
 
 
-def kind(status):
-    u = status.lstrip("*` ").upper()
-    return "done" if u.startswith("DONE") else "dropped" if u.startswith("DROPPED") else "open"
+kind = planrows.kind
 
 
 def stage(ident):
@@ -76,6 +74,7 @@ def stage(ident):
 
 
 def counts(now_rows, original):
+    now_rows = {i: s for i, s in now_rows.items() if kind(s) != "parked"}      # set aside by the owner: on no list
     done = {i for i, s in now_rows.items() if kind(s) == "done"}
     dropped = {i for i, s in now_rows.items() if kind(s) == "dropped"}
     added = set(now_rows) - set(original)
@@ -257,6 +256,8 @@ def table(samples, every, since=None):
 def by_stage(found):
     out = {}
     for ident, status in found.items():
+        if kind(status) == "parked":
+            continue
         row = out.setdefault(stage(ident), {"stage": stage(ident), "open": 0, "done": 0, "dropped": 0})
         row[kind(status)] += 1
     return [out[k] for k in sorted(out)]

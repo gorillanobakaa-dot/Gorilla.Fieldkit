@@ -67,6 +67,13 @@ def render(row):
     return f"---\nstate: {row['state']}\nplan: {row['plan']}\n{alias}{was}---\n{row['text'].strip()}\n"
 
 
+def kind(state):
+    """done, dropped, parked or open. A parked row is one the owner set aside: it is not left and it is on no list the
+    owner reads (owner 2026-12-24: "The 13 I already put aside. They should not appear on the list anymore")."""
+    u = state.lstrip("*` ").upper()
+    return next((k for k in ("done", "dropped", "parked") if u.startswith(k.upper())), "open")
+
+
 def path_of(ident, root=None):
     if not ID.match(ident):
         raise RowError(f"{ident!r} is not a row id (G11.44, P59, A4.3)")
