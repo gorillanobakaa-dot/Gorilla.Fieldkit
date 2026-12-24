@@ -229,6 +229,16 @@ def _gh(args, run=fkproc.run):
     return json.loads(r.stdout or "[]")
 
 
+def _cap_hit(rows, since, until):
+    return len(rows) >= 1000 and all(_inside(_dt(x.get("createdAt")), since, until) for x in rows)
+
+
+def _cut_off(gh):
+    """What the 1000-row lists of GitHub leave out of this window."""
+    return [(f"{what} before the newest 1000", f"gh {verb} list returns at most 1000")
+            for key, what, verb in (("prs_cap_hit", "PRs", "pr"), ("runs_cap_hit", "CI runs", "run")) if gh.get(key)]
+
+
 def github(since, until, gh=_gh):
     prs = gh(["pr", "list", "--state", "all", "--limit", "1000", "--json", "number,state,createdAt,mergedAt"])
     runs = gh(["run", "list", "--limit", "1000", "--json", "conclusion,status,createdAt"])
@@ -240,9 +250,10 @@ def github(since, until, gh=_gh):
         conc[k] = conc.get(k, 0) + 1
     return {"prs_opened": len(p), "prs_merged": sum(1 for x in p if x.get("mergedAt")),
             "prs_open": sum(1 for x in p if x.get("state") == "OPEN"), "ci_runs": len(r), "ci_by_conclusion": conc,
+            "prs_cap_hit": _cap_hit(prs, since, until),
             "runs_listed": len(runs),
             # the cap hides runs only when even the oldest run listed is inside the window
-            "runs_cap_hit": len(runs) >= 1000 and all(_inside(_dt(x.get("createdAt")), since, until) for x in runs)}
+            "runs_cap_hit": _cap_hit(runs, since, until)}
 
 
 # ---------------------------------------------------------------- the report
@@ -286,8 +297,7 @@ def collect(since=None, until=None, offline=False, root=None, parts=None):
     else:
         try:
             gh = (parts.get("github") or github)(since, until)
-            if gh["runs_cap_hit"]:
-                unmeasured.append(("CI runs before the newest 1000", "gh run list returns at most 1000"))
+            unmeasured += _cut_off(gh)
         except Exception as e:  # noqa: BLE001
             unmeasured.append(("PRs and CI runs", f"gh failed: {e}"))
     span_days = (until - since).total_seconds() / 86400

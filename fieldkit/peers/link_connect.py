@@ -58,9 +58,11 @@ def run(device=None, call=None, wait=wait_for, keepalive=None):
     if hello.get("ok"):
         ka = hello.get("keepalive") or {}
         mine = keepalive() if keepalive else _my_keepalive()
-        _row(rows, "keepalive", mine.get("ok") and ka.get("ok", True),
+        there = {True: "ok", None: "unknown (its link code is older: update it)"}.get(
+            ka.get("ok"), "MISSING " + ", ".join(ka.get("missing", [])))
+        _row(rows, "keepalive", mine.get("ok") and ka.get("ok") is True,
              f"here {'ok' if mine.get('ok') else 'MISSING ' + ', '.join(mine.get('missing', []))}; "
-             f"there {'ok' if ka.get('ok', True) else 'MISSING ' + ', '.join(ka.get('missing', []))}"
+             f"there {there}"
              + ("" if mine.get("ok") else "; NEXT: fieldkit peers link keepalive install"))
         before = max(link_inbox.numbers() or [0])
         out = call({"verb": "message", "text": f"connect test from here {token}", "to": "any"}, device=device)

@@ -155,12 +155,18 @@ def check_runs_graphql(client, runs):
     return out
 
 
-def check_runs_rest(client, repo, run):
+def _jobs_of(client, repo, run):
     status, body, _ = client.get(f"repos/{repo}/actions/runs/{run['id']}/jobs", {"filter": "latest", "per_page": 100})
-    if status != 200 or not body:
+    if status in (404, 410):                 # the run was deleted: there is nothing left to read
         return []
+    if status != 200 or not body:            # not "no failed job": the run stays in the queue for the next round
+        raise Paused(f"GitHub answered {status} for the jobs of run {run['id']}")
+    return body.get("jobs") or []
+
+
+def check_runs_rest(client, repo, run):
     out = []
-    for j in body.get("jobs") or []:
+    for j in _jobs_of(client, repo, run):
         if j.get("conclusion") not in ("failure", "timed_out", "startup_failure"):
             continue
         st, anns, _ = client.get(f"repos/{repo}/check-runs/{j['id']}/annotations", {"per_page": 50})

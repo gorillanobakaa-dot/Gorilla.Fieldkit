@@ -69,5 +69,6 @@ def test_aar_draft_has_the_section_in_every_language_and_the_check_fails_without
 
 def test_hidden_problems_unit():
     assert hidden.hidden_problems({}, None) == [] and hidden.hidden_problems({}, []) == []
-    assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x."]}, [JOB]) == []
+    assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x. PR none."]}, [JOB]) == []
+    assert hidden.hidden_problems({"Hidden sessions": ["Job 0b442c: x."]}, [JOB])            # its PR is not said
     assert hidden.hidden_problems({"Hidden sessions": ["Nothing runs."]}, [JOB])

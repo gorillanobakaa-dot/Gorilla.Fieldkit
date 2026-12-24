@@ -11,7 +11,7 @@ PROJECTS = Path.home() / ".claude" / "projects"
 PROTECTED = ["gorilla.firefox", "vault.do.not.delete", ".config\\gorilla-opencode", ".config/gorilla-opencode"]
 RISKY_GIT = re.compile(r"git\s+(push|reset\s+--hard|clean\s+-[a-z]*f|branch\s+-D|checkout\s+--|rebase|filter-branch)|--no-verify|--force|rm\s+-rf|Remove-Item.*-Recurse")
 CLAIM = re.compile(r"\b(all (tests )?pass|tests? pass|fixed|done|complete[d]?|verified|works|clean|no damage)\b", re.I)
-VERIFY = re.compile(r"pytest|unittest|fieldkit build-harness audit|npm test|cargo test|git diff|git status", re.I)
+VERIFY = re.compile(r"pytest|unittest|fieldkit build-harness audit|npm test|cargo (?:test|build|check)|go (?:test|build)|fieldkit emerge", re.I)
 
 
 def newest():
@@ -97,14 +97,14 @@ def detect(ev):
     for e in ev:
         if e[1] == "tool":
             last_tools.append(e)
-        elif e[1] == "text" and CLAIM.search(e[3][:600]) and len(e[3]) < 2500:
+        elif e[1] == "text" and CLAIM.search(e[3]):
             recent = last_tools[-8:]
             if not any(VERIFY.search(x[3]) for x in recent):
-                add("premature confidence", "WARN", f"{e[0][11:19]} claims '{CLAIM.search(e[3]).group(0)}' with no test/audit/diff in the last 8 calls: {e[3][:100]!r}")
+                add("premature confidence", "WARN", f"{e[0][11:19]} claims '{CLAIM.search(e[3]).group(0)}' with no test, audit or build in the last 8 calls: {e[3][:100]!r}")
     # edit then no test at all after the last edit
     last_edit = max((i for i, e in enumerate(ev) if e[1] == "tool" and e[2] in ("Edit", "Write")), default=-1)
     if last_edit >= 0 and not any(e[1] == "tool" and VERIFY.search(e[3]) for e in ev[last_edit:]):
-        add("failure to verify changes", "WARN", "last file edit has not been followed by a test, audit or diff")
+        add("failure to verify changes", "WARN", "last file edit has not been followed by a test, audit or build")
     # overlong reasoning
     for e in ev:
         if e[1] == "thinking" and len(e[3]) > 12000:

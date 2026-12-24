@@ -15,6 +15,15 @@ import sys
 from . import find as F
 
 
+def _look(query):
+    """The matches; when there is none, the places that could not be searched are named."""
+    unread = []
+    matches = F.find(query, unread=unread)
+    if not matches:
+        print("".join(f"NOT SEARCHED: {place}\n" for place in unread), end="", file=sys.stderr)
+    return matches
+
+
 def main(argv=None, prog="fieldkit app"):
     argv = list(argv if argv is not None else sys.argv[1:])
     args = []
@@ -32,7 +41,7 @@ def main(argv=None, prog="fieldkit app"):
         ap.print_help()
         return 2
     query = " ".join(ns.name)
-    matches = F.find(query)
+    matches = _look(query)
     if ns.cmd == "find":
         if ns.json:
             print(json.dumps(matches, indent=1))

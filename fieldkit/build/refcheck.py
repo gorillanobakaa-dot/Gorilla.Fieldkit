@@ -26,10 +26,12 @@ from pathlib import Path
 
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
+MAY_BE_EMPTY = ("markdown", "python")     # a folder without links is fine; an empty list or a pattern that hits nothing is not
+
 
 def _result(rule, source, names, missing, base):
     return {"rule": rule, "source": str(source), "base": str(base), "checked": len(names),
-            "missing": missing, "ok": not missing}
+            "missing": missing, "ok": not missing and (bool(names) or rule in MAY_BE_EMPTY)}
 
 
 def check_manifest(manifest, base=None):
@@ -108,6 +110,9 @@ def check_regex(root, pattern, glob="*"):
 
 def lines(r, limit=20):
     """The short answer a small model gets."""
+    if not r["checked"]:
+        return [f"no reference was found ({r['rule']}): nothing was checked.",
+                "NEXT: check the folder, the pattern or the list that was given."]
     if r["ok"]:
         return [f"all {r['checked']} references exist ({r['rule']}).", "NEXT: nothing is missing."]
     head = f"{len(r['missing'])} of {r['checked']} missing ({r['rule']}):"

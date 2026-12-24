@@ -219,6 +219,14 @@ def pristine_copy(workdir, tree_path, dest_dir):
     return p
 
 
+def _verdict(rows):
+    if not rows:
+        return False, "CLIP-CHECK NOT OK: no dialog was measured, nothing is proven"
+    if all(r["verdict"] in ("CLEAN", "UPSTREAM") for r in rows):
+        return True, "CLIP-CHECK OK: no dialog text of ours is cut"
+    return False, "CLIP-CHECK NOT OK: dialog text is cut in this build (see OURS / CLIPS rows)"
+
+
 def run(install, workdir=None, repeats=3, stock_dir=None, swaps=None, prefs=None, surface="leave-page",
         out=print, probe_run=None, tries=None):
     """The whole procedure. Without swaps/prefs: the build (and stock) `repeats` times each -> verdict rows.
@@ -285,9 +293,8 @@ def run(install, workdir=None, repeats=3, stock_dir=None, swaps=None, prefs=None
                          f"{sum(t['control'])}/{len(t['control'])}, changed clipped {sum(t['changed'])}/{len(t['changed'])}")
         else:
             lines.append(f"  {'not tested':13} {t['test']}: {t['why']}")
-    ok = all(r["verdict"] in ("CLEAN", "UPSTREAM") for r in rows)
-    lines.append("CLIP-CHECK OK: no dialog text of ours is cut" if ok else
-                 "CLIP-CHECK NOT OK: dialog text is cut in this build (see OURS / CLIPS rows)")
+    ok, said = _verdict(rows)
+    lines.append(said)
     return {"ok": ok, "rows": rows, "tests": tests, "detail": "\n".join(lines)}
 
 

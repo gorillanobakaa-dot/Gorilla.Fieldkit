@@ -31,14 +31,15 @@ def diff(install_dir, probe_name, profile, run=None, wait=10):
     fresh, d1 = _lines(install_dir, probe_name, None, run, wait)
     real, d2 = _lines(install_dir, probe_name, str(profile), run, wait)
     fs, rs = set(fresh), set(real)
-    return {"ok": d1 and d2 and fs == rs, "done": d1 and d2,
+    done = bool(d1 and d2 and (fs or rs))            # two silent runs are not two equal ones
+    return {"ok": done and fs == rs, "done": done,
             "fresh_only": [l for l in fresh if l not in rs], "real_only": [l for l in real if l not in fs],
             "same": len(fs & rs)}
 
 
 def lines(r, probe_name, profile):
     if not r["done"]:
-        return [f"PROFILE-DIFF {probe_name}: UNKNOWN - a probe run did not finish (nothing is proven)"]
+        return [f"PROFILE-DIFF {probe_name}: UNKNOWN - a probe run did not finish or said nothing (nothing is proven)"]
     out = [f"PROFILE-DIFF {probe_name}: {'SAME' if r['ok'] else 'DIFFERS'} - {r['same']} line(s) on both; "
            f"real profile = a copy of {Path(profile).name}"]
     out += [f"  only on the real profile: {l}" for l in r["real_only"][:40]]

@@ -37,6 +37,7 @@ from pathlib import Path
 from fieldkit import proc as fkproc
 
 PORT = 6000
+KNOWN_PORTS = (6000, 9222, 2828)      # DevTools, remote debugging, Marionette: d3 and e1 ask for all three at once
 WAIT = 25
 DEVTOOLS_PREFS = {"devtools.debugger.remote-enabled": True, "devtools.chrome.enabled": True,
                   "devtools.debugger.prompt-connection": False, "remote.experimental.dynamicstart.enabled": True}
@@ -182,7 +183,7 @@ def try_door(door, copy_dir, say=lambda m: None, wait=WAIT):
             started = started or proc.poll() is None
             got = listening(proc.pid)
             if got:
-                listened |= got & {port}
+                listened |= got & {port, *KNOWN_PORTS}
             if answers(port, timeout=0.5):
                 connected = True
             if listened or connected:

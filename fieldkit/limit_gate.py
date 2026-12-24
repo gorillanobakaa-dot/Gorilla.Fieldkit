@@ -22,18 +22,36 @@ from fieldkit import proc as fkproc
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXED = re.compile(r"\b(timeout|timeout_s|deadline|wall)\s*=\s*\d+(\.\d+)?\b")
-WAITER = re.compile(r"#\s*waiter\b", re.I)
+WAITER = re.compile(r"#\s*waiter\s*:\s*\w", re.I)         # the reason has to stand there
 MOVING = re.compile(r"\bmoving=True\b")     # fieldkit.proc.run: the number is seconds without any progress, not a clock
 SCOPE = re.compile(r"^(fieldkit/.*|\.github/[^/]+)\.py$")
 SKIP = {"fieldkit/limit_gate.py"}
+
+
+def split_comment(text):
+    """-> (code, comment). A # inside a text starts no comment."""
+    quote, i = None, 0
+    while i < len(text):
+        c = text[i]
+        if quote:
+            if c == "\\":
+                i += 1
+            elif c == quote:
+                quote = None
+        elif c in "\"'":
+            quote = c
+        elif c == "#":
+            return text[:i], text[i:]
+        i += 1
+    return text, ""
 
 
 def scan_lines(lines):
     """-> [(line number, text)] of every fixed time limit without a waiter reason. `lines`: [(number, text)]."""
     found = []
     for number, text in lines:
-        code = text.split("#", 1)[0]
-        if FIXED.search(code) and not WAITER.search(text) and not MOVING.search(code):
+        code, comment = split_comment(text)
+        if FIXED.search(code) and not WAITER.search(comment) and not MOVING.search(code):
             found.append((number, text.strip()))
     return found
 

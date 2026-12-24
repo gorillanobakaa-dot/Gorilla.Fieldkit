@@ -316,7 +316,7 @@ def conduct_claim_problems(sec, claims=None):
     without its proof (G15.46: both were claimed without proof; the owner's own screenshot showed CPU 60 %, RAM 40 %)."""
     c = (rules().get("conduct_claims") or {}) if claims is None else claims
     if not c:
-        return []
+        return ["FAIL the claims of the report were not checked: `conduct_claims` is missing from fieldkit/sitrep/rules.yaml"]
     rx = {k: re.compile(v, re.I) for k, v in c.items()}
     out = []
     for name, items in sec.items():
