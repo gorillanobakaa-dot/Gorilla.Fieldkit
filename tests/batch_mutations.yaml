@@ -98,13 +98,8 @@
   why: a batch red that is nobody's re-runs its failed jobs before the batch is given up
 - file: fieldkit/method/batch.py
   swap:
-  - 'NOBODYS = ("unproven", "flake") '
-  - 'NOBODYS = ("unproven", "flake", "main-red") '
-  why: a red that is main's own is never re-run, the same test would fail again
-- file: fieldkit/method/batch.py
-  swap:
-  - "    if not ok:\n        return None, was\n    polls = 0"
-  - "    polls = 0"
+  - '        return "red", []'
+  - '        pass'
   why: a re-run GitHub refused is not waited for
 - file: fieldkit/method/batch.py
   swap:
