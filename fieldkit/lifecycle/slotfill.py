@@ -1456,9 +1456,8 @@ def _close_judged(p, pend):
     """Rows whose every finding has its verdict on main, still "OPEN": the worker wrote the verdicts and forgot the state.
     2026-12-24: twelve such rows stood open and were given to new jobs."""
     from . import keeper
-    if not hasattr(p, "ship_flips"):
-        return []
-    rows = [r for r in p.plan_rows() if r.get("judged") and r["state"] == "OPEN"]
+    look = getattr(p, "plan_rows", None) if hasattr(p, "ship_flips") else None
+    rows = [r for r in (look() if look else []) if r.get("judged") and r["state"] == "OPEN"]
     out = []
     for r in not_in_a_request(p, rows, {}):            # sent in the last pass and not merged yet: not a second time
         if _mark_done(p, pend, r["row"], "", JUDGED):
