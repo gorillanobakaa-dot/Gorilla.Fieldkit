@@ -75,3 +75,9 @@
 - file: fieldkit/lifecycle/jobpid.py
   swap: ["    return born is not None and born > since + coreproc.CT_TOLERANCE", "    return time.time() - since > empty_s"]
   why: "a slow holder loses its lock and two write at once"
+- file: fieldkit/zero/net.py
+  swap: ['            save_net({**cur, "former_zeros": sorted(out)})', '            pass']
+  why: "a net older than the list reads 4 MB of log at every note, for ever"
+- file: fieldkit/zero/net.py
+  swap: ["        fz.add(old)", "        pass"]
+  why: "the Zero that just left the seat is not on the list"

@@ -65,6 +65,7 @@ Exit codes: 0 OK, 1 WARN (late / silent / clock over 2 s), 3 ALARM (findings: mi
 5 no net established, 4 REFUSED (not Zero, stale epoch, split-brain, net discipline). argparse uses 2 for bad usage.
 """
 import argparse
+import contextlib
 import hashlib
 import hmac
 import json
@@ -116,13 +117,16 @@ def machine():
     return socket.gethostname()
 
 
+LOCK_WAIT_S = 5                 # a hook gives up here: a tool call is behind it. A program nobody waits for sets more
+
+
 class _Lock:
     """One writer at a time on net.lock (msvcrt on Windows, fcntl elsewhere), as the room does."""
 
     def __enter__(self):
         coord().mkdir(parents=True, exist_ok=True)
         self.f = open(coord() / "net.lock", "a+b")
-        deadline = time.time() + 5
+        deadline = time.time() + LOCK_WAIT_S
         while True:
             try:
                 if os.name == "nt":
@@ -1076,9 +1080,17 @@ SEAT_TAIL_B = 4 << 20
 
 
 def former_zeros(net=None):
-    """-> the stations that held the Zero seat: NET.yaml's list, else (a net older than the list) the log."""
+    """-> the stations that held the Zero seat: NET.yaml's list. A net older than the list is read from the log once and
+    the list is written: a permanent Zero never changes seat, so waiting for the next change would read it for ever."""
     fz = (net if net is not None else load_net()).get("former_zeros")
-    return set(fz) if isinstance(fz, list) else _former_from_log()
+    if isinstance(fz, list):
+        return set(fz)
+    out = _former_from_log()
+    with contextlib.suppress(OSError), _Lock():        # a busy lock: the next note writes it
+        cur = load_net()
+        if is_open(cur) and "former_zeros" not in cur:
+            save_net({**cur, "former_zeros": sorted(out)})
+    return out
 
 
 def _former_from_log(tail_b=SEAT_TAIL_B):

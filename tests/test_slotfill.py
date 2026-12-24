@@ -1102,6 +1102,11 @@ def test_g17_79_only_the_word_blocked_about_this_row_holds_it(env, tmp_path):
     assert slotfill.said_blocked(("J", {"note": "ROWS: F4=blocked"}), "F4") == "no reason given"
     assert slotfill.said_blocked(("J", {"note": "F4 is blocked, I think"}), "F4") == ""
     assert slotfill.said_blocked(None, "F4") == ""
+    alone = {"status": "blocked", "brief": "row-F4.md", "note": "F4 stays PARTLY: a Linux start is missing. No edit"}
+    assert slotfill.said_blocked(("J", alone), "F4") == "F4 stays PARTLY: a Linux start is missing"
+    assert slotfill.said_blocked(("J", {**alone, "note": ""}), "F4") == "no reason given"
+    for other in ({"brief": "row-F4-F5.md"}, {"status": "done"}, {"note": "ROWS: F4=partly:9"}):
+        assert slotfill.said_blocked(("J", {**alone, **other}), "F4") == "", other
 
 
 def test_g17_79_the_newest_ended_job_of_a_row_is_found_in_one_pass(tmp_path):

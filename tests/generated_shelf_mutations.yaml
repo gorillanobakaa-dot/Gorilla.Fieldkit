@@ -28,3 +28,9 @@
 - file: fieldkit/core/generated.py
   swap: ['                Path(f"{x}.oslock").unlink()', '                pass']
   why: a lock file stays for ever for every commit ever pushed
+- file: fieldkit/core/generated.py
+  swap: ["        if done is None and os.environ.get(LATER):", "        if False:"]
+  why: a job start makes the generated files itself and the keeper stands still for minutes
+- file: fieldkit/core/sync.py
+  swap: ['FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")', 'FIELDKIT_COMPILE_LATER="1")']
+  why: an update of the main checkout stands 351 s in git's hook while the generated files are made (2026-12-24)

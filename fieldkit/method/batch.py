@@ -681,7 +681,7 @@ def attribute(failed_files, member_tests):
     return "candidates", sorted(member_tests)
 
 
-SAID = re.compile(r"\bFAILED\s|\bE {3}\S")      # the lines where a failed test speaks
+SAID = re.compile(r"\bFAILED\s|\bE {3,}\S")      # the lines where a failed test speaks
 PATHISH = re.compile(r"[\w./\\-]+")
 
 
