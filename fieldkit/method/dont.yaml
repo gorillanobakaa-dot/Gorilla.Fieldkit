@@ -1410,3 +1410,8 @@ rules:
     cost: "2026-12-24: the proof of the double-click installer ran on clean computers. Without git the first start of Fieldkit stopped with an error and had no commands; the public v0.12.0 has the same fault for everyone who installs it from the zip. Every earlier test ran on computers that have git."
     do: "Catch FileNotFoundError and go on without the program, and prove an install on a computer that has none of the developer programs (.github/workflows/installers.yml)."
     proof: "tests/generated_shelf_mutations.yaml"
+  - id: code.a-path-is-not-a-text
+    dont: "Clean or rewrite every value of a command without asking whether it is a text or the path of a file."
+    cost: "2026-12-24: the cleaner of texts for GitHub changed the home folder in `-F body=@PATH` to `~`. The file was not found, and the page of Gorilla OpenCode 0.1.194 was refused in the middle of its release; v0.12.0 has the same fault."
+    do: "List each option of the program that names a file, `name=@FILE` too; clean what is in the file and leave the path."
+    proof: "tests/publictext_mutations.yaml"
