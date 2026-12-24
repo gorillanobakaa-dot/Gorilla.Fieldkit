@@ -22,11 +22,15 @@ LOG = Path.home() / "Desktop" / "CABLE-TEST-log.txt"
 CABLE_PEER = "169.254.87.1"   # what the hub offers the far end
 
 
+LOST = set()        # the probes of this round that did not run: their "nobody" and "not running" mean nothing
+
+
 def sh(*cmd):
     try:
-        return fkproc.run(cmd, capture_output=True, text=True, timeout=12).stdout
-    except Exception as e:
-        return f"<{e}>"
+        return fkproc.run(cmd, capture_output=True, text=True, timeout=12).stdout   # waiter: a probe that only reads
+    except Exception:                                                    # noqa: BLE001 - the recorder goes on, and says so
+        LOST.add(cmd[0])
+        return ""
 
 
 def addresses():
@@ -84,6 +88,24 @@ def servers():
     }
 
 
+def write_state(say, now, state):
+    say(f"[{now}]")
+    if state["lost"]:
+        say(f"   PROBE FAILED    {', '.join(state['lost'])}: the lines below that need it are not known")
+    say(f"   hub running     {'yes' if state['hub'] else 'no'}")
+    for a in state["addrs"]:
+        say(f"   this computer   {a}")
+    if state["neigh"]:
+        for n in state["neigh"]:
+            say(f"   on the cable    {n}")
+    else:
+        say("   on the cable    nobody seen yet")
+    for label, up in state["srv"].items():
+        say(f"   {label:22} {'RUNNING' if up else 'not running'}")
+    say(f"   far end replies {'YES' if state['peer'] else 'no'}")
+    say("")
+
+
 def main():
     with LOG.open("a", encoding="utf-8") as f:
         def say(s=""):
@@ -102,6 +124,7 @@ def main():
         last = None
         while True:
             now = datetime.now().strftime("%H:%M:%S")
+            LOST.clear()
             state = {
                 "hub": hub_running(),
                 "addrs": addresses(),
@@ -109,21 +132,10 @@ def main():
                 "peer": reachable(CABLE_PEER),
                 "srv": servers(),
             }
+            state["lost"] = sorted(LOST)
             # Only write when something changed, so the log stays readable.
             if state != last:
-                say(f"[{now}]")
-                say(f"   hub running     {'yes' if state['hub'] else 'no'}")
-                for a in state["addrs"]:
-                    say(f"   this computer   {a}")
-                if state["neigh"]:
-                    for n in state["neigh"]:
-                        say(f"   on the cable    {n}")
-                else:
-                    say("   on the cable    nobody seen yet")
-                for label, up in state["srv"].items():
-                    say(f"   {label:22} {'RUNNING' if up else 'not running'}")
-                say(f"   far end replies {'YES' if state['peer'] else 'no'}")
-                say("")
+                write_state(say, now, state)
                 last = state
             time.sleep(5)
 

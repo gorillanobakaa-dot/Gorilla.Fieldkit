@@ -1,0 +1,50 @@
+# The kits: a check that could not look is no pass (2026-12-24). Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/kits_say_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_kits_say_what_they_did_not_see.py
+- file: fieldkit/kits/citation_fixer.py
+  swap: ["            unread += 1", "            pass"]
+  why: "a page that cannot be read is not clean"
+- file: fieldkit/kits/firefox_scripts/publish_gate.py
+  swap: ["    if not bid:\n        return \"the installed", "    if not bid:\n        return None and \"the installed"]
+  why: "an unknown build opens no gate"
+- file: fieldkit/kits/firefox_scripts/verify_address_bar.py
+  swap: ["not bad and not skipped, titles", "not bad, titles"]
+  why: "an offline run is not recorded as passed"
+- file: fieldkit/kits/firefox_scripts/verify_builtin_extension.py
+  swap: ["    if UNCHECKED:", "    if False:"]
+  why: "what was not looked at is no OK"
+- file: fieldkit/kits/firefox_scripts/analyze_call_log.py
+  swap: ["    if c[\"dc_open\"]:\n        return", "    if False:\n        return"]
+  why: "a call without data is not healthy"
+- file: fieldkit/kits/firefox_scripts/fix_prefs_last_wins.py
+  swap: ["    if beaten:\n", "    if False:\n"]
+  why: "prefs overridden after the block are said"
+- file: fieldkit/kits/gpnh_bench/cable/recorder.py
+  swap: ["        LOST.add(cmd[0])", "        pass"]
+  why: "a probe that did not run is named"
+- file: fieldkit/kits/gpnh_bench/download-meter.py
+  swap: ["        errors.append(", "        str("]
+  why: "a refused download is no measurement"
+- file: fieldkit/kits/hdmi_harness/install.py
+  swap: ["f\"$_.CommandLine", "\"$_.CommandLine"]
+  why: "the old agent is found by its module name"
+- file: fieldkit/kits/validate_pwsh.py
+  swap: ["    if r.returncode and not said:", "    if False:"]
+  why: "a parser that broke does not say the scripts parse"
+- file: fieldkit/kits/windows_diagnostics/Assert-ReadOnlyLayout.ps1
+  swap: ["    $getCodes -contains $v", "    $true"]
+  why: "a SET code below 0x1000 is found"
+- file: fieldkit/kits/windows_diagnostics/Assert-ReadOnlyLayout.ps1
+  swap: ["Kind = 'cannot tell what runs'", "Kind = ''"]
+  why: "a command the parser cannot name is a finding"
+- file: fieldkit/kits/windows_diagnostics/Collect-Evidence.ps1
+  swap: ["ToString(''X2'')", "ToString('X2')"]
+  why: "every script parses"
+- file: fieldkit/kits/windows_diagnostics/Lookup-ServiceDocs.py
+  swap: ["        FAILED[name] = str(why)", "        pass"]
+  why: "a search that failed is said"
+- file: fieldkit/kits/windows_diagnostics/Verify-DecisionRecords.py
+  swap: [" and refs[r][\"verified\"]) if k]", ") if k]"]
+  why: "an unverified quote proves nothing"
+- file: fieldkit/kits/windows_diagnostics/Verify-DecisionRecords.py
+  swap: [") if k]", ")]"]
+  why: "an empty quote proves nothing"
