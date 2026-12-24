@@ -93,7 +93,7 @@ def _check(a):
         print(f"REFUSED: no such file: {a.fetched}")
         return 2
     r = recmod.check(recs, store=store, fetched=a.fetched, run=a.run)
-    r["ok"] = not r["findings"]
+    r["ok"], looked = not r["findings"], bool(store or a.fetched)
     r["next"] = "" if r["ok"] else "each finding names the claim and the rule; fix the claim or drop it"
 
     def lines(d):
@@ -104,7 +104,7 @@ def _check(a):
         for n in d["notes"]:
             yield f"note     {n['where']}: {n['message']}  [{n['rule']}]"
         if d["ok"]:
-            yield "every claim holds"
+            yield "every claim holds" if looked else "the form of every claim holds; no source was opened (add --store or --fetched)"
     emit(r, a.json, lines)
     return 0 if r["ok"] else 3
 

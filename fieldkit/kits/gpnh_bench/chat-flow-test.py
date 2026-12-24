@@ -29,6 +29,7 @@ Needs: pip install playwright (drives the Edge already installed).
 import argparse
 import os
 import sys
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -39,7 +40,7 @@ PHONE = dict(viewport={"width": 412, "height": 915}, device_scale_factor=2,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default="http://127.0.0.1:8089")
-    ap.add_argument("--received", required=True, help="the hub's received folder, where messages.txt is written")
+    ap.add_argument("--received", required=True, help="the hub's received folder, or one above it: messages.txt is looked for below it")
     ap.add_argument("--out", required=True)
     ap.add_argument("--prefix", default="chat")
     a = ap.parse_args()
@@ -88,8 +89,7 @@ def main() -> int:
         child.wait_for_timeout(1500)
         check(child.locator("#talkmsg").is_hidden(), "a second tap straight away is still accepted")
 
-        path = os.path.join(a.received, "messages.txt")
-        text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        text = "\n".join(p.read_text(encoding="utf-8") for p in Path(a.received).rglob("messages.txt"))
         check("Amina" in text and "tapped HELP" in text, "messages.txt has the HELP line")
 
         child.goto(a.url + "/?lang=sw")

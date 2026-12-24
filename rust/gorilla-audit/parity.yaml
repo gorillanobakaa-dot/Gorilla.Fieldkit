@@ -91,9 +91,6 @@ commands:
     wave: 3
     callers:
     - .github/e2e/gorilla_audit.py
-    - docs/plan/rows/G17.23.md
-    - docs/plan/rows/G17.28.md
-    - docs/plan/rows/G17.30.md
     - fieldkit/auditall.py
     - fieldkit/core/editable.py
     - fieldkit/desk/audit.py
@@ -245,8 +242,8 @@ commands:
       what: fieldkit/desk/relapse.py::_print_opencode
       status: keep-python
       wave: 3
-      why: 'Gorilla OpenCode keeps its sessions in a SQLite database and the Rust reader opens no database (adapters/gorilla-opencode.yaml
-        not_read); Python reads the cost OpenCode counted itself and prints one line under the Rust result'
+      why: Gorilla OpenCode keeps its sessions in a SQLite database and the Rust reader opens no database (adapters/gorilla-opencode.yaml not_read);
+        Python reads the cost OpenCode counted itself and prints one line under the Rust result
     - id: relapse:fn:relapse._rest
       kind: routine
       what: fieldkit/desk/relapse.py::_rest
@@ -327,8 +324,8 @@ commands:
       what: fieldkit/desk/relapse.py::opencode_line
       status: keep-python
       wave: 3
-      why: 'Gorilla OpenCode keeps its sessions in a SQLite database and the Rust reader opens no database (adapters/gorilla-opencode.yaml
-        not_read); Python reads the cost OpenCode counted itself and prints one line under the Rust result'
+      why: Gorilla OpenCode keeps its sessions in a SQLite database and the Rust reader opens no database (adapters/gorilla-opencode.yaml not_read);
+        Python reads the cost OpenCode counted itself and prints one line under the Rust result
     - id: relapse:fn:relapse.result
       kind: routine
       what: fieldkit/desk/relapse.py::result
@@ -469,8 +466,6 @@ commands:
     modules_present: []
     wave: 3
     callers:
-    - docs/plan/rows/G17.29.md
-    - docs/plan/rows/G17.30.md
     - fieldkit/desk/forensic.py
     - fieldkit/desk/relapse.py
     - fieldkit/desk/worklist.py
@@ -522,6 +517,7 @@ commands:
     - fieldkit/lifecycle/board.py
     - fieldkit/lifecycle/costguard.py
     - fieldkit/lifecycle/costguard.yaml
+    - fieldkit/lifecycle/keeper.py
     - fieldkit/metrics.py
     - fieldkit/peers/link.py
     - fieldkit/session/core.py
@@ -884,7 +880,6 @@ commands:
     - docs/HARNESS-PLAN.md
     - docs/P18-DISTILL.md
     - docs/P53-ACTION-PLAN.md
-    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/adapters.py
     - fieldkit/antigravity/hooks.py
     - fieldkit/antigravity/session_start.py
@@ -901,6 +896,7 @@ commands:
     - fieldkit/desk/rationale/cost.yaml
     - fieldkit/desk/registry.py
     - fieldkit/desk/tools.yaml
+    - fieldkit/github/refusalrate.py
     - fieldkit/handoff.py
     - fieldkit/harvest/read.py
     - fieldkit/lifecycle/aiprocs.py
@@ -1484,12 +1480,11 @@ commands:
     - docs/P53-ACTION-PLAN.md
     - docs/TOOL-OVERLAPS.md
     - docs/WHERE-THINGS-LIVE.md
-    - docs/plan/rows/G17.29.md
-    - docs/plan/rows/G17.58.md
     - fieldkit/antigravity/hooks.py
     - fieldkit/antigravity/session_start.py
     - fieldkit/autopilot/budget.py
     - fieldkit/autopilot/job.py
+    - fieldkit/autopilot/replysize.py
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
     - fieldkit/cli.py
@@ -1522,6 +1517,7 @@ commands:
     - fieldkit/session/core.py
     - fieldkit/tokens/brain.py
     - fieldkit/tokens/budget.py
+    - fieldkit/tokens/read_guard.py
     - fieldkit/zero/anchor.py
     - fieldkit/zero/autoreport.py
     - fieldkit/zero/command.py
@@ -2642,9 +2638,6 @@ commands:
     - .github/workflows/e2e.yml
     - docs/P53-ACTION-PLAN.md
     - docs/groups.yaml
-    - docs/plan/rows/G14.109.md
-    - docs/plan/rows/G15.39.md
-    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/current.yaml
     - fieldkit/build/signatures/ci-gates.yaml
     - fieldkit/cli.py
@@ -3465,8 +3458,6 @@ commands:
     - .github/e2e/hidden.py
     - docs/METHODS.md
     - docs/TINY-LOCAL-MODEL.md
-    - docs/plan/rows/G14.109.md
-    - docs/plan/rows/G15.39.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/agentsessions/current.yaml
     - fieldkit/cli.py
@@ -3926,6 +3917,7 @@ commands:
     - fieldkit/analytics/cli.py
     - fieldkit/cli.py
     - fieldkit/core/contain.py
+    - fieldkit/desk/tools.yaml
     - fieldkit/lifecycle/antigravity_harness.py
     - fieldkit/session/core.py
     - fieldkit/session_review.py
@@ -5080,8 +5072,6 @@ commands:
     - docs/METHODS.md
     - docs/P18-DISTILL.md
     - docs/P53-ACTION-PLAN.md
-    - docs/plan/rows/G18.54.md
-    - docs/plan/rows/P18.md
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
     - fieldkit/build/signatures/agent-shell.yaml
@@ -5117,11 +5107,14 @@ commands:
     - fieldkit/hookd/client.py
     - fieldkit/hookd/server.py
     - fieldkit/method/workflows/build.procedure.yaml
+    - fieldkit/method/workflows/build.yaml
     - fieldkit/method/workflows/cleanup.procedure.yaml
     - fieldkit/method/workflows/debug.procedure.yaml
     - fieldkit/method/workflows/doc-skill-preflight.yaml
     - fieldkit/method/workflows/documents.yaml
+    - fieldkit/method/workflows/other.yaml
     - fieldkit/method/workflows/release.yaml
+    - fieldkit/method/workflows/research.yaml
     - fieldkit/method/workflows/subgroup-build-cargo.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-go.procedure.yaml
     - fieldkit/method/workflows/subgroup-build-other.procedure.yaml
@@ -5412,7 +5405,7 @@ commands:
       what: fieldkit/capture/cli.py::_held_back
       status: keep-python
       wave: 5
-      why: 'it decides for _write_recipe whether a recipe is WRITTEN over the file; its only caller writes (fieldkit/capture/cli.py)'
+      why: it decides for _write_recipe whether a recipe is WRITTEN over the file; its only caller writes (fieldkit/capture/cli.py)
     - id: capture:fn:cli._not_built
       kind: routine
       what: fieldkit/capture/cli.py::_not_built
@@ -5455,7 +5448,7 @@ commands:
       what: fieldkit/capture/cli.py::_write_recipe
       status: keep-python
       wave: 5
-      why: 'it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)'
+      why: it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)
     - id: capture:fn:cli.cmd_absorb
       kind: routine
       what: fieldkit/capture/cli.py::cmd_absorb
@@ -5639,9 +5632,6 @@ commands:
     - docs/METHODS.md
     - docs/P53-ACTION-PLAN.md
     - docs/VISION.md
-    - docs/plan/rows/G14.50.md
-    - docs/plan/rows/G17.29.md
-    - docs/plan/rows/G17.58.md
     - fieldkit/aliases.py
     - fieldkit/autopilot/room.py
     - fieldkit/autopilot/toolrouter.py
@@ -5657,10 +5647,12 @@ commands:
     - fieldkit/desk/rationale/session.yaml
     - fieldkit/desk/tools.yaml
     - fieldkit/desk/undo_marks.yaml
+    - fieldkit/harness/trees/session.yaml
     - fieldkit/lifecycle/__init__.py
     - fieldkit/lifecycle/brevity.py
     - fieldkit/lifecycle/hidden.py
     - fieldkit/lifecycle/transcriptlines.py
+    - fieldkit/method/preflight.yaml
     - fieldkit/session/cli.py
     - fieldkit/session/core.py
     - skills/fieldkit-lifecycle/SKILL.md
@@ -6048,7 +6040,6 @@ commands:
     - docs/P18-DISTILL.md
     - docs/dual-track/teach/teach_developer.md
     - docs/dual-track/teach/teach_layman.md
-    - docs/plan/rows/G17.29.md
     - fieldkit/cli.py
     - fieldkit/session/core.py
     - skills/fieldkit-tools/SKILL.md
@@ -6079,7 +6070,6 @@ commands:
     wave: 2
     callers:
     - docs/HARNESS-PLAN.md
-    - docs/plan/rows/G14.1.md
     - fieldkit/cli.py
     - fieldkit/desk/rust_w2c.py
     - fieldkit/session/core.py
@@ -6135,6 +6125,20 @@ commands:
       flag: --until
       proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
       proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+    - id: metrics:fn:metrics._cap_hit
+      kind: routine
+      what: fieldkit/metrics.py::_cap_hit
+      status: keep-python
+      wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
+    - id: metrics:fn:metrics._cut_off
+      kind: routine
+      what: fieldkit/metrics.py::_cut_off
+      status: keep-python
+      wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
     - id: metrics:fn:metrics._dt
       kind: routine
       what: fieldkit/metrics.py::_dt
@@ -6294,6 +6298,7 @@ commands:
     callers:
     - .github/ci_e2e_run.py
     - .github/e2e/hookd.py
+    - .github/e2e/session.py
     - docs/CAPABILITIES.md
     - docs/HARNESS-PLAN.md
     - docs/LESSONS.md
@@ -6305,15 +6310,6 @@ commands:
     - docs/dual-track/agent-door/agent-door_layman.md
     - docs/dual-track/install-and-proof/install-and-proof_developer.md
     - docs/groups.yaml
-    - docs/plan/rows/G13.9.md
-    - docs/plan/rows/G14.20.md
-    - docs/plan/rows/G14.22.md
-    - docs/plan/rows/G14.54.md
-    - docs/plan/rows/G15.4.md
-    - docs/plan/rows/G17.23.md
-    - docs/plan/rows/G17.29.md
-    - docs/plan/rows/P18.md
-    - docs/plan/rows/P52.md
     - fieldkit/autopilot/claude_hook.py
     - fieldkit/autopilot/goal.py
     - fieldkit/autopilot/hardlines.py
@@ -6344,7 +6340,13 @@ commands:
     - fieldkit/desk/undo_marks.yaml
     - fieldkit/economy/core.py
     - fieldkit/github/findings.yaml
+    - fieldkit/github/kpi.py
+    - fieldkit/github/refusalrate.py
+    - fieldkit/harness/__init__.py
+    - fieldkit/harness/trees/github.yaml
+    - fieldkit/harness/trees/session.yaml
     - fieldkit/help_groups_words.yaml
+    - fieldkit/hog/budget.yaml
     - fieldkit/hog/churn_allow.yaml
     - fieldkit/integration/mutations.yaml
     - fieldkit/lifecycle/__init__.py
@@ -6358,11 +6360,12 @@ commands:
     - fieldkit/lifecycle/readrun.py
     - fieldkit/lifecycle/tasks.py
     - fieldkit/method/__init__.py
+    - fieldkit/method/batch.py
     - fieldkit/method/dont.yaml
     - fieldkit/method/honesty.py
     - fieldkit/method/mistakes.yaml
+    - fieldkit/method/preflight.yaml
     - fieldkit/method/releasegate.py
-    - fieldkit/method/ship.py
     - fieldkit/method/strikes.py
     - fieldkit/method/train.py
     - fieldkit/metrics.py
@@ -6371,7 +6374,8 @@ commands:
     - fieldkit/orchestrate_session.py
     - fieldkit/overhead.py
     - fieldkit/refusals_policy.yaml
-    - fieldkit/review_view.py
+    - fieldkit/review.py
+    - fieldkit/review_words.yaml
     - fieldkit/rules_song.py
     - fieldkit/session/cli.py
     - fieldkit/session/core.py
@@ -6727,17 +6731,25 @@ commands:
     wave: 2
     callers:
     - docs/METHODS.md
-    - docs/plan/rows/G12.2.md
     - fieldkit/cli.py
+    - fieldkit/desk/aliases.yaml
+    - fieldkit/desk/aliases_generated.yaml
     - fieldkit/desk/man.yaml
     - fieldkit/desk/rationale/kpi.yaml
     - fieldkit/desk/rust_w2c.py
+    - fieldkit/desk/tools.yaml
     - fieldkit/github/ghnow.py
     - fieldkit/github/kpi.yaml
+    - fieldkit/github/refusalrate.py
     - fieldkit/github/traffic.py
+    - fieldkit/github/where.py
+    - fieldkit/github/wherecheck.py
     - fieldkit/hog/churn_allow.yaml
     - fieldkit/lifecycle/keeper.py
     - fieldkit/method/cireuse.py
+    - fieldkit/method/dont.yaml
+    - fieldkit/method/ship.py
+    - fieldkit/method/shipdoctor.py
     - fieldkit/reports/jobstate.py
     - fieldkit/session/core.py
     - fieldkit/sitrep/gather.py
@@ -7146,7 +7158,6 @@ commands:
     modules_present: []
     wave: 2
     callers:
-    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml
@@ -7169,7 +7180,6 @@ commands:
     modules_present: []
     wave: 2
     callers:
-    - docs/plan/rows/G17.29.md
     - fieldkit/agentsessions/cli.py
     - fieldkit/desk/aliases.yaml
     - fieldkit/desk/command_cards.yaml

@@ -7,7 +7,7 @@
   swap: ['                    if live and not self.keep_leftovers:', '                    if False:']
   why: FM-1 the orphan of a finished step is stopped and named as a leftover
 - file: fieldkit/core/contain.py
-  swap: ["                    if deadline_s and time.perf_counter() - t0 >= deadline_s:", "                    if False:"]
+  swap: ["                    if limit.passed(p.pid):\n                        self.kill", "                    if False:\n                        self.kill"]
   why: FM-2 a step is stopped at its wall deadline
 - file: fieldkit/core/contain.py
   swap: ['                        status, rc = "timeout", 124', '                        status, rc = "fail", 124']
@@ -16,7 +16,7 @@
   swap: ["    now = ctime(pid)\n    return now is not None and ct is not None and abs(now - float(ct)) <= CT_TOL", "    now = ctime(pid)\n    return now is not None"]
   why: FM-7 a reused PID is never ours
 - file: fieldkit/core/contain.py
-  swap: ["                if deadline_s and time.perf_counter() >= t0 + deadline_s:", "                if False:"]
+  swap: ["                if limit.passed(p.pid):\n                    killed", "                if False:\n                    killed"]
   why: FM-5 the guarded command (pre-commit suite) stops at its deadline
 - file: fieldkit/core/contain.py
   swap: ['                self.beacon.add_members(new, self.sid)', '                self.beacon.add_members(new, None)']

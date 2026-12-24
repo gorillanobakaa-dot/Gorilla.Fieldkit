@@ -73,7 +73,7 @@ def satisfy(st, cfg, ctype, rule, name):
         st.files[f"fieldkit/{name}/__init__.py"] = ""
     elif t == "card_test":
         st.cards[name]["test"] = ["python", "-m", "pytest", "-q", f"${{FIELDKIT}}/tests/test_{name}.py"]
-        st.files[f"tests/test_{name}.py"] = ""
+        st.files[f"tests/test_{name}.py"] = f"# {name}\n"
     elif t == "card_rationale":
         st.files[f"fieldkit/desk/rationale/{name}.yaml"] = "".join(
             f"{k}: some plain words here\n" for k in ("problem", "without_it", "analogy", "it_term", "protects_against",

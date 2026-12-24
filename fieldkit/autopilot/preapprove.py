@@ -11,16 +11,27 @@ A grant is {"job": ID, "bash": ["git status", ...], "tools": ["Edit", "Write", .
   write(grant, folder)     -> writes .claude/settings.local.json and opencode.json under `folder` (merged, not replaced)
 """
 import json
+import re
 from pathlib import Path
 
+from .hardlines import DELETE, PUBLISH
+
 NEVER = ("git push", "gh release", "gh pr merge", "gh repo", "gh api", "git tag", "rm -rf", "reboot")
+CUT = re.compile(r"&&|\|\||[;|&\n]")
+
+
+def opens_a_hard_line(command):
+    """True when any part of the command pushes, publishes or deletes for good, not only when it
+    starts with it: a change of folder in front of it hides nothing."""
+    return any(part.strip().startswith(NEVER) for part in CUT.split(command)) or bool(DELETE.search(command)) \
+        or any(re.search(rx, command, re.I) for rx, _ in PUBLISH)
 
 
 def _check(grant):
     if not isinstance(grant, dict) or not grant.get("job"):
         raise ValueError("a grant names its job")
     for c in list(grant.get("bash", [])) + list(grant.get("peer", [])):
-        if any(c.strip().startswith(n) for n in NEVER):
+        if opens_a_hard_line(c):
             raise ValueError(f"{c!r} is a hard line; a grant cannot open it")
     return grant
 

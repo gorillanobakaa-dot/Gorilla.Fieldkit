@@ -334,15 +334,7 @@ def check_rule(repo, cfg, rule, name, card=None):
         rel = _expand(str(p))
         return None if repo.exists(rel) or gathered_elsewhere(repo, card, rel) else what
     if t == "card_test":
-        test = card.get("test") or []
-        args = [_expand(str(x)) for x in test]
-        if any(repo.exists(f) or gathered_elsewhere(repo, card, f) for f in args if f.endswith(".py")):
-            return None
-        for d in args:                       # a gathered tool's own test folder, run as a whole
-            if d.startswith("toolbox/") and not d.endswith(".py"):
-                if gathered_elsewhere(repo, card, d) or repo.glob(d + "/test_*.py"):
-                    return None
-        return what
+        return test_gap(repo, card, what)
     if t == "card_e2e":
         return check_e2e(repo, cfg, card)
     if t == "card_rationale":
@@ -435,6 +427,31 @@ def person_gap(repo, card, what):
     return f"{what}: {'; '.join(bad)}"
 
 
+def _own_test_folder(repo, card, args):
+    folders = [d for d in args if d.startswith("toolbox/") and not d.endswith(".py")]
+    return any(gathered_elsewhere(repo, card, d) or repo.glob(d + "/test_*.py") for d in folders)
+
+
+def test_gap(repo, card, what):
+    """A test file that is there and speaks of this card, or a gathered tool's own test folder, run as a whole."""
+    args = [_expand(str(x)) for x in card.get("test") or []]
+    files = list(filter(lambda f: f.endswith(".py"), args))
+    if any(gathered_elsewhere(repo, card, f) or names_card(repo.text(f) or "", card) for f in files):
+        return None
+    if any(repo.exists(f) for f in files):
+        return f"{what}: {', '.join(files)} never names {card.get('id')} nor its command"
+    return None if _own_test_folder(repo, card, args) else what
+
+
+def names_card(text, card):
+    """The test file speaks of this card: its id, its module or a word of its command stands in it."""
+    cid = str(card.get("id"))
+    words = {cid, cid.replace("-", "_"), Path(str(card.get("path") or "")).stem}
+    words |= {str(x).rsplit(".", 1)[-1] for x in (card.get("entry") or [])
+              if not str(x).startswith(("-", "{", "$")) and str(x) not in ("python", "fieldkit")}
+    return any(w and w in text for w in words)
+
+
 def rationale_gap(repo, card, what):
     """A card has a complete rationale (inline or fieldkit/desk/rationale/<id>.yaml) or sits in the old backlog."""
     cid = str(card.get("id"))
@@ -500,6 +517,12 @@ def hotpath_gap(repo, what):
 OS_RUNNER = {"windows": "windows", "linux": "ubuntu", "macos": "macos"}
 
 
+def _runner_text(job):
+    """The runs-on of a job; the systems of a matrix job stand in its matrix."""
+    ro = str(job.get("runs-on", ""))
+    return f"{ro} {(job.get('strategy') or {}).get('matrix')}" if "${{" in ro else ro
+
+
 def workflow_jobs(repo):
     """-> {job id or job name: runs-on text} of every .github/workflows/*.yml (an e2e job a card names must be there)."""
     jobs = {}
@@ -510,7 +533,7 @@ def workflow_jobs(repo):
             continue
         for jid, job in (data.get("jobs") or {}).items():
             if isinstance(job, dict):
-                ro = str(job.get("runs-on", ""))
+                ro = _runner_text(job)
                 jobs[str(jid)] = ro
                 if job.get("name"):
                     jobs[str(job["name"])] = ro
@@ -531,7 +554,7 @@ def check_e2e(repo, cfg, card):
         job = named.get(osn)
         if not job or job not in jobs:
             bad.append(f"{osn}: " + (f"job {job!r} is in no workflow" if job else "no e2e job named"))
-        elif OS_RUNNER[osn] not in jobs[job].lower() and "${{" not in jobs[job]:
+        elif OS_RUNNER[osn] not in jobs[job].lower():
             bad.append(f"{osn}: job {job!r} runs on {jobs[job]}")
     return ("ran end to end on each OS it claims: " + "; ".join(bad)) if bad else None
 
@@ -564,6 +587,13 @@ def check_package_card(repo, cfg, rule, name):
     return rule.get("what")
 
 
+def not_asked(result):
+    """The line that says what a green check did not look at."""
+    n = len(result.get("e2e_not_asked") or [])
+    return [f"NOT CHECKED: the end-to-end job of {n} older card(s); only a new card or one whose platforms changed "
+            "owes it"] if n else []
+
+
 def run_check(root, base=None, kind=None, strict=False):
     """-> {"ok", "kind", "checked", "gaps": [{kind, capability, surface, what, fix}]}"""
     repo = Repo(root)
@@ -572,7 +602,7 @@ def run_check(root, base=None, kind=None, strict=False):
     if kind is None:
         return {"ok": False, "kind": None, "checked": [], "gaps": [], "error": "not a Gorilla.Opencode or Fieldkit repo"}
     cfg = rules[kind]
-    gaps, checked, kind_done = [], [], set()
+    gaps, checked, kind_done, passed_by = [], [], set(), []
     anything = False
     due = platforms_due(repo, base) if base else set()
     for ctype, cap in cfg["capabilities"].items():
@@ -589,6 +619,7 @@ def run_check(root, base=None, kind=None, strict=False):
                 if rule.get("scope") == "kind":
                     continue
                 if rule.get("when") == "platforms_changed" and not strict and name not in due:
+                    passed_by.append(name)
                     continue                 # a card that is old, or whose platforms did not change, owes no e2e job
                 if rule["type"] == "package_card":
                     msg = check_package_card(repo, cfg, rule, name)
@@ -606,4 +637,4 @@ def run_check(root, base=None, kind=None, strict=False):
                     if msg:
                         gaps.append({"kind": ctype, "capability": "*", "surface": rule["id"], "what": msg,
                                      "fix": fix_file(rule, "*", "*")})
-    return {"ok": not gaps, "kind": kind, "checked": checked, "gaps": gaps}
+    return {"ok": not gaps, "kind": kind, "checked": checked, "gaps": gaps, "e2e_not_asked": sorted(set(passed_by))}

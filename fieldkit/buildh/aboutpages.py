@@ -411,7 +411,7 @@ def run(install_dir, build_id, say=print, timeout=900, only=(), walk=False, dwel
         rows += register_rows(parsed["registered"], register)
     if not r["done"]:
         rows.insert(0, {"check": "about-pages: the probe finished", "ok": False,
-                        "evidence": f"timed out after {r['seconds']} s with {len(parsed['pages'])} page(s) read"})
+                        "evidence": f"stopped after {timeout} s without a word, {r['seconds']} s in all, with {len(parsed['pages'])} page(s) read"})
     partial = partial or bool(only) or walk
     path = save(parsed, r["lines"], build_id if not partial else f"{build_id}-partial", install_dir)
     prev = previous(build_id, before=path) if not partial else None

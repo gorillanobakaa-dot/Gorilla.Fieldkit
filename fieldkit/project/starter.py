@@ -253,8 +253,8 @@ def hook_line(cwd, unattended=None):
         return base + ("Before other work, run the short interview (`fk project interview`: at most 7 questions, one at a time, "
                        "choices with a default, plain words), write the answers to vision.yaml and docs/VISION.md. "
                        "If the person skips, run `fk project draft`.")
-    except Exception:  # noqa: BLE001 - a hook never fails a session
-        return ""
+    except Exception as why:  # noqa: BLE001 - a hook never fails a session, and never looks like a filled vision
+        return f"PROJECT VISION NOT CHECKED ({type(why).__name__}): run `fk project check` to see why."
 
 
 def _print_check(r, folder, as_json):

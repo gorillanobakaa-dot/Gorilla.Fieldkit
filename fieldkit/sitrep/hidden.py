@@ -25,9 +25,10 @@ def job_row(x):
     return {"id": x.get("id") or "", "rows": rows, "state": x.get("status") or "started", "pr": x.get("pr") or "none"}
 
 
-def _mentions(text, job):
+def _mentions(lines, job):
+    """One line names the job and its pull request (a number, or that there is none)."""
     jid = str(job.get("id") or "")
-    return bool(jid) and (jid in text or jid[-6:] in text)
+    return bool(jid) and any(jid[-6:] in x and re.search(r"\bPR\b|/pull/\d|#\d", x) for x in lines)
 
 
 def hidden_problems(sections, jobs):
@@ -35,7 +36,7 @@ def hidden_problems(sections, jobs):
     out = []
     if not jobs:
         return out
-    mine = " ".join(sections.get(SECTION, []))
+    mine = sections.get(SECTION, [])
     if SECTION not in sections:
         out.append(f"FAIL missing section: '{SECTION}' ({len(jobs)} running headless job(s): fieldkit task status)")
     for j in jobs:

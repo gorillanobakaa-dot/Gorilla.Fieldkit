@@ -26,7 +26,8 @@ WHAT IT ENFORCES
   1. preflight            zero BLOCKERs
   2. address bar          proven to navigate, on THIS build
   3. installed build      carries every tracked fix
-  4. bundled extensions   present AND visible in about:addons
+  4. bundled extensions   packaged where about:addons shows them (the running
+                          browser: verify_builtin_extension.py, by hand)
   5. patches              export cleanly and re-apply
   6. privacy claims       package matches what the release notes say
   7. artifact identity    the file you are about to upload is the one tested
@@ -96,6 +97,14 @@ def current_build_id(root):
         return None
 
 
+def other_build(root, d, words):
+    """Why the recorded result D says nothing about the installed build, or None."""
+    bid = current_build_id(root)
+    if not bid:
+        return "the installed build could not be identified, so nothing ties the result to it"
+    return None if bid == d.get("build_id") else words
+
+
 def gate_artifact(root, artifact):
     """The file about to be uploaded must be the build that was tested."""
     res = root / "state" / "address_bar_result.json"
@@ -140,9 +149,9 @@ def gate_address_bar(root):
         return False, "result unreadable: %s" % exc
     if not d.get("passed"):
         return False, "the recorded run FAILED (%s)" % d.get("when", "?")
-    bid = current_build_id(root)
-    if bid and bid != d.get("build_id"):
-        return False, "the passing result is for a DIFFERENT build - re-run it"
+    why = other_build(root, d, "the passing result is for a DIFFERENT build - re-run it")
+    if why:
+        return False, why
     return True, "navigates, verified %s" % d.get("when", "?")
 
 
@@ -163,9 +172,9 @@ def gate_webrtc_selftest(root):
     if not d.get("passed"):
         failed = [c[0] for c in d.get("checks", []) if len(c) > 1 and c[1] == "FAIL"]
         return False, "the recorded run FAILED: %s" % (", ".join(failed) or "?")
-    bid = current_build_id(root)
-    if bid and bid != d.get("build_id"):
-        return False, "the passing result is for a DIFFERENT build - re-run it"
+    why = other_build(root, d, "the passing result is for a DIFFERENT build - re-run it")
+    if why:
+        return False, why
     return True, "loopback call passed, DTLS cap live (%s)" % d.get("when", "?")
 
 
@@ -212,9 +221,9 @@ def gate_call_claims(root, notes):
         return False, ("the passing call depended on profile-only prefs (%s) - "
                        "put them in the build, rebuild, and call again"
                        % ", ".join(sorted(d["profile_overrides"])))
-    bid = current_build_id(root)
-    if bid and bid != d.get("build_id"):
-        return False, "the recorded call was made on a DIFFERENT build"
+    why = other_build(root, d, "the recorded call was made on a DIFFERENT build")
+    if why:
+        return False, why
     return True, "a real call connected, audio both ways (%s)" % d.get("when", "?")
 
 

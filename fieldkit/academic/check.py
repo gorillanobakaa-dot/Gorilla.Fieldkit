@@ -104,8 +104,18 @@ def _header_text(draft):
     try:
         from docx import Document
         return " ".join(p.text for s in Document(draft).sections for p in s.header.paragraphs)
-    except Exception:
-        return ""
+    except Exception:                    # not "": an unread header is no clean header
+        return None
+
+
+def _name_gate(name, leaks, header):
+    if not name:
+        return "SKIP", "no name in the profile to look for"
+    if leaks:
+        return "FAIL", "the name is in " + ", ".join(leaks)
+    if header is None:
+        return "WARN", "the page header could not be read: look at it yourself"
+    return "PASS", "not in the text, header or file name"
 
 
 def anonymity(text, name, filename, header=""):
@@ -315,12 +325,7 @@ def run(folder, draft, offline=False, today=None, deliver=True):
 
     # 12. anonymous marking
     name = p.get("name")
-    leaks = anonymity(text, name, draft, header)
-    if not name:
-        _gate(gates, "anonymous marking", "SKIP", "no name in the profile to look for")
-    else:
-        _gate(gates, "anonymous marking", "FAIL" if leaks else "PASS",
-              ("the name is in " + ", ".join(leaks)) if leaks else "not in the text, header or file name")
+    _gate(gates, "anonymous marking", *_name_gate(name, anonymity(text, name, draft, header), header))
 
     # 13. delivered
     delivered = None
@@ -360,11 +365,19 @@ def _deliver(draft, ws, stem, key):
     return target
 
 
+def _verdict(failed, warned, unchecked):
+    if failed:
+        return "NOT READY"
+    if unchecked:
+        return f"NOT FULLY CHECKED: {', '.join(unchecked)}"
+    return "READY, AFTER YOU LOOK AT THE WARNINGS" if warned else "READY TO SUBMIT"
+
+
 def _finish(out, gates, folder, ws, delivered=None, today=None, write=True):
     failed = [g for g in gates if g["status"] == "FAIL"]
     warned = [g for g in gates if g["status"] == "WARN"]
     skipped = [g for g in gates if g["status"] == "SKIP"]
-    verdict = ("NOT READY" if failed else "READY TO SUBMIT" if not warned else "READY, AFTER YOU LOOK AT THE WARNINGS")
+    verdict = _verdict(failed, warned, [g["name"] for g in skipped if g["name"] != "delivered"])
     first = failed[0] if failed else None
     out.update({"ok": not failed, "verdict": verdict, "gates": gates, "delivered": delivered,
                 "counts": {"pass": len(gates) - len(failed) - len(warned) - len(skipped), "fail": len(failed),

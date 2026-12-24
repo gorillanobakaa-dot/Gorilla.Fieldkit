@@ -176,6 +176,22 @@ def run(install, scratch, say):
     return titles
 
 
+def verdict(bad, skipped, say):
+    if bad:
+        print("FAIL: the address bar does not work")
+        for b in bad:
+            print("  - %s" % b)
+        print("")
+        print("  This is the defect a green build cannot see. Do not publish.")
+        return 1
+    if skipped:
+        print("NOT FULLY CHECKED: offline, so %d case(s) were skipped (%s). Go online and run it again."
+              % (len(skipped), ", ".join(skipped)))
+        return 2
+    say("OK: the address bar navigates - typed URL, bare hostname and search.")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -241,22 +257,10 @@ def main():
 
     say("")
     say("=" * 68)
-    rec = record(ROOT, install, not bad, titles, skipped)
+    rec = record(ROOT, install, not bad and not skipped, titles, skipped)
     say("   recorded: %s" % rec)
     say("")
-    if bad:
-        print("FAIL: the address bar does not work")
-        for b in bad:
-            print("  - %s" % b)
-        print("")
-        print("  This is the defect a green build cannot see. Do not publish.")
-        return 1
-    if skipped:
-        print("OK: the address bar navigates (%d network case(s) skipped, offline)"
-              % len(skipped))
-        return 0
-    say("OK: the address bar navigates - typed URL, bare hostname and search.")
-    return 0
+    return verdict(bad, skipped, say)
 
 
 if __name__ == "__main__":

@@ -237,7 +237,8 @@ def verify_patches(ctx, run=_run):
     """After apply, --check must report every patch as already present (apply.sh counts a reverse-applying
     patch as skip) and nothing failing."""
     r = _apply(ctx, True, run=run)
-    r["detail"] = "patch set is in the tree" if r["ok"] else r["detail"]
+    if r["ok"] and r["mode"] != "ported":          # a ported tree was not compared with the set: its own words stay
+        r["detail"] = "patch set is in the tree"
     return r
 
 

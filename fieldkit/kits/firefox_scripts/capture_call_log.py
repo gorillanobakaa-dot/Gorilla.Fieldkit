@@ -41,9 +41,7 @@ USAGE
 """
 from fieldkit import proc as fkproc
 import argparse
-import csv
 import datetime
-import io
 import json
 import os
 import subprocess
@@ -90,19 +88,6 @@ BANNER = """
 """
 
 
-def running_firefox():
-    if sys.platform != "win32":
-        return []
-    try:
-        r = fkproc.run(["tasklist", "/FI", "IMAGENAME eq firefox.exe",
-                            "/FO", "CSV", "/NH"],
-                           capture_output=True, text=True, timeout=60)
-    except Exception:
-        return []
-    return [row[1] for row in csv.reader(io.StringIO(r.stdout or ""))
-            if len(row) >= 2 and row[0].lower() == "firefox.exe"]
-
-
 def ask(question):
     try:
         return input(question).strip().lower() in ("y", "yes")
@@ -131,16 +116,15 @@ def main():
         print("no installed Gorilla Unleashed found")
         return 2
 
-    pids = running_firefox()
+    pids = pp.running_firefox(install)
     if pids:
         if args.no_kill:
             print("REFUSED: firefox.exe is running (pid %s) and --no-kill was given."
-                  % ", ".join(pids))
+                  % ", ".join(map(str, pids)))
             return 1
         print("Closing Firefox (pid %s): a browser that is already running never "
-              "sees the logging switch, and the capture would be empty." % ", ".join(pids))
-        pp.stop_firefox()
-        if running_firefox():
+              "sees the logging switch, and the capture would be empty." % ", ".join(map(str, pids)))
+        if not pp.stop_firefox(install):
             print("could not close Firefox - close it, then run this again")
             return 1
 
@@ -184,7 +168,7 @@ def main():
         print('   python "working scripts/capture_call_log.py" --analyze "%s"' % logdir)
         return 1
     for _ in range(30):
-        if not running_firefox():
+        if not pp.running_firefox(install):
             break
         time.sleep(2)
 

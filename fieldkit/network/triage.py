@@ -796,6 +796,14 @@ def routes_verdict(ifaces: list[Iface]) -> tuple[int, list[str], list[str]]:
     return 0, v, nxt
 
 
+def _steered(index, mode, metric, desc, sysname) -> dict:
+    """The metric read again after the change."""
+    now = next((i for i in gather_interfaces(test_links=False, sysname=sysname) if i.index == index), None)
+    if now and (now.automatic_metric if mode == "restore" else now.metric == metric):
+        return {"ok": True, "exit": 0, "verdict": f"APPLIED: {desc}"}
+    return {"ok": False, "exit": 3, "verdict": f"NOT APPLIED: {desc}; Windows now says {now.metric if now else 'no such interface'}"}
+
+
 def steer_route(iface: str, mode: str = "demote", metric: int | None = None, apply_it: bool = True, sysname: str | None = None) -> dict:
     """mode: 'prefer' (low metric 20), 'demote' (high metric 150), or 'restore' (automatic)."""
     s = system_name(sysname)
@@ -828,11 +836,12 @@ def steer_route(iface: str, mode: str = "demote", metric: int | None = None, app
             admin = False
         if admin:
             run_ps(ps_cmd)
-            return {"ok": True, "exit": 0, "verdict": f"APPLIED: {desc}"}
+            return _steered(hit.index, mode, target_metric, desc, s)
         rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", "powershell.exe", f'-NoProfile -Command "{ps_cmd}"', None, 1)
         if rc <= 32:
             return {"ok": False, "exit": 2, "verdict": f"UAC declined or failed (code {rc}); nothing changed"}
-        return {"ok": True, "exit": 0, "verdict": f"OPENED ELEVATED POWERSHELL: {desc} (undo: fieldkit network restore-route {json.dumps(hit.alias)})"}
+        return {"ok": False, "exit": 3, "status": "pending", "verdict": f"ASKED, NOT CHECKED: {desc}. The window with your yes does it; "
+                f"look with: fieldkit network routes (undo: fieldkit network restore-route {json.dumps(hit.alias)})"}
 
     if s == "linux":
         nm = find_tool("nmcli")
@@ -860,7 +869,7 @@ def steer_route(iface: str, mode: str = "demote", metric: int | None = None, app
         services = [l.strip().lstrip("*").strip() for l in stxt.splitlines()[1:] if l.strip()]
         svc = hit.description if hit.description in services else next((x for x in services if hit.description.lower() in x.lower()), "")
         if not svc or mode == "restore":
-            return {"ok": True, "exit": 0, "verdict": f"macOS service order: use `networksetup -ordernetworkservices` (services: {', '.join(services)})"}
+            return {"ok": False, "exit": 2, "verdict": f"NOTHING CHANGED. macOS service order: use `networksetup -ordernetworkservices` (services: {', '.join(services)})"}
         ordered = ([svc] + [x for x in services if x != svc]) if mode == "prefer" else ([x for x in services if x != svc] + [svc])
         if not apply_it:
             return {"ok": True, "exit": 0, "status": "plan", "command": [ns, "-ordernetworkservices", *ordered], "verdict": f"PLAN: reorder macOS services -> {', '.join(ordered)}"}

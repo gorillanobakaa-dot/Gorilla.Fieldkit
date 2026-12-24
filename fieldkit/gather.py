@@ -202,10 +202,10 @@ def test_one(src, timeout=900):
         cmd = [py if c in ("python", "python3") else c for c in cmd]
         try:
             r = fkproc.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=timeout)
+                               timeout=timeout, moving=True)
             ok, tail = r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-2:]
         except subprocess.TimeoutExpired:
-            ok, tail = False, [f"timed out after {timeout} s"]
+            ok, tail = False, [f"no progress for {timeout} s"]
         runs.append({"cmd": " ".join(cmd[1:]), "ok": ok, "tail": tail})
     return {"name": src["name"], "ok": all(r["ok"] for r in runs), "runs": runs, "where": str(cwd)}
 

@@ -449,6 +449,11 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: tool.read-back-what-you-write
+    dont: "Write a file in a form of your own and leave the tools that read such files without it."
+    cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
+    do: "The writer's form gets a test in every reader, and a reader that finds a part missing says so in its result."
+    proof: rust/gorilla-audit/src/feed.rs
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
@@ -925,6 +930,26 @@ rules:
     cost: "2026-12-23: seven lists of 'duplicate' or 'unused' code were read again in the source: most claims were untrue or the code was kept for a reason; three were real."
     do: "Each claim is looked up in the code first. Only a proved one becomes a row, with the file and line that prove it."
     proof: "open: no check asks a finding for its proof"
+  - id: ci.a-hung-program-in-a-test-uses-no-processor
+    dont: "Build the stand-in of a hung program from something that keeps the processor busy."
+    cost: "2026-12-24: two tests called a busy child 'hung'. Since a time limit means time without progress, the limit rightly left it alone and one repair went red on GitHub twice."
+    do: "A hung program in a test is a tree where nothing moves (it waits for input or sleeps); a busy one is a test of its own, and it must survive."
+    proof: tests/test_liveness.py
+  - id: ci.a-test-waits-for-the-event-not-for-half-a-second
+    dont: "Sleep a fixed half second in a test and then read whether the thing happened."
+    cost: "2026-12-24: the repair of a red main waited one more round because a slow Windows machine needed longer than a test's fixed 0.5 s wait."
+    do: "Ask again until the event is there, with a patient end that only a real defect reaches."
+    proof: tests/test_long_horizon.py
+  - id: guard.a-program-seconds-old-may-not-be-readable-yet
+    dont: "Read a program's name or parent once, right after it appeared, and call an empty answer clean."
+    cost: "2026-12-24: the guard that watches tests for real windows missed one whose program had just started; main was red until the repair merged."
+    do: "Look again after a moment while the program is new; what stays unread is named as unread."
+    proof: tests/test_hog_flash.py
+  - id: ci.bookkeeping-is-never-a-red-pull-request
+    dont: "End a run red because a record that only makes the next run faster could not be written."
+    cost: "2026-12-24 18:55: every test of the repair for a red main had passed; the step that stores test times found nothing to store, ended with an error, and the merge stopped."
+    do: "Such a step warns and skips. Only a check of the change itself may turn a pull request red."
+    proof: .github/workflows/tests.yml
   - id: loop.a-lock-file-is-never-read-to-be-deleted
     dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
     cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
@@ -1255,6 +1280,36 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: code.slow-work-is-not-stopped-by-the-clock
+    dont: "Give an install, a test run, a conversion or a model load a fixed limit that kills it while it still works."
+    cost: "2026-12-24: the audit found 24 places where an old laptop lost finished work, or was told 'failed', only because it was slow."
+    do: "fieldkit.proc.run(..., timeout=N, moving=True): N seconds without any progress stop it, never N seconds of work. Catch TimeoutExpired, so one step that stands still does not end the rest."
+    proof: "tests/test_proc_idle.py"
+  - id: code.close-only-what-you-opened
+    dont: "End a program by its name (every firefox.exe, every hub.exe) before or after a check."
+    cost: "2026-12-24: the audit found six check scripts that closed the person's own browser, with unsaved work, or their running hub."
+    do: "Give the check its own profile folder and end it with fieldkit.proc.stop_using(folder). When the thing exists only once (a hotspot), stop with a plain sentence if the person's is running."
+    proof: "tests/test_proc_tree.py"
+  - id: code.one-question-one-answer
+    dont: "Let two commands work out the same answer in two ways, or name an option in a help text that the command does not take."
+    cost: "2026-12-24: the audit found two wifi commands naming two channels for one scan, a project brief that read last year's plan, a short name written twice, and a screenshot command that asked for an answer nobody could give it."
+    do: "The second command calls the first one's function. A refusal names an option that exists. With --json every answer is JSON, the refusal too."
+    proof: "tests/test_one_answer.py"
+  - id: code.no-answer-is-not-not-started
+    dont: "Start the same session a second way because the first way gave no answer in time."
+    cost: "2026-12-24: the audit found that 30 s without an answer over the cable started the same paid session again over SSH."
+    do: "Say that it may have started and how to look. A second way is only for a start that was refused."
+    proof: "tests/one_holder_mutations.yaml"
+  - id: code.a-lock-belongs-to-its-holder
+    dont: "Take a lock over because it is old, or keep it because some program has the holder's number."
+    cost: "2026-12-24: the audit found a send lock taken after 120 s from a slow sender, and a migration lock that any new program with the same number held for ever."
+    do: "Use core/oslock.FileLock: the system lets go when the holder ends. A lock file that stays holds the PID and its start time, and both are compared."
+    proof: "tests/one_holder_mutations.yaml"
+  - id: ci.take-a-request-back-by-its-door
+    dont: "Take the train label off by hand to keep a pull request out of main."
+    cost: "2026-12-24 17:19: the label was off, the declaration stayed, and the train merged the pull request into main in the middle of a release."
+    do: "`fieldkit ship ready N --withdraw`: it takes the declaration and both labels off."
+    proof: "tests/test_train.py"
   - id: port.the-installer-brings-what-was-released
     dont: "Let an installer fetch other files than the release that was tested and published."
     cost: "2026-12-24: both installers took the zip of the main branch. A new computer never got the ready programs of the release, nothing was compared with a published sum, and the screen promised 4 MB where 20 came."
@@ -1275,6 +1330,11 @@ rules:
     cost: "2026-12-24: the public 0.12.0 was sound, and its own check refused it for a missing package install run it never needs."
     do: "Read the kind of release from its data, check what it ships, and say what was not checked."
     proof: "tests/relfiles_source_release_mutations.yaml"
+  - id: gate.one-good-word-does-not-clear-the-text
+    dont: "Let one excusing word anywhere in a text cancel a warning about another part of it."
+    cost: "2026-12-24: the vision check dropped its warning when the words 'without approval' stood in any sentence, even when the next one made the run wait for a person."
+    do: "Judge each sentence by itself; an excuse clears only the sentence it stands in."
+    proof: "tests/vision_sentence_mutations.yaml"
   - id: port.the-package-manager-has-another-path
     dont: "Let an installer look for old copies only on its own PATH, or call that proven when no old copy was there."
     cost: "2026-12-24: apt starts an install script without /usr/local/bin on PATH. An old copy there stayed and hid the new Gorilla.Web; Gorilla OpenCode had the same fault, and its proof was green because it never planted an old copy."

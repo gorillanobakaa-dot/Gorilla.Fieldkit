@@ -151,3 +151,51 @@ def test_the_checks_of_a_slow_computer_are_stopped_for_no_progress_only(monkeypa
     assert firefox.node_check(tmp_path / "a.mjs") is None
     assert winps.ps_json("x", run=patient) == {"ok": True}
     assert asked == [("node", None, None), ("powershell", 300, None)]
+
+
+def test_a_caller_says_that_its_work_may_be_slow(monkeypatch):
+    """2026-12-24: an install, a test run or a model load on an old laptop was killed at its limit while it still worked."""
+    seen, wall = [], []
+    monkeypatch.setattr(proc, "_run_while_moving", lambda args, **kw: seen.append((args, kw["timeout"], "moving" in kw)))
+    monkeypatch.setattr(proc.subprocess, "run", lambda args, **kw: wall.append(args) or subprocess.CompletedProcess(args, 0, "", ""))
+    proc.run("a check | of a shell", shell=True, timeout=900, moving=True, capture_output=True, text=True)
+    proc.run(["cargo", "build"], timeout=900, capture_output=True, text=True)
+    assert seen == [("a check | of a shell", 900, False)] and wall == [["cargo", "build"]]
+
+
+def test_a_gh_call_keeps_its_limit_whatever_the_caller_says(monkeypatch):
+    from types import SimpleNamespace
+    wall = []
+    monkeypatch.setattr(proc, "_paced", lambda a, kw=None: SimpleNamespace(refused=lambda text: None))
+    monkeypatch.setattr(proc, "_run_while_moving", lambda *a, **k: pytest.fail("GitHub's pace is not judged by progress"))
+    monkeypatch.setattr(proc.subprocess, "run", lambda args, **kw: wall.append(kw["timeout"]) or subprocess.CompletedProcess(args, 0, "", ""))
+    proc.run(["gh", "release", "download"], timeout=900, moving=True, capture_output=True, text=True)
+    assert wall == [900]
+
+
+def _stuck(argv, **kw):
+    assert kw["moving"], "work that may be slow is judged by progress"
+    raise subprocess.TimeoutExpired(argv, kw["timeout"])
+
+
+def test_one_step_that_stands_still_does_not_end_the_whole_work(monkeypatch, tmp_path):
+    from fieldkit import portable
+    from fieldkit.cookbook import steps
+    from fieldkit.desk import recyclebin, registry
+    monkeypatch.setattr(proc, "run", _stuck)
+    assert registry._card_test(["x"], 300, tmp_path, {}) == (False, ["no progress for 300 s"])
+    assert portable._run(["x"], tmp_path).returncode == 124
+    assert steps.run_check("x") == (124, "the check made no progress for 900 s")
+    assert "Windows stopped answering" in recyclebin.restore([{"data": "x"}])
+
+
+def test_an_hour_of_waiting_for_github_is_not_a_failed_build(monkeypatch, tmp_path):
+    from fieldkit.desk import findbin
+
+    def run(argv, **kw):
+        if "watch" in argv:
+            raise subprocess.TimeoutExpired(argv, kw["timeout"])
+        return subprocess.CompletedProcess(argv, 0, '{"status": "in_progress"}', "")
+    monkeypatch.setattr(proc, "run", run)
+    said = findbin.fetch(run="123", src=str(tmp_path))
+    assert not said["ok"] and "still works on GitHub" in said["detail"]

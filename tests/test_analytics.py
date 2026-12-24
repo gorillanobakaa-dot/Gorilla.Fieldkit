@@ -25,7 +25,7 @@ def test_python_rules_give_the_golden_answers(case):
     i = case["in"]
     v = engine_py.classify(i["excerpt"], i["annotations"], i["failed_steps"], i["job_name"])
     assert (v["kind"], v["norm"], v["tests"]) == (case["kind"], case["norm"], case["tests"])
-    assert v["key"] == f"c-{engine_py.fnv1a(v['kind'] + '|' + v['norm']):016x}"
+    assert v["key"] == case["key"]            # written down, not worked out again with the formula under test
 
 
 def test_golden_covers_every_kind_but_cargo_and_pytest_e():

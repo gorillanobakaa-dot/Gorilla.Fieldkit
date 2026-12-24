@@ -105,18 +105,26 @@ def evaluate(procs, ram=None, data=None):
 
 
 def check(ram=None):
-    return evaluate(snapshot(), ram)
+    return {**evaluate(snapshot(), ram), "checked": bool(psutil)}
 
 
 def plain(res):
     """-> one plain line per finding, for `fieldkit procs check`."""
+    if not res.get("checked", True):
+        return ["budget: NOT CHECKED (the Python package psutil is missing, so no process could be read)"]
     return [f"over budget: {f['item']} - {f['why']}" for f in res["findings"]]
 
 
-def undeclared(root=None):
-    """-> names declared by hook-like modules but missing from budget.yaml; used by the CI gate. Items only."""
-    d = load()
-    return [i["name"] for i in d["items"] if not i.get("match") or i["kind"] not in d["kinds"]]
+
+def _report(res, js):
+    if js:
+        print(json.dumps(res, indent=1))
+    else:
+        for line in plain(res) or ["budget: OK (every hook and loop within its limit)"]:
+            print(line)
+        print("NEXT: " + ("fieldkit procs reap   # stops Fieldkit's own duplicates" if res["findings"] else
+                          "carry on" if res["checked"] else "fieldkit doctor   # says how to install what is missing"))
+    return 3 if res["findings"] or not res["checked"] else 0
 
 
 def main(argv=None):
@@ -128,14 +136,7 @@ def main(argv=None):
         d = load()
         print(json.dumps({"limits": limits(), "items": d["items"]}, indent=1))
         return 0
-    res = check()
-    if js:
-        print(json.dumps(res, indent=1))
-    else:
-        for line in plain(res) or ["budget: OK (every hook and loop within its limit)"]:
-            print(line)
-        print("NEXT: " + ("fieldkit procs reap   # stops Fieldkit's own duplicates" if res["findings"] else "carry on"))
-    return 3 if res["findings"] else 0
+    return _report(check(), js)
 
 
 if __name__ == "__main__":

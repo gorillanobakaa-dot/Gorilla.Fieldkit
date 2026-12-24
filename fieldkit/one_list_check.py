@@ -20,16 +20,23 @@ BOX = re.compile(r"^\s*[-*]\s+\[ \]\s+\S")
 ONE = ("docs/PLAN.md", "docs/HARNESS-PLAN.md", "docs/ROADMAP.md")   # ROADMAP.md: the starter kit's direction file
 
 
-def second_lists(root):
-    root = Path(root)
+def _files(root):
     r = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard"], capture_output=True,
                        text=True, encoding="utf-8")
+    if r.returncode:
+        raise SystemExit(f"one-list: NOT CHECKED, git could not list the files of {root}: {r.stderr.strip()[:200]}")
+    return r.stdout.splitlines()
+
+
+def second_lists(root):
+    root = Path(root)
+    files = _files(root)
     try:
         allow = [x.strip() for x in (root / "tools/one_list_allow.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
     except OSError:
         allow = []
     out = []
-    for rel in r.stdout.splitlines():
+    for rel in files:
         if not rel.endswith((".md", ".txt", ".yaml", ".yml")) or rel in ONE or rel.startswith("docs/plan/rows/") \
                 or any(fnmatch.fnmatchcase(rel, g) for g in allow):
             continue

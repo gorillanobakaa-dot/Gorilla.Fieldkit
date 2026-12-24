@@ -1,0 +1,8 @@
+# Each mutation must make tests/test_visual_runtime.py tests/test_profilefix.py fail
+#   fieldkit mutate --plan tests/silent_run_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_visual_runtime.py tests/test_profilefix.py
+- file: fieldkit/visual/runtime.py
+  swap: ["            if now == seen:\n                return None", "            if True:\n                return None"]
+  why: a visual run that still measures pages is stopped by the clock
+- file: kits/profilefix/profilefix.py
+  swap: ["    except subprocess.TimeoutExpired:\n        return None\n", "    except subprocess.TimeoutExpired:\n        return p.kill()\n"]
+  why: a slow uninstaller is stopped and leaves half a program

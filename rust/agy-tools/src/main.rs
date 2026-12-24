@@ -129,12 +129,22 @@ fn main() -> ExitCode {
             2
         }
     };
-    ExitCode::from(code as u8)
+    ExitCode::from(exit_byte(code.into()))
+}
+
+/// The system keeps one byte of an exit code: 256 would arrive as 0, a success. What does not fit is a plain failure.
+fn exit_byte(code: i64) -> u8 {
+    u8::try_from(code).unwrap_or(1)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failure_never_leaves_as_success() {
+        assert_eq!([0, 3, 255, 256, -1, 0xC000_0000].map(exit_byte), [0, 3, 255, 1, 1, 1]);
+    }
 
     #[test]
     fn cron_validator_catches_bad_input() {

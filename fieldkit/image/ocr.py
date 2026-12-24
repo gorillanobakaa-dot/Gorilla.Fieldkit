@@ -3,6 +3,7 @@ preprocessing) and find personal text in it with the detectors of `fieldkit priv
 could not be read is a finding, not a pass."""
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,17 @@ def _linux_tesseract_path() -> str | None:
     return None
 
 
+def _winrt_words(text):
+    """`line x y width height word` per output line -> the words with the place each one has in the picture."""
+    out = []
+    for ln in text.splitlines():
+        m = re.match(r"(\d+) (-?\d+) (-?\d+) (\d+) (\d+) (\S.*)", ln)
+        if m:
+            out.append({"text": m.group(6).strip(), "conf": 85.0, "box": [int(m.group(i)) for i in (2, 3, 4, 5)],
+                        "line": f"1-1-{m.group(1)}"})
+    return out
+
+
 def _winrt_ocr_fallback(path: str | Path, timeout: int = 120) -> dict | None:
     """Offline Windows Media OCR fallback when `tesseract` is not installed on Windows."""
     if sys.platform != "win32":
@@ -86,7 +98,9 @@ def _winrt_ocr_fallback(path: str | Path, timeout: int = 120) -> dict | None:
         "$bmp = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap]); "
         "$eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages(); "
         "$res = Await ($eng.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult]); "
-        "Write-Output $res.Text"
+        "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); $n = 0; "
+        "foreach ($l in $res.Lines) { $n++; foreach ($w in $l.Words) { $b = $w.BoundingRect; "
+        "'{0} {1} {2} {3} {4} {5}' -f $n, [int]$b.X, [int]$b.Y, [int]$b.Width, [int]$b.Height, $w.Text } }"
     )
     fd, ps_path = tempfile.mkstemp(prefix="fk-winrt-ocr-", suffix=".ps1")
     os.close(fd)
@@ -95,15 +109,16 @@ def _winrt_ocr_fallback(path: str | Path, timeout: int = 120) -> dict | None:
         r = fkproc.run(
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps_path, str(Path(path).resolve())],
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             timeout=timeout,
         )
         if r.returncode != 0:
             return None
-        txt = (r.stdout or "").strip()
-        words = [{"text": w, "conf": 85.0, "box": [0, 0, 0, 0], "line": f"1-1-{idx}"}
-                 for idx, ln in enumerate(txt.splitlines(), 1) for w in ln.split()]
-        return {"file": str(path), "lang": "eng", "text": txt, "words": words}
+        words = _winrt_words(r.stdout or "")
+        rows = {}
+        for w in words:
+            rows.setdefault(w["line"], []).append(w["text"])
+        return {"file": str(path), "lang": "eng", "text": "\n".join(" ".join(x) for x in rows.values()), "words": words}
     except (OSError, subprocess.SubprocessError):
         return None
     finally:
@@ -152,7 +167,7 @@ def read(path, lang="eng", run=fkproc.run, timeout=180):
                     return _scale_boxes(wres, scale)
             raise measure.ImageError("tesseract is not installed: run `fieldkit image doctor`")
 
-        r = run([exe, str(path), "stdout", "-l", lang, "tsv"], capture_output=True, text=True, timeout=timeout)
+        r = run([exe, str(path), "stdout", "-l", lang, "tsv"], capture_output=True, text=True, timeout=timeout, moving=True)
         if r.returncode != 0 and not prep_path:
             raise measure.ImageError(f"tesseract failed: {(r.stderr or '').strip()[:200]}")
         best = parse_tsv(r.stdout, path, lang) if r.returncode == 0 else {"file": str(path), "lang": lang, "text": "", "words": []}
@@ -160,7 +175,7 @@ def read(path, lang="eng", run=fkproc.run, timeout=180):
 
         if prep_path and was_dark:
             rp = run([exe, str(prep_path), "stdout", "-l", lang, "--psm", "6", "tsv"],
-                     capture_output=True, text=True, timeout=timeout)
+                     capture_output=True, text=True, timeout=timeout, moving=True)
             if rp.returncode == 0:
                 cand = _scale_boxes(parse_tsv(rp.stdout, path, lang), scale)
                 if _score_ocr(cand) >= _score_ocr(best):
@@ -226,6 +241,10 @@ def check(path, lang="eng", terms=None, run=fkproc.run):
     return findings(res, terms), res
 
 
+def _placed(hit):
+    return bool(hit["boxes"]) and all(w > 0 and h > 0 for _, _, w, h in hit["boxes"])
+
+
 def redact(path, hits, out=None):
     """A copy with the boxes of HITS blacked out. Never the original. -> the copy's path."""
     from ..shot import look
@@ -235,6 +254,8 @@ def redact(path, hits, out=None):
     dst = Path(out) if out else src.with_name(src.stem + ".redacted.png")
     if dst.resolve() == src.resolve():
         raise measure.ImageError("the redacted copy would overwrite the original")
+    if not all(map(_placed, hits)):
+        raise measure.ImageError("a finding has no place in the picture: it cannot be blacked out, no copy was written")
     im = Image.open(src).convert("RGB")
     dr = ImageDraw.Draw(im)
     for h in hits:

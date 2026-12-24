@@ -11,6 +11,8 @@ params:
   pictures: "a folder or one file with your own pictures (logo, drawing, photo, old icon), e.g. C:/Users/you/Pictures/mylogo.png"
   source_branding: "the branding folder in the project source tree, which lists the required files"
   built_branding: "the branding folder the build will use"
+  words: "two or three words of the question, e.g. wifi channel"
+  pr: "the number of the pull request, e.g. 1234"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
 programs:
   python: "Python 3, the one Fieldkit runs on"
@@ -74,6 +76,28 @@ procedures:
       - {id: B4, does: "Do the same work again and watch once more: it is repaired only when the count is 0, and then it is merged with the procedure named change.", say: {es: "Haz otra vez el mismo trabajo y mira de nuevo: está arreglado solo cuando la cuenta es 0, y entonces se une con el procedimiento llamado change.", it: "Rifai lo stesso lavoro e guarda di nuovo: è riparato solo quando il conto è 0, e allora si unisce con la procedura chiamata change.", pt: "Faça o mesmo trabalho de novo e observe outra vez: está consertado só quando a contagem é 0, e então se junta com o procedimento chamado change.", ro: "Fă din nou aceeași muncă și urmărește încă o dată: e reparat doar când numărul este 0, iar atunci se îmbină cu procedura numită change."},
          run: "fieldkit hog consoles --flash 60", check: "fieldkit hog consoles --flash 60", systems: [windows], next: null, enforced_by: [ci:test_hog_flash.py]}
 
+  - id: slow-work-killed
+    title: "Work on a slow computer was stopped by a time limit: find the limit and repair it"
+    steps:
+      - {id: S1, does: "Find the line that starts the program: the message says how many seconds the limit was.", say: {es: "Busca la línea que arranca el programa: el mensaje dice de cuántos segundos era el límite.", it: "Trova la riga che avvia il programma: il messaggio dice di quanti secondi era il limite.", pt: "Ache a linha que inicia o programa: a mensagem diz de quantos segundos era o limite.", ro: "Găsește linia care pornește programul: mesajul spune de câte secunde era limita."},
+         run: "fieldkit lessons dont clock", check: "fieldkit lessons dont clock", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_proc_idle.py]}
+      - {id: S2, does: "Add moving=True to that fieldkit.proc.run call, so only standing still ends it, and catch TimeoutExpired so the rest of the work goes on.", say: {es: "Añade moving=True a esa llamada de fieldkit.proc.run, para que solo la pare estar quieta, y captura TimeoutExpired para que siga el resto del trabajo.", it: "Aggiungi moving=True a quella chiamata di fieldkit.proc.run, così la ferma solo lo stare immobile, e cattura TimeoutExpired perché il resto del lavoro continui.", pt: "Adicione moving=True a essa chamada de fieldkit.proc.run, para que só ficar parada a encerre, e capture TimeoutExpired para o resto do trabalho seguir.", ro: "Adaugă moving=True la acel apel fieldkit.proc.run, ca doar statul pe loc să îl oprească, și prinde TimeoutExpired ca restul muncii să meargă mai departe."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proc_idle.py]}
+
+  - id: a-lock-that-stays
+    title: "A command says that another one holds the lock: find the holder and repair the lock"
+    steps:
+      - {id: L1, does: "Read the rule for locks: age never decides, only whether the holder still runs.", say: {es: "Lee la regla de los bloqueos: la edad nunca decide, solo si quien lo tiene sigue funcionando.", it: "Leggi la regola dei blocchi: l'età non decide mai, solo se chi lo tiene è ancora in funzione.", pt: "Leia a regra dos bloqueios: a idade nunca decide, só se quem o tem ainda está em execução.", ro: "Citește regula pentru blocaje: vechimea nu decide niciodată, doar dacă cel care îl ține mai rulează."},
+         run: "fieldkit lessons dont holder", check: "fieldkit lessons dont holder", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_one_holder.py]}
+      - {id: L2, does: "Put core/oslock.FileLock in place of the lock file, so the system lets go when the holder ends, then check the change.", say: {es: "Pon core/oslock.FileLock en lugar del archivo de bloqueo, para que el sistema lo suelte cuando termine quien lo tiene, y comprueba el cambio.", it: "Metti core/oslock.FileLock al posto del file di blocco, così il sistema lo lascia quando finisce chi lo tiene, poi controlla la modifica.", pt: "Ponha core/oslock.FileLock no lugar do arquivo de bloqueio, para que o sistema o solte quando quem o tem terminar, e verifique a mudança.", ro: "Pune core/oslock.FileLock în locul fișierului de blocare, ca sistemul să îl elibereze când se termină cel care îl ține, apoi verifică schimbarea."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_holder.py]}
+
+  - id: take-a-request-back
+    title: "A pull request must not go in yet: take it back from the merge train"
+    steps:
+      - {id: T1, does: "Withdraw it by its own command: a label taken off by hand leaves the declaration, and the train still merges it.", say: {es: "Retírala con su propio comando: una etiqueta quitada a mano deja la declaración, y el tren la une igual.", it: "Ritirala con il suo comando: un'etichetta tolta a mano lascia la dichiarazione, e il treno la unisce lo stesso.", pt: "Retire-o com o comando próprio: uma etiqueta tirada à mão deixa a declaração, e o trem o junta mesmo assim.", ro: "Retrage-o cu comanda lui: o etichetă scoasă de mână lasă declarația, iar trenul îl unește oricum."},
+         run: "fieldkit ship ready {pr} --withdraw", check: "fieldkit ship train --dry-run", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train.py]}
+
   - id: release
     title: "Release Fieldkit"
     steps:
@@ -84,6 +108,14 @@ procedures:
          run: "fieldkit release-page check releases/notes/v{v}/page.md", check: "fieldkit release-page check releases/notes/v{v}/page.md",
          systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
+
+  - id: two-answers
+    title: "Two commands give two answers to one question: find both and leave one"
+    steps:
+      - {id: S1, does: "Find every command that answers the question and run each one on the same input.", say: {es: "Busca todos los comandos que responden a la pregunta y pásales la misma entrada.", it: "Trova tutti i comandi che rispondono alla domanda e dai a ciascuno lo stesso ingresso.", pt: "Encontra todos os comandos que respondem à pergunta e dá a cada um a mesma entrada.", ro: "Găsește toate comenzile care răspund la întrebare și dă-le aceeași intrare."},
+         run: "fieldkit tools find {words}", check: "fieldkit tools find {words}", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_one_answer.py]}
+      - {id: S2, does: "Keep the function that weighs more facts, let the other command call it, and add a test that compares both answers.", say: {es: "Quédate con la función que tiene en cuenta más datos, haz que el otro comando la llame y añade una prueba que compare las dos respuestas.", it: "Tieni la funzione che considera più dati, fai in modo che l'altro comando la chiami e aggiungi un test che confronti le due risposte.", pt: "Fica com a função que considera mais dados, faz o outro comando chamá-la e junta um teste que compare as duas respostas.", ro: "Păstrează funcția care ține cont de mai multe date, fă cealaltă comandă să o cheme și adaugă un test care compară cele două răspunsuri."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_answer.py]}
 
   - id: search-program-changed
     title: "The Rust search program changed: bring the ready programs of all systems from GitHub"

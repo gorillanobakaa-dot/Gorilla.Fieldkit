@@ -54,10 +54,10 @@ def main(argv=None):
         rows = bench.curve(sizes, folder)
         for r in rows:
             print(f"  {r['mb']:>7} MB  {r['seconds']:>8} s  {r['mbs']:>6} MB/s  RAM peak {r['peak_mb']} MB")
-        ok = bench.is_flat_and_linear(rows) if len(rows) > 1 else True
-        print(f"linear and flat RAM: {ok}")
+        said, code = bench.verdict(rows)
+        print(f"linear and flat RAM: {said}")
         print("NEXT: fk flow plan")
-        return 0 if ok else 3
+        return code
     if verb == "report":
         from . import report
         out = _flag(args, "--out")

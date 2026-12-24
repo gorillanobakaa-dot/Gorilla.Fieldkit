@@ -290,14 +290,26 @@ fn revs_of(repo: &Path, offline: bool, do_fetch: bool, notes: &mut Vec<String>) 
     out
 }
 
-/// Where each pattern is: places per pattern, from file names and file contents.
+/// `git grep`: Some("") when nothing matched (git ends with 1), None when git could not search.
+fn grep(repo: &Path, args: &[&str]) -> Option<String> {
+    let out = crate::proc::command("git").arg("-C").arg(repo).args(["-c", "core.fsmonitor=false", "-c", "color.ui=never", "grep"])
+        .args(args).stdin(std::process::Stdio::null()).env("GIT_OPTIONAL_LOCKS", "0").output().ok()?;
+    matches!(out.status.code(), Some(0 | 1)).then(|| String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+/// Where each pattern is: places per pattern, from file names and file contents. The last answer is false when a
+/// search failed: "found nowhere" then proves nothing (a note names what was not searched).
 fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp: &Path, offline: bool, do_fetch: bool,
-    notes: &mut Vec<String>) -> (BTreeMap<String, BTreeSet<Place>>, Vec<Place>) {
+    notes: &mut Vec<String>) -> (BTreeMap<String, BTreeSet<Place>>, Vec<Place>, bool) {
     let mut at: BTreeMap<String, BTreeSet<Place>> = BTreeMap::new();
     let mut all_places = Vec::new();
     let texts: Vec<&String> = pats.iter().filter(|p| p.len() >= 5).collect();
     let patfile = tmp.join(format!("gorilla-audit-verdict-{}.txt", std::process::id()));
-    let _ = fs::write(&patfile, texts.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+    let mut searched = true;
+    if let Err(e) = fs::write(&patfile, texts.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")) {
+        notes.push(format!("{}: {e}; file contents NOT searched, only file names", disp(&patfile)));
+        searched = false;
+    }
     let ps = patfile.to_string_lossy().to_string();
     let mark = |hits: Vec<(String, String)>, place_of: &dyn Fn(&str) -> Option<Place>, at: &mut BTreeMap<String, BTreeSet<Place>>| {
         let mut uniq: BTreeSet<(String, String)> = BTreeSet::new();
@@ -325,7 +337,11 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
         }
         for r in &revs {
             all_places.push(r.place.clone());
-            let ls = git(repo, &["ls-tree", "-r", "--name-only", &r.rev]).unwrap_or_default();
+            let ls = git(repo, &["ls-tree", "-r", "--name-only", &r.rev]).unwrap_or_else(|| {
+                notes.push(format!("{}: git did not list the files; NOT searched", r.place.label));
+                searched = false;
+                String::new()
+            });
             let mut names = BTreeSet::new();
             for n in ls.lines() {
                 let n = n.to_lowercase();
@@ -342,9 +358,13 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
             continue;
         }
         for chunk in revs.chunks(12) {
-            let mut args: Vec<&str> = vec!["grep", "-I", "-o", "-F", "-f", &ps];
+            let mut args: Vec<&str> = vec!["-I", "-o", "-F", "-f", &ps];
             args.extend(chunk.iter().map(|r| r.rev.as_str()));
-            let out = git(repo, &args).unwrap_or_default();
+            let Some(out) = grep(repo, &args) else {
+                notes.push(format!("{}: git grep failed; the contents of {} place(s) NOT searched", disp(repo), chunk.len()));
+                searched = false;
+                continue;
+            };
             let by_rev: BTreeMap<&str, &Place> = chunk.iter().map(|r| (r.rev.as_str(), &r.place)).collect();
             mark(parse_grep(&out, true), &|r: &str| by_rev.get(r).map(|p| (*p).clone()), &mut at);
         }
@@ -357,7 +377,7 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
             continue;
         }
         let mut files = Vec::new();
-        list(dir, &mut files, 0);
+        listed(dir, &mut files, notes);
         let names: BTreeSet<String> = files.iter().flat_map(|f| {
             let rel = f.strip_prefix(dir).unwrap_or(f).to_string_lossy().to_lowercase().replace('\\', "/");
             let base = rel.rsplit('/').next().unwrap_or(&rel).to_string();
@@ -369,24 +389,38 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
             }
         }
         if !texts.is_empty() {
-            let out = git(dir, &["grep", "--no-index", "-I", "-o", "-F", "-f", &ps]).unwrap_or_default();
+            let Some(out) = grep(dir, &["--no-index", "-I", "-o", "-F", "-f", &ps]) else {
+                notes.push(format!("installed copy {}: git grep failed; file contents NOT searched", disp(dir)));
+                searched = false;
+                continue;
+            };
             mark(parse_grep(&out, false), &move |_r: &str| Some(place.clone()), &mut at);
         }
         notes.push(format!("installed copy {}: text files searched; compiled binaries are matched by file name only", disp(dir)));
     }
     let _ = fs::remove_file(&patfile);
-    (at, all_places)
+    (at, all_places, searched)
 }
 
-fn list(root: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+/// Every file of a folder; a note when some of it was not listed.
+fn listed(root: &Path, out: &mut Vec<PathBuf>, notes: &mut Vec<String>) {
+    let mut left = 0;
+    list(root, out, 0, &mut left);
+    if left > 0 {
+        notes.push(format!("{}: {left} folder(s) NOT listed (deeper than 12 levels, after 200000 files, or not readable)", disp(root)));
+    }
+}
+
+fn list(root: &Path, out: &mut Vec<PathBuf>, depth: usize, left: &mut usize) {
     if depth > 12 || out.len() > 200_000 {
+        *left += 1;
         return;
     }
-    let Ok(rd) = fs::read_dir(root) else { return };
+    let Ok(rd) = fs::read_dir(root) else { *left += 1; return };
     for e in rd.flatten() {
         let Ok(t) = e.file_type() else { continue };
         if t.is_dir() && !t.is_symlink() {
-            list(&e.path(), out, depth + 1);
+            list(&e.path(), out, depth + 1, left);
         } else if t.is_file() {
             out.push(e.path());
         }
@@ -439,17 +473,25 @@ const PATCH_EXT: &[&str] = &["patch", "diff"];
 pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bool, do_fetch: bool) -> (Vec<Decision>, Vec<String>, Vec<Place>) {
     let mut notes = Vec::new();
     let mut files = Vec::new();
-    list(dir, &mut files, 0);
+    listed(dir, &mut files, &mut notes);
     files.sort();
+    let mut out = Vec::new();
     let mut docs: Vec<(PathBuf, Vec<(usize, String, Vec<String>)>, Vec<String>)> = Vec::new();
     let mut patches: Vec<(PathBuf, Vec<String>, Vec<String>, Vec<String>, Vec<String>, Option<u64>)> = Vec::new();
     let mut pats: BTreeSet<String> = BTreeSet::new();
     for f in &files {
         let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-        let Ok(bytes) = fs::read(f) else { continue };
-        if bytes.len() > 4_000_000 {
+        if !PATCH_EXT.contains(&ext.as_str()) && !DOC_EXT.contains(&ext.as_str()) {
             continue;
         }
+        let bytes = match fs::read(f) {
+            Ok(b) if b.len() <= 4_000_000 => b,
+            r => {
+                let reason = r.map_or_else(|e| format!("not readable: {e}"), |b| format!("{} bytes: too big to judge", b.len()));
+                out.push(Decision { path: f.clone(), verdict: "NOT-READ", action: "KEEP", reason, details: Vec::new() });
+                continue;
+            }
+        };
         let text = String::from_utf8_lossy(&bytes).to_string();
         if PATCH_EXT.contains(&ext.as_str()) {
             let added = patch_added(&text);
@@ -459,7 +501,7 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
             let mtime = fs::metadata(f).ok().and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs());
             patches.push((f.clone(), added, removed, patch_files(&text), patch_new_files(&text), mtime));
-        } else if DOC_EXT.contains(&ext.as_str()) {
+        } else {
             let reqs: Vec<(usize, String, Vec<String>)> = extract(&text).into_iter()
                 .map(|(n, t, _)| { let r: Vec<String> = doc_refs(&t).into_iter().collect(); (n, t, r) }).collect();
             let whole: Vec<String> = doc_refs(&text).into_iter().collect();
@@ -471,7 +513,7 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
         }
     }
     let tmp = std::env::temp_dir();
-    let (at, places) = locate(repos, installed, &pats, &tmp, offline, do_fetch, &mut notes);
+    let (at, places, searched) = locate(repos, installed, &pats, &tmp, offline, do_fetch, &mut notes);
     let have_inst = !installed.is_empty();
     // Deploy check: an installed copy older than the newest commit on main does not run what main says.
     // Each installed directory is paired with the repository whose folder name it contains (Gorilla.FanControl ->
@@ -490,16 +532,15 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
             _ => {}
         }
     }
-    let mut out = Vec::new();
     for (path, added, removed, touched, created, mtime) in patches {
         let t = tally(&added, &at, have_inst);
         let r = tally(&removed, &at, have_inst);
         // The old code the patch fixes is gone from main, and main changed those files after the patch was written:
         // the code was rewritten another way, so the patch is stale, not missing work.
-        let old_gone = r.total > 0 && pct(r.main, r.total) <= 10;
+        let old_gone = searched && r.total > 0 && pct(r.main, r.total) <= 10;
         // A patch that only creates files has no old code to look for: it is stale when every file it creates is
         // already on main (written another way, since its lines are not there) and main changed them later.
-        let created_exist = !created.is_empty() && created.len() == touched.len() && all_on_main(&git, repos, &created);
+        let created_exist = searched && !created.is_empty() && created.len() == touched.len() && all_on_main(&git, repos, &created);
         let changed_after = match (newest_change(&git, repos, &touched), mtime) { (Some(c), Some(m)) => c > m, _ => false };
         let (verdict, action, reason) = if t.total == 0 {
             ("NO-CONTENT", "REVIEW", "patch adds no distinctive lines".to_string())
@@ -613,6 +654,24 @@ mod tests {
     fn patch_lines_are_added_and_distinctive() {
         let p = "--- a/x.rs\n+++ b/x.rs\n@@ -1 +1,3 @@\n-old line that goes away\n+    let distinctive_value = 42;\n+}\n";
         assert_eq!(patch_added(p), vec!["let distinctive_value = 42;".to_string()]);
+    }
+
+    #[test]
+    fn a_search_that_failed_is_not_an_empty_answer() {
+        let d = std::env::temp_dir().join(format!("ga-grep-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("a.txt"), "hello\n").unwrap();
+        assert_eq!(grep(&d, &["--no-index", "-o", "-F", "-e", "nowhere-here"]), Some(String::new()));
+        assert_eq!(grep(&d, &["--no-index", "-o", "-F", "-f", "no-such-pattern-file"]), None);
+        fs::write(d.join("big.md"), "x".repeat(4_000_001)).unwrap();
+        let (rows, _, _) = verdict(&d, &[], &[], true, false);
+        assert!(rows.iter().any(|r| r.verdict == "NOT-READ" && r.action == "KEEP" && r.reason.contains("too big")));
+        let (mut files, mut notes, mut deep) = (Vec::new(), Vec::new(), d.clone());
+        for _ in 0..14 { deep.push("n"); }
+        fs::create_dir_all(&deep).unwrap();
+        listed(&d, &mut files, &mut notes);
+        assert!(notes.len() == 1 && notes[0].contains("NOT listed"));
+        fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

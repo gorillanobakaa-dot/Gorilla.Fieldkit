@@ -111,8 +111,9 @@ echo "RESULT: $(cat "result-$LABEL.json" 2>/dev/null || echo none)"
 # vmmap suspends the process it reads, so it runs only after the measurement
 for p in $MINE; do
   role=$(ps -o command= -p $p | awk '{print $NF}' | cut -c1-12)
-  maps=$(vmmap $p 2>/dev/null | grep -o -E 'AppleIntel[A-Za-z0-9]*VA[A-Za-z0-9]*|AppleGVA[A-Za-z]*|VideoToolbox|AppleVADriver' | sort | uniq -c | tr '\n' ' ')
-  echo "PROC $p $role maps: $maps"
+  raw=$(vmmap $p 2>/dev/null) && read=ok || read=UNREAD
+  maps=$(echo "$raw" | grep -o -E 'AppleIntel[A-Za-z0-9]*VA[A-Za-z0-9]*|AppleGVA[A-Za-z]*|VideoToolbox|AppleVADriver' | sort | uniq -c | tr '\n' ' ')
+  echo "PROC $p $role $read maps: $maps"
 done
 PARENT=$(for p in $MINE; do ps -o command= -p $p | grep -q contentproc || echo $p; done | head -1)
 [ -n "$PARENT" ] && kill "$PARENT" 2>/dev/null
@@ -180,7 +181,8 @@ def parse_log(text):
             head, _, maps = line.partition(" maps:")
             parts = head.split()
             drivers = {m.group(2): int(m.group(1)) for m in re.finditer(r"(\d+)\s+(\S+)", maps)}
-            out["procs"].append({"pid": parts[1], "role": parts[2] if len(parts) > 2 else "?", "drivers": drivers})
+            out["procs"].append({"pid": parts[1], "role": parts[2] if len(parts) > 2 else "?", "drivers": drivers,
+                                 "unread": parts[-1] == "UNREAD"})
     return out
 
 
@@ -220,6 +222,8 @@ def judge(hw, sw, dt_hw=None, dt_sw=None):
         v = "INCOMPLETE: the decoder driver was mapped with hardware decoding OFF, so the switch did not take; " + facts
     elif hp:
         v = "HARDWARE DECODE: Apple's decoder driver is mapped in the browser only with hardware decoding on; " + facts
+    elif per_frame is None and any(p.get("unread") for p in hw["procs"]):
+        v = "INCOMPLETE: vmmap could not read every browser process, so a decoder driver may have been missed; " + facts
     else:
         v = "NO HARDWARE DECODE: no browser process mapped Apple's decoder driver with hardware decoding on; " + facts
     return {"verdict": v, "hw": {"total": ht, "dropped": hd, "decoder_procs": hp},
