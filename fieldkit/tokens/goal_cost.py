@@ -180,8 +180,6 @@ def hook_line(call, event, agent=None, data=None, lang=None):
             return ""
         if data is None and not MAYBE.search(str(call.get("prompt") or "")[:4000]):
             return ""                                 # most prompts: no yaml import, no 40 ms parse
-        if data is None and not MAYBE.search(str(call.get("prompt") or "")[:4000]):
-            return ""                                 # most prompts: no yaml import, no 40 ms parse
         data = data or load()
         agent = agent or call.get("_agent_kind") or "claude"
         agent = agent if agent in data["agents"] else "claude"
