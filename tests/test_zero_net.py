@@ -1144,7 +1144,7 @@ def test_retire_reads_the_last_handover_from_net_yaml_not_the_log(monkeypatch):
     net.handover(ZERO, to=TWO, channels=[FakeChannel()], now=T0 + 40)
     assert net.load_net()["last_handover"][ZERO]["ts"] == T0 + 40
     with monkeypatch.context() as m:                                    # undo() would also undo the net's own test folder
-        m.setattr(net, "entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
+        m.setattr(net, "iter_entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
         assert retire._last_handover_from(ZERO)["ts"] == T0 + 40
         assert retire._last_handover_from(TWO) is None
     old = dict(net.load_net())
