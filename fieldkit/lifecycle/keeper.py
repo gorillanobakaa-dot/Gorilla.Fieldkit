@@ -490,6 +490,12 @@ class Ports(HookPorts):
         from ..zero import schedule
         return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
 
+    def rules_follow(self):
+        """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
+        Only a hand-typed `fieldkit sync --apply` did it, so on 2026-12-24 five agents still had old rules."""
+        return detached([sys.executable, "-c", "from fieldkit.core import sync; sync.rules_row(); sync.portable_row()"],
+                        updated_folder(self.repo))
+
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
         rows = []
@@ -499,6 +505,8 @@ class Ports(HookPorts):
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
+        if any(x.get("verdict") == "TAKEN" and Path(x["repo"]) == Path(self.repo) for x in rows):
+            self.rules_follow()
         return rows
 
     def main_state(self):                                # rule main_red
@@ -728,6 +736,16 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
+        """Hand the plan changes to a process of their own (flipship): the loop does not wait for the push."""
+        from . import flipship
+        return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def permanence(self, now=None):
+        """What the scan of the work folders found, read by a process of its own (permscan); None = no new answer yet."""
+        from . import permscan
+        return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
@@ -815,6 +833,15 @@ class Ports(HookPorts):
         except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
             return {}
         return {r["number"]: r["state"] for r in rows or []}
+
+    def row_requests(self):
+        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
+        A parked one holds no row: nobody works on it."""
+        g = self.gh()
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
+                       "--json", "number,headRefName,files") or []
+        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+                for f in r.get("files") or [] if f["path"].startswith("docs/plan/rows/")}
 
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
@@ -1863,8 +1890,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
-    from . import slotfill
-    return slotfill.rule_plan_flip(p, cfg, st, ctx)
+    from . import flipship, slotfill
+    return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
 def _brief_rewritten(p, brief, stamp):
     """Is the brief file newer than the stamp of its last start?"""
@@ -2084,6 +2111,12 @@ def rule_approved_stale(p, cfg, st, ctx):
     return out
 
 
+def _permanence_again(st, ctx):
+    """No new scan to read: what the last one found is said again, so no finding is dropped."""
+    ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+    return []
+
+
 def rule_permanence(p, cfg, st, ctx):
     """UNPUSHED or UNMERGED work older than stale_after_h (fieldkit/lifecycle/permanence.py): said in the room and in
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
@@ -2093,10 +2126,11 @@ def rule_permanence(p, cfg, st, ctx):
     # scans the entries of the last one are said again from the state file, so no finding is dropped.
     last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
     if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
-        ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
-        return []
-    scan = getattr(p, "permanence", None)
-    findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+        return _permanence_again(st, ctx)
+    scan = getattr(p, "permanence", None) or (lambda now: permanence.scan(now=now, keeper=True))
+    findings = scan(now=ctx["now"])
+    if findings is None:                         # its own process is still reading: the last findings are said again
+        return _permanence_again(st, ctx)
     wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
@@ -2508,6 +2542,18 @@ def refill(p, cfg, st, ctx):
 
 
 def between_rules(p, cfg, st, ctx):
+    """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
+    `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
+    t0 = time.monotonic()
+    try:
+        _look_between(p, cfg, st, ctx)
+    finally:
+        looks, spent = ctx.get("between", (0, 0.0))
+        ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
+        st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+def _look_between(p, cfg, st, ctx):
     """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
     (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
     is read again here: the pass's own list still shows the batch that has closed."""

@@ -1589,19 +1589,12 @@ command:hub say|Says one short line on the agents' net, to everyone or to one se
 command:hub start|Starts the Hub for the agents with no wifi, on this computer and the cable.|Pornește Hub-ul pentru agenți fără wifi, pe acest calculator și pe cablu.
 command:hub status|Says whether the agents' net is up and who you are on it.|Spune dacă rețeaua agenților merge și cine ești în ea.
 command:hub who|Shows who is on the agents' net and who answered the comms check.|Arată cine e în rețeaua agenților și cine a răspuns la verificare.
-tool:dispatch|The one merger: joins waiting changes into batches and merges them, one at a time.|Singurul care îmbină: adună modificările care așteaptă în loturi și le îmbină, pe rând.
-command:dispatch tick|Does one step of merging: checks, merges a green batch, builds the next.|Face un pas de îmbinare: verifică, îmbină un lot verde, pregătește următorul.
-command:dispatch plan|Shows the next batch it would build, without sending anything.|Arată următorul lot pe care l-ar face, fără să trimită nimic.
-command:dispatch status|Says where your change is: queued, in a batch, or held.|Spune unde e modificarea ta: în coadă, într-un lot sau oprită.
-command:dispatch enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
-command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modificarea ta din coada de îmbinare.
 command:next-order show|Says what this session should do next: its held change, an order, or the oldest free task.|Spune ce are de făcut sesiunea mai departe: modificarea ei oprită, un ordin sau cea mai veche sarcină liberă.
 command:next-order leases|Shows which session holds which task, so no task is done twice.|Arată ce sesiune ține ce sarcină, ca nicio sarcină să nu fie făcută de două ori.
 command:next-order release|Gives a task back so another session can take it.|Dă înapoi o sarcină, ca altă sesiune să o poată lua.
 command:next-order free|Lists the helper sessions that have nothing left to do.|Arată sesiunile ajutătoare care nu mai au nimic de făcut.
 command:next-order worker|Marks a session as a helper, so it gets the next task when it finishes.|Marchează o sesiune ca ajutor, ca să primească următoarea sarcină când termină.
 command:next-order pool|Lets one session take plan tasks when it finishes. Other sessions stay on their own job.|Lasă o sesiune să ia sarcini din plan când termină. Celelalte rămân la propria lucrare.
-command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
 command:catchup|Brings this computer level after time away.|Aduce computerul la zi după o pauză.
