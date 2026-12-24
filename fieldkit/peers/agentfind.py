@@ -122,6 +122,12 @@ def version_of(exe, args, run=fkproc.run):
     return text.splitlines()[0][:80] if text else ""
 
 
+def _version_if_right(path, vargs, must, run, wanted):
+    """The version line, "" when nobody needs it, None for another program (the desktop app's own claude.exe)."""
+    ver = version_of(path, vargs, run) if wanted or must else ""
+    return ver if must in ver else None
+
+
 def find_one(name, which=shutil.which, procs=None, glob=_glob.glob, isfile=os.path.isfile, run=fkproc.run,
              osname=None, home=None, env=None, version=True):
     """-> {agent, installed, path, version, how, running}. how: 'PATH', 'process', 'known place' or ''.
@@ -146,8 +152,8 @@ def find_one(name, which=shutil.which, procs=None, glob=_glob.glob, isfile=os.pa
         seen.add(path)
         if name == "agy" and Path(path).stem.lower() in ("antigravity", "electron"):
             continue
-        ver = version_of(path, vargs, run) if version or must else ""
-        if must and must not in ver:                             # e.g. the desktop app's own claude.exe: not Claude Code
+        ver = _version_if_right(path, vargs, must, run, version)
+        if ver is None:
             continue
         return {"agent": name, "installed": True, "path": path, "version": ver, "how": how, "running": pids}
     return {"agent": name, "installed": False, "path": "", "version": "", "how": "", "running": pids}

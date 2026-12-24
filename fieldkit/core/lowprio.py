@@ -77,8 +77,8 @@ def foreman():
 
 
 def _lists():
-    import yaml
-    return yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}
+    from fieldkit.core.settings import load_yaml
+    return load_yaml(CFG.read_text(encoding="utf-8")) or {}
 
 
 def verbs():
