@@ -43,7 +43,7 @@ of each one:
                     brief, and one net note to Zero; closed there when the item is done
     roadmap         each page of state/roadmaps.yaml older than 15 min is rewritten (fieldkit roadmap tick, G17.34); reads only
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
-    throughput      main had no merge for after_min while the dispatcher queue is not empty -> once per stall: a room
+    throughput      main had no merge for after_min while the merge train has work -> once per stall: a room
                     line, an item in the agent ledger, one headless diagnosis job (method/throughput.py)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
@@ -400,7 +400,7 @@ class Ports(HookPorts):
                 return str(h)
         return ""
 
-    labelled = ()                  # open PRs still carrying the dispatcher's queue label (set by prs())
+    train_green = ()               # open PRs with the train label and green CI (set by prs())
 
     def settings_doctor(self):
         from ..method import shipdoctor
@@ -426,8 +426,21 @@ class Ports(HookPorts):
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
-        self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
+        self.train_green = self._train_green(g, rows or [])
         return rows
+
+    def _train_green(self, g, rows):
+        """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
+        from ..method import batch, train
+        label = batch.train_label()
+        out = []
+        for r in rows:
+            if r.get("isDraft") or not any(x.get("name") == label for x in r.get("labels") or []):
+                continue
+            runs = train.rollup_runs(r.get("statusCheckRollup"))
+            if runs and train.ci_verdict(runs, r.get("headRefOid") or "", slug=g.slug)[0] == "green":
+                out.append(r["number"])
+        return out
 
     def ci_state(self, sha):
         from ..method import train
@@ -595,19 +608,6 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
-    def dispatch_start(self):
-        from ..core import sync
-        from ..method import dispatch
-        slug = sync._slug(self.repo)
-        dispatch.sweep_overdue(slug)                     # a tick past twice its wall clock is stopped (heat emergency)
-        if not dispatch.live(slug):
-            return dispatch.release_queue(self.repo, slug, labelled=self.labelled)
-        board = dispatch.status(slug)
-        if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
-            return None                                  # nothing queued, nothing in flight: no tick, no API call
-        r = dispatch.start_detached(self.repo, slug=slug)
-        return None if r.get("skipped") else r
-
     def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
         from ..method import train
         return train.running(self.repo)
@@ -640,38 +640,48 @@ class Ports(HookPorts):
         return sync._slug(self.repo)
 
     def throughput(self, now, after_min):
-        from ..method import dispatch, throughput
+        from ..method import batch, throughput
         slug = self._slug()
-        if not dispatch.live(slug) or not dispatch.load_queue(slug)["prs"]:
-            return None
-        with contextlib.suppress(Exception):                 # gh down: the dispatcher's own journal still says
+        with contextlib.suppress(Exception):                 # gh down: the train's own journal still says
             head = self.gh()._json("api", f"repos/{slug}/commits/main")
             throughput.note_merge(slug, head["commit"]["committer"]["date"])
-        return throughput.stall(slug, now, after_min)
+        return throughput.stall(slug, now, after_min, batch.read_journal(self.repo), self.train_green)
 
     def stall_brief(self, found, plan, title):
         from ..method import throughput
-        return throughput.brief(self._slug(), found, plan, title)
+        from ..method import batch
+        return throughput.brief(self._slug(), found, plan, title, batch.read_journal(self.repo))
 
     def stall_inbox(self, title, why):
         from ..autopilot import inbox
-        return inbox.add(title, why, "fk dispatch status", kind="failed")
+        return inbox.add(title, why, "fk train", kind="failed")
 
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
-    def retire_idle(self):
+    def start_pending(self):
         from . import costguard
-        return costguard.sweep()
+        return costguard.start_pending()
 
     # strikes
-    def parked(self, branch):
+    def _strikes(self):
+        """G17.53: the strikes file is read once per round (and again when its size or time changed: count_red wrote it);
+        red_fix, clean_merge and the rest ask it once per open PR."""
         from ..method import strikes
-        return strikes.parked_for(branch)
+        from . import slotfill
+        p = strikes.path()
+        try:
+            st = p.stat()
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        return slotfill._once(("strikes", str(p), stamp), strikes.load)
+
+    def parked(self, branch):
+        return self._strikes()["parked"].get(branch)
 
     def own_red_heads(self, branch):
-        from ..method import strikes
-        return [r["head"] for r in strikes.load()["strikes"].get(branch, {}).get("rounds", [])]
+        return [r["head"] for r in self._strikes()["strikes"].get(branch, {}).get("rounds", [])]
 
     def count_red(self, branch):
         from ..method import strikes
@@ -718,6 +728,11 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
+        """Hand the plan changes to a process of their own (flipship): the loop does not wait for the push."""
+        from . import flipship
+        return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
@@ -1237,22 +1252,8 @@ def rule_timer_failed(p, cfg, st, ctx):
         _act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False) for n, c in fresh.items()]
 
 
-def rule_dispatch(p, cfg, st, ctx):
-    """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
-    model. It merges the highest green batch, bisects a red one and builds the next; a culprit goes to its session."""
-    start = getattr(p, "dispatch_start", None)
-    r = start() if start else None
-    if not r:
-        return []
-    if "released" in r:
-        return [_act("dispatch", f"released:{n}", f"PR {n}: left the dispatcher queue, GitHub auto-merge on")
-                for n in r["released"]]
-    return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
-                 (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
-
-
 def rule_throughput(p, cfg, st, ctx):
-    """No merge for after_min while the dispatcher queue is not empty (method/throughput.py): once per stall, one room
+    """No merge for after_min while the merge train has work (method/throughput.py): once per stall, one room
     line, one item in the agent ledger and one headless diagnosis job."""
     read = getattr(p, "throughput", None)
     found = read(ctx["now"], float(cfg.get("after_min", 45))) if read else None
@@ -1266,7 +1267,7 @@ def rule_throughput(p, cfg, st, ctx):
     line = f"THROUGHPUT ALARM: no merge for {found['min']} min with {len(found['queue'])} PR(s) queued"
     if not seen.get("said"):
         seen["said"] = True
-        p.stall_inbox("Merges stalled: the dispatcher queue does not move", line + " (fk dispatch status)")
+        p.stall_inbox("Merges stalled: the merge train does not move", line + " (fk train)")
         out.append(_act("throughput", key, line))
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
@@ -1348,14 +1349,14 @@ def _truth_answers(p, cfg, st, ctx):
         return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
 
 
-def rule_retire_idle(p, cfg, st, ctx):
-    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
-    sweep = getattr(p, "retire_idle", None)
-    done = sweep() if sweep else []
+def rule_start_pending(p, cfg, st, ctx):
+    """G14.47: a note whose fresh job found no place is started when one is free. No session is ever retired here: idle
+    time alone is no proof that a session is finished (audit B021-03; `fieldkit costguard sweep` is the person's own)."""
+    start = getattr(p, "start_pending", None)
+    done = start() if start else []
     if not done:
         return []
-    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
-                 + ", ".join(done[:6]))]
+    return [_act("start_pending", f"pending:{int(ctx['now']) // 60}", f"started {len(done)} waiting note(s) as fresh jobs")]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -1867,8 +1868,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
-    from . import slotfill
-    return slotfill.rule_plan_flip(p, cfg, st, ctx)
+    from . import flipship, slotfill
+    return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
 def _brief_rewritten(p, brief, stamp):
     """Is the brief file newer than the stamp of its last start?"""
@@ -2291,10 +2292,49 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "batch_join": rule_batch_join, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart, "sent_back": rule_sent_back,
-         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
+RULES = {
+    "main_red": rule_main_red,
+    "waiting_start": rule_waiting_start,
+    "batch_join": rule_batch_join,
+    "plan_flip": rule_plan_flip,
+    "job_truth": rule_job_truth,
+    "master_copy": rule_master_copy,
+    "installed_sync": rule_installed_sync,
+    "stale_checkout": rule_stale_checkout,
+    "timer_failed": rule_timer_failed,
+    "job_folders": rule_job_folders,
+    "kpi": rule_kpi,
+    "ci_reuse": rule_ci_reuse,
+    "throughput": rule_throughput,
+    "start_pending": rule_start_pending,
+    "train_run": rule_train_run,
+    "behind_update": rule_behind_update,
+    "combo_guard": rule_combo_guard,
+    "clean_merge": rule_clean_merge,
+    "ready_done": rule_ready_done,
+    "red_fix": rule_red_fix,
+    "died_restart": rule_died_restart,
+    "sent_back": rule_sent_back,
+    "queue_start": rule_queue_start,
+    "slot_fill": rule_slot_fill,
+    "silent_child": rule_silent_child,
+    "prompt_hung": rule_prompt_hung,
+    "approved_stale": rule_approved_stale,
+    "permanence": rule_permanence,
+    "pr_events": rule_pr_events,
+    "zero_heartbeat": rule_zero_heartbeat,
+    "settings_doctor": rule_settings_doctor,
+    "gaps": rule_gaps,
+    "tidy": rule_tidy,
+    "inbox_clean": rule_inbox_clean,
+    "device_pending": rule_device_pending,
+    "price_check": rule_price_check,
+    "roadmap": rule_roadmap,
+    "progress": rule_progress,
+    "milestone_aar": rule_milestone_aar,
+    "enforcement": rule_enforcement,
+    "wake": rule_wake,
+}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -2473,6 +2513,18 @@ def refill(p, cfg, st, ctx):
 
 
 def between_rules(p, cfg, st, ctx):
+    """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
+    `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
+    t0 = time.monotonic()
+    try:
+        _look_between(p, cfg, st, ctx)
+    finally:
+        looks, spent = ctx.get("between", (0, 0.0))
+        ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
+        st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+def _look_between(p, cfg, st, ctx):
     """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
     (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
     is read again here: the pass's own list still shows the batch that has closed."""

@@ -175,43 +175,11 @@ def test_a_resume_with_a_big_context_goes_fresh():
     assert checkpoint.resume_mode(cp, context=110_000) == ("checkpoint", None)
 
 
-def test_infrastructure_red_is_rerun_once_then_dropped_with_no_model():
-    from fieldkit.method import dispatch
-
-    class GH:
-        slug, calls = "o/r", []
-
-        def rerun_failed(self, run):
-            self.calls.append("rerun")
-
-        def close(self, pr, why):
-            self.calls.append("close")
-
-    gh, b = GH(), {"pr": 5, "members": [1], "head": "h"}
-    st, rep = {"stack": [b]}, {"notes": []}
-    found = lambda *a: {"state": "infra", "run_id": "9"}                  # noqa: E731
-    for _ in range(2):
-        dispatch._red(".", gh, {}, st, b, rep, found, None, False, NOW)
-    assert gh.calls == ["rerun", "close"] and st["stack"] == []
-
-
 def test_runner_loss_and_shard_timeout_are_known_flaky():
     from fieldkit.method import strikes
     assert strikes.infra(["The hosted runner lost communication with the server."])
     assert strikes.infra(["##[error]The job running on runner GitHub Actions 3 has exceeded the maximum execution time of 30 minutes."])
     assert not strikes.infra(["FAILED tests/test_x.py::test_y", "The runner has received a shutdown signal"])
-
-
-def test_the_prs_own_failure_goes_to_a_fresh_job_with_the_log():
-    from fieldkit.method import dispatch
-    seen = []
-
-    def start(brief, pol, cwd=""):
-        seen.append(brief.read_text(encoding="utf-8"))
-        return {"id": "T-2"}
-
-    assert dispatch._fix_job(3, "deadbeefcafe", "PR #3 fails", "E assert 1 == 2", start=start)["job"] == "T-2"
-    assert "E assert 1 == 2" in seen[0]
 
 
 # -- the call sites -----------------------------------------------------------------------------------------------------
@@ -245,14 +213,19 @@ def test_the_ear_supervisor_wakes_only_what_the_guard_allows(monkeypatch):
     assert [w["id"] for w in ear_wake.run(send=sent.append)] == ["warm"] and len(sent) == 1
 
 
-def test_the_keeper_retires_idle_sessions():
+def test_the_keeper_starts_waiting_notes_and_never_retires_a_session_on_idle_time(monkeypatch):
     from fieldkit.lifecycle import keeper
+    assert "retire_idle" not in keeper.RULES and "start_pending" in keeper.RULES
 
     class P:
-        def retire_idle(self):
-            return ["claude:abcdef12@H"]
+        def start_pending(self):
+            return ["h1", "h2"]
 
-    assert "abcdef12" in str(keeper.rule_retire_idle(P(), {}, {}, {"now": NOW}))
+    acts = keeper.rule_start_pending(P(), {}, {}, {"now": NOW})
+    assert acts and "2 waiting note" in str(acts)
+    monkeypatch.setattr(cg, "sweep", lambda *a, **k: pytest.fail("the keeper retired sessions on idle time"))
+    monkeypatch.setattr(cg, "start_pending", lambda *a, **k: [])
+    assert keeper.Ports.start_pending(None) == []
 
 
 def test_a_retired_safe_session_archives_without_a_sitrep(monkeypatch):
