@@ -53,7 +53,7 @@ def test_a_known_refusal_is_fixed_and_tried_again(tmp_path):
     g = Git([PLATFORM, "ok"])
     r = C.commit(repo, msg, run=g, env={"PATH": "/usr/bin"})
     assert r["ok"] and g.commits == 2 and r["attempts"][0]["class"] == "platform-index"
-    assert not any("pytest" in c for c in g.cmds)                   # G19.83: no second pytest run for a red hook
+    assert not any(" -m pytest" in c for c in g.cmds)               # G19.83: no second run (the CI temp folder is named pytest-of-...)
     assert (repo / "state" / "ship-commit" / "attempts.jsonl").is_file()
 
 
