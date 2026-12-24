@@ -143,6 +143,32 @@ def one_ppid_map():
         for mod, name, real in saved:
             setattr(mod, name, real)
 
+WALK_EVERY_S = 60
+WALK_FILE = "observe.json"
+
+
+def _walk_due(sid, now, out):
+    """G19.42: the child tree of the session is walked when the tool output names a PID, or at most once a minute
+    per session (the last walk is kept in observe.json; a day-old session is dropped from it). -> True to walk."""
+    if PID_IN_TEXT.search(out):
+        return True
+    f = state_dir() / WALK_FILE
+    try:
+        seen = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        seen = {}
+    key = str(sid)
+    if now - float(seen.get(key) or 0) < WALK_EVERY_S:
+        return False
+    seen = {k: t for k, t in seen.items() if now - float(t) < 86400}
+    seen[key] = now
+    try:
+        f.write_text(json.dumps(seen), encoding="utf-8")
+    except OSError:
+        pass
+    return True
+
+
 def observe(call, classes, now=None):
     """The room hook's half: register this session's orphan-class processes. Never raises."""
     with one_ppid_map():
@@ -158,14 +184,14 @@ def _observe(call, classes, now):
         sid = call.get("session_id")
         me = os.getpid()
         found = []
-        direct = {c.pid for c in sess.children()}           # the agent's own shells and MCP servers
-        for p in sess.children(recursive=True):
+        out = json.dumps(call.get("tool_response") or "")[:20000]
+        direct = {c.pid for c in sess.children()} if _walk_due(sid, now, out) else None   # the agent's own shells and MCP servers
+        for p in (sess.children(recursive=True) if direct is not None else ()):
             if p.pid == me or p.pid in direct:
                 continue
             c = _cls(p, classes)
             if c:
                 found.append(entry(p, c, sid, owner, source="tree", now=now))
-        out = json.dumps(call.get("tool_response") or "")[:20000]
         for m in PID_IN_TEXT.finditer(out):
             try:
                 p = psutil.Process(int(m.group(1)))
