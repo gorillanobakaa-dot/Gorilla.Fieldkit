@@ -289,15 +289,37 @@ def required_green(slug, sha, names, gh=None):
     return True, f"required checks green ({', '.join(names)}) for {sha[:10]}"
 
 
+def unproven_heads(slug, gh, branch="main"):
+    """-> {sha: word} for the commits among the newest 100 runs of `branch` of which no run came to a result: every one is
+    waiting, running or cancelled. One question. While many merges land, only the newest commit is tested and the
+    others are cancelled: the walk asked for each of them again in every round of the keeper (16 questions,
+    2026-12-24). A commit that is not in the answer, or has any result, is asked by itself as before."""
+    d, _ = gh.json("api", f"repos/{slug}/actions/runs?branch={branch}&per_page=100")
+    words = {}
+    for run in (d.get("workflow_runs") or []) if isinstance(d, dict) else []:
+        words.setdefault(run.get("head_sha"), []).append(run.get("conclusion") or run.get("status") or "waiting")
+    return {sha: said[0] for sha, said in words.items()
+            if not set(said) - {"cancelled", "queued", "pending", "waiting", "requested", "in_progress"}}
+
+
 def default_ci(slug):
-    """-> ci(slug, sha): the repository's required checks when it has any, else every check on both systems."""
+    """-> ci(slug, sha): the repository's required checks when it has any, else every check on both systems. One reader
+    for the whole walk: a new one starts `gh auth token` again for every question."""
+    from fieldkit.github import ghcore
     try:
-        names = required_checks(slug) if not os.environ.get("FIELDKIT_SYNC_ALL_CHECKS") else None
+        gh = ghcore.reader()
+        names = required_checks(slug, gh) if not os.environ.get("FIELDKIT_SYNC_ALL_CHECKS") else None
+        unproven = unproven_heads(slug, gh) if names else {}
     except Exception:                       # no login, no network: the old rule, which also reads the public API
         names = None
-    if names:
-        return lambda s, sha: required_green(s, sha, names)
-    return ci_green
+    if not names:
+        return ci_green
+
+    def ci(s, sha):
+        if sha in unproven:
+            return False, f"the tests of {sha[:10]} have no result ({unproven[sha]})"
+        return required_green(s, sha, names, gh)
+    return ci
 
 
 ROW_DIR = "docs/plan/rows/"
