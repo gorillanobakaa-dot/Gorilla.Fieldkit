@@ -286,13 +286,12 @@ def watchers():
 def net(now=None):
     from ..zero import net as N
     n = N.load_net()
-    z = N.zero_of(n) or {}
     roll = N.roll(n, now or time.time())
     rows = roll.get("rows") or []
     counts = {}
     for r in rows:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
-    return {"zero": z.get("station", ""), "epoch": n.get("epoch"), "stations": counts}
+    return {"zero": N.zero_of(n) or "", "epoch": n.get("epoch"), "stations": counts}
 
 
 def tidy(repo=None):
@@ -369,6 +368,14 @@ def _n(x, key=None):
     if isinstance(x, dict) and "error" in x:
         return None
     return len(x[key] if key else x)
+
+
+def not_read(f, say):
+    """-> [one line] naming the sources that failed, or []; GitHub has a line of its own. The net line was missing from every
+    sitrep and nothing said so (2026-12-24)."""
+    lost = [NAMES[k] for k in ("tasks", "sessions", "builds", "inbox", "ideas", "defects", "progress", "watchers", "net", "tidy")
+            if isinstance(f.get(k), dict) and "error" in f[k]]
+    return [say("source_lost", names=", ".join(lost))] if lost else []
 
 
 def ask_title(title):
@@ -495,6 +502,7 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f.get("slots"), str) and f["slots"]:
         now_.append(f["slots"])
+    now_ += not_read(f, s)
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
     if isinstance(f.get("github"), dict) and "verdict" in f["github"]:
