@@ -41,8 +41,8 @@ with tested scripts, so you (or a small AI on your own laptop) only have to pick
 
 - **You find it hard to focus (ADD, ADHD).** Every screen gives you the result first, on one short page,
   then one next step. Nothing to keep in your head.
-- **You are autistic or dyslexic, or you do not speak.** Literal words, short sentences, the same layout on every
-  screen, colours you choose yourself (`fk theme`). Everything works by typing; nothing needs your voice.
+- **You are autistic or dyslexic, or you do not speak.** Literal words, short sentences, one layout on every
+  screen, colours you choose (`fk theme`). Everything works by typing, never by voice alone.
 - **You live with bipolar disorder.** Every decision Fieldkit asks of you comes with its story and whether it can
   be undone, so nothing is left hanging.
 - **You never studied IT.** Say what you want in your own
