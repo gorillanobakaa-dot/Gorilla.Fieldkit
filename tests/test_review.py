@@ -374,3 +374,12 @@ def test_g18_24_an_item_for_the_owner_s_own_hand_keeps_its_one_key(env):
     said = []
     review.apply([e], "d", "", env, say=said.append)
     assert said[0].endswith(" done")                                         # nothing about agents: it was never theirs
+
+
+def test_the_next_rows_are_named_wherever_the_plan_keeps_them(env):
+    """2026-12-24: the owner's screen listed five rows of docs/plan/rows, each with "(no title)"."""
+    d = env / "docs" / "plan" / "rows"
+    d.mkdir(parents=True)
+    (d / "G7.6.md").write_text("---\nstate: OPEN\nplan: docs/P53-ACTION-PLAN.md\n---\nRelease both programs: the rest is detail.\n",
+                               encoding="utf-8")
+    assert review.plan_titles(env)["G7.6"] == "Release both programs"

@@ -1,4 +1,4 @@
-# fieldkit mutate --plan tests/review_apply_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_review_view.py
+# fieldkit mutate --plan tests/review_apply_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_review_view.py tests/test_review.py
 - file: fieldkit/review.py
   swap:
   - '            if ran and ran.get("ran") and rc == 0:'
@@ -37,3 +37,8 @@
 - file: fieldkit/review.py
   swap: ["    return review_view.dry_problem(e, said) or old_answer_code()", "    return review_view.dry_problem(e, said)"]
   why: a review whose own answer code is old runs the command anyway
+- file: fieldkit/review.py
+  swap:
+  - 'for i, r in masterplan.entries(ideas.docs_root(root)).items()'
+  - 'for i, r in {}.items()'
+  why: the owner's screen says "(no title)" to every row of docs/plan/rows

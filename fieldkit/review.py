@@ -80,17 +80,21 @@ GROUPS = (("goal", "Main goal: decisions that move it"),          # the English 
 
 
 def plan_titles(root=None):
-    """-> {row id: plain title} from docs/HARNESS-PLAN.md: the row's first sentence, cut at ':' or '('."""
-    from . import plan
+    """-> {row id: plain title}, the row's first sentence cut at ':' or '(': docs/HARNESS-PLAN.md, and for every other row
+    the master plan (2026-12-24: the owner's screen named five rows of docs/plan/rows and said "(no title)" to each)."""
+    from . import masterplan, plan
     p = ideas.docs_root(root) / plan.PLAN
-    out = {}
+    out = {i: t[:140] for i, r in masterplan.entries(ideas.docs_root(root)).items()
+           if (t := re.split(r"[:(]|\. ", " ".join(r["text"].split()).strip("*` "))[0].strip(" .*`"))}
     try:
         lines = p.read_text(encoding="utf-8").splitlines()
     except OSError:
         return out
+    seen = set()
     for line in lines:
         m = re.match(r"^\|\s*([RLOCIWPZ]\d+)\s*\|", line)
-        if m and m.group(1) not in out:
+        if m and m.group(1) not in seen:
+            seen.add(m.group(1))
             t = re.split(r"[:(]", plan._cells(line)[1])[0].strip(" .")
             out[m.group(1)] = t[:140]
     return out
