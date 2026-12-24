@@ -297,6 +297,11 @@ HALF_OLD_S = 3600
 HALF_DEPTH = 3            # folders below a root that are looked into: the 90,000 files deeper take 72 s to walk
 
 
+def _writer_lives(born, written):
+    """The program with this number was there when the file was written; a later one only got the number again."""
+    return born is not None and born <= written
+
+
 def sweep_half_written(roots, now=None, born=None):
     """Take away the temporary files of programs that died between writing and renaming. -> (files, bytes) taken away.
     Only a name that carries a PID counts, and only when that program is gone, or its number belongs to a program born
@@ -312,8 +317,7 @@ def sweep_half_written(roots, now=None, born=None):
                 p = Path(folder, m.string)
                 try:
                     st = p.stat()
-                    b = born(int(m[1]))
-                    if now - st.st_mtime < HALF_OLD_S or (b is not None and b <= st.st_mtime):
+                    if now - st.st_mtime < HALF_OLD_S or _writer_lives(born(int(m[1])), st.st_mtime):
                         continue
                     p.unlink()
                     n, size = n + 1, size + st.st_size

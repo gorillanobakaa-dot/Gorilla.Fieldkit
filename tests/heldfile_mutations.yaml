@@ -40,10 +40,10 @@
   swap: ["    if not holders and target.exists() and not os.access(target, os.W_OK):", "    if False:"]
   why: "a read-only file is called read-only, never open in a program"
 - file: fieldkit/core/heldfile.py
-  swap: ['(b is not None and b <= st.st_mtime):', 'False:']
+  swap: ['    return born is not None and born <= written', '    return False']
   why: the file a living program is writing is taken away
 - file: fieldkit/core/heldfile.py
-  swap: ['(b is not None and b <= st.st_mtime):', 'b is not None:']
+  swap: ['    return born is not None and born <= written', '    return born is not None']
   why: a number used again keeps a dead program's file for good
 - file: fieldkit/core/heldfile.py
   swap: ['now - st.st_mtime < HALF_OLD_S or', 'False or']
