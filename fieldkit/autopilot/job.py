@@ -108,7 +108,20 @@ def run_job(job_dir, brief, cwd, say=print, **kw):
     from ..core import preflight
     return preflight.call(f"job {kw.get('job_id') or Path(job_dir).name}", "job",
                           functools.partial(_run_job, job_dir, brief, cwd, say=say, **kw), say=say, wait_s=600,
-                          refused=lambda why: {"status": "failed", "rc": 2, "why": f"preflight: {why}"})
+                          refused=lambda why: _queue_refused(job_dir, why, now=kw.get("now") or time.time))
+
+
+REFUSED_RETRY_S = 600
+
+
+def _queue_refused(job_dir, why, now=time.time):
+    """Memory stayed under the floor for the whole wait: the job queues (paused-resumable, paused_until 10 min ahead,
+    which _run_job honors), it is never dropped (long horizon: limits queue)."""
+    cp = ck.load(job_dir)
+    cp.update(status="paused-resumable", paused_until=now() + REFUSED_RETRY_S, pause_why=f"preflight: {why}"[:200],
+              last_end=f"preflight: {why}"[:200])
+    ck.save(job_dir, cp)
+    return {"status": "paused-resumable", "rc": bud.EXIT_PAUSED, "why": f"preflight: {why}", "checkpoint": cp}
 
 
 def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3, fallback=None, model=None,
