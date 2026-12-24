@@ -1065,6 +1065,11 @@ rules:
     cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
     do: "Check first whether the command can run. If it cannot, say it on the first line and leave the item waiting. Old code means: the files that read the answer changed (review.ANSWERS)."
     proof: "tests/test_review_view.py"
+  - id: owner.an-order-for-fieldkit-stays-in-fieldkit
+    dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."
+    cost: "2026-12-24: five languages, ordered for Fieldkit, were started inside Gorilla OpenCode and planned for Gorilla Firefox, whose written decision is English only. Three jobs and one merged change nobody had asked for."
+    do: "Read the product's own decisions first (decisions/PRODUCT-DECISIONS.yaml). A question that would overturn one names the product and the old decision in plain words. In doubt the product stays as it is."
+    proof: "open: no program can tell which product an order means; the plan row names the products it covers"
   - id: owner.a-parked-thing-is-on-no-list
     dont: "Count or show what the owner has put aside, in a plan count, a roadmap or a report."
     cost: "2026-12-24: 13 points the owner had put aside five days before were still told to them as work left."
