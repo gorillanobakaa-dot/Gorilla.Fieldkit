@@ -90,7 +90,7 @@ def exited(pid):
     """True only on PROOF that a Windows process has ended although its PID is still listed: Windows keeps an ended
     process visible while any program holds a handle to it. The exit code is read directly: psutil's wait(0) says
     "still running" while the PID is listed, so a dead lock holder looked alive (red CI 2026-12-22,
-    test_a_dead_holder_is_taken_over_at_once). A process that may not be opened gives False: no proof."""
+    tests/test_proc_exited.py). A process that may not be opened gives False: no proof."""
     if os.name != "nt":
         return False
     import ctypes

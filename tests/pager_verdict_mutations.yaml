@@ -1,0 +1,8 @@
+# Each row must make tests/test_pager.py fail:
+#   fieldkit mutate --plan tests/pager_verdict_mutations.yaml -- python -m pytest -q -x tests/test_pager.py
+- file: fieldkit/pager.py
+  swap: ['|^\s*\d+ caught, \d+ survived', '']
+  why: the total of a proof is hidden on a later page
+- file: fieldkit/pager.py
+  swap: ['|^\s*SURVIVED\b', '']
+  why: a check that proves nothing is hidden on a later page

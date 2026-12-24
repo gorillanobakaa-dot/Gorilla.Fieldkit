@@ -46,14 +46,14 @@ def test_background_verbs_are_lowered_and_others_are_not(monkeypatch):
     seen = []
     monkeypatch.setattr(lowprio, "lower", lambda: seen.append(1) or True)
     assert lowprio.lower_for(["privacy", "scan", "."]) is True
-    assert lowprio.lower_for(["--json", "dispatch", "run"]) is True
+    assert lowprio.lower_for(["--json", "thermal", "status"]) is True
     assert lowprio.lower_for(["version"]) is False
     assert lowprio.lower_for([]) is False
     assert len(seen) == 2
 
 
 def test_every_background_verb_is_in_the_data():
-    for verb in ("privacy", "capture", "dispatch", "thermal", "size", "hookd"):
+    for verb in ("privacy", "capture", "thermal", "size", "hookd"):
         assert verb in lowprio.verbs()
 
 

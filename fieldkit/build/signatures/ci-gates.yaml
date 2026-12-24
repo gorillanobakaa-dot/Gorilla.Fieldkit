@@ -47,13 +47,6 @@ signatures:
   cause: A verb answered by a shortcut in cli.py (args[:1] == [...]) has no sub.add_parser line, so the command tree never lists it and every document naming it fails.
   fix: "Add sub.add_parser(NAME, add_help=False) with an args REMAINDER next to the pages entry in fieldkit/cli.py."
 
-- id: ci-dead-lock-name-held-on-windows
-  pattern: "test_lock_retries_while_windows_still_shows_a_deleted_lock"
-  gate: tests/test_dispatch_unjam.py
-  source: "PR 2168 run 50711816549, 2026-12-21 (windows-latest shard 8)"
-  cause: Windows keeps a deleted lock file's name taken while another program still holds it open, past the 30 s the takeover waits.
-  fix: "Free the name by renaming the dead lock first (dispatch._free), then create the new one."
-
 - id: ci-killed-by-another-tests-leftover
   pattern: "LEAK: |exit(?:ed)? (?:code|status) 15\\b|returned non-zero exit status 15|died with <Signals\\.SIGKILL|worker '?gw\\d+'? crashed|JSONDecodeError: Expecting value: line 1 column 1 \\(char 0\\)"
   whole_log: true
@@ -85,14 +78,6 @@ signatures:
   source: "64 red runs, 43 PRs 2026-12-07..10 (docs/LESSONS.md class 1): PRs 985 994 998 ..."
   cause: A new command or card was not added to every list that must name it (find_plain.txt, fk front, aliases, man pages, the method catalogue).
   fix: "fieldkit ship preflight names the missing line; add it, then push again"
-
-- id: ci-leaked-watchdog-kill
-  pattern: "CalledProcessError: Command .* (?:returned non-zero exit status 15|died with <Signals\\.SIGKILL)"
-  whole_log: true
-  gate: tests/test_dispatch_heat.py
-  source: "main 3f3f65d3 run 48964639222 (Windows shard 4, a git command in a temp repo, exit 15), PR 1154 test_ship_tags, PR 1193 (2026-12-12)"
-  cause: A dispatcher tick watchdog (fieldkit/method/dispatch.py arm_watchdog) left over from an earlier test woke later and killed every child process of the test worker, a git that another test was running. psutil kills with exit code 15 on Windows.
-  fix: "Nothing to retry: the watchdog now does nothing once its backstop fired or it was cancelled (tests/test_dispatch_heat.py)."
 
 - id: ci-generated-stale
   pattern: "cmdtree\\.json is stale|STALE: fieldkit/core/cmdtree\\.json|platform_index\\.json.*(?:stale|differs)|PLATFORMS\\.md.*stale"
@@ -271,24 +256,6 @@ signatures:
   fix: "time the cold check as the best of three runs, never a single run"
 
 
-- id: ci-watchdog-psutil-child-older-than-parent
-  pattern: "FAILED tests/test_dispatch_unjam.py::test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early"
-  whole_log: true
-  gate: tests/test_dispatch_unjam.py
-  source: "runs 49289070426 and 49292177671 (PRs 1476, 1479): both systems, child.wait timed out after 30 seconds"
-  cause: "The test dated its child 2.5 s early; psutil's children() drops a child older than its parent (pid reuse guard), so in a worker started under 2.5 s before the child the watchdog never saw it."
-  fix: "date the test's own process early by the same amount, so psutil keeps the child and only the watchdog's age margin is tested"
-
-- id: ci-dispatch-lock-takeover
-  pattern: "test_a_dead_holder_is_taken_over_at_once"
-  whole_log: true
-  gate: tests/test_dispatch_unjam.py
-  source: "run 49109671325 (main red c1ecb67d); again run 49342799182 (main red d3bd99eb), Windows shard 9: 12 tries, test_lock_retries_while_windows_still_shows_a_deleted_lock"
-  cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
-  fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"
-  # third time: run 49443251275 (main red 7d59b434, the merge touched only slotfill); now up to 60 tries and also on PermissionError (test_a_takeover_survives_a_long_lingering_deleted_lock)
-  # fourth time: run 50404848892 (main red 3adbb360, the merge touched only brieflint); the retry now runs at least 30 s of wall time, not only a count (test_a_takeover_keeps_trying_for_wall_time_not_just_a_count)
-
 - id: ci-capture-hook-budget-flake
   pattern: "test_one_opencode_tool_call_lands_in_the_store|test_the_whole_hook_process_measured_and_loads_no_yaml"
   whole_log: true
@@ -344,14 +311,6 @@ signatures:
   source: "run 49152212288 (main red 05fa63fa): Windows shard 2; the merge touched only gh docs"
   cause: The test stubbed the process and old socket readers but not snapshot_all_sockets, so the sampler thread ran the real socket table, which was slow on a busy runner; the thread outlived the join and the leak check failed on teardown.
   fix: "the test stubs snapshot_all_sockets as well (test_the_sampler_follows_a_browser_that_is_not_in_the_launchers_tree)"
-
-- id: ci-flaky-watchdog-child-age
-  pattern: "test_the_watchdog_ends_a_hung_tick_and_frees_the_lock|time.sleep\\(120\\)'\\] timed out after 30 seconds"
-  whole_log: true
-  gate: tests/test_dispatch_unjam.py
-  source: "run 49153300147 (main red): Linux shard 9; the merge touched only gh docs"
-  cause: The watchdog spared a child whose psutil create_time read more than one second before the watchdog was armed (Linux dates it from whole-second boot time), so the tick's own child was never killed.
-  fix: "the age margin is 5 s (CHILD_AGE_MARGIN_S) and test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early proves it"
 
 - id: ci-stop-hook-printed-nothing
   pattern: "the Stop hook printed nothing"
@@ -829,7 +788,7 @@ signatures:
   gate: tests/test_session_parity.py
   source: "main run 50930929067 on 2026-12-22: merges added functions to an old session reader and parity.yaml was not regenerated"
   cause: "rust/gorilla-audit/parity.yaml lists every capability of the old readers; the code changed and the list did not."
-  fix: "Run python rust/gorilla-audit/parity_gen.py and commit parity.yaml"
+  fix: "Run python rust/gorilla-audit/parity_gen.py --add, then --settle NEW LIKE for each new row, and commit parity.yaml"
 
 - id: ci-parity-verb-not-in-help
   pattern: "is not in the built program's help"
