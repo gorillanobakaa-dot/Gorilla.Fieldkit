@@ -1,5 +1,5 @@
 # A pushed head can be tested by GitHub. Every row must be CAUGHT:
-#   fieldkit mutate --plan tests/ship_join_main_mutations.yaml -- python -m pytest -q -x tests/test_methods.py
+#   fieldkit mutate --plan tests/ship_join_main_mutations.yaml -- python -m pytest -q -x tests/test_methods.py tests/test_rules_noticed_ship.py
 - file: fieldkit/method/ship.py
   swap: ["    st = join_main(repo, base, st)\n", ""]
   why: a head GitHub cannot join with main is pushed as it is and no test ever runs on it
