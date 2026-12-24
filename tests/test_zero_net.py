@@ -1152,6 +1152,25 @@ def test_retire_reads_the_last_handover_from_net_yaml_not_the_log(monkeypatch):
     assert retire._last_handover_from(ZERO, old)["ts"] == T0 + 40
 
 
+def test_a_note_to_a_former_zero_is_forwarded_without_reading_the_log(monkeypatch):
+    """G19.32 B005-05: the former Zeros live in NET.yaml; an old net with no list falls back to the log."""
+    opened()
+    net.handover(ZERO, to=TWO, channels=[FakeChannel()], now=T0 + 40)
+    n = net.load_net()
+    assert n["former_zeros"] == [ZERO]
+    with monkeypatch.context() as m:
+        m.setattr(net, "entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
+        assert net.resolve_to("claude:cccccccc@HOSTA", ZERO, n, T0 + 50)[:2] == (TWO, ZERO)
+    old = dict(n)
+    old.pop("former_zeros")
+    net.save_net(old)                                                   # Zero is permanent: no seat change will fill it
+    assert ZERO in net.former_zeros(old)
+    assert ZERO in net.load_net()["former_zeros"]
+    listed = {"former_zeros": ["claude:dddddddd@HOSTA"]}                # a list that exists grows by the Zero that left
+    net._record_former(listed, ZERO)
+    assert listed["former_zeros"] == sorted(["claude:dddddddd@HOSTA", ZERO])
+
+
 @pytest.mark.parametrize("ended,told", [(False, [1, 2, 4, 8, 16, 32, 64]), (True, [1, 2])])
 def test_a_station_that_stays_silent_is_written_when_its_count_doubles_not_every_time(ended, told):
     """2026-12-24: stations silent since November were written every half hour, 12,000 lines (5 MB) a day."""

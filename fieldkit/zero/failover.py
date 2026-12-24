@@ -310,6 +310,7 @@ def _seat(frm, to, kind, how, data, now, channels, env=None):
     if (net.get("2ic") or {}).get("station") == to:
         new["2ic"] = None
     new.pop("handover_pending", None)
+    N._record_former(new, old)
     new["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now))
     with N._Lock():
         cur = N.load_net()                            # the epoch fence: only one seat change per epoch wins
