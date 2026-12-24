@@ -59,8 +59,8 @@
   why: a row one side removed must stay removed
 - file: fieldkit/method/mergedriver.py
   swap:
-  - '            elif kind in SETS:'
-  - '            elif False:'
+  - '        return merge_set(base, ours, theirs, SETS[kind])'
+  - '        raise Conflict'
   why: two changes that each add a test row merge (152 commits in 7 days touched these files)
 - file: .gitattributes
   swap:
@@ -99,6 +99,6 @@
   why: the further state of a plan row wins, whichever side it is on
 - file: fieldkit/method/mergedriver.py
   swap:
-  - 'min(o, t) < b or '
-  - ''
+  - 'min(o, t) < b or 9'
+  - '9'
   why: a plan row one side opened again is never closed by the merge

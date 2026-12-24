@@ -223,10 +223,13 @@ def _pick_notes(base, ours, theirs):
 
 def _pick_state(base, ours, theirs):
     """The state both sides changed: the further one; two PARTLY notes joined; two DONE: the first proof holds."""
-    if base in (ours, theirs) or ours == theirs:
+    try:
         return pick(base, ours, theirs)
+    except Conflict:
+        pass
     (_, b), (ow, o), (tw, t) = map(_state_rank, (base, ours, theirs))
-    if 9 in (o, t) or min(o, t) < b or (o == t and (ow != tw or not o)):
+    unclear = o == t and (ow != tw or ow == "OPEN")
+    if unclear or min(o, t) < b or 9 in (o, t):
         raise Conflict
     if o == t and ow == "PARTLY":
         return ours + "; also:" + theirs.split("PARTLY", 1)[1].lstrip(":")
@@ -236,7 +239,7 @@ def _pick_state(base, ours, theirs):
 def merge_planrow(base, ours, theirs):
     """One plan row (docs/plan/rows/ID.md): `key: value` lines between two `---`, then the notes."""
     (hb, b), (ho, o), (ht, t) = map(_head_and_notes, (base, ours, theirs))
-    out = {k: _pick_state(hb[k], ho[k], ht[k]) if k == "state" else pick(hb.get(k), ho.get(k), ht.get(k)) for k in {**ho, **ht}}
+    out = {k: (_pick_state if k == "state" else pick)(hb.get(k), ho.get(k), ht.get(k)) for k in {**ho, **ht}}
     body = _pick_notes(b, o, t)
     return "---\n" + "".join(f"{k}:{v}\n" for k, v in out.items() if v is not None) + "---\n" + body
 
