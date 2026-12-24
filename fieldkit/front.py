@@ -264,8 +264,7 @@ def first(listing):
 
 
 def to_type(card_id, cards=None, aliases=None):
-    """-> (the short name or None, the words of the command) of one tool card, or None when it is no Fieldkit command.
-    Of several short names the one that is the command's own last word wins (`recycle`, not `rm`, for `size recycle`)."""
+    """-> (the short name or None, the words of the command) of one tool card, or None when it is no Fieldkit command."""
     if cards is None:
         from .desk import registry
         cards = registry.load()
@@ -276,9 +275,15 @@ def to_type(card_id, cards=None, aliases=None):
     if aliases is None:
         from . import aliases as A
         aliases = A.load_all()[0]
+    return _short_name(run, aliases), run
+
+
+def _short_name(run, aliases):
+    """-> the short name of a command, or None. Of several, the command's own last word wins (`recycle`, not `rm`, for
+    `size recycle`)."""
     names = [n for n, e in aliases.items() if e["run"] == run]
     own = [n for n in names if n == run.split()[-1]]
-    return (own or names or [None])[0], run
+    return (own or names or [None])[0]
 
 
 CARD_LINE = re.compile(r"NEXT: fieldkit cards show (\S+)[ \t]*$", re.M)

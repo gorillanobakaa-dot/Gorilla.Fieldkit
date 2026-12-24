@@ -480,13 +480,13 @@ def spoken(words: list[str]) -> int | None:
     return main(["--", *words] if words else [])
 
 
-def _has_a_file(stream) -> bool:
-    """False for the text buffer of a caller that frames the screen (ui/layout.capture)."""
+def _text_wanted(argv, stream) -> bool:
+    """True when a script or a model reads the answer, or a caller frames the screen (ui/layout.capture: no file)."""
     try:
         stream.fileno()
     except (AttributeError, OSError, ValueError):
-        return False
-    return True
+        return True
+    return argv[:1] == ["--words"]
 
 
 def main(argv: list[str]) -> int:
@@ -535,7 +535,7 @@ def main(argv: list[str]) -> int:
     sys.stdout.flush()
     cmd = [str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
            "--lang-file", str(home() / "find-language"), *argv]
-    if argv[:1] == ["--words"] or not _has_a_file(sys.stdout):     # a script or a model reads it, or the caller frames it
+    if _text_wanted(argv, sys.stdout):
         from fieldkit import front
         r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
         sys.stdout.write(front.name_the_commands(r.stdout) + r.stderr)
