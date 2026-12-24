@@ -318,15 +318,23 @@ def due(r, seen, now, again_h, led=None, max_jobs=3):
         return ""
     key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
     rec = seen.get(key)
-    if rec is None:
-        return key
+    return key if rec is None else key if _again(rec, now, again_h, led, max_jobs) else ""
+
+
+def _again(rec, now, again_h, led, max_jobs):
+    """Pure: may a streak that already had a fix job get another? Never past max_jobs; at once when the ledger proves
+    the last job ended; never while it runs or its fix waits in the train; only a job the ledger does not know
+    (nothing to prove from) falls back to again_h."""
     at = rec.get("at", 0) if isinstance(rec, dict) else float(rec)
     n = rec.get("n", 1) if isinstance(rec, dict) else 1
-    if job_ended(rec, led) and n < max_jobs:
-        return key
-    if job_running(rec, led):                       # G14.47: 24 h never replaces a fix job that still runs
-        return ""
-    return key if now - at >= again_h * 3600 else ""
+    if n >= max_jobs:
+        return False
+    if job_ended(rec, led) or job_running(rec, led):      # G14.47: 24 h never replaces a fix job that still runs
+        return job_ended(rec, led)
+    job = rec.get("job") if isinstance(rec, dict) else None
+    if job and led is not None and job in led:
+        return False                                      # known and neither ended nor running: its fix is in the train
+    return now - at >= again_h * 3600
 
 
 def rerun_due(r, seen):
