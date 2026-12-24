@@ -961,6 +961,44 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want):
     return out
 
 
+def _tell(p, text):
+    wake = getattr(p, "wake_zero", None)
+    if wake:
+        with contextlib.suppress(Exception):
+            wake(text)
+
+
+def _blocked(p, r, rows, ended, why):
+    """True while the row waits for what its last job named.
+    2026-12-22: row G17.55 waits for a command only the owner types. Four jobs in two hours got it, three
+    answered "blocked: owner" again and one filed the same inbox item twice. The job said what blocks the row:
+    a new job is paid to say it again. Proof, not time: the row is given out again when its text changes."""
+    mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
+    if mine.get("blocked_job") != ended[0]:
+        mine = rows[r["row"]] = {**mine, "blocked_job": ended[0], "blocked_mark": mark, "blocked_why": why}
+        _tell(p, f"slot_fill: row {r['row']} waits. Job {ended[0]} says it is blocked: {why}. No new job "
+                 "gets it until the row's text changes: write into the row what unblocks it, or what is wrong "
+                 "with the job's reason.")
+    if mine.get("blocked_mark") == mark:
+        return True
+    if mine.get("job") == ended[0]:
+        rows[r["row"]] = {**mine, "job": ""}         # the row changed: it starts as a new try, never as "verify it is on main"
+    return False
+
+
+def _last_job_says(p, r, rows, live, done_no_pr, ended):
+    """-> (why the row waits for a change in its text or "", done_no_pr): the last job already gave the answer a new job
+    would be paid for."""
+    why = "" if live else said_blocked(ended, r["row"])
+    if why:                                          # it ended with no PR because it was blocked, not because main has the work
+        return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why) else ""), False
+    mine = rows.get(r["row"]) or {}
+    checked = mine.get("verify") and not mine.get("verify_pending")
+    if done_no_pr and checked and not live and _answered(p, r, rows, ended):
+        return WAITS_ANSWERED, done_no_pr
+    return "", done_no_pr
+
+
 def _answered(p, r, rows, ended):
     """True when the verify job of this row ended with nothing to do and the row says the same as then: the next job would
     be paid for the same answer (2026-12-24: five times in a row for one row). Zero is told once: close the row, or
@@ -972,12 +1010,9 @@ def _answered(p, r, rows, ended):
     mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
     if mine.get("answered_job") != ended[0]:
         mine = rows[r["row"]] = {**mine, "answered_job": ended[0], "answered_mark": mark}
-        wake = getattr(p, "wake_zero", None)
-        if wake:
-            with contextlib.suppress(Exception):
-                wake(f"slot_fill: row {r['row']} gets no new job. Two jobs found nothing left to do; {ended[0]} says: "
-                     f"{(ended[1].get('note') or 'no note')[:160]}. Close the row with that evidence, or write into it "
-                     "what is missing.")
+        _tell(p, f"slot_fill: row {r['row']} gets no new job. Two jobs found nothing left to do; {ended[0]} says: "
+                 f"{(ended[1].get('note') or 'no note')[:160]}. Close the row with that evidence, or write into it "
+                 "what is missing.")
     return mine.get("answered_mark") == mark
 
 
@@ -1021,31 +1056,13 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
-        why_blocked = "" if live else said_blocked(ended, r["row"])
-        if why_blocked:
-            # 2026-12-22: row G17.55 waits for a command only the owner types. Four jobs in two hours got it, three
-            # answered "blocked: owner" again and one filed the same inbox item twice. The job said what blocks the row:
-            # a new job is paid to say it again. Proof, not time: the row is given out again when its text changes.
-            mark = row_mark(p, r)
-            if mine.get("blocked_job") != ended[0]:
-                mine = rows[r["row"]] = {**mine, "blocked_job": ended[0], "blocked_mark": mark, "blocked_why": why_blocked}
-                wake = getattr(p, "wake_zero", None)
-                if wake:
-                    with contextlib.suppress(Exception):
-                        wake(f"slot_fill: row {r['row']} waits. Job {ended[0]} says it is blocked: {why_blocked}. No new job "
-                             "gets it until the row's text changes: write into the row what unblocks it, or what is wrong "
-                             "with the job's reason.")
-            if mine.get("blocked_mark") == mark:
-                waits[r["row"]] = WAITS_BLOCKED
-                continue
-            done_no_pr = False                       # it ended with no PR because it was blocked, not because main has the work
-            if mine.get("job") == ended[0]:
-                mine = rows[r["row"]] = {**mine, "job": ""}   # the row changed: it starts as a new try, never as "verify it is on main"
+        waits_for, done_no_pr = _last_job_says(p, r, rows, live, done_no_pr, ended)
+        mine = rows.get(r["row"]) or {}
+        if waits_for:
+            waits[r["row"]] = waits_for
+            continue
         if mine.get("closed") and ctx["now"] - mine["closed"] >= mine.get("closed_for", CLOSED_RECHECK_S):
             mine = rows[r["row"]] = recheck_closed(mine, ctx["now"])   # G15.20: the plan says open: the keeper's word loses
-        if done_no_pr and mine.get("verify") and not mine.get("verify_pending") and not live and _answered(p, r, rows, ended):
-            waits[r["row"]] = WAITS_ANSWERED
-            continue
         if done_no_pr and not mine.get("closed") and not mine.get("verify"):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "kind": "nopr", "why": "job done with no PR: already on main (ledger)"}
             continue

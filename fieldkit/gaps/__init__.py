@@ -332,10 +332,9 @@ def close_repaired(state_dir, ids, home=None, looks=None):
     """Asked just before a job is paid for the gap rows `ids`: only the looks that can find them run (0.05 s for a note,
     the whole scan is 2.6 s of processor). -> the ids whose gap is gone; their row files are moved to closed/."""
     home, bd, looks = Path(home or Path.home()), by_design(), LOOKS if looks is None else looks
-    of = {i: next((k for k in looks if i.startswith(f"G11.45-{k}-")), None) for i in ids}
-    known = {i for i in ids if of[i]}                 # a kind nobody can look for stays open
-    live = set()
-    for look in {f for i in known for f in looks[of[i]]}:
+    of = {i: k for i in ids for k in looks if i.startswith(f"G11.45-{k}-")}      # a kind nobody can look for stays open
+    known, live = set(of), set()
+    for look in {f for k in set(of.values()) for f in looks[k]}:
         live |= {g["id"] for g in look(home, bd)}
     gone = known - live
     here = {f.stem for f in (Path(state_dir) / "rows").glob("*.md")}
