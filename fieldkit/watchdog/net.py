@@ -180,15 +180,20 @@ def unescape_nmcli(value):
     return "".join(out)
 
 
+def _radio_check(r, log, radio):
+    """The Windows radio check (PowerShell, up to 30 s): asked for once when the link drops, not on each retry."""
+    if radio:
+        said = r(["powershell", "-NoProfile", "-NonInteractive", "-Command", RADIO_ON]).strip()
+        log(f"reconnect: {said or 'radio check gave no answer'}")
+
+
 def reconnect(ssid, platform=None, runner=None, log=lambda s: None, radio=True):
     """Switch the radio on and rejoin `ssid`. Needs no admin on any of the three systems. On Windows the radio check
     starts PowerShell (up to 30 s); the loop asks for it once when the link first drops (radio=False on the retries)."""
     r = runner or run
     p = _plat(platform)
     if p == "win32":
-        if radio:
-            said = r(["powershell", "-NoProfile", "-NonInteractive", "-Command", RADIO_ON]).strip()
-            log(f"reconnect: {said or 'radio check gave no answer'}")
+        _radio_check(r, log, radio)
         if ssid:
             out = r(["netsh", "wlan", "connect", f"name={ssid}"]).strip()
             log(f"reconnect: netsh wlan connect name={ssid}: {out}")
