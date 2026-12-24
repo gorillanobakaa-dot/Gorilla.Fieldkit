@@ -9,3 +9,9 @@
 - file: fieldkit/pager.py
   swap: ['            return agent_capture_file(stream)', '            return True']
   why: a report an agent saves with "> file" is cut to one page and the gate that reads it later sees half
+- file: fieldkit/pager.py
+  swap: ['                self.script = in_a_script()', '                self.script = False']
+  why: a command inside a script stands still at a page break and waits for a key
+- file: fieldkit/pager.py
+  swap: [' and not OWN.search(" ".join(args[:3]))', '']
+  why: a person who types fk through its .cmd starter loses the pages

@@ -120,6 +120,35 @@ def read_key() -> str:
         return "q"
 
 
+#: a shell that was given its work on the command line: `powershell -File x.ps1`, `cmd /c x`, `bash x.sh`
+GIVEN = re.compile(r"^(-f|-fi|-fil|-file|-c|-command|-ec|-encodedcommand|/c)$", re.I)
+SHELL = re.compile(r"^(powershell|pwsh|cmd|bash|sh|dash|zsh|fish)(\.exe)?$", re.I)
+OWN = re.compile(r"\b(fk|fieldkit)(\.(cmd|bat|ps1|sh))?[\"']?(\s|$)", re.I)     # the starter of the command itself: look above it
+STAYS = {"-noexit", "/k"}                 # the shell stays open after it: a person sits there
+
+
+def script_shell(name, args) -> bool:
+    """True when this shell runs a script, so its next step waits for us: nobody was told to press a key."""
+    if not SHELL.match(name) or any(a.lower() in STAYS for a in args):
+        return False
+    return any(GIVEN.match(a) for a in args) or bool(args and not args[0].startswith(("-", "/")))
+
+
+def in_a_script(start=None) -> bool:
+    """True when the nearest shell above this process runs a script (2026-12-24: the owner's one approval command stood
+    still for 20 minutes at a page break inside `fieldkit ship push`). Asked only when a page is about to wait."""
+    try:
+        import psutil
+        p = start or psutil.Process()
+        for up in p.parents():
+            args = up.cmdline()[1:]
+            if SHELL.match(up.name()) and not OWN.search(" ".join(args[:3])):
+                return script_shell(up.name(), args)
+    except Exception:  # noqa: BLE001  it cannot be read: a person may sit there, page as before
+        return False
+    return False
+
+
 def _waiting(key) -> str:
     """Read a key under a marker (hung.py): a program found waiting with no console is stopped by `fk hung --stop`."""
     from . import hung
@@ -168,6 +197,7 @@ class Budget:
     def __init__(self, stream, tty: bool, key=read_key, save=None):
         self.stream, self.tty, self.key = stream, tty, key
         self.save = save
+        self.script = False              # known at the first page break: a script runs us, print on and never wait
         self.reset()
 
     def reset(self):
@@ -223,8 +253,10 @@ class Budget:
             from .readable import color_wanted, highlight
             shown = highlight(line, color_wanted(True))
             self._write_pending(line)
-            if not self.stopped and self.where.add(line):
-                self._pause()
+            if not self.stopped and not self.script and self.where.add(line):
+                self.script = in_a_script()
+                if not self.script:
+                    self._pause()
             self.pending = (line, shown, not self.stopped or bool(KEEP.search(line)))
         elif not self.held and not self.where.add(line):
             self.stream.write(line + "\n")
