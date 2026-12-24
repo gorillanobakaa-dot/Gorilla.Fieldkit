@@ -440,6 +440,10 @@ class Ports(HookPorts):
             return g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,headRefOid,mergeable") or {}
         return {}
 
+    def pr_body(self, n):
+        g = self.gh()
+        return (g._json("pr", "view", str(n), "-R", g.slug, "--json", "body") or {}).get("body") or ""
+
     def _train_green(self, g, rows):
         """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
         from ..method import batch, train
@@ -1634,7 +1638,23 @@ def _moved_on(p, pr, conflict=False):
 
 
 def _no_job_needed(p, pr, ctx, conflict=False):
-    return bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or _moved_on(p, pr, conflict)
+    return (bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or pr["number"] in _riding(p, ctx)
+            or _moved_on(p, pr, conflict))
+
+
+def _riding(p, ctx):
+    """-> the PRs an open batch carries: they merge with it, so a repair job would be paid for finished work (2026-12-24:
+    3011 and 3059). A batch that is red or in conflict carries nobody, and an unreadable list holds no repair back."""
+    from ..method import batch
+    from . import slotfill
+    out = set()
+    for b in filter(batch.is_batch_pr, ctx["prs"]):
+        if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":
+            continue
+        with contextlib.suppress(Exception):
+            body = slotfill._once(("batch body", b["number"], b["headRefOid"]), lambda n=b["number"]: p.pr_body(n))
+            out.update(json.loads(batch.MARK.search(body)[1])["members"])
+    return out
 
 
 def _conflict_repairs(p, cfg, st, ctx):

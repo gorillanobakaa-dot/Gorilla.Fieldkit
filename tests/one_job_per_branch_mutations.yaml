@@ -9,8 +9,14 @@
   swap: ['_no_job_needed(p, pr, ctx, conflict=True):', '_no_job_needed(p, pr, ctx):']
   why: a job starts for a conflict that somebody repaired while the pass was running
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['branch=pr["headRefName"])) or _moved_on(p, pr, conflict)', 'branch=pr["headRefName"]))']
+  swap: ['            or _moved_on(p, pr, conflict))', '            )']
   why: a job starts for a red commit that a new push has already replaced
 - file: fieldkit/lifecycle/keeper.py
   swap: ['or conflict and now.get("mergeable") != "CONFLICTING")', ')']
   why: a conflict that is gone on the same commit still gets a job
+- file: fieldkit/lifecycle/keeper.py
+  swap: [' or pr["number"] in _riding(p, ctx)', '']
+  why: a request that merges with the open batch gets a paid repair job
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":', 'if False:']
+  why: a batch that failed holds back the repairs of all its members

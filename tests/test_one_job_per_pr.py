@@ -109,3 +109,18 @@ def test_a_red_pr_pushed_again_since_the_list_gets_no_job(started, monkeypatch, 
     keeper.rule_red_fix(Red(), {}, {"done": {}}, {"led": {}, "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now",
                                                   "wake": [], "ci": lambda sha: ("red", "")})
     assert len(started) == jobs
+
+
+BATCH = {"number": 3069, "headRefOid": "b" * 40, "headRefName": "night/batch-1", "title": "batch batch-1: 2 PRs", "mergeable": "MERGEABLE"}
+
+
+@pytest.mark.parametrize("batch,members,ci,jobs", [
+    ({}, [2290, 7], "pending", 0), ({}, [7], "pending", 1), ({}, [2290], "red", 1), ({"mergeable": "CONFLICTING"}, [2290], "pending", 1),
+    ({"title": "my own branch"}, [2290], "pending", 1), ({}, None, "pending", 1)])
+def test_a_pr_that_rides_in_an_open_batch_gets_no_repair_job(started, monkeypatch, batch, members, ci, jobs):
+    body = "no list" if members is None else f'x\n<!-- fieldkit-batch {{"full": true, "members": {members}}} -->\n'
+    monkeypatch.setattr(Port, "pr_body", lambda self, n: body, raising=False)
+    st = {"done": {}}
+    keeper._conflict_repairs(Port(), {}, st, {"led": {}, "prs": [PR, dict(BATCH, **batch)], "now": 0.0, "stamp": "now",
+                                              "ci": lambda sha: (ci, "")})
+    assert len(started) == jobs and bool(st["done"]) == bool(jobs)   # not marked done: looked at again when the batch ends
