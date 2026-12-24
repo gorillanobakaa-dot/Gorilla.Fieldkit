@@ -68,7 +68,7 @@ procedures:
     steps:
       - {id: S1, does: "Look at the job first: a job that is slow or silent is not dead; stop it only when its work is no longer needed.",
          run: "fieldkit task status", check: "fieldkit task status", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_jobadapters.py]}
-      - {id: S2, does: "Stop it by its job id, never by a program name or a process number typed by hand. The command compares start times, refuses a list that holds the desktop, and writes the list to state/lifecycle/stops.jsonl before it stops anything.",
+      - {id: S2, does: "Stop it by its job id, never by a program name or a typed process number: the command compares start times, refuses a list that holds the desktop, and writes the list to state/lifecycle/stops.jsonl first.",
          run: "fieldkit task stop {job}", check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_jobadapters.py]}
 
   - id: release
