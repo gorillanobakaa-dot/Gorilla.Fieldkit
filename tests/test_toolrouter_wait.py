@@ -111,7 +111,10 @@ def test_a_pause_before_the_own_output_becomes_a_wait_for_its_end(trees, monkeyp
     "sleep 60; sleep 60; git log --oneline -1",
     "sleep 60 & git log --oneline -1",
     "sleep 60; git log > x.sh; rm -rf /srv/x",           # what is left is refused too
-    f"until grep -q done {OUT}; do sleep 30; done",      # a loop is not a plain statement
+    f"until bash go.sh {OUT}; do sleep 30; done",        # the loop runs a program, it does not only look
+    f"until grep -q $(go) {OUT}; do sleep 30; done",
+    f"until [ -s {OUT} ]; do sleep 30; go; done",
+    f"until [ -s /srv/x ]; do sleep 30; done; cat {OUT}",   # it looks at another file
     f"sleep 60; sleep 60; cat {OUT}",
     f"sleep 60; for i in 1 2; do cat {OUT}; done",
     f"cat {OUT}; sleep 60",                              # the look came first
@@ -130,6 +133,39 @@ def test_a_pause_before_any_other_look_is_left_out(trees, monkeypatch, line, lef
     """2026-12-24: each was refused and typed again without the pause: one lost turn, the same look."""
     monkeypatch.setattr(tr, "updated_tree", lambda environ=None: None)
     assert tr.rewrite(line, trees[2]) == (left, "sleep-to-wait")
+
+
+@pytest.mark.parametrize("before, loop, after", [
+    ("", f'until [ -s "{OUT}" ]; do sleep 10; done', f'; tail -15 "{OUT}"'),
+    (f'f="{OUT}"; ', 'until grep -q "exited with code" "$f" 2>/dev/null; do sleep 10; done', '; tail -6 "$f"'),
+    (f'f="{OUT}"; ', 'while ! grep -q "code\\|pull/" "$f" 2>/dev/null; do sleep 10; done', '; cut -c1-500 "$f" | tail -6'),
+    ("", f'for i in $(seq 1 55); do [ -s "{OUT}" ] && break; sleep 10; done', f'; tail -8 "{OUT}"'),
+])
+def test_a_sleeping_loop_on_the_own_output_becomes_a_wait_for_its_end(trees, monkeypatch, before, loop, after):
+    """2026-12-24: 7 of the 14 waits still refused in a day were this loop, each a lost turn."""
+    _old, tree, plain = trees
+    monkeypatch.setattr(tr, "updated_tree", lambda environ=None: tree)
+    wait = f'(cd "{tree}" && python -m fieldkit wait --until-file "{OUT}" --matches "^\\[(exited|killed)" --timeout 540)'
+    assert tr.rewrite(before + loop + after, plain) == (before + wait + after, "sleep-to-wait")
+
+
+def test_a_test_file_with_a_push_in_its_text_is_no_push_a_script_is(tmp_path):
+    """2026-12-24: editing tests/test_refusals.py was refused as a push by hand, 19 times in three days."""
+    (tmp_path / "tests").mkdir()
+    for name in ("tests/test_x.py", "tests/test_x.sh", "go.py"):
+        (tmp_path / name).write_text("import os\nos.sys" + 'tem("""\ngit ' + 'push origin x\n""")\n', encoding="utf-8")
+    for line in ("sed -i s/a/b/ tests/test_x.py", "python edit.py tests/test_x.py", "cat >> tests/test_x.py <<'E'\nx\nE"):
+        assert tr.push_repo(line, str(tmp_path)) is None, line
+    for line in ("sh tests/test_x.sh", "python go.py tests/test_x.py"):
+        assert tr.push_repo(line, str(tmp_path)) is not None, line
+
+
+def test_a_bar_inside_quotes_does_not_make_a_search_of_the_whole_disk(tmp_path):
+    """2026-12-24: 11 of 11 searches refused in a day were `grep "a\\|b" one-file`."""
+    for line in ('grep -n "^def \\|^class " fieldkit/proc.py | head -20', "grep -n 'x\\|y' a.py b.py"):
+        assert tr.route(line, str(tmp_path)) is None, line
+    for line in ('grep -rn "a\\|b" /', 'grep -rn "a\\|b" ~'):
+        assert tr.route(line, str(tmp_path))["route"] == "text-search-in-tree", line
 
 
 def test_the_wait_ends_with_the_command_not_with_the_file(tmp_path):

@@ -47,7 +47,7 @@
   why: the router corrects the line instead of costing a turn
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - '           else pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)'
+  - '           else sleep_rewrite(command) if r["route"] == "sleep-to-wait" else None)'
   - '           else None)'
   why: a look at the own background command after a pause costs a turn again (48 of 156 refusals in one night)
 - file: fieldkit/autopilot/toolrouter.py
@@ -70,3 +70,23 @@
   - '        return rest.strip() or None'
   - '        return None'
   why: a pause before any other look costs a turn again (33 of 343 refusals in a day)
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    return loop_rewrite(command) or pause_rewrite(command)'
+  - '    return pause_rewrite(command)'
+  why: a sleeping loop on the own background output costs a turn again
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    if path not in loop.group(0) and not (name and re.search('
+  - '    if False and not (name and re.search('
+  why: a loop that looks at another file is not a wait for this command
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - 'if TEST_FILE.search(ref.group(1)) or any(a <= ref.start(1) < b for a, b in reads):'
+  - 'if any(a <= ref.start(1) < b for a, b in reads):'
+  why: a test file that holds a push as an example is read as a push again
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if any(a < m.start() < b for a, b in quotes):'
+  - '        if False:'
+  why: a bar inside quotes cuts a search in two, and its rest is read as a search of the whole disk
