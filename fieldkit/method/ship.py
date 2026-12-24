@@ -284,9 +284,14 @@ def _inbox_add(title, why, command=""):
 def _own_reds(run, repo, branch, pr, runs, base, runner=None):
     """F4: -> the number of this branch's OWN red commits. Each distinct red head is judged by strikes.whose_red (a
     failed test that passes on the merge base with main); main's reds are not counted, unproven ones are recorded and
-    forgiven up to FLAKE_LIMIT. Nothing is filed in the owner's inbox."""
+    forgiven up to FLAKE_LIMIT. Nothing is filed in the owner's inbox. A head judged before is not judged again: every
+    push fetched its log once more, 7 s for each red commit of the branch (2026-12-24)."""
     from . import strikes
+    known = strikes.load()["strikes"].get(branch, {})
+    judged = {r["head"] for r in known.get("rounds", []) + known.get("unproven", [])}
     for sha, rn in strikes.red_heads(runs).items():
+        if sha in judged:
+            continue
         log = []
         if rn.get("databaseId"):
             ok, out, _ = _gh(run, repo, "run", "view", str(rn["databaseId"]), "--log-failed")
