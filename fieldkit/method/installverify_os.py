@@ -78,7 +78,9 @@ _LNK_CACHE = {}   # folder -> {file name (lower case): info}, read in ONE PowerS
 
 
 def _read_folder(folder):
-    """-> {lower-case file name: {target, args, icon}} of every .lnk in a folder, from one PowerShell start."""
+    """-> {lower-case file name: {target, args, icon}} of every .lnk in a folder, from one PowerShell start; None off Windows."""
+    if not sys.platform.startswith("win"):
+        return None
     ps = ("$s=New-Object -ComObject WScript.Shell;$r=@(Get-ChildItem -LiteralPath '" + str(folder).replace("'", "''")
           + "' -Filter *.lnk -ErrorAction SilentlyContinue|ForEach-Object{$l=$s.CreateShortcut($_.FullName);"
           "[ordered]@{name=$_.Name;target=$l.TargetPath;args=$l.Arguments;icon=$l.IconLocation}});"
@@ -93,8 +95,6 @@ def _read_folder(folder):
 
 def read_lnk(path):
     """-> {target, args, icon} of a Windows shortcut, or None. One PowerShell start per folder, not per shortcut."""
-    if not sys.platform.startswith("win"):
-        return None
     path = Path(path)
     key = str(path.parent)
     if key not in _LNK_CACHE:
