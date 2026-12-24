@@ -14,11 +14,11 @@
   swap: ['        if code not in uilang.LANGUAGES:', '        if False:']
   why: Find offers only the five
 - file: fieldkit/core/uilang_tables.py
-  swap: ['        if not (table.is_file() or table.is_dir()):', '        if False:']
+  swap: ['    if not (table.is_file() or table.is_dir()):', '    if False:']
   why: a screen whose table is missing fails
 - file: fieldkit/core/uilang_tables.py
-  swap: ['        elif table.is_file() and row["table"] not in tables:', '        elif False:']
+  swap: ['    if table.is_file() and row["table"] not in tables:', '    if False:']
   why: a screen whose table is not listed fails
 - file: fieldkit/core/uilang_tables.py
-  swap: ['        elif not code.is_file() or Path(row["table"]).name not in code.read_text(encoding="utf-8"):', '        elif False:']
+  swap: ['    if not code.is_file() or Path(row["table"]).name not in code.read_text(encoding="utf-8"):', '    if False:']
   why: a screen whose code never reads its table fails
