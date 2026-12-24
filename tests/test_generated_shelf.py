@@ -112,6 +112,7 @@ def test_an_update_leaves_the_compiling_to_the_process_after_it(tmp_path, monkey
     assert seen == [{"FIELDKIT_COMPILE_LATER": "1"}, None]
     moves = [x for x in src.splitlines() if '"--quiet", target' in x]
     assert len(moves) == 2 and all("env=later" in x for x in moves)
+    assert 'FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1"' in src
 
 
 def test_the_files_every_new_job_takes_outlive_the_ones_nobody_takes(tmp_path, monkeypatch):
