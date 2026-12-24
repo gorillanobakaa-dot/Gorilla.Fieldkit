@@ -106,14 +106,19 @@ def cost(where: Path, argv: list[str], run) -> int:
         rest.append("--week")                                # a bare `fk relapse cost` is this week, never "since the start"
     rc = run(["relapse", verb, *rest])
     if verb == "cost" and rc == 0 and "--json" not in rest:
-        try:
-            days = json.loads((Path(rest[rest.index("--out") + 1]) / "cost.json").read_text(encoding="utf-8"))
-            line = opencode_line(days["from"], days["to"])
-        except (OSError, ValueError, KeyError):              # no result file: the reader has said why
-            line = ""
-        if line:
-            print(line)
+        _print_opencode(Path(rest[rest.index("--out") + 1]))
     return rc
+
+
+def _print_opencode(out: Path) -> None:
+    """The line of `opencode_line` for the same days as the result in `out`."""
+    try:
+        days = json.loads((out / "cost.json").read_text(encoding="utf-8"))
+        line = opencode_line(days["from"], days["to"])
+    except (OSError, ValueError, KeyError):                  # no result file: the reader has said why
+        return
+    if line:
+        print(line)
 
 
 def folder() -> Path:
