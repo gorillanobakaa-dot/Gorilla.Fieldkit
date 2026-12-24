@@ -1,0 +1,17 @@
+# Each mutation must make tests/test_contain_limit.py fail
+#   fieldkit mutate --plan tests/contain_limit_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_contain_limit.py
+- file: fieldkit/core/contain.py
+  swap: ["self.seen is not None and now == self.seen", "self.seen is not None"]
+  why: a program that moves is stopped at the second look
+- file: fieldkit/core/contain.py
+  swap: ["        if not self.moving:\n            return True\n", ""]
+  why: a wall the caller asked for is no wall
+- file: fieldkit/core/contain.py
+  swap: ["limit = _Limit(deadline_s, moving=True)", "limit = _Limit(deadline_s)"]
+  why: a slow guarded build is stopped by the clock
+- file: fieldkit/core/childrun.py
+  swap: ["moving=deadline_s is None, ", ""]
+  why: a slow patch on an old disk fails
+- file: fieldkit/core/proc.py
+  swap: ["moving=True, on_tick=_rec", "on_tick=_rec"]
+  why: a slow build stage is stopped by the clock
