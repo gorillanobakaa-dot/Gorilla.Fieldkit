@@ -477,7 +477,7 @@ def test_keeper_skip_merged_check_can_fail(tmp_path):
 
 
 # ---- batch_join (2026-12-06): 2+ PRs waiting, one BEHIND -> ONE `ship batch run`, by itself ---------------------------
-from fieldkit.method import batchwatch  # noqa: E402
+from fieldkit.method import batch, batchwatch  # noqa: E402
 
 BCFG = {"every_min": 5, "hours": 24, "rules": dict(CFG["rules"], batch_join={"enabled": True, "stuck_after_min": 30, "again_after_min": 30})}
 
@@ -537,6 +537,25 @@ def test_same_set_of_heads_is_not_started_again_within_the_cooldown(benv):
     assert benv.batches == [1]
     keeper.tick(benv, BCFG, NOW + 2000)
     assert benv.batches == [1, 1]
+
+
+def test_the_same_set_starts_again_at_once_when_main_moved(benv):
+    """2026-12-24, batch 3212: refused because main had moved; its four members then waited out the 30 minutes."""
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
+    benv.main_at = lambda: "m1"
+    keeper.tick(benv, BCFG, NOW)
+    keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.batches == [1]
+    benv.main_at = lambda: "m2"
+    keeper.tick(benv, BCFG, NOW + 600)
+    assert benv.batches == [1, 1]
+
+
+def test_a_lone_pr_is_asked_again_when_its_wait_for_company_ends():
+    """2026-12-24: told to wait 10 minutes for company, then not asked again for 30."""
+    assert keeper._batch_pause({"again_after_min": 30}, {"waiting": [7]}) == batch.policy()["company_min"] < 30
+    assert keeper._batch_pause({"again_after_min": 30}, {"waiting": [7, 8]}) == 30
 
 
 def test_one_green_pr_among_red_and_pending_ones_is_updated_alone_not_held_for_a_batch(benv):

@@ -136,7 +136,7 @@ def build(root: Path) -> int:
 
 
 BAD = [(r"<script", "script"), (r"@font-face|fonts\.googleapis|fonts\.gstatic|\.woff|\.ttf", "web font"),
-       (r"google-analytics|googletagmanager|gtag\(|plausible|matomo|hotjar|facebook\.net|doubleclick", "tracker"),
+       (r"google-analytics|googletagmanager|gtag\(|plausible|matomo|hotjar|facebook\.net|doubleclick", "tracker"),  # telemetry-ok: block list of trackers the pages check refuses
        (r"document\.cookie|set-cookie", "cookie"), (r"<link[^>]+rel=[\"']?stylesheet", "external stylesheet"),
        (r"<iframe", "iframe")]
 
