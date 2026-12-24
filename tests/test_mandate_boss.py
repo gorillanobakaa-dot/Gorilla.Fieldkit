@@ -91,6 +91,15 @@ def test_a_result_the_boss_could_not_take_waits_in_the_outbox(linkhome):
     assert got[0]["result"]["id"] == "test-x" and not (jobs.outbox() / "test-x.json").exists()
 
 
+def test_one_unreadable_outbox_file_does_not_stop_the_resend_of_the_rest(linkhome):
+    jobs.outbox().mkdir(parents=True, exist_ok=True)
+    (jobs.outbox() / "a-bad.json").write_text("{not json", encoding="utf-8")
+    jobs.deliver({"id": "z-good", "repo": "R", "commit": "a" * 40, "status": "pass", "concerns": []},
+                 call=lambda q: {"ok": False})
+    assert jobs.flush(call=lambda q: {"ok": True}) == 1
+    assert (jobs.outbox() / "a-bad.json").is_file() and not (jobs.outbox() / "z-good.json").exists()
+
+
 def test_the_link_answers_hello_with_the_device_and_resend_flushes(monkeypatch, linkhome):
     from fieldkit.peers import link
     k = b"k" * 32
