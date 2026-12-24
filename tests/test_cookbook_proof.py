@@ -93,3 +93,8 @@ def test_the_opencode_release_has_none_of_the_three_failures():
     assert "installers-proof.yml" in chk["R5"] and "release-inputs.yml" in chk["R8"] and "proof assets" in chk["R9"]
     run8 = next(s["run"] for p in d["procedures"] if p["id"] == "release" for s in p["steps"] if s["id"] == "R8")
     assert "-f version={v}" in run8
+
+
+def test_a_run_still_going_is_not_a_pass_even_when_it_carries_an_old_success():
+    ok, why = proof.workflow_verdict([run(status="in_progress", conclusion="success")], SHA, "w.yml")
+    assert not ok and "in_progress" in why

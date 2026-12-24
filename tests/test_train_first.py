@@ -271,3 +271,10 @@ def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():
     g.slug, g._gh = "o/r", gh
     kept = g.failed_log("abc")
     assert got[0] in kept and "FAILED tests/t.py::t" in kept and kept.count(got[0]) == 1
+
+
+def test_a_head_with_one_check_still_running_has_waited_no_minutes():
+    from fieldkit.method import train
+    done = {"completed_at": "2026-12-24T01:00:00Z"}
+    assert train.green_minutes([done, {"completed_at": ""}], now=1_800_000_000) == 0.0
+    assert train.green_minutes([done], now=1_800_000_000) > 0

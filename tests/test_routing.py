@@ -299,3 +299,12 @@ def test_the_real_reader_answers_what_the_bound_asks():
     assert set(m) == {"cores", "ram_gb", "free_gb", "temp_c", "hot"}
     assert m["cores"] >= 1 and m["ram_gb"] > m["free_gb"] > 0 and m["hot"] == 90.0
     assert routing.places(routing.load(), "multi", m)[0] >= 1
+
+
+def test_the_cost_guard_itself_refuses_the_ceiling_when_the_job_model_decision_lets_it_pass(tmp_path, monkeypatch):
+    """The job-model decision also refuses fable: with it out of the way the cost guard alone must refuse, before the router
+    lowers the easy brief to haiku and the later check would see only haiku."""
+    from fieldkit.lifecycle import jobmodel
+    monkeypatch.setattr(jobmodel, "decide", lambda *a, **k: {"refused": False, "model": None, "thinking": None})
+    with pytest.raises(ValueError, match="fable"):
+        fake_start(tmp_path, EASY, model="fable")

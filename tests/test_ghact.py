@@ -230,3 +230,10 @@ def test_supersede_asks_for_one_compare_when_the_newest_run_contains_the_commit(
             return inner.json(*a)
     r = ghact.supersede(100, "acme/App", gh=Counting(), act=Actor())
     assert r["superseded_by"] == 103 and len([c for c in calls if "/compare/" in c]) == 1   # G19.93: was one per older run first
+
+
+def test_close_dry_run_changes_nothing():
+    a = Actor()
+    g = Reader({"repos/acme/App/pulls/5": pr(5), "repos/acme/App/pulls/6": pr(6, state="closed", merged=True)})
+    r = ghact.close(5, "acme/App", "same change", 6, gh=g, act=a, dry=True)
+    assert r["result"] == "dry-run" and not a.did
