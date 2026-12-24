@@ -55,3 +55,18 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ['push\b(?!:)"', 'push\b"']
   why: G18.49 - the text of a permission rule is read as a hand-typed shipment again
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if PY_STDIN.search(before) and not PY_STARTS.search(m.group(4)):'
+  - '        if True:'
+  why: G17.23 - a script started from inside a here-document is taken for a read
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '            return command, []'
+  - '            pass'
+  why: G17.23 - a here-document word in a comment or in quotes hides the script that follows
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - 'open-files-in-pager)\b|-O)'
+  - 'open-files-in-pager)\b)'
+  why: G17.23 - git grep -O starts a program and is taken for a read

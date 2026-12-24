@@ -17,3 +17,23 @@
 - file: fieldkit/github/where.py
   swap: ['if a <= r["t"] < b])', 'if True])']
   why: a push of another window is counted in this one
+- file: fieldkit/github/refusalrate.py
+  swap:
+  - '    done = {**kept, **{d: r for d, r in new.items() if d < today}}'
+  - '    done = {**kept, **new}'
+  why: half a day is kept as a whole one and never counted again
+- file: fieldkit/github/refusalrate.py
+  swap:
+  - '                if day < since:'
+  - '                if False:'
+  why: a day already counted is replaced by the few calls of one late log
+- file: fieldkit/github/refusalrate.py
+  swap:
+  - '    whole = [d for d in days if d < today]'
+  - '    whole = list(days)'
+  why: a day that is not over is compared with whole days
+- file: fieldkit/github/refusalrate.py
+  swap:
+  - '                    calls[b.get("id")] = day'
+  - '                    calls[len(calls)] = day'
+  why: a continued session counts its old calls twice and the rate looks better than it is
