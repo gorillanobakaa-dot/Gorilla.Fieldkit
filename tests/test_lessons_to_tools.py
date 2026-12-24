@@ -430,9 +430,11 @@ def test_a_finished_died_or_overdue_twin_does_not_block(tmp_path, monkeypatch):
     monkeypatch.setattr(peers, "pid_alive", lambda pid: alive["v"])
     go = lambda a: {"pid": 7}                                                           # noqa: E731
     a = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW, wall=30)
-    tasks.report(a["id"], "done")
+    twin = lambda at: tasks.running_twin(a["hash"], a["title"], at)     # asked itself: --again goes past the answer  # noqa: E731
+    assert twin(NOW + 1)["id"] == a["id"]
+    tasks.report(a["id"], "done", source="verdict")                    # judged: a computer with no reviewer leaves it open
+    assert twin(NOW + 1) is None
     b = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 1, wall=30, again="rerun a done job")  # done: free again with a reason
-    twin = lambda at: tasks.running_twin(b["hash"], b["title"], at)     # asked itself: --again goes past the answer  # noqa: E731
     assert twin(NOW + 2)["id"] == b["id"]
     alive["v"] = False
     assert twin(NOW + 2) is None                                       # its process is gone: it blocks nothing
