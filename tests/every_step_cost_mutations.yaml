@@ -1,0 +1,47 @@
+# What runs at every tool call or prompt does no work twice: each fault must make its test file fail
+#   fieldkit mutate --plan tests/every_step_cost_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hookd_cpu.py tests/test_hog.py tests/test_link_inbox.py tests/test_unread_ledger.py tests/test_once.py tests/test_voice_hook.py
+- file: fieldkit/hookd/server.py
+  swap:
+  - 'if kept and cls.stamp(kept[0]) == kept[1]:'
+  - 'if kept:'
+  why: the server runs yesterday's code after an update
+- file: fieldkit/hookd/server.py
+  swap:
+  - 'if kept and cls.stamp(kept[0]) == kept[1]:'
+  - 'if False:'
+  why: every module is looked for and read again at every call
+- file: fieldkit/hookd/server.py
+  swap:
+  - 'submodule_search_locations=[os.path.dirname(kept[0])] if kept[2] else None'
+  - 'submodule_search_locations=None'
+  why: a package run again has lost its folder
+- file: fieldkit/hookd/server.py
+  swap:
+  - '        row[2] += grew_mb '
+  - '        row[2] = grew_mb '
+  why: the hook that fills the memory is not named
+- file: fieldkit/hog/registry.py
+  swap:
+  - '            if a.name().lower() in SESSION_NAMES:'
+  - '            if a.parent() and a.name().lower() in SESSION_NAMES:'
+  why: the parents above the session are asked for again
+- file: fieldkit/peers/link_inbox.py
+  swap:
+  - 'if mark and known != (rec["last"], True):'
+  - 'if mark:'
+  why: every prompt rewrites the reader's file
+- file: fieldkit/peers/unread_ledger.py
+  swap:
+  - '        mark([r["id"] for r in chatter if r["owner"] == owner], "acked", by=owner)'
+  - '        [mark(r["id"], "acked", by=owner) for r in chatter]'
+  why: one write of the whole ledger for each frame
+- file: fieldkit/once.py
+  swap:
+  - '        if named in line:'
+  - '        if True:'
+  why: every record of the journal is parsed to find one
+- file: fieldkit/voice/hook.py
+  swap:
+  - 'key=lambda p: -p.stat().st_mtime'
+  - 'key=lambda p: p.stat().st_mtime'
+  why: every session record is read to find the one that speaks

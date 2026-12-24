@@ -140,19 +140,15 @@ def unread_for(rid, ids, agent="", now=None, mark=True):
     take_in_drops()
     rec = register(rid, ids, agent, now)
     start = _cursor(rid, rec, now)
-    nums = [n for n in sorted(numbers()) if n > start]
-    if not nums:
-        rec.update(last=max(start, rec.get("last", 0)), started=True)
-        if mark:
-            reader_path(rid).write_text(json.dumps(rec, indent=1), encoding="utf-8")
-        return [], 0
-    items, files = [], numbers()
+    files = numbers()
+    nums = [n for n in sorted(files) if n > start]
+    items, known = [], (rec.get("last"), rec.get("started"))
     for n in nums:
         it = _read_json(files[n], None)
         if it and shown(it) and matches(it, ids):
             items.append(it)
-    if mark:
-        rec.update(last=nums[-1], started=True)
+    rec.update(last=nums[-1] if nums else max(start, rec.get("last", 0)), started=True)
+    if mark and known != (rec["last"], True):              # this runs at every prompt: nothing new, nothing written
         reader_path(rid).write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return items, 0
 

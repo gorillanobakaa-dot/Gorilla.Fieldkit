@@ -367,3 +367,15 @@ def test_a_long_session_name_loses_words_until_the_line_fits():
     from fieldkit.voice.speakable import SPOKEN_LIMIT
     line = hook.fit("{title} is done", "first " + "word " * SPOKEN_LIMIT, "", {"name": "Zero"})
     assert line.startswith("first word") and line.endswith(" is done") and len(f"Zero. {line}.") <= SPOKEN_LIMIT
+
+
+def test_the_session_record_written_last_is_read_first(box, monkeypatch):
+    import os
+    from pathlib import Path
+    _, store = box
+    for n in range(4):
+        record(store, sid=f"local_{n}", cli=CLI if n == 3 else f"other-{n}")
+        os.utime(store / f"local_{n}.json", (1000 + n, 1000 + n))
+    read, real = [], Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda p: read.append(p.name) or real(p))
+    assert vh.desktop_record(CLI, "")["id"] == "local_3" and read == ["local_3.json"]
