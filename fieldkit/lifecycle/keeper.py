@@ -1578,6 +1578,30 @@ def _plan_of(led, branch):
     return ""
 
 
+def _plan_for(p, cfg, ctx, pr):
+    """The plan row of a repair: an OPEN one that its job, its title or its commits name. A commit to a guard file is
+    refused without one, and the row every such brief named before was long done (2026-12-24: a finished merge of main
+    was thrown away for it). The proof that commit needs stays asked for."""
+    from ..autopilot import hardlines
+    from . import worktrees
+    job, branch, repo = _plan_of(ctx["led"], pr["headRefName"]), pr["headRefName"], getattr(p, "repo", None)
+    rc, said = worktrees._git(repo, "log", "--format=%B", f"origin/main..origin/{branch}") if repo else (1, "")
+    text = f"{job}\n{pr.get('title') or ''}\n{said if rc == 0 else ''}"
+    return hardlines.MASTER_ID.search(text) and hardlines._master_row(text) or job or cfg.get("plan", "G11.44")
+
+
+def _held_in(p, branch):
+    """-> the folder whose checkout holds `branch`, or ''. git gives a branch to one folder at a time."""
+    from . import worktrees
+    repo = getattr(p, "repo", None)
+    rc, said = worktrees._git(repo, "worktree", "list", "--porcelain") if repo else (1, "")
+    for block in said.split("\n\n") if rc == 0 else []:
+        lines = block.splitlines()
+        if f"branch refs/heads/{branch}" in lines:
+            return lines[0].removeprefix("worktree ")
+    return ""
+
+
 def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
     from ..method import strikes
     left = strikes.LIMIT - 1 if left is None else left
@@ -1635,7 +1659,7 @@ def rule_red_fix(p, cfg, st, ctx):
                 continue
         if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
-        plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
+        plan = _plan_for(p, cfg, ctx, pr)                # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
         bp = _brief_dir() / f"fix-pr{n}-{head[:8]}.md"
         kw, left, up = {}, strikes.LIMIT - 1, None
@@ -1663,12 +1687,17 @@ def _start_repair(p, pr, key, bp, what, ctx, **kw):
     """Start a job on the branch of `pr`. The folders of ended jobs that still stand on it let it go first: git gives a
     branch to one folder at a time. 2026-12-24: the job could not take the branch, made up `repair/...`, about 15 pushes
     were refused in five hours and some fixes came back as a second pull request. Only HEAD is written: the files, the
-    index and the commits of that folder stay as they are."""
+    index and the commits of that folder stay as they are. A branch still held (a session's folder) starts no job: 28 of
+    185 repair jobs in a week were paid to say only that. It is looked at again each round."""
     from . import worktrees
     for t in ctx["led"].values():
         d = t.get("worktree")
         if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
             worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+    if folder := _held_in(p, pr["headRefName"]):
+        ctx["retry"].append(key)
+        return _act("red_fix", key, f"{what}: not started, {folder} has this branch open; there: `fk ship update`, then "
+                    "`fk ship push --auto`", False)
     return _start(p, "red_fix", key, bp, what, ctx, **kw)
 
 
@@ -1755,7 +1784,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if gone(pr):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
-        bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
+        bp.write_text(conflict_brief(pr, _plan_for(p, cfg, ctx, pr)), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
         a = _start_repair(p, pr, key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)

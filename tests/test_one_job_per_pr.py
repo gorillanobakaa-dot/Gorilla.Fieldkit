@@ -226,3 +226,38 @@ def test_the_folder_of_an_ended_job_lets_the_branch_go(started, monkeypatch, tmp
 def test_a_repair_job_is_told_to_make_no_second_branch():
     text = keeper.conflict_brief(PR, "G1")
     assert "make no second branch" in text and "a call of its own" in text and "ci-wait 2290 --merge" in text
+
+
+def _repo_with(tmp_path, branch, words):
+    def git(d, *a):
+        r = proc.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(d), *a], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+    main = tmp_path / "main"
+    main.mkdir()
+    git(main, "init", "-q", "-b", "main")
+    git(main, "commit", "-q", "--allow-empty", "-m", "one")
+    git(main, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(main, "worktree", "add", "-q", "-b", branch, str(tmp_path / "held"))
+    git(tmp_path / "held", "commit", "-q", "--allow-empty", "-m", words)
+    git(main, "update-ref", f"refs/remotes/origin/{branch}", branch)
+    port = Port()
+    port.repo = main
+    return port
+
+
+def test_a_branch_a_session_has_open_starts_no_paid_job(started, tmp_path):
+    """28 of 185 repair jobs in seven days started a model to learn that another folder has the branch."""
+    port, ctx = _repo_with(tmp_path, "feat/x", "work"), {"led": {}, "now": 0.0, "retry": []}
+    a = keeper._start_repair(port, PR, "k", None, "w", ctx)
+    assert started == [] and not a["ok"] and ctx["retry"] == ["k"] and "held" in a["what"] and "fk ship update" in a["what"]
+    keeper._start_repair(port, dict(PR, headRefName="feat/other"), "k", None, "w", ctx)
+    assert started == ["w"] and ctx["retry"] == ["k"]
+
+
+def test_a_repair_names_the_open_plan_row_of_its_own_pull_request(monkeypatch, tmp_path):
+    from fieldkit import planrows
+    monkeypatch.setattr(planrows, "load", lambda _root: {"G1.1": {"state": "DONE: x"}, "G1.2": {"state": "PARTLY: y"}})
+    port, ctx = _repo_with(tmp_path, "feat/x", "work (G1.1, G1.2)"), {"led": {}}
+    assert keeper._plan_for(port, {}, ctx, PR) == "G1.2"
+    assert keeper._plan_for(port, {"plan": "G9.9"}, ctx, dict(PR, headRefName="feat/none")) == "G9.9"
+    assert keeper._plan_for(Port(), {}, ctx, dict(PR, title="faster (G1.2)")) == "G1.2"
