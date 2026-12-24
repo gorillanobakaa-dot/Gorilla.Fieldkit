@@ -94,3 +94,13 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    return [c for c in named if c not in born][:limit]", "    return named[:limit]"]
   why: "a paid job verifies a row whose only commit is the one that wrote it down"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "    return [r for r in ready if r[\"row\"] not in gone]"
+  - "    return ready"
+  why: a job every five minutes is paid for a gap that is already repaired
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "    if not ask or not any(GAP_ROW_ID.match(r[\"row\"]) for r in ready):"
+  - "    if not ask:"
+  why: an old laptop would look for gaps in every round though no gap waits

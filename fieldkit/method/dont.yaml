@@ -1185,6 +1185,11 @@ rules:
     cost: "2026-12-24: four rows had waited for weeks for a computer that is switched off; one of them was already proven on GitHub under a 4 GB memory limit."
     do: "Prove it on this computer or on GitHub with the limit set there (a memory cap, another system). What cannot be proven so is dropped with the reason."
     proof: "open: no check looks for the name of another computer in the state of a plan row"
+  - id: money.look-again-before-paying-for-a-found-fault
+    dont: "Start a job for a fault a program found hours ago without running that program again."
+    cost: "2026-12-24: six paid jobs, one every five minutes, for a memory note whose repair was on main since 12:57; each answered: already fixed. The look ran once a day."
+    do: "Ask the program that found the fault once more just before the start. The fault is gone: close the row, start nothing."
+    proof: tests/test_slotfill.py
   - id: data.a-new-plan-row-takes-a-free-number
     dont: "Give a new plan row the number after the last one you happened to read."
     cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."

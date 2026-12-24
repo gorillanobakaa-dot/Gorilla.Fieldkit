@@ -872,6 +872,7 @@ WAITS_BLOCKED = "blocked: waits for a change in the row's text"
 WAITS_MERGE = "done: its pull request waits for the merge"
 WAITS_RUNNING = "a job runs on it"
 WAITS_NAMED_PLAN = "its named plan has a job"
+WAITS_GAP_GONE = "closed: this computer no longer has the gap"
 
 
 def idle_reasons(p, st, ctx):
@@ -957,6 +958,20 @@ def _fresh_looks(p, ctx, exhausted, rows, waits, want):
                               "reset_why": "a slot was idle and every try of this row was used: a fresh look"}
             out.append(r)
     return out
+
+
+def _gaps_still_there(p, ready, waits):
+    """-> `ready` without the gap rows whose gap is gone. The look is a program and costs a second, a job costs money.
+    2026-12-24: a gap repaired at 12:57 was looked at once a day, so its row stayed open and six paid jobs, one every
+    five minutes, each answered "already fixed"."""
+    ask = getattr(p, "gaps_gone", None)
+    if not ask or not any(GAP_ROW_ID.match(r["row"]) for r in ready):
+        return ready
+    gone = set()
+    with contextlib.suppress(Exception):             # the look failed: the rows stay, as before
+        gone = set(ask())
+    waits.update({i: WAITS_GAP_GONE for i in gone})
+    return [r for r in ready if r["row"] not in gone]
 
 
 def rule_slot_fill(p, cfg, st, ctx):
@@ -1046,6 +1061,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         # One fresh look per row TEXT: the old loop gave G14.101 its tries back 22 times (93 jobs, 2026-12-14..20) and
         # nothing had changed in between. A row whose text changed (a job wrote what is missing) is new work again.
         ready += _fresh_looks(p, ctx, exhausted, rows, waits, max(1, n_free) * per_job)
+    ready = _gaps_still_there(p, ready, waits)
     st["slots_next"] = next_words(True, "", ready, len(open_rows_now))   # G12.3: the hook shows it every turn
     if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
         per_job = max(1, min(per_job, len(ready) // n_free))   # one row per slot while rows last: a refused brief must not leave a slot idle

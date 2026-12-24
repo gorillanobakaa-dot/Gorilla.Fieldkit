@@ -1385,3 +1385,37 @@ def test_a_try_stopped_from_outside_says_so_for_a_kind_with_its_own_model():
     d = _with_kind("python-fix", ["sonnet", "low"])
     m, e, why = slotfill.triage(row, text, 1, True, data=d, outside=1)[:3]
     assert (m, e) == ("sonnet", "low") and "outside cause" in why
+
+
+GAP = "G11.45-memory-a-note-f7babb"
+
+
+def _gap_env(env):
+    env.status.write_text(STATUS.split("| E10")[0], encoding="utf-8")
+    here = [{"row": GAP, "repo": "Fieldkit", "state": "OPEN", "n": 1, "what": "a note a fresh install would not have"}]
+    env.plan_rows = lambda: list(here)
+
+
+def test_a_gap_that_is_gone_gets_no_job(env):
+    """2026-12-24: six paid jobs in 100 minutes for a gap whose repair was on main."""
+    _gap_env(env)
+    env.gaps_gone = lambda: [GAP]
+    keeper.tick(env, CFG, NOW)
+    assert not env.started
+
+
+def test_a_gap_that_is_still_there_or_could_not_be_looked_at_gets_its_job(env):
+    _gap_env(env)
+
+    def broken():
+        raise OSError("the look failed")
+    env.gaps_gone = broken
+    keeper.tick(env, CFG, NOW)
+    assert len(env.started) == 1
+
+
+def test_the_look_is_not_run_when_no_gap_row_is_ready(env):
+    asked = []
+    env.gaps_gone = lambda: asked.append(1) or []
+    keeper.tick(env, CFG, NOW)
+    assert env.started and not asked
