@@ -160,6 +160,8 @@ def test_the_first_error_is_the_tests_own_line_and_the_tail_stops_before_cleanup
     d = ghpr.digest(log)
     assert d["first_error"] == "E       AssertionError: two"
     assert d["tail"][-1] == "===== 1 failed =====" and d["failed_tests"] == ["tests/test_x.py::test_two"]
+    d = ghpr.digest("warning: cache restore failed, continuing\nE       AssertionError: two\n")   # not noise, still not the cause
+    assert d["first_error"] == "E       AssertionError: two"
 
 
 def test_failed_jobs_reads_the_all_attempts_list_once_for_both_bad_sets():
