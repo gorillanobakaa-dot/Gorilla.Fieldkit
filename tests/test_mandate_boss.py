@@ -240,7 +240,7 @@ def test_health_moves_only_its_own_old_scratch_to_the_home_disk(tmp_path, monkey
     assert health.os.environ["TMPDIR"] == str(home) and "home disk" in done[1]    # still short: the job's temp moves
 
 
-def test_a_silent_job_is_asked_once_then_moved_once_then_reported(tmp_path, linkhome):
+def test_a_silent_job_is_asked_once_then_reported_once_never_moved(tmp_path, linkhome):
     import time
     mp = tmp_path / "m.yaml"
     mp.write_text("x")
@@ -251,28 +251,21 @@ def test_a_silent_job_is_asked_once_then_moved_once_then_reported(tmp_path, link
     assert jobs.supervise(cap=100, now=t0 + 50, call=call) == []                  # within its time: nothing
     assert "asked the worker to resend" in jobs.supervise(cap=100, now=t0 + 120, call=call)[0]
     assert jobs.supervise(cap=100, now=t0 + 130, call=call) == [] and len(asked) == 1     # asked once, not again
-    moved = []
-    other = {"desk": lambda q: moved.append(q) or {"ok": True, "started": q["id"]}}
-    assert "moved to desk" in jobs.supervise(cap=100, now=t0 + 200, call=call, workers=other)[0]
-    assert moved[0]["id"] == jid
-    later = time.time() + 1000
-    assert "second worker too" in jobs.supervise(cap=100, now=later, call=call, workers=other)[0]
-    assert len(moved) == 1                                                       # never a third try
-    whats = [e["what"] for e in jobs.events()]
-    assert whats[-3:] == ["resend-asked", "job-moved", "ask"]
-
-
-def test_with_no_other_worker_a_silent_job_is_reported(tmp_path, linkhome):
-    import time
-    mp = tmp_path / "m.yaml"
-    mp.write_text("x")
-    jid, _ = jobs.send("test", "R", "a" * 40, mp, call=lambda q: {"ok": True})
-    t0 = time.time()
-    call = lambda q: {"ok": True}
-    jobs.supervise(cap=100, now=t0 + 120, call=call)
-    assert "no other worker" in jobs.supervise(cap=100, now=t0 + 200, call=call)[0]
+    assert "left running" in jobs.supervise(cap=100, now=t0 + 200, call=call)[0]
+    assert jobs.supervise(cap=100, now=t0 + 900, call=call) == []                  # reported once; no second worker
+    assert [e["what"] for e in jobs.events()][-2:] == ["resend-asked", "ask"]
     from fieldkit.mandate import project
     assert f"job {jid} silent" in "\n".join(project.report())
+
+
+def test_the_job_wait_reads_the_ledger_less_and_less_often(linkhome):
+    gaps, t = [], {"n": 0.0}
+
+    def sleep(s):
+        gaps.append(s)
+        t["n"] += s
+    jobs.wait("T-none", seconds=3600, sleep=sleep, now=lambda: t["n"])
+    assert gaps[:5] == [5, 10, 20, 40, 60] and len(gaps) < 80                      # was 720 reads an hour
 
 
 def test_the_watchdog_reports_a_deaf_listener_once_and_never_restarts_it(linkhome):

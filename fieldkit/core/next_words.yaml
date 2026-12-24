@@ -1,0 +1,36 @@
+# The words of `fk next` per language (G17.50). Commands, stage names and the tags DO, DONE, NEXT stay as they are.
+en:
+  why: "   why: stage '{stage}' - {why}"
+  next_do: "run that command, then ask again: {again}"
+  blocked: BLOCKED
+  cannot: CANNOT HERE
+  choose: "CHOOSE:"
+  pick: pick one number; do only that.
+es:
+  why: "   por qué: etapa '{stage}' - {why}"
+  next_do: "ejecuta ese comando y vuelve a preguntar: {again}"
+  blocked: BLOQUEADO
+  cannot: NO SE PUEDE AQUÍ
+  choose: "ELIGE:"
+  pick: elige un número; haz solo eso.
+it:
+  why: "   perché: fase '{stage}' - {why}"
+  next_do: "esegui quel comando, poi chiedi di nuovo: {again}"
+  blocked: BLOCCATO
+  cannot: NON QUI
+  choose: "SCEGLI:"
+  pick: scegli un numero; fai solo quello.
+pt:
+  why: "   porquê: etapa '{stage}' - {why}"
+  next_do: "executa esse comando e pergunta de novo: {again}"
+  blocked: BLOQUEADO
+  cannot: NÃO AQUI
+  choose: "ESCOLHE:"
+  pick: escolhe um número; faz só isso.
+ro:
+  why: "   de ce: etapa '{stage}' - {why}"
+  next_do: "rulează comanda aceea, apoi întreabă din nou: {again}"
+  blocked: BLOCAT
+  cannot: NU AICI
+  choose: "ALEGE:"
+  pick: alege un număr; fă doar asta.

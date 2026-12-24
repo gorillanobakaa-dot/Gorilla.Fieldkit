@@ -39,6 +39,21 @@
 - file: fieldkit/core/heldfile.py
   swap: ["    if not holders and target.exists() and not os.access(target, os.W_OK):", "    if False:"]
   why: "a read-only file is called read-only, never open in a program"
+- file: fieldkit/core/heldfile.py
+  swap: ['    return born is not None and born <= written', '    return False']
+  why: the file a living program is writing is taken away
+- file: fieldkit/core/heldfile.py
+  swap: ['    return born is not None and born <= written', '    return born is not None']
+  why: a number used again keeps a dead program's file for good
+- file: fieldkit/core/heldfile.py
+  swap: ['now - st.st_mtime < HALF_OLD_S or', 'False or']
+  why: a file written a minute ago is taken away
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if not fn or now - st.get("half_written_at", 0) < 24 * 3600:', '    if not fn:']
+  why: the keeper walks the state folders at every pass
+- file: fieldkit/core/heldfile.py
+  swap: ["                inner.clear()\n            for m in", "                pass\n            for m in"]
+  why: the daily look walks every job folder (72 s)
 - file: fieldkit/core/liveness.py
   swap: ['    heldfile.replace_quiet(tmp, p) ', '    os.replace(tmp, p) ']
   why: a program that shows its life sign dies when another one reads the file at that moment

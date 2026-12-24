@@ -113,6 +113,7 @@ def _worktree_branch(wt):
     b = (r.stdout or "").strip()
     return "" if r.returncode or b in ("HEAD", "main", "master") else b
 
+LOOK = "url,state,number,headRefOid"
 _REPAIRS = re.compile(r"^#\s*Repair (?:the )?PR (\d+) \(")            # the first line of keeper.conflict_brief
 
 
@@ -127,41 +128,45 @@ def repaired(t):
     return int(m[1]) if m else None
 
 
-def lookup(t):
+def _of_branch(known, repo, branch):
+    """-> the requests of `branch` in `repo`, from the list or, when it has none, from GitHub; None: not readable."""
+    home = f"https://github.com/{repo}/pull/"
+    return [r for u, r in known.items() if r.get("headRefName") == branch and u.startswith(home)] or _gh(
+        ["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", LOOK])
+
+
+def lookup(t, known=None):
     """-> [{url, state, repo, number, head}]: the PRs of this job in every repo it names; state OPEN/MERGED/CLOSED.
-    None for a repo gh cannot read (unknown is not 'no PR')."""
-    out, seen, unknown = [], set(), False
-    for m in _PR.finditer(t.get("pr") or ""):
-        d = _view(m.group(0))
-        if d is None:
-            unknown = True
-        elif d["url"] not in seen:
-            seen.add(d["url"])
-            out.append({**d, "head": d.get("headRefOid", ""), "repo": m.group(1)})
+    None for a repo gh cannot read (unknown is not 'no PR').
+    `known`: {url: row} of a list the caller has read already; only what is not in it is asked (2026-12-24: 61 of the
+    181 programs of one keeper round were these questions, two for each job whose PR was closed unmerged)."""
+    rows = _found(t, known or {})
+    out = {}
+    for repo, r in rows:
+        if r is not None:
+            out.setdefault(r["url"], {**r, "head": r.get("headRefOid", ""), "repo": repo})
+    return None if not out and any(r is None for _, r in rows) else list(out.values())
+
+
+def _the_repaired(n, homes, known):
+    """-> (repo, row) of the request a repair job was started for; its worktree gone and no text names a repository: not known."""
+    if not homes:
+        return None, None
+    return homes[0], known.get(f"https://github.com/{homes[0]}/pull/{n}") or _gh(["pr", "view", str(n), "--repo", homes[0], "--json", LOOK])
+
+
+def _found(t, known):
+    """-> [(repo, row)] of the requests the job names, of the one it repaired and of its branch; row None: not known."""
+    out = [(m.group(1), known.get(m.group(0)) or _view(m.group(0))) for m in _PR.finditer(t.get("pr") or "")]
     n = repaired(t)
-    homes = repos_of(t)[:1] if n else []
-    unknown = unknown or bool(n and not homes)            # its worktree is gone and no text names the repository: not known
-    for repo in homes:
-        d = _gh(["pr", "view", str(n), "--repo", repo, "--json", "url,state,number,headRefOid"])
-        if d is None:
-            unknown = True
-        elif d["url"] not in seen:
-            seen.add(d["url"])
-            out.append({**d, "head": d.get("headRefOid", ""), "repo": repo})
+    if n:
+        out.append(_the_repaired(n, repos_of(t)[:1], known))
     branch = t.get("branch") or _worktree_branch(t.get("worktree"))
-    if branch:
-        for repo in repos_of(t):
-            d = _gh(["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", "url,state,number,headRefOid"])
-            if d is None:
-                unknown = True
-                continue
-            for x in d:
-                if x["url"] not in seen:
-                    seen.add(x["url"])
-                    out.append({**x, "head": x.get("headRefOid", ""), "repo": repo})
-    if unknown and not out:
-        return None
+    for repo in repos_of(t) if branch else ():
+        rows = _of_branch(known, repo, branch)
+        out += [(repo, r) for r in ([None] if rows is None else rows)]
     return out
+
 
 def acceptance(t):
     """'pass', 'fail' or '' (the ledger holds no acceptance result)."""

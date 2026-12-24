@@ -217,3 +217,72 @@ def test_a_pull_request_is_asked_about_once_in_a_round_and_again_in_the_next(mon
         slotfill.round_end()
     p.pr_merged(7)
     assert asked == ["7", "8", "7"], "the next round asks again"
+
+
+class _ListGh:
+    """GitHub with `n` green requests; answers the lists, counts every question."""
+    slug = "o/r"
+
+    def __init__(self, n, runs=(), broken=False):
+        self.n, self.runs, self.broken, self.asked = n, list(runs), broken, []
+
+    def _json(self, *a):
+        self.asked.append(a)
+        if a[:2] == ("run", "list"):
+            if self.broken:
+                raise RuntimeError("gh down")
+            return [r for r in self.runs if r["status"] == a[a.index("--status") + 1]]
+        checks = [{"name": f"test ({x}-latest)", "status": "COMPLETED", "conclusion": "SUCCESS"} for x in ("ubuntu", "windows")]
+        return [{"number": i, "state": "OPEN", "url": f"https://github.com/o/r/pull/{i}", "headRefName": f"b{i}",
+                 "headRefOid": f"h{i}", "statusCheckRollup": checks} for i in range(self.n)]
+
+    def ci_state(self, sha):
+        self.asked.append(("alone", sha))
+        return "green", "asked alone"
+
+
+def _list_ports(monkeypatch, *a, **k):
+    from fieldkit.lifecycle import keeper
+    p, g = keeper.Ports(), _ListGh(*a, **k)
+    monkeypatch.setattr(p, "gh", lambda: g)
+    p.prs()
+    g.asked.clear()
+    return p, g
+
+
+def test_the_same_few_questions_for_ten_green_requests_and_for_a_hundred(monkeypatch):
+    """2026-12-24: 48 of the 181 programs of one round were two questions for each green request."""
+    for n in (10, 100):
+        p, g = _list_ports(monkeypatch, n, runs=[{"headSha": "h1", "status": "queued", "name": "tests"},
+                                                 {"headSha": "h2", "status": "in_progress", "name": "tests"}])
+        got = [p.ci_state(f"h{i}")[0] for i in range(n)]
+        assert got == ["green", "pending", "pending"] + ["green"] * (n - 3)      # a re-run under way is not green
+        assert len(g.asked) == 5 and g.asked[-1][g.asked[-1].index("--status") + 1] == "in_progress"
+
+
+def test_a_list_that_fails_or_is_cut_proves_no_green_and_few_requests_are_asked_alone(monkeypatch):
+    p, g = _list_ports(monkeypatch, 10, broken=True)
+    assert [p.ci_state(f"h{i}")[1] for i in range(10)] == ["asked alone"] * 10
+    assert len([a for a in g.asked if a[0] == "run"]) == 1                       # the broken list is not asked ten times
+    p, g = _list_ports(monkeypatch, 10, runs=[{"headSha": "x", "status": "queued", "name": "t"}] * 3)
+    p.RUNS_MAX = 3
+    assert p.ci_state("h1")[1] == "asked alone"
+    p, g = _list_ports(monkeypatch, 2)
+    assert p.ci_state("h1")[1] == "asked alone" and len(g.asked) == 1
+
+
+def test_forty_jobs_are_answered_by_one_list(monkeypatch, tmp_path):
+    """2026-12-24: 61 programs of one round asked about jobs whose request had been closed days ago."""
+    from fieldkit.lifecycle import jobtruth
+    p, g = _list_ports(monkeypatch, 40)
+    alone = []
+    monkeypatch.setattr(jobtruth, "_gh", lambda argv: alone.append(argv) or [])
+    brief = tmp_path / "b.md"
+    brief.write_text("https://github.com/o/r\n", encoding="utf-8")
+    jobs = [{"id": f"T{i}", "brief": str(brief), "branch": f"b{i}", "pr": f"https://github.com/o/r/pull/{i}"} for i in range(40)]
+    assert [[x["number"] for x in p.truth_lookup(t)] for t in jobs] == [[i] for i in range(40)]
+    assert len(g.asked) == 1 and alone == []
+    assert p.truth_lookup({"id": "T", "brief": str(brief), "branch": "older"}) == [] and len(alone) == 1   # not in it: asked
+    other = tmp_path / "c.md"
+    other.write_text("https://github.com/o/other\n", encoding="utf-8")
+    assert p.truth_lookup({"id": "T", "brief": str(other), "branch": "b1"}) == [] and len(alone) == 2      # another repository

@@ -64,6 +64,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -415,6 +416,10 @@ class Ports(HookPorts):
         from ..core import settings
         return gaps.daily(settings.state_root() / "state" / "gaps")
 
+    def half_written(self):
+        from ..core import heldfile, settings
+        return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
+
     # GitHub
     def gh(self):
         if self._gh is None:
@@ -426,7 +431,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
-        self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
+        self._runs_now = self._unfinished = self._newest = None      # a new list of PRs is a new pass: the rest is asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
@@ -439,6 +444,10 @@ class Ports(HookPorts):
         with contextlib.suppress(Exception):
             return g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,headRefOid,mergeable") or {}
         return {}
+
+    def pr_body(self, n):
+        g = self.gh()
+        return (g._json("pr", "view", str(n), "-R", g.slug, "--json", "body") or {}).get("body") or ""
 
     def _train_green(self, g, rows):
         """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
@@ -456,8 +465,15 @@ class Ports(HookPorts):
     def ci_state(self, sha):
         from ..method import train
         g = self.gh()
-        known = train.rollup_verdict((getattr(self, "_rollups", None) or {}).get(sha), sha, g.slug)
-        return known or g.ci_state(sha)            # the list answer settles red and pending; green asks the two questions
+        lists = getattr(self, "_rollups", None) or {}
+        known = train.rollup_verdict(lists.get(sha), sha, g.slug)
+        if known:                                  # the list answer settles red and pending
+            return known
+        runs = train.rollup_runs(lists.get(sha))   # green only when no run of this commit is under way again
+        again = self.unfinished_runs() if runs and len(lists) > self.FEW else None
+        if again is None:
+            return g.ci_state(sha)                 # not in the list, or few requests: two questions about this one
+        return train.ci_verdict(runs, sha, workflows=[r for r in again if r.get("headSha") == sha], slug=g.slug)
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
@@ -533,10 +549,31 @@ class Ports(HookPorts):
         per waiting PR, 0.8 s each on a quiet line, so 1,000 queued PRs made every pass 13 minutes longer). Kept while
         this object lives, which is one pass (`_tick` makes its own Ports); `prs()` forgets it."""
         if self._runs_now is None:
-            g = self.gh()
-            self._runs_now = g._json("run", "list", "-R", g.slug, "--status", "in_progress", "--limit", str(self.RUNS_MAX),
-                                     "--json", "databaseId,status,createdAt,headSha") or []
+            self._runs_now = self._runs("in_progress")
         return self._runs_now
+
+    def _runs(self, status):
+        g = self.gh()
+        return g._json("run", "list", "-R", g.slug, "--status", status, "--limit", str(self.RUNS_MAX),
+                       "--json", "databaseId,name,status,createdAt,headSha") or []
+
+    FEW = 3                        # up to here two questions about each request are cheaper than the five lists
+    _unfinished = None
+
+    def unfinished_runs(self):
+        """-> every run that has not ended, or None when that is not known for sure (a list failed or was cut). Five
+        questions for all requests together (2026-12-24: 48 programs of one round, two for each green request).
+        In progress is asked last: a run that starts between two questions is in the later list."""
+        with self._asking:
+            if self._unfinished is None:
+                lists = []
+                with contextlib.suppress(Exception):     # a list that fails: each request is asked about alone
+                    for status in ("requested", "waiting", "pending", "queued", "in_progress"):
+                        lists.append(self._runs(status))
+                    self._runs_now = lists[-1]
+                whole = len(lists) == 5 and max(map(len, lists)) < self.RUNS_MAX
+                self._unfinished = sum(lists, []) if whole else False
+            return None if self._unfinished is False else self._unfinished
 
     @staticmethod
     def _run_start(r):
@@ -835,15 +872,29 @@ class Ports(HookPorts):
         (d / name).write_text(text, encoding="utf-8")
         return d / name
 
-    def pr_states(self):
-        """-> {number: OPEN, MERGED or CLOSED} of the newest 1,000 pull requests: one question, 5 s. An older one, or
-        every one when the list cannot be read, is asked alone (pr_merged)."""
+    _asking = threading.Lock()                           # several rules ask from threads: the list is read once
+    _newest = None
+
+    def newest_prs(self):
+        """-> the newest 1,000 pull requests, whatever their state: one question for a whole pass. An older one, or every
+        one when the list cannot be read, is asked alone."""
         g = self.gh()
-        try:
-            rows = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json", "number,state")
-        except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
-            return {}
-        return {r["number"]: r["state"] for r in rows or []}
+        with self._asking:
+            if self._newest is None:
+                try:
+                    self._newest = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json",
+                                           "url,state,number,headRefOid,headRefName") or []
+                except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
+                    self._newest = []
+            return self._newest
+
+    def pr_states(self):
+        """-> {number: OPEN, MERGED or CLOSED} of `newest_prs`."""
+        return {r["number"]: r["state"] for r in self.newest_prs()}
+
+    def truth_lookup(self, t):                           # rule job_truth
+        from . import jobtruth
+        return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
@@ -1185,6 +1236,17 @@ def rule_gaps(p, cfg, st, ctx):
     new = fn() if fn else []
     return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
                  "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
+
+
+def rule_half_written(p, cfg, st, ctx):
+    """Once a day the temporary files of programs that died while writing are taken away (core/heldfile.py)."""
+    fn, now = getattr(p, "half_written", None), ctx["now"]
+    if not fn or now - st.get("half_written_at", 0) < 24 * 3600:
+        return []
+    st["half_written_at"] = now
+    n, size = fn()
+    return [_act("half_written", f"half_written:{n}", f"{n} temporary file(s) of ended programs taken away, "
+                 f"{size / 1e6:.0f} MB")] if n else []
 
 
 def rule_master_copy(p, cfg, st, ctx):
@@ -1530,7 +1592,7 @@ def fix_brief(pr, plan, tests, log_tail, left=None, model=None):
             f"The head {pr['headRefOid'][:10]} of branch {pr['headRefName']} failed CI by its own change (strikes counted it).\n"
             f"Failing tests:\n{names}\n\nLog tail:\n```\n" + "\n".join(log_tail[-25:]) + "\n```\n\n"
             f"Do: `git fetch origin {pr['headRefName']} && git switch -C {pr['headRefName']} origin/{pr['headRefName']}`, fix the cause "
-            "(never weaken the test), run only the tests that failed; " + slotfill.PUSH_ALONE + ". " + tries + "\n"
+            "(never weaken the test), run only the tests that failed; " + slotfill.PUSH_ALONE + ". " + HELD + " " + tries + "\n"
             f"PLAN ITEM: {plan}\n")
 
 
@@ -1589,15 +1651,33 @@ def rule_red_fix(p, cfg, st, ctx):
             pass
         bp.write_text(fix_brief(pr, plan, strikes.failed_tests(log), log, left, up), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
-        out.append(_start(p, "red_fix", key, bp, f"fix job for red PR {n} ({branch}, {head[:8]})", ctx, **kw))
+        out.append(_start_repair(p, pr, key, bp, f"fix job for red PR {n} ({branch}, {head[:8]})", ctx, **kw))
     return out + _conflict_repairs(p, cfg, st, ctx)
 
 
+HELD = ("If git says the branch is already used by another folder, make no second branch (its push is refused, or it opens a "
+        "second pull request): `fieldkit task report` blocked, with that folder's path.")
+
+
+def _start_repair(p, pr, key, bp, what, ctx, **kw):
+    """Start a job on the branch of `pr`. The folders of ended jobs that still stand on it let it go first: git gives a
+    branch to one folder at a time. 2026-12-24: the job could not take the branch, made up `repair/...`, about 15 pushes
+    were refused in five hours and some fixes came back as a second pull request. Only HEAD is written: the files, the
+    index and the commits of that folder stay as they are."""
+    from . import worktrees
+    for t in ctx["led"].values():
+        d = t.get("worktree")
+        if d and _branch_in(d) == pr["headRefName"] and not tasks.is_live(t, ctx["now"], None):
+            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")
+    return _start(p, "red_fix", key, bp, what, ctx, **kw)
+
+
 def conflict_brief(pr, plan):
+    from . import slotfill
     return (f"# Repair PR {pr['number']} ({pr['headRefName']}): it conflicts with main, generated by the keeper\n\n"
             f"Do: `git fetch origin && git switch -C {pr['headRefName']} origin/{pr['headRefName']} && git merge origin/main`, "
-            "resolve the conflicts keeping both sides' intent (never weaken a test or a guard), commit, "
-            "`fieldkit ship push --auto`, then `fieldkit ship ci-wait " + str(pr['number']) + " --merge` in the background.\n"
+            "resolve the conflicts keeping both sides' intent (never weaken a test or a guard); " + slotfill.PUSH_ALONE +
+            f"; then `fieldkit ship ci-wait {pr['number']} --merge` in the background. {HELD}\n"
             f"PLAN ITEM: {plan}\n")
 
 
@@ -1640,7 +1720,25 @@ def _moved_on(p, pr, conflict=False):
 
 
 def _no_job_needed(p, pr, ctx, conflict=False):
-    return bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or _moved_on(p, pr, conflict)
+    return (bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or pr["number"] in _riding(p, ctx)
+            or _moved_on(p, pr, conflict))
+
+
+def _riding(p, ctx):
+    """-> the PRs an open batch carries: they merge with it, so a repair job would be paid for finished work (2026-12-24:
+    3011 and 3059). A batch that is red or in conflict carries nobody: `batch run` closes it and joins again, so it gets no job
+    of its own either (five were paid for that, 20-23 December). An unreadable list holds no repair back."""
+    from ..method import batch
+    from . import slotfill
+    out = set()
+    for b in filter(batch.is_batch_pr, ctx["prs"]):
+        out.add(b["number"])
+        if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":
+            continue
+        with contextlib.suppress(Exception):
+            body = slotfill._once(("batch body", b["number"], b["headRefOid"]), lambda n=b["number"]: p.pr_body(n))
+            out.update(json.loads(batch.MARK.search(body)[1])["members"])
+    return out
 
 
 def _conflict_repairs(p, cfg, st, ctx):
@@ -1659,7 +1757,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
         st["done"][key] = ctx["stamp"]
-        a = _start(p, "red_fix", key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
+        a = _start_repair(p, pr, key, bp, f"repair job for conflicting PR {n} ({branch}, {head[:8]})", ctx)
         out.append(a)
         if a["ok"]:
             after_start(p, ctx)
@@ -2283,12 +2381,13 @@ def rule_progress(p, cfg, st, ctx):
     when the numbers changed and at most every every_h hours."""
     read = getattr(p, "progress", None)
     last = st.get("progress") or {}
-    if ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
-        return []                                        # said less than every_h ago: reading the plan again (3 CPU-s) changes nothing
+    if ctx["now"] - float(last.get("read") or last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+        return []                                        # read less than every_h ago: the plan costs seconds to read
     line = read() if read else ""
     if not line:
         return []
-    if last.get("line") == line or ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+    if last.get("line") == line:                         # nothing new to say, but it was read: the next look is in every_h
+        st["progress"] = dict(last, read=ctx["now"])
         return []
     st["progress"] = {"line": line, "at": ctx["now"]}
     return [_act("progress", "progress", line)]
@@ -2393,6 +2492,7 @@ RULES = {
     "zero_heartbeat": rule_zero_heartbeat,
     "settings_doctor": rule_settings_doctor,
     "gaps": rule_gaps,
+    "half_written": rule_half_written,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,
@@ -2770,6 +2870,19 @@ def hook_off(env):
     return flag == "off" or bool(env.get("FIELDKIT_JOB_DIR")) or bool(testing and flag != "on")
 
 
+def _timer_restarted(p, minutes):
+    try:
+        why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
+    except Exception:  # noqa: BLE001 - the restart below is what matters
+        why = "timer state unreadable"
+    res = p.timer_on()
+    line = (f"KEEPER WATCHDOG: no keeper tick for {minutes} min while PRs/jobs are open ({why}); timer restart: {res}; "
+            "a tick was started from this hook. Check `fieldkit keeper status`.")
+    with contextlib.suppress(Exception):
+        p.room("keeper", line[:300])
+    return line
+
+
 def hook_tick(now=None, spawn=None, port=None):
     """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
     1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
@@ -2784,6 +2897,9 @@ def hook_tick(now=None, spawn=None, port=None):
         last = float(st.get("ticked") or 0)
         if last and now - last < DUE_S:
             return ""
+        from ..hog import registry as _hog
+        if _hog.rest_left("keeper tick", now):
+            return ""                                  # resting is not dead: no start, no alarm
         mark = state_dir() / "hook-spawn.json"
         try:
             spawned = float(json.loads(mark.read_text(encoding="utf-8")).get("at") or 0)
@@ -2802,17 +2918,7 @@ def hook_tick(now=None, spawn=None, port=None):
                 from ..core import procs
                 procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
-                p = port or HookPorts()
-                dead = f"{int((now - last) / 60)} min"
-                try:
-                    why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
-                except Exception:  # noqa: BLE001 - the restart below is what matters
-                    why = "timer state unreadable"
-                res = p.timer_on()
-                line = (f"KEEPER WATCHDOG: no keeper tick for {dead} while PRs/jobs are open ({why}); timer restart: {res}; "
-                        "a tick was started from this hook. Check `fieldkit keeper status`.")
-                with contextlib.suppress(Exception):
-                    p.room("keeper", line[:300])
+                line = _timer_restarted(port or HookPorts(), int((now - last) / 60))
         return line
     except Exception:  # noqa: BLE001 - a hook never breaks the session
         return ""
@@ -2839,6 +2945,16 @@ def stop_guard(led=None, timer=None, now=None):
 
 # ---- the command ------------------------------------------------------------------------------------------------------
 
+def _status(as_json):
+    led = tasks.ledger()
+    d = {"timer": Ports().timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
+         "last": last_actions(5)}
+    print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
+          f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
+          "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
+    return 0
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit keeper", description=__doc__.split("\n\n")[0])
@@ -2852,14 +2968,13 @@ def main(argv=None):
         print(f"keeper timer: {r}\nNEXT: fieldkit keeper status")
         return 0 if not r.startswith("ERROR") else 1
     if a.action == "status":
-        p = Ports()
-        led = tasks.ledger()
-        d = {"timer": p.timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
-             "last": last_actions(5)}
-        print(json.dumps(d, indent=1, ensure_ascii=False) if a.json else
-              f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
-              "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
-        return 0
+        return _status(a.json)
+    if a.scheduled and not a.dry_run:
+        from ..hog import registry as _hog
+        left = _hog.rest_left("keeper tick")
+        if left:                                       # the last round used its share of the processor: the timer looks again
+            print(f"keeper: resting {left} s more, the last round cost more than its share of the processor")
+            return 0
     try:
         r = tick(dry=a.dry_run)
     except Exception as e:  # noqa: BLE001 - the timer run never ends in an error code: the next tick is in 5 minutes

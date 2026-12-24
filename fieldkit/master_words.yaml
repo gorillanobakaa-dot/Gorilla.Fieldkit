@@ -1,0 +1,11 @@
+# The words of `fk master` per language (G17.50). Plan row ids, commands and the tag NEXT stay as they are.
+en:
+  left: "MASTER PLAN: {left} left ({done} done, {dropped} dropped, {total} rows)"
+es:
+  left: "PLAN MAESTRO: faltan {left} ({done} hechas, {dropped} descartadas, {total} filas)"
+it:
+  left: "PIANO PRINCIPALE: ne restano {left} ({done} fatte, {dropped} scartate, {total} righe)"
+pt:
+  left: "PLANO MESTRE: faltam {left} ({done} feitas, {dropped} descartadas, {total} linhas)"
+ro:
+  left: "PLANUL PRINCIPAL: au rămas {left} ({done} făcute, {dropped} renunțate, {total} rânduri)"

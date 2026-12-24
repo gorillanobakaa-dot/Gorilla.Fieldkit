@@ -129,17 +129,6 @@ def _lock(path):
     return oslock.held(path, LOCK_WAIT_S, 0.05)
 
 
-def release(call, state):
-    """Give back the place `admit` reserved for this call (a later gate refused it): L02, the place stayed 120 s."""
-    try:
-        with _lock(state.with_suffix(".oslock")):
-            held = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {}
-            if held.pop(call["tool_use_id"], None) is not None:
-                state.write_text(json.dumps(held), encoding="utf-8")
-    except Exception:  # noqa: BLE001 - a place that stays is dropped by PENDING_S
-        pass
-
-
 def admit(call, rec, state, now=None):
     """-> None when the start is allowed (its place is then reserved in the file `state`), else why not. Any doubt refuses."""
     now = time.time() if now is None else now

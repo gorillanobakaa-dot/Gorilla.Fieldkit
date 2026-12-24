@@ -3,6 +3,7 @@ is doing?"): shared-ground actions are written by a hook, each session sees the 
 in the log, and the hook never fails a tool call."""
 import io
 import json
+import time
 
 import pytest
 
@@ -308,6 +309,9 @@ def test_during_work_the_rows_gather_and_a_prompt_shows_them_at_once(_room_dir):
     room.append(room.line_for("s1", "", "commit", "third"))
     assert room._rows("s2", "PreToolUse") == ""
     mark = _room_dir / "room-cursors" / "s2.rows"
+    os.utime(mark, (mark.stat().st_atime, time.time() + 0.5))        # Windows: a mark made just now is some ms "later"
+    assert room._rows("s2", "PreToolUse") == ""
+    os.utime(mark)
     late = mark.stat().st_mtime - room.ROWS_EVERY_S - 1
     os.utime(mark, (late, late))
     assert "third" in room._rows("s2", "PreToolUse")
@@ -405,3 +409,13 @@ def test_a_fresh_ear_stamp_answers_a_tool_call_before_any_ear_read(monkeypatch, 
     assert reads == []
     import inspect
     assert inspect.signature(room._nagged_lately).parameters["nag_s"].default == link_relay.EAR_NAG_S
+
+
+def test_append_makes_one_try_and_never_sleeps_on_a_held_lock(monkeypatch):
+    """G19.15 B003-20: a busy room lock skips the line at once; the old retry slept up to 0.5 s per tool call."""
+    sleeps = []
+    monkeypatch.setattr(room.time, "sleep", lambda s: sleeps.append(s))
+    with room._Lock():
+        assert room.append("x\ty") is False
+    assert sleeps == []
+    assert room.append("x\ty") is True

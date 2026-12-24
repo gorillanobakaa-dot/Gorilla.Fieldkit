@@ -261,7 +261,8 @@ def test_purge_waits_for_exit_and_kills_only_survivors():
         now["t"] += s
     ops, errs = [], []
     procs = [{"pid": 1, "exe": "/opt/a/app"}, {"pid": 2, "exe": "/opt/a/stuck"}]
-    appinstall.stop_processes(procs, ops, errs, grace=10, kill=kill, sleep=sleep, clock=lambda: now["t"])
+    appinstall.stop_processes(procs, ops, errs, grace=10, kill=kill, sleep=sleep, clock=lambda: now["t"],
+                              force=True)
     assert not errs
     kinds = [(o["op"], o["pid"]) for o in ops]
     assert ("exited", 1) in kinds and ("kill", 2) in kinds and ("kill", 1) not in kinds
@@ -279,3 +280,19 @@ def test_one_icon_is_decoded_once_for_all_its_sizes(monkeypatch):
     assert len(calls) == 1 and all(o.startswith(b"\x89PNG") for o in outs)
     appinstall.scale_rgba_png(appinstall.make_rgba_png(48), 16)      # another icon is decoded again
     assert len(calls) == 2
+
+
+def test_g19_65_a_process_still_running_is_reported_not_killed_by_the_clock():
+    now, sent = {"t": 0.0}, []
+
+    def kill(pid, sig):
+        sent.append(sig)
+
+    def sleep(s):
+        now["t"] += s
+    ops, errs = [], []
+    appinstall.stop_processes([{"pid": 2, "exe": "/opt/a/stuck"}], ops, errs, grace=10, kill=kill, sleep=sleep,
+                              clock=lambda: now["t"])
+    assert not any(o["op"] == "kill" for o in ops) and len(errs) == 1 and "not killed" in errs[0]
+    import signal
+    assert getattr(signal, "SIGKILL", 9) not in sent

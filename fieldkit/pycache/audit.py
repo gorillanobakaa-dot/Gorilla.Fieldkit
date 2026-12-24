@@ -17,6 +17,20 @@ from . import core
 from .out import emit
 
 
+def over_budget(times, b, slower=None):
+    """-> the findings of the timing. The budget is for a computer that starts a bare Python in python_start_ms; on a slower
+    one it grows by as much. 2026-12-24: one GitHub computer, five times slower than the 21 others measured, made a whole
+    group of tests red for a module that had not changed. The computer is measured only when something is over."""
+    lost = [f"timing: {m} did not import in the copy" for m, t in times.items() if None in t]
+    over = [(m, c, w) for m, (c, w) in times.items() if None not in (c, w) and (c - w > b["extra_cold_ms"] or w > b["warm_ms"])]
+    if not over:
+        return lost
+    k = (slower or core.times_slower)(b.get("python_start_ms"))
+    cold_ms, warm_ms = b["extra_cold_ms"] * k, b["warm_ms"] * k
+    return (lost + [f"timing: {m} costs {c - w:.0f} ms extra when cold (budget {cold_ms:.0f})" for m, c, w in over if c - w > cold_ms]
+            + [f"timing: {m} imports in {w:.0f} ms warm (budget {warm_ms:.0f})" for m, _c, w in over if w > warm_ms])
+
+
 def audit(repo, with_timing=False, need_pth=True, runs=None):
     cfg = core.hotpath()
     mods = [m["module"] for m in cfg["modules"]]
@@ -38,15 +52,7 @@ def audit(repo, with_timing=False, need_pth=True, runs=None):
     times = {}
     if with_timing:
         times = core.timing(repo, mods, runs or cfg.get("timing_runs", 3))
-        b = cfg["budget"]
-        for m, (cold, warm) in times.items():
-            if cold is None or warm is None:
-                findings.append(f"timing: {m} did not import in the copy")
-                continue
-            if cold - warm > b["extra_cold_ms"]:
-                findings.append(f"timing: {m} costs {cold - warm:.0f} ms extra when cold (budget {b['extra_cold_ms']})")
-            if warm > b["warm_ms"]:
-                findings.append(f"timing: {m} imports in {warm:.0f} ms warm (budget {b['warm_ms']})")
+        findings += over_budget(times, cfg["budget"])
     return {"repo": str(repo), "cache": os.environ.get("PYTHONPYCACHEPREFIX") or "next to the sources (__pycache__)",
             "all": total, "all_files": len(allf), "hot": hot, "hot_files": len(files), "hot_bad": hot_bad,
             "pth": {"ok": pth_ok, "path": str(pth_path)}, "env_origin": core.env_origin(),

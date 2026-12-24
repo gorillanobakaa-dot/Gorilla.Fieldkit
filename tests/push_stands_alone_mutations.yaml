@@ -2,7 +2,7 @@
   swap: ["{PUSH_ALONE}. End every", "`fieldkit ship push --auto`. End every"]
   why: the text that wakes a job no longer says the push stands alone
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["\" + slotfill.PUSH_ALONE + \". \" + tries", "commit, `fieldkit ship push --auto`. \" + tries"]
+  swap: ["\" + slotfill.PUSH_ALONE + \". \" + HELD", "commit, `fieldkit ship push --auto`. \" + HELD"]
   why: the text of a red pull request goes back to the chained words
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["`fieldkit ship push --auto`\")", "`fieldkit ship push --auto | tail -5`\")"]

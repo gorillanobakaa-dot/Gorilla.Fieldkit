@@ -608,8 +608,9 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
 
 
 def _who():
-    return os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("FIELDKIT_STATION") or \
-        os.environ.get("COMPUTERNAME") or os.environ.get("HOSTNAME") or "?"
+    """Goes into a PUBLIC comment: never the computer's name (121 pull requests carried it by 2026-12-24)."""
+    who = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("FIELDKIT_STATION") or "a command line"
+    return who.split("@")[0]
 
 
 UPDATE_POLLS, UPDATE_POLL_S = 36, 5                 # GitHub's update-branch is asynchronous: up to 3 min

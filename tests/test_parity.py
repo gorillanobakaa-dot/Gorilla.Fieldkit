@@ -756,3 +756,14 @@ def test_align_runs_install_verify_after_the_install_and_fails_on_a_gap(monkeypa
     monkeypatch.setattr(parity, "state_dir", lambda: tmp_path / "state2")     # a new download folder
     r = parity.align(apply=True, sysname="linux", run=_runner(home, NEW_ICON, ran), verify_fn=lambda tag, run: {"ok": True})
     assert r["state"] == "DONE", r
+
+
+def test_the_cache_keeps_the_newest_answers_and_is_written_only_when_one_is_new(tmp_path, monkeypatch):
+    monkeypatch.setattr(parity, "state_dir", lambda: tmp_path)
+    f = tmp_path / "cache.json"
+    old = {f"old{i}": i for i in range(parity.CACHE_KEEP)}
+    parity.keep_newest(dict(old), set(old))
+    assert not f.exists()                                            # nothing new: nothing written
+    parity.keep_newest({**old, "a-new": 1}, set(old))
+    kept = json.loads(f.read_text(encoding="utf-8"))
+    assert list(kept)[-1] == "a-new" and "old0" not in kept and len(kept) == parity.CACHE_KEEP

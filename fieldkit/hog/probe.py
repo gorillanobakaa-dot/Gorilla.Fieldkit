@@ -266,38 +266,30 @@ def _gui_counts(pids):
 
 
 def _paging_rate(seconds=1.0):
-    """Pages read from disk per second because RAM ran out (hard faults): Windows "\\Memory\\Pages Input/sec" (PDH),
-    Linux pswpin+pswpout from /proc/vmstat. High and sustained = pagefile thrashing. None when not readable."""
-    if sys.platform == "win32":
-        pdh = ctypes.WinDLL("pdh")
-        pdh.PdhOpenQueryW.argtypes = [ctypes.c_wchar_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
-        pdh.PdhAddEnglishCounterW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_void_p,
-                                              ctypes.POINTER(ctypes.c_void_p)]
-        pdh.PdhCollectQueryData.argtypes = [ctypes.c_void_p]
-        pdh.PdhCloseQuery.argtypes = [ctypes.c_void_p]
+    """Pages read from disk per second because RAM ran out (hard faults). High and sustained = pagefile thrashing. None
+    when not readable."""
+    read = {"win32": _pages_input}.get(sys.platform, _swapped if sys.platform.startswith("linux") else None)
+    try:
+        return _rate_since_last(seconds, read) if read else None
+    except OSError:
+        return None
 
-        class Val(ctypes.Structure):
-            _fields_ = [("status", ctypes.c_ulong), ("pad", ctypes.c_ulong), ("value", ctypes.c_double)]
-        pdh.PdhGetFormattedCounterValue.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p,
-                                                    ctypes.POINTER(Val)]
-        q, c = ctypes.c_void_p(), ctypes.c_void_p()
-        if pdh.PdhOpenQueryW(None, None, ctypes.byref(q)):
-            return None
-        try:
-            if pdh.PdhAddEnglishCounterW(q, "\\Memory\\Pages Input/sec", None, ctypes.byref(c)):
-                return None
-            pdh.PdhCollectQueryData(q)
-            time.sleep(seconds)
-            pdh.PdhCollectQueryData(q)
-            v = Val()
-            if pdh.PdhGetFormattedCounterValue(c, 0x200, None, ctypes.byref(v)):    # PDH_FMT_DOUBLE
-                return None
-            return round(v.value, 1)
-        finally:
-            pdh.PdhCloseQuery(q)
-    if sys.platform.startswith("linux"):
-        return _linux_paging(seconds)
-    return None
+
+def _pages_input():
+    """Windows: the counter behind "\\Memory\\Pages Input/sec" as it stands (PDH raw value): it only grows, up to 2**32."""
+    class Raw(ctypes.Structure):
+        _fields_ = [("status", ctypes.c_ulong), ("stamp", ctypes.c_ulong * 2), ("first", ctypes.c_longlong),
+                    ("second", ctypes.c_longlong), ("multi", ctypes.c_ulong)]
+    pdh, q, c, raw = ctypes.WinDLL("pdh"), ctypes.c_void_p(), ctypes.c_void_p(), Raw()
+    if pdh.PdhOpenQueryW(None, None, ctypes.byref(q)):
+        raise OSError("PDH does not open")
+    try:
+        if (pdh.PdhAddEnglishCounterW(q, "\\Memory\\Pages Input/sec", None, ctypes.byref(c)) or pdh.PdhCollectQueryData(q)
+                or pdh.PdhGetRawCounterValue(c, None, ctypes.byref(raw)) or raw.status > 1):
+            raise OSError("PDH does not read the counter")
+        return raw.first
+    finally:
+        pdh.PdhCloseQuery(q)
 
 
 PAGING_KEEP_S = 600
@@ -308,8 +300,8 @@ def _swapped():
     return int(kv.get("pswpin", 0)) + int(kv.get("pswpout", 0))
 
 
-def _linux_paging(seconds, read=_swapped, now=time.time, path=None, wait=time.sleep):
-    """Pages swapped per second. The counter in /proc/vmstat only grows, so the previous pass's reading (kept in
+def _rate_since_last(seconds, read, now=time.time, path=None, wait=time.sleep):
+    """Pages per second. The counter only grows, so the previous pass's reading (kept in
     state/hog/paging.json, at most PAGING_KEEP_S old) gives the rate with no 1 s wait. No fresh reading: the wait as before."""
     f = Path(path) if path else _paging_file()
     t, n = now(), read()

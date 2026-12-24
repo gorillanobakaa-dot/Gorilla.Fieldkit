@@ -1810,15 +1810,11 @@ def hook(stdin=None):
         return 0
     deny = verdict(call)
     try:
-        from . import repeatrefused                  # G17.25: an identical refused call is not retried unchanged
-        if deny:
-            repeatrefused.remember(call, (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason"))
-        else:
-            again = repeatrefused.repeat_reason(call)
-            deny = _deny(again) if again else None
-            if again:                                # the place the first gate reserved goes back (L02)
-                from ..lifecycle import sessionmode
-                sessionmode.release(call)
+        from . import repeatrefused                  # G17.25: says that the same call was refused a moment ago
+        if deny:                                     # only a call the gate refuses NOW: an old answer never stops one
+            out, again = deny.get("hookSpecificOutput") or {}, repeatrefused.repeat_reason(call)
+            repeatrefused.remember(call, out.get("permissionDecisionReason"))
+            out["permissionDecisionReason"] = (again or "") + (out.get("permissionDecisionReason") or "")
     except Exception:  # noqa: BLE001 - fails open
         pass
     if deny:

@@ -10,6 +10,7 @@ prints its header before anything else; `fieldkit task status` shows the same ti
     started_by     the keeper, Zero, a session, or a terminal
     hold_title     the agent CLI renames the shared console to its own name ("claude"); the runner puts ours back
 """
+import contextlib
 import json
 import os
 import re
@@ -102,12 +103,9 @@ def _master_row_name(plan, roots):
             rows += slotfill.master_rows(Path(master).read_text(encoding="utf-8", errors="replace"))
     except Exception:  # noqa: BLE001 - no anchor on this machine: the other sources still count
         pass
-    for root in roots:
-        d = Path(root) / slotfill.ROWS_REL
-        try:
-            rows += slotfill.file_rows(d) if d.is_dir() else []
-        except OSError:
-            continue
+    for root in roots:                              # the one file of this row: all 972 were read for each job card
+        with contextlib.suppress(OSError):
+            rows.append(slotfill.row_of_text(plan, (Path(root) / slotfill.ROWS_REL / f"{plan}.md").read_text(encoding="utf-8")))
     for r in rows:
         if r.get("row") == plan and r.get("what"):
             return _short(r["what"])

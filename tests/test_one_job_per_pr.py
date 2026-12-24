@@ -179,3 +179,50 @@ def test_a_red_pr_pushed_again_since_the_list_gets_no_job(started, monkeypatch, 
     keeper.rule_red_fix(Red(), {}, {"done": {}}, {"led": {}, "prs": [dict(PR, mergeable="MERGEABLE")], "now": 0.0, "stamp": "now",
                                                   "wake": [], "ci": lambda sha: ("red", "")})
     assert len(started) == jobs
+
+
+BATCH = {"number": 3069, "headRefOid": "b" * 40, "headRefName": "night/batch-1", "title": "batch batch-1: 2 PRs", "mergeable": "MERGEABLE"}
+
+
+@pytest.mark.parametrize("batch,members,ci,jobs", [
+    ({}, [2290, 7], "pending", 0), ({}, [7], "pending", 1), ({}, [2290], "red", 1), ({"mergeable": "CONFLICTING"}, [2290], "pending", 1),
+    ({"title": "my own branch"}, [2290], "pending", 1), ({}, None, "pending", 1)])
+def test_a_pr_that_rides_in_an_open_batch_gets_no_repair_job(started, monkeypatch, batch, members, ci, jobs):
+    body = "no list" if members is None else f'x\n<!-- fieldkit-batch {{"full": true, "members": {members}}} -->\n'
+    monkeypatch.setattr(Port, "pr_body", lambda self, n: body, raising=False)
+    st = {"done": {}}
+    keeper._conflict_repairs(Port(), {}, st, {"led": {}, "prs": [PR, dict(BATCH, **batch)], "now": 0.0, "stamp": "now",
+                                              "ci": lambda sha: (ci, "")})
+    assert len(started) == jobs and bool(st["done"]) == bool(jobs)   # not marked done: looked at again when the batch ends
+
+
+@pytest.mark.parametrize("live", [False, True])
+def test_the_folder_of_an_ended_job_lets_the_branch_go(started, monkeypatch, tmp_path, live):
+    """2026-12-24: git gives a branch to one folder at a time; the repair job made up a name of its own and its push was
+    refused. The old folder keeps its files, its staged work and its commit; the folder of a live job is not touched."""
+    from fieldkit import proc
+
+    def git(d, *a):
+        r = proc.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(d), *a], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+    main, old, new = tmp_path / "main", tmp_path / "old", tmp_path / "new"
+    main.mkdir()
+    git(main, "init", "-q", "-b", "main")
+    git(main, "commit", "-q", "--allow-empty", "-m", "one")
+    git(main, "worktree", "add", "-q", "-b", "feat/x", str(old))
+    git(main, "worktree", "add", "-q", "--detach", str(new))
+    (old / "half.txt").write_text("not finished", encoding="utf-8")
+    git(old, "add", "half.txt")
+    head = git(old, "rev-parse", "HEAD")
+    monkeypatch.setattr(tasks, "is_live", lambda t, now, alive: live)
+    keeper._start_repair(None, PR, "k", None, "w", {"led": {"T-1": {"id": "T-1", "worktree": str(old)}}, "now": 0.0})
+    assert started == ["w"] and git(old, "rev-parse", "HEAD") == head and git(old, "status", "--short") == "A  half.txt"
+    assert git(old, "branch", "--show-current") == ("feat/x" if live else "")
+    if not live:
+        git(new, "switch", "-q", "-C", "feat/x", "main")
+
+
+def test_a_repair_job_is_told_to_make_no_second_branch():
+    text = keeper.conflict_brief(PR, "G1")
+    assert "make no second branch" in text and "a call of its own" in text and "ci-wait 2290 --merge" in text

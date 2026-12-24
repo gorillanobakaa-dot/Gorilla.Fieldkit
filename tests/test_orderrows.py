@@ -42,3 +42,13 @@ def test_a_made_up_row_id_is_not_a_row(tmp_path):
     made_up = "## Owner order\nSee row Z99.9.\n"
     assert orderrows.unrowed(made_up, tmp_path) == ["Owner order"]
     assert orderrows.unrowed("## Owner order\nSee row G1.1.\n", tmp_path) == []
+
+
+def test_the_plan_rows_are_read_once_for_all_briefs(tmp_path, monkeypatch):
+    (tmp_path / "state" / "briefs").mkdir(parents=True)
+    for i in range(5):
+        (tmp_path / "state" / "briefs" / f"{i}.md").write_text(BAD, encoding="utf-8")
+    reads = []
+    monkeypatch.setattr(orderrows, "known_rows", lambda root=None: reads.append(1) or {"G17.31"})
+    assert len(orderrows.in_briefs(tmp_path)) == 5 and len(reads) == 1
+    assert orderrows.unrowed("## Notes\nno order here") == [] and len(reads) == 1      # a hook reads nothing for this

@@ -130,3 +130,9 @@
   - '        ic = install_program_files(Path(path), want_icon, run=run)'
   - '        ic = {"ok": True}'
   why: an already-current binary still gets its icon checked
+- file: fieldkit/parity.py
+  swap: ['    if set(cache) != known or len(cache) > CACHE_KEEP:', '    if True:']
+  why: the whole cache is written again before every guarded command
+- file: fieldkit/parity.py
+  swap: ['list(cache.items())[-CACHE_KEEP:]', 'list(cache.items())']
+  why: the cache keeps an answer for every version of every file, for good

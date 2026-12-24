@@ -11,5 +11,31 @@ tables:
   - fieldkit/autopilot/refusal_words.yaml
   - fieldkit/peers/ear_words.yaml
   - fieldkit/peers/unread_words.yaml
+  - fieldkit/core/next_words.yaml
+  - fieldkit/core/doctor_words.yaml
+  - fieldkit/update/update_words.yaml
+  - fieldkit/method/undo_words.yaml
+  - fieldkit/hog/hog_words.yaml
+  - fieldkit/master_words.yaml
+  - fieldkit/ui/layout_words.yaml
+  - fieldkit/sitrep/wrote_words.yaml
+  - fieldkit/progress_words.yaml
+  - fieldkit/review_words.yaml
+  - fieldkit/aliases_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
 baseline: []
+# The screens a person reads: each names its table and the code that prints it (the code must read the table's file).
+# A new screen is added here; the test fails when a row has no table, or its code never reads it. May not be empty.
+screens:
+  fk: {table: fieldkit/desk/find_languages, code: fieldkit/desk/findlist.py}
+  next: {table: fieldkit/core/next_words.yaml, code: fieldkit/core/next.py}
+  master: {table: fieldkit/master_words.yaml, code: fieldkit/masterplan.py}
+  progress: {table: fieldkit/progress_words.yaml, code: fieldkit/plan_progress.py}
+  review: {table: fieldkit/review_words.yaml, code: fieldkit/review.py}
+  sitrep: {table: fieldkit/sitrep/wrote_words.yaml, code: fieldkit/cli.py}
+  hog: {table: fieldkit/hog/hog_words.yaml, code: fieldkit/hog/glance.py}
+  update: {table: fieldkit/update/update_words.yaml, code: fieldkit/update/__init__.py}
+  doctor: {table: fieldkit/core/doctor_words.yaml, code: fieldkit/core/doctor.py}
+  undo: {table: fieldkit/method/undo_words.yaml, code: fieldkit/method/undo.py}
+  install: {table: fieldkit/core/doctor_words.yaml, code: fieldkit/core/doctor.py}
+  frame: {table: fieldkit/aliases_words.yaml, code: fieldkit/aliases.py}

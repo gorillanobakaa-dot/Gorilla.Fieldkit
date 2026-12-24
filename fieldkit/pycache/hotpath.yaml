@@ -13,6 +13,7 @@ modules:
 budget:
   extra_cold_ms: 900     # cold minus warm import time of one module: above this the module is too heavy to ever recompile
   warm_ms: 600           # a warm import of one hot module (Python start included) must stay below this
+  python_start_ms: 60    # a bare Python start on the computer the two budgets are for; a slower one gets as much more
 timing_runs: 3           # best of N, per module and per state
 pth:
   file: zz-fieldkit-bytecode.pth
