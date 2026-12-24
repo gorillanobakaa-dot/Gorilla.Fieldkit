@@ -232,7 +232,7 @@ def loop(interval=5, reconnect_after=20, alarm_after=90, repeat=60, ssid="",
                 else:
                     target, saved = _reconnect_target(remembered, tries, saved, platform, forever)
                     tries += 1
-                    reconnect(target, platform, log=lambda s: log(s, platform))
+                    reconnect(target, platform, log=lambda s: log(s, platform), radio=tries == 1)   # tries was just counted
             if down >= alarm_after and now - last_alarm >= repeat and not paused(platform):
                 last_alarm, alarmed = now, True
                 speak(ALARM, platform)
