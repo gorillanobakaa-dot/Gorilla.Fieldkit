@@ -438,6 +438,11 @@ def stop_processes(procs, ops_done, errors, grace=PURGE_GRACE_SECS, kill=os.kill
         if not pending or clock() - started >= grace:
             break
         sleep(0.2)
+    _survivors(pending, ops_done, errors, grace, force, kill, started, clock)
+
+
+def _survivors(pending, ops_done, errors, grace, force, kill, started, clock):
+    """What did not exit in the grace time: reported; SIGKILL only on force."""
     for pid, proc in pending.items():
         if not force:
             errors.append(f"pid {pid} ({proc['exe']}) still running {grace:g} s after SIGTERM: not killed (it may be "
