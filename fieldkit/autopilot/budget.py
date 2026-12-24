@@ -141,6 +141,20 @@ def is_checkpoint_call(tool, args):
     return bool(re.search(r"\bgit\b[^\n]*\b(add|commit|status|diff|log)\b", cmd)) and "push" not in cmd
 
 
+def _transcript_changed(m, transcript):
+    """True when the transcript's size or mtime differ from the last call's (kept in meter.json): a re-measure of an
+    unchanged file cannot give a new answer."""
+    try:
+        st = Path(transcript).stat()
+    except (OSError, TypeError):
+        return False
+    key = [st.st_size, st.st_mtime_ns]
+    if m.get("transcript_stat") == key:
+        return False
+    m["transcript_stat"] = key
+    return True
+
+
 def hook_pre(job_dir, tool, args, transcript=None, now=None, read_tool=False):
     """The budget part of the PreToolUse hook. -> None (allow) or the deny reason. Counts the call."""
     d = Path(job_dir)
@@ -149,11 +163,12 @@ def hook_pre(job_dir, tool, args, transcript=None, now=None, read_tool=False):
         return None
     now = now or time.time()
     m["calls"] = m.get("calls", 0) + 1
-    if transcript and (m["calls"] % COST_EVERY == 1 or m.get("usd") is None) and b.get("cost_usd"):
+    changed = _transcript_changed(m, transcript)
+    if transcript and (m["calls"] % COST_EVERY == 1 or (m.get("usd") is None and changed)) and b.get("cost_usd"):
         m.update(transcript_dollars(transcript))          # unreadable: the last reading stays
     # R19: every 10th call, and every call once the last reading was WARN: a session near the line must not run up to
     # nine more calls past it (Zero 21 ran at 364k per call against ROTATE 350k)
-    if transcript and m.get("exhausted") != "rotate" and (m["calls"] % COST_EVERY == 1 or m.get("rotate_level") == "WARN"):
+    if transcript and m.get("exhausted") != "rotate" and (m["calls"] % COST_EVERY == 1 or (m.get("rotate_level") == "WARN" and changed)):
         row = rotate_verdict(transcript)
         m["rotate_level"] = row["level"] if row else None
         if row and row["level"] == "ROTATE":

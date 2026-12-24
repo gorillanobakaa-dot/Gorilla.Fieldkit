@@ -274,3 +274,19 @@ def test_the_most_expensive_session_is_picked_by_the_upper_bound(tmp_path, monke
     r = cost_daily.measure_day(date(2026, 12, 22), [Ad()], plan=tmp_path / "none.md")
     assert r["top"]["session"] == "unpriced" and (r["usd"], r["usd_at_most"]) == (5.0, 65.0)
     assert '"unpriced" $0.00 (at most $60.00' in cost_daily.line(r)
+
+
+def test_unreadable_cost_is_not_remeasured_while_the_transcript_is_unchanged(tmp_path, monkeypatch):
+    import json
+    from fieldkit.autopilot import budget
+    (tmp_path / "budget.json").write_text(json.dumps({"cost_usd": 5}), encoding="utf-8")
+    tr = tmp_path / "t.jsonl"
+    tr.write_text("{}\n", encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(budget, "transcript_dollars", lambda p: seen.append(p) or {})
+    for _ in range(4):
+        budget.hook_pre(tmp_path, "Read", {}, transcript=str(tr), read_tool=True)
+    assert len(seen) == 1                      # call 1 only; calls 2-4 see the same size and mtime
+    tr.write_text("{}\\n{}\n", encoding="utf-8")
+    budget.hook_pre(tmp_path, "Read", {}, transcript=str(tr), read_tool=True)
+    assert len(seen) == 2
