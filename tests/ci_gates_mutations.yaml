@@ -16,7 +16,7 @@
   swap: ['        if len(shas) < 2 or sid not in sigs:', '        if len(shas) < 3 or sid not in sigs:']
   why: the second sighting already needs a gate
 - file: fieldkit/method/lessons.py
-  swap: ['        if sha and (sid, sha) in have:', '        if False:']
+  swap: ['    return [sid for sid in hits if sid not in have] if hits or have else [""]', '    return hits or [""]']
   why: one sighting per signature and commit
 - file: fieldkit/method/ciwatch.py
   swap: ['    if cur and t - cur.get("at", 0) < ttl:', '    if False:']
@@ -61,10 +61,10 @@
   swap: ['        ok = ok or bool(g.get("advisory"))', '        ok = bool(ok)']
   why: G18.130 - a gate that only warns refuses a push because GitHub answered slowly
 - file: fieldkit/method/lessons.py
-  swap: ['    if sha and not hits and not any(s.get("sha") == sha for s in sightings(p)):', '    if False:']
+  swap: ['if hits or have else [""]', 'if hits or have else []']
   why: only reds of a known cause were counted, so the repeat rate always read about 99%
 - file: fieldkit/method/lessons.py
-  swap: ['    if sha and not hits and not any(s.get("sha") == sha for s in sightings(p)):', '    if sha and not hits:']
+  swap: ['if hits or have else [""]', 'if hits else [""]']
   why: one red read twice is one red
 - file: fieldkit/method/lessons.py
   swap: ['            key = r.get("sha") or i', '            key = i']
