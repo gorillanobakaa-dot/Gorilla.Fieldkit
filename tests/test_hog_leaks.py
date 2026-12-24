@@ -229,3 +229,19 @@ def test_snapshot_on_linux_still_sees_zombies(monkeypatch):
     _use(monkeypatch, _fake_psutil([], lambda: {}))
     monkeypatch.setattr(leaks.sys, "platform", "linux")
     assert [r["status"] for r in leaks.snapshot()[0]] == ["running", "zombie"]
+
+
+def test_g19_40_the_socket_table_is_read_once_per_twenty_seconds():
+    import types
+    reads = []
+    conn = types.SimpleNamespace(pid=7, status="LISTEN")
+    ps = types.SimpleNamespace(net_connections=lambda kind: reads.append(1) or [conn])
+    leaks._listen.update(at=None, pids=set())
+    t = [100.0]
+    assert leaks._listening(ps, lambda: t[0]) == {7}
+    t[0] = 110.0
+    assert leaks._listening(ps, lambda: t[0]) == {7} and len(reads) == 1
+    t[0] = 125.0
+    leaks._listening(ps, lambda: t[0])
+    assert len(reads) == 2
+    leaks._listen.update(at=None, pids=set())

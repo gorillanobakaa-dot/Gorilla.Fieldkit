@@ -1148,3 +1148,32 @@ def test_retire_reads_the_last_handover_from_net_yaml_not_the_log(monkeypatch):
     old = dict(net.load_net())
     old.pop("last_handover")                                            # a net written before this record existed
     assert retire._last_handover_from(ZERO, old)["ts"] == T0 + 40
+
+
+# 2026-12-24 03:24: the net's lock was held for more than 5 s, the keeper gave up like a hook does, and six findings that
+# needed Zero were said to nobody.
+def test_a_held_net_lock_is_waited_for_as_long_as_the_caller_allows(tmp_path, monkeypatch):
+    import threading
+
+    from fieldkit.core.oslock import FileLock
+    net.coord().mkdir(parents=True, exist_ok=True)
+    other = FileLock(net.coord() / "net.lock")
+    assert other.take()
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 0.1)
+    with pytest.raises(OSError):
+        with net._Lock():
+            pass
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 30)
+    threading.Timer(0.3, other.release).start()
+    with net._Lock():
+        assert other.f is None                       # it waited for the holder, it did not take the lock from it
+
+
+def test_the_keeper_waits_longer_than_a_hook(monkeypatch):
+    from fieldkit.lifecycle import keeper, prwake
+    monkeypatch.setattr(net, "LOCK_WAIT_S", 5)
+    seen = []
+    monkeypatch.setattr(prwake.Ports, "zero", lambda self: "claude:z@m")
+    monkeypatch.setattr(prwake.Ports, "send", lambda self, to, text: seen.append((to, text, net.LOCK_WAIT_S)))
+    keeper.Ports.wake_zero(object(), "WAKE")
+    assert seen == [("claude:z@m", "WAKE", keeper.NET_LOCK_WAIT_S)] and keeper.NET_LOCK_WAIT_S >= 60

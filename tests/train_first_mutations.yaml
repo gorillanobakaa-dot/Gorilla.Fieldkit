@@ -1,7 +1,7 @@
 # G18.83, a labelled green PR merges with the train: every rule must be CAUGHT.
 #   fieldkit mutate --plan tests/train_first_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train_first.py
 - file: fieldkit/method/train.py
-  swap: ["    if waited >= limit:\n        return None\n", ""]
+  swap: ["if waited >= limit and not batchwatch.inflight([]):", "if False:"]
   why: a PR that waited the limit green is merged here; the waiter gives up on a train that did not come
 - file: fieldkit/method/train.py
   swap: ["            or str(pr.get(\"headRefName\") or \"\").startswith(\"fix/main-\")):", "            or False):"]
@@ -10,7 +10,7 @@
   swap: ["or not batch.in_train(pr, pol)", "or False"]
   why: a PR without the train label merges here as before
 - file: fieldkit/method/train.py
-  swap: ["    if ends and all(ends):", "    if ends:"]
+  swap: ["    if not ends or not all(ends):", "    if not ends:"]
   why: while one check still runs nothing has waited yet
 - file: fieldkit/method/train.py
   swap: ["merge=a.merge and takes is None)", "merge=a.merge)"]
@@ -25,10 +25,10 @@
   swap: ['"ci-wait", str(n), "--merge", "--direct"]', '"ci-wait", str(n), "--merge"]']
   why: the keeper's merge has already waited, so it is the direct one
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['if ctx["now"] - first < max(after, train_wait_s(pr)) or', 'if ctx["now"] - first < after or']
+  swap: ['if ctx["now"] - first < max(after, train_wait_s(pr, ctx)) or', 'if ctx["now"] - first < after or']
   why: a train pull request is the merge train's until the train's limit
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):', '            if False:']
+  swap: ['            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None), ctx):', '            if False:']
   why: a finished job's train pull request is not merged alone by the keeper
 - file: fieldkit/method/train.py
   swap: ["{{name,status,conclusion,completed_at}}", "{{name,status,conclusion}}"]
@@ -38,3 +38,9 @@
   - '            out_lines.extend(reasons(log_lines[:-lines]))                          # what the failed tests said, cut away with the rest'
   - '            pass'
   why: the failed log keeps the reason lines, or the train cannot read which file a failed test named
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        return float("inf")', '        pass']
+  why: the keeper merges a request alone under a batch that is in its tests, and the batch starts again
+- file: fieldkit/method/train.py
+  swap: ['if waited >= limit and not batchwatch.inflight([]):', 'if waited >= limit:']
+  why: ci-wait --merge does the same

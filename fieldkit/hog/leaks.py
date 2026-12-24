@@ -120,6 +120,25 @@ def findings(k, cfg=None, by_pid=None):
     return out
 
 
+LISTEN_KEEP_S = 20
+_listen = {"at": None, "pids": set()}
+
+
+def _listening(psutil, clock=None):
+    """Pids holding a listening socket. One socket-table read serves every sweep within LISTEN_KEEP_S (check, preflight
+    and watch each swept and each listed every socket). A failed read is not kept: the next sweep asks again."""
+    import time
+    now = (clock or time.monotonic)()
+    if _listen["at"] is not None and now - _listen["at"] < LISTEN_KEEP_S:
+        return set(_listen["pids"])
+    try:
+        pids = {x.pid for x in psutil.net_connections(kind="inet") if x.status == "LISTEN" and x.pid}
+    except Exception:  # noqa: BLE001 - no right to list sockets: oldest is kept
+        return set()
+    _listen.update(at=now, pids=pids)
+    return set(pids)
+
+
 def snapshot():
     """-> (rows, listening pids) from the live process table. Never raises."""
     rows, listening = [], set()
@@ -135,10 +154,7 @@ def snapshot():
             rows.append({"pid": i["pid"], "ppid": i["ppid"] or 0, "name": i["name"] or "", "cmd": cmd,
                          "created": i["create_time"] or 0, "status": i.get("status") or ""})
         consoles.mark_hosts(rows)
-        try:
-            listening = {x.pid for x in psutil.net_connections(kind="inet") if x.status == "LISTEN" and x.pid}
-        except Exception:  # noqa: BLE001 - no right to list sockets: oldest is kept
-            pass
+        listening = _listening(psutil)
     except Exception:  # noqa: BLE001
         pass
     return rows, listening

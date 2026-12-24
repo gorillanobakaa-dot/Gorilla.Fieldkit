@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/roadmap_running_mutations.yaml -- python -m pytest -q -x tests/test_roadmap.py
 # The jobs working now are on the roadmap page (owner, 2026-12-21)
 - file: fieldkit/roadmap/core.py
   swap:
