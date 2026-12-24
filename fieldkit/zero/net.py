@@ -649,6 +649,16 @@ def handovers_from_log():
     return out
 
 
+def _record_handover(net, old, now):
+    """G19.33: the newest handover from each station lives in NET.yaml, so the archive check reads no log. A net with
+    none yet is filled from the log once, here, so no older handover is lost."""
+    lh = net.get("last_handover")
+    lh = dict(lh) if isinstance(lh, dict) else handovers_from_log()
+    if old:
+        lh[old] = {"ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}
+    net["last_handover"] = lh
+
+
 def handover(me, to=None, take=False, assume=False, second=None, epoch=None, channels=None, now=None, env=None,
              far_alive=None):
     now = time.time() if now is None else now
@@ -701,12 +711,7 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
     net["2ic"] = ({"station": second if "@" in second else f"{second}@{machine()}"} if second
                      else (None if sec == to else net.get("2ic")))
     net.pop("handover_pending", None)
-    # G19.33: the newest handover from each station lives in NET.yaml, so the archive check reads no log. A net that
-    # has none yet is filled from the log once, here, so no older handover is lost.
-    lh = dict(net.get("last_handover") if isinstance(net.get("last_handover"), dict) else handovers_from_log())
-    if old:
-        lh[old] = {"ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}
-    net["last_handover"] = lh
+    _record_handover(net, old, now)
     net["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now))
     with _Lock():
         cur = load_net()                              # the epoch fence: the check above ran before the lock
