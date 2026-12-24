@@ -77,6 +77,17 @@ def test_note_loop_records_this_run():
     assert rows and rows[-1]["name"] == "hog watch" and rows[-1]["cpu_s"] >= 0
 
 
+def test_a_costly_look_names_its_costly_part(monkeypatch):
+    clock = iter((2.0, 9.0, 9.5))
+    monkeypatch.setattr(registry, "_PARTS", {})
+    monkeypatch.setattr(time, "process_time", lambda: next(clock))
+    assert registry.mark("look", "the answer") == "the answer"
+    registry.mark("scratch")
+    registry.mark("look")
+    registry.note_loop("hog watch")
+    assert registry.loops()[-1]["parts"] == {"look": 2.5, "scratch": 7.0}
+
+
 def test_scratch_finding_is_cached(monkeypatch):
     from fieldkit import scratch
     n = []

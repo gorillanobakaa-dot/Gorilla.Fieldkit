@@ -56,6 +56,25 @@ def test_new_writes_a_marker_naming_job_root_and_owner(root):
             scratch.new(bad) if bad else scratch.new("_x")
 
 
+def test_a_tool_takes_its_own_old_folders_away_a_few_at_a_time(root):
+    def made(name, hours, **kw):
+        scratch.new(name)
+        _rewrite(root / name, created=time.time() - hours * 3600, **{"owner": DEAD, **kw})
+    for i in range(4):
+        made(f"many-20200101-00000{i}-1-ab", 90)
+    made("many-20200101-000009-1-ab", 90, owner=scratch.whoami())     # its owner still runs
+    made("many-20200101-000010-1-ab", 90, keep=True)
+    made("many-29990101-000000-1-ab", 1)
+    made("other-20200101-000000", 90)
+    (root / "many-20200101-unmarked").mkdir()
+    assert scratch.drop_old("many", most=3) == 3
+    assert scratch.drop_old("many", most=3) == 1
+    assert sorted(p.name for p in root.iterdir()) == [
+        "many-20200101-000009-1-ab", "many-20200101-000010-1-ab", "many-20200101-unmarked", "many-29990101-000000-1-ab",
+        "other-20200101-000000"]
+    assert scratch.drop_old("many", r=root / "missing") == 0
+
+
 def test_generated_job_names_are_unique(root):
     a, _ = scratch.new()
     b, _ = scratch.new()

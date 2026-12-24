@@ -117,3 +117,9 @@
 - file: fieldkit/scratch/__init__.py
   swap: ['classify(m, me, now, hours), "kind"', 'classify(m, me, now), "kind"']
   why: the settings file is read once per folder (47 s of processor at the start of every job)
+- file: fieldkit/scratch/__init__.py
+  swap: ['            if state == "stale":', '            if state != "live":']
+  why: a folder the person asked to keep goes with the old ones
+- file: fieldkit/scratch/__init__.py
+  swap: ['        if gone >= most:', '        if False:']
+  why: one run stops to delete thousands of folders

@@ -1020,6 +1020,11 @@ rules:
     cost: "2026-12-24: a batch repaired by a push was red on two tests of a slow machine; the program re-ran the tests of its first commit, which could merge nothing."
     do: "Read the head from GitHub at the moment of the re-run or merge."
     proof: "tests/test_batch.py"
+  - id: tool.a-folder-for-each-run-is-taken-away-again
+    dont: "Make a new folder for every run and leave the old ones to a clean-up command that nobody runs."
+    cost: "2026-12-24: 3,846 old folders of one tool stood in the scratch root. Every half hour the watcher read the marker of each."
+    do: "The tool that makes the next folder takes a few of its own old ones away, by the same rule as the clean-up command."
+    proof: "tests/test_scratch.py"
   - id: data.no-computer-name-on-github
     dont: "Put the computer's name, or a station name that ends with it, into a comment, a title or a file that GitHub shows."
     cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."

@@ -35,6 +35,7 @@ THE DELIBERATE EXCEPTION TO THE RECYCLE RULE
 A folder in the root without a marker is listed by report as UNMARKED and never deleted by this tool.
 """
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -336,6 +337,28 @@ def clean(names=(), mine=False, stale=False, claim=False, dry=False, r=None, me=
             continue
         rows.append(rec)
     return rows
+
+
+def drop_old(prefix, most=20, r=None, now=None, alive_fn=alive):
+    """Delete the oldest stale jobs whose name is PREFIX-YYYYmmdd-..., at most `most`: the tool that makes one folder per
+    run calls this when it makes the next. 2026-12-24: 3,800 folders of `fieldkit many` stood in the root, nothing ever
+    ran `clean --stale`, and each look at the root read the marker of every one. -> how many went; never raises."""
+    r, gone, hours = Path(r or root()), 0, stale_hours()
+    day = time.strftime("%Y%m%d", time.localtime((now or time.time()) - hours * 3600))
+    try:
+        old = sorted(e.name for e in os.scandir(r) if e.name.startswith(prefix + "-") and e.name[len(prefix) + 1:][:8] <= day)
+        me = whoami()
+    except Exception:  # noqa: BLE001 - the root cannot be read: the next run looks again
+        return 0
+    for name in old:
+        with contextlib.suppress(Refused, OSError):
+            m = marker(r / name, r)
+            state = classify(m, me, now, hours, alive_fn)
+            if state == "stale":
+                gone += delete_job(r / name, m, may_delete(m, state, "stale")[1], r)["ok"]
+        if gone >= most:
+            break
+    return gone
 
 
 # ---- sizes, report, preflight ------------------------------------------------------------------------------------
