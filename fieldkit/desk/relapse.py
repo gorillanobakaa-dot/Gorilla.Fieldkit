@@ -68,10 +68,41 @@ PLAIN = {
 }
 
 
+OPENCODE = (".local/share/gorilla-opencode/gorilla-opencode.db", ".gorilla-opencode/gorilla-opencode.db")
+
+
+def opencode_line(first: str, last: str, home: Path | None = None) -> str:
+    """One line with what Gorilla OpenCode itself counted for its sessions last used in these days, "" without a store.
+    The store is a database, which the Rust reader (std only) does not open. A session in both folders counts once; a
+    helper's cost is already in its main session."""
+    import sqlite3
+    from contextlib import closing
+    found = {}
+    for db in (Path(home or Path.home()) / x for x in OPENCODE):
+        if not db.is_file():
+            continue
+        try:
+            with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as con:
+                found |= dict(con.execute("SELECT id, cost FROM sessions WHERE parent_session_id IS NULL AND "
+                                          "date(updated_at, 'unixepoch') BETWEEN ? AND ?", (first, last)))
+        except sqlite3.Error as e:
+            return f"  Gorilla OpenCode: not read: {db.name}: {e}"
+    return (f"  Gorilla OpenCode: ${sum(found.values()):,.2f} by its own count, {len(found)} session(s); "
+            "not in the total above") if found else ""
+
+
 def cost(where: Path, argv: list[str], run) -> int:
     """`fk relapse cost|models|archive`: every agent's sessions on this machine, one reader (the Rust engine), no model.
     The price table is Fieldkit's own; the files go in the same folder as the relapse ledger."""
-    verb, rest = argv[0], list(argv[1:])
+    verb, rest = argv[0], _options(where, argv[0], list(argv[1:]))
+    rc = run(["relapse", verb, *rest])
+    if verb == "cost" and rc == 0 and "--json" not in rest:
+        _print_opencode(Path(rest[rest.index("--out") + 1]))
+    return rc
+
+
+def _options(where: Path, verb: str, rest: list[str]) -> list[str]:
+    """`rest` with what the person did not say: the price table, the folder, and this week."""
     if "--prices" not in rest:
         rest += ["--prices", str(PRICES)]                    # without the price table every dollar would be a guess
     if verb == "archive" and "--dest" not in rest:
@@ -81,7 +112,18 @@ def cost(where: Path, argv: list[str], run) -> int:
         rest += ["--out", str(where)]
     if verb != "archive" and not {"--week", "--from", "--to"} & set(rest):
         rest.append("--week")                                # a bare `fk relapse cost` is this week, never "since the start"
-    return run(["relapse", verb, *rest])
+    return rest
+
+
+def _print_opencode(out: Path) -> None:
+    """The line of `opencode_line` for the same days as the result in `out`."""
+    try:
+        days = json.loads((out / "cost.json").read_text(encoding="utf-8"))
+        line = opencode_line(days["from"], days["to"])
+    except (OSError, ValueError, KeyError):                  # no result file: the reader has said why
+        return
+    if line:
+        print(line)
 
 
 def folder() -> Path:

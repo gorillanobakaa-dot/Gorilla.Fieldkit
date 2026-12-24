@@ -152,3 +152,8 @@
   - '        self._gh("pr", "merge", str(n), "-R", self.slug, "--disable-auto")'
   - '        pass'
   why: GitHub's own auto-merge merges a withdrawn PR
+- file: fieldkit/method/train.py
+  swap:
+  - '    return who.split("@")[0]'
+  - '    return who'
+  why: the computer's name is written into a public comment

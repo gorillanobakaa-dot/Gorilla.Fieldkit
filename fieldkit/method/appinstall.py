@@ -418,9 +418,9 @@ def _pid_alive(pid: int, kill=os.kill) -> bool:
 
 
 def stop_processes(procs, ops_done, errors, grace=PURGE_GRACE_SECS, kill=os.kill, sleep=time.sleep,
-                   clock=time.monotonic):
-    """SIGTERM every process, wait for it to exit (up to `grace` s: an app may save its state), SIGKILL only the
-    survivors. Every step is a row in ops_done: stop, exited (with the seconds waited), kill."""
+                   clock=time.monotonic, force=False):
+    """SIGTERM every process, wait for it to exit (up to `grace` s: an app may save its state). A survivor is
+    reported, never killed on the clock alone; SIGKILL only when the owner asks (force). Every step is a row in ops_done: stop, exited (with the seconds waited), kill."""
     pending = {}
     for proc in procs:
         pid = proc["pid"]
@@ -438,7 +438,16 @@ def stop_processes(procs, ops_done, errors, grace=PURGE_GRACE_SECS, kill=os.kill
         if not pending or clock() - started >= grace:
             break
         sleep(0.2)
+    _survivors(pending, ops_done, errors, grace, force, kill, started, clock)
+
+
+def _survivors(pending, ops_done, errors, grace, force, kill, started, clock):
+    """What did not exit in the grace time: reported; SIGKILL only on force."""
     for pid, proc in pending.items():
+        if not force:
+            errors.append(f"pid {pid} ({proc['exe']}) still running {grace:g} s after SIGTERM: not killed (it may be "
+                          "saving its state); stop it yourself, or purge again with force")
+            continue
         try:
             kill(pid, getattr(signal, "SIGKILL", 9))
             ops_done.append({"op": "kill", "pid": pid, "exe": proc["exe"], "after_s": round(clock() - started, 2)})
@@ -446,7 +455,8 @@ def stop_processes(procs, ops_done, errors, grace=PURGE_GRACE_SECS, kill=os.kill
             errors.append(f"kill pid {pid}: {e}")
 
 
-def purge_linux(name: str, apply: bool = False, install_dir: str | None = None, home: Path | None = None) -> dict:
+def purge_linux(name: str, apply: bool = False, install_dir: str | None = None, home: Path | None = None,
+                force: bool = False) -> dict:
     """Purge an application on Linux: stop processes, disable user systemd unit, move files to ~/Agents.Work.Trash,
     and update hicolor icon cache + desktop database."""
     meta = app_meta(name)
@@ -520,7 +530,7 @@ def purge_linux(name: str, apply: bool = False, install_dir: str | None = None, 
     errors = []
 
     if apply:
-        stop_processes(procs, ops_done, errors)
+        stop_processes(procs, ops_done, errors, force=force)
 
         for u in systemd_units:
             fkproc.run(["systemctl", "--user", "disable", "--now", u.name], capture_output=True)

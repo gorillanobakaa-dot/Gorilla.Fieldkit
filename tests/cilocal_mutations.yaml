@@ -55,3 +55,8 @@
   - 'returned non-zero exit status (?:3221225794|-1073741502)'
   - 'returned non-zero exit status (?:-1073741502)'
   why: a Windows program that could not start (0xC0000142, PR 1002 run 48531889286) is infrastructure, re-run by itself
+- file: fieldkit/method/cilocal.py
+  swap:
+  - 'desc = (f"local CI ({os_word}): {'
+  - 'desc = (f"local CI on {proof["host"]} ({os_word}): {'
+  why: the computer's name is written into a public status

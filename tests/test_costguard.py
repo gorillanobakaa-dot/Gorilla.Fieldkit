@@ -87,6 +87,18 @@ def test_a_note_that_found_no_place_is_started_by_a_later_sweep_never_lost(tmp_p
     assert cg.start_pending(NOW + 90001, start=start) == []               # once
 
 
+def test_a_sweep_starts_the_waiting_note_when_a_place_is_free(tmp_path):
+    """G17.103: the sweep itself must call start_pending; the test above calls start_pending directly and missed a removed call."""
+    n = cg.policy()["fresh"]["max_per_day"]
+    started = []
+    start = lambda *a: started.append(a) or {"id": "T"}                   # noqa: E731
+    for i in range(n + 1):
+        cg.fresh_job("abcdef12", f"task {i}", "x", NOW, start=start)
+    assert len(started) == n
+    cg.sweep(NOW + 90000, stations={}, start=start)
+    assert len(started) == n + 1
+
+
 def test_a_retired_session_is_never_woken_even_when_small_and_warm(tmp_path):
     sid = session(tmp_path, tokens=1000, model="claude-haiku-5-5", idle=600)
     assert cg.guard(sid, now=NOW)["allow"]

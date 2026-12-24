@@ -72,7 +72,8 @@ def goals(tmp_path, monkeypatch):
 
 
 def mk(criteria, **kw):
-    spec = {"id": "g1", "objective": "o", "cwd": ".", "criteria": criteria}
+    # a folder of the test's own, outside git: "." made two real worktrees of the shared repository per check
+    spec = {"id": "g1", "objective": "o", "cwd": str(goal.GOALS.parent), "criteria": criteria}
     spec.update(kw)
     goal.new(spec)
     return goal.load("g1")
@@ -113,7 +114,8 @@ def test_an_agent_criterion_with_a_run_precheck_calls_the_model_only_after_the_p
     g, st = mk([{"id": "read", "judge": "agent", "question": "q?", "run": "pre"}])
     j = Judge()
     assert goal.verify("g1", g, st, claude=j, run=fake_run({"pre": 2}))[0]["verdict"] == "FAIL" and j.n == 0
-    assert goal.verify("g1", g, st, claude=j, run=fake_run({"pre": 0}))[0]["verdict"] == "PASS" and j.n == 1
+    got = goal.verify("g1", g, st, claude=j, run=fake_run({"pre": 0}))[0]
+    assert got["verdict"] == "PASS" and j.n == 1, got["why"]
     assert goal.lint(g) == []
     assert "no run precheck" in goal.lint({"criteria": [{"id": "x", "judge": "agent", "question": "q"}]})[0]
 

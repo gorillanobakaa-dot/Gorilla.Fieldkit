@@ -3,6 +3,7 @@
 the listeners per station (more than one for a station is flagged) and whether the installed copy is behind main.
 Pure on the rows it is given; `live_rows()` reads the process table once. Works with no model and no network."""
 import re
+from pathlib import Path
 import sys
 
 TOP = 3
@@ -18,14 +19,20 @@ def _label(r):
     return f"{r['name']} {r['pid']} {_fk(r.get('cmd'))}".strip()
 
 
+def _w(key, **blanks):
+    """One sentence of the screen in the chosen language (hog_words.yaml, G17.50)."""
+    from ..core import uilang
+    return uilang.say(Path(__file__).with_name("hog_words.yaml"), key, **blanks)
+
+
 def top_lines(rows, n=TOP):
     """rows: dicts pid, name, cmd, cpu (% of one core), rss (bytes). -> two lines."""
     if not rows:
-        return ["top CPU: no process data", "top RAM: no process data"]
+        return [_w("top_cpu") + _w("no_data"), _w("top_ram") + _w("no_data")]
     cpu = sorted((r for r in rows if r.get("pid")), key=lambda r: -(r.get("cpu") or 0))[:n]
     ram = sorted(rows, key=lambda r: -(r.get("rss") or 0))[:n]
-    return ["top CPU: " + "; ".join(f"{_label(r)} {r.get('cpu') or 0:.0f}%" for r in cpu),
-            "top RAM: " + "; ".join(f"{_label(r)} {(r.get('rss') or 0) // 2**20} MB" for r in ram)]
+    return [_w("top_cpu") + "; ".join(f"{_label(r)} {r.get('cpu') or 0:.0f}%" for r in cpu),
+            _w("top_ram") + "; ".join(f"{_label(r)} {(r.get('rss') or 0) // 2**20} MB" for r in ram)]
 
 
 def listeners(rows):
@@ -43,24 +50,23 @@ def listeners(rows):
 def listener_line(rows):
     ls = listeners(rows)
     if not ls:
-        return "listeners: none running"
+        return _w("listeners_none")
     dup = {k: v for k, v in ls.items() if v > 1}
-    head = f"listeners: {sum(ls.values())} for {len(ls)} station(s)"
+    head = _w("listeners_n", n=sum(ls.values()), s=len(ls))
     if not dup:
-        return head + ", one each: OK"
-    return head + "; DUPLICATES " + ", ".join(f"{k} x{v}" for k, v in sorted(dup.items())) \
-        + " (one per station is enough: fieldkit peers link relay doctor --restart)"
+        return head + _w("one_each")
+    return head + _w("duplicates") + ", ".join(f"{k} x{v}" for k, v in sorted(dup.items())) + _w("dup_fix")
 
 
 def installed_line(row):
     if not row:
-        return "installed copy: not checked"
+        return _w("inst_none")
     v = row.get("verdict")
     if v == "BEHIND":
-        return f"installed copy: BEHIND main by {row.get('behind', '?')} commit(s): fieldkit installed sync"
+        return _w("inst_behind", n=row.get("behind", "?"))
     if v == "OK":
-        return "installed copy: level with main: OK"
-    return f"installed copy: {v}: {row.get('why', '')}"[:160]
+        return _w("inst_ok")
+    return _w("inst_other", v=v, why=row.get("why", ""))[:160]
 
 
 def live_rows():

@@ -1,0 +1,8 @@
+# `fk session cost` also says what Gorilla OpenCode counted itself: each swap must make tests/test_session_one_reader.py fail.
+#   python -m fieldkit mutate --plan tests/session_cost_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_session_one_reader.py
+- file: fieldkit/desk/relapse.py
+  swap: ['WHERE parent_session_id IS NULL AND "', 'WHERE 1 AND "']
+  why: a helper's cost is counted a second time next to its main session
+- file: fieldkit/desk/relapse.py
+  swap: ['BETWEEN ? AND ?", (first, last)', '> ? OR 1 OR ?", (first, last)']
+  why: sessions of other weeks are added to this week

@@ -361,3 +361,18 @@ def test_no_step_of_an_update_is_cut_off_by_a_clock(repos, monkeypatch):
 
 def test_a_fetch_that_receives_nothing_ends_itself():
     assert "http.lowSpeedLimit=1" in inst.FETCH and "http.lowSpeedTime=120" in inst.FETCH
+
+
+def test_nothing_is_loaded_from_the_new_tree_after_the_move(repos, monkeypatch):
+    """2026-12-24: new core/sync.py loaded beside the old core/settings.py after the move: ImportError in the middle."""
+    _, _, tree, advance = repos
+    advance()
+    order, real, load = [], inst._git, inst._load_the_rest
+    monkeypatch.setattr(inst, "_load_the_rest", lambda: (order.append("load"), load()))
+    monkeypatch.setattr(inst, "_git", lambda t, *a, **k: (order.append(a[0]), real(t, *a, **k))[1])
+    assert inst.sync(tree, run=FakeRun())["ok"]
+    assert "load" in order and order.index("load") < order.index("checkout")
+    code = ("import sys\nfrom fieldkit.core import installed\ninstalled._load_the_rest()\n"
+            "print(*[m for m in ('core.sync', 'core.editable', 'hookd.switch', 'hookd.hookprogram') if 'fieldkit.' + m not in sys.modules])")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == "", r.stdout + r.stderr[-300:]

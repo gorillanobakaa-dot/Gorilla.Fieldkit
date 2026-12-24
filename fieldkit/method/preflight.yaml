@@ -48,6 +48,13 @@ gates:
   timeout: 20
   reads: ["fieldkit/**/*.py", "hooks/*.py"]
 
+- id: owner-files
+  what: the branch changes no file that only the owner changes (the guards that stop an agent), or cites the owner's yes
+  fn: fieldkit.method.ownerfiles:gate
+  fix: "take the file out of the branch and file one inbox item that names it; after the owner's yes add the commit line `Owner-approved: inbox N`"
+  source: "PR 3084 (2026-12-24): a job wrote autopilot/budget.py through a script, past the hook, and its request waited in the merge train"
+  timeout: 20
+
 - id: weaken
   what: the branch does not quietly weaken its tests (asserts or test functions removed, skip/xfail/deselect added)
   fn: fieldkit.method.weaken:gate

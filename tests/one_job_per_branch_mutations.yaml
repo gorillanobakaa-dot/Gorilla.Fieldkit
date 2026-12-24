@@ -27,11 +27,26 @@
   swap: ['_no_job_needed(p, pr, ctx, conflict=True):', '_no_job_needed(p, pr, ctx):']
   why: a job starts for a conflict that somebody repaired while the pass was running
 - file: fieldkit/lifecycle/keeper.py
-  swap: ['branch=pr["headRefName"])) or _moved_on(p, pr, conflict)', 'branch=pr["headRefName"]))']
+  swap: ['            or _moved_on(p, pr, conflict))', '            )']
   why: a job starts for a red commit that a new push has already replaced
 - file: fieldkit/lifecycle/keeper.py
   swap: ['or conflict and now.get("mergeable") != "CONFLICTING")', ')']
   why: a conflict that is gone on the same commit still gets a job
+- file: fieldkit/lifecycle/keeper.py
+  swap: [' or pr["number"] in _riding(p, ctx)', '']
+  why: a request that merges with the open batch gets a paid repair job
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        out.add(b["number"])', '        pass']
+  why: a batch in conflict gets a paid job although `batch run` closes it and joins again
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":', 'if False:']
+  why: a batch that failed holds back the repairs of all its members
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")', '            pass']
+  why: the folder of an ended job keeps the branch, and the repair job makes up a second one
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['and not tasks.is_live(t, ctx["now"], None):', 'and True:']
+  why: the branch is taken from under a job that is still at work
 - file: fieldkit/lifecycle/prwake.py
   swap: ['str(repo), "-c", rules, *a]', 'str(repo), "-c", "a.b=c", *a]']
   why: a conflict is judged by the merge rules of an old checkout, not by the running code's

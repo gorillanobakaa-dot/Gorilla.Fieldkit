@@ -45,12 +45,11 @@ def test_cwd_lookup_is_by_deepest_folder_name():
     assert registry.by_cwd("/tmp/nothing") is None
 
 
-def test_the_deepest_folder_wins_over_one_that_sorts_first(tmp_path):
-    for pid, marker in (("aaa", "Outer"), ("zzz", "Inner")):
-        (tmp_path / pid).mkdir()
-        (tmp_path / pid / "project.yaml").write_text(f"id: {pid}\ncwd_markers: [{marker}]\n", encoding="utf-8")
-    assert registry.by_cwd("/w/Outer/Inner/src", root=tmp_path)["id"] == "zzz"
-    assert registry.by_cwd("/w/Inner/Outer/src", root=tmp_path)["id"] == "aaa"
+def test_the_deepest_marker_wins_whichever_project_loads_first(monkeypatch):
+    """G17.103: the shallow project loads first here; a first-match rule would pick it and this test must fail."""
+    docs = [{"id": "outer", "cwd_markers": ["Documents"]}, {"id": "inner", "cwd_markers": ["work"]}]
+    monkeypatch.setattr(registry, "load_all", lambda root=None: docs)
+    assert registry.by_cwd(WIN + "u\\Documents\\work\\x")["id"] == "inner"
 
 
 def test_unknown_cwd_loads_nothing_exit_0(capsys):
