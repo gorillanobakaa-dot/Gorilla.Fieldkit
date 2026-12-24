@@ -15,7 +15,7 @@ def fk(*args, env, cwd=ROOT):
                        encoding="utf-8", errors="replace", cwd=cwd, env=env)
     print(r.stdout[-3000:], r.stderr[-3000:])
     assert "Traceback" not in r.stderr, r.stderr
-    return r.returncode, r.stdout
+    return r.returncode, r.stdout + r.stderr
 
 
 with tempfile.TemporaryDirectory() as d:
