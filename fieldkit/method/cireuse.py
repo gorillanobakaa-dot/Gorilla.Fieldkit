@@ -20,7 +20,7 @@ from pathlib import Path
 
 from ..core import filecache
 
-NORMAL = "sources changed"          # the one reason for reuse 0 that is not a fault
+NORMAL = ("sources changed", "every passed file changed since that head")     # reuse 0 is right: the code under the tests changed
 STREAK = 3                          # runs in a row
 WINDOW = 10                         # newest runs read
 SIGNATURE = "ci-reuse-stays-zero"
@@ -115,7 +115,7 @@ def stays_zero(summaries):
     for s in last:
         if not s or not s.get("shards") or s.get("files_reused"):
             return ""
-        if NORMAL in (s.get("reason") or ""):
+        if any(n in (s.get("reason") or "") for n in NORMAL):
             return ""
         reasons.append(s.get("reason") or "no reason recorded")
     return reasons[0]
