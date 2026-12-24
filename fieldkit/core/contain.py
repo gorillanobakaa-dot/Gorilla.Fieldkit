@@ -465,7 +465,7 @@ class Container:
                 self.job = self.job or _Job()
             except OSError as e:
                 self.contained, self.why = False, f"no job object: {e}"
-            flags = kw.pop("creationflags", 0)
+            flags = fkproc.windowless_flags(kw.pop("creationflags", 0))   # a background job has no console to give
             if self.job:
                 flags |= _Job.CREATE_SUSPENDED
             p = subprocess.Popen(cmd, creationflags=flags, **kw)

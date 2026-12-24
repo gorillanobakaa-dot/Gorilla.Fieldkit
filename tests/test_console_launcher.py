@@ -46,7 +46,8 @@ def test_pythonw_launcher_prints_in_a_real_console(tmp_path, monkeypatch):
     monkeypatch.setenv("PYTHONPATH", str(ROOT))
     python = nowindow.console_python(sys.executable)
     fkproc.run([python, str(tmp_path / "in_console.py"), launcher, str(out)],
-               creationflags=subprocess.CREATE_NEW_CONSOLE, timeout=180)
+               creationflags=subprocess.CREATE_NEW_CONSOLE, timeout=180,
+               startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0))     # a real console, not shown
     screen = out.read_text(encoding="utf-8")
     assert "rc=0" in screen and "fieldkit " in screen, screen
 
