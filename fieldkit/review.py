@@ -54,8 +54,14 @@ class Refused(Exception):
     pass
 
 
+def _pages(root=None):
+    """The folder of the two pages. FIELDKIT_PAGES_DIR moves it for a caller that names no root (tests/conftest.py)."""
+    moved = os.environ.get("FIELDKIT_PAGES_DIR") if root is None else None
+    return Path(moved) if moved else state_root(root or ROOT) / "state"
+
+
 def page_path(root=None):
-    return state_root(root or ROOT) / "state" / "REVIEW.md"
+    return _pages(root) / "REVIEW.md"
 
 
 def _inbox():
@@ -434,7 +440,7 @@ def render(es, root=None):
 
 
 def inbox_page_path(root=None):
-    return state_root(root or ROOT) / "state" / "INBOX.md"
+    return _pages(root) / "INBOX.md"
 
 
 def ledger_rows(limit=30):
