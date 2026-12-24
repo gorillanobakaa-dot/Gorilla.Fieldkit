@@ -25,7 +25,9 @@ def _store(tmp_path, monkeypatch, rows=200, big=100_000):
 
 def test_state_extends_cache_when_last_line_is_long(tmp_path, monkeypatch):
     s = _store(tmp_path, monkeypatch)
+    monkeypatch.setattr(st, "SAVE_EVERY", 1)                  # else the cache stays at an early line and no long one is read
     s._save_cache(s.state())
+    assert st._read_cache(s.cache)["offset"] == s.journal.stat().st_size
     calls = []
     real = st.Store.replay
     monkeypatch.setattr(st.Store, "replay", lambda self: calls.append(1) or real(self))
