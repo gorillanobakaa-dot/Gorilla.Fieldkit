@@ -120,3 +120,22 @@ def test_content_on_base_handles_a_diff_with_emoji(tmp_path):
     _g(clone, "push", "-q", "origin", "main")
     _g(clone, "fetch", "-q", "origin")
     assert sr.content_on_base(clone, "origin/feat/emoji", "main") is True
+
+
+def test_run_all_reads_the_roots_once_for_every_repository(tmp_path, monkeypatch):
+    for n in ("a", "b"):
+        (tmp_path / n / ".git").mkdir(parents=True)
+    asked = []
+    monkeypatch.setattr(st.sr, "repo_slug", lambda d: f"o/{d.name}")
+    monkeypatch.setattr(st, "roots", lambda: asked.append(1) or [tmp_path])
+    monkeypatch.setattr(st, "tags", lambda *a, **k: {"ok": True, "rows": [], "counts": {}})
+    repos = lambda gh: [{"slug": f"o/{n}", "base": "main"} for n in "abab"]
+    st.run_all("tags", gh=_gh(), repos=repos, clone=lambda s: (None, str(tmp_path / "x")))
+    assert len(asked) == 1                                    # one scan of the folders, not one per repository
+
+
+def test_scratch_clone_is_partial_and_has_no_timer(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(st.fkproc, "run", lambda argv, **k: seen.update(argv=argv, kw=k) or type("R", (), {"returncode": 1})())
+    st.scratch_clone("o/r")
+    assert seen["argv"][-2:] == ["--", "--filter=blob:none"] and "timeout" not in seen["kw"]

@@ -641,3 +641,35 @@ def test_leftover_processes_names_a_child_that_outlived_its_parent(tmp_path):
     finally:
         child.kill()
         child.wait()
+
+
+def test_a_pull_request_is_compared_with_the_main_it_is_tested_with(tmp_path):
+    """PR 2872, 2026-12-23: the event's base was main of 22:09, the checked-out merge commit held main of 22:34. All that
+    main gained between counted as the pull request's own: a row check refused it for a commit already on main, and the
+    selection ran the tests of 64 other pull requests."""
+    import shutil
+    import yaml
+    text = (Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    assert "pull_request.base.sha" not in text
+    jobs = yaml.safe_load(text)["jobs"]
+    said = [next(s for s in jobs[j]["steps"] if "PR_BASE=" in s.get("run", "")) for j in ("coverage", "selection")]
+    assert said[0] == said[1] and all("PR_BASE" not in (s.get("env") or {}) for j in jobs.values() for s in j.get("steps", []))
+    if os.name == "nt" or not shutil.which("sh"):
+        return                                        # the step runs on Linux only
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path), *a],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "the event's base")
+    git("branch", "pr")
+    git("commit", "-q", "--allow-empty", "-m", "main moved on")
+    moved = git("rev-parse", "HEAD")
+    git("switch", "-q", "pr")
+    git("commit", "-q", "--allow-empty", "-m", "the pull request")
+    git("switch", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "merge", "pr")
+    for event, want in (("pull_request", moved), ("merge_group", "group")):
+        env = {**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_ENV": str(tmp_path / event), "GROUP_BASE": "group"}
+        subprocess.run(["sh", "-c", said[0]["run"]], cwd=tmp_path, env=env, check=True)
+        assert (tmp_path / event).read_text().strip() == f"PR_BASE={want}"

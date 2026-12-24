@@ -1,0 +1,6 @@
+# G19.23: each mutation must make tests/test_rotate_journal_cache.py fail
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - "    if key not in _JOURNAL:"
+  - "    if True:"
+  why: the journal is parsed on every ask again

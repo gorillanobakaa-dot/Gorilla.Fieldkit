@@ -6,8 +6,6 @@
   why: an empty goal must be an empty vision (a finding)
 - file: fieldkit/project/starter.py
   swap:
-  - '        if p.exists():
-            continue'
-  - '        if False:
-            continue'
+  - "        if p.exists():"
+  - "        if False:"
   why: a file that exists is never overwritten

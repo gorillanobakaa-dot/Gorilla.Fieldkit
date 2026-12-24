@@ -22,10 +22,8 @@
   why: an old block is replaced in place, not doubled
 - file: fieldkit/rules.py
   swap:
-  - '        shutil.copy2(p, b)
-
-    '
-  - ''
+  - "    shutil.copy2(p, b)\n"
+  - ""
   why: every change is backed up first
 - file: fieldkit/rules.py
   swap:

@@ -1,0 +1,16 @@
+# G18.125: each mutation must make tests/test_takes_back.py fail
+- file: fieldkit/method/takesback.py
+  swap:
+  - "    if not found:"
+  - "    if True:"
+  why: a branch that undoes main is sent
+- file: fieldkit/method/takesback.py
+  swap:
+  - "    return bool(put_in and took_out) and not put_in & mine and took_out <= mine"
+  - "    return bool(put_in and took_out) and not put_in & mine"
+  why: any new wording of a line main changed lately is refused
+- file: fieldkit/method/takesback.py
+  swap:
+  - "    if REASON.search(_text(root, \"log\", f\"{ref}..HEAD\", \"--format=%B\", run=run)):"
+  - "    if False:"
+  why: an undo that says why cannot be sent

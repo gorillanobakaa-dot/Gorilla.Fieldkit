@@ -338,6 +338,25 @@ def audit(days=7.0, since=None):
     return {"rows": rows, "ignored": ignored, "explore_off": explore_off, "since": since, "days": days}
 
 
+AUDIT_KEEP_S = 3600     # the hook's 2-day audit is kept an hour: it walked every subagent folder at every session start
+
+
+def _audit_kept(days):
+    """The audit for the hook, from state/agent-models/audit-<days>d.json while under an hour old, else walked once."""
+    f = state_dir() / f"audit-{days:g}d.json"
+    try:
+        if time.time() - f.stat().st_mtime < AUDIT_KEEP_S:
+            return json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    a = audit(days=days)
+    try:
+        f.write_text(json.dumps(a), encoding="utf-8")
+    except OSError:
+        pass
+    return a
+
+
 def hook_line(call, event):
     """One line for the session's context, or "". ONLY at SessionStart (F2.1): any other event, UserPromptSubmit
     included, returns "" without touching a file. A mismatch is reported with the repair command, never repaired here
@@ -353,7 +372,7 @@ def hook_line(call, event):
                        f"{_pinned_summary()}. Repair (the hook does not rewrite ~/.claude): fieldkit agent-models enforce")
         for x in r["reports"]:
             out.append("AGENT MODELS REPORT  " + x)
-        a = audit(days=2)
+        a = _audit_kept(2)
         if a["ignored"]:
             runs = sorted({f"{x['agent']} on {x['model']}" for x in a["ignored"]})
             out.append(f"AGENT MODELS: OVERRIDE IGNORED  {len(a['ignored'])} run(s) since the templates were"

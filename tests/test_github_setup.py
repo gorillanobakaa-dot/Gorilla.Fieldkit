@@ -465,3 +465,23 @@ def test_standing_log_records_required_check_change_and_undo_restores_body(gh, t
     snap = engine.latest_snapshot(REPO, tmp_path)
     assert snap and engine.undo(snap, ask=lambda _p: "y", owner=lambda: True) == 0
     assert gh.rulesets[rs["id"]]["rules"] == orig["rules"]
+
+
+def test_read_state_reads_the_check_runs_of_a_commit_once(monkeypatch):
+    """A pull request head in the closed list and in the all list is asked for once (G19.92)."""
+    asked = []
+    prs = [{"head": {"sha": f"s{i}", "ref": f"b{i}", "repo": {"full_name": REPO}}, "merged_at": "x"} for i in range(3)]
+
+    def api(method, path, body=None):
+        asked.append(path)
+        if "/check-runs" in path:
+            return {"check_runs": [{"name": "t"}]}
+        if "/pulls?" in path:
+            return prs
+        if path == f"repos/{REPO}":
+            return {"default_branch": "main"}
+        raise GhError("HTTP 404 Not Found", 404)
+    monkeypatch.setattr(engine, "api", api)
+    engine.read_state(REPO)
+    runs = [p.split("/commits/")[1].split("/")[0] for p in asked if "/check-runs" in p]
+    assert sorted(runs) == ["main", "s0", "s1", "s2"]

@@ -13,6 +13,8 @@ blocked:WHAT. `open`, no word, or a word without its proof, is a row nobody work
 import re
 from pathlib import Path
 
+from .slotfill import PUSH_ALONE
+
 HEAD = re.compile(r"^#\s*Rows?\s+(.+?)\s+of the master\s+plan", re.M | re.S)
 #: a row id; a row `fk gaps` added has a name after it (G11.45-skill-trash-9a96cb), which is part of the id
 _ID = r"[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-[a-z]\w*(?:-[a-z0-9]\w*)*)?"
@@ -143,6 +145,6 @@ def go_on(brief, said, before, job_id, led=None):
 def prompt(todo, job_id):
     tid = re.sub(r"-work$", "", str(job_id))
     return (f"You stopped, but {len(todo)} rows of this job have no outcome yet: {' '.join(todo)}. Go on now: {todo[0]} first, "
-            "then the next, each with its own branch, test and `fieldkit ship push --auto`. End every answer with the line "
+            f"then the next, each with its own branch and test: {PUSH_ALONE}. End every answer with the line "
             "`ROWS: A=done B=partly:PR_NUMBER C=blocked:owner-test` (the number of the PR you sent, what blocks it) for the rows you worked on; a row you did not get to: `D=blocked:not-reached`. When every row has one, run "
             f"`fieldkit task report {tid} --status done --note \"... ROWS: ...\"`.\n\n")
