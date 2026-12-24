@@ -6229,6 +6229,20 @@ commands:
       flag: --until
       proof: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
       proven_by: tests/test_session_parity_w2c.py::test_transcripts_are_counted_the_same_field_by_field
+    - id: metrics:fn:metrics._cap_hit
+      kind: routine
+      what: fieldkit/metrics.py::_cap_hit
+      status: keep-python
+      wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
+    - id: metrics:fn:metrics._cut_off
+      kind: routine
+      what: fieldkit/metrics.py::_cut_off
+      status: keep-python
+      wave: 2
+      why: 'it is the gh call (PRs and CI runs, an argument of `gh`, not an option of fk metrics): it needs the network or the cable by design
+        (gh, the link); the Rust verbs are offline readers'
     - id: metrics:fn:metrics._dt
       kind: routine
       what: fieldkit/metrics.py::_dt
