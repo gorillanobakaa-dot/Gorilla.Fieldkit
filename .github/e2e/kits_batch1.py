@@ -11,12 +11,12 @@ HERE_OS = "windows" if sys.platform == "win32" else "linux"
 CARDS = yaml.safe_load(Path("fieldkit/desk/tools.yaml").read_text(encoding="utf-8"))["tools"]
 
 
-def kit(*args, want=0):
+def kit(*args, want=0, code=False):
     r = subprocess.run([sys.executable, "-m", "fieldkit", "kit", *args], capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=300)
     print(f"kit {' '.join(args)} -> {r.returncode}")
     assert r.returncode in (want if isinstance(want, tuple) else (want,)), r.stdout[-2000:] + r.stderr[-2000:]
-    return r.stdout
+    return (r.returncode, r.stdout) if code else r.stdout
 
 
 ran = 0
@@ -43,5 +43,6 @@ with tempfile.TemporaryDirectory() as d:
         kit("black-gorilla-theme", "--check")
     (folder / "ok.ps1").write_text("Write-Output 1\n", encoding="utf-8")
     kit("validate-pwsh", d)
-    kit("env-bootstrap", want=(0, 3))
+    rc, out = kit("env-bootstrap", want=(0, 3), code=True)       # 3: tools are missing here, and each one is named
+    assert "tools present" in out and (rc == 3) == ("  missing " in out), (rc, out)
 print("PASS", ran, "kits")

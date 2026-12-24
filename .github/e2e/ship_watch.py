@@ -28,4 +28,7 @@ with tempfile.TemporaryDirectory() as d:
     if first.get("fresh"):
         rc, out = fk("ship", "watch", "--json", env=env)
         assert json.loads(out)["at"] == first["at"], "a second poll inside the TTL"
+    else:                                       # GitHub gave no board: the reason is there, and the log says what was not tested
+        assert first.get("error"), first
+        print(f"::warning::ship watch: GitHub gave no board ({first['error']}), the second read was NOT TESTED")
 print("E2E OK: ship watch on", sys.platform)

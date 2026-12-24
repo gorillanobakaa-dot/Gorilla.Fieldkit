@@ -222,6 +222,13 @@ def check_binary(product, ref, e, desktop_path, fields):
     return rows
 
 
+def _other_entries(found, ref):
+    """-> (the entries that differ from the release's, what the equal ones are equal to). A release without a .desktop
+    gives nothing to compare with: then the entry that wins is the measure."""
+    want = ref.get("desktop_sha") or sha256(found[0])
+    return [p for p in found[1:] if sha256(p) != want], "the release's" if ref.get("desktop_sha") else "it"
+
+
 def check_desktop(product, ref, e, run):
     """-> (rows, effective path or None, its fields)."""
     name = f"{product}.desktop"
@@ -231,10 +238,10 @@ def check_desktop(product, ref, e, run):
         return [row("desktop.entry", False, f"no {name} in {', '.join(tilde(d, e) for d in app_dirs(e))}",
                     f"run `{product} install` (per user)")], None, {}
     eff = found[0]
-    bad = [p for p in found[1:] if ref.get("desktop_sha") and sha256(p) != ref["desktop_sha"]]
+    bad, same = _other_entries(found, ref)
     rows.append(row("desktop.entry", not bad,
                     f"effective {tilde(eff, e)}" + (f"; a second, older entry {', '.join(tilde(p, e) for p in bad)}" if bad
-                    else (f"; {len(found) - 1} shadowed copy equals the release's" if len(found) > 1 else "; no second entry")),
+                    else (f"; {len(found) - 1} shadowed copy equals {same}" if len(found) > 1 else "; no second entry")),
                     "recycle the stale entry (`fieldkit size recycle PATH`; under /usr/share it needs sudo)"))
     fields = desktop_fields(eff)
     others = []

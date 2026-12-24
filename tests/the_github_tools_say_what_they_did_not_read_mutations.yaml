@@ -1,0 +1,23 @@
+# Each mutation must make tests/test_the_github_tools_say_what_they_did_not_read.py fail
+#   python -m fieldkit mutate --plan tests/the_github_tools_say_what_they_did_not_read_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_the_github_tools_say_what_they_did_not_read.py
+- file: fieldkit/github/traffic.py
+  swap: ['saved.get("at") or 0 if err else now', 'now']
+  why: "old visitor numbers read as fresh after a failed read"
+- file: fieldkit/method/xzcheck.py
+  swap: ['return "" if d.eof else ', 'return "" if True else ']
+  why: "an archive that is cut off counts as unpacked"
+- file: fieldkit/method/mcp_remote.py
+  swap: ['if got != self.protocol and got not in KNOWN_PROTOCOLS:', 'if False:']
+  why: "a server that speaks another protocol reads as connected"
+- file: fieldkit/method/mustinclude.py
+  swap: ['dropped += [] if m or', 'dropped += [] if True or']
+  why: "a must-include row nobody can check is dropped without a word"
+- file: fieldkit/method/installverify.py
+  swap: ['ref.get("desktop_sha") or sha256(found[0])', 'ref.get("desktop_sha") or sha256(found[-1])']
+  why: "an old launcher entry passes when the release has none to compare with"
+- file: fieldkit/method/preflightaudit.py
+  swap: ['(?:fieldkit|fk) [a-z]', '(?:nothing) [a-z]']
+  why: "a CI step that starts with fieldkit needs no gate"
+- file: fieldkit/firefox/ftl_repair.py
+  swap: ['return "run variant-keys and dedup-brand on this tree with --apply, then gate again"', 'return "nothing to do"']
+  why: "a check with findings says there is nothing to do"
