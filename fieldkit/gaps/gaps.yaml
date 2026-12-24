@@ -14,6 +14,8 @@ by_design:
     fieldkit-property-inventory: "the old name of fieldkit-rental-inventory, kept on the owner's machine for habit"
     icon-kit: "drives the owner's own local/kits/IconKit, which is git-ignored; the skill is useless without it"
   task:
+    ZeroKeeper: "an old script of the owner, switched off since 2026-11-10; `fieldkit keeper` does its work"
+    "Fieldkit thermal keeper": "put in by `fieldkit thermal ensure --install`, for a computer that runs heavy builds; without it `fieldkit guard` starts the same program when a heavy job begins"
     FieldkitCaptureScan: "the capture scan, put in by `fieldkit capture on` and removed by `capture off`"
     "Fieldkit net comms check": "the owner's two-computer comms check; needs the cable-linked second computer"
     "Fieldkit scorecard audit": "the weekly first-try count per model, an opt-in timer (`fk scorecard --schedule --apply`) for a machine that runs paid models; a fresh install has no spend to count"
