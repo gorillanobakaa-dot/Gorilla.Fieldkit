@@ -1205,3 +1205,8 @@ rules:
     cost: "2026-12-24: every step of a background job opened a terminal window over the person's work and took the keyboard while they typed. The exception list said 'only autopilot steps reach it'; background jobs did too."
     do: "Start it with fieldkit.proc. Where a raw start is needed, take its flags from fkproc.windowless_flags. A test that needs a real console starts it with SW_HIDE."
     proof: "tests/test_no_console_spawn.py"
+  - id: ci.nothing-goes-in-under-a-batch-in-its-tests
+    dont: "Merge a pull request by hand while a batch that changes the same file is in its tests."
+    cost: "2026-12-24: a green batch of 4 was refused by GitHub for a file a direct merge had changed meanwhile. 15 minutes of tests on three systems were lost."
+    do: "Leave the pull request to the merge train. `ship ci-wait N --merge --direct` now looks first and says which batch and which file."
+    proof: "tests/test_train_first.py"

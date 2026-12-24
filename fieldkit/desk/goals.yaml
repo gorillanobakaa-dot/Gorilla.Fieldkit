@@ -8,6 +8,13 @@ goals:
   - decisions only the owner can make
   - owner decisions
   - what do i have to approve
+  hog-consoles:
+  - black windows keep opening
+  - black windows flash on the screen
+  - console windows take the keyboard while i type
+  - a terminal window opens by itself
+  - se deschid ferestre negre
+  - ferestre negre imi iau tastatura
   thermal-monitor:
   - my computer gets too hot
   - keep my laptop cool
