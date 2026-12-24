@@ -97,7 +97,7 @@ def test_hog_findings_say_the_same_in_english_and_speak_the_chosen_language(monk
            "pileup_classes": {"conhost": "conhost"}, "pileup_max_children": 0, "pileup_stale_h": 1, "pileup_stale_min": 99}
     found = rules.ram(facts, cfg) + rules.disk(facts, cfg) + rules.pileup(facts, cfg)
     assert [f["check"] for f in found] == ["ram", "disk", "pileup"] and all(f.get("w") for f in found)
-    assert all(rules.said(f) == f["line"] for f in found)                 # the English table is the English line
+    assert all(rules._words(f, "en") == f["line"] for f in found)         # the English table is the English line
     monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
     assert rules.said(found[0]).startswith("RAM 7.0/8.0 GB (88%); cei mai mari")
     assert "părinte dispărut" in rules.said(found[2])
@@ -118,3 +118,40 @@ def test_review_pages_and_the_page_line_speak_the_chosen_language(monkeypatch):
     assert pager._w("end", i=1, n=2).startswith("-- SFÂRȘIT")
     monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
     assert review.render([e], None)[0].startswith("THE MAIN GOAL") and pager._w("end", i=1, n=2) == "-- THE END: page 1 of 2 · b = back, q = leave --"
+
+
+def test_a_table_is_parsed_once_and_english_never_opens_it(monkeypatch, tmp_path):
+    from fieldkit.hog import rules
+    t = tmp_path / "w.yaml"
+    t.write_text("en: {a: x}\nro: {a: y}\n", encoding="utf-8")
+    n = []
+    from fieldkit.core import settings
+    orig = settings.load_yaml
+    monkeypatch.setattr(settings, "load_yaml", lambda text: n.append(1) or orig(text))
+    uilang._TABLES.clear()
+    assert [uilang.say(t, "a", "ro") for _ in range(20)] == ["y"] * 20 and len(n) == 1
+    monkeypatch.setattr(uilang, "words", lambda table: n.append(2) or {})
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    f = {"line": "L", "w": ["ram", {}], "numbers": {}}
+    n.clear()
+    assert rules.said(f) == "L" and n == []
+
+
+def test_the_page_written_to_disk_is_english_and_a_screen_reads_its_table_once(monkeypatch, tmp_path):
+    from fieldkit import review
+    from fieldkit.core import settings
+    e = {"type": "inbox", "title": "T", "raw": {}, "ref": "#1", "what": "w", "command": "", "if_approve": "a", "if_leave": "b",
+         "group": "goal", "plan": "", "words": ""}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    monkeypatch.setattr(review, "entries", lambda root=None: [dict(e) for _ in range(20)])
+    monkeypatch.setattr(review, "page_path", lambda root=None: tmp_path / "REVIEW.md")
+    parses = []
+    orig = settings.load_yaml
+    monkeypatch.setattr(settings, "load_yaml", lambda text: parses.append(1) or orig(text))
+    uilang._TABLES.clear()
+    assert review.write_page() == tmp_path / "REVIEW.md"
+    assert "THE MAIN GOAL" in (tmp_path / "REVIEW.md").read_text(encoding="utf-8")
+    assert len(parses) <= 3                                   # review_words.yaml once (plus the few other tables), not once a sentence
+    said = review.render(review.entries(), None)
+    assert said[0].startswith("SCOPUL PRINCIPAL")
+    assert review._tr("It is closed as approved; nothing is run, there is no command.").startswith("Se închide ca aprobat")

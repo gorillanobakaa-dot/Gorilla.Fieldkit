@@ -23,10 +23,14 @@ def _f(check, severity, line, numbers=None, action=None, w=None):
 
 
 def said(f):
-    """The finding's line for a person at a screen, in the chosen language (findings_words.yaml, G17.50). The table
-    is read only here, when a finding is shown; journals, --json, a pipe and a job keep the English `line`."""
-    if not f.get("w"):
-        return f["line"]
+    """The finding's line for a person at a screen, in the chosen language (findings_words.yaml, G17.50). English (a
+    pipe, a job, a journal, a person who reads English) returns the line and never opens the table."""
+    from ..core import uilang
+    lang = uilang.screen()
+    return f["line"] if lang == "en" or not f.get("w") else _words(f, lang)
+
+
+def _words(f, lang):
     from pathlib import Path
 
     from ..core import uilang
@@ -34,9 +38,10 @@ def said(f):
     n = f["numbers"]
     key, blanks = f["w"][0], dict(f["w"][1])
     blanks["sess"] = (n.get("session") or "?")[:8]
-    blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else uilang.say(table, "gone")
-    return uilang.say(table, key + "_many" if blanks.pop("many", None) else key + "_stale" if key == "pileup" else key,
-                      **blanks)
+    if key == "pileup":
+        key += "_many" if blanks.pop("many") else "_stale"
+        blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else uilang.say(table, "gone", lang)
+    return uilang.say(table, key, lang, **blanks)
 
 
 def worst(findings):

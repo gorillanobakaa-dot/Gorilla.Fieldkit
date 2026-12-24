@@ -75,9 +75,11 @@ def glossary(text, root=None):
     named_ideas = _idea_lines(text, root) if IDEA.search(text) else []
     from pathlib import Path
 
+    from . import review
     from .core import uilang
+    lang = review._LANG.get()
     table = Path(__file__).with_name("review_words.yaml")      # the two fixed lines in the chosen language (G17.50)
-    return (words + named_ideas or [uilang.say(table, "no_special_words")]) + [uilang.say(table, "more_terms")]
+    return (words + named_ideas or [uilang.say(table, "no_special_words", lang)]) + [uilang.say(table, "more_terms", lang)]
 
 
 NOT_VERIFIED = "Not stated by the filer: not verified."

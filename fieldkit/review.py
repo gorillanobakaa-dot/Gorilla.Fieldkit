@@ -19,6 +19,8 @@ state/REVIEW.md is rewritten on every inbox or ideas change.
 """
 from . import review_view
 import argparse
+import contextlib
+import contextvars
 import json
 import os
 import re
@@ -276,7 +278,7 @@ def _item_lines(k, e, titles, root=None):
     pl = str(raw.get("plain") or "").strip()
     if pl:
         out.append(_w("one_sentence", pl=pl))
-    out.append(_w("what_it_is", w=e["what"] or _w("no_words")))
+    out.append(_w("what_it_is", w=_tr(e["what"]) or _w("no_words")))
     out.append(m.HEAD + _w("where_h"))
     out.append(_w("reference", ref=e["ref"]))
     added = raw.get("added") or raw.get("date") or _w("unknown_date")
@@ -293,8 +295,8 @@ def _item_lines(k, e, titles, root=None):
         out.append(_w("why_filed", why=raw["why"]))
     approve, leave = (_w("approve_up"), _w("leave_up")) if k is None else (_w("approve_lo"), _w("leave_lo"))
     out += [m.HEAD + _w("five_h"),
-            f"   {approve}: {e['if_approve'] or _w('no_words')}",
-            f"   {leave}: {e['if_leave'] or _w('no_words')}"]
+            f"   {approve}: {_tr(e['if_approve']) or _w('no_words')}",
+            f"   {leave}: {_tr(e['if_leave']) or _w('no_words')}"]
     out.append(m.HEAD + _w("six_h"))
     out += m.glossary(" ".join(str(v or "") for v in
                               (e["title"], e["what"], raw.get("why"), e["command"])), root)
@@ -330,9 +332,7 @@ def accepted_by_harness():
         return [], []
     if not rs:
         return [], []
-    head = [f"Accepted by the harness while you were away ({len(rs)}): every check passed and an independent reviewer "
-            "said yes, or (TIE-BREAK / OVERRIDE) a higher rung settled a check-vs-reviewer deadlock on that one item. "
-            "Review after the fact; undo any with its line."]
+    head = [_w("accepted_head", n=len(rs))]
     return rs, head + autoaccept.lines(rs)[1:]
 
 
@@ -352,7 +352,7 @@ def unavailable_models_lines():
         ls = models.unavailable_lines()
     except Exception:                                        # noqa: BLE001 - the review never fails on this line
         return []
-    return (["Models the harness is routing around (out of budget, or marked by you); they return by themselves:"]
+    return ([_w("models_head")]
             + [f"    {x}" for x in ls]) if ls else []
 
 
@@ -487,19 +487,23 @@ def write_inbox_page(root=None):
     try:
         p = inbox_page_path(root)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(NL.join(render_inbox(root)) + NL, encoding="utf-8", newline=NL)
+        with english():
+            text = NL.join(render_inbox(root)) + NL
+        p.write_text(text, encoding="utf-8", newline=NL)
         return p
     except Exception:  # noqa: BLE001
         return None
 
 
 def write_page(root=None):
-    """Rewrite state/REVIEW.md from the stores. -> the path, or None when it could not be written."""
+    """Rewrite state/REVIEW.md from the stores, always in English. -> the path, or None when it could not be written."""
     try:
+        with english():
+            body = paint(render(entries(root), root), False)
         text = "\n".join(["# Waiting on the owner", "",
                           "Written by `fieldkit review`; rewritten on every inbox or ideas change. Answer at a terminal: "
                           "`fieldkit review` (or double-click launchers/review.cmd, review.sh, review.command).", ""]
-                         + paint(render(entries(root), root), False)) + "\n"
+                         + body) + "\n"
         p = page_path(root)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8", newline="\n")
@@ -804,7 +808,7 @@ def review(root=None, ask=input, say=print, now=None):
     write_page(root)
     from . import inbox_index
     full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
-    why = "" if full or not es else inbox_index.why_not() or "this terminal cannot draw it"
+    why = "" if full or not es else inbox_index.why_not() or _w("cannot_draw")
     if not full:
         say("\n".join(paint(render(es, root))))
     seen, accepted = accepted_by_harness()
@@ -815,7 +819,7 @@ def review(root=None, ask=input, say=print, now=None):
         try:
             return inbox_index.run(root, say, view=inbox_index.ReviewView(root), intro=accepted)
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
-            why = f"it failed ({type(ex).__name__}: {ex})"
+            why = _w("it_failed", kind=type(ex).__name__, why=ex)
             es = entries(root)                        # what was answered before the failure is already recorded
             say("\n".join(paint(render(es, root))))
     if not es:
@@ -828,10 +832,39 @@ def review(root=None, ask=input, say=print, now=None):
 NOT_ASKED = "The owner answers these by running `fk inbox` in a terminal."
 
 
+TABLE = Path(__file__).with_name("review_words.yaml")
+_LANG = contextvars.ContextVar("review_lang", default=None)     # "en" while a FILE is written: a file is not a screen
+
+
 def _w(key, **blanks):
     """One fixed sentence of an answer in the chosen language (review_words.yaml, G17.50); English in a pipe or a job."""
     from .core import uilang
-    return uilang.say(Path(__file__).with_name("review_words.yaml"), key, **blanks)
+    return uilang.say(TABLE, key, _LANG.get(), **blanks)
+
+
+@contextlib.contextmanager
+def english():
+    """What is rendered inside is English, whoever triggered it (state/REVIEW.md and INBOX.md are read by agents too)."""
+    token = _LANG.set("en")
+    try:
+        yield
+    finally:
+        _LANG.reset(token)
+
+
+def _tr(text):
+    """Fixed English sentences kept in an entry (its approve/leave words) said in the chosen language when drawn:
+    each s_* key of the table is a template whose {blanks} are read back out of the text."""
+    from .core import uilang
+    lang = _LANG.get() or uilang.screen()
+    if lang == "en" or not text:
+        return text
+    d = uilang.words(TABLE)
+    for key, en in sorted(((k, v) for k, v in (d.get("en") or {}).items() if k.startswith("s_")), key=lambda kv: -len(kv[1])):
+        rx = re.sub(r"\\\{(\w+)\\\}", r"(?P<\1>.+?)", re.escape(en))
+        rx = rx[::-1].replace(")?+.", ")+.", 1)[::-1]            # the last blank takes all it can
+        text = re.sub(rx, lambda m, k=key: _w(k, **m.groupdict()), text)
+    return text
 
 
 def answer(numbered, prompt, root=None, ask=input, say=print, now=None):

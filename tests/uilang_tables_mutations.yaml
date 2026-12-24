@@ -29,10 +29,10 @@
   swap: ['    if short(os.environ.get("FIELDKIT_SCREEN_LANG")):', '    if False:']
   why: a captured screen no longer gets the language of the person
 - file: fieldkit/hog/rules.py
-  swap: ['    if not f.get("w"):', '    if False:']
+  swap: ['"en" or not f.get("w") else', '"en" else']
   why: a finding with no words key still shows its English line
 - file: fieldkit/hog/rules.py
-  swap: ['else uilang.say(table, "gone")', 'else "gone"']
+  swap: ['else uilang.say(table, "gone", lang)', 'else "gone"']
   why: a pile-up whose parent is gone says so in the chosen language
 - file: fieldkit/review_view.py
   swap: ['    nm = w("not_measured")', '    nm = "NOT measured"']
@@ -43,3 +43,15 @@
 - file: fieldkit/pager.py
   swap: ['    return uilang.say(Path(__file__).with_name("pager_words.yaml"), key, **blanks)', '    return key']
   why: the page line of long output speaks the chosen language
+- file: fieldkit/review.py
+  swap: ['    token = _LANG.set("en")', '    token = _LANG.set(None)']
+  why: the review page written to disk is English whoever triggered it
+- file: fieldkit/review.py
+  swap: ['        text = re.sub(rx, lambda m, k=key: _w(k, **m.groupdict()), text)', '        text = text']
+  why: the fixed sentences kept in an entry are said in the chosen language when drawn
+- file: fieldkit/core/uilang.py
+  swap: ['        if key not in _TABLES:', '        if True:']
+  why: a words table is parsed once per process, not once a sentence
+- file: fieldkit/hog/rules.py
+  swap: ['    return f["line"] if lang == "en" or not f.get("w") else _words(f, lang)', '    return _words(f, lang)']
+  why: English never opens the findings table
