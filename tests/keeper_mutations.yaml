@@ -1,4 +1,4 @@
-# P9: each mutation must make tests/test_lifecycle_keeper.py tests/test_zero_autoreport.py fail
+# P9: each mutation must make tests/test_lifecycle_keeper.py tests/test_zero_autoreport.py tests/test_slotfill.py fail
 - file: fieldkit/lifecycle/keeper.py
   swap: ["pr.get(\"mergeStateStatus\") != \"BEHIND\" or not pr.get(\"autoMergeRequest\")", "pr.get(\"mergeStateStatus\") != \"BEHIND\""]
 - file: fieldkit/lifecycle/keeper.py
@@ -93,9 +93,9 @@
   why: a row whose job ended done with no PR is closed from the ledger alone
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - "                and t.get(\"status\") not in (\"started\", None)]"
-  - "                and True]"
-  why: a job Zero started by hand for the row is not a used try
+  - "                   == scorecard.HARNESS_STOP)"
+  - "                   != scorecard.HARNESS_STOP)"
+  why: only a try stopped by an outside cause is no failure of the model
 - file: fieldkit/lifecycle/slotfill.py
   swap:
   - '                if before[i] is None:'

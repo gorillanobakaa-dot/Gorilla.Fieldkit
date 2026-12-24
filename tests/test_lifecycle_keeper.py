@@ -854,3 +854,10 @@ def test_a_pull_request_whose_checks_still_run_gets_no_fix_job(monkeypatch):
     p = types.SimpleNamespace(parked=lambda b: False, own_red_heads=never)
     ctx = {"prs": [{"number": 7, "headRefOid": "abc", "headRefName": "fix/x"}], "ci": lambda head: ("pending", ""), "led": {}}
     assert not list(keeper.rule_red_fix(p, {}, {"done": {}, "fix": {}}, ctx) or [])
+
+
+def test_the_line_of_a_session_hook_carries_the_keepers_word(monkeypatch):
+    from fieldkit.tokens import rotate
+    monkeypatch.setattr(rotate, "_hook_line_core", lambda call, event, now=None: "the session's own line")
+    monkeypatch.setattr(keeper, "hook_tick", lambda now=None: "the timer was dead")
+    assert rotate.hook_line({}, "PostToolUse") == "the session's own line\nthe timer was dead"
