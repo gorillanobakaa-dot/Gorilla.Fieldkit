@@ -792,7 +792,7 @@ def test_one_supervisor_at_a_time_and_a_dead_one_is_taken_over(tmp_path, monkeyp
         ok, why = goal.lock()
         assert not ok and str(other.pid) in why
         goal._wj(goal.GOALS / ".supervisor.lock", {"pid": other.pid, "heartbeat": time.time() - 3600})
-        assert goal.lock()[0]                                   # silent for an hour: taken over
+        assert not goal.lock()[0]                # silent for an hour but alive: never taken over on time alone (G19.7)
     finally:
         other.kill()
     goal._wj(goal.GOALS / ".supervisor.lock", {"pid": 999999, "heartbeat": time.time()})

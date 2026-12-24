@@ -43,3 +43,9 @@ def test_a_test_never_writes_the_real_ledger(monkeypatch):
     before = real.read_bytes() if real.is_file() else b""
     refusals.record("ci", "a refusal from inside a test", session="t")
     assert (real.read_bytes() if real.is_file() else b"") == before
+
+
+def test_a_faked_ci_result_wakes_no_real_session():
+    from fieldkit.method import ci_wake
+    real = refusals.state_root(refusals.ROOT) / "state"
+    assert real.resolve() not in ci_wake.waits_dir().resolve().parents

@@ -1,0 +1,19 @@
+# G19.7: run: fieldkit mutate --plan tests/goal_streamline_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_goal_streamline_g19_7.py tests/test_refusals_test_isolation.py
+- file: fieldkit/autopilot/goal.py
+  swap: ['timeout=VERIFIER_BUDGET["wall_minutes"] * 60 or None)', 'timeout=1800)']
+  why: a verifier judge is never killed by the clock
+- file: fieldkit/autopilot/goal.py
+  swap: ['    if cur and cur.get("pid") != os.getpid() and _holder_alive(cur):', '    if False:']
+  why: a live supervisor keeps the lock whatever its heartbeat age
+- file: fieldkit/autopilot/goal.py
+  swap: ['        if (v.get("run_cmd"), v.get("sha"), v.get("cwd")) == (c["run"], sha, cwd):', '        if False:']
+  why: a PASS on the same command and sha is not run again
+- file: fieldkit/autopilot/goal.py
+  swap: ['== (c["run"], sha, cwd):', '== (c["run"], sha, v.get("cwd")):']
+  why: the same command words in another folder are another check
+- file: fieldkit/autopilot/goal.py
+  swap: ['    r = _same_pass(gid, c, getattr(fx, "sha", ""), _where(c, goal))', '    r = None']
+  why: a criterion that passed on this sha asks the record before it runs
+- file: tests/conftest.py
+  swap: ['_os.environ["FIELDKIT_CIWAIT_DIR"] = ', '_unused = ']
+  why: a test's faked CI result must not wake the sessions that really run here

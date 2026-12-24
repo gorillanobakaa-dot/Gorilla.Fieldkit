@@ -124,8 +124,8 @@
   swap: ['        if sum(s["usd"] for s in recent) >= float(b["window_usd"]):', '        if False:']
   why: the usage window budget spreads the work
 - file: fieldkit/autopilot/goal.py
-  swap: ['and now() - cur.get("heartbeat", 0) < LOCK_STALE:', ':']
-  why: a silent supervisor's lock is taken over
+  swap: ['    if cur and cur.get("pid") != os.getpid() and _holder_alive(cur):', '    if False:']
+  why: a live supervisor's lock is never taken over
 - file: fieldkit/autopilot/goal.py
   swap: ['        if any(q not in st["answers"] for q in s.get("waits_on") or []):', '        if False:']
   why: a job waiting on an owner answer does not start without it
