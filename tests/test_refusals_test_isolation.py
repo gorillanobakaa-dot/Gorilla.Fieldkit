@@ -62,3 +62,11 @@ def test_an_inbox_item_of_a_test_never_rewrites_the_owners_pages(monkeypatch, tm
     inbox._refresh()
     assert review.inbox_page_path().is_file()
     assert review.inbox_page_path(tmp_path) == tmp_path / "state" / "INBOX.md"      # a named root still wins
+
+
+def test_a_tool_a_test_runs_leaves_no_log_in_the_real_state():
+    from fieldkit import agent
+    from fieldkit.core import settings
+    runner = agent._runner()
+    real = (settings.state_root() / "state").resolve()
+    assert real not in runner.pid_file.resolve().parents

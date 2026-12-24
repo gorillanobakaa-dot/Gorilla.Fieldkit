@@ -461,6 +461,13 @@ def _note_undo(rec, card, saved, changed):
         pass
 
 
+def _runner():
+    """The runner of a tool; its logs and process list follow FIELDKIT_AGENT_DIR (tests/conftest.py sets it)."""
+    moved = os.environ.get("FIELDKIT_AGENT_DIR")
+    home = Path(moved) if moved else settings.state_root() / "state" / "agent"
+    return Runner(home, home / "logs")
+
+
 def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=600):
     if cards is None and _find_recipe(tool_id) is not None:
         raise Refused(f"'{tool_id}' is a recipe: how this was done before, to read and adapt. A recipe is never run. "
@@ -477,7 +484,7 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
     safety = card.get("safety")
     modes = card.get("modes") or {}
     run_id = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
-    runner = Runner(settings.state_root() / "state" / "agent", settings.state_root() / "state" / "agent" / "logs")
+    runner = _runner()
     rec = {"run_id": run_id, "tool": tool_id, "trust": level, "safety": safety, "mode": mode, "inputs": ins}
 
     if safety != "read-only":
@@ -673,7 +680,7 @@ def undo(run_id, cards=None, approve=False, timeout=600):
         answer.append(f"UNDONE: {len(restored)} file(s) put back")
         answer += [f"  {x}" for x in restored]
     if undo_cmd:
-        runner = Runner(settings.state_root() / "state" / "agent", settings.state_root() / "state" / "agent" / "logs")
+        runner = _runner()
         r = runner.run(_fill(undo_cmd, ins), name=f"undo-{card['id']}", timeout=timeout)
         rec["undo_output"] = (r.stdout + r.stderr)[-4000:]
         answer.append(f"UNDO COMMAND {'ran' if r.ok else f'FAILED (exit {r.returncode})'}: {card['id']}")

@@ -423,6 +423,10 @@ def test_a_tree_with_crlf_against_its_gitattributes_is_not_built(tmp_path, monke
     r = goapp.stage_build(ctx)
     assert not r["ok"] and r["detail"].startswith("1 file(s) have CRLF") and "prompt.md" in r["detail"]
     assert "git_ref=HEAD" in r["detail"]
+    monkeypatch.setattr(goapp, "_load", lambda ctx, src, name: {"ok": True, "detail": "an older pass"})
+    again = goapp.verify_preflight(ctx)                              # the verdict looks itself: an older pass is no proof
+    assert not again["ok"] and "prompt.md" in again["detail"]
+    monkeypatch.undo()
     ctx.vars["git_ref"] = "HEAD"                                      # a clean clone has LF: no drift
     assert goapp.eol_drift(goapp._src(ctx)) == []
 
