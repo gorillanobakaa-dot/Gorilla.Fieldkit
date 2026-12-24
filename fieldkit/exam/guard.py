@@ -70,6 +70,15 @@ def before(model, base) -> dict:
             "loaded_before": loaded is None or any(model in _key(m) for m in loaded)}
 
 
+def _unload(exe, ident):
+    """-> None when lms unloaded IDENT, else why not. It runs in a `finally`: it never raises over the exam's error."""
+    try:
+        r = fkproc.run([exe, "unload", ident], capture_output=True, text=True, timeout=120)   # waiter: one exam loads one copy
+    except Exception as e:  # noqa: BLE001
+        return f"lms failed ({type(e).__name__})"
+    return None if r.returncode == 0 else f"lms said {(r.stderr or r.stdout or '').strip()[:100]!r}"
+
+
 def after(model, state) -> str:
     """Unload MODEL when this run loaded it."""
     if state.get("loaded_before"):
@@ -81,10 +90,7 @@ def after(model, state) -> str:
     ids = [m.get("identifier") or m.get("modelKey") for m in loaded if model in _key(m)]
     if not ids:
         return "nothing to unload"
-    try:
-        r = fkproc.run([exe, "unload", ids[0]], capture_output=True, text=True, timeout=120)   # one exam loads one copy
-    except Exception as e:      # runs in a `finally`: never hide the exam's own error
-        return f"not unloaded: lms failed ({type(e).__name__}); free it with: lms unload --all"
-    if r.returncode != 0:
-        return f"not unloaded: lms said {(r.stderr or r.stdout or '').strip()[:100]!r}; free it with: lms unload --all"
+    bad = _unload(exe, ids[0])
+    if bad:
+        return f"not unloaded: {bad}; free it with: lms unload --all"
     return f"unloaded {ids[0]}" + (f" ({len(ids) - 1} more copy(ies) left: lms unload --all)" if len(ids) > 1 else "")

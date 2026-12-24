@@ -81,6 +81,13 @@ def is_suite_stage(s):
         or cmd[:1] == ["pytest"]
 
 
+def refuse_unmarked_suites(stages, source):
+    bad = unmarked_suites(stages)
+    if bad:
+        raise RecipeError(f"{source}: test stage(s) {bad} need `tests: ci` (GitHub CI ran it) or `tests: local` "
+                          "with `tests_why` (this repository has no CI)")
+
+
 def unmarked_suites(stages):
     """Ids of the suite stages with no `tests: ci|local` mark (TESTS ONCE: the mark says where the suite runs)."""
     return [s.get("id") for s in stages if is_suite_stage(s) and s.get("tests") not in ("ci", "local")]
@@ -294,9 +301,7 @@ class Recipe:
             s.update((overlay or {}).get(s.get("id"), {}) or {})
             if "tier" in s and s["tier"] not in TIERS:
                 raise RecipeError(f"{source}: stage {s['id']}: tier must be one of {TIERS}")
-        if unmarked_suites(raw_stages):
-            raise RecipeError(f"{source}: test stage(s) {unmarked_suites(raw_stages)} need `tests: ci` (GitHub CI ran "
-                              "it) or `tests: local` with `tests_why` (this repository has no CI)")
+        refuse_unmarked_suites(raw_stages, source)
         unknown = set(overlay or {}) - {s.get("id") for s in raw_stages}
         if unknown:
             raise RecipeError(f"{source}: overlay for stages the pipeline does not have: {sorted(unknown)}")

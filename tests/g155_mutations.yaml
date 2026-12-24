@@ -2,13 +2,13 @@
 #   python -m fieldkit mutate --plan tests/g155_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_recipe_test_marks.py tests/test_ship_tags.py
 - file: fieldkit/emerge/recipe.py
   swap:
-  - '        if unmarked_suites(raw_stages):'
-  - '        if False:'
-  why: a recipe stage that runs a test suite must say `tests: ci` or `tests: local`
+  - '    bad = unmarked_suites(stages)'
+  - '    bad = []'
+  why: "a recipe stage that runs a test suite must say tests ci or tests local"
 - file: fieldkit/exam/guard.py
   swap:
-  - '    if r.returncode != 0:'
-  - '    if False:'
+  - '    return None if r.returncode == 0 else'
+  - '    return None if True else'
   why: a failed unload is said, never reported as unloaded
 - file: fieldkit/method/shiptags.py
   swap:
