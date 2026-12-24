@@ -1,6 +1,7 @@
 """pins self-test: a small clean fixture tree, then each break kind seeded into a temp copy; check must exit 3."""
 import contextlib
 import io
+import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -37,8 +38,14 @@ BREAKS = {
     "unversioned": ("scripts/fetch-toolbox-extras.sh", "curl -fsSL https://example.org/downloads/ffmpeg.zip -o /tmp/u.zip"),
     "unpinned": ("scripts/fetch-toolbox-extras.sh", "curl -fsSL https://example.org/dl/tool-2.0.1.tar.gz -o /tmp/p.tgz"),
     "pins-md-rolling": ("third_party/PINS.md", "| bad | https://example.org/tool-latest.zip | 1.0 | x |"),
+    "host-number": ("scripts/fetch-toolbox-extras.sh", "curl -fsSL https://dl2.10.example.org/tool.zip -o /tmp/h.zip"),
     "malformed-sums": ("internal/toolbox/SHA256SUMS", "deadbeef  linux-amd64/tool"),
 }
+
+
+# the finding each break must give; the others give one of their own name
+KIND = {"latest-release": "latest", "releases-latest": "latest", "pins-md-rolling": "latest", "master-archive": "branch-archive",
+        "main-archive": "branch-archive", "head-archive": "branch-archive", "malformed-sums": "unpinned", "host-number": "unversioned"}
 
 
 def build(root, kind=None):
@@ -54,8 +61,10 @@ def build(root, kind=None):
 
 
 def _exit(root):
-    with contextlib.redirect_stdout(io.StringIO()):
-        return cli.main(["check", "--repo", str(root), "--json"])
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = cli.main(["check", "--repo", str(root), "--json"])
+    return rc, {f["kind"] for f in json.loads(out.getvalue()).get("findings") or []}
 
 
 def run():
@@ -65,11 +74,11 @@ def run():
         for kind in [None, *BREAKS]:
             d = tmp / (kind or "clean")
             build(d, kind)
-            rc = _exit(d)
+            rc, kinds = _exit(d)
             want = 0 if kind is None else 3
-            good = rc == want
+            good = rc == want and kinds == ({KIND.get(kind, kind)} if kind else set())
             ok &= good
-            lines.append(f"{'ok' if good else 'MISSED'} {kind or 'clean tree'}: check exit {rc}, wanted {want}")
+            lines.append(f"{'ok' if good else 'MISSED'} {kind or 'clean tree'}: check exit {rc}, wanted {want}" + (f"; found {', '.join(sorted(kinds))}" if kinds else ""))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return ok, lines

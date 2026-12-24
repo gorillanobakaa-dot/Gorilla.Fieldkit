@@ -25,7 +25,7 @@
   why: a probe 404 is a finding
 - file: fieldkit/modelcatalog/__init__.py
   swap:
-  - '    return [("hardcoded-ua", f"client UA version {sorted(cv)} is not the app''s {sorted(rv)}")] if rv and cv and not (cv <= rv) else []'
+  - '    return [("hardcoded-ua", f"client UA version {sorted(cv)} is not the app''s {sorted(rv)}")] if rv and not (cv and cv <= rv) else []'
   - '    return []'
   why: a UA version unlike the app's is a finding
 - file: fieldkit/modelcatalog/__init__.py

@@ -79,3 +79,11 @@ def test_who_calls_what_is_read_from_the_books():
 def test_every_shared_step_is_whole():
     for name, s in shared.book()["steps"].items():
         assert schema._step_problems(name, {"id": "X", "next": None, **s}, shared.book()["params"], shared.book()["programs"]) == []
+
+
+@pytest.mark.parametrize("project", ["gorilla-opencode", "gorilla-web"])
+def test_a_release_with_installers_proves_an_old_copy_cannot_hide_it(project):
+    """2026-12-24: apt has no /usr/local/bin on PATH; two installers left an old copy there, one with a green proof."""
+    calls = [s.get("shared") for s in schema.procedure(schema.load(registry.PROJECTS / project / "cookbook.yaml"), "release")["steps"]]
+    out = [i for i, c in enumerate(calls) if str(c).startswith("github/publish")]
+    assert "github/old-copy" in calls and calls.index("github/old-copy") < out[0]

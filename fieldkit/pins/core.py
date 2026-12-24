@@ -57,7 +57,8 @@ def rolling_reason(url):
     for kind, rx, why in ROLLING:
         if rx.search(url):
             return kind, why
-    if _ARCHIVE.search(url.split("?")[0].split("#")[0]) and not _VERSION.search(url):
+    path = url.split("?")[0].split("#")[0].split("://", 1)[-1].partition("/")[2]     # a number in the host is no version
+    if _ARCHIVE.search(path) and not _VERSION.search(path):
         return "unversioned", "a download path with no version in it points at whatever is there today"
     return None
 

@@ -137,24 +137,35 @@ def run(command, tree, vault=None, brands=DEFAULT_BRANDS, apply=False):
     return _run(command, tree, vault, brands, apply)
 
 
+def _gate(tree, files, brands, res):
+    """Count poison and Junk per file. Junk can only be seen with the parser: the result says whether it was there."""
+    parser = bool(files)
+    for f in files:
+        text = _read(f)
+        junk = junk_in(text)
+        parser = parser and junk is not None
+        n = poison_in(text, brands) + len(junk or [])
+        if n:
+            res["files"][str(f.relative_to(tree)).replace("\\", "/")] = n
+            res["findings"] += n
+    res["parser"] = "fluent.syntax" if parser else "pattern only (fluent.syntax is not installed)"
+    return res
+
+
+def _not_checked(res):
+    """Why a gate without a finding is no pass, or None."""
+    if res["command"] != "gate" or res["findings"] or res["parser"] == "fluent.syntax":
+        return None
+    return ("no text file was found" if not res["scanned"] else
+            "Junk needs the Python package fluent.syntax, which is not installed")
+
+
 def _run(command, tree, vault=None, brands=DEFAULT_BRANDS, apply=False):
     tree = Path(tree)
     files = ftl_files(tree)
     res = {"command": command, "apply": apply, "files": {}, "findings": 0, "scanned": len(files)}
     if command == "gate":
-        parser = None
-        for f in files:
-            text = _read(f)
-            rel = str(f.relative_to(tree)).replace("\\", "/")
-            p = poison_in(text, brands)
-            junk = junk_in(text)
-            parser = junk is not None
-            n = p + (len(junk) if junk else 0)
-            if n:
-                res["files"][rel] = n
-                res["findings"] += n
-        res["parser"] = "fluent.syntax" if parser else "pattern only (fluent.syntax is not installed)"
-        return res
+        return _gate(tree, files, brands, res)
     if command == "graft":
         if not vault:
             raise ValueError("graft needs --vault: the pristine tree to take the missing messages from")
@@ -205,12 +216,16 @@ def main(argv=None):
     else:
         for rel, n in res["files"].items():
             print(f"{n:5d}  {rel}")
-        verb = "written" if a.apply and a.command != "gate" else "found (dry run)" if a.command != "gate" else "found"
+        verb = "found" if a.command == "gate" else "written" if a.apply else "found (dry run)"
         print(f"{a.command}: {res['findings']} {verb} in {len(res['files'])} of {res['scanned']} files"
               + (f"; parser: {res['parser']}" if "parser" in res else ""))
         print("NEXT: " + ("rebuild, then flush the profile's startupCache" if a.apply and res["findings"]
                           else "fix with --apply, then run gate again" if res["findings"] and a.command != "gate"
                           else "nothing to do"))
+    why = _not_checked(res)
+    if why:
+        print(f"NOT CHECKED: {why}", file=sys.stderr)
+        return 2
     return 3 if res["findings"] else 0
 
 

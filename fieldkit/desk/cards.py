@@ -373,7 +373,7 @@ def _signature():
     # the code that builds cards: a change to how cards are read must rebuild them
     here = Path(__file__).resolve().parent
     for f in (here / "cards.py", here / "discover.py", here / "registry.py", here.parent / "harvest" / "index.py",
-              here.parent / "core" / "privacy.py"):
+              here / "domains.yaml", here.parent / "core" / "privacy.py"):
         parts.append(f"{f.name}:{f.stat().st_mtime_ns}")
     if gather.TOOLBOX.is_dir():
         parts += [f"{p.parent.name}:{p.stat().st_mtime_ns}" for p in sorted(gather.TOOLBOX.glob("*/PROVENANCE.json"))]

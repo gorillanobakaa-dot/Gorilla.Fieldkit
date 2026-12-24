@@ -194,7 +194,7 @@ def test_tree_preflight_catches_each_lesson_and_passes_a_clean_tree(tmp_path):
 
 def test_tree_preflight_skips_checks_for_files_the_tree_lacks(tmp_path):
     assert set(lp.check_tree(tmp_path).values()) == {None}
-    assert lp.main(["tree", str(tmp_path)]) == 0
+    assert lp.main(["tree", str(tmp_path)]) == 2              # nothing was checked: that is not a pass
 
 
 def test_prefs_check_flags_a_wrong_value_and_counts_unset():
@@ -211,6 +211,8 @@ def test_prefs_check_reads_static_pref_list_and_cli_exit(tmp_path):
     f = _w(tmp_path, "p.yaml", "- name: app.normandy.enabled\n  type: bool\n  value: true\n")
     assert lp.main(["prefs", str(f)]) == 3
     f.write_text('user_pref("app.normandy.enabled", false);\n')
+    assert lp.main(["prefs", str(f)]) == 3, "a pref the file does not set keeps the browser's default, which may be on"
+    f.write_text("".join(f'user_pref("{p["name"]}", {json.dumps(p["want"])});\n' for p in lp.load_prefs()))
     assert lp.main(["prefs", str(f)]) == 0
 
 

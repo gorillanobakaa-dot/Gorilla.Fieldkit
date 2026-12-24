@@ -18,3 +18,7 @@
 - file: fieldkit/harness/__init__.py
   swap: ['        + _shared(name)}', '}']
   why: "the GitHub and session trees must say which product calls which step"
+- file: projects/gorilla-web/cookbook.yaml
+  swap: ["{id: OLD, uses: github/old-copy,", "{id: OLD, uses: github/main,"]
+  count: 1
+  why: "a release goes out without the proof that an old copy cannot hide it"

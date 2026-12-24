@@ -1,0 +1,74 @@
+# A tool that could not look, or did nothing, says so (2026-12-24, third group). Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/tools_say_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_tools_say_what_they_did_not_do.py
+- file: fieldkit/image/ocr.py
+  swap: ["    if not all(map(_placed, hits)):", "    if False:"]
+  why: "a finding without a place gives no copy"
+- file: fieldkit/image/ocr.py
+  swap: ["[int(m.group(i)) for i in (2, 3, 4, 5)]", "[0, 0, 0, 0]"]
+  why: "the words Windows read keep their place"
+- file: fieldkit/pins/core.py
+  swap: [".split(\"://\", 1)[-1].partition(\"/\")[2]", ""]
+  why: "a number in the host is no version"
+- file: fieldkit/exam/tasks.py
+  swap: ["|^\\W*none\\W*$", "|none"]
+  why: "none beside an invented file is no right answer"
+- file: fieldkit/desk/cards.py
+  swap: ["here / \"domains.yaml\", here.parent / \"core\"", "here.parent / \"core\""]
+  why: "a change of the domain rules rebuilds the cards"
+- file: fieldkit/economy/core.py
+  swap: ["\"LISTED ONLY, NOTHING REMOVED\" if listed_only else \"STRIPPED\"", "\"STRIPPED\""]
+  why: "entries that were only listed are not removed"
+- file: fieldkit/economy/core.py
+  swap: ["    skipped = all(r[\"status\"] == \"SKIP\" for r in results)", "    skipped = False"]
+  why: "a check with only skipped agents says so"
+- file: fieldkit/experience/cli.py
+  swap: ["    code = 3 if any(r[\"exit\"] for r in results) else 0", "    code = 0"]
+  why: "a failed step is not exit 0"
+- file: fieldkit/kerneltweak/cli.py
+  swap: ["    if lost:", "    if False:"]
+  why: "half a set of patched files is not copied"
+- file: fieldkit/firefox/ftl_repair.py
+  swap: ["        parser = parser and junk is not None", "        parser = True"]
+  why: "the gate without its parser is not clean"
+- file: fieldkit/firefox/lesson_preflight.py
+  swap: ["    if all(v is None for v in res.values()):", "    if False:"]
+  why: "a folder that is no Firefox tree does not pass"
+- file: fieldkit/firefox/lesson_preflight.py
+  swap: ["    bad = wrong + unset", "    bad = wrong"]
+  why: "a pref nobody set does not pass"
+- file: fieldkit/laptop/cpu.py
+  swap: ["or \"unknown\"", "or \"absent\""]
+  why: "a task nobody could read is not gone"
+- file: fieldkit/laptop/alerts.py
+  swap: ["\"written\": bool(apply) and path.is_file()}", "\"written\": bool(apply)}"]
+  why: "a shortcut that was not made is not written"
+- file: fieldkit/net/route.py
+  swap: ["            return {\"status\": \"failed\", \"connection\": conn, \"commands\": cmds, \"why\": out.strip()[-200:]}\n    return {\"status\": \"restored\"", "            pass\n    return {\"status\": \"restored\""]
+  why: "a route that was not put back is not restored"
+- file: fieldkit/network/webrtc_diag.py
+  swap: ["        seen.update({p.pid: p for p in born})", "        pass"]
+  why: "a process born during the watch is measured"
+- file: fieldkit/leakgate/scope.py
+  swap: [" or OUTSIDE.search(l)]", "]"]
+  why: "a host without its scheme needs the full gate"
+- file: fieldkit/leakgate/scope.py
+  swap: ["    if r.returncode:", "    if False:"]
+  why: "an unread change is not no change"
+- file: fieldkit/modelcatalog/__init__.py
+  swap: ["if rv and not (cv and cv <= rv)", "if rv and cv and not (cv <= rv)"]
+  why: "a client that names no version is reported"
+- file: fieldkit/modelcatalog/__init__.py
+  swap: ["        if missing else []", "        if missing and backend_ids(client, prov) else []"]
+  why: "a client that lists nothing is reported"
+- file: fieldkit/migrate/briefs.py
+  swap: ["    if c.get(\"not_fresh\"):", "    if False:"]
+  why: "a brief from an earlier measurement says so"
+- file: fieldkit/office/pptx_checks.py
+  swap: ["ok = shared + lost == 0", "ok = shared == 0"]
+  why: "a master without its theme is a finding"
+- file: fieldkit/portable/__init__.py
+  swap: ["r.returncode == 0 and not bad, bad[0]", "r.returncode == 0, bad[0]"]
+  why: "a drift line fails the row"
+- file: fieldkit/evidence/cli.py
+  swap: ["bool(store or a.fetched)", "True"]
+  why: "claims whose sources were not opened say so"

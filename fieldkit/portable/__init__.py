@@ -108,7 +108,7 @@ def skills(item, home):
 def agent_models(item, home):
     r = _run(["-m", "fieldkit", "agent-models", "doctor"], home)
     bad = [x for x in r.stdout.splitlines() if x.startswith(("FIX", "SETTINGS MISSING")) or "MISSING" in x or "DRIFT" in x]
-    return _row(item, r.returncode == 0, bad[0][:140] if bad else "templates and settings env present")
+    return _row(item, r.returncode == 0 and not bad, bad[0][:140] if bad else "templates and settings env present")
 
 
 def local_example(item, home):
