@@ -823,10 +823,10 @@ signatures:
   fix: "Write the real command (fieldkit emerge repair) in the file and line the failure names; never loosen the scan."
 
 - id: ci-e2e-preflight-gate-for-every-repo
-  pattern: "ship_preflight\\.py[\\s\\S]{0,200}assert rc == 0 and json\\.loads\\(out\\)\\[\"ran\"\\] == \\[\\]"
+  pattern: "ship_preflight\\.py[\\s\\S]{0,200}assert rc == 0 and .{0,40}json\\.loads\\(out\\)\\[\"ran\"\\]"
   whole_log: true
   gate: .github/e2e/ship_preflight.py
-  source: "main red 2026-12-20, run 50668037649 (PR 2125; the full e2e runs only on main)"
+  source: "main red 2026-12-20, run 50668037649 (PR 2125; the full e2e runs only on main); again 2026-12-24 (PR 3263), since then the gate every-repository asks before the push"
   cause: "A gate was added for every repository (shippreflight.EVERY_REPO) while the e2e still expected that a repository without gates runs none."
   fix: "the e2e names the gates every repository gets; a new one is added to that list in the same commit"
 
