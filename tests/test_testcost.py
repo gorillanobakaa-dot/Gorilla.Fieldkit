@@ -558,6 +558,12 @@ def _registry_repo(tmp_path):
     return r
 
 
+def test_a_card_edit_runs_the_test_that_compares_the_card_with_its_command():
+    """2026-12-23: the kpi card named two options the command's help did not show; its own pull request was green and
+    a batch of 27 pull requests went red on tests/test_methods.py."""
+    assert "tests/test_methods.py" in testcost.REGISTRY_INTEGRITY[testcost.REGISTRY_TOOLS]
+
+
 def test_a_tools_yaml_edit_selects_the_changed_entry_tests_and_the_integrity_set_only(tmp_path):
     r = _registry_repo(tmp_path)
     f = r / "fieldkit" / "desk" / "tools.yaml"

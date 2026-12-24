@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/batch_goes_on_mutations.yaml -- python -m pytest -q -x tests/test_batch_job_goes_on.py
 - file: fieldkit/lifecycle/batchrows.py
   swap: ['len(todo) < len(before)', 'True']
   why: a job that moves no row would run for ever

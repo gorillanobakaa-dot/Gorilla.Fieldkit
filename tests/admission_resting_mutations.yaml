@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/admission_resting_mutations.yaml -- python -m pytest -q -x tests/test_admission.py tests/test_emerge_trustci.py
 - file: fieldkit/admission.py
   swap: ["                slot.release()\n            elif", "                self.slot = slot\n            elif"]
   why: a job that only waits gives its slot back
