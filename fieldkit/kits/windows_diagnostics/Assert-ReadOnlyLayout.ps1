@@ -99,6 +99,10 @@ $writeCommands = @(
 $allowedCommands = @(
     @{ File = 'START HERE - open this first.cmd'; Command = 'Unblock-File'
        Why = "removes the internet tag from this repository's own files; changes no Windows setting" }
+    @{ File = 'Measure-Performance.ps1'; Command = '^\$lib$'
+       Why = 'loads the measuring functions of this repository, which this check reads too' }
+    @{ File = 'Test-AltTab.ps1'; Command = '^\$r\.Good$'
+       Why = 'a test of one value, written in the table of the same file' }
 )
 
 function Test-AllowedCommand {
@@ -108,6 +112,16 @@ function Test-AllowedCommand {
         if ($CommandName -match $a.Command) { return $a.Why }
     }
     $null
+}
+
+# Below 0x1000 GET and SET follow no odd/even rule: only the GET codes named in winuser.h pass.
+$getCodes = 0x0001, 0x0003, 0x0005, 0x000A, 0x000E, 0x0010, 0x0016, 0x0026, 0x0029, 0x0030, 0x0048, 0x004A, 0x0073
+
+function Test-ReadingAction([string]$Text) {
+    if ($Text -notmatch '^(0x[0-9A-Fa-f]+|\d+)$') { return $false }
+    $v = if ($Text -like '0x*') { [Convert]::ToInt64($Text, 16) } else { [long]$Text }
+    if ($v -ge 0x1000 -and $v -le 0x10FF) { return ($v % 2 -eq 0) }
+    $getCodes -contains $v
 }
 
 $findings = New-Object System.Collections.Generic.List[object]
@@ -163,7 +177,17 @@ foreach ($f in $files) {
         $cmds = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true)
         foreach ($c in $cmds) {
             $name = $c.GetCommandName()
-            if (-not $name) { continue }
+            if (-not $name) {
+                # "& $x" or ". $x": the parser cannot tell what runs, so this check cannot call it read-only
+                $name = $c.CommandElements[0].Extent.Text
+                if (-not (Test-AllowedCommand -FileName $f.Name -CommandName $name)) {
+                    $findings.Add([pscustomobject]@{
+                        File = $rel; Line = $c.Extent.StartLineNumber; Kind = 'cannot tell what runs'
+                        Text = ($c.Extent.Text -replace '\s+', ' ')
+                    })
+                }
+                continue
+            }
             $allArgs = ($c.CommandElements | Select-Object -Skip 1 | ForEach-Object { $_.Extent.Text }) -join ' '
             $firstArg = if ($c.CommandElements.Count -gt 1) { $c.CommandElements[1].Extent.Text } else { '' }
 
@@ -194,15 +218,18 @@ foreach ($f in $files) {
         foreach ($inv in $invokes) {
             $a = @($inv.Arguments)
             if ($a.Count -ge 1) {
-                $action = $a[0].Extent.Text
-                if ($action -match '^0x10[0-9A-Fa-f]{2}$') {
-                    $v = [Convert]::ToInt32($action, 16)
-                    if ($v % 2 -ne 0) {
-                        $findings.Add([pscustomobject]@{
-                            File = $rel; Line = $inv.Extent.StartLineNumber; Kind = 'SystemParametersInfo SET action'
-                            Text = "$action is a SET code (odd value in the 0x10xx block)"
-                        })
-                    }
+                # a variable: every four-digit hex number of the file may be the action
+                $codes = @($a[0].Extent.Text)
+                if ($codes[0] -notmatch '^(0x[0-9A-Fa-f]+|\d+)$') {
+                    $codes = @([regex]::Matches($ast.Extent.Text, '\b0x[0-9A-Fa-f]{4}\b') | ForEach-Object { $_.Value })
+                    if (-not $codes.Count) { $codes = @($a[0].Extent.Text) }
+                }
+                foreach ($action in ($codes | Select-Object -Unique)) {
+                    if (Test-ReadingAction $action) { continue }
+                    $findings.Add([pscustomobject]@{
+                        File = $rel; Line = $inv.Extent.StartLineNumber; Kind = 'SystemParametersInfo SET action'
+                        Text = "$action is not a known GET code"
+                    })
                 }
             }
             if ($a.Count -ge 4) {

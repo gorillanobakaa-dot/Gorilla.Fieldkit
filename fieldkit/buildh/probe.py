@@ -341,6 +341,7 @@ def seed(prof, profile):
 def launch(app, url="about:blank", timeout=90, headless=True, on_line=None, profile=None):
     """One headless run of a prepared copy on a FRESH throwaway profile -> {"lines", "times" (the clock time each
     line arrived), "done", "seconds"}. Only the process this started is stopped (stop_tree: by PID, with its children).
+    timeout: seconds without a new probe line, so a slow computer finishes a long page list and a silent browser ends.
     headless=False opens a normal window (the owner watches it: about-pages walk=1); on_line(line) is called with
     each probe line as it arrives, for a live view."""
     prof = throwaway.profile("gprobe_", PROFILE_JS)
@@ -359,8 +360,13 @@ def launch(app, url="about:blank", timeout=90, headless=True, on_line=None, prof
                                 errors="replace", **({} if _sys.platform == "win32" else {"start_new_session": True}))
         lines, times, finished = [], [], False
         import threading
-        killer = threading.Timer(timeout, lambda: stop_tree(proc.pid))
-        killer.start()                                     # a silent browser cannot hang the probe
+        over, heard = threading.Event(), [t0]
+
+        def silent():                                      # a silent browser cannot hang the probe
+            while not over.wait(max(0.1, heard[0] + timeout - time.time())):
+                if time.time() - heard[0] >= timeout:
+                    return stop_tree(proc.pid)
+        threading.Thread(target=silent, daemon=True).start()
         try:
             for line in proc.stdout:
                 if line.startswith("GPROBE-DONE"):
@@ -369,12 +375,11 @@ def launch(app, url="about:blank", timeout=90, headless=True, on_line=None, prof
                 if line.startswith("GPROBE "):
                     lines.append(line[7:].rstrip())
                     times.append(time.time())
+                    heard[0] = times[-1]
                     if on_line:
                         on_line(lines[-1])
-                if time.time() - t0 > timeout:
-                    break
         finally:
-            killer.cancel()
+            over.set()
             stop_tree(proc.pid)
             stop_in(Path(app))                     # and anything else still running from this copy, by PID
         return {"lines": lines, "times": times, "done": finished, "seconds": round(time.time() - t0, 1)}

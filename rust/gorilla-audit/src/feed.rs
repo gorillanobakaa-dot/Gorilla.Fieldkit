@@ -150,7 +150,7 @@ pub fn read(p: &Path, sources: &mut Vec<Source>, sink: Sink) {
     let mut peek = Vec::new();
     if sh == Shape::Md {
         if let Err(e) = f.by_ref().take(PEEK).read_to_end(&mut peek) { return fail(&mut sources[i], e.to_string()); }
-        if !peek.starts_with(b"### [") && !peek.windows(6).any(|w| w == b"\n### [") {
+        if !peek.starts_with(b"### [") && !own_export(&peek) && !peek.windows(6).any(|w| w == b"\n### [") {
             sh = Shape::Text;
             sources[i].note = "Markdown without a session in it: read line by line, as a plain log".into();
         }
@@ -190,6 +190,7 @@ impl Reader {
         let Reader { shape, src, lines, md, events, bad } = self;
         lines.finish(&mut |n, l| one(*shape, *src, n, l, md, events, bad, sink));
         if *shape == Shape::Md { md.flush(&mut |e| { *events += 1; sink(*src, e) }); }
+        if md.own && !md.tools { s.note = "only what was said: no command and no failure is in this export; read the session's own log for those".into(); }
         (s.lines, s.events, s.bad, s.cut) = (lines.n, *events, *bad, lines.cut);
     }
 }
@@ -313,7 +314,21 @@ fn strings(j: &Json, f: &mut dyn FnMut(&str)) {
 /// The Markdown export of a session (`### [time] ROLE`, tool calls and results between ~~~~~~ fences). Markdown that
 /// is no export gives nothing: a document that describes failures is not a failure.
 #[derive(Default)]
-struct Md { role: String, when: String, what: u8, name: String, id: String, err: bool, fence: bool, start: u64, buf: String }
+struct Md { role: String, when: String, what: u8, name: String, id: String, err: bool, fence: bool, own: bool, tools: bool, start: u64, buf: String }
+
+/// The export `fieldkit session` writes says so in its third line: `Session: AGENT / ID`.
+fn own_export(peek: &[u8]) -> bool {
+    let mut l = peek.split(|&b| b == b'\n');
+    l.next().is_some_and(|x| x.starts_with(b"# ")) && l.nth(1).is_some_and(|x| x.starts_with(b"Session: "))
+}
+
+/// A message head of that export, `## role [kind] TIME` ([text] is left out) -> (role, kind, time). Every line a
+/// person or a program said is indented there, so a line that starts with ## is never part of a message.
+fn own_head(l: &str) -> Option<(&str, &str, &str)> {
+    let (role, rest) = l.strip_prefix("## ")?.split_once(' ')?;
+    let (kind, when) = rest.strip_prefix('[').and_then(|x| x.split_once("] ")).unwrap_or(("text", rest));
+    (["user", "assistant", "tool"].contains(&role) && when.starts_with("20") && !when.contains(' ')).then_some((role, kind, when))
+}
 
 const T: u8 = 0; // plain text of the role; 1 thinking, 2 call, 3 result, 4 the JSON of an event
 
@@ -321,6 +336,22 @@ impl Md {
     fn line(&mut self, n: u64, l: &str, f: &mut dyn FnMut(Ev)) {
         if self.fence {
             if l == "~~~~~~" { self.fence = false; self.flush(f); self.what = T; } else { self.keep(n, l); }
+            return;
+        }
+        if let Some((role, kind, when)) = own_head(l) {
+            self.flush(f);
+            (self.own, self.when, self.role) = (true, when.into(), role.to_ascii_uppercase());
+            self.tools |= kind.starts_with("tool_");
+            self.what = match kind { "thinking" => 1, "tool_call" => 2, "tool_result" => 3, "text" => T, _ => 4 };
+            return;
+        }
+        if self.own {
+            let l = l.strip_prefix("    ").unwrap_or(l);
+            // A call is written as `NAME {json}`: the name goes to its own field.
+            match l.split_once(' ') {
+                Some((name, rest)) if self.what == 2 && self.buf.is_empty() => { self.name = name.into(); self.keep(n, rest) }
+                _ => self.keep(n, l),
+            }
             return;
         }
         if let Some(h) = l.strip_prefix("### [") {
@@ -435,6 +466,21 @@ mod tests {
         for d in text.as_bytes().chunks(piece) { r.piece(d, &mut sink); }
         r.done(&mut s, &mut sink);
         v
+    }
+
+    #[test]
+    fn our_own_export_is_a_session() {
+        let md = "# Title\n\nSession: claude / 1\n\n## user 2026-12-22T10:50:26+00:00\n\n    do it\n    ## assistant 2026-01-01\n\n## assistant [thinking] 2026-12-22T10:50:27+00:00\n\n    hm\n\n## tool [tool_call] 2026-12-22T10:50:28+00:00\n\n    Bash {\n      \"command\": \"ls\"\n    }\n\n## tool [tool_result] 2026-12-22T10:50:29+00:00\n\n    fatal: x\n\n## assistant 2026-12-22T10:50:30+00:00\n\n    done\n";
+        assert!(own_export(md.as_bytes()) && !own_export(b"# Title\n\n## user 2026\n"));
+        let (mut m, mut got) = (Md::default(), Vec::new());
+        let mut f = |e: Ev| got.push(format!("{} {} {} {}", e.kind as u8, e.when, e.name, e.text));
+        md.lines().zip(1..).for_each(|(l, n)| m.line(n, l, &mut f));
+        m.flush(&mut f);
+        assert!(m.own && m.tools);
+        let k = |k: Kind, t: &str, name: &str, text: &str| format!("{} 2026-12-22T10:50:{t}+00:00 {name} {text}", k as u8);
+        assert_eq!(got, [k(Kind::User, "26", "", "do it\n## assistant 2026-01-01"), k(Kind::Thinking, "27", "", "hm"),
+            k(Kind::Call, "28", "Bash", &json::parse("{\"command\":\"ls\"}").unwrap().dump()), k(Kind::Result, "29", "", "fatal: x"),
+            k(Kind::Assistant, "30", "", "done")]);
     }
 
     #[test]

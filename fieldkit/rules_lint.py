@@ -170,6 +170,13 @@ def _f(kind, rule, evidence, level="error"):
     return {"kind": kind, "rule": rule, "evidence": evidence, "level": level}
 
 
+def _own_only(text, m):
+    """True when the sentence of this match says whose failures count; "own" somewhere else in the rule says nothing."""
+    a = max(text.rfind(x, 0, m.start()) for x in (". ", "\n")) + 1
+    b = text.find(". ", m.end())
+    return bool(OWN.search(text[a:b if b >= 0 else len(text)]))
+
+
 def bottlenecks(rid, text, entry):
     """-> the BOTTLENECK findings of one rule's text."""
     out = []
@@ -187,8 +194,8 @@ def bottlenecks(rid, text, entry):
     hl = _hits(HEADLESS, text, negatable=False)
     if hl:
         out.append(_f("BOTTLENECK", rid, f"(4) stops a headless run from finishing its own job: \"{_ctx(text, hl[0])}\""))
-    sig = _hits(SIGNAL, text, negatable=False)
-    if sig and not OWN.search(text):
+    sig = [m for m in _hits(SIGNAL, text, negatable=False) if not _own_only(text, m)]
+    if sig:
         out.append(_f("BOTTLENECK", rid, f"(5) counts failures outside the job's control: \"{_ctx(text, sig[0])}\" "
                                          "(count only the branch's own)"))
     ro = _hits(REASON_OUT, text)

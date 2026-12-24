@@ -981,7 +981,7 @@ pub fn run(verb: &str, rest: &[String], a: &Args) -> Result<u8, Fail> {
             w("MANIFEST.json", manifest(&dir, &v)?.pretty())?;
             if a.json { let mut j = v.to_json(true); if let Json::Obj(x) = &mut j { x.rotate_right(0); } say(&j.dump()); }
             else { say(&v.markdown()); say(&format!("Saved: {}\nSaved: {}", dir.join("VERIFY.md").display(), dir.join("MANIFEST.json").display())); }
-            Ok(if matches!(v.verdict, "PASS" | "PARTLY") { 0 } else { 3 })
+            Ok(if v.verdict == "PASS" { 0 } else { 3 })
         }
         _ => Err((2, "unreachable".into())),
     }

@@ -143,34 +143,20 @@ def scan():
     return nets
 
 
-def channel_advice(nets, mine=None):
-    """Which 2.4 GHz channel is clearest, counting overlap.
+def channel_advice(nets, mine=None, own_ssid=None, rules=None):
+    """Which 2.4 GHz channel is clearest: the answer of `fieldkit wifi channels` (channelsurvey), never a second one.
 
-    2.4 GHz channels overlap: 1, 6 and 11 are the only three that do not collide
-    with each other, so a network on channel 4 interferes with both 1 and 6. A
-    count of exact-channel matches understates the problem, which is why this
-    weighs anything within 4 channels.
+    Shown: 1, 6 and 11 (the only three that do not collide with each other), your channel and the clearest. Your own
+    network is not counted: an access point does not interfere with itself.
     """
-    busy = {}
-    for ch in (1, 6, 11):
-        score, who = 0, []
-        for n in nets:
-            if n["band"] != "2.4 GHz":
-                continue
-            try:
-                c = int(n["channel"])
-            except ValueError:
-                continue
-            gap = abs(c - ch)
-            if gap <= 4:
-                # a strong neighbour hurts far more than a weak one, and an
-                # exactly-overlapping one more than a partial one
-                weight = (5 - gap) / 5.0
-                score += n["signal"] * weight
-                if gap == 0:
-                    who.append(f"{n['ssid']} ({n['signal']})")
-        busy[ch] = {"score": round(score), "same_channel": sorted(who, reverse=True)}
-    best = min(busy, key=lambda c: busy[c]["score"])
+    from . import channelsurvey as survey
+    seen = [survey.Network(n["ssid"], int(n["channel"]), int(n["mhz"]), "2.4", n["signal"]) for n in nets
+            if n["band"] == "2.4 GHz" and str(n["channel"]).isdigit() and str(n["mhz"]).isdigit()]
+    rows, _ = survey.analyse(seen, rules=rules, mine={own_ssid} if own_ssid else ())
+    best = survey.recommend(rows)["best"].channel
+    show = {1, 6, 11, best} | ({int(mine)} if str(mine).isdigit() else set())
+    busy = {r.channel: {"score": r.score, "same_channel": sorted((f"{n.ssid} ({n.signal})" for n in r.on_channel), reverse=True)}
+            for r in rows if r.channel in show}
     return {"per_channel": busy, "clearest": best, "current": mine}
 
 
@@ -259,12 +245,12 @@ def doctor():
         findings.append("the card is 1x1 (MCS %s): one spatial stream, so 802.11n peaks at "
                         "150 Mbps and real throughput is far below that" % c.get("mcs", "0-7"))
 
-    adv = channel_advice(nets, link.get("channel"))
+    adv = channel_advice(nets, link.get("channel"), link.get("ssid"))
     try:
         cur = int(link["channel"])
     except (ValueError, KeyError):
         cur = None
-    if cur in adv["per_channel"] and adv["clearest"] != cur:
+    if cur in adv["per_channel"] and adv["per_channel"][cur]["score"] > adv["per_channel"][adv["clearest"]]["score"]:
         findings.append(f"channel {cur} is busier than channel {adv['clearest']}; "
                         f"{len(adv['per_channel'][cur]['same_channel'])} networks share it")
 

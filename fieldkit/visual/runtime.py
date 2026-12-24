@@ -214,9 +214,32 @@ def make_profile(root, dpr):
     return prof
 
 
+def results_file(copy, dpr):
+    return Path(copy).parent / f"results-dpr{dpr}.json"
+
+
+def _wait_while_it_reports(proc, out, quiet_s):
+    """The exit code, or None when `quiet_s` passed with no new page in the results file (written after every page)."""
+    def stamp():
+        try:
+            s = out.stat()
+            return s.st_mtime_ns, s.st_size
+        except OSError:
+            return None
+    seen = stamp()
+    while True:
+        try:
+            return proc.wait(timeout=quiet_s)              # waiter: a run that still measures pages goes on
+        except subprocess.TimeoutExpired:
+            now = stamp()
+            if now == seen:
+                return None
+            seen = now
+
+
 def launch(copy, prof, dpr, timeout_s, popen=fkproc.Popen, kill=None, clock=time.monotonic, sleep=time.sleep):
-    """Start the copy headless, wait for it to quit by itself; past the timeout stop exactly the process started
-    here (with its children). -> {rc, seconds, timed_out, pid}."""
+    """Start the copy headless, wait for it to quit by itself; after timeout_s without a new page stop exactly the
+    process started here (with its children). -> {rc, seconds, timed_out, pid}."""
     from ..buildh import layout
     exe = layout.exe(copy)
     env = dict(os.environ, MOZ_HEADLESS="1", MOZ_HEADLESS_WIDTH=str(1280 * dpr), MOZ_HEADLESS_HEIGHT=str(900 * dpr),
@@ -226,11 +249,8 @@ def launch(copy, prof, dpr, timeout_s, popen=fkproc.Popen, kill=None, clock=time
     t0 = clock()
     proc = popen([str(exe), "-headless", "-no-remote", "-profile", str(prof), "about:blank"], env=env,
                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    timed_out = False
-    try:
-        rc = proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        timed_out, rc = True, None
+    rc = _wait_while_it_reports(proc, results_file(copy, dpr), timeout_s)
+    timed_out = rc is None
     if kill is None:
         from ..buildh.probe import stop_tree as kill          # taskkill /T on Windows, the process tree elsewhere
     if timed_out:
@@ -526,13 +546,13 @@ def run(install_dir, only=(), page_ms=PAGE_MS, say=print, keep_dir=None, allow=N
             patched = probe.apply_change(copy, say=say, **change)
             say(f"  the copy carries the change: {len(patched)} member(s)/file(s) replaced")
         for dpr in dprs:
-            out = root / f"results-dpr{dpr}.json"
+            out = results_file(copy, dpr)
             probe = write_probe(copy, out, dpr, only, page_ms)
             (probe / "started.txt").unlink(missing_ok=True)
             prof = make_profile(root, dpr)
-            budget = 180 + (len(only) or 90) * (page_ms / 1000 + 4)
-            say(f"  DPR {dpr}: headless run, up to {budget:.0f} s ...")
-            li = launch(copy, prof, dpr, budget)
+            quiet = 300 + page_ms / 1000                    # the start of the browser, or one page
+            say(f"  DPR {dpr}: headless run, stopped after {quiet:.0f} s without a new page ...")
+            li = launch(copy, prof, dpr, quiet)
             started = (probe / "started.txt").is_file()
             data = None
             if out.is_file():

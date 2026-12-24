@@ -17,6 +17,7 @@ and `prove`; an update test installs the previous release, runs `fieldkit sync -
 import argparse
 import json
 import os
+import subprocess
 
 import sys
 import time
@@ -42,8 +43,12 @@ def _env(home):
 
 
 def _run(args, home, cwd=None, stdin=None, timeout=300):
-    return fkproc.run([sys.executable, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                          env=_env(home), cwd=str(cwd or ROOT), input=stdin, timeout=timeout)
+    argv = [sys.executable, *args]
+    try:
+        return fkproc.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          env=_env(home), cwd=str(cwd or ROOT), input=stdin, timeout=timeout, moving=True)
+    except subprocess.TimeoutExpired:                  # this step failed; the steps after it still run
+        return subprocess.CompletedProcess(argv, 124, "", f"no progress for {timeout} s")
 
 
 def _row(item, ok, why):
@@ -103,7 +108,7 @@ def skills(item, home):
 def agent_models(item, home):
     r = _run(["-m", "fieldkit", "agent-models", "doctor"], home)
     bad = [x for x in r.stdout.splitlines() if x.startswith(("FIX", "SETTINGS MISSING")) or "MISSING" in x or "DRIFT" in x]
-    return _row(item, r.returncode == 0, bad[0][:140] if bad else "templates and settings env present")
+    return _row(item, r.returncode == 0 and not bad, bad[0][:140] if bad else "templates and settings env present")
 
 
 def local_example(item, home):

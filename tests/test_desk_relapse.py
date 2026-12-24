@@ -251,7 +251,7 @@ def test_verify_that_read_part_of_the_calls_twice_says_partly_with_the_numbers(w
     prices = tmp_path / "p.json"                   # the same list price as the ledger, so only the call count differs
     prices.write_text(json.dumps({"providers": {"anthropic": {"models": {"m": [{"input": 4, "output": 20, "cache_read": 0.2,
                       "cache_write_5m": 5, "cache_write_1h": 8}]}}}}), encoding="utf-8")
-    assert forensic.main(where, [str(log)], prices) == 0
+    assert forensic.main(where, [str(log)], prices) == 3         # a program that reads only the code must not see a pass
     out = capsys.readouterr().out
     assert "PARTLY: 2 of the 3 calls were counted twice" in out and "PASS" not in out
 

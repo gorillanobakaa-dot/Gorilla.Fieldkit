@@ -427,8 +427,10 @@ def gate_patchset_kept(m):
     try:
         pol = json.loads((Path(o) / "config" / "patch_policy.json").read_text(encoding="utf-8"))
         root = pol.get("patchset_root", "patches")
-    except (OSError, ValueError):
-        root = "patches"
+    except (OSError, ValueError, AttributeError) as why:       # no guessed folder: its git status would say "nothing loose"
+        out.append(item("S5.published", False, "the patch set is committed and pushed", f"config/patch_policy.json cannot be read: {why}",
+                        f"repair config/patch_policy.json in {o}"))
+        return out
     loose = (_git(o, "status", "--porcelain", "--", root, "config/patch_policy.json", "intents") or "").splitlines()
     ahead = _git(o, "rev-list", "--count", "@{upstream}..HEAD")
     ok = not loose and ahead == "0"

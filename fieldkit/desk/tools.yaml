@@ -690,7 +690,7 @@ tools:
 - id: gorilla-audit
   cost: heavy
   title: Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan, and which failures came back after a promise to repair them
-  notes: "The whole audit of a folder: fieldkit audit audit PATH (14 stages, no AI model, changes nothing), then fieldkit audit report; resume continues one that was stopped. --review-tools adds the review toolkit; fieldkit audit docs RUN --out DIR writes a plain and a developer document; fieldkit audit review RUN --endpoint http://127.0.0.1:PORT --model NAME asks a model on this computer, only when asked. Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH. Repeated failures: fk relapse FILE reads a session log of any size (md, txt, jsonl, SQLite, zip) and shows what came back after a promise; fk relapse debts says what to repair first."
+  notes: "The whole audit of a folder: fieldkit audit audit PATH (14 stages, no AI model, changes nothing), then fieldkit audit report; resume continues one that was stopped. --review-tools adds the review toolkit; fieldkit audit docs RUN --out DIR writes a plain and a developer document; fieldkit audit review RUN --endpoint http://127.0.0.1:PORT --model NAME asks a model on this computer, only when asked. Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH. A copy of Fieldkit made with git has no ready program: the first command takes it once from the newest published release on GitHub (about 29 MB, compared with its published sum; nothing about you is sent). Repeated failures: fk relapse FILE reads a session log of any size (md, txt, jsonl, SQLite, zip) and shows what came back after a promise; fk relapse debts says what to repair first."
   harness: fieldkit
   doors: {tui: null, tui_why: "each verb reads the logs or the file named in the command and prints a report"}
   entry: [python, -m, fieldkit, audit, --format, json]
@@ -3232,8 +3232,9 @@ tools:
     - {name: since, flag: --since, type: str, required: false, help: "ISO time; earlier commands left out"}
   effects: [reads-files, writes-files]
   safety: reversible
-  platforms: [linux, darwin, windows, freebsd]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_teach.py", "${FIELDKIT}/tests/test_teach_propose.py"]
+  platforms: [linux, darwin, windows]
+  e2e: {linux: e2e-gorilla-audit-linux, windows: e2e-gorilla-audit-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_teach.py"]
 
 - id: sitrep
   title: "Comms and reports, one entry point: sitrep, coordination brief, job order, state of the job, after-action review; a template and a checker that fails on a missing part for each; job folder state files; the battle rhythm; gather = every fact collected with no model (P34)"

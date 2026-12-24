@@ -16,8 +16,18 @@ pub struct Item {
     pub why: String,
 }
 
-const BUILD_EXT: [&str; 17] = ["obj", "o", "tlog", "pdb", "ilk", "idb", "iobj", "ipdb", "pch", "lastbuildstate",
-    "recipe", "exp", "res", "rmeta", "rlib", "d", "unsuccessfulbuild"];
+const BUILD_EXT: [&str; 12] = ["obj", "tlog", "pdb", "ilk", "idb", "iobj", "ipdb", "pch", "lastbuildstate", "exp", "rmeta",
+    "unsuccessfulbuild"];
+/// Names other programs use too (a .d is also a D source, a .recipe a book's): build output only inside a build folder.
+const SHARED_EXT: [&str; 5] = ["o", "recipe", "res", "rlib", "d"];
+
+fn is_build_output(dir: &Path, f: &Path, ext: &str) -> bool {
+    let inside = || f.strip_prefix(dir).unwrap_or(f).parent().map_or(false, |p| p.components().any(|c| {
+        let c = c.as_os_str().to_string_lossy();
+        crate::triage::BUILD_DIRS.contains(&c.as_ref()) || ["target", "debug", "release"].contains(&c.as_ref())
+    }));
+    BUILD_EXT.contains(&ext) || (SHARED_EXT.contains(&ext) && inside())
+}
 
 /// SHA-1, std only (git blob ids).
 pub fn sha1(data: &[u8]) -> [u8; 20] {
@@ -169,7 +179,7 @@ pub fn sweep(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], max_bytes: u6
     for f in files {
         let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
         let mk = |class: &'static str, action: &'static str, why: String| Item { path: f.clone(), class, action, why };
-        if BUILD_EXT.contains(&ext.as_str()) {
+        if is_build_output(dir, &f, &ext) {
             items.push(mk("BUILD-OUTPUT", "RECYCLE", format!(".{ext} is written by the compiler and rebuilt by every build")));
             continue;
         }
@@ -226,6 +236,13 @@ pub fn markdown(items: &[Item], dir: &Path, notes: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_ending_is_build_output_only_in_a_build_folder() {
+        let d = Path::new("work");
+        assert!(is_build_output(d, Path::new("work/target/debug/x.d"), "d") && is_build_output(d, Path::new("work/x.pdb"), "pdb"));
+        assert!(!is_build_output(d, Path::new("work/src/x.d"), "d") && !is_build_output(d, Path::new("work/soup.recipe"), "recipe"));
+    }
 
     #[test]
     fn blob_id_matches_git() {

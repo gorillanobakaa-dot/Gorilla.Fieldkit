@@ -49,13 +49,16 @@ def audit(env=None, folder: Path | None = None, now=None) -> dict:
     folder = folder or audit_dir()
     folder.mkdir(parents=True, exist_ok=True)
     stamp = (now or datetime.datetime.now()).strftime("%Y-%m-%d-%H%M%S")
-    rows = probe.listing(env)
+    unread = []
+    rows = probe.listing(env, unread)
     previous = sorted(folder.glob("audit-*.json"))
     last = json.loads(previous[-1].read_text(encoding="utf-8")) if previous else None
+    if last:            # a source that could not be read lost nothing: its rows stay as they were
+        rows += [r for r in last["programs"] if r["source"] in unread]
     f = folder / f"audit-{stamp}.json"
-    f.write_text(json.dumps({"at": stamp, "os": (env.fam if env else probe.family()), "programs": rows}, indent=1), encoding="utf-8")
+    f.write_text(json.dumps({"at": stamp, "os": (env.fam if env else probe.family()), "programs": rows, "unread": unread}, indent=1), encoding="utf-8")
     d = diff(last["programs"], rows) if last else None
-    return {"file": str(f), "count": len(rows), "since": last["at"] if last else None, "diff": d}
+    return {"file": str(f), "count": len(rows), "unread": unread, "since": last["at"] if last else None, "diff": d}
 
 
 def remote(peer: str, name: str, arg: str | None):
@@ -96,6 +99,13 @@ def debloat(tier, apply=False, on=None, platform=None, run=None) -> int:
     code = run(argv)
     print(("PASS" if code == 0 else f"FAIL (exit {code})") + f": debloat {tier} " + ("applied" if apply else "previewed"))
     return 0 if code == 0 else (3 if code == 3 else 1)
+
+
+def _listed(unread):
+    """-> (the word before the count, the exit code)."""
+    if unread:
+        return f"NOT FULLY LISTED, no answer from {', '.join(unread)}", 3
+    return "PASS", 0
 
 
 def main(argv=None) -> int:
@@ -201,20 +211,21 @@ def main(argv=None) -> int:
             print(f"NEXT: {r.get('get') or 'fieldkit software list'}")
         return 0 if r["installed"] else 3
     if a.action == "list":
-        rows = probe.listing()
+        unread = []
+        rows = probe.listing(failed=unread)
         if a.json:
             print(json.dumps(rows, indent=1))
         else:
             for r in rows:
                 print(f"{r['name']:<40} {r['version']:<18} {r['source']}")
-            print(f"PASS: {len(rows)} programs listed")
-        return 0
+            print(f"{_listed(unread)[0]}: {len(rows)} programs listed")
+        return _listed(unread)[1]
     res = audit()
     if a.json:
         print(json.dumps(res, indent=1))
     else:
         d = res["diff"]
-        print(f"PASS: {res['count']} programs saved to {res['file']}")
+        print(f"{_listed(res['unread'])[0]}: {res['count']} programs saved to {res['file']}")
         if d is None:
             print("first audit: nothing to compare with yet")
         else:
@@ -226,7 +237,7 @@ def main(argv=None) -> int:
             for r in d["changed"]:
                 print(f"  ~ {r['name']} {r['from']} -> {r['to']}")
     print("NEXT: fieldkit software audit  (again later to see what changed)")
-    return 0
+    return _listed(res["unread"])[1]
 
 
 if __name__ == "__main__":

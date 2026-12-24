@@ -430,6 +430,7 @@ for name in sys.argv[1:]:
         $how = if ($Wheel) { 'as a wheel (a copy; after an update run fieldkit doctor --wheel)' } else { 'editable' }
         Add-Record "Installed: Fieldkit itself, $how from $Target (setuptools downloaded into pip's throwaway build environment, not kept)"
         & $vpy -m fieldkit pycache warm --install-pth | Out-Null   # P9: compile once, keep .pyc writing on
+        if ($LASTEXITCODE -ne 0) { Add-Record 'NOT done: the program files were not prepared for a fast start; later: fieldkit pycache warm --install-pth' }
     }
 
     # 5. the check
@@ -453,12 +454,12 @@ for name in sys.argv[1:]:
     # Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\voice\hook.py')) {
         Push-Location -LiteralPath $Target
-        try { & $vpy -m fieldkit voice wire --add } catch { Write-Host "   (voice alerts not set up: $_)" } finally { Pop-Location }
+        try { & $vpy -m fieldkit voice wire --add; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE; later: fieldkit voice wire --add" } } catch { Write-Host "   (voice alerts not set up: $_)" } finally { Pop-Location }
     }
     # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice (shown, not quiet). Never stops the install.
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\github\standing.py')) {
         Push-Location -LiteralPath $Target
-        try { & $vpy -m fieldkit github welcome --if-new } catch { Write-Host "   (GitHub settings audit skipped: $_)" } finally { Pop-Location }
+        try { & $vpy -m fieldkit github welcome --if-new; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE; later: fieldkit github welcome" } } catch { Write-Host "   (GitHub settings audit skipped: $_)" } finally { Pop-Location }
     }
 
     # 6. optional agent rules and the record

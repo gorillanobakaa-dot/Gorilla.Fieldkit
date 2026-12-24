@@ -99,7 +99,7 @@ def check_body(ref, client, prov):
 def check_fewer(ref, client, prov):
     missing = backend_ids(ref, prov) - backend_ids(client, prov)
     return [("client-sees-fewer", f"the client's catalogue reply lacks {len(missing)} id(s) the app's has: {sorted(missing)}")] \
-        if missing and backend_ids(client, prov) else []
+        if missing else []
 
 
 def check_catalogue(catalogue, backend, prov):
@@ -139,7 +139,7 @@ def check_ua(ref, client, prov):
         return {m.group(1) for f in flows for k, v in (f.get("req_headers") or {}).items()
                 if k.lower() == prov["ua_header"] for m in [rx.search(v)] if m}
     rv, cv = versions(ref), versions(client)
-    return [("hardcoded-ua", f"client UA version {sorted(cv)} is not the app's {sorted(rv)}")] if rv and cv and not (cv <= rv) else []
+    return [("hardcoded-ua", f"client UA version {sorted(cv)} is not the app's {sorted(rv)}")] if rv and not (cv and cv <= rv) else []
 
 
 def check_probe(results, prov):

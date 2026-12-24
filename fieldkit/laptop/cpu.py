@@ -247,9 +247,12 @@ def status(run=fkproc.run, platform=None):
         st = {}
     task = None
     if (platform or sys.platform) == "win32":
-        r = run(["powershell", "-NoProfile", "-Command", f"(Get-ScheduledTask -TaskName '{TASK}' -ErrorAction Stop).State"],
+        r = run(["powershell", "-NoProfile", "-Command",
+                 f"$t = Get-ScheduledTask -TaskName '{TASK}' -ErrorAction SilentlyContinue -ErrorVariable e; if ($t) {{ $t.State }} "
+                 "elseif ($e -and $e[0].CategoryInfo.Category -eq 'ObjectNotFound') { 'absent' }"],
                 capture_output=True, text=True, creationflags=NOWIN)
-        task = (r.stdout or "").strip() or None
+        said = (r.stdout or "").strip() or "unknown"       # Windows did not answer: neither there nor gone
+        task = None if said == "absent" else said
     return {"last": st, "logon_task": task}
 
 

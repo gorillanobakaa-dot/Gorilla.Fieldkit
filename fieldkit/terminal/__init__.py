@@ -25,6 +25,7 @@ the ones it looked for. It never runs a command with no window: that would be a 
 """
 import os
 import shlex
+import shutil
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -237,13 +238,20 @@ def open_window(command, mode="ask", title=None, popen=fkproc.Popen, which=None,
     return {"ok": True, "terminal": name, "log": str(log), "pid": getattr(p, "pid", None)}
 
 
+def _fixed_doctor(system, which):
+    """Windows and macOS bring one window program each: is it there? (Linux has many: pick_linux)"""
+    prog, name = ("powershell", "powershell (start)") if system == "win32" else ("osascript", "Terminal.app")
+    gone = [] if (which or shutil.which)(prog) else [f"{prog} was not found: a window cannot open"]
+    return {"ok": not gone, "terminal": name, "display": True, "problems": gone}
+
+
 def doctor(which=None, env=None, platform=None):
     env = os.environ if env is None else env
     platform = platform or sys.platform
     if platform.startswith("win"):
-        return {"ok": True, "terminal": "powershell (start)", "display": True, "problems": []}
+        return _fixed_doctor("win32", which)
     if platform == "darwin":
-        return {"ok": True, "terminal": "Terminal.app", "display": True, "problems": []}
+        return _fixed_doctor("darwin", which)
     name, _ = pick_linux(which=which, env=env)
     problems = []
     if not has_display(env):

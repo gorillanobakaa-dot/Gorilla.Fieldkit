@@ -154,7 +154,7 @@
 - {glob: "fieldkit/lifecycle/roundup.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/metrics.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
-- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py, tests/test_teach.py], also: true}
 - {glob: "install.sh", tests: [tests/test_install_published.py], also: true}
 - {glob: "install.ps1", tests: [tests/test_install_published.py], also: true}
 - {glob: "tests/test_install_sh.py", tests: [tests/test_install_published.py], also: true}
@@ -162,6 +162,7 @@
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py, tests/test_desk_findbin.py]}
 - {glob: "fieldkit/desk/auditbin.py", tests: [tests/test_auditbin.py]}
+- {glob: "fieldkit/desk/audit.py", tests: [tests/test_auditbin.py], also: true}
 - {glob: "fieldkit/desk/audit_bin/**", tests: [tests/test_auditbin.py]}
 - {glob: ".github/workflows/audit-binaries.yml", tests: [tests/test_auditbin.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
