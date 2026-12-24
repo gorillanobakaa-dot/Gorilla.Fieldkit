@@ -629,12 +629,23 @@ def ledger_look(led, row, since=0, job=""):
     return live, len(jobs), done_no_pr, ended
 
 
+def said_alone(t, row):
+    """The words of a job of this one row that ended `blocked` without the ROWS line. 2026-12-24, 02:51 to 02:59: row
+    G18.107 got three jobs one after another, each with the same answer."""
+    note = t.get("note") or ""
+    if t.get("status") != "blocked" or "ROWS:" in note or _row_ids_cached(str(t.get("brief") or "")) != (row,):
+        return ""
+    return (note or "no reason given").split(". ")[0][:200]
+
+
 def said_blocked(ended, row):
     """-> what blocks the row, in the words of its newest ended job (`ROWS: row=blocked:WHY`); '' when it said no such thing."""
     from . import batchrows
     if not ended:
         return ""
     word, detail = batchrows.whole(ended[1].get("note") or "").get(row, ("", ""))   # G17.109: the sentence, not its first word
+    if not word:
+        return said_alone(ended[1], row)
     return (detail or "no reason given") if word == "blocked" and batchrows.reached(word, detail) else ""
 
 

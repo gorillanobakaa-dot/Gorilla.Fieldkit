@@ -7685,6 +7685,7 @@ tools:
   platforms:
   - windows
   - linux
+  - darwin
   cost: quick
   test:
   - python
@@ -7696,3 +7697,4 @@ tools:
   e2e:
     linux: e2e-roadmap-linux
     windows: e2e-roadmap-windows
+    darwin: e2e-roadmap-darwin

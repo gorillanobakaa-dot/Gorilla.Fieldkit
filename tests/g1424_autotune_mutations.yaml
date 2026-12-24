@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/g1424_autotune_mutations.yaml -- python -m pytest -q -x tests/test_models_tune.py
 - file: fieldkit/autopilot/run.py
   swap: ["tune.prepare_for_launch(chosen_model)", "pass"]
   why: the launch no longer tunes a local model first
