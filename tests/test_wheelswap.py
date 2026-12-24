@@ -73,13 +73,30 @@ def test_a_step_that_fails_puts_everything_back(tmp_path, monkeypatch):
     site, real = _copy(tmp_path, "1", "old"), wheelswap.os.rename
 
     def held(a, b):
-        if Path(b).name == "fieldkit.exe" and "fieldkit-next" in str(a):
+        if Path(b).name == "fieldkit.exe" and "fieldkit-next" in str(a) and Path(a).parent.name != "old":
             raise PermissionError("held by a scanner")
         real(a, b)
     monkeypatch.setattr(wheelswap.os, "rename", held)
     monkeypatch.setattr(wheelswap, "PAUSE_S", 0)
     assert "held by a scanner" in wheelswap.install("src", site=site, run=_run(site))
     assert _words(site) == OLD
+
+
+def test_one_file_that_will_not_go_back_does_not_keep_the_others_away(tmp_path, monkeypatch):
+    names, real = "abc", wheelswap.os.rename
+    for n in names:
+        (tmp_path / n).write_text("old", encoding="utf-8")
+        (tmp_path / f"new-{n}").write_text("new", encoding="utf-8")
+
+    def stuck(a, b):
+        if Path(a).name == "new-c" or (Path(a).name, Path(b).name) == ("aside-b", "b"):
+            raise PermissionError("held")
+        real(a, b)
+    monkeypatch.setattr(wheelswap.os, "rename", stuck)
+    monkeypatch.setattr(wheelswap, "PAUSE_S", 0)
+    with pytest.raises(PermissionError):
+        wheelswap.swap([(tmp_path / n, tmp_path / f"new-{n}", tmp_path / f"aside-{n}") for n in names])
+    assert [(tmp_path / n).is_file() and (tmp_path / n).read_text(encoding="utf-8") for n in names] == ["old", False, "old"]
 
 
 def test_a_file_held_for_a_moment_is_tried_again(tmp_path, monkeypatch):

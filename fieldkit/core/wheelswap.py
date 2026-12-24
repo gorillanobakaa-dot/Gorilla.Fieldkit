@@ -80,7 +80,8 @@ def swap(rows):
                 done.append((used, new))
     except OSError:
         for now, before in reversed(done):
-            _move(now, before)
+            with contextlib.suppress(OSError):        # one that will not go back does not keep the others away;
+                _move(now, before)                    # the caller then lets pip write the whole copy again
         raise
 
 

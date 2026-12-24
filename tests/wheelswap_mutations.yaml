@@ -25,3 +25,8 @@
   - '    why = wheelswap.install(src)'
   - '    why = "never"'
   why: the rebuild goes back to pip in place
+- file: fieldkit/core/wheelswap.py
+  swap:
+  - '            with contextlib.suppress(OSError):        # one'
+  - '            if True:        # one'
+  why: one file that will not go back leaves the others out too
