@@ -99,6 +99,51 @@ def test_a_program_that_is_just_being_born_still_has_its_parents(monkeypatch, wh
     assert len(g.events) == 1 and [e["pid"] for e in g.others] == [8]
 
 
+def test_a_window_that_windows_terminal_took_over_belongs_to_the_program_that_opened_it(monkeypatch):
+    """2026-12-24: the window of a test was owned by an OpenConsole below svchost; the test was called innocent."""
+    import contextlib
+    table = {6: ("conhost.exe", "conhost.exe 0x4", 740, 90.0), 740: ("svchost.exe", "svchost.exe -k Dcom", None, 1.0), 50: ("OpenConsole.exe", "OpenConsole.exe -Embedding", 740, 100.0),
+             7: ("python.exe", "python -m pytest", None, 2.0), 8: ("python.exe", "python -c raw", 7, 99.0),
+             9: ("conhost.exe", "conhost.exe 0x4", 8, 99.5), 10: ("conhost.exe", "conhost.exe 0x4", 740, 60.0),
+             11: ("conhost.exe", "conhost.exe 0x4", 740, 98.0), 12: ("conhost.exe", "conhost.exe 0x4", 740, 100.4),
+             13: ("conhost.exe", "conhost.exe 0x4", 740, None), 60: ("OpenConsole.exe", "OpenConsole.exe --headless", 740, 100.0)}
+
+    class P:
+        def __init__(self, pid):
+            self.pid, self.row = pid, table[pid]
+            self.info = {"name": self.row[0]}
+
+        def oneshot(self):
+            return contextlib.nullcontext()
+
+        def name(self):
+            return self.row[0]
+
+        def cmdline(self):
+            return self.row[1].split()
+
+        def cwd(self):
+            return ""
+
+        def ppid(self):
+            return self.row[2]
+
+        def parent(self):
+            return P(self.row[2]) if self.row[2] else None
+
+        def create_time(self):
+            if self.row[3] is None:
+                raise psutil.NoSuchProcess(self.pid)
+            return self.row[3]
+    monkeypatch.setattr(psutil, "Process", P)
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs=None: [P(n) for n in table])
+    assert [r["pid"] for r in flash.chain(50)] == [8, 7]
+    assert [r["pid"] for r in flash.chain(60)] == [60, 740]           # a terminal that a person opened stays itself
+    for n in (6, 9, 11):
+        del table[n]
+    assert [r["pid"] for r in flash.chain(50)] == [50, 740]           # nobody fits: no program is blamed
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="there are windows to look at only on Windows")
 def test_looking_a_hundred_times_leaves_nothing_behind():
     """2026-12-24: 5 KB of garbage a look; the memory test of another file failed while the guard watched."""

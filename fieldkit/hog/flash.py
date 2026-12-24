@@ -11,6 +11,7 @@ The causes and repairs are data: window_causes.yaml. This tool opens nothing and
 watch its own windows and stop itself at the third one (fieldkit stranger). Windows only; elsewhere there is nothing to see.
 """
 import collections
+import contextlib
 import functools
 import json
 import re
@@ -63,8 +64,34 @@ def visible():
         return {}
 
 
+def handed_over(pid, within=15.0):
+    """-> the pid of the program whose console Windows Terminal took over, or None. The window then belongs to an
+    `OpenConsole.exe -Embedding` that a Windows service started, and no parent of it says who opened the window. The
+    program's own conhost.exe goes on waiting below it: the youngest one that is a little older than the OpenConsole.
+    2026-12-24: the test guard and the watch blamed Windows (svchost) for a window of a test."""
+    import psutil
+    born, best = psutil.Process(pid).create_time(), None
+    for p in psutil.process_iter(["name"]):
+        if (p.info["name"] or "").lower() == "conhost.exe":
+            try:
+                at = p.create_time()
+                if born - within <= at <= born and (best is None or at > best[0]):
+                    best = (at, p.ppid())
+            except psutil.Error:
+                pass                       # it ended while we looked
+    return best[1] if best else None
+
+
 def chain(pid):
     """-> [{pid, name, cmd, cwd}], the program first, then its parents. A program that is gone gives []."""
+    rows = _parents(pid)
+    if rows and rows[0]["name"].lower() == "openconsole.exe" and "-embedding" in rows[0]["cmd"].lower():
+        with contextlib.suppress(Exception):               # nothing found: the service stays the answer
+            rows = _parents(handed_over(pid)) or rows
+    return rows
+
+
+def _parents(pid):
     out = []
     try:
         import psutil

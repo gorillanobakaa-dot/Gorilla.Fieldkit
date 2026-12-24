@@ -1,0 +1,17 @@
+# Proof that tests/test_hog_flash.py can fail (no row opens a window):
+#   python -m fieldkit mutate --plan tests/hog_flash_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_hog_flash.py
+- file: fieldkit/hog/flash.py
+  swap: ['            rows = _parents(handed_over(pid)) or rows', '            pass']
+  why: a window that Windows Terminal took over is traced to the program that opened it
+- file: fieldkit/hog/flash.py
+  swap: ['at <= born and (best is None or at > best[0]):', 'at and (best is None or at > best[0]):']
+  why: a console that started after the window did not open it
+- file: fieldkit/hog/flash.py
+  swap: ['(best is None or at > best[0])', 'best is None']
+  why: the youngest console before the window is the one, not the first in the list
+- file: fieldkit/hog/flash.py
+  swap: ['born - within <= at', '0 <= at']
+  why: a console that was there long before is not blamed
+- file: fieldkit/hog/flash.py
+  swap: [' and "-embedding" in rows[0]["cmd"].lower()', '']
+  why: a terminal that a person opened is not traced to another program
