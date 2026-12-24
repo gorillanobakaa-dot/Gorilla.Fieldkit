@@ -79,7 +79,7 @@ def test_the_door_shows_a_branch_runs_a_word_and_only_shows_a_changing_one(capsy
 def test_a_door_keeps_its_old_verbs_in_the_command_list_and_takes_any_word():
     from fieldkit.autopilot.toolrouter import unknown_verb_refusal
     from fieldkit.core import cmdtree
-    assert {"audit", "apply", "undo"} <= set(cmdtree.tree()["v"]["github"]["v"])
+    assert {"audit", "apply", "undo"} <= set(cmdtree.tree()["v"]["github"]["c"])
     for words in ("refusals --at 2026-12-22", "admin", "why is it red", "plan full-speed-ahead"):
         assert not unknown_verb_refusal(f"python -m fieldkit github {words}"), words
 

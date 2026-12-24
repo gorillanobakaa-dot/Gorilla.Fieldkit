@@ -134,15 +134,18 @@ def _fast_parser(cli):
 def generate():
     """-> the tree: every top-level verb of cli.build_parser(), deepened by the parser its own main builds."""
     from .. import cli
+    from fieldkit.core.settings import load_yaml
     with _fast_parser(cli) as build:
-        return _generate(cli, build())
+        root = _generate(cli, build())
+    for name in load_yaml(ARGS_FILE.read_text(encoding="utf-8")).get("free_words") or []:
+        root["v"][name]["open"] = True
+    return root
 
 def _generate(cli, top):
     sub = next(a for a in top._actions if a.dest == "cmd")
     root = {"v": {}, "f": {"--json": 0, "--version": 0, "-h": 0, "--help": 0}, "c": [], "open": False}
     from fieldkit.core.settings import load_yaml
-    declared = load_yaml(ARGS_FILE.read_text(encoding="utf-8")) or {}
-    routes = set(declared.get("routes") or [])
+    routes = set((load_yaml(ARGS_FILE.read_text(encoding="utf-8")) or {}).get("routes") or [])
     for name, sp in sorted(sub.choices.items()):
         node = _walk(sp)
         node["f"].update({"-h": 0, "--help": 0})
@@ -156,8 +159,6 @@ def _generate(cli, top):
         if name in routes:
             _deepen(node, name, cap, top)
         root["v"][name] = node
-    for name in declared.get("free_words") or []:
-        root["v"][name]["open"] = True
     return root
 
 

@@ -158,25 +158,27 @@ def _start(c, rest, run):
 def door(name, argv, own=None, run=None):
     """The front door of harness NAME. OWN = the main of the tool that had this name before; it keeps its verbs.
     RUN starts any other fieldkit command."""
-    as_json, words = "--json" in argv, [w for w in argv if w != "--json"]
+    words = [w for w in argv if w != "--json"]
     if words[:1] in (["-h"], ["--help"]):
         print(__doc__.strip())
         return own(["--help"]) if own else 0          # the command list reads the settings verbs from their own help
     tree = load(name)
     if not words:
-        return show(tree, as_json)
-    if len(words) == 1 and words[0] in {p["id"] for p in tree["parts"]}:
-        return show({**tree, "parts": [p for p in tree["parts"] if p["id"] == words[0]]}, as_json, whole=True)
+        return show(tree, "--json" in argv)
+    parts = {p["id"]: p for p in tree["parts"]}
+    if len(words) == 1 and words[0] in parts:
+        return show({**tree, "parts": [parts[words[0]]]}, "--json" in argv, whole=True)
+    return _word(tree, words, argv, own, run)
+
+
+def _word(tree, words, argv, own, run):
     c = {c["verb"]: c for p in tree["parts"] for c in p["commands"]}.get(words[0])
     rest = list(argv)
     rest.remove(words[0])
-    if own and c and c["run"].startswith(f"{name} "):
+    if own and c and c["run"].startswith(f"{tree['id']} "):
         return own([words[0], *rest])
-    return _start(c, rest, run) if c and not _a_sentence(words) else _search(tree, words, as_json)
-
-
-def _a_sentence(words):
-    return len(words) > 2 and not any(w.startswith("-") for w in words)
+    sentence = len(words) > 2 and not any(w.startswith("-") for w in words)
+    return _start(c, rest, run) if c and not sentence else _search(tree, words, "--json" in argv)
 
 
 def front(args):
