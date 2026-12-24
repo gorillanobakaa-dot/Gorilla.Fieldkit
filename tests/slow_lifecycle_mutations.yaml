@@ -73,7 +73,7 @@
   swap: ["        if self._runs_now is None:", "        if True:"]
   why: GitHub is asked once per waiting PR again, so 1,000 queued PRs make a pass 13 minutes longer (G18.70)
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["        self._runs_now = None ", "        pass  # "]
+  swap: ["        self._runs_now = self._unfinished = ", "        self._unfinished = "]
   why: an object that starts another pass answers from the runs of the pass before (G18.70)
 - file: fieldkit/lifecycle/keeper.py
   swap: ["                if born is not None and now - born < limit_min * 60:", "                if False:"]
