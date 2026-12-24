@@ -3691,10 +3691,9 @@ def cmd_terminal(a):
 def cmd_teach(a):
     from . import teach
     if a.session == "propose":
-        from .teach import propose
         if not a.log:
             raise SystemExit("fieldkit teach propose LOG.md --out DIR")
-        d = propose.write(a.log, a.out, name=a.name)
+        d = teach.propose(a.log, a.out, name=a.name)
         _emit(d, a.json, lambda x: print(
             f"  wrote {x['out']}: {x['stages']} stage(s), {x['signatures']} signature stub(s), {x['cards']} card "
             f"candidate(s) from {x['commands']} command(s) ({x['failed']} failed). Edit, then fieldkit pipeline plan."

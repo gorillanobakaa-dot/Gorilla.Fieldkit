@@ -723,6 +723,9 @@ def _isolated_lifecycle(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path_factory.mktemp("lifecycle")))
     # I-56: the owner's signed model policy on a developer's computer never decides a test's model guard
     monkeypatch.setenv("FIELDKIT_MODEL_POLICY_DIR", str(tmp_path_factory.mktemp("modelpolicy")))
+    # no test fetches the ready program of a release (29 MB), nor finds the one this person has (desk/auditbin.py)
+    monkeypatch.setenv("FIELDKIT_READY_DIR", str(tmp_path_factory.getbasetemp() / "ready-programs"))
+    monkeypatch.setenv("FIELDKIT_RELEASES_URL", (tmp_path_factory.getbasetemp() / "no-release.json").as_uri())
     _ledger = tmp_path_factory.mktemp("agentledger") / "agent-ledger.jsonl"
     from fieldkit.lifecycle import modelpolicy as _mp
     monkeypatch.setattr(_mp, "_agent_ledger", lambda: _ledger)
