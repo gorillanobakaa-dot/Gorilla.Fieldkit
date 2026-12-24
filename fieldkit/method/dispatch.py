@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 
 from . import duration as dur
-from . import flaky, throughput
+from . import throughput
 from ..core import heldfile
 
 POLICY = Path(__file__).with_name("dispatch.yaml")
@@ -686,8 +686,8 @@ def _tick(repo, gh, pol, now, st, rep, builder, predictor, conflicts, culprit_fi
     # 1. read every batch in flight
     for b in st["stack"]:
         if b["ci"] in ("pending", "green"):
-            runs = gh.check_runs(b["head"])               # a first red is re-run once before it counts (flaky.judge)
-            v = flaky.judge(repo, gh, b, runs, verdict(runs, required), now, rep, dry_run)
+            runs = gh.check_runs(b["head"])
+            v = verdict(runs, required)
             if v == "green" and b["ci"] != "green":
                 b["green_at"] = now
                 if b.get("bisect") and not b.get("stepped"):     # a green probe: its half is good, and it merges
