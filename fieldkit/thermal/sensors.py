@@ -403,6 +403,19 @@ def _keep_proof(name, detail, path=None, boot=None):
         pass
 
 
+def _prove(fn, kw):
+    """One proof; a surface-looking sensor gets the longer second one. -> (ok, detail)."""
+    ok, detail = prove_live(fn, **kw)
+    if ok and "[surface sensor]" in detail:
+        # a SLOW die-tracking sensor looks like skin in a 20-second test: the EC cpu value climbed only
+        # 32 -> 38 C in that test yet reached 82 C in a real compile (2026-10-02 07:50). Give it a minute.
+        ok2, detail2 = prove_live(fn, settle=45 if kw.get("settle", 8) else 0, samples=8, interval=kw.get("interval", 2.0),
+                                  rise=kw.get("rise", 2.0), threads=kw.get("threads"), load=kw.get("load", _load))
+        if ok2:
+            detail = detail2 + " (after a 60 s load)"
+    return ok, detail
+
+
 def best(prove=True, **kw):
     """The first provider that reads and (when `prove`) moves under load. -> (name, fn, detail) or (None, None, why).
     A sensor proven since boot is not proven again (state/thermal/sensor.json); a caller that injects its own `load`
@@ -418,14 +431,7 @@ def best(prove=True, **kw):
         kept = _proven_this_boot(name) if keep else None
         if kept:
             return name, fn, kept + " (proven earlier since boot)"
-        ok, detail = prove_live(fn, **kw)
-        if ok and "[surface sensor]" in detail:
-            # a SLOW die-tracking sensor looks like skin in a 20-second test: the EC cpu value climbed only
-            # 32 -> 38 C in that test yet reached 82 C in a real compile (2026-10-02 07:50). Give it a minute.
-            ok2, detail2 = prove_live(fn, settle=45 if kw.get("settle", 8) else 0, samples=8, interval=kw.get("interval", 2.0),
-                                      rise=kw.get("rise", 2.0), threads=kw.get("threads"), load=kw.get("load", _load))
-            if ok2:
-                detail = detail2 + " (after a 60 s load)"
+        ok, detail = _prove(fn, kw)
         tried.append(f"{name}: {detail}")
         if ok:
             if keep:
