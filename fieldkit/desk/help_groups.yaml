@@ -26,7 +26,7 @@ groups:
   title: Other sessions and computers
   line: Zero, peers, jobs
   show: [zero, peers, mac, task]
-  verbs: [zero, peers, sessions, sessions-nested, agent-sessions, agents, agent, room, who, task, dispatch, rotate, roundup, enqueue, hub, mac, macair, mcp, mcp-eval, mcp-probe, mcp-remote, net, net-webrtc-diag, join, connect, reconnect, send, escalate, pool, scratch, session-review, lifecycle]
+  verbs: [zero, peers, sessions, sessions-nested, agent-sessions, agents, agent, room, who, task, rotate, roundup, hub, mac, macair, mcp, mcp-eval, mcp-probe, mcp-remote, net, net-webrtc-diag, join, connect, reconnect, send, escalate, pool, scratch, session-review, lifecycle]
 - id: build
   title: Build, test and repair
   line: builds, tests, repair

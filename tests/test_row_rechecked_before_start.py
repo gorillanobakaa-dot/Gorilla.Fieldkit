@@ -153,6 +153,37 @@ def test_no_fresh_look_for_a_row_whose_pull_request_waits(env, tmp_path):
     assert [b.name for b, _ in env.started] == ["row-F4.md"], "one fresh look per free slot, the oldest first, as before"
 
 
+def test_a_row_an_open_pull_request_changes_gets_no_job_whoever_sent_it(env):
+    """2026-12-24, 01:03: a job got eleven rows a session had finished in two pull requests still in the merge line."""
+    env.row_requests = lambda: {"F4": 2954}                  # no job in the ledger names the row
+    st = run(env, {}, {})
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+    assert st["slot_waits"]["F4"] == slotfill.WAITS_MERGE, "the idle line says why"
+
+
+def test_github_down_holds_no_row(env):
+    env.row_requests = lambda: 1 / 0
+    run(env, {}, {})
+    assert [b.name for b, _ in env.started] == ["row-F4.md"], "the ledger decides alone, as before"
+
+
+def test_the_list_names_the_rows_of_every_open_request_but_a_parked_one(monkeypatch):
+    asked = []
+
+    class GH:
+        slug = "o/r"
+
+        def _json(self, *a):
+            asked.append(a)
+            return [{"number": 1, "headRefName": "a", "files": [{"path": "docs/plan/rows/G1.2.md"}, {"path": "docs/x.md"}]},
+                    {"number": 2, "headRefName": "parked", "files": [{"path": "docs/plan/rows/G1.3.md"}]},
+                    {"number": 3, "headRefName": "b", "files": None}]
+    p = keeper.Ports(".")
+    monkeypatch.setattr(p, "gh", lambda: GH())
+    monkeypatch.setattr(p, "parked", lambda branch: branch == "parked")
+    assert p.row_requests() == {"G1.2": 1} and len(asked) == 1
+
+
 # ---------------------------------------------------------------- job truth: an older job is not started again
 
 class Truth:

@@ -147,9 +147,6 @@ economy restore:
 economy strip:
   draft: true
   title: remove the economy rules from an agent
-enqueue:
-  draft: true
-  title: queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)
 evidence sources:
   draft: true
   title: 'the source registry: find, check, probe'
