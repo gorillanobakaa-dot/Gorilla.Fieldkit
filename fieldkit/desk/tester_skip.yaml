@@ -9,7 +9,7 @@ verbs:
   sync: "moves both machines against GitHub"
   keeper-tick: "restarts and starts side jobs"
   hub-start: "starts the agents' room, a program that stays running (CI 2026-12-22: the sweep left it behind)"
-  eta-calibrate: "loads the whole processor for minutes to measure it (247 and 286 s in CI, 2026-12-24)"
+  eta-calibrate: "loads the whole processor for minutes to measure it (247 and 286 s in CI, 2026-12-24); tests/test_calibrate.py runs it with small loads"
 
 # These run in the sweep, but do not end by themselves within two minutes: a window, a watch, a wait for an answer, a
 # long check. Each was closed after 120 s without a new line (15 x 2 minutes in a run, 2026-12-24); now after 20 s.
