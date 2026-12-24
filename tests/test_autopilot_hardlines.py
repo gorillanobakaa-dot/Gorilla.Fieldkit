@@ -266,7 +266,6 @@ def test_stage_and_commit_before_a_mandated_push_is_that_push(nostop, tmp_path):
     "git add -A | sh && fieldkit ship push",
     "git add -A & fieldkit ship push",
     "git add -A\nfieldkit ship push\ngit push",
-    "git add -A > log && fieldkit ship push",
     "git commit -m x || fieldkit ship push",
     "git -c core.hooksPath=/x commit -m x && fieldkit ship push",
     "rm -rf /w/other && fieldkit ship push",
@@ -381,6 +380,56 @@ def test_a_ship_push_by_its_full_path_asks_the_push_door(cmd, nostop):
     door = Door(allow={"push"}, force=True)
     assert dm(cmd, door, nostop) == "allow"
     assert door.asked[-1][0] == "push"
+
+
+# ---- 2026-12-24: work, then the push, on one line (270 of 320 refused pushes in two days) ---------------------------
+def test_other_work_before_a_mandated_push_is_two_calls_on_one_line(nostop, tmp_path):
+    here = str(tmp_path).replace("\\", "/")
+    for cmd in ("git add -A > log && fieldkit ship push",
+                "git status 2>&1 | head -2; fieldkit ship push --auto",
+                "python -m fieldkit privacy scan . --git && timeout 90 fieldkit ship push --auto 2>&1 | tail -5",
+                f"cd {here}\npython check.py | head -4\nfieldkit ship push --auto",
+                "cat > note.md <<'E'\nexport A=1\ngit push\nE\nfieldkit ship push --auto",
+                "git checkout --theirs a.txt && git add a.txt && fieldkit ship push",
+                "git branch --show-current; fieldkit ship push",
+                "fieldkit ship push --auto > push.log 2>&1",
+                "fieldkit ship push --auto > push.log 2>&1; tail -n 8 push.log",
+                "fieldkit ship push --auto 2>&1 | grep -E 'NEXT|refused' | head -3"):
+        assert dm(cmd, Door(allow={"push"}, force=True), nostop) == "allow", cmd
+        assert dm(cmd, Door(), nostop) == "deny", "no mandate: refused, " + cmd
+    door = Door(allow={"push"}, force=True)
+    dm(f"ls; cd {here}; ls\nfieldkit ship push", door, nostop)
+    assert door.asked[-1] == ("push", {"repo_path": here}), "the mandate is asked about the folder the push runs in"
+
+
+@pytest.mark.parametrize("cmd", [
+    "git switch other && fieldkit ship push",                  # the mandate is asked before the line runs
+    "git checkout -b x && fieldkit ship push",
+    "gh pr checkout 5; fieldkit ship push",
+    "git symbolic-ref HEAD refs/heads/x; fieldkit ship push",
+    "git remote add x y; fieldkit ship push",
+    "git config remote.origin.pushurl x; fieldkit ship push",
+    "if true; then git remote add x y; fi; fieldkit ship push",
+    "export X=1\nfieldkit ship push",                          # the shell itself is changed
+    "PATH=/evil:$PATH; fieldkit ship push",
+    "fieldkit(){ ls; }; fieldkit ship push",
+    "alias fieldkit=ls; fieldkit ship push",
+    "ls | bash; fieldkit ship push",
+    "echo $(ls); fieldkit ship push",
+    "sleep 5 & fieldkit ship push",
+    "echo \\\nfieldkit ship push",                             # the push is a word of the echo
+    "cat > n <<E\n$(git push)\nE\nfieldkit ship push",
+    "(cd /w/other; ls); fieldkit ship push",                   # which folder the push runs in is not known
+    "for f in a b; do cd $f; done; fieldkit ship push",
+    "cd $X && fieldkit ship push",
+    "git push; fieldkit ship push",                            # the work meets every hard line on its own
+    "gh pr merge 5 && fieldkit ship push",
+    "fieldkit ship push > hooks/pre-push.txt 2>&1; git push",
+    "fieldkit ship push --auto > ~/.claude/hooks/x.log 2>&1",
+    "fieldkit ship push > a.log 2>&1; tail a.log > /etc/x",
+])
+def test_work_that_could_change_the_push_keeps_the_door_shut(cmd, nostop):
+    assert dm(cmd, Door(allow={"push", "approval"}, force=True), nostop) == "deny"
 
 
 def test_a_ship_command_the_mandate_was_not_asked_about_says_so(nostop):
