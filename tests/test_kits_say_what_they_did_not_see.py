@@ -115,6 +115,7 @@ def test_a_download_the_server_refused_is_no_measurement(monkeypatch):
 
 
 def test_the_old_agent_is_found_by_its_module_name(monkeypatch):
+    pytest.importorskip("winreg", reason="the HDMI kit is a Windows kit: it reads the registry")
     from fieldkit.kits.hdmi_harness import MODULE, install
     asked = []
     monkeypatch.setattr(install.system, "ps", asked.append)
