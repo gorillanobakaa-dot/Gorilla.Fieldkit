@@ -85,10 +85,11 @@ def _alive(tab, pid, ct):
 
 
 def _below(tab, root):
-    """All live descendants of root (pid -> creation time) by ppid, from the one table."""
+    """All live descendants of root (pid -> creation time) by ppid, from the one table. One older than its parent is
+    not its child: Windows gives the number of a parent that ended to a new program."""
     kids = {}
-    for pid, (ppid, st, _ct) in tab.items():
-        if st not in ("Z", "X"):
+    for pid, (ppid, st, ct) in tab.items():
+        if st not in ("Z", "X") and not (ppid in tab and ct < tab[ppid][2] - contain.CT_TOL):
             kids.setdefault(ppid, []).append(pid)
     out, stack = {}, [root]
     while stack:

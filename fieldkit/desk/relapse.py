@@ -28,6 +28,7 @@ from pathlib import Path
 from ..core import settings
 from ..ui import layout
 from . import worklist
+from fieldkit.core.settings import load_yaml
 
 ENGINE = ("scan", "check", "rules", "pay")         # the program's own verbs: nothing is added to them
 PRICES = Path(__file__).resolve().parents[1] / "tokens" / "prices.json"
@@ -189,8 +190,7 @@ def week_table(r: dict, base: dict | None = None) -> dict:
     """G17.28: the outcome table of one result against the audited week. -> {rows, grew, calls}; a row has the count,
     the count per 1,000 calls, the audited week's, and `grew` when the rate per 1,000 is higher than the audited one."""
     if base is None:
-        import yaml
-        base = yaml.safe_load(BASELINE.read_text(encoding="utf-8"))
+        base = load_yaml(BASELINE.read_text(encoding="utf-8"))
     calls = max(int(r.get("calls") or 0), 1)
     out = (r.get("ledger") or {}).get("outcomes") or {}
     retries = sum(int(x.get("times") or 0) for x in r.get("same_command_again_after_it_failed") or [])

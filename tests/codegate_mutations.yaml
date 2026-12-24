@@ -4,7 +4,7 @@
   swap: ['        if n > LIMIT and grew:', '        if False:']
   why: a function that grows past the limit is refused
 - file: fieldkit/method/codegate.py
-  swap: ['ast.dump(was[0]) != ast.dump(node) and n > was[1]', 'True']
+  swap: ['was is None or n > was[1]', 'True']
   why: an old large function that did not grow passes
 - file: fieldkit/method/codegate.py
   swap: ['.startswith("night/batch-")', '.startswith("no-such-branch")']

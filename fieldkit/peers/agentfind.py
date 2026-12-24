@@ -122,9 +122,16 @@ def version_of(exe, args, run=fkproc.run):
     return text.splitlines()[0][:80] if text else ""
 
 
+def _version_if_right(path, vargs, must, run, wanted):
+    """The version line, "" when nobody needs it, None for another program (the desktop app's own claude.exe)."""
+    ver = version_of(path, vargs, run) if wanted or must else ""
+    return ver if must in ver else None
+
+
 def find_one(name, which=shutil.which, procs=None, glob=_glob.glob, isfile=os.path.isfile, run=fkproc.run,
-             osname=None, home=None, env=None):
-    """-> {agent, installed, path, version, how, running}. how: 'PATH', 'process', 'known place' or ''."""
+             osname=None, home=None, env=None, version=True):
+    """-> {agent, installed, path, version, how, running}. how: 'PATH', 'process', 'known place' or ''.
+    version=False starts a program only when its version line decides whether it is the right one (`must`)."""
     stems, vargs, must = AGENTS[name]
     procs = process_list() if procs is None else procs
     pids, pexes = running(procs, stems)
@@ -145,8 +152,8 @@ def find_one(name, which=shutil.which, procs=None, glob=_glob.glob, isfile=os.pa
         seen.add(path)
         if name == "agy" and Path(path).stem.lower() in ("antigravity", "electron"):
             continue
-        ver = version_of(path, vargs, run)
-        if must and must not in ver:                             # e.g. the desktop app's own claude.exe: not Claude Code
+        ver = _version_if_right(path, vargs, must, run, version)
+        if ver is None:
             continue
         return {"agent": name, "installed": True, "path": path, "version": ver, "how": how, "running": pids}
     return {"agent": name, "installed": False, "path": "", "version": "", "how": "", "running": pids}
@@ -158,8 +165,8 @@ def find_all(names=None, **kw):
 
 
 def find_path(name, **kw):
-    """The program's path, or None."""
-    return find_one(name, **kw)["path"] or None
+    """The program's path, or None. Starting every agent only to drop its version cost 5 s a call (G18.19)."""
+    return find_one(name, version=False, **kw)["path"] or None
 
 
 def main(argv=None):

@@ -50,6 +50,7 @@ import shutil
 import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 SOURCES = HERE / "sources.yaml"
@@ -86,8 +87,7 @@ def _run(cmd, timeout=120):
 
 
 def load_sources(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or SOURCES).read_text(encoding="utf-8"))
+    return load_yaml(Path(path or SOURCES).read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- versions

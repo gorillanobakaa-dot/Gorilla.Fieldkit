@@ -10,6 +10,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 CODE = ("__init__.py", "cli.py", "engine.py", "pick.py", "procs.py", "remote.py")
@@ -70,13 +71,12 @@ def toolbox_root(explicit=None, start=None):
 
 def export(dest):
     """Write the copy into dest/Session.Control.tool. -> the folder."""
-    import yaml
     out = Path(dest) / NAME
     pkg = out / "sessioncontrol"
     pkg.mkdir(parents=True, exist_ok=True)
     for name in CODE:
         shutil.copyfile(HERE / name, pkg / name)
-    (pkg / "adapters.json").write_text(json.dumps(yaml.safe_load((HERE / "adapters.yaml").read_text(encoding="utf-8")),
+    (pkg / "adapters.json").write_text(json.dumps(load_yaml((HERE / "adapters.yaml").read_text(encoding="utf-8")),
                                                   indent=1), encoding="utf-8")
     (out / "session_control.py").write_text(RUN_PY, encoding="utf-8")
     (out / "run.sh").write_bytes(RUN_SH.encode())

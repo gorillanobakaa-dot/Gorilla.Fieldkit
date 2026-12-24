@@ -19,9 +19,9 @@ import json
 import os
 from pathlib import Path
 
-import yaml
 
 from ..core import settings
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 LOCALES = HERE / "locales"
@@ -92,7 +92,7 @@ def locale(country):
     p = LOCALES / f"{country}.yaml"
     if not p.is_file():
         raise BadProfile(f"country {country!r}: one of {', '.join(countries())}")
-    return yaml.safe_load(p.read_text(encoding="utf-8"))
+    return load_yaml(p.read_text(encoding="utf-8"))
 
 
 def path(where=None):

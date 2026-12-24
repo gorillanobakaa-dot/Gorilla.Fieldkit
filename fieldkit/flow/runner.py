@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fieldkit import proc
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 try:
     import yaml
@@ -39,7 +40,7 @@ def load_workflow(name_or_path):
         p = WORKFLOWS / f"{name_or_path}.yaml"
     if not p.is_file():
         raise FileNotFoundError(f"no workflow {name_or_path!r}; have {workflow_names()}")
-    wf = yaml.safe_load(p.read_text(encoding="utf-8"))
+    wf = load_yaml(p.read_text(encoding="utf-8"))
     ids = [s.get("id") for s in wf.get("steps", [])]
     if not ids or None in ids or len(set(ids)) != len(ids):
         raise ValueError(f"{p.name}: every step needs a unique id")

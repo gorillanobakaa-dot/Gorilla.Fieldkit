@@ -8,14 +8,14 @@ loop adopted for it; the ledger lines still open for it. Nothing is run here.
 """
 import json
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 
 
 def load():
-    return yaml.safe_load((HERE / "projects.yaml").read_text(encoding="utf-8")) or {}
+    return load_yaml((HERE / "projects.yaml").read_text(encoding="utf-8")) or {}
 
 
 def prefixed(project, cid):
@@ -32,7 +32,7 @@ def _recipe_steps(name, root):
     p = Path(root) / "fieldkit" / "emerge" / "recipes" / f"{name}.yaml"
     if not p.is_file():
         return []
-    stages = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("stages") or {}
+    stages = (load_yaml(p.read_text(encoding="utf-8")) or {}).get("stages") or {}
     out = []
     for i, (st, d) in enumerate(stages.items(), 1):
         needs = (d or {}).get("needs") or []
@@ -47,7 +47,7 @@ def section(name, root=None, tools=None, ledger=None):
     cfg = load()[name]
     root = Path(root or HERE.parents[1])
     if tools is None:
-        tools = [t["id"] for t in yaml.safe_load((root / "fieldkit" / "desk" / "tools.yaml").read_text(encoding="utf-8"))["tools"]]
+        tools = [t["id"] for t in load_yaml((root / "fieldkit" / "desk" / "tools.yaml").read_text(encoding="utf-8"))["tools"]]
     pre, fam = cfg["prefix"], set(cfg.get("families") or [])
     ids = sorted(t for t in tools if t.startswith(pre) or t in fam)
     adopted = []

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from fieldkit.core import uilang
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 LIST = Path(__file__).with_name("uilang_tables.yaml")
@@ -13,8 +14,7 @@ BLANK = re.compile(r"{\w*}")
 
 
 def _yaml(path):
-    import yaml
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path).read_text(encoding="utf-8")) or {}
 
 
 def problems(table):

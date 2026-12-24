@@ -25,6 +25,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = "rules/song.yaml"
@@ -36,8 +37,7 @@ READERS = {"CLAUDE.md": ["claude-code"], "AGENTS.md": ["claude-code", "codex"], 
 
 
 def policy(root=None):
-    import yaml
-    return yaml.safe_load((Path(root or ROOT) / POLICY).read_text(encoding="utf-8"))
+    return load_yaml((Path(root or ROOT) / POLICY).read_text(encoding="utf-8"))
 
 
 def _cache_dir():

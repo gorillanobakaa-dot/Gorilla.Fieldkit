@@ -27,6 +27,7 @@ from .core import heldfile
 
 from . import planrows
 from . import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOW_FILE = Path(__file__).with_name("masterplan_allow.yaml")
@@ -138,9 +139,8 @@ LABELS = Path(__file__).with_name("plan_labels.yaml")
 
 def section_title(letter, path=None):
     """P135: a plain section title for the letter of a row id ('G' -> 'Owner orders since 2026-12-09 (G)')."""
-    import yaml
     p = Path(path) if path else LABELS
-    words = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
+    words = (load_yaml(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
     plain = words.get(letter) or f"Older rows, letter {letter}"
     return f"{plain} ({letter})"
 
@@ -451,8 +451,7 @@ def set_alias(root, keep, other):
 def allowed(root=None):
     import fnmatch
     try:
-        import yaml
-        data = yaml.safe_load(ALLOW_FILE.read_text(encoding="utf-8")) or {}
+        data = load_yaml(ALLOW_FILE.read_text(encoding="utf-8")) or {}
     except (OSError, ImportError, ValueError):
         data = {}
     pats = [str(x.get("path") if isinstance(x, dict) else x) for x in data.get("allow", [])]

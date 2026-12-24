@@ -61,8 +61,11 @@ def _walk(p):
 
 
 def _capture(argv):
-    """The first parser a sub-main builds and parses with `argv`, or None. Nothing is run past the parse."""
+    """The first parser a sub-main builds and parses with `argv`, or None. Nothing is run past the parse, and a command
+    that reads its words by hand stops at the first program it would start (`onestart` started nine, 7.7 s a build)."""
     import argparse
+    import subprocess
+    import threading
     from .. import cli
     from . import crossos
     real = {n: getattr(argparse.ArgumentParser, n) for n in ("parse_args", "parse_known_args")}
@@ -72,6 +75,14 @@ def _capture(argv):
 
     argparse.ArgumentParser.parse_args = grab
     argparse.ArgumentParser.parse_known_args = grab
+    real_start, mine = subprocess.Popen.__init__, threading.get_ident()
+
+    def refuse(self, *a, **k):
+        if threading.get_ident() != mine:                       # the gates of a push run side by side in one process
+            return real_start(self, *a, **k)
+        raise _Captured(None)
+
+    subprocess.Popen.__init__ = refuse
     old_handle = crossos.handle
     crossos.handle = lambda args, main, say=None, err=None: None
     try:
@@ -85,6 +96,7 @@ def _capture(argv):
     finally:
         argparse.ArgumentParser.parse_args = real["parse_args"]
         argparse.ArgumentParser.parse_known_args = real["parse_known_args"]
+        subprocess.Popen.__init__ = real_start
         crossos.handle = old_handle
     return None
 
@@ -128,8 +140,8 @@ def generate():
 def _generate(cli, top):
     sub = next(a for a in top._actions if a.dest == "cmd")
     root = {"v": {}, "f": {"--json": 0, "--version": 0, "-h": 0, "--help": 0}, "c": [], "open": False}
-    import yaml
-    routes = set((yaml.safe_load(ARGS_FILE.read_text(encoding="utf-8")) or {}).get("routes") or [])
+    from fieldkit.core.settings import load_yaml
+    routes = set((load_yaml(ARGS_FILE.read_text(encoding="utf-8")) or {}).get("routes") or [])
     for name, sp in sorted(sub.choices.items()):
         node = _walk(sp)
         node["f"].update({"-h": 0, "--help": 0})
@@ -379,8 +391,8 @@ def args_spec(path=None):
     p = Path(path) if path else ARGS_FILE
     key = "args:" + str(p)
     if key not in _CACHE:
-        import yaml
-        _CACHE[key] = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("commands") or {}
+        from fieldkit.core.settings import load_yaml
+        _CACHE[key] = (load_yaml(p.read_text(encoding="utf-8")) or {}).get("commands") or {}
     return _CACHE[key]
 
 
@@ -700,12 +712,12 @@ def signature_findings(root=None, t=None):
     """-> [(file name, signature id, word)]: every `fieldkit WORD` or `fk WORD` in a signature's fix line whose WORD
     is no command. A fix line that names a command that does not exist sends a reader into a dead end at the moment
     they are already stuck. One reader for the test in CI and for the push gate."""
-    import yaml
+    from fieldkit.core.settings import load_yaml
     root = Path(root) if root else Path(__file__).resolve().parents[2]
     verbs = (t or tree())["v"]
     bad = []
     for f in sorted((root / "fieldkit" / "build" / "signatures").glob("*.yaml")):
-        for s in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("signatures", []):
+        for s in (load_yaml(f.read_text(encoding="utf-8")) or {}).get("signatures", []):
             bad += [(f.name, s["id"], m.group(1)) for m in _SIG_CMD.finditer(s.get("fix", ""))
                     if m.group(1) not in verbs and m.group(1) not in SIG_NAMES]
     return bad

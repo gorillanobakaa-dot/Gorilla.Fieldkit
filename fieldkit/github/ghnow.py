@@ -23,6 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 CACHE_TTL = 30
@@ -36,9 +37,8 @@ PR_STATES = ("conflicting", "red", "running", "waiting", "green", "no_ci")
 
 # ---- data ---------------------------------------------------------------------------------------------------------
 def config():
-    import yaml
     from fieldkit.github import limits
-    cfg = yaml.safe_load((HERE / "ghnow.yaml").read_text(encoding="utf-8")) or {}
+    cfg = load_yaml((HERE / "ghnow.yaml").read_text(encoding="utf-8")) or {}
     a = limits.absolute()
     cfg["limits"] = {k: a[k] for k in limits.OSES}          # the one source: limits.yaml (measured, else seen live)
     cfg["account_total"] = a["total"]                        # GitHub limits the account as a whole, not per system

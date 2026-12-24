@@ -32,6 +32,7 @@ import yaml
 from ..buildh import claims as cl
 from ..buildh import decisions as dec
 from . import ledger, status
+from fieldkit.core.settings import load_yaml
 
 REL = Path("intents") / "CONSISTENCY.yaml"
 TOOLS = ("working scripts/audit_privacy_claims.py", "gorilla-patchset/windows/audit_privacy_claims.py")
@@ -129,7 +130,7 @@ def path_for(owner):
 def load(owner, write_seed=False):
     """-> items. With write_seed, the file is created (or the missing seed ids appended) in the owner repository."""
     p = path_for(owner)
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) if p.is_file() else None
+    data = load_yaml(p.read_text(encoding="utf-8")) if p.is_file() else None
     items = (data or {}).get("items") or []
     have = {i.get("id") for i in items}
     missing = [s for s in SEED if s["id"] not in have]

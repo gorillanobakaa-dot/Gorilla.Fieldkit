@@ -25,6 +25,7 @@ import sys
 import time
 from pathlib import Path
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).resolve().parent / "profiles.yaml"
 PRICES = Path(__file__).resolve().parents[1] / "tokens" / "prices.json"
@@ -32,8 +33,7 @@ ROLES = ("orchestrator", "executor", "helper")
 
 
 def _yaml(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8"))
+    return load_yaml(Path(path or DATA).read_text(encoding="utf-8"))
 
 
 def load(path=None):
