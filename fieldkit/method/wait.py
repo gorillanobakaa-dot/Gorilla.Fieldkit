@@ -2,7 +2,7 @@
 
     fieldkit wait --until "git log -1 --format=%s" --matches "^Add" [--timeout 600] [--every 5]
     fieldkit wait --until "test -f build/done"                       (exit code 0 is the condition)
-    fieldkit wait --until-file PATH [--timeout 600]
+    fieldkit wait --until-file PATH [--matches RE] [--timeout 600]   (the file is there, or its end holds a line like RE)
 
 A fixed sleep is either too short (the next step runs too early and fails in a way that looks real) or too long
 (time wasted on every run). This polls the thing itself until it is true, with a deadline, and says how long it
@@ -28,6 +28,20 @@ def check(argv, matches=None, expect_exit=0, timeout=60):
     return ok, out
 
 
+def file_state(path, matches=None):
+    """-> (the condition holds, what was seen): the file is there, or, with `matches`, the end of it matches."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 8192))
+            end = f.read().decode("utf-8", "replace") if matches is not None else ""
+    except OSError:
+        return Path(path).exists() and matches is None, f"{path} {'cannot be read' if Path(path).exists() else 'does not exist'}"
+    if matches is None:
+        return True, f"{path} exists"
+    return bool(re.search(matches, end, re.M)), end.strip()
+
+
 def wait(argv=None, path=None, matches=None, expect_exit=0, timeout=600.0, every=5.0, clock=time.monotonic,
          sleep=time.sleep):
     start = clock()
@@ -35,7 +49,7 @@ def wait(argv=None, path=None, matches=None, expect_exit=0, timeout=600.0, every
     while True:
         tries += 1
         if path is not None:
-            ok, last = Path(path).exists(), f"{path} {'exists' if Path(path).exists() else 'does not exist'}"
+            ok, last = file_state(path, matches)
         else:
             ok, last = check(argv, matches, expect_exit)
         waited = clock() - start
@@ -52,7 +66,7 @@ def main(argv=None, prog="fieldkit wait"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--until", help="the command to check, as one string")
-    g.add_argument("--until-file", help="wait until this path exists")
+    g.add_argument("--until-file", help="wait until this path exists (with --matches: until its end matches)")
     ap.add_argument("--matches", help="regex the command's output must match (instead of its exit code)")
     ap.add_argument("--exit", type=int, default=0, dest="expect_exit", help="the exit code that means done (0)")
     ap.add_argument("--timeout", type=float, default=600)

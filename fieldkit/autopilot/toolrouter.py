@@ -1038,6 +1038,35 @@ def wait_rewrite(command, cwd="", tree=None):
     return "".join(out) if changed else None
 
 
+# -- 2026-12-24 (G17.23): 48 of 156 refused calls in one night were `sleep 60; cat .../tasks/ID.output`: a job looks at its
+#    own background command. The line under the output says when the command ended, so the pause becomes a wait for it.
+PAUSE = re.compile(r"\s*(?:sleep|Start-Sleep(?:\s+-s(?:econds)?)?)\s+(\d+)s?\s*", re.I)
+TASK_OUTPUT = re.compile(r"[^\s\"'|;&<>()$`]*[\\/]tasks[\\/]\w+\.output\b")
+
+
+def _one_pause(parts):
+    """-> the place of the one plain pause in a line of plain statements that starts with it, else None."""
+    first = next((i for i, (text, _sep) in enumerate(parts) if text.strip()), 0)
+    plain = not any(_COMPOUND.match(text.strip()) for text, _sep in parts)
+    pauses = sum(bool(PAUSE.fullmatch(text)) for text, _sep in parts)
+    return first if plain and pauses == 1 and PAUSE.fullmatch(parts[first][0]) and parts[first][1] in (";", "&&", "\n") else None
+
+
+def pause_rewrite(command):
+    """-> `command` with a pause before a look at a background command's output turned into a wait for the end of that
+    command, no longer than the pause; None when the line is anything else."""
+    tree, parts = updated_tree(), _split_top(command)
+    if not parts or not tree or "<<" in command:
+        return None
+    i = _one_pause(parts)
+    seen = None if i is None else TASK_OUTPUT.search("".join(text + sep for text, sep in parts[i + 1:]))
+    if not seen:
+        return None
+    seconds, path = max(6, int(PAUSE.fullmatch(parts[i][0]).group(1))), seen.group(0).replace("\\", "/")
+    parts[i] = (f'(cd "{tree}" && {FK} wait --until-file "{path}" --matches "^\\[(exited|killed)" --timeout {seconds})', ";")
+    return "".join(text + sep for text, sep in parts)
+
+
 def rewrite(command, cwd=""):
     """-> (new command, the rule it corrected) or None."""
     r = route(command, cwd)
@@ -1045,7 +1074,8 @@ def rewrite(command, cwd=""):
         return None
     new = (heredoc_rewrite(command) if r["route"] == "code-with-backslashes-in-a-heredoc"
            else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"]
-           else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"] else None)
+           else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"]
+           else pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)
     if not new or new == command or route(new, cwd):
         return None                                   # the fix must leave nothing else refused
     return new, r["route"]
