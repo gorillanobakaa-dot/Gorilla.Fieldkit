@@ -23,3 +23,9 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['if b.get("mergeable") == "CONFLICTING" or ctx["ci"](b["headRefOid"])[0] == "red":', 'if False:']
   why: a batch that failed holds back the repairs of all its members
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['            worktrees._git(d, "update-ref", "--no-deref", "HEAD", "HEAD")', '            pass']
+  why: the folder of an ended job keeps the branch, and the repair job makes up a second one
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['and not tasks.is_live(t, ctx["now"], None):', 'and True:']
+  why: the branch is taken from under a job that is still at work
