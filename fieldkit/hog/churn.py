@@ -572,48 +572,56 @@ def scan_lines(res, root=PKG_ROOT, lang="en"):
 
 
 # ---- CLI ----------------------------------------------------------------------------------------------------------
+def _main_hooks(ns, cfg, lang):
+    ev = getattr(ns, "event", None)
+    events = [ev] if ev else list(EVENTS)
+    res = [run_hook(e, module=getattr(ns, "module", None) or "fieldkit.autopilot.room",
+                    args=tuple(getattr(ns, "hook_arg", None) or ["--hook"])) for e in events]
+    bad = verdict(res, cfg)
+    if ns.json:
+        print(json.dumps({"results": res, "over_budget": bad, "budget": budget(cfg)}, indent=1))
+        return 1 if bad else 0
+    print("\n".join(hooks_lines(res, cfg, lang)))
+    print(_t("hooks_fail" if bad else "hooks_pass", lang, why="; ".join(verdict(res, cfg, lang))) if lang != "en" else
+          "churn hooks: " + ("FAIL - " + "; ".join(bad) if bad else "PASS (every event inside its budget)"))
+    if bad:
+        print("NEXT: fieldkit hog churn scan names the call; replace it with an in-process read or a cache")
+    return 1 if bad else 0
+
+
+def _main_trace(ns, lang):
+    res = trace(ns.secs)
+    if ns.json:
+        print(json.dumps(res, indent=1))
+        return 0
+    print("\n".join(trace_lines(res, lang=lang)))
+    print("NEXT: " + ("fieldkit hog churn hooks shows whether a hook is the starter" if res["events"] else "nothing new started"))
+    return 0
+
+
+def _main_scan(ns, lang):
+    res = scan()
+    if ns.json:
+        print(json.dumps(res, indent=1))
+        return 1 if res["new"] else 0
+    print("\n".join(scan_lines(res, lang=lang)))
+    print("churn scan: " + ("FAIL" if res["new"] else "PASS") if lang == "en" else
+          _t("scan_fail" if res["new"] else "scan_pass", lang))
+    if res["new"]:
+        print("NEXT: make the call in-process (ctypes, a file read, a cache), or add KEY: REASON to "
+              "fieldkit/hog/churn_allow.yaml when it is gated (SessionStart only, cached, rare)")
+    return 1 if res["new"] else 0
+
+
 def main(ns, cfg):
     from ..core import uilang
     lang = uilang.screen()
     act = ns.churn_cmd or "hooks"
     if act == "hooks":
-        ev = getattr(ns, "event", None)
-        events = [ev] if ev else list(EVENTS)
-        res = [run_hook(e, module=getattr(ns, "module", None) or "fieldkit.autopilot.room",
-                        args=tuple(getattr(ns, "hook_arg", None) or ["--hook"])) for e in events]
-        bad = verdict(res, cfg)
-        shown = verdict(res, cfg, lang) if lang != "en" else bad
-        if ns.json:
-            print(json.dumps({"results": res, "over_budget": bad, "budget": budget(cfg)}, indent=1))
-        else:
-            print("\n".join(hooks_lines(res, cfg, lang)))
-            print(_t("hooks_fail" if bad else "hooks_pass", lang, why="; ".join(shown)) if lang != "en" else
-                  "churn hooks: " + ("FAIL - " + "; ".join(bad) if bad else "PASS (every event inside its budget)"))
-            if bad:
-                print("NEXT: fieldkit hog churn scan names the call; replace it with an in-process read or a cache")
-        return 1 if bad else 0
+        return _main_hooks(ns, cfg, lang)
     if act == "trace":
-        res = trace(ns.secs)
-        if ns.json:
-            print(json.dumps(res, indent=1))
-        else:
-            print("\n".join(trace_lines(res, lang=lang)))
-            print("NEXT: " + ("fieldkit hog churn hooks shows whether a hook is the starter"
-                              if res["events"] else "nothing new started"))
-        return 0
-    if act == "scan":
-        res = scan()
-        if ns.json:
-            print(json.dumps(res, indent=1))
-        else:
-            print("\n".join(scan_lines(res, lang=lang)))
-            print("churn scan: " + ("FAIL" if res["new"] else "PASS") if lang == "en" else
-                  _t("scan_fail" if res["new"] else "scan_pass", lang))
-            if res["new"]:
-                print("NEXT: make the call in-process (ctypes, a file read, a cache), or add KEY: REASON to "
-                      "fieldkit/hog/churn_allow.yaml when it is gated (SessionStart only, cached, rare)")
-        return 1 if res["new"] else 0
-    return 2
+        return _main_trace(ns, lang)
+    return _main_scan(ns, lang) if act == "scan" else 2
 
 
 def add_parser(sub):

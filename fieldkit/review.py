@@ -758,8 +758,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"{_w('when_done')}\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            bad = review_view.dry_problem(e)
-            bad = review_view.dry_problem(e, True) if bad else bad
+            bad = review_view.dry_problem(e, True)
             if bad:                                   # G15.50: a command that would fail is never run nor marked done
                 say(_w("not_run", ref=e["ref"], bad=bad))
                 res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})

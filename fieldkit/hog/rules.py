@@ -40,11 +40,11 @@ def _words(f, lang):
     blanks["sess"] = (n.get("session") or "?")[:8]
     if key == "pileup":
         key += "_many" if blanks.pop("many") else "_stale"
-        fixkey, labelkey, nounkey, ppid = blanks.pop("keys")
+        fixkey, labelkey, ppid = blanks.pop("keys")
         if labelkey:
             blanks["label"] = uilang.say(table, labelkey, lang)
-        if nounkey:
-            blanks["noun"] = uilang.say(table, nounkey, lang)
+        noun = uilang.say(table, "noun_" + n["cls"], lang)       # the key itself comes back for a class with no noun
+        blanks["noun"] = blanks["noun"] if noun == "noun_" + n["cls"] else noun
         if fixkey:
             blanks["fix"] = uilang.say(table, fixkey, lang, pid=ppid, name=blanks["pname"])
         blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else uilang.say(table, "gone", lang)
@@ -457,7 +457,7 @@ def pileup(facts, cfg):
                           "many": many, "n": len(kids), "noun": noun,
                           "stale": len(stale), "h": cfg["pileup_stale_h"], "since": since,
                           "mb": f"{rss / MB:.0f}", "fix": fix,
-                          "keys": [keys[0], keys[1], "noun_" + cls if cls in NOUN else "", par[0]]})))
+                          "keys": [keys[0], keys[1], par[0]]})))
     return out
 
 
