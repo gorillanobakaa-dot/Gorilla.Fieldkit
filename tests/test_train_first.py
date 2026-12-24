@@ -63,7 +63,49 @@ def test_the_shipped_policy_has_the_limit_and_the_off_switch_works(monkeypatch):
     assert train.train_takes(Gh(), 7, now=NOW, pol=POL) is None
 
 
-def _cli(monkeypatch, takes, argv, state="green"):
+class _Prs:
+    """The open pull requests as the batch reader lists them: (number, branch, title, mergeable, files)."""
+    slug = "gorillanobakaa-dot/Gorilla.Fieldkit"
+
+    def __init__(self, rows):
+        self.rows = {r[0]: r for r in rows}
+
+    def batch_prs(self):
+        return [{"number": n, "headRefName": b, "title": t, "mergeable": m} for n, b, t, m, _ in self.rows.values()]
+
+    def files(self, n):
+        return self.rows[n][4]
+
+
+MINE = (7, "fix/a-change", "a change", "MERGEABLE", ["a.py", "dont.yaml"])
+BATCH = (9, "night/batch-1", "batch 1: 4 PRs", "MERGEABLE", ["dont.yaml", "z.py"])
+
+
+def test_a_direct_merge_never_goes_under_a_batch_with_the_same_file(monkeypatch):
+    """2026-12-24, batch 3212: green, then refused by GitHub for a file a direct merge had changed meanwhile."""
+    seen = _cli(monkeypatch, None, ["--merge", "--direct"], under=_Prs([MINE, BATCH]))
+    assert seen["merge"] is False and seen["r"]["train"]["batch"] == 9 and seen["r"]["train"]["files"] == ["dont.yaml"]
+    assert "dont.yaml" in seen["r"]["next"]
+
+
+@pytest.mark.parametrize("name,rows", [
+    ("no file in common", [MINE, (*BATCH[:4], ["z.py"])]),
+    ("the batch is lost already", [MINE, (*BATCH[:3], "CONFLICTING", BATCH[4])]),
+    ("an ordinary pull request is no batch", [MINE, (9, "fix/other", "other", "MERGEABLE", ["dont.yaml"])]),
+    ("the batch itself", [(7, *BATCH[1:])]),
+    ("main's repair never waits", [(7, "fix/main-red", "repair", "MERGEABLE", MINE[4]), BATCH]),
+])
+def test_a_direct_merge_that_breaks_no_batch_goes(name, rows):
+    assert train.batch_under(_Prs(rows), 7) is None, name
+
+
+def test_a_repository_without_the_train_is_never_listed(monkeypatch):
+    gh = _Prs([MINE, BATCH])
+    gh.slug = "x/y"
+    assert train.batch_under(gh, 7) is None
+
+
+def _cli(monkeypatch, takes, argv, state="green", under=None):
     seen = {}
     monkeypatch.setattr(train, "GH", lambda repo: Gh())
     monkeypatch.setattr(train, "newest_pr_number", lambda gh: 0)
@@ -78,6 +120,7 @@ def _cli(monkeypatch, takes, argv, state="green"):
                 "next": "old next"}
 
     monkeypatch.setattr(train, "ci_wait", waited)
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: under or _Prs([]))
     monkeypatch.setattr(train, "emit", lambda r, as_json, lines: seen.update(r=r))
     assert train.main(["ci-wait", "7", *argv]) == 0
     return seen

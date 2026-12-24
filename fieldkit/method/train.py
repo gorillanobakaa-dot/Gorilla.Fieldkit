@@ -1604,6 +1604,44 @@ def train_takes(gh, n, now=None, pol=None):
                     f"{limit} min green, ci-wait merges it here)"}
 
 
+def batch_under(gh, n):
+    """-> {"next", "batch", "files"} when an open batch of the merge train changes a file PR `n` changes too, else None.
+    2026-12-24: a pull request went in by `--direct` while a batch of four was in its tests. Both had an entry in
+    dont.yaml: our merge driver joins such a file, GitHub does not, so the green batch was refused and its 15 minutes
+    of tests on three systems were lost. `gh` is a batch.BatchGH. main's repair never waits."""
+    from . import batch
+    prs = gh.batch_prs() if batch.train_on(gh.slug) else []
+    mine = next((p for p in prs if p["number"] == n), {})
+    if mine.get("headRefName", "").startswith("fix/main-"):
+        return None
+    for p in prs:
+        busy = p is not mine and batch.is_batch_pr(p) and p.get("mergeable") != "CONFLICTING"
+        if shared := sorted(set(gh.files(n)) & set(gh.files(p["number"]))) if busy else []:
+            return {"batch": p["number"], "files": shared,
+                    "next": f"#{n} is green and stays open: batch #{p['number']} is in its tests with the same file "
+                            f"({shared[0]}); a merge now would make GitHub refuse that batch. The merge train takes #{n} next"}
+    return None
+
+
+def _direct_merge(gh, a):
+    """`ci-wait N --merge --direct`: the batches are looked at after the wait, for one may have started meanwhile."""
+    from . import batch
+    r = ci_wait(gh, a.pr, a.max_wait * 60)
+    if not r.get("ok") or r.get("state") == "merged":
+        return r
+    takes = batch_under(batch.BatchGH(a.repo), a.pr)
+    return dict(r, train=takes, next=takes["next"]) if takes else ci_wait(gh, a.pr, a.max_wait * 60, merge=True)
+
+
+def _wait_and_merge(gh, a):
+    """`ci-wait N [--merge]`: what the merge train takes is waited for and not merged here."""
+    takes = train_takes(gh, a.pr) if a.merge else None   # G18.83
+    r = ci_wait(gh, a.pr, a.max_wait * 60, merge=a.merge and takes is None)
+    if takes is not None and r.get("ok") and r.get("state") != "merged":
+        r = dict(r, train=takes, next=takes["next"])
+    return r
+
+
 def _ci_wait_lines(d):
     out = [f"#{d['pr']} {d['branch']} {d['head'][:10]}: {d['state'].upper()} - {d.get('why', '')}"]
     return out + d.get("log", []) + ([d["reuse"]] if d.get("reuse") else [])
@@ -2006,7 +2044,8 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("pr", nargs="?", help="ready, ci-wait: the PR's number or web address (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
     ap.add_argument("--direct", action="store_true", help="ci-wait --merge: merge here now, even where the merge train "
-                                                           "would take the PR")
+                                                           "would take the PR; never under a batch in its tests that "
+                                                           "changes the same file")
     ap.add_argument("--main", action="store_true", help="ci-wait: wait for main's own run of its head (or --sha), "
                                                          "following a run the queue replaced to the newer one")
     ap.add_argument("--run", help="ci-wait: wait for this workflow run id (or `latest` with --workflow); 0 ok, 1 failed")
@@ -2069,10 +2108,7 @@ def main(argv=None, prog="fieldkit ship"):
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())
-            takes = train_takes(gh_, a.pr) if a.merge and not a.direct else None      # G18.83
-            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and takes is None)
-            if takes is not None and r.get("ok") and r.get("state") != "merged":
-                r = dict(r, train=takes, next=takes["next"])
+            r = (_direct_merge if a.merge and a.direct else _wait_and_merge)(gh_, a)
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
