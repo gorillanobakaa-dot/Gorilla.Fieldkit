@@ -103,7 +103,7 @@ def lms(*args):
 def server_answers(url=URL):
     import urllib.request
     try:
-        with urllib.request.urlopen(url + "/v1/models", timeout=30):
+        with urllib.request.urlopen(url + "/v1/models", timeout=30):  # waiter: only asks whether the server is up; no answer means start it
             return True
     except OSError:
         return False
