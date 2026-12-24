@@ -1579,9 +1579,11 @@ def cmd_inbox(a):
             print(json.dumps(its, indent=1, ensure_ascii=False))
         elif its:
             from .autopilot import inbox_card
-            print("\n".join(inbox_card.painted(inbox_card.card(its[0], here=False), inbox_card.use_color())))
+            page = inbox_card.painted(inbox_card.card(its[0], here=False), inbox_card.use_color())
             if its[0].get("state") == "open":
-                _answer_inbox(its[0]["n"])
+                _answer_inbox(its[0]["n"], page)         # paged by the answer path: `a` on page 1 is the yes
+            else:
+                print("\n".join(page))
         else:
             print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
@@ -1595,7 +1597,7 @@ def cmd_inbox(a):
 def _answer_inbox(n=None, text=None):
     from . import ideas, review
     try:
-        review.answer_inbox(n, text=text, index=text is not None)
+        review.answer_inbox(n, text=text, index=n is None)
     except (review.Refused, ideas.Refused) as ex:
         review.say_error(f"fk inbox: {ex}")
 
