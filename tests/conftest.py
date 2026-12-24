@@ -32,6 +32,32 @@ _routing.MACHINE = lambda: {"cores": 64, "ram_gb": 256.0, "free_gb": 128.0, "tem
 
 from fieldkit.core.host import host  # noqa: E402
 
+
+def own_temproot(temp, user):
+    """-> a temp root of our own when pytest's shared `pytest-current` link cannot be read, else "".
+
+    A run started as administrator leaves a link the person's own runs may not even look at; every later run then ends
+    in "Access is denied" and every proof on that computer is refused (2026-12-18 to 23, the L15)."""
+    try:
+        os.stat(os.path.join(temp, f"pytest-of-{user}", "pytest-current"))
+    except PermissionError:
+        own = os.path.join(temp, "fk-pytest")
+        os.makedirs(own, exist_ok=True)
+        return own
+    except OSError:
+        pass                                               # no link, or it points at nothing: pytest replaces it itself
+    return ""
+
+
+def _use_own_temproot():
+    import getpass
+    import tempfile
+    if not os.environ.get("PYTEST_DEBUG_TEMPROOT") and (own := own_temproot(tempfile.gettempdir(), getpass.getuser())):
+        os.environ["PYTEST_DEBUG_TEMPROOT"] = own
+
+
+_use_own_temproot()
+
 windows_only = pytest.mark.skipif(not host()["is_windows"], reason="Windows-only behaviour")
 linux_only = pytest.mark.skipif(not host()["is_linux"], reason="Linux-only behaviour")
 
@@ -829,6 +855,10 @@ def _own_home_folder(monkeypatch, tmp_path_factory):
     # (tests/test_tidy_proof.py builds with cargo).
     for var, folder in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
         monkeypatch.setenv(var, os.environ.get(var) or os.path.join(os.path.expanduser("~"), folder))
+    # So does the proof of this computer's heat sensor: without it every guarded command of a test waited up to 10 minutes
+    # for an idle moment and then loaded every core to prove the sensor again (2026-12-24, one proof run of 30 minutes).
+    monkeypatch.setenv("FIELDKIT_THERMAL_PROOF", os.environ.get("FIELDKIT_THERMAL_PROOF")
+                       or os.path.join(os.path.expanduser("~"), ".fieldkit", "thermal-proof.json"))
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))

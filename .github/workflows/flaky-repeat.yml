@@ -6,7 +6,7 @@ on:
     inputs:
       tests:
         description: "pytest node ids, space separated"
-        default: "tests/test_peers_link_transfer.py::test_put_retries_by_itself_after_a_drop tests/test_dispatch_unjam.py::test_a_dead_holder_is_taken_over_at_once_and_a_reused_pid_is_never_killed"
+        default: "tests/test_peers_link_transfer.py::test_put_retries_by_itself_after_a_drop"
       times:
         description: "How many times"
         default: "50"

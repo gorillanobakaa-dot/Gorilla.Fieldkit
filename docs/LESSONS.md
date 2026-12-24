@@ -95,7 +95,7 @@ the item. Tools are written for Windows and Linux; macOS is SSH-only in the hous
 
 ## Merge dispatcher (G11.31, 2026-12-10)
 
-Lessons from building `fieldkit dispatch` (the one merge dispatcher, docs/DISPATCH.md):
+Lessons from building the first merge dispatcher (removed 2026-12-24; the merge train does its work):
 
 1. GitHub never fast-forwards a PR merge. With "require branches to be up to date", any merge makes every other
    branch BEHIND, stacked batches too. So only the highest green batch of a stack may merge; it lands every batch

@@ -12,3 +12,12 @@
 - file: fieldkit/lifecycle/spares.py
   swap: ['        _tidy(root)', '        pass']
   why: a mark without a folder counts as a spare for ever and no new one is made
+- file: fieldkit/lifecycle/spares.py
+  swap: ['TRIES = 2 ', 'TRIES = 1 ']
+  why: one git call that failed on a busy disk leaves the next job without its folder
+- file: fieldkit/lifecycle/spares.py
+  swap: ['while missed < TRIES and sum(', 'while missed < 9 and sum(']
+  why: a git that always fails is tried again and again
+- file: fieldkit/lifecycle/spares.py
+  swap: ['        print(f"spare {d.name}: git {how[0]} ended {rc}: {out[:300]}", file=sys.stderr)', '        pass']
+  why: nobody can read why no folder was made

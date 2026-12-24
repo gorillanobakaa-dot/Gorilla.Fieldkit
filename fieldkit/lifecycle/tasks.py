@@ -401,16 +401,22 @@ def _edited_since(brief, t):
 
 
 def _is_repair(title):
-    """A repair job names itself so ("Repair red pull request N"): another subject than the row's own work."""
-    return bool(re.search(r"\brepair\b", title or "", re.I))
+    """A repair job ("Repair red pull request N") or a decision the keeper asks for names itself so: its plan row only
+    carries it, its subject is another than the row's own work."""
+    return bool(re.search(r"\brepair\b|\bDecide what only a model can\b", title or "", re.I))
+
+
+def _same_subject(title, other):
+    """May two jobs of one plan row be the same work? Not when one of them is a repair, unless both have the same title."""
+    return title == other or not (_is_repair(title) or _is_repair(other))
 
 
 def finished_twin(h, brief, plan="", tasks=None, root=None, title=""):
     """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59).
 
     The same plan row counts only while the row is not known to be open: a stage of an open row is new work, and a REPAIR
-    job with another title (a repair of a pull request that carries the row's id) is another subject; any other
-    job of a done row is refused (L09, G18.31)."""
+    job with another title (a repair of a pull request that carries the row's id) is another subject, whichever of the two
+    is the repair; any other job of a done row is refused (L09, G18.31)."""
     tasks = ledger() if tasks is None else tasks
     want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
     row_counts = bool(plan and ROW_ID.match(plan)) and not row_still_open(plan, root)
@@ -419,7 +425,7 @@ def finished_twin(h, brief, plan="", tasks=None, root=None, title=""):
             continue
         same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want \
             and not _edited_since(brief, t)
-        same_row = row_counts and t.get("plan") == plan and (not _is_repair(title) or t.get("title") == title)
+        same_row = row_counts and t.get("plan") == plan and _same_subject(title, t.get("title"))
         if t.get("hash") == h or same_file or same_row:
             return t
     return None

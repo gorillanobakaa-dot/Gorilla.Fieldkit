@@ -122,6 +122,22 @@ def test_defaults_are_for_a_normal_laptop_and_owner_overrides_win():
     assert "bogus" not in budget.config(local={"bogus": 1})
 
 
+def test_budget_yaml_is_parsed_once_until_the_file_changes(tmp_path, monkeypatch):
+    # G19.43: every gate call used to parse budget.yaml again; five reads now make one parse (before the cache: five)
+    import yaml
+    parses = []
+    real = yaml.safe_load
+    monkeypatch.setattr(yaml, "safe_load", lambda s: parses.append(1) or real(s))
+    budget._YAML.clear()
+    p = tmp_path / "budget.yaml"
+    p.write_text("defer_above_c: 80\n", encoding="utf-8")
+    for _ in range(5):
+        assert budget._read_yaml(p)["defer_above_c"] == 80
+    assert len(parses) == 1
+    p.write_text("defer_above_c: 900\n", encoding="utf-8")          # a new size: the file changed, so it is parsed again
+    assert budget._read_yaml(p)["defer_above_c"] == 900
+    assert len(parses) == 2
+
 def _iso(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
     monkeypatch.setenv("FIELDKIT_ROOM_DIR", str(tmp_path / "room"))

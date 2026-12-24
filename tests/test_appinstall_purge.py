@@ -267,3 +267,15 @@ def test_purge_waits_for_exit_and_kills_only_survivors():
     assert ("exited", 1) in kinds and ("kill", 2) in kinds and ("kill", 1) not in kinds
     assert now["t"] >= 10                      # waited the whole grace period for the stuck one
     assert (1, sigkill) not in sent     # the process that exited in time was never killed
+
+
+def test_one_icon_is_decoded_once_for_all_its_sizes(monkeypatch):
+    """G19.65: ten sizes of one source icon cost one pure-Python decode, not ten."""
+    calls, real = [], appinstall.iv.pixel_rows
+    monkeypatch.setattr(appinstall.iv, "pixel_rows", lambda png, info: (calls.append(1), real(png, info))[1])
+    monkeypatch.setattr(appinstall, "_DECODED", [])
+    src = appinstall.make_rgba_png(64)
+    outs = [appinstall.scale_rgba_png(src, n) for n in (16, 24, 32, 48)]
+    assert len(calls) == 1 and all(o.startswith(b"\x89PNG") for o in outs)
+    appinstall.scale_rgba_png(appinstall.make_rgba_png(48), 16)      # another icon is decoded again
+    assert len(calls) == 2

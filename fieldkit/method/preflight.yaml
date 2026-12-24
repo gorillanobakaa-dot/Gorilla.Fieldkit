@@ -188,22 +188,6 @@ gates:
   source: "main red 2026-12-22 (PR 2421 grew AGENTS.md to 1415 of 1400; its selection did not run tests/test_rules_song.py); trimmed twice before, 2026-12"
   timeout: 20
 
-- id: session-parity
-  what: every option and function of the old session readers has its row in rust/gorilla-audit/parity.yaml
-  cmd: [python, rust/gorilla-audit/parity_gen.py, --check]
-  when: &parity_reads ["fieldkit/desk/relapse.py", "fieldkit/tokens/*.py", "fieldkit/agentsessions/*.py", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/handoff.py", "fieldkit/harvest/*.py", "fieldkit/capture/cli.py", "fieldkit/teach/*.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/github/kpi.py", "rust/gorilla-audit/*"]
-  timeout: 60
-  fix: "python rust/gorilla-audit/parity_gen.py --add, then --settle NEW LIKE for each new row (LIKE: the row of the function it was cut out of)"
-  source: "PR 2906, 2912 and 2918, 2026-12-23: one new helper each, one red run each for a check that takes four seconds"
-
-- id: session-parity-settled
-  what: no row of rust/gorilla-audit/parity.yaml is an open gap or names a test that is gone
-  cmd: [python, rust/gorilla-audit/parity_check.py]
-  when: *parity_reads
-  timeout: 60
-  fix: "python rust/gorilla-audit/parity_gen.py --settle NEW LIKE, or write status keep-python with the reason"
-  source: "PR 2906, 2026-12-23: red a second time because the new row was added and not settled"
-
 - id: parity-os
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
@@ -217,7 +201,7 @@ gates:
   cmd: [python, rust/gorilla-audit/parity_gen.py, --check]
   when: ["fieldkit/agentsessions/**", "fieldkit/capture/**", "fieldkit/desk/relapse*.py", "fieldkit/github/kpi.py", "fieldkit/handoff.py", "fieldkit/harvest/**", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/teach/**", "fieldkit/tokens/**", "rust/gorilla-audit/**"]
   timeout: 60
-  fix: "python rust/gorilla-audit/parity_gen.py --add, then commit rust/gorilla-audit/parity.yaml"
+  fix: "python rust/gorilla-audit/parity_gen.py --add, then --settle NEW LIKE for each new row (LIKE: the row of the function it was cut out of), then commit"
   source: "PR 2828, 2026-12-23: one new function in kpi.py, found after a whole CI run; the check takes 2.4 s here"
 
 - id: parity-settled
@@ -225,7 +209,7 @@ gates:
   cmd: [python, rust/gorilla-audit/parity_check.py]
   when: ["fieldkit/agentsessions/**", "fieldkit/capture/**", "fieldkit/desk/relapse*.py", "fieldkit/github/kpi.py", "fieldkit/handoff.py", "fieldkit/harvest/**", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/teach/**", "fieldkit/tokens/**", "rust/gorilla-audit/**"]
   timeout: 60
-  fix: "in rust/gorilla-audit/parity.yaml give the row named: status rust with its verb and proof, or status keep-python with a why"
+  fix: "python rust/gorilla-audit/parity_gen.py --settle NEW LIKE; or in rust/gorilla-audit/parity.yaml give the row named: status rust with its verb and proof, or status keep-python with a why"
   source: "PR 2828, 2026-12-23: parity_gen --add wrote the row as a gap, parity-map passed, CI went red on the gap"
 
 - id: unmapped
@@ -281,14 +265,14 @@ gates:
   source: "PR 2461, 2026-12-22: 'a fieldkit module' in a fix line failed tests/test_signature_commands.py in CI, one red run for a one-second check"
   reads: ["fieldkit/build/signatures/*.yaml"]
 
-- id: plan-row-commands
-  what: every `fieldkit ...` command a master plan row names is a real command (a worker types what the row says)
-  fn: fieldkit.core.cmdtree:plan_rows_gate
-  when: ["docs/plan/rows/*.md"]
-  timeout: 20
-  fix: "reword the row line the finding names: a command that exists, or other words; `fieldkit cmd check --file docs/plan/rows/ID.md` says which"
-  source: "PR 2592 and PR 2588, 2026-12-23: two plan rows named commands that do not exist; the first turned main red, each cost a red run for a check that takes under a second"
-  reads: ["docs/plan/rows/*.md"]
+- id: named-commands
+  what: every `fieldkit ...` command a document, a rule, a skill, a plan row or a `-m fieldkit` line of the code names is a real command
+  fn: fieldkit.core.cmdtree:named_commands_gate
+  when: &naming ["docs/*", "rules/*", "skills/*", "README.md", "INSTALL.md", "AGENTS.md", "fieldkit/*.py", "fieldkit/desk/tools.yaml"]
+  timeout: 60
+  fix: "reword the line the finding names: a command that exists, or other words; `fieldkit cmd check --file FILE` says which"
+  source: "PR 2592 and PR 2588, 2026-12-23: two plan rows; and 8 of 250 red runs of 2026-12-17..24 (tests/test_cmdtree.py): a check of two seconds"
+  reads: *naming
 
 - id: proof-rows
   what: no proof plan row (tests/*mutations*.yaml) this branch touches was killed by it - the text a row swaps is still in its file exactly once
@@ -353,6 +337,7 @@ e2e_smoke:
 ci_steps:
 - {run: ci_file_proof.py salvage, exempt: "keeps the passes of a cancelled run as a receipt; it only writes a file, checks nothing (tests/test_cireuse.py proves it)"}
 - {run: fieldkit.method.codelimits size, exempt: "reads the size of the release binary the CI job has just built; no built binary exists at the push (tests/test_codelimits.py proves the cap)"}
+- {run: fieldkit free README.md, exempt: "asks Windows, Linux and macOS in turn who holds a file; one computer is one system (tests/test_heldfile.py proves the answer here)"}
 - {run: fieldkit.method.planonly, exempt: "decides which CI steps are skipped for a plan-only diff; it checks nothing itself"}
 - {run: fieldkit ci generated check, gate: generated-untracked}
 - {run: fieldkit ci generated build, gate: cmdtree}

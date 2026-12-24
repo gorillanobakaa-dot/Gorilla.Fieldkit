@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/gaps_public_mutations.yaml -- python -m pytest -q -x tests/test_gaps.py
 - file: fieldkit/gaps/__init__.py
   swap: ["text = text.replace(form, \"~\")", "pass"]
 - file: fieldkit/gaps/__init__.py
