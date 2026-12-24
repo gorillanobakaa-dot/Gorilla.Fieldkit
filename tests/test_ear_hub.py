@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from fieldkit.peers import ear_hub, ear_keep, link_relay
+from fieldkit.peers import ear_hub, ear_keep, ear_wake, link_relay
 from fieldkit.zero import net
 
 A, B = "claude:a@H", "claude:b@H"
@@ -48,6 +48,54 @@ def test_single_reader_keeps_addressing_cursors_and_torn_tail(registry):
     assert b.count("NET MESSAGE") == 3 and all(f"NET MESSAGE {k} " in b for k in ("both", "echo", "alias"))
     assert "pid" not in link_relay.ear_read(A)
     assert registry.read_bytes() == complete + tail
+
+
+def test_a_session_that_is_gone_has_no_listener_until_it_checks_in_again(registry, monkeypatch):
+    """2026-12-24: 1,462 stations had a listener and 13 of them a live session."""
+    asked, dead, now = [], {A}, 1_000_000.0
+    monkeypatch.setattr(net, "_GONE", {})
+    monkeypatch.setattr(net.alive, "proof", lambda s, rec, here: asked.append(s) or (s in dead, ""))
+    old = {"ear_since": 0, "ttl": 60, "lease_until": now - 600, "last": 1}
+    names = {A: dict(old), B: dict(old), "claude:new@H": dict(old, lease_until=now + 1)}
+    assert net.gone_stations(names, now) == {A} and asked == [A, B]              # a session heard just now is not asked
+    assert net.gone_stations(names, now + 59) == {A} and asked == [A, B]
+    assert net.gone_stations(names, now + 60) == {A} and asked == [A, B, B]
+    monkeypatch.setattr(ear_hub.time, "time", lambda: now)
+    registry.write_bytes(note("all", "*"))
+    net.save_stations({"stations": names})
+    reader = ear_hub.Reader()
+    try:
+        reader.reconcile()
+        assert set(reader.active) == {B, "claude:new@H"}
+        names[A].update(last=2, lease_until=now + 60)
+        net.save_stations({"stations": names, "n": 1})
+        reader.reconcile()
+        assert set(reader.active) == set(names)
+    finally:
+        reader.close()
+
+
+def test_a_session_that_is_gone_is_not_woken(registry, monkeypatch):
+    now = 1_000_000.0
+    lapsed = {"ttl": 60, "lease_until": now - 600, "last": 1}
+    net.save_stations({"stations": {A: dict(lapsed), B: dict(lapsed)}})
+    registry.write_bytes(b"".join(json.dumps({**json.loads(note(k, to)), "ts": now - 3000}).encode() + b"\n"
+                                  for k, to in (("a", A), ("b", B))))
+    monkeypatch.setattr(net, "_GONE", {})
+    monkeypatch.setattr(net, "offset_since", lambda t: 0)
+    monkeypatch.setattr(net.alive, "proof", lambda s, rec, here: (s == A, ""))
+    assert [w["station"] for w in ear_wake.scan(now)[1]] == [B]
+
+
+def test_a_batch_of_proofs_reads_the_agents_own_records_once(tmp_path, monkeypatch):
+    f = tmp_path / "one.json"
+    f.write_text(json.dumps({"sessionId": "s1", "pid": os.getpid()}), encoding="utf-8")
+    monkeypatch.setattr(net.alive, "adapters", lambda: {"claude": {"registry": "*.json"}})
+    with net.alive.snapshot():
+        assert net.alive.registered("claude", "s1", tmp_path) == os.getpid()
+        f.unlink()
+        assert net.alive.registered("claude", "s1", tmp_path) == os.getpid()
+    assert net.alive.registered("claude", "s1", tmp_path) is None
 
 
 def test_one_failed_output_does_not_ack_or_lose_the_other(registry, monkeypatch):
