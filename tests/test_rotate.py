@@ -875,10 +875,11 @@ def test_a_cli_session_is_told_to_start_its_own_cli_never_the_desktop_calls():
     assert "fresh `claude` in X" in text and "archive_session" not in text and "start_session" not in text
 
 
-def test_the_permanent_zero_is_not_even_measured(tmp_path, monkeypatch):
+def test_the_permanent_zero_gets_no_budget_line(tmp_path, monkeypatch):
+    from fieldkit.tokens import budget as budget_lines
     _zero_list(tmp_path, monkeypatch, ["zero"])
     read = []
-    monkeypatch.setattr(rotate, "measure", lambda a, p: read.append(Path(p).stem) or {})
+    monkeypatch.setattr(budget_lines, "lines", lambda row, tp, *_: read.append(Path(tp).stem) or "")
     for name in ("zero", "other"):
         rotate.hook_line({"transcript_path": str(monster(tmp_path, name=name))}, "UserPromptSubmit")
     assert read == ["other"]
