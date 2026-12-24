@@ -1,0 +1,26 @@
+# The loops cost less than the work they watch (owner, 2026-12-24): each swap must make tests/test_watcher_budget.py fail.
+#   python -m fieldkit mutate --plan tests/watcher_budget_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_watcher_budget.py
+- file: fieldkit/hog/registry.py
+  swap: ["    return max(0, round(rest - gone)) if gone >= 0 else 0", "    return 0"]
+  why: "a loop never rests, however much it cost"
+- file: fieldkit/hog/registry.py
+  swap: ["min(LOOP_REST_MAX_S, float(last.get(\"cpu_s\") or 0) / (LOOP_SHARE * (cores or os.cpu_count() or 1)))", "float(last.get(\"cpu_s\") or 0) / (LOOP_SHARE * (cores or os.cpu_count() or 1))"]
+  why: "one dear round stops an unattended run for hours"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if _hog.rest_left(\"keeper tick\", now):\n            return \"\"", "        if False:\n            return \"\""]
+  why: "a resting keeper is started by every session's hook, and called dead"
+- file: fieldkit/hog/__init__.py
+  swap: ["            if left:                                   # the last look", "            if False:                                   # the last look"]
+  why: "the hog watch does not rest"
+- file: fieldkit/lifecycle/jobcard.py
+  swap: ["ROWS_REL / f\"{plan}.md\")", "ROWS_REL / \"G1.1.md\")"]
+  why: "the card names another row"
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["                slotfill._once((\"died\", t[\"id\"]), dict).update(status=\"died\", answer=t[\"answer\"])\n", ""]
+  why: "39 dead jobs are examined again at each look of a round"
+- file: fieldkit/lifecycle/models.py
+  swap: ["slotfill._once((\"live_session\", k, _rec_ts(rec)),", "(lambda key, ask: ask())((\"live_session\", k, _rec_ts(rec)),"]
+  why: "every job start walks every transcript"
+- file: fieldkit/core/settings.py
+  swap: ["@functools.lru_cache(maxsize=8)\ndef _main_checkout", "@functools.lru_cache(maxsize=0)\ndef _main_checkout"]
+  why: "two files are read for every state path"

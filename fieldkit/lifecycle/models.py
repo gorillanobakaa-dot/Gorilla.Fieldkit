@@ -645,6 +645,7 @@ def unavailable_agents(now=None, data=None) -> dict:
     now = time.time() if now is None else now
     d = data or load()
     acfg = d.get("agent_availability") or {}
+    from . import slotfill
     out = {}
     for k, val in (acfg.get("unavailable") or {}).items():
         if not val or not str(val).strip():
@@ -662,7 +663,9 @@ def unavailable_agents(now=None, data=None) -> dict:
             continue
         if rec.get("source") != "owner":                 # the account answered after this hold was written: stale
             last_ok = float((accts.get(account_of(k, d)[0]) or {}).get("last_ok") or 0)
-            if last_ok > _rec_ts(rec) or live_session_ok(k, _rec_ts(rec), d) > _rec_ts(rec):
+            # once per keeper round: every job start asked this again and walked every transcript
+            if last_ok > _rec_ts(rec) or slotfill._once(("live_session", k, _rec_ts(rec)),
+                                                        lambda k=k, at=_rec_ts(rec): live_session_ok(k, at, d)) > _rec_ts(rec):
                 continue
         end = float(rec.get("until") or 0)
         if end > now and (k.lower() not in out or end > out[k.lower()]["until"]):

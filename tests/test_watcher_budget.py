@@ -103,3 +103,105 @@ def test_progress_rule_does_not_read_the_plan_inside_its_hour():
             raise AssertionError("read the plan again inside every_h")
     st = {"progress": {"line": "x", "at": 1000.0}}
     assert keeper.rule_progress(P(), {"every_h": 1}, st, {"now": 1000.0 + 60}) == []
+
+
+def _ran(name, cpu_s, at):
+    (registry.state_dir() / "loops.jsonl").write_text(json.dumps({"t": at, "name": name, "cpu_s": cpu_s, "mb": 1}) + "\n",
+                                                      encoding="utf-8")
+
+
+def test_a_loop_rests_as_long_as_it_cost():
+    _ran("keeper tick", 113, 1000.0)
+    assert registry.rest_left("keeper tick", 1000.0, cores=12) == round(113 / 0.12)      # the L15: 16 minutes
+    assert registry.rest_left("keeper tick", 1000.0 + 942, cores=12) == 0                # paid back: it runs
+    assert registry.rest_left("keeper tick", 1000.0, cores=2) == 3600                    # an old laptop: once an hour, never less
+    assert registry.rest_left("hog watch", 1000.0, cores=2) == 0                         # each loop pays for itself
+    assert registry.rest_left("keeper tick", 900.0, cores=2) == 0                        # a clock set back holds nothing
+
+
+def test_the_timer_starts_no_round_while_the_loop_rests(monkeypatch, capsys):
+    monkeypatch.setattr(registry, "LOOP_SHARE", 1e-9)
+    monkeypatch.setattr(keeper, "tick", lambda **k: pytest.fail("a round ran while the loop rests"))
+    _ran("keeper tick", 50, time.time())
+    assert keeper.main(["tick", "--scheduled"]) == 0
+    assert "resting" in capsys.readouterr().out
+    monkeypatch.setattr(hog, "check", lambda *a, **k: pytest.fail("a look ran while the watch rests"))
+    _ran("hog watch", 50, time.time())
+    assert hog.main(["watch"]) == 0
+    assert "resting" in capsys.readouterr().out
+
+
+def test_a_resting_loop_is_not_a_dead_loop(monkeypatch):
+    monkeypatch.setattr(registry, "LOOP_SHARE", 1e-9)
+    monkeypatch.setattr(keeper, "hook_off", lambda env: False)
+    monkeypatch.setattr(keeper, "load_state", lambda: {"ticked": 1, "open": True})
+    started = []
+    _ran("keeper tick", 50, time.time())
+    assert keeper.hook_tick(spawn=started.append) == "" and started == []
+
+
+def test_a_job_card_reads_the_one_row_it_names(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import jobcard, slotfill
+    from fieldkit.zero import anchor
+    d = tmp_path / slotfill.ROWS_REL
+    d.mkdir(parents=True)
+    for i in range(30):
+        (d / f"G1.{i}.md").write_text(f"---\nstate: OPEN\n---\nrow number {i} does a thing\n", encoding="utf-8")
+    monkeypatch.setattr(anchor, "load", lambda: {})
+    read = []
+    real = slotfill.row_of_text
+    monkeypatch.setattr(slotfill, "row_of_text", lambda i, t: read.append(i) or real(i, t))
+    assert jobcard._master_row_name("G1.7", [tmp_path]) == "row number 7 does a thing"
+    assert read == ["G1.7"]
+
+
+def test_a_dead_job_is_examined_once_per_round(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import slotfill, tasks
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+    looks = []
+    monkeypatch.setattr(tasks, "merged_pr", lambda *a: looks.append(1) or "")
+    monkeypatch.setattr(tasks, "_agent_quota", lambda t: None)
+
+    def led():
+        return {"T1": {"id": "T1", "status": "started", "on": "here", "pid": 41, "log": ""}}
+    slotfill.round_begin()
+    try:
+        for _ in range(5):
+            now = led()
+            assert tasks.settle(now, alive=lambda pid: False) == ["T1"]
+            assert now["T1"]["status"] == "died" and "ended with no report" in now["T1"]["answer"]
+        assert len(looks) == 1
+    finally:
+        slotfill.round_end()
+    tasks.settle(led(), alive=lambda pid: False)
+    assert len(looks) == 2                                 # the next round looks again: its PR may have merged
+
+
+def test_the_live_session_look_is_asked_once_per_round(monkeypatch):
+    from fieldkit.lifecycle import models, slotfill
+    looks = []
+    monkeypatch.setattr(models, "live_session_ok", lambda *a: looks.append(1) or 0.0)
+    monkeypatch.setattr(models, "_read_agent_avail", lambda d: {"claude": {"until": 2e9, "reason": "limit"}})
+    slotfill.round_begin()
+    try:
+        for _ in range(4):
+            assert "claude" in models.unavailable_agents(1.8e9, {})
+    finally:
+        slotfill.round_end()
+    assert len(looks) == 1
+
+
+def test_a_worktree_finds_its_main_checkout_with_one_read(tmp_path):
+    from fieldkit.core import settings
+    main, wt = tmp_path / "main", tmp_path / "wt"
+    (main / "fieldkit").mkdir(parents=True)
+    gd = main / ".git" / "worktrees" / "wt"
+    gd.mkdir(parents=True)
+    (gd / "commondir").write_text("../..", encoding="utf-8")
+    wt.mkdir()
+    (wt / ".git").write_text(f"gitdir: {gd}\n", encoding="utf-8")
+    settings._main_checkout.cache_clear()
+    for _ in range(5):
+        assert settings.state_root(wt).resolve() == main.resolve()
+    assert settings._main_checkout.cache_info().misses == 1
+    assert settings.state_root(main) == main               # a main checkout is itself
