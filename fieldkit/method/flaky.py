@@ -29,6 +29,7 @@ from fieldkit import proc as fkproc
 import sys
 import tempfile
 from pathlib import Path
+from ..core.heldfile import replace_quiet
 from ..core.settings import state_root as _state_root
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -132,8 +133,6 @@ def logged(log=LOG):
 # -- the automatic list: what a dispatcher batch proved flaky ----------------------------------------------------------
 LIST = "fieldkit/desk/flaky.yaml"
 BATCH_HEADS = ("night/dispatch-", "night/batch-")
-WAIT_DONE_S = 1800      # a red batch waits this long for its other jobs (GitHub re-runs only a finished run)
-SWAP_S = 600            # ... and this long for GitHub to replace the old red check runs after a re-run
 _HEAD = ("# Tests that failed in a dispatcher batch and passed when only the failed jobs ran again (fieldkit/method/flaky.py).\n"
          "# The dispatcher writes this file inside the next batch it builds. CI skips a listed test in batch runs only and\n"
          "# reports it as `quarantined`; a pull request's own CI still runs it. Fix the cause, then: fieldkit flaky drop NODE\n")
@@ -204,32 +203,49 @@ def _main_list(repo):
         return {}
 
 
+def home(slug):
+    """The per-repository folder of small state files (the folder the dispatcher used: no record is lost)."""
+    from . import duration
+    return duration.ledger_dir() / slug.replace("/", "__")
+
+
+def _read(p, default):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _write(p, data):
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
+    replace_quiet(tmp, p)
+
+
 def _pending_path(slug):
-    from . import dispatch
-    return dispatch.home(slug) / "flaky-pending.json"
+    return home(slug) / "flaky-pending.json"
 
 
 def pending(slug):
-    from . import dispatch
-    return dispatch._read(_pending_path(slug), {})
+    return _read(_pending_path(slug), {})
 
 
 def record(slug, nodes, run, now=None, main=None):
     """Remember tests proven flaky until they are in main. count = every time it was proven."""
-    from . import dispatch
     day = time.strftime("%Y-%m-%d", time.gmtime(now or time.time()))
     have, main = pending(slug), main or {}
     for n in nodes:
         old = max((have.get(n) or {}, main.get(n) or {}), key=lambda r: int(r.get("count", 0)))
         have[n] = {"first": old.get("first", day), "last": day, "run": run, "count": int(old.get("count", 0)) + 1}
         have[n].update({k: old[k] for k in ("expires", "row") if old.get(k)})
-    dispatch._write(_pending_path(slug), have)
+    _write(_pending_path(slug), have)
     return {n: have[n] for n in nodes}
 
 
 def carry(work, slug=None, who=()):
     """Write the pending records into the batch being built in `work` and commit them. -> the node ids written."""
-    from . import dispatch
     f = Path(work) / LIST
     if not f.is_file():
         return []
@@ -242,7 +258,7 @@ def carry(work, slug=None, who=()):
     main = _main_list(work)
     left = {n: r for n, r in have.items() if int((main.get(n) or {}).get("count", 0)) < r["count"]}
     if left != have:                                      # in main: forgotten here, so `flaky drop` stays dropped
-        dispatch._write(_pending_path(slug), left)
+        _write(_pending_path(slug), left)
     tests = load_list(f)
     new = {n: r for n, r in left.items() if int((tests.get(n) or {}).get("count", 0)) < r["count"]}
     if not new:
@@ -254,62 +270,6 @@ def carry(work, slug=None, who=()):
             fkproc.run(["git", "-C", str(work), "checkout", "HEAD", "--", LIST], capture_output=True, timeout=60)
             return []
     return sorted(new)
-
-
-def _run_ids(checks):
-    ids = {str(c.get("details_url") or "").partition("/actions/runs/")[2].split("/")[0] for c in checks}
-    return sorted(i for i in ids if i.isdigit())
-
-
-def _failed_nodes(gh, failed):
-    from . import cihang, strikes
-    nodes = set()
-    for c in [x for x in failed if not str(x.get("name", "")).startswith("test (")][:6]:   # `test (os)` only adds up
-        log = gh.log(c.get("id"))
-        nodes |= strikes.failed_tests(log)
-        hung = cihang.hung_node("\n".join(log))
-        if hung:
-            nodes.add(hung)
-    return sorted(nodes)
-
-
-def judge(repo, gh, b, runs, v, now, rep, dry_run=False):
-    """The dispatcher's hook on a batch verdict. A first red re-runs only the failed jobs, once, and reads as pending;
-    green after that records the tests that had failed. -> the verdict the dispatcher acts on."""
-    from . import dispatch
-    if dry_run:
-        return v
-    r = b.get("reran")
-    failed = [c for c in runs if (c.get("conclusion") or "").lower() in dispatch.RED]
-    if r is None:
-        ids = _run_ids(failed)
-        if v != "red" or not ids:
-            return v
-        since = b.setdefault("red_since", now)
-        if any(c.get("status", "completed") != "completed" for c in runs):
-            return "pending" if now - since < WAIT_DONE_S else v
-        nodes = _failed_nodes(gh, failed)
-        answers = [gh.rerun_failed(i) for i in ids]
-        if any(isinstance(a, tuple) and a[0] for a in answers):
-            return v                                       # GitHub refused the re-run: the red stands
-        run = f"https://github.com/{gh.slug}/actions/runs/{ids[0]}"
-        b["reran"] = {"old": [c.get("id") for c in failed], "tests": nodes, "at": now, "run": run}
-        rep["notes"].append(f"#{b['pr']} red: its failed jobs run once more before anyone is blamed")
-        dispatch.journal(gh.slug, "batch-rerun", pr=b["pr"], tests=nodes, run=run)
-        return "pending"
-    if v == "red":
-        if now - r["at"] < SWAP_S and {c.get("id") for c in failed} & set(r["old"]):
-            return "pending"                               # GitHub still shows the old red runs
-        dispatch.journal(gh.slug, "batch-red", pr=b["pr"], members=b["members"], tests=r["tests"], run=r["run"])
-    elif v == "green" and not r.get("recorded"):
-        r["recorded"] = True
-        if r["tests"]:
-            record(gh.slug, r["tests"], r["run"], now, _main_list(repo))
-            rep["notes"].append(f"#{b['pr']} green on the re-run: flaky, listed: {', '.join(r['tests'][:3])}")
-            dispatch.journal(gh.slug, "flaky", pr=b["pr"], tests=r["tests"], run=r["run"])
-        else:
-            rep["notes"].append(f"#{b['pr']} green on the re-run: no test id in the failed log, nothing listed")
-    return v
 
 
 def lines(rows):
