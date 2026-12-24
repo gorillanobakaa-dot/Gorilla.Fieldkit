@@ -27,3 +27,12 @@
 - file: .github/ci_proofs.py
   swap: ['        out.update({r["plan"]: r for r in _load(f) or []})', '        out = {**{r["plan"]: r for r in _load(f) or []}, **out}']
   why: a rule held on Windows is still called weak
+- file: .github/ci_proofs.py
+  swap: ["    top = (d for d in root.iterdir() if d.is_dir() and not d.name.startswith(\".\"))", "    top = [root / \"tests\"]"]
+  why: "a list beside the code it breaks is run too"
+- file: .github/ci_proofs.py
+  swap: ["        out += [w.rstrip(\"/\") for w in words if w.startswith(\"tests/\") and (root / w).is_dir()]", "        pass"]
+  why: "a command may name a folder of tests"
+- file: .github/ci_proofs.py
+  swap: ["        inside = sorted(p.rglob(\"*.py\")) if p.is_dir() else [p]", "        inside = [p]"]
+  why: "a changed test inside a named folder starts the proof again"
