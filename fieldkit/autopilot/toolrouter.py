@@ -192,10 +192,10 @@ def _text_out(command):
 #: scanned, also the ways nobody listed (`. x.sh`, `bash < x.sh`, `timeout 5 ./x.sh`, a bare `x.bat`).
 READERS = {"cat", "head", "tail", "wc", "ls", "stat", "file", "diff", "cmp", "grep", "egrep", "fgrep", "echo", "cd",
            "pushd", "cut", "tr", "nl", "dir", "type", "findstr", "get-content", "select-string"}
-GIT_READS = re.compile(r"git(?:\s+-C\s+\S+)?\s+(?:add|diff|log|show|status|blame|ls-files)(?=\s|$)")
+GIT_READS = re.compile(r"git(?:\s+-C\s+\S+)?\s+(?:add|diff|log|show|status|blame|ls-files|grep)(?=\s|$)")
 SED_PRINT = re.compile(r"sed\s+-n\s+[\"']?\d+(?:,\d+)?p[\"']?(?:\s+[^\s-]\S*)*")
 #: an option that makes a reader write a file or start a program
-READER_ACTS = re.compile(r"\s--(?:output|ext-diff|pre|exec|compress-program)\b")
+READER_ACTS = re.compile(r"\s(?:--(?:output|ext-diff|pre|exec|compress-program|open-files-in-pager)\b|-O)")
 #: `sort` can write (-o) and `uniq` can (a second file name): only their plain forms read
 SORT_READ = re.compile(r"sort(?:\s+-[bdfghinrsuVz]+|\s+-k\s*[\d.,bdfginrV]+|\s+-t\s*(?:\S|'[^']'|\"[^\"]\"))*(?:\s+[^\s-]\S*)*")
 UNIQ_READ = re.compile(r"uniq(?:\s+-[cdiuz]+)*")
@@ -217,14 +217,40 @@ def _reader(stage):
     return word.lower() in READERS
 
 
+#: a here-document whose word is quoted: the shell hands its lines to the program as they are
+QUOTED_DOC = re.compile(r"<<\s*(['\"])(\w+)\1([^\n]*)\n(.*?)^\2$", re.S | re.M)
+PY_STDIN = re.compile(r"(?:^|[;&|\n])\s*(?:python3?|py)(?:\.exe)?\s*-?\s*$")
+#: every way a Python text could start a file it names; one of these words and its lines are scanned as before
+PY_STARTS = re.compile(r"subprocess|popen|\bsystem\b|exec|eval|(?<!\bre\.)compile\(|spawn|fork|runpy|importlib|import_module|"
+                       r"__|getattr|vars\(|ctypes|multiprocessing|asyncio|\bpty\b|startfile|\brun|\bproc\b|globals|"
+                       r"builtins|\bnt\b|posix", re.I)
+
+
+def _heredocs_out(command):
+    """G17.23: -> (the command with its quoted here-documents blanked, same length; the spans of those that are Python
+    text and cannot start a file). Reading a test beside a here-document was refused as a hand-typed push. Any doubt
+    about where a here-document begins (an open quote or a # before it) gives the command back as it is."""
+    out, spans = command, []
+    for m in QUOTED_DOC.finditer(command):
+        before = out[:m.start()]
+        if "#" in before or before.count("'") % 2 or before.count('"') % 2 or "\\" in before:
+            return command, []
+        if PY_STDIN.search(before) and not PY_STARTS.search(m.group(4)):
+            spans.append((m.start(4), m.end(4)))
+        blank = re.sub(r"[^\n]", " ", m.group(4) + m.group(2))
+        out = before + " " * (m.start(3) - m.start()) + m.group(3) + "\n" + blank + out[m.end():]
+    return out, spans
+
+
 def read_only_spans(command):
     """-> [(start, end)] of the parts of the command that only READ files: every program of the pipeline is a reader
     and nothing is written. [] when the text cannot be read safely (an open quote, a substitution, a here-document,
     eval): then nothing skips the scan."""
+    command, spans = _heredocs_out(command)
     if UNSAFE_TEXT.search(command):
         return []
     text = QUIET.sub(lambda m: " " * len(m.group(0)), command)       # `2>&1`, `2>/dev/null`: same length, same offsets
-    spans, start, stages, stage_at, writes, quote, i, n = [], 0, [], 0, False, "", 0, len(text)
+    start, stages, stage_at, writes, quote, i, n = 0, [], 0, False, "", 0, len(text)
 
     def close(end):
         nonlocal start, stages, stage_at, writes

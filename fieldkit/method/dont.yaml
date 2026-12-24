@@ -805,6 +805,11 @@ rules:
     cost: "2026-12-24: Windows gives two folders made in one clock tick the same time; a cache took the second for the first and a test was red by chance."
     do: "Put the path (or the file number) in the key next to the time."
     proof: tests/test_rotate_sessions_cache.py
+  - id: data.a-number-comes-with-its-past
+    dont: "Give the owner one day's number, or wait a day to measure, while the logs already hold the days before."
+    cost: "2026-12-24: a session told the owner 166 refusals today and the rate tomorrow. The logs held three months, read in 24 s: 89 refusals per 1,000 calls before the repairs, 49 after, and no progress for three days. The 166 was half of the true number."
+    do: "Count the same thing by the same rule for the days before, say the change and since when, and mark a day that is not over (`fk kpi refusals --at DAY`, `fk kpi compare --at TIME`)."
+    proof: tests/test_kpi_where.py
   - id: data.one-line-does-not-reread-the-history
     dont: "Read every old version of a file to print one line about its progress."
     cost: "2026-12-24: the hourly plan line opened every old version of the plan; the cost grew with each day the project lived."

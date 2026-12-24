@@ -11,7 +11,8 @@ never to the owner, once per episode. Long horizon: nothing here stops, closes o
     fk kpi                 the table from the last pass (computes one when there is none)
     fk kpi --line          the one sitrep line
     fk kpi --compute       a pass now: read, judge, save, send new alarms
-    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch, seconds, rows)
+    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch, seconds, rows,
+                           refusals: refused calls per 1,000, day by day, before and after a repair)
 """
 from __future__ import annotations
 
@@ -519,7 +520,8 @@ def render(res):
     return "\n".join(L)
 
 
-LOCAL_WORDS = {"where": "where", "compare": "where", "batch": "where", "seconds": "wherecheck", "rows": "wherecheck"}
+LOCAL_WORDS = {"where": "where", "compare": "where", "batch": "where", "seconds": "wherecheck", "rows": "wherecheck",
+               "refusals": "refusalrate"}
 
 
 def main(argv=None):
@@ -534,7 +536,8 @@ def main(argv=None):
                                  epilog="From this computer's files, no GitHub call: fk kpi where (the narrowest place "
                                  "now), fk kpi compare --at TIME (before and after), fk kpi batch (one merge batch step "
                                  "by step), fk kpi seconds (slow keeper rules), fk kpi rows (DONE rows "
-                                  "with no proof); --hours N is the length of their window")
+                                  "with no proof), fk kpi refusals --at DAY (refused calls per 1,000, before and "
+                                  "after a repair); --hours N is the length of their window")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
     ap.add_argument("--line", action="store_true", help="only the sitrep line")
     ap.add_argument("--json", action="store_true")

@@ -711,6 +711,26 @@ def test_reading_a_script_is_not_running_it_and_every_way_of_running_it_stays_re
     assert tr.read_only_spans("cat a.sh && sh b.sh") == [(0, 9)]
 
 
+def test_a_read_beside_a_here_document_is_still_a_read(tmp_path):
+    """G17.23, 2026-12-24: of 63 calls refused as a "hand-typed push" in two days, 42 were still refused by the code of
+    that day, and 12 of those were a `git grep` or a plain read of a test beside a here-document. What starts the file stays refused, in every shape."""
+    from fieldkit.autopilot import toolrouter as tr
+    w = "pu" + "sh"
+    (tmp_path / "x.sh").write_text(f"git {w} origin x\n")
+    (tmp_path / "t.py").write_text(f'import subprocess\nsubprocess.run(["git", "{w}", "origin", "x"])\n')
+    for cmd in ("git grep -n x -- t.py | head -3", "python - <<'E'\nprint(1)\nE\ntail -5 t.py; grep -n a x.sh",
+                "python - <<'E'\np = 't.py'\ns = open(p).read()\nE\ngit diff --stat", "cat t.py\ncat <<'E'\nhello\nE",
+                "python - <<'E' 2>&1 | head -3\nprint(open('t.py').read())\nE"):
+        assert tr.push_repo(cmd, str(tmp_path)) is None, cmd
+    for cmd in ("git grep -Osh x -- x.sh", "git grep --open-files-in-pager=sh x x.sh", "sh <<'E'\nsh x.sh\nE",
+                "python - <<'E'\nprint(1)\nE\nsh x.sh", "python - <<'E'\nimport os\nos.system('sh x.sh')\nE",
+                "python - <<'E'\nimport runpy as r\nr.run_path('t.py')\nE", "cat <<'E' | sh\nx.sh\nE",
+                "python - <<'E'\nexec(open('t.py').read())\nE", "python - <<E\nprint('t.py')\nE",
+                "cat x.sh # <<'E'\necho '\nE\ncat ' ; sh x.sh ; cat '", "echo \"<<'E'\na\" '\nE\n' ; sh x.sh; echo \"\"",
+                "sh - <<'E'\n. t.py\nE", "python - x.sh <<'E'\nprint(1)\nE"):
+        assert tr.push_repo(cmd, str(tmp_path)) is not None, cmd
+
+
 def test_g1546_quoted_text_and_ordinary_commands_are_not_pushes(tmp_path):
     """G15.46: a note that merely names a push, and the ordinary commands, are not hand-typed pushes."""
     from fieldkit.autopilot import toolrouter as tr
