@@ -98,6 +98,49 @@ def test_wake_job_is_followed_by_a_later_wake_job_on_a_new_head_of_the_same_pull
     assert not watch._followed(old, {"1": old, "3": other})
 
 
+def _ended_rows(*names):
+    return lambda r: r in names
+
+
+def test_a_job_of_several_rows_is_handled_when_each_is_finished_or_given_again():
+    """G17.112: 7f0c7a had rows G17.29, G18.61 and P135; later jobs took two, the third was DONE; it stayed listed."""
+    a = {**task("T-1", "blocked", ago=60), "plan": "G17.29", "brief": "/x/row-G17.29-G18.61-P135.md"}
+    b = {**task("T-2", "blocked", ago=30), "plan": "G17.29", "brief": "/x/row-G17.29-G18.61.md"}
+    led = {"T-1": a, "T-2": b}
+    assert watch.handled(a, led, _ended_rows("P135"), lambda t: False)
+    assert not watch.handled(a, led, _ended_rows(), lambda t: False)          # P135 waits on somebody
+    assert not watch.handled(b, led, _ended_rows("P135"), lambda t: False)    # the newest job of a row stays listed
+
+
+def test_a_repair_job_is_handled_once_its_pull_request_left_the_open_list(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_NEXTORDER_HOME", str(tmp_path))
+    def saved(minutes_ago, *prs):
+        (tmp_path / "open-prs.json").write_text(json.dumps({"at": NOW - minutes_ago * 60, "prs": {p: "" for p in prs}}))
+    wake = {**task("T-1", "blocked", ago=60, reported=at(50)), "plan": "P9",
+            "title": "Decide what only a model can: PR 2635"}
+    red = {**task("T-2", "blocked", ago=60, reported=at(50)), "title": "Repair red pull request 2526 (row G18.31)"}
+    saved(5, "2635")
+    assert not watch.handled(wake, {"T-1": wake}) and watch.handled(red, {"T-2": red})
+    saved(55)                                                                  # read before the job ended: proves nothing
+    assert not watch.handled(red, {"T-2": red})
+
+
+def test_the_watch_lists_only_what_is_not_handled(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_NEXTORDER_HOME", str(tmp_path))
+    monkeypatch.setattr(watch, "_row_ended", _ended_rows("G1.1"))
+    led = {"T-1": {**task("T-1", "blocked", ago=60, reported=at(50)), "brief": "/x/row-G1.1.md"},
+           "T-2": {**task("T-2", "blocked", ago=60, reported=at(50)), "brief": "/x/row-G2.1.md"}}
+    assert find(led) == {"T-2": "UNHANDLED"}
+
+
+def test_a_finished_or_dropped_row_file_is_ended_and_an_open_one_is_not(tmp_path, monkeypatch):
+    from fieldkit import planrows
+    monkeypatch.setattr(planrows, "path_of", lambda ident, root=None: tmp_path / f"{ident}.md")
+    for ident, state in (("G1.1", "DONE"), ("G1.2", '"DROPPED: not needed"'), ("G1.3", "PARTLY: PR 9 DONE")):
+        (tmp_path / f"{ident}.md").write_text(f"---\nstate: {state}\nplan: x\n---\ntext\n", encoding="utf-8")
+    assert [watch._row_ended(i) for i in ("G1.1", "G1.2", "G1.3", "G1.4")] == [True, True, False, False]
+
+
 def test_act_writes_inbox_pings_once_and_hook_shows_it(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
     led = {"T-1": task("T-1", "blocked", on="vaio", reported=at(40)), "T-2": task("T-2", on="vaio", ago=60)}

@@ -12,13 +12,11 @@ means stop and report, never a third try; (b) progress is measured; (c) every at
 The classes, read from what hooks/pre-commit prints:
   no-pytest      "no interpreter with pytest"          fix: VIRTUAL_ENV and PATH of the checkout's .venv (a worktree has
                                                        none of its own)
-  env-tests      "tests failed" and every failed test passes on its own with TMPDIR on the home disk (~/.cache/fktemp,
-                 a name with no jargon in it): fix: run the hook with that TMPDIR
   platform-index tests/test_platform_gate.py failed     fix: python -m fieldkit.core.platform_gate --write, stage it
   privacy        "privacy findings"                     reported with the findings: the fix is an edit, a person's or
                                                        a model's, never the loop's
   docs-group     "could not be put in a documentation group"   reported: a new folder needs a group decided
-  test-failure   a failed test fails on its own too     reported: a real failure
+  test-failure   any other failed test                 reported (G19.83: never re-run alone; the hook ran them already)
 Every attempt goes to state/ship-commit/<time>.log (the hook's whole output) and attempts.jsonl.
 """
 import json
@@ -30,8 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-FKTEMP = Path.home() / ".cache" / "fktemp"
-FIXABLE = ("no-pytest", "env-tests", "platform-index")
+FIXABLE = ("no-pytest", "platform-index")
 
 
 def _state(repo):
@@ -52,8 +49,8 @@ def venv_for(repo):
     return None
 
 
-def classify(out, passes_alone=None):
-    """-> (class, the lines that show it). `passes_alone(test_ids)` -> True when they all pass on their own."""
+def classify(out):
+    """-> (class, the lines that show it)."""
     if "no interpreter with pytest" in out:
         return "no-pytest", ["no interpreter with pytest"]
     if "could not be put in a documentation group" in out:
@@ -65,19 +62,8 @@ def classify(out, passes_alone=None):
                                     if re.fullmatch(r"tests/\S+::\S+", t)))
         if any(f.startswith("tests/test_platform_gate.py") for f in failed):
             return "platform-index", failed
-        if failed and passes_alone and passes_alone(failed):
-            return "env-tests", failed
         return "test-failure", failed or ["no failed test named: a collection error? python -m pytest says"]
     return "unknown", [ln for ln in out.splitlines() if ln.strip()][-8:]
-
-
-def _passes_alone(repo, env, run=fkproc.run):
-    def check(tests):
-        py = Path(env.get("VIRTUAL_ENV", "")) / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-        r = run([str(py) if py.is_file() else sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *tests],
-                cwd=str(repo), env=env, capture_output=True, text=True, timeout=1800)
-        return r.returncode == 0
-    return check
 
 
 def fix(cls, repo, env, run=fkproc.run):
@@ -90,10 +76,6 @@ def fix(cls, repo, env, run=fkproc.run):
         env["VIRTUAL_ENV"] = str(v)
         env["PATH"] = str(v / ("Scripts" if sys.platform == "win32" else "bin")) + os.pathsep + env.get("PATH", "")
         return env, f"VIRTUAL_ENV={v}"
-    if cls == "env-tests":
-        FKTEMP.mkdir(parents=True, exist_ok=True)
-        env["TMPDIR"] = env["TEMP"] = env["TMP"] = str(FKTEMP)
-        return env, f"TMPDIR={FKTEMP} (the home disk, a name with no jargon)"
     if cls == "platform-index":
         py = Path(env.get("VIRTUAL_ENV", "")) / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
         run([str(py) if py.is_file() else sys.executable, "-m", "fieldkit.core.platform_gate", "--write"],
@@ -145,7 +127,7 @@ def commit(repo, message_file, run=fkproc.run, env=None, max_tries=5):
             _record(d, attempts)
             return {"ok": True, "commit": sha, "attempts": attempts, "log": str(log),
                     **({"warning": SHARED_WARNING} if shared else {})}
-        cls, shown = classify(out, _passes_alone(top, env, run))
+        cls, shown = classify(out)
         attempts.append({"try": n, "class": cls, "shown": shown[:8], "log": str(log)})
         if cls not in FIXABLE:
             _record(d, attempts)
