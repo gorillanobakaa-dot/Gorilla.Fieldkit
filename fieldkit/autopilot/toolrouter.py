@@ -843,12 +843,11 @@ def route(command, cwd="", shell=""):
             continue                                  # item 2: a search inside a project folder is allowed
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
-    from . import loops
     from ..method import releasedoor
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or _better_place(cmd, cwd)
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)
             or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or releasedoor.refusal_for_command(cmd, cwd)
-            or loops.refusal(cmd))
+            or loops_or_model(cmd))
 
 
 def unknown_verb_refusal(command):
@@ -1076,9 +1075,10 @@ PLAIN_LOAD = {"route": "local-model-without-its-preset",
               "example": FK + " models preset load KEY"}
 
 
-def _better_place(command, cwd):
-    """The rows for a right command with the wrong copy behind it: an older code folder, a model without its preset."""
-    return wait_refusal(command, cwd) or model_refusal(command)
+def loops_or_model(command):
+    """The last two rows: a loop that starts a program per file, a model loaded without its preset."""
+    from . import loops
+    return loops.refusal(command) or model_refusal(command)
 
 
 def _preset_model(rest):
