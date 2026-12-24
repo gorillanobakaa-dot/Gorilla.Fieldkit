@@ -17,6 +17,7 @@ from fieldkit import proc as fkproc
 import sys
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 
 LINE = re.compile(r"ci-tests: (no test covers (?P<files>.+?): the whole suite|the whole suite|"
                   r"(?P<n>\d+) test file\(s\) cover the change|no code changed - no tests|"
@@ -50,7 +51,26 @@ def _secs(a, b):
         return 0.0
 
 
-def audit(repo, since=None, limit=100, workflow="tests.yml", gh=None):
+def cache_path(repo):
+    return Path.home() / ".fieldkit" / f"ciaudit-{(repo or 'here').replace('/', '_')}.json"
+
+
+def _cache_load(path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _cache_save(path, known):
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(json.dumps(known), encoding="utf-8")
+    except OSError:
+        pass                                              # only a cache: the next audit reads the logs again
+
+
+def audit(repo, since=None, limit=100, workflow="tests.yml", gh=None, cache=None):
     gh = gh or _gh
     args = ["run", "list", "--workflow", workflow, "--limit", str(limit), "--json",
             "databaseId,event,createdAt,startedAt,updatedAt,attempt,headBranch,conclusion"]
@@ -63,14 +83,26 @@ def audit(repo, since=None, limit=100, workflow="tests.yml", gh=None):
         raise RuntimeError(f"gh run list: {err.strip()[:300]}")
     runs = [r for r in json.loads(out or "[]") if r.get("event") == "pull_request" and r.get("conclusion")]
     rows = []
+    path = cache_path(repo) if cache is None else cache
+    known = _cache_load(path)
+    fresh = False
     for r in runs:
-        rc, log, _ = gh(["run", "view", str(r["databaseId"]), "--log", *(["--repo", repo] if repo else [])])
-        kind, files = classify(log if rc == 0 else "")
+        key = str(r["databaseId"])
+        if key in known:                                  # a finished run's log never changes
+            kind, files = known[key]
+        else:
+            rc, log, _ = gh(["run", "view", key, "--log", *(["--repo", repo] if repo else [])])
+            kind, files = classify(log if rc == 0 else "")
+            if rc == 0:
+                known[key] = [kind, files]
+                fresh = True
         rows.append({"run": r["databaseId"], "branch": r.get("headBranch"), "kind": kind, "files": files,
                      "minutes": round(_secs(r.get("startedAt"), r.get("updatedAt")) / 60, 1),
                      "attempt": r.get("attempt"),
                      "lifetime_minutes": round(_secs(r.get("createdAt"), r.get("updatedAt")) / 60, 1),
                      "conclusion": r.get("conclusion")})
+    if fresh:
+        _cache_save(path, known)
     return rows
 
 
