@@ -62,6 +62,23 @@ def test_one_removed_hook_is_found_and_apply_puts_it_back_keeping_the_users_own(
     assert back["hooks"]["Notification"][0]["hooks"][0]["command"] == "echo mine"
 
 
+def test_an_agent_folder_the_rules_make_gets_its_skills_in_the_same_run(home, monkeypatch):
+    """An agent on this computer that was never opened has no folder yet: the rules make it after the skills step."""
+    ran, makes = [], [".kiro"]
+
+    def run(args, h, **k):
+        ran.append(Path(args[0]).name if args[0] != "-m" else args[2])
+        if ran[-1] == "rules" and makes:
+            (h / makes.pop()).mkdir()
+        return type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
+    monkeypatch.setattr(portable, "_run", run)
+    portable.apply(home)
+    assert ran == ["install_skills.py", "rules", "agent-models", "install_skills.py"]
+    ran.clear()
+    portable.apply(home)                                        # no new folder: nothing is installed twice
+    assert ran == ["install_skills.py", "rules", "agent-models"]
+
+
 def test_prove_is_silent_where_no_hook_is_wired(home):
     rows = by_id(portable.prove(home))
     assert not rows["hooks-run"]["ok"] and "no fieldkit hook" in rows["hooks-run"]["why"]

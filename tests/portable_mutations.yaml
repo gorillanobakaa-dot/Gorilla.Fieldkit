@@ -8,3 +8,6 @@
 - file: fieldkit/rules.py
   swap: ['    if installed("claude-code", home):                     # G11.32', '    if not public and installed("claude-code", home):                     # G11.32']
   why: the public profile gets no hooks again
+- file: fieldkit/portable/__init__.py
+  swap: ['    if _agent_folders(home) - before:', '    if False:']
+  why: an agent whose folder the rules just made has no skills until the next run

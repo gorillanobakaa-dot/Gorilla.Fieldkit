@@ -290,3 +290,10 @@ def test_a_wrong_word_for_a_person_shows_examples_never_the_usage_dump(monkeypat
     with pytest.raises(SystemExit):
         cli.build_parser().parse_args(["sitrep", "bogus"])
     assert "usage:" in capsys.readouterr().err                  # programs keep the raw text
+
+
+def test_a_long_thing_to_do_is_still_said_as_a_thing_to_do():
+    """Cut to the word limit, "Do: ..." must not turn into the sentence of a yes/no question."""
+    line = gather.ask_line(lambda key, **k: f"{key} {k.get('title', '')}",
+                           {"title": "go " * 30, "n": 3, "why": "Because", "if_approve": "It runs", "do": True})
+    assert line.startswith("ask_do go") and len(line.split()) == gather.ASK_WORDS

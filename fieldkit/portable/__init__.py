@@ -138,6 +138,16 @@ def check(home=None, machine=False):
     return out
 
 
+def _agent_folders(home):
+    return {d for d in (".agents", ".gemini", ".codex", ".kiro") if (home / d).is_dir()}      # ~/.claude: the skills step makes it
+
+
+def _late_skills(home, before):
+    """The rules step made an agent's folder (~/.kiro) after the skills step: its skills come now, not at the next run."""
+    if _agent_folders(home) - before:
+        _run([str(ROOT / "install_skills.py")], home)
+
+
 def apply(home=None, profile=None, machine=False):
     """Run each installer with `home` as the home. -> [(step, returncode, last line)]. Nothing is installed twice."""
     home = Path(home or Path.home())
@@ -157,11 +167,12 @@ def apply(home=None, profile=None, machine=False):
                 native.append((f"{agent} native hook", 1, str(e)[:140]))
     if machine:                                          # the hog timer changes this computer, not the home folder
         steps.append(("hog timer", ["-m", "fieldkit", "hog", "install", "--apply"]))
-    out = []
+    out, before = [], _agent_folders(home)
     for name, args in steps:
         r = _run(args, home)
         tail = ((r.stdout or r.stderr).strip().splitlines() or [""])[-1][:140]
         out.append((name, r.returncode, tail))
+    _late_skills(home, before)
     return out + native
 
 

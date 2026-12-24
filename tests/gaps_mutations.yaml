@@ -55,3 +55,8 @@
   - '        folder = rows_here()'
   - '        folder = ROWS'
   why: a job's plan row lands in the installed copy instead of the job's own folder
+- file: fieldkit/gaps/__init__.py
+  swap:
+  - "    gone = known - live"
+  - "    gone = set(ids) - live"
+  why: a gap nobody can look for would be closed as repaired

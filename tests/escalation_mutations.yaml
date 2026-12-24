@@ -13,8 +13,8 @@
   swap: ['        if not models.ladder_cfg().get("enabled") or not rounds:', '        if not rounds:']
   why: the ladder replaces two strikes only when switched on
 - file: fieldkit/method/strikes.py
-  swap: ['    _attempt(branch, job, kind == "own", p)', '    _attempt(branch, job, True, p)']
-  why: an unproven red is not recorded as the model's own failure
+  swap: ['        _attempt(branch, job, False, p)', '        _attempt(branch, job, True, p)']
+  why: a red that main has too is not recorded as the model's own failure
 - file: fieldkit/lifecycle/counsel.py
   swap: ['        v = m.check_model(r, role="reviewer", origin="ladder", data=data, log=False)', '        v = {"ok": True}']
   why: the ladder never bypasses the model-spend guard (Fable without a mandate is skipped)
