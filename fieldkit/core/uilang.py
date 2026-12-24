@@ -43,8 +43,10 @@ def say(table, key, lang=None, **blanks):
     English where the language or the word is missing."""
     import yaml
     from pathlib import Path
+
+    from .settings import load_yaml
     try:
-        d = yaml.safe_load(Path(table).read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(table).read_text(encoding="utf-8")) or {}
     except (OSError, ValueError, yaml.YAMLError):
         d = {}
     text = (d.get(lang or screen()) or {}).get(key) or (d.get("en") or {}).get(key) or key
