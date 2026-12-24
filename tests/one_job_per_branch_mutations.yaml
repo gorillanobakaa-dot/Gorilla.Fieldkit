@@ -20,3 +20,6 @@
 - file: fieldkit/lifecycle/prwake.py
   swap: [' not in sent and not gone(p)]', ' not in sent]']
   why: the owner is woken for a conflict that is not there
+- file: fieldkit/lifecycle/prwake.py
+  swap: ['if pr.get("statusCheckRollup") and git(', 'if git(']
+  why: a head without any check is left to a batch that may never take it

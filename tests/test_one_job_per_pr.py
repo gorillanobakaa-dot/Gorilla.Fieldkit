@@ -111,16 +111,19 @@ def repo(tmp_path):
     return up, here
 
 
-def _pr(up, branch, head=None):
+def _pr(up, branch, head=None, checks=True):
     return {"number": 7, "headRefName": branch, "headRefOid": head or _git(up, "rev-parse", branch), "mergeable": "CONFLICTING",
-            "mergeStateStatus": "DIRTY", "autoMergeRequest": {"x": 1}}
+            "mergeStateStatus": "DIRTY", "autoMergeRequest": {"x": 1}, "statusCheckRollup": [{"conclusion": "SUCCESS"}] if checks else []}
 
 
-@pytest.mark.parametrize("branch,head,work", [("fix/real", None, True), ("fix/apart", None, False), ("fix/real", "main", False)])
-def test_a_conflict_that_is_gone_here_starts_no_job_and_wakes_nobody(started, repo, branch, head, work):
+@pytest.mark.parametrize("branch,head,checks,work", [
+    ("fix/real", None, True, True), ("fix/apart", None, True, False),
+    ("fix/apart", "fix/real", True, False),              # the list shows a conflicting head; its branch has moved on
+    ("fix/apart", None, False, True)])                   # joins here, but pushed while it conflicted: no check, no batch
+def test_a_conflict_that_is_gone_here_starts_no_job_and_wakes_nobody(started, repo, branch, head, checks, work):
     """2026-12-24: 22 pull requests "conflicted" on GitHub, 5 of them joined main here in 0.3 s; each got a paid job."""
     up, here = repo
-    pr = _pr(up, branch, head and _git(up, "rev-parse", head))
+    pr = _pr(up, branch, head and _git(up, "rev-parse", head), checks)
     port = Port()
     port.repo = str(here)
     st = {"done": {}}

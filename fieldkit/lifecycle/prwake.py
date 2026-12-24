@@ -101,7 +101,8 @@ def joiner(repo, run=proc.run):
     """-> gone(pr): why a conflict GitHub reports is nobody's work, or "" when it is real (or git cannot say).
     GitHub joins line by line; this computer joins the generated files and the plan rows entry by entry, and the batch is
     built here. 2026-12-24: of 22 "conflicts" 5 joined here in 0.3 s each, and one job started on a head its branch had
-    left. One fetch for all the questions, no work folder, nothing is written to a branch."""
+    left. One fetch for all the questions, no work folder, nothing is written to a branch. A head that was pushed while
+    it conflicted has no check at all, because GitHub starts none: no batch may take it, so somebody still brings main in."""
     def git(*a):
         r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return r.returncode, (r.stdout or "").strip()
@@ -114,7 +115,7 @@ def joiner(repo, run=proc.run):
         code, head = git("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{pr['headRefName']}")
         if code == 0 and head != pr["headRefOid"]:
             return "its branch has moved since: the next pass reads it again"
-        if git("merge-tree", "--write-tree", "--name-only", "origin/main", pr["headRefOid"])[0] == 0:
+        if pr.get("statusCheckRollup") and git("merge-tree", "--write-tree", "--name-only", "origin/main", pr["headRefOid"])[0] == 0:
             return "it joins main here: the batch takes it as it is"
         return ""
     return gone
