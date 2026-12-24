@@ -298,6 +298,6 @@
   why: G18.130 - a busy machine is not the member's fault
 - file: fieldkit/method/batch.py
   swap:
-  - '        if r["ci"] in NOBODYS and (twice := proven_red(repo, res.get("log"))):'
-  - '        if False:'
+  - '    twice = proven_red(repo, log)'
+  - '    twice = []'
   why: a test red on both systems of one run is searched at once, never re-run (batch PR 2922)

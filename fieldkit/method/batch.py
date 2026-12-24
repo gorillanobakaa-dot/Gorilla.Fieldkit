@@ -883,6 +883,19 @@ def proven_red(repo, log):
     return sorted(t for t in failing_files(log or [])[1] - nobodys_tests(repo) if t.split("::")[0] in said)
 
 
+def first_verdict(repo, gh, n, b, state, log, members):
+    """-> (state, tests): "red" when the first log alone says it is somebody's, so nothing is re-run: a failed test names
+    a member's file, or one test is red on two systems (`tests` holds those)."""
+    if state not in NOBODYS:
+        return state, []
+    if named_members(log, {m["pr"]: gh.files(m["pr"]) for m in members}, failing_files(log or [])[0]):
+        return "red", []
+    twice = proven_red(repo, log)
+    if twice:
+        journal(repo, "red-twice", pr=n, branch=b["branch"], was=state, tests=twice, systems=2)
+    return ("red" if twice else state), twice
+
+
 def drop_member(repo, gh, rep, bad, n, found, log):
     """One member leaves the train at this head: brief, comment on its PR, journal. It joins again after a new commit."""
     brief = mp.state_dir(repo) / f"batch-brief-{bad['pr']}.md"
@@ -985,13 +998,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         res = waiter(n)
         r["ci"] = res.get("state") or ("green" if res.get("ok") else "red")
         journal(repo, "ci", pr=n, branch=b["branch"], state=r["ci"])
-        twice = []
-        if r["ci"] in NOBODYS and named_members(res.get("log"), {m["pr"]: gh.files(m["pr"]) for m in members},
-                                                failing_files(res.get("log") or [])[0]):
-            r["ci"] = "red"                            # the failed test names a member's file: somebody's, never re-run
-        if r["ci"] in NOBODYS and (twice := proven_red(repo, res.get("log"))):
-            journal(repo, "red-twice", pr=n, branch=b["branch"], was=r["ci"], tests=twice, systems=2)
-            r["ci"] = "red"
+        r["ci"], twice = first_verdict(repo, gh, n, b, r["ci"], res.get("log"), members)
         if r["ci"] in NOBODYS and hasattr(gh, "rerun_failed"):      # once per batch: a second such red goes on as before
             first = res.get("log")
             again, r["ci"] = rerun_nobodys(repo, gh, n, b, r["ci"], waiter, sleep)

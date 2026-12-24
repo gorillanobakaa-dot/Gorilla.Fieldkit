@@ -175,6 +175,12 @@ JOB_HEAD, TWO_SYSTEMS = "-- job ", "RED ON TWO SYSTEMS "
 JOB_SYSTEM = re.compile(r"^(?:-- job )?[^\t(]*\((?:[^)\t]*[ ,])?(ubuntu|windows|macos)-")
 
 
+def _job_rows(out):
+    """-> [[job id, job name]] of the pages `gh api --paginate --jq` printed; a bare id has no name."""
+    rows = [i for page in (out or "").splitlines() if page.strip() for i in json.loads(page)]
+    return [i if isinstance(i, list) else [i, ""] for i in rows]
+
+
 def on_two_systems(log_lines):
     """-> the tests that failed on more than one system in ONE run. That is no accident of a runner: a re-run gives the
     same answer (2026-12-23, batch PR 2922: 27 members waited 12 minutes for a second red the first log had proven)."""
@@ -325,14 +331,13 @@ class GH:
         nothing for a log with colour codes unless --allow-escape-sequences is given."""
         rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
                               "--jq", "[.jobs[] | select(.conclusion == \"failure\") | [.id, .name]]")
-        ids = [i for page in (out or "").splitlines() if page.strip() and rc == 0 for i in json.loads(page)]
-        ids = [i if isinstance(i, list) else [i, ""] for i in ids]
+        ids = _job_rows(out if rc == 0 else "")
         parts, unread = [], [str(i) for i, _ in ids[self.FAILED_JOBS:]]
         for job_id, name in ids[:self.FAILED_JOBS]:
             rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs")
             if rc2 == 0 and log.strip():
                 # colour codes would hide the names from \b matches; the job's name says which system spoke (on_two_systems)
-                parts.append((f"{JOB_HEAD}{name}\n" if name else "") + re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))
+                parts.append(f"{JOB_HEAD}{name}\n" + re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))
             else:
                 unread.append(str(job_id))
         if parts and unread:              # a slow link or the limit of FAILED_JOBS: say which, never drop them silently
