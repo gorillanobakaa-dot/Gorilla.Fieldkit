@@ -102,19 +102,12 @@ def test_inbox_add_refuses_a_command_that_does_not_exist(tmp_path, monkeypatch):
     assert not (tmp_path / "inbox").exists() or not list((tmp_path / "inbox").glob("*.json"))
 
 
-def not_unknown(cmd):
-    r = toolrouter.route(cmd)
-    return r is None or r["route"] != "unknown-fieldkit-command"
-
-
-def test_the_tool_router_refuses_an_unknown_verb_and_allows_a_real_one():
-    r = toolrouter.route("fieldkit leakgate foo")
-    assert r and r["route"] == "unknown-fieldkit-command" and "build-harness leakgate" in r["use"]
-    assert toolrouter.route("fieldkit build-harness leakgate foo") is None
-    # a quoted message is no command; on Windows git commit routes to the guard (heavy work), never to this check
-    assert not_unknown("git commit -m 'the fieldkit nosuch thing'")
-    assert not_unknown("git commit -m \"fieldkit nosuch thing\"")                 # the quoted text starts with the word
-    assert toolrouter.route("bash -c 'fieldkit nosuch thing'")                        # but bash -c is one
+def test_a_wrong_command_is_answered_by_the_program_not_refused_before_it_runs(capsys):
+    # 2026-12-24: a refusal in front said the same and stopped the good commands of the line too (22 a day)
+    from fieldkit import cli
+    assert toolrouter.route("git status; fieldkit leakgate --help") is None
+    assert cli.main(["leakgate", "--help"]) == 2
+    assert "build-harness leakgate" in capsys.readouterr().err
 
 
 def test_a_brief_with_an_unknown_command_is_refused():
@@ -134,23 +127,9 @@ def test_the_command_line_exit_codes():
     assert j["ok"] is False and j["findings"][0]["word"] == "leakgate"
 
 
-def test_a_verb_newer_than_the_tree_is_not_refused_as_unknown(monkeypatch):
-    """P114 (I-90, 2026-12-12): `fieldkit override` was refused as unknown because cmdtree.json predated it. The live
-    parser is the truth for a top-level verb, so a stale tree must not refuse a real command."""
-    stale = json.loads(json.dumps(cmdtree.tree()))
-    stale["v"].pop("override", None)
-    monkeypatch.setattr(cmdtree, "tree", lambda path=None: stale)
-    for cmd in ("fieldkit override --help", "python -m fieldkit override --help", "fk override --help"):
-        assert not_unknown(cmd), cmd
-    assert not not_unknown("fieldkit nosuchverbxyz foo")                       # a verb in neither place stays refused
-
-
 def test_every_short_name_works_after_fieldkit_too(monkeypatch):
-    # one name space (owner, 2026-12-21): 93 calls of one audited week were refused as "no such fieldkit command"
-    # although fk knew the name; an unknown word is still refused
+    # one name space (owner, 2026-12-21)
     from fieldkit import aliases, cli
-    assert cmdtree.verb_refusal("fieldkit master") == "" and cmdtree.verb_refusal("fieldkit what my disk is full") == ""
-    assert "unknown verb" in cmdtree.verb_refusal("fieldkit nosuchverbzz")
     assert aliases.fk_only("master") and not aliases.fk_only("ship") and not aliases.fk_only("nosuchverbzz")
     seen = []
     monkeypatch.setattr(aliases, "main", lambda argv=None, run=None: seen.append(argv) or 0)
@@ -171,14 +150,6 @@ def test_cmd_check_reads_a_short_name_line_the_way_the_launcher_does(monkeypatch
     assert cmdtree.find("fk profile show") == []                        # a document scan reads fk lines only when asked
     assert cmdtree.main(["check", "fk profil show"]) == 3               # before: "none found: nothing was judged"
     assert "unknown short name" in capsys.readouterr().out
-
-
-def test_a_blanked_quote_is_a_plain_word_not_a_quote_mark():
-    # relapse audit 2026-12-21: `grep -rn "x" fieldkit tests` read as `grep -rn "" fieldkit tests` made the folder
-    # name look like a call that follows a quote; the blank must carry no quote mark
-    out = cmdtree._unquoted('grep -rn "x" fieldkit tests')
-    assert '"' not in out and "'" not in out
-    assert out == "grep -rn __ fieldkit tests"
 
 
 def test_a_wrong_sub_verb_of_a_hand_routed_verb_is_found(monkeypatch):

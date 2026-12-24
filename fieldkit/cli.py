@@ -4810,8 +4810,8 @@ def _main(argv=None):
             answered = finder.spoken(args)            # "fieldkit my computer is too hot"
             if answered is not None:
                 return answered
-            import difflib
-            near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
+            from .core import cmdtree
+            near = cmdtree.suggest([args[0]])
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
             print("NEXT: `fieldkit find WORDS` finds what you want in your own words.\n"

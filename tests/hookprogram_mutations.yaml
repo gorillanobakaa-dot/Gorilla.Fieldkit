@@ -20,11 +20,6 @@
   - '        return wheel(level_source(main, run=run), run=run)'
   - '        return wheel(main, run=run)'
   why: a wheel is rebuilt from the tree level with origin/main, never from an old main checkout
-- file: fieldkit/core/cmdtree.py
-  swap:
-  - '                if len(f.get("path") or []) == 1 and _short_name(f["word"]):'
-  - '                if False:'
-  why: a name fk knows is not refused after fieldkit (93 refusals in one week)
 - file: fieldkit/method/leakguard.py
   swap:
   - '                if c.pid in mine:'

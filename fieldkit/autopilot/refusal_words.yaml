@@ -17,7 +17,6 @@ en:
   w_kill-by-name: stopping processes by name refused
   w_download-by-hand: hand-made download refused
   w_registry-edit-by-hand: hand-made registry edit refused
-  w_unknown-fieldkit-command: no such fieldkit command
   w_tests-run-in-github-ci: tests run in GitHub CI, not here
   w_go-build-by-hand: hand-run go build refused, builds go through fieldkit emerge
   w_process-per-file-loop: a program per file in a loop refused
@@ -44,7 +43,6 @@ es:
   w_kill-by-name: parar procesos por nombre, rechazado
   w_download-by-hand: descarga hecha a mano, rechazada
   w_registry-edit-by-hand: edición del registro hecha a mano, rechazada
-  w_unknown-fieldkit-command: ese comando de fieldkit no existe
   w_tests-run-in-github-ci: las pruebas se ejecutan en GitHub CI, no aquí
   w_go-build-by-hand: go build a mano rechazado, las compilaciones pasan por fieldkit emerge
   w_process-per-file-loop: un programa por archivo en un bucle, rechazado
@@ -71,7 +69,6 @@ it:
   w_kill-by-name: fermare i processi per nome, rifiutato
   w_download-by-hand: download fatto a mano, rifiutato
   w_registry-edit-by-hand: modifica del registro fatta a mano, rifiutata
-  w_unknown-fieldkit-command: questo comando fieldkit non esiste
   w_tests-run-in-github-ci: i test girano in GitHub CI, non qui
   w_go-build-by-hand: go build a mano rifiutato, le compilazioni passano da fieldkit emerge
   w_process-per-file-loop: un programma per file in un ciclo, rifiutato
@@ -98,7 +95,6 @@ pt:
   w_kill-by-name: parar processos por nome, recusado
   w_download-by-hand: transferência feita à mão, recusada
   w_registry-edit-by-hand: edição do registo feita à mão, recusada
-  w_unknown-fieldkit-command: esse comando do fieldkit não existe
   w_tests-run-in-github-ci: os testes correm no GitHub CI, não aqui
   w_go-build-by-hand: go build à mão recusado, as compilações passam pelo fieldkit emerge
   w_process-per-file-loop: um programa por ficheiro num ciclo, recusado
@@ -125,7 +121,6 @@ ro:
   w_kill-by-name: oprirea proceselor după nume, refuzată
   w_download-by-hand: descărcare făcută de mână, refuzată
   w_registry-edit-by-hand: editare de registru făcută de mână, refuzată
-  w_unknown-fieldkit-command: nu există o astfel de comandă fieldkit
   w_tests-run-in-github-ci: testele rulează în GitHub CI, nu aici
   w_go-build-by-hand: go build de mână refuzat, compilările trec prin fieldkit emerge
   w_process-per-file-loop: un program pe fișier într-o buclă, refuzat

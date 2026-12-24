@@ -223,12 +223,6 @@ def test_a_real_run_inside_python_or_a_shell_is_still_heavy(cmd):
     assert tr.heavy_refusal(cmd, platform="win32") is not None
 
 
-def test_a_folder_named_fieldkit_after_a_quoted_pattern_is_not_a_call():
-    from fieldkit.core import cmdtree
-    assert cmdtree.verb_refusal('grep -rn "_QUOTED" fieldkit tests') == ""
-    assert cmdtree.verb_refusal('echo "x" && fieldkit nosuchverbzz')
-
-
 @pytest.mark.parametrize("cmd", [
     "echo x | cargo build",                    # a heavy statement after a pipe is fed by the pipe: no prefix
     "go test ./a <<'EOF'\nx\nEOF",             # a heavy statement with a heredoc: its stdin stays where it is
