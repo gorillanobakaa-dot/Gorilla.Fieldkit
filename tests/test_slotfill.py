@@ -1385,3 +1385,69 @@ def test_a_try_stopped_from_outside_says_so_for_a_kind_with_its_own_model():
     d = _with_kind("python-fix", ["sonnet", "low"])
     m, e, why = slotfill.triage(row, text, 1, True, data=d, outside=1)[:3]
     assert (m, e) == ("sonnet", "low") and "outside cause" in why
+
+
+GAP = "G11.45-memory-a-note-f7babb"
+
+
+def _gap_env(env):
+    env.status.write_text(STATUS.split("| E10")[0], encoding="utf-8")
+    here = [{"row": GAP, "repo": "Fieldkit", "state": "OPEN", "n": 1, "what": "a note a fresh install would not have"}]
+    env.plan_rows = lambda: list(here)
+
+
+def test_a_gap_that_is_gone_gets_no_job(env):
+    """2026-12-24: six paid jobs in 100 minutes for a gap whose repair was on main."""
+    _gap_env(env)
+    env.gaps_gone = lambda ids: [i for i in ids if i == GAP]
+    keeper.tick(env, CFG, NOW)
+    assert not env.started
+
+
+def test_a_gap_that_is_still_there_or_could_not_be_looked_at_gets_its_job(env):
+    _gap_env(env)
+
+    def broken(ids):
+        raise OSError("the look failed")
+    env.gaps_gone = broken
+    keeper.tick(env, CFG, NOW)
+    assert len(env.started) == 1
+
+
+def test_the_look_is_not_run_when_no_gap_row_is_ready(env):
+    asked = []
+    env.gaps_gone = lambda ids: asked.append(ids) or []
+    keeper.tick(env, CFG, NOW)
+    assert env.started and not asked
+
+
+def _answered_once(env, note):
+    """F4 had its verify job J1; the job ended with no pull request and this note."""
+    env.free = 3
+    env.led["J1"] = {"status": "done", "at": "2026-12-24 14:46:21", "brief": "state/briefs/row-F4.md", "note": note}
+    return {"F4": {"job": "J1", "tries": 1, "verify": 1.0}}
+
+
+def _f4(env):
+    return [b for b, _ in env.started if b.name == "row-F4.md"]
+
+
+def test_a_row_whose_job_found_nothing_left_to_do_gets_no_second_paid_job(env):
+    """2026-12-24: "already fixed on main" was answered five times, once every five minutes, and paid five times."""
+    rows = _answered_once(env, "already fixed on main: rules/memory_trace.yaml line 111; no change needed")
+    st = _run(env, rows, 60)
+    st = _run(env, st["rows"], 360)
+    assert not _f4(env)
+    assert len([w for w in env.woken if "row F4 gets no new job" in w]) == 1, "Zero is told once, with the job's words"
+
+
+def test_an_answered_row_whose_text_changed_is_new_work(env):
+    rows = _answered_once(env, "already fixed on main; no change needed")
+    rows["F4"].update(answered_job="J1", answered_mark="the text as it was then")
+    _run(env, rows, 60)
+    assert _f4(env)
+
+
+def test_a_job_that_says_the_row_is_still_open_answered_nothing(env):
+    _run(env, _answered_once(env, "ROWS: F4=open"), 60)
+    assert _f4(env)

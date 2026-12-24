@@ -169,3 +169,9 @@
 - file: fieldkit/tokens/rotate_window.py
   swap: ["    if wait_for(first_record, timeout) is None:", "    if False:"]
   why: "the lock comes after the successor's first record"
+- file: fieldkit/tokens/rotate.py
+  swap: ["owner = owner_turn(call) if event == \"UserPromptSubmit\" else bool(said.get(\"owner\"))", "owner = owner_turn(call)"]
+  why: "mid-turn the turn keeps the kind of its prompt"
+- file: fieldkit/tokens/rotate.py
+  swap: ["else next_step(row, tp, owner)", "else next_step(row, tp, True)"]
+  why: "the hook passes the turn's kind to the step"

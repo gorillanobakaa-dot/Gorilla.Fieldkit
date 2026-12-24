@@ -169,3 +169,16 @@ def test_daily_cli_json_is_nothing_but_json_and_text_is_one_line(tmp_path, monke
     assert cd.main(["daily", "--date", "2026-10-27", "--peer", str(peer)]) == 0
     assert len(capsys.readouterr().out.splitlines()) == 1
     assert cd.main(["daily", "--peer", os.fspath(tmp_path / "missing.json")]) == 2
+
+
+def test_this_machines_own_cost_file_is_never_the_other_machines(tmp_path):
+    """No time zone here, so it also runs on Windows: every test of test_tokens_cost_report.py skips there."""
+    from fieldkit.tokens import cost_report
+    files = []
+    for name, usd in (("[ME]", 5.0), ("[PEER]", 2.0)):
+        f = tmp_path / f"cost-daily-{len(files)}.json"
+        f.write_text(json.dumps({"machine": name, "date": "2026-10-27", "usd": usd, "total_usd": usd,
+                                 "days": [{"date": "2026-10-27", "usd": usd, "total_usd": usd}]}), encoding="utf-8")
+        files.append(f)
+    who, got = cost_report.peer_numbers({"2026-10-27"}, "[ME]", files)
+    assert who == "[PEER]" and got["2026-10-27"][1] == str(files[1])
