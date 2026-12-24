@@ -65,13 +65,8 @@ def needs_words(it):
     return bool(it.get("choice") or it.get("options")) or it.get("kind") in CHOICE_KINDS
 
 
-GOAL = ("THE MAIN GOAL (it never changes): one command builds a whole product, like Gentoo's Portage builds a whole "
-        "system, while you are away; scripts do the work and an AI is called only when a step fails.")
-FINAL = ("The final goal (plan row W10): once you say the harness works perfectly, Fieldkit is built into Gorilla "
-         "OpenCode so the two become one program. Not now.")
-NO_WORDS = "(no plain explanation was written for this item)"
 PLAN_REF = re.compile(r"\b([RLOCIWPZ]\d+)[a-z]?\b")
-GROUPS = (("goal", "Main goal: decisions that move it"),
+GROUPS = (("goal", "Main goal: decisions that move it"),          # the English heads; the screen reads g_<id> of review_words.yaml
           ("problem", "Everyday problems that came up"),
           ("idea", "New ideas (not in the plan until you accept)"))
 
@@ -225,82 +220,82 @@ def where_we_are(root=None, running=None):
     from . import plan
     r = plan.next_(root or ROOT)
     if not r.get("ok"):
-        return ["Where we are: the plan file is not readable here."]
+        return [_w("where_unreadable")]
     titles = plan_titles(root)
     running = running_rows(root) if running is None else running
     if running:
-        out = [f"Where we are: {len(running)} job(s) are running right now:"]
+        out = [_w("where_running", n=len(running))]
         for row, title in running:
-            out.append(f"  - {('plan row ' + row + ' - ' + titles.get(row, '(no title)')) if row else 'no plan row'}: {title}")
+            out.append(f"  - {_w('row_title', row=row, title=titles.get(row) or _w('no_title')) if row else _w('no_row')}: {title}")
     else:
-        out = ["Where we are: no job is running now."]
+        out = [_w("where_none")]
         opened = [i for ph in r["phases"] for i in ph["open"]][:5]
         if opened:
-            out.append("Next in the plan:")
-            out += [f"  - {i} - {titles.get(i, '(no title)')}" for i in opened]
+            out.append(_w("next_plan"))
+            out += [f"  - {i} - {titles.get(i) or _w('no_title')}" for i in opened]
     # 2026-11-10 (owner): a row the owner holds (W10, the final goal) is never shown as work to do
     held = [i for ph in r["phases"] for i in ph.get("held", [])]
     if held:
-        out.append("Held by the owner, not work to do (only when you say so, at the very end):")
-        out += [f"  - {i} - {titles.get(i, '(no title)')} [held]" for i in held]
+        out.append(_w("held_head"))
+        out += [f"  - {i} - {titles.get(i) or _w('no_title')} {_w('held_tag')}" for i in held]
     return out
 
 
 def _press(e):
     """-> (key, sentence): what to press for one review item (G15.30: the first two seconds)."""
     if e.get("words"):
-        return "a: words", "Replace words with your answer."
-    return "a", "Approve this item."
+        return "a: words", _w("press_words")
+    return "a", _w("press_approve")
 
 
 def _item_lines(k, e, titles, root=None):
     """One review item as the numbered message of G15.30 (FM 101-5-2 style): press first, then how, then every term.
     Style marks (inboxmsg) are painted on a terminal and dropped everywhere else; the numbers still carry the order."""
     from . import inboxmsg as m
-    ref = e["ref"] + (f", plan row {e['plan']}" if e["plan"] else "")
+    ref = e["ref"] + (", " + _w("plan_row_ref", row=e["plan"]) if e["plan"] else "")
     key, said = _press(e)
     label = f"{k}. {e['title']}" if k is not None else e["title"]
     selection = f"{k} {key}" if k is not None else key
     raw = e.get("raw") or {}
     advice = raw.get("recommend")
     out = ["", m.HEAD + f"{label}  [{ref}]",
-           m.PRESS + f"   1. WHAT TO PRESS:  {selection}", m.PRESS + "      " + said]
+           m.PRESS + _w("what_to_press", sel=selection), m.PRESS + "      " + said]
     if advice:
-        out.append(m.PRESS + f"      Zero advises: {advice}")
-    out.append(m.HOW + "   2. HOW TO DO IT")
+        out.append(m.PRESS + _w("advises", advice=advice))
+    out.append(m.HOW + _w("how_h"))
     if e["command"]:
-        out.append(m.HOW + f"      Command: {e['command']}")
+        out.append(m.HOW + _w("command", c=e["command"]))
     else:
-        out.append(m.HOW + "      Read the request, then use the answer shown above.")
-    out.append(m.HEAD + "   3. WHAT IT IS")
+        out.append(m.HOW + _w("read_request"))
+    out.append(m.HEAD + _w("what_h"))
     pl = str(raw.get("plain") or "").strip()
     if pl:
-        out.append(f"   In one sentence: {pl}")
-    out.append(f"   What it is: {e['what'] or NO_WORDS}")
-    out.append(m.HEAD + "   4. WHERE IT LIVES AND WHO ASKED")
-    out.append(f"   Reference: {e['ref']}")
-    added = raw.get("added") or raw.get("date") or "unknown date"
+        out.append(_w("one_sentence", pl=pl))
+    out.append(_w("what_it_is", w=e["what"] or _w("no_words")))
+    out.append(m.HEAD + _w("where_h"))
+    out.append(_w("reference", ref=e["ref"]))
+    added = raw.get("added") or raw.get("date") or _w("unknown_date")
     if raw.get("n") is not None:
-        out.append(f"   Filed by an agent on {added}. Open it with fk inbox show {raw['n']}.")
+        out.append(_w("filed_by", added=added, n=raw["n"]))
     elif e.get("type") == "idea":
-        out.append(f"   Idea recorded on {added}. Open state/ideas/ideas.json.")
+        out.append(_w("idea_recorded", added=added))
     if e["plan"]:
         from . import plan
-        out.append(f"   Plan row: {e['plan']} - {titles.get(e['plan'], '(row not found)')}. Open {plan.PLAN}.")
+        out.append(_w("plan_row", p=e["plan"], t=titles.get(e["plan"]) or _w("row_nf"), doc=plan.PLAN))
     if raw.get("files"):
-        out.append("   Files named in the request: " + ", ".join(map(str, raw["files"])))
+        out.append(_w("files") + ", ".join(map(str, raw["files"])))
     if raw.get("why") and raw["why"] != e["what"]:
-        out.append(f"   Why it was filed: {raw['why']}")
-    approve, leave = ("IF YOU APPROVE IT", "IF YOU LEAVE IT") if k is None else ("If you approve", "If you leave it")
-    out += [m.HEAD + "   5. IF YOU DO IT, IF YOU SKIP IT",
-            f"   {approve}: {e['if_approve'] or NO_WORDS}",
-            f"   {leave}: {e['if_leave'] or NO_WORDS}"]
-    out.append(m.HEAD + "   6. WORDS AND NAMED IDEAS")
+        out.append(_w("why_filed", why=raw["why"]))
+    approve, leave = (_w("approve_up"), _w("leave_up")) if k is None else (_w("approve_lo"), _w("leave_lo"))
+    out += [m.HEAD + _w("five_h"),
+            f"   {approve}: {e['if_approve'] or _w('no_words')}",
+            f"   {leave}: {e['if_leave'] or _w('no_words')}"]
+    out.append(m.HEAD + _w("six_h"))
     out += m.glossary(" ".join(str(v or "") for v in
                               (e["title"], e["what"], raw.get("why"), e["command"])), root)
     out += [f"   !! {ln}" for ln in e.get("vision", [])]
     if e["words"]:
-        out.append("   This needs a choice: your words after ':' are the answer.")
+        out.append(_w("needs_choice_line"))
     return out
 
 
@@ -395,7 +390,7 @@ def research_lines():
 def render(es, root=None):
     from . import inboxmsg as m
     titles = plan_titles(root)
-    out = [GOAL, FINAL, ""] + where_we_are(root)
+    out = [_w("goal"), _w("final"), ""] + where_we_are(root)
     _, aa = accepted_by_harness()
     if aa:
         out += [""] + aa
@@ -418,19 +413,18 @@ def render(es, root=None):
     if rl:
         out += [""] + rl
     if not es:
-        return out + ["", "Nothing waits for you."]
-    out += ["", f"{len(es)} item(s) wait for you, in three groups."]
+        return out + ["", _w("nothing_waits")]
+    out += ["", _w("n_wait", n=len(es))]
     k = 0
     for g, head in GROUPS:
         group = [e for e in es if e["group"] == g]
-        out += ["", "=" * 60, f"{head} ({len(group)})", "=" * 60]
+        out += ["", "=" * 60, f"{_w('g_' + g)} ({len(group)})", "=" * 60]
         if not group:
-            out.append("Nothing here.")
+            out.append(_w("nothing_here"))
         for e in group:
             k += 1
             out += _item_lines(k, e, titles, root)
-    out += ["", m.KEYS + "Answer once: a = approve all, p or Enter = keep all waiting, f = forget/dismiss all,",
-            m.KEYS + "numbers (1,3) pick some, or both (1,3 a); words after ':' are your note (for example 2 a: yes, go ahead)."]
+    out += ["", m.KEYS + _w("keys1"), m.KEYS + _w("keys2")]
     return out
 
 
@@ -821,13 +815,11 @@ def review(root=None, ask=input, say=print, now=None):
             say("\n".join(paint(render(es, root))))
     if not es:
         return []
-    say(f"Plain list, no full-screen view: {why}.")
-    return answer({i: e for i, e in enumerate(es, 1)}, REVIEW_PROMPT, root, ask, say, now)
+    say(_w("plain_list", why=why))
+    return answer({i: e for i, e in enumerate(es, 1)}, _w("review_prompt"), root, ask, say, now)
 
 
-REVIEW_PROMPT = "Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "
-INBOX_PROMPT = ("Answer: a = approve all (their commands run now), f = forget all, Enter = keep waiting,\n"
-                "1,3 a = approve those numbers, 2 a: note = approve 2 with a note: ")
+# English; a person at a terminal reads review_words.yaml (not_asked)
 NOT_ASKED = "The owner answers these by running `fk inbox` in a terminal."
 
 
@@ -884,7 +876,7 @@ def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, i
             say("\n".join(text))
         if not numbered:
             return []
-        say(NOT_ASKED)
+        say(_w("not_asked"))
         return []
     _owner_only()
     pager.fresh_page()                  # the question is never on a hidden page
@@ -897,9 +889,9 @@ def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, i
             say(_w("kept"))
             return []
         first = [typed] if typed else []
-        return answer(numbered, "\n" + INBOX_PROMPT, root, lambda p: first.pop() if first else ask(p), say)
+        return answer(numbered, "\n" + _w("inbox_prompt"), root, lambda p: first.pop() if first else ask(p), say)
     except (EOFError, KeyboardInterrupt):
-        say("\nKept waiting.")
+        say("\n" + _w("kept"))
         return []
 
 
@@ -937,7 +929,7 @@ def main(argv=None):
             es = [e for e in entries() if e["ref"].lstrip("#") == a.show.lstrip("#")]
             if not es:
                 raise Refused(f"nothing waiting is called {a.show}")
-            print(json.dumps({"ref": es[0]["ref"], "page": review_view.impact_page(es[0])}, ensure_ascii=False) if a.json
+            print(json.dumps({"ref": es[0]["ref"], "page": review_view.impact_page(es[0], "en")}, ensure_ascii=False) if a.json
                   else "\n".join(review_view.impact_page(es[0])))
         elif a.keys:
             from .ui import layout

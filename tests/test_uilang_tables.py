@@ -85,3 +85,38 @@ def test_sitrep_next_line_holds_the_real_path():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "fieldkit" / "cli.py").read_text(encoding="utf-8")
     assert 'f"\\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}"' in src
+
+
+def test_hog_findings_say_the_same_in_english_and_speak_the_chosen_language(monkeypatch):
+    from fieldkit.hog import rules
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    facts = {"ram": {"used": 7 * rules.GB, "total": 8 * rules.GB}, "procs": [], "t": 0,
+             "disks": [{"path": "C:", "free": rules.GB, "total": 100 * rules.GB}],
+             "table": [[1, 0, 100.0, "boss.exe", 1], [2, 1, 200.0, "conhost.exe", 5 * rules.MB]]}
+    cfg = {"ram_act_pct": 95, "ram_warn_pct": 80, "top_n": 3, "disk_act_free_pct": 5, "disk_warn_free_pct": 10,
+           "pileup_classes": {"conhost": "conhost"}, "pileup_max_children": 0, "pileup_stale_h": 1, "pileup_stale_min": 99}
+    found = rules.ram(facts, cfg) + rules.disk(facts, cfg) + rules.pileup(facts, cfg)
+    assert [f["check"] for f in found] == ["ram", "disk", "pileup"] and all(f.get("w") for f in found)
+    assert all(rules.said(f) == f["line"] for f in found)                 # the English table is the English line
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    assert rules.said(found[0]).startswith("RAM 7.0/8.0 GB (88%); cei mai mari")
+    pile = found[2]
+    pile["w"][1]["parent"] = "{gone}"
+    assert "părinte dispărut" in rules.said(pile)
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "pt")
+    assert "disco C:" in rules.said(found[1])
+    assert rules.said({"line": "x", "w": None}) == "x"
+    assert "RAM 7.0/8.0 GB (88%); top" in rules.summary(found)
+
+
+def test_review_pages_and_the_page_line_speak_the_chosen_language(monkeypatch):
+    from fieldkit import pager, review, review_view
+    e = {"type": "inbox", "title": "T", "raw": {}, "ref": "#1", "what": "w", "command": "", "if_approve": "a", "if_leave": "b",
+         "group": "goal", "plan": "", "words": ""}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    assert "NU e măsurat" in "\n".join(review_view.impact_page(e))
+    assert "NOT measured" in "\n".join(review_view.impact_page(e, "en"))
+    assert any(l.startswith("Scopul principal: decizii") for l in review.render([e], None))
+    assert pager._w("end", i=1, n=2).startswith("-- SFÂRȘIT")
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    assert review.render([e], None)[0].startswith("THE MAIN GOAL") and pager._w("end", i=1, n=2) == "-- THE END: page 1 of 2 · b = back, q = leave --"

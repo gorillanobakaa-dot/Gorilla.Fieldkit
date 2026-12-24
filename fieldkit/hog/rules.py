@@ -14,8 +14,27 @@ SEVERITY = {"ok": 0, "warn": 1, "act": 2}
 BUSY = {"generating", "processing", "loading", "busy"}
 
 
-def _f(check, severity, line, numbers=None, action=None):
-    return {"check": check, "severity": severity, "line": line, "numbers": numbers or {}, "action": action}
+def _f(check, severity, line, numbers=None, action=None, w=None):
+    """`w` = (words key, blanks): what the screen needs to say the line in a person's language (said)."""
+    f = {"check": check, "severity": severity, "line": line, "numbers": numbers or {}, "action": action}
+    if w:
+        f["w"] = [w[0], w[1]]
+    return f
+
+
+def said(f):
+    """The finding's line for a person at a screen, in the chosen language (findings_words.yaml, G17.50). The table
+    is read only here, when a finding is shown; journals, --json, a pipe and a job keep the English `line`."""
+    if not f.get("w"):
+        return f["line"]
+    from pathlib import Path
+
+    from ..core import uilang
+    table = Path(__file__).with_name("findings_words.yaml")
+    blanks = dict(f["w"][1])
+    if blanks.get("parent") == "{gone}":
+        blanks["parent"] = uilang.say(table, "gone")
+    return uilang.say(table, f["w"][0], **blanks)
 
 
 def worst(findings):
@@ -36,7 +55,9 @@ def ram(facts, cfg):
         return []
     top = _top(facts.get("procs", []), cfg["top_n"])
     return [_f("ram", sev, f"RAM {r['used'] / GB:.1f}/{r['total'] / GB:.1f} GB ({pct:.0f}%); top: " + ", ".join(top[:3]),
-               {"used": r["used"], "total": r["total"], "pct": round(pct, 1), "top": top})]
+               {"used": r["used"], "total": r["total"], "pct": round(pct, 1), "top": top},
+               w=("ram", {"used": f"{r['used'] / GB:.1f}", "total": f"{r['total'] / GB:.1f}", "pct": f"{pct:.0f}",
+                          "top": ", ".join(top[:3])}))]
 
 
 def commit(facts, cfg):
@@ -48,7 +69,8 @@ def commit(facts, cfg):
     if not sev:
         return []
     return [_f("commit", sev, f"commit charge {c['used'] / GB:.1f}/{c['limit'] / GB:.1f} GB ({pct:.0f}%)",
-               {"used": c["used"], "limit": c["limit"], "pct": round(pct, 1)})]
+               {"used": c["used"], "limit": c["limit"], "pct": round(pct, 1)},
+               w=("commit", {"used": f"{c['used'] / GB:.1f}", "limit": f"{c['limit'] / GB:.1f}", "pct": f"{pct:.0f}"}))]
 
 
 def _lim(facts):
@@ -67,7 +89,8 @@ def desktop_heap(facts, cfg):
     if not sev:
         return []
     return [_f("desktop_heap", sev, f"{n} windows open (desktop heap fills near {cfg['windows_act']}+): "
-               "fieldkit hog consoles --reap", {"windows": n})]
+               "fieldkit hog consoles --reap", {"windows": n},
+               w=("windows", {"n": n, "act": cfg["windows_act"]}))]
 
 
 def gui_objects(facts, cfg):
@@ -78,7 +101,8 @@ def gui_objects(facts, cfg):
             sev = _sev(v, cfg["gui_warn"], cfg["gui_act"])
             if sev:
                 out.append(_f("gui_objects", sev, f"{name} {pid} holds {v} {kind} objects (quota 10000): restart it",
-                              {"pid": pid, "name": name, "kind": kind, "count": v}))
+                              {"pid": pid, "name": name, "kind": kind, "count": v},
+                              w=("gui", {"name": name, "pid": pid, "v": v, "kind": kind})))
     return out
 
 
@@ -89,7 +113,7 @@ def handles(facts, cfg):
         sev = _sev(n, cfg["handles_warn"], cfg["handles_act"])
         if sev:
             out.append(_f("handles", sev, f"{name} {pid} holds {n} handles: restart it",
-                          {"pid": pid, "name": name, "handles": n}))
+                          {"pid": pid, "name": name, "handles": n}, w=("handles", {"name": name, "pid": pid, "n": n})))
     return out
 
 
@@ -100,14 +124,14 @@ def process_count(facts, cfg):
     n = lim.get("procs")
     sev = None if n is None else _sev(n, cfg["procs_warn"], cfg["procs_act"])
     if sev:
-        out.append(_f("processes", sev, f"{n} processes running", {"procs": n}))
+        out.append(_f("processes", sev, f"{n} processes running", {"procs": n}, w=("procs", {"n": n})))
     for name, c in sorted((lim.get("by_name") or {}).items(), key=lambda x: -x[1]):
         if name in cfg["same_name_exempt"]:
             continue
         sev = _sev(c, cfg["same_name_warn"], cfg["same_name_act"])
         if sev:
             out.append(_f("process_storm", sev, f"{c} copies of {name}: fieldkit hog churn scan",
-                          {"name": name, "count": c}))
+                          {"name": name, "count": c}, w=("storm", {"c": c, "name": name})))
     return out
 
 
@@ -125,7 +149,9 @@ def thrash(facts, cfg):
         return []
     return [_f("thrash", sev, f"pagefile thrashing: {v:.0f} pages/s read back (pagefile {lim.get('pagefile_pct', 0):.0f}% "
                "used); top RAM: " + ", ".join(_top(facts.get("procs", []), 3)), {"pages_s": v,
-               "pagefile_pct": lim.get("pagefile_pct")})]
+               "pagefile_pct": lim.get("pagefile_pct")},
+               w=("thrash", {"v": f"{v:.0f}", "pf": f"{lim.get('pagefile_pct', 0):.0f}",
+                             "top": ", ".join(_top(facts.get("procs", []), 3))}))]
 
 
 def limits(facts, cfg):
@@ -163,14 +189,16 @@ def lms_models(facts, cfg, now, crit=False):
         size = m.get("size") or 0
         if last is None:
             out.append(_f("model", "warn", f"LM Studio model {m['id']} ({size / GB:.1f} GB) loaded, no request in the "
-                          "server log to date it: not unloaded", {"id": m["id"], "size": size}))
+                          "server log to date it: not unloaded", {"id": m["id"], "size": size},
+                          w=("lms_nolog", {"id": m["id"], "gb": f"{size / GB:.1f}"})))
             continue
         idle = (now - last) / 60.0
         if over(idle, limit):
             out.append(_f("model", "act", f"LM Studio model {m['id']} ({size / GB:.1f} GB) idle {idle:.0f} min "
                           f"(limit {limit}): unload", {"id": m["id"], "size": size, "idle_min": round(idle, 1),
                                                        "limit_min": limit},
-                          {"kind": "unload_lms", "id": m["id"]}))
+                          {"kind": "unload_lms", "id": m["id"]},
+                          w=("lms_idle", {"id": m["id"], "gb": f"{size / GB:.1f}", "idle": f"{idle:.0f}", "limit": limit})))
     return out
 
 
@@ -190,7 +218,9 @@ def ollama_models(facts, history, cfg, now, crit=False):
             out.append(_f("model", "act", f"Ollama model {m['name']} ({(m.get('size') or 0) / GB:.1f} GB) idle "
                           f"{idle:.0f} min (limit {limit}): unload",
                           {"name": m["name"], "size": m.get("size"), "idle_min": round(idle, 1), "limit_min": limit},
-                          {"kind": "unload_ollama", "name": m["name"]}))
+                          {"kind": "unload_ollama", "name": m["name"]},
+                          w=("ollama_idle", {"name": m["name"], "gb": f"{(m.get('size') or 0) / GB:.1f}",
+                                             "idle": f"{idle:.0f}", "limit": limit})))
     return out
 
 
@@ -221,7 +251,9 @@ def leaks(facts, history, cfg):
             curve = [round(x / GB, 2) for x in rss]
             out.append(_f("leak", "warn", f"leak? {pts[-1][3]} {pid} grew {growth / GB:.1f} GB in "
                           f"{(pts[-1][0] - pts[0][0]) / 60:.0f} min, never dropping: {curve} GB",
-                          {"pid": pid, "name": pts[-1][3], "growth": growth, "curve_gb": curve}))
+                          {"pid": pid, "name": pts[-1][3], "growth": growth, "curve_gb": curve},
+                          w=("leak", {"name": pts[-1][3], "pid": pid, "gb": f"{growth / GB:.1f}",
+                                      "min": f"{(pts[-1][0] - pts[0][0]) / 60:.0f}", "curve": curve})))
     return out
 
 
@@ -242,7 +274,9 @@ def cpu_pinned(facts, history, cfg):
         if rates and min(rates) >= cfg["cpu_pinned_pct"]:
             out.append(_f("cpu", "warn", f"{recent[-1][3]} {pid} has held {min(rates):.0f}%+ of a core for "
                           f"{(recent[-1][0] - recent[0][0]) / 60:.0f} min", {"pid": pid, "name": recent[-1][3],
-                                                                             "min_pct": round(min(rates), 1)}))
+                                                                             "min_pct": round(min(rates), 1)},
+                          w=("cpu", {"name": recent[-1][3], "pid": pid, "pct": f"{min(rates):.0f}",
+                                     "min": f"{(recent[-1][0] - recent[0][0]) / 60:.0f}"})))
     return out
 
 
@@ -262,7 +296,9 @@ def loop_cost(facts, cfg):
         mb = sum(r["mb"] for r in rs) / len(rs)
         if cpu > cfg["loop_cpu_s"] or mb > cfg["loop_mb"]:
             out.append(_f("loop_cost", "warn", f"{name}: {cpu:.0f} CPU-s and {mb:.0f} MB per run (budget "
-                          f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB)", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)}))
+                          f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB)", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)},
+                          w=("loop_cost", {"name": name, "cpu": f"{cpu:.0f}", "mb": f"{mb:.0f}", "bcpu": cfg["loop_cpu_s"],
+                                           "bmb": cfg["loop_mb"]})))
     return out
 
 
@@ -274,7 +310,8 @@ def temp(facts, cfg):
     if not sev:
         return []
     return [_f("temp", sev, f"CPU {t:.0f} C ({facts['temp'].get('sensor')}); fieldkit thermal monitor caps it",
-               {"c": t, "sensor": facts["temp"].get("sensor")})]
+               {"c": t, "sensor": facts["temp"].get("sensor")},
+               w=("temp", {"t": f"{t:.0f}", "sensor": facts["temp"].get("sensor")}))]
 
 
 def disk(facts, cfg):
@@ -285,7 +322,8 @@ def disk(facts, cfg):
         if sev:
             out.append(_f("disk", sev, f"disk {d['path']} {d['free'] / GB:.1f} GB free ({pct:.0f}%); "
                           f"fieldkit size {d['path']} --top shows where it went",
-                          {"path": d["path"], "free": d["free"], "total": d["total"], "pct_free": round(pct, 1)}))
+                          {"path": d["path"], "free": d["free"], "total": d["total"], "pct_free": round(pct, 1)},
+                          w=("disk", {"path": d["path"], "gb": f"{d['free'] / GB:.1f}", "pct": f"{pct:.0f}"})))
     return out
 
 
@@ -316,14 +354,18 @@ def orphans(facts, registry, cfg, now):
         if not gone and cap is not None and age > cap:      # reported, never stopped: no proof it is dead (B006-01)
             out.append(_f("orphan", "warn", f"{e.get('name')} {e['pid']} ({e.get('cls')}) is past its cap "
                           f"({age / 3600:.1f} h > {cap / 3600:.1f} h): left running",
-                          {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2)}))
+                          {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2)},
+                          w=("orphan_cap", {"name": e.get("name"), "pid": e["pid"], "cls": e.get("cls"),
+                                            "age": f"{age / 3600:.1f}", "cap": f"{cap / 3600:.1f}"})))
         if gone:
             why = "its session ended"
             out.append(_f("orphan", "act", f"orphan {e.get('name')} {e['pid']} ({e.get('cls')}, started by "
                           f"{(e.get('session') or '?')[:8]}): {why}: stop",
                           {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2),
                            "session": e.get("session"), "why": why},
-                          {"kind": "kill", "pid": e["pid"], "ctime": e["ctime"], "name": e.get("name")}))
+                          {"kind": "kill", "pid": e["pid"], "ctime": e["ctime"], "name": e.get("name")},
+                          w=("orphan", {"name": e.get("name"), "pid": e["pid"], "cls": e.get("cls"),
+                                        "sess": (e.get("session") or "?")[:8]})))
     return out
 
 
@@ -341,7 +383,9 @@ def services(facts, registry, cfg):
         out.append(_f("service", "warn", f"{cls} {e.get('name')} {e['pid']} (started by {(e.get('session') or '?')[:8]})"
                       f" is gone: restart: {svc[cls]}",
                       {"pid": e["pid"], "name": e.get("name"), "cls": cls, "session": e.get("session"),
-                       "restart": svc[cls]}))
+                       "restart": svc[cls]},
+                      w=("service", {"cls": cls, "name": e.get("name"), "pid": e["pid"],
+                                     "sess": (e.get("session") or "?")[:8], "restart": svc[cls]})))
     return out
 
 
@@ -392,7 +436,12 @@ def pileup(facts, cfg):
                       f"{f'{gp[3]} {gp[0]}' if gp else 'gone'}) holds {held} since {stamp(min(k[0] for k in kids))}, "
                       f"{rss / MB:.0f} MB: {fix}",
                       {"pid": ppid, "name": par[3], "cls": cls, "count": len(kids), "stale": len(stale),
-                       "rss": rss, "parent_pid": par[1], "parent_name": gp[3] if gp else None}))
+                       "rss": rss, "parent_pid": par[1], "parent_name": gp[3] if gp else None},
+                      w=("pileup_many" if many else "pileup_stale",
+                         {"label": label, "pname": par[3], "ppid": ppid, "started": stamp(par[2]),
+                          "parent": f"{gp[3]} {gp[0]}" if gp else "{gone}", "n": len(kids), "noun": noun,
+                          "stale": len(stale), "h": cfg["pileup_stale_h"], "since": stamp(min(k[0] for k in kids)),
+                          "mb": f"{rss / MB:.0f}", "fix": fix})))
     return out
 
 
@@ -408,7 +457,8 @@ def scattered_consoles(facts, cfg):
                 and par[3].lower() != "services.exe":
             held.setdefault(par[0], set()).add(ppid)
     return [_f("consoles", "warn", f"{byid[pid][3]} {pid} started {n} programs that each opened a console of their own: "
-               "start them with fieldkit many (one console for all)", {"pid": pid, "name": byid[pid][3], "count": n})
+               "start them with fieldkit many (one console for all)", {"pid": pid, "name": byid[pid][3], "count": n},
+               w=("consoles", {"name": byid[pid][3], "pid": pid, "n": n}))
             for pid, n in sorted(((p, len(o)) for p, o in held.items()), key=lambda kv: -kv[1])
             if n > cfg["pileup_max_children"]]
 
@@ -423,12 +473,13 @@ def evaluate(facts, history, registry, cfg, now=None):
             + scattered_consoles(facts, cfg))
 
 
-def summary(findings, now=None):
+def summary(findings, now=None, shown=False):
+    """`shown`: the line is for a person at a screen (their language); False: a journal or JSON (English)."""
     if not findings:
         from ..core import uilang
         return uilang.say(__import__("pathlib").Path(__file__).with_name("hog_words.yaml"), "ok")
     sev = {0: "OK", 1: "WARN", 2: "ACT"}[worst(findings)]
-    return f"hog: {sev} - " + "; ".join(f["line"] for f in sorted(findings, key=lambda f: -SEVERITY[f["severity"]]))
+    return f"hog: {sev} - " + "; ".join((said(f) if shown else f["line"]) for f in sorted(findings, key=lambda f: -SEVERITY[f["severity"]]))
 
 
 def stamp(t=None):

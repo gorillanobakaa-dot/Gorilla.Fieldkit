@@ -73,7 +73,11 @@ def glossary(text, root=None):
     from .autopilot import inbox
     words = [f"   {meaning}" for pattern, meaning in inbox.JARGON if re.search(pattern, text)]
     named_ideas = _idea_lines(text, root) if IDEA.search(text) else []
-    return (words + named_ideas or ["   No special words."]) + ["   More terms: docs/GLOSSARY-PLAIN.md"]
+    from pathlib import Path
+
+    from .core import uilang
+    table = Path(__file__).with_name("review_words.yaml")      # the two fixed lines in the chosen language (G17.50)
+    return (words + named_ideas or [uilang.say(table, "no_special_words")]) + [uilang.say(table, "more_terms")]
 
 
 NOT_VERIFIED = "Not stated by the filer: not verified."

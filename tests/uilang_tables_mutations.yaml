@@ -28,3 +28,18 @@
 - file: fieldkit/core/uilang.py
   swap: ['    if short(os.environ.get("FIELDKIT_SCREEN_LANG")):', '    if False:']
   why: a captured screen no longer gets the language of the person
+- file: fieldkit/hog/rules.py
+  swap: ['    if not f.get("w"):', '    if False:']
+  why: a finding with no words key still shows its English line
+- file: fieldkit/hog/rules.py
+  swap: ['    if blanks.get("parent") == "{gone}":', '    if False:']
+  why: a pile-up whose parent is gone says so in the chosen language
+- file: fieldkit/review_view.py
+  swap: ['    nm = w("not_measured")', '    nm = "NOT measured"']
+  why: the impact page says NOT measured in the chosen language
+- file: fieldkit/review.py
+  swap: ["f\"{_w('g_' + g)} ({len(group)})\"", "f\"{head} ({len(group)})\""]
+  why: the three group headings of the review speak the chosen language
+- file: fieldkit/pager.py
+  swap: ['    return uilang.say(Path(__file__).with_name("pager_words.yaml"), key, **blanks)', '    return key']
+  why: the page line of long output speaks the chosen language
