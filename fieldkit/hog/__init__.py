@@ -560,28 +560,21 @@ def main(argv=None, prog="fieldkit hog"):
             return 3 if rules.worst(found) else 0      # a timer runs it: 1 would read as "the timer does no work"
         return rules.worst(found)
     if cmd == "leaks":
+        from ..core import uilang
         from . import leaks
         res = leaks.sweep(act=ns.act, cfg=config())
         if ns.json:
             print(json.dumps({"summary": leaks.line(res), "findings": res["findings"], "stopped": res["stopped"],
                               "counts": leaks.counts(res["k"])}, indent=1))
         else:
-            from ..core import uilang
-            lang = uilang.screen()
-            print(leaks.line(res, lang))
-            for f in res["findings"]:
-                print("  " + rules.said(f))
-            k = res["k"]
-            stoppable = k["console_hosts"]["empty"] or any(d["spare"] for d in k["duplicates"].values())
-            print("NEXT: " + ("fieldkit hog leaks --act stops the empty console hosts and the spare singletons"
-                              if stoppable and not ns.act else "orphans and zombies are named, never stopped: "
-                              "find their starter" if res["findings"] else "nothing to do"))
+            print("\n".join(leaks.screen_lines(res, ns.act, uilang.screen())))
         if getattr(ns, "check", False):
             snap = res
             if ns.act and res["stopped"]:
                 snap = leaks.sweep(act=False, cfg=config())
+            lang = "en" if ns.json else uilang.screen()          # --json: every line of the run stays English
             bad = leaks.check_failed(snap, config(), lang)
-            print("leaks check: " + ("FAIL - " + "; ".join(bad) if bad else "PASS"))
+            print(leaks.check_line(bad, lang))
             if bad:
                 return 1
         return 3 if res["findings"] else 0

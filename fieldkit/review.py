@@ -170,7 +170,7 @@ def entries(root=None):
     from . import vision_check                        # 2026-12-14 (G12.6): a brake against the goal is never shown unmarked
     for e in out:
         e["vision"] = vision_check.warning_lines(vision_check.gate(
-            {"ref": e["ref"], "title": e["title"], "what": e["what"], "command": e["command"]}, root))
+            {"ref": e["ref"], "title": e["title"], "what": e["what"], "command": e["command"]}, root), **_in())
     out.sort(key=lambda e: [g for g, _ in GROUPS].index(e["group"]))
     return out
 
@@ -333,14 +333,14 @@ def accepted_by_harness():
     if not rs:
         return [], []
     head = [_w("accepted_head", n=len(rs))]
-    return rs, head + autoaccept.lines(rs)[1:]
+    return rs, head + autoaccept.lines(rs, **_in())[1:]
 
 
 def mandate_lines():
     """What the signed mandate's inbox door approved by itself (2026-12-11): shown after the fact, never answered."""
     try:
         from .mandate import inboxauto
-        return inboxauto.review_lines()
+        return inboxauto.review_lines(**_in())
     except Exception:                                        # noqa: BLE001 - the review never fails on the door
         return []
 
@@ -349,7 +349,7 @@ def unavailable_models_lines():
     """P9: models the harness is not using now (out of budget or pinned by the owner), with the time they are back."""
     try:
         from .lifecycle import models
-        ls = models.unavailable_lines()
+        ls = models.unavailable_lines(**_in())
     except Exception:                                        # noqa: BLE001 - the review never fails on this line
         return []
     return ([_w("models_head")]
@@ -360,7 +360,7 @@ def counsel_lines():
     """P9: every stronger-model call the harness made (advisor, reviewer, tie-break, climb), from the counsel journal."""
     try:
         from .lifecycle import counsel
-        return counsel.lines()
+        return counsel.lines(**_in())
     except Exception:                                        # noqa: BLE001 - the review never fails on this line
         return []
 
@@ -369,7 +369,7 @@ def lessons_lines():
     """G11.23: the repeat-failure rate of CI (target 0) and every lesson seen twice without a gate."""
     try:
         from .method import lessons
-        return lessons.review_lines()
+        return lessons.review_lines(**_in())
     except Exception:                                        # noqa: BLE001 - the review never fails on this line
         return []
 
@@ -378,7 +378,7 @@ def premium_wish_lines():
     """I-56: premium models a worker start asked for and did not get (it ran on Sonnet instead), since yesterday."""
     try:
         from .lifecycle import modelpolicy
-        return modelpolicy.wish_lines()
+        return modelpolicy.wish_lines(**_in())
     except Exception:                                        # noqa: BLE001 - the review never fails on this line
         return []
 
@@ -387,7 +387,7 @@ def research_lines():
     """G17.6: the research page's citations, when their three-month check is due."""
     try:
         from . import research_due
-        return research_due.review_lines()
+        return research_due.review_lines(**_in())
     except Exception:                                        # noqa: BLE001 - the review never fails on this line
         return []
 
@@ -565,10 +565,16 @@ def _review_again(cmd):
     return bool(inbox.review_again_problem(cmd))
 
 
+#: the reasons in English for logic and journals (review_words.yaml holds the same words per language: r_*)
+REASONS = {"r_laptop": "it is done at the laptop, by you", "r_terminal": "its command asks questions, so it needs your terminal",
+           "r_typing": "its command needs your typing or never ends", "r_nocmd": "there is no command to run",
+           "r_other": "it was made for {want} and this is {here}; do it on a {want} computer"}
+
+
 def _said(key, said, **blanks):
-    """A reason in English for logic and journals, or in the person's language when it is shown (said=True)."""
-    from .core import uilang
-    return _w(key, **blanks) if said else uilang.say(TABLE, key, "en", **blanks)
+    """A reason in English for logic and journals, or in the person's language when it is shown (said=True). English
+    never opens the words table: `with_agents` asks for a reason per item at every inbox change (4 GB laptop)."""
+    return _w(key, **blanks) if said else REASONS[key].format(**blanks)
 
 
 def other_system(it, said=False):
@@ -860,6 +866,13 @@ def _w(key, **blanks):
     return uilang.say(TABLE, key, _LANG.get(), **blanks)
 
 
+def _in():
+    """The language a block of another module is asked for ({} = its default, English: a file, a pipe, a job)."""
+    from .core import uilang
+    lang = _LANG.get() or uilang.screen()
+    return {} if lang == "en" else {"lang": lang}
+
+
 @contextlib.contextmanager
 def english():
     """What is rendered inside is English, whoever triggered it (state/REVIEW.md and INBOX.md are read by agents too)."""
@@ -955,7 +968,7 @@ def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, i
 def open_page(root=None, run=None, inbox=False):
     p = write_inbox_page(root) if inbox else write_page(root)
     if p is None:
-        raise Refused("the page could not be written")
+        raise Refused(_w("no_page"))
     if run is not None:
         run(str(p))
     elif sys.platform == "win32":
@@ -977,27 +990,43 @@ def main(argv=None):
     ap.add_argument("--keys", action="store_true", help="the key map and the command each key stands for")
     ap.add_argument("--show", metavar="REF", help="the 'if you say yes' page of one item (#12 or I-130)")
     a = ap.parse_args(argv)
+    if a.json:
+        with english():                              # a script reads it: every word English, the refusals too
+            return _run(a)
+    return _run(a)
+
+
+def _show(a):
+    """`fk review --show REF`: the page of one waiting item."""
+    es = [e for e in entries() if e["ref"].lstrip("#") == a.show.lstrip("#")]
+    if not es:
+        raise Refused(_w("no_such", ref=a.show))
+    print(json.dumps({"ref": es[0]["ref"], "page": review_view.impact_page(es[0], "en")}, ensure_ascii=False) if a.json
+          else "\n".join(review_view.impact_page(es[0])))
+
+
+def _list(a):
+    """`fk review --list`: every waiting item, or those of one project or kind."""
+    write_page()
+    if a.json:
+        print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
+        return
+    from .ui import layout
+    layout.show(*review_view.parts(entries(), a.project, a.kind))
+
+
+def _run(a):
+    """One parsed command -> the exit code. A refusal is said in the person's language."""
     try:
-        if a.inbox:
-            print(f"opened {open_page(inbox=True)}")
-        elif a.open:
-            print(f"opened {open_page()}")
+        if a.inbox or a.open:
+            print(_w("opened", path=open_page(inbox=a.inbox)))
         elif a.show:
-            es = [e for e in entries() if e["ref"].lstrip("#") == a.show.lstrip("#")]
-            if not es:
-                raise Refused(f"nothing waiting is called {a.show}")
-            print(json.dumps({"ref": es[0]["ref"], "page": review_view.impact_page(es[0], "en")}, ensure_ascii=False) if a.json
-                  else "\n".join(review_view.impact_page(es[0])))
+            _show(a)
         elif a.keys:
             from .ui import layout
             print("\n".join(layout.keymap()))
         elif a.list or a.project or a.kind:
-            write_page()
-            if a.json:
-                print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
-            else:
-                from .ui import layout
-                layout.show(*review_view.parts(entries(), a.project, a.kind))
+            _list(a)
         else:
             review()
         return 0
@@ -1006,7 +1035,7 @@ def main(argv=None):
         print(_w("next_inbox"))
         return 1
     except (OSError, ValueError) as ex:
-        say_error(f"fieldkit review: a store could not be read or written: {ex}")
+        say_error(_w("store_failed", why=ex))
         return 1
 
 
