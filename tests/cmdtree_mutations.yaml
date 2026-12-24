@@ -65,3 +65,8 @@
 - file: fieldkit/aliases.py
   swap: ['    if len(parts) == 3 and not parts[0].strip():', '    if False:']
   why: a docstring is read without parsing the module below it
+- file: fieldkit/roadmap/core.py
+  swap:
+  - "    d = load_yaml(WORDS.read_text(encoding=\"utf-8\"))"
+  - "    d = yaml_module().safe_load(WORDS.read_text(encoding=\"utf-8\"))"
+  why: "a slow reader under another name hides again in the page refresh"

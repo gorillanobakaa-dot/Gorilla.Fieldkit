@@ -1195,8 +1195,7 @@ def _release_installer(a):
     from .method import installproof, releasecandidate as rc, releaseinit
     try:
         if a.action == "checklist":
-            import yaml as _y
-            print(_y.safe_load((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
+            print(load_yaml((Path(rc.__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))["rule"])
             for kind, items in rc.checklist().items():
                 print(kind + ":" + chr(10) + chr(10).join(f"  [ ] {k}: {v}" for k, v in items.items()))
             return 0
