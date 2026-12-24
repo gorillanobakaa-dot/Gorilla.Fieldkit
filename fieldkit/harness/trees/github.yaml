@@ -18,7 +18,7 @@ parts:
   - {verb: compare, run: "kpi compare", does: "the same numbers before and after a moment (--at TIME): did the change help?"}
   - {verb: refusals, run: "kpi refusals", does: "commands our own guards refused, per 1,000, day by day, before and after a day (--at DAY)"}
   - {verb: round, run: "kpi batch", does: "one round of the merge train, step by step, with the tests that failed"}
-  - {verb: seconds, run: "kpi seconds", does: "which rules of the keeper's last round were slow"}
+  - {verb: seconds, run: "kpi seconds", does: "what the keeper's last rounds cost, and which rules made them slow"}
   - {verb: rows, run: "kpi rows", does: "plan rows that say DONE and name no proof"}
   - gh-speed
   - gh-since

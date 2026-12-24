@@ -333,7 +333,7 @@ class GH:
         and ended twice with "failed to get run log: stream error ... CANCEL", also with --job; the red was then
         "unproven" and no culprit could be named. One job's log is small and is read through the API; gh prints
         nothing for a log with colour codes unless --allow-escape-sequences is given."""
-        rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
+        rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=30&filter=latest",
                               "--jq", "[.jobs[] | select(.conclusion == \"failure\") | [.id, .name]]")
         ids = _job_rows(out if rc == 0 else "")
         parts, unread = [], [str(i) for i, _ in ids[self.FAILED_JOBS:]]
@@ -1975,10 +1975,35 @@ def _run_lines(d):
     return out
 
 
+PR_LINK = re.compile(r"https?://github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)\S*")
+
+
+def pr_arg(text, slug):
+    """-> the number of a pull request named as 166, #166 or its web address (a job's report names the address, and its
+    next command is typed as it is: P160). An address of another repository than `slug` is an error, never a guess."""
+    link = PR_LINK.fullmatch(text or "")
+    if link and link[1].lower() != slug.lower():
+        raise ValueError(f"that pull request is in {link[1]}, and this folder is {slug or 'no GitHub repository'}: "
+                         f"add --repo with a folder of {link[1]}")
+    number = link[2] if link else (text or "").removeprefix("#")
+    if not number.isdigit():
+        raise ValueError(f"{text!r} names no pull request: give its number (166) or its web address")
+    return int(number)
+
+
+def _named_pr(ap, a):
+    """-> the options with `pr` as a number; a name that is no pull request of this folder ends as bad usage."""
+    try:
+        a.pr = pr_arg(a.pr, GH(a.repo).slug if "/" in a.pr else "") if a.pr else None
+    except ValueError as e:
+        ap.error(str(e))
+    return a
+
+
 def main(argv=None, prog="fieldkit ship"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
-    ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number (ci-wait: or a run id of that PR)")
+    ap.add_argument("pr", nargs="?", help="ready, ci-wait: the PR's number or web address (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
     ap.add_argument("--direct", action="store_true", help="ci-wait --merge: merge here now, even where the merge train "
                                                            "would take the PR")
@@ -2000,7 +2025,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--base", default="main")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
-    a = ap.parse_args(argv)
+    a = _named_pr(ap, ap.parse_args(argv))
     try:
         if a.action == "train" and a.doctor:
             rows = doctor(a.repo)

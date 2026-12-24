@@ -35,3 +35,18 @@
   - '    return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say'
   - '    return out, cut'
   why: a run listed by two day queries must not count twice
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '        if count > 1000 and b - a > 3600:'
+  - '        if False:'
+  why: GitHub lists 1000 at most, so a busy span is halved until every merge is read
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - 'if on_disk(r) or time.monotonic() < until else None'
+  - 'if True else None'
+  why: runs that GitHub answers slowly made the report take over three minutes
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    if b < now - 1 and all('
+  - '    if b < now - 1 and len(got) < 1000 and all('
+  why: the busiest finished days were asked again at every call, 25 seconds each time

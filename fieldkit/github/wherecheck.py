@@ -1,6 +1,7 @@
 """Where the seconds of a keeper pass go, and which plan rows say DONE without proof (G18.106, words 4 and 5).
 
-    fk kpi seconds        the rules of the last keeper pass that were slow, longest first, with wall and CPU seconds
+    fk kpi seconds        the CPU seconds and the memory of the keeper's last rounds, with the costliest rules of each,
+                          then the rules of the last pass that waited long
     fk kpi rows           plan rows marked DONE that name no pull request, commit or check
 
 Local files only: the keeper's state file and docs/plan/rows. No network, no model.
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 
 PROOF = re.compile(r"\bPRs?\s*#?\d+|#\d+|\b[0-9a-f]{7,40}\b|checked|merged", re.I)
@@ -19,6 +21,21 @@ def pass_steps(state):
     walls, cpus = state.get("slow_walls") or {}, state.get("slow_rules") or {}
     return sorted(((w, cpus.get(k), k) for k, w in walls.items()), reverse=True) + \
         sorted(((None, c, k) for k, c in cpus.items() if k not in walls), key=lambda x: -x[1])
+
+
+def rounds(rows, last=12):
+    """-> ["11:45   3.41 s   67 MB   look 1.2, between 0.5, ..."], newest last, for the rounds that wrote their parts."""
+    rows = [r for r in rows if r.get("name") == "keeper tick" and r.get("parts")][-last:]
+    out = []
+    for r in rows:
+        top = sorted(r["parts"].items(), key=lambda p: -p[1])[:4]
+        out.append(f"  {time.strftime('%d %b %H:%M', time.localtime(r['t']))}  {r['cpu_s']:6.2f} s  {r['mb']:4.0f} MB   "
+                   + ", ".join(f"{k} {v:.1f}" for k, v in top))
+    if rows:
+        cpu = sorted(r["cpu_s"] for r in rows)
+        out.insert(0, f"keeper rounds, last {len(rows)}: median {cpu[len(cpu) // 2]:.2f} CPU seconds, most {cpu[-1]:.2f}; "
+                      "the limit is 5 (source: loops.jsonl)")
+    return out
 
 
 def done_without_proof(rows_dir):
@@ -54,11 +71,12 @@ def main(argv):
         state = json.loads(keeper._state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
-    steps = pass_steps(state)
+    from ..hog import registry
+    steps, recent = pass_steps(state), rounds(registry.loops())
     if a.json:
-        print(json.dumps({"steps": steps}))
+        print(json.dumps({"steps": steps, "rounds": recent}))
     else:
-        print("\n".join([f"{len(steps)} slow rules in the last keeper pass (source: keeper.json)"] +
+        print("\n".join([*recent, f"{len(steps)} slow rules in the last keeper pass (source: keeper.json)"] +
                         [f"  {'not measured' if w is None else str(w) + ' s wall'}, "
                          f"{'-' if c is None else str(c) + ' s cpu'}  {k}" for w, c, k in steps]))
     return 0
