@@ -12,6 +12,8 @@ import os
 import sys
 from pathlib import Path
 
+from . import oslock
+
 ROOT = Path(__file__).resolve().parents[2]
 # in this order: the short names are written from the command tree
 FILES = ("fieldkit/core/cmdtree.json", "fieldkit/desk/aliases_generated.yaml", "fieldkit/desk/platform_index.json")
@@ -54,6 +56,12 @@ def _quiet():
 KEEP = 8                                             # commits whose files are kept (about 2 MB each)
 
 
+def _changes_the_build(line):
+    """A line of `git status --porcelain`: False only for a file outside fieldkit/ that git does not know. Nothing reads
+    such a file here, and a checkout people work in always has one: the main checkout never used its kept files."""
+    return not line.startswith("??") or line[2:].strip(' "').startswith("fieldkit/")
+
+
 def _shelf(root=None):
     """-> the folder that holds the files made for exactly this commit, shared by every worktree of the clone; None when
     the checkout is changed (then only a real build is right) or git cannot say. A new worktree of a job cost 20 to 60 s
@@ -62,7 +70,7 @@ def _shelf(root=None):
     code, tree = _git(root, "rev-parse", "HEAD^{tree}")
     clean, changed = _git(root, "status", "--porcelain")
     where, common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if code or clean or where or len(tree) != 1 or changed or not common:
+    if code or clean or where or len(tree) != 1 or any(map(_changes_the_build, changed)) or not common:
         return None
     return Path(common[0]) / "fieldkit-generated" / f"{tree[0]}-py{sys.version_info[0]}.{sys.version_info[1]}"
 
@@ -94,12 +102,29 @@ def build_here(missing_only=False, fresh=False):
     """Write this checkout's generated files: copied when this very commit was built before, else made here. -> the paths
     written."""
     shelf = _shelf()
-    done = _take(shelf) if shelf and not fresh else None
-    if done is None:
-        done = _make_here(missing_only)
-        if shelf:
-            _keep(shelf)
+    if shelf and not fresh:
+        done = _take(shelf)
+        done = _build_alone(shelf, missing_only) if done is None else done
+        if done is not None:
+            return done
+    done = _make_here(missing_only)
+    if shelf:
+        _keep(shelf)
     return done
+
+
+def _build_alone(shelf, missing_only):
+    """Two push gates (cmdtree, registry) ask at once: one builds under the shelf's lock, the other waits and takes its
+    copy (8 to 9 s each, 18 s side by side, G18.96). -> the paths, or None when the lock cannot be had."""
+    try:
+        with oslock.held(str(shelf) + ".oslock", 300, 0.1):
+            done = _take(shelf)
+            if done is None:
+                done = _make_here(missing_only)
+                _keep(shelf)
+            return done
+    except (TimeoutError, OSError):
+        return None
 
 
 def _make_here(missing_only=False):
