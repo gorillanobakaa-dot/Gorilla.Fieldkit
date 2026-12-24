@@ -56,7 +56,7 @@ def recipe(tree, code=0, content=b"program", said=""):
 
 
 def follow(tree, started, **kw):
-    kw = {"cargo": lambda: True, "alive": lambda pid, born=None: False, **kw}
+    kw = {"cargo": lambda: True, "alive": lambda pid, born=None: False, "tell": lambda *a: False, **kw}
     return hp.follow(tree, start=lambda t: started.append(t) or 4242, **kw)
 
 
@@ -118,6 +118,15 @@ def test_a_build_that_keeps_failing_stops_and_says_so(tree):
     assert "OUTDATED" in said and hp.COMMAND in said and len(started) == hp.TRIES
     edit(tree)                                             # a new source gets its own tries
     assert "rebuild started" in follow(tree, started)
+
+
+def test_a_failing_source_files_one_owner_item_not_a_typed_command(tree):
+    started, filed = [], []
+    for _ in range(hp.TRIES):
+        follow(tree, started)
+        hp.build(tree, run=recipe(tree, code=1))
+    said = follow(tree, started, tell=lambda *a: filed.append(a) or True)
+    assert len(filed) == 1 and "told once" in said and hp.COMMAND not in said and len(started) == hp.TRIES
 
 
 def test_no_compiler_is_said_and_no_program_is_silent(tree):
