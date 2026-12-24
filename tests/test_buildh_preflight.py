@@ -58,10 +58,10 @@ def test_too_little_disk_stops_a_build(world, monkeypatch):
     assert rows()["disk space"]["ok"] and not rows(build=True)["disk space"]["ok"]
 
 
-def test_too_little_memory_stops_a_job(world, monkeypatch):
-    monkeypatch.setattr(preflight, "_ram_gb", lambda: 7.8)
-    r = rows()["memory"]
-    assert not r["ok"] and "8 GB installed" in r["evidence"]
+def test_too_little_memory_stops_a_build(world, monkeypatch):
+    monkeypatch.setattr(preflight, "_ram_gb", lambda: 6.0)
+    r = rows(build=True)["memory"]
+    assert not r["ok"] and "6 GB installed, need 8 GB" in r["evidence"]
 
 
 def test_the_memory_reading_is_real_on_this_machine():
