@@ -29,3 +29,5 @@
   swap: ['    name = name or member(as_name, env)', '    name = member(as_name, env)']
 - file: fieldkit/hub/client.py
   swap: ['    if _AGENTS:', '    if False:']
+- file: fieldkit/hub/client.py
+  swap: ['LOCAL_KNOCK_S if near else HOOK_TIMEOUT_S', 'HOOK_TIMEOUT_S']

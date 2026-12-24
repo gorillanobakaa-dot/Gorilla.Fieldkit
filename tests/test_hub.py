@@ -128,6 +128,17 @@ def test_the_hook_is_silent_and_quick_when_the_net_is_down(tmp_path, monkeypatch
     monkeypatch.setenv("FIELDKIT_HUB_STATE", str(tmp_path / "s"))
     assert client.hook_line() == ""
     assert client.bridge_send({"id": "M-1", "from": "a@x", "to": "*", "text": "hi"}) is False
+    # the hook runs at every command: a room on this computer is given a moment, one behind the cable the whole limit
+    waits = []
+
+    def refuse(addr, timeout):
+        waits.append(timeout)
+        raise OSError("closed")
+    monkeypatch.setattr("socket.create_connection", refuse)
+    assert client.hook_line() == ""
+    monkeypatch.setenv("FIELDKIT_HUB_ADDR", "10.0.0.9:8099")
+    assert client.hook_line() == ""
+    assert waits == [client.LOCAL_KNOCK_S, client.HOOK_TIMEOUT_S] and client.LOCAL_KNOCK_S <= 0.1
 
 
 def test_member_names_and_zero():
