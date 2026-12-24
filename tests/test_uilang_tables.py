@@ -100,9 +100,7 @@ def test_hog_findings_say_the_same_in_english_and_speak_the_chosen_language(monk
     assert all(rules.said(f) == f["line"] for f in found)                 # the English table is the English line
     monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
     assert rules.said(found[0]).startswith("RAM 7.0/8.0 GB (88%); cei mai mari")
-    pile = found[2]
-    pile["w"][1]["parent"] = "{gone}"
-    assert "părinte dispărut" in rules.said(pile)
+    assert "părinte dispărut" in rules.said(found[2])
     monkeypatch.setattr(uilang, "screen", lambda wanted=None: "pt")
     assert "disco C:" in rules.said(found[1])
     assert rules.said({"line": "x", "w": None}) == "x"

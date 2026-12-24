@@ -31,10 +31,12 @@ def said(f):
 
     from ..core import uilang
     table = Path(__file__).with_name("findings_words.yaml")
-    blanks = dict(f["w"][1])
-    if blanks.get("parent") == "{gone}":
-        blanks["parent"] = uilang.say(table, "gone")
-    return uilang.say(table, f["w"][0], **blanks)
+    n = f["numbers"]
+    key, blanks = f["w"][0], dict(f["w"][1])
+    blanks["sess"] = (n.get("session") or "?")[:8]
+    blanks["parent"] = f"{n['parent_name']} {n['parent_pid']}" if n.get("parent_name") else uilang.say(table, "gone")
+    return uilang.say(table, key + "_many" if blanks.pop("many", None) else key + "_stale" if key == "pileup" else key,
+                      **blanks)
 
 
 def worst(findings):
@@ -364,8 +366,7 @@ def orphans(facts, registry, cfg, now):
                           {"pid": e["pid"], "name": e.get("name"), "cls": e.get("cls"), "age_h": round(age / 3600, 2),
                            "session": e.get("session"), "why": why},
                           {"kind": "kill", "pid": e["pid"], "ctime": e["ctime"], "name": e.get("name")},
-                          w=("orphan", {"name": e.get("name"), "pid": e["pid"], "cls": e.get("cls"),
-                                        "sess": (e.get("session") or "?")[:8]})))
+                          w=("orphan", {"name": e.get("name"), "pid": e["pid"], "cls": e.get("cls")})))
     return out
 
 
@@ -385,7 +386,7 @@ def services(facts, registry, cfg):
                       {"pid": e["pid"], "name": e.get("name"), "cls": cls, "session": e.get("session"),
                        "restart": svc[cls]},
                       w=("service", {"cls": cls, "name": e.get("name"), "pid": e["pid"],
-                                     "sess": (e.get("session") or "?")[:8], "restart": svc[cls]})))
+                                     "restart": svc[cls]})))
     return out
 
 
@@ -437,9 +438,9 @@ def pileup(facts, cfg):
                       f"{rss / MB:.0f} MB: {fix}",
                       {"pid": ppid, "name": par[3], "cls": cls, "count": len(kids), "stale": len(stale),
                        "rss": rss, "parent_pid": par[1], "parent_name": gp[3] if gp else None},
-                      w=("pileup_many" if many else "pileup_stale",
+                      w=("pileup",
                          {"label": label, "pname": par[3], "ppid": ppid, "started": stamp(par[2]),
-                          "parent": f"{gp[3]} {gp[0]}" if gp else "{gone}", "n": len(kids), "noun": noun,
+                          "many": many, "n": len(kids), "noun": noun,
                           "stale": len(stale), "h": cfg["pileup_stale_h"], "since": stamp(min(k[0] for k in kids)),
                           "mb": f"{rss / MB:.0f}", "fix": fix})))
     return out
