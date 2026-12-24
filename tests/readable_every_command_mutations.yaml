@@ -1,0 +1,11 @@
+# G15.34: each mutation must make tests/test_readable.py fail
+- file: fieldkit/pager.py
+  swap:
+  - "            shown = highlight(line, color_wanted(True))"
+  - "            shown = line"
+  why: the NEXT line of every command is grey at a terminal
+- file: fieldkit/aliases.py
+  swap:
+  - "    if argv and argv[0] not in MANUAL and argv[0] not in FRONT and not argv[0].startswith(\"-\"):"
+  - "    if False:"
+  why: fk switches the shared screen off for the command it runs
