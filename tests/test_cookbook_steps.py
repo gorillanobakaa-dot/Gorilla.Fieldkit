@@ -125,6 +125,13 @@ def test_done_refuses_a_missing_value_and_the_wrong_step(state):
         steps.view("ghost", "p", root=state)
 
 
+@pytest.mark.parametrize("lang,word", [("en", "Needs"), ("es", "Falta"), ("it", "Manca"), ("pt", "Falta"), ("ro", "Lipsește")])
+def test_a_step_that_misses_a_value_names_it_in_every_language(state, lang, word):
+    """2026-12-24: `fk step fieldkit change` crashed here: the word `key` was given twice."""
+    said = cli._say(steps.view("demo", "p", root=state), "demo", "p", lang)
+    assert any(f"{word} --set v=...: a version" in line for line in said)
+
+
 def test_the_command_exits_3_on_a_failing_check_and_prints_no_next_step(state, monkeypatch, capsys):
     monkeypatch.setattr(steps.registry, "PROJECTS", state)
     monkeypatch.setattr(steps, "run_check", lambda c, **k: (2, "nope"))
