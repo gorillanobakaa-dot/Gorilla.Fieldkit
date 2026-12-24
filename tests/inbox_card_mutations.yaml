@@ -42,14 +42,9 @@
   why: page one has no abstract and no keys
 - file: fieldkit/autopilot/inbox_card.py
   swap:
-  - '    out = " ".join(every[:words])'
-  - '    out = " ".join(every)'
+  - '    if len(whole) <= chars:'
+  - '    if True:'
   why: a long record pushes the keys off page one
-- file: fieldkit/autopilot/inbox_card.py
-  swap:
-  - '    if len(out) > chars:'
-  - '    if False:'
-  why: one endless word pushes the keys off page one
 - file: fieldkit/cli.py
   swap:
   - '                _answer_inbox(its[0]["n"], page)         # paged by the answer path: `a` on page 1 is the yes'
@@ -57,11 +52,11 @@
   why: the page is printed first and the question comes only after the last page
 - file: fieldkit/inboxmsg.py
   swap:
-  - '        return short(it.get(key) or fallback, 40, 260)        # the abstract; the whole text is in part 3'
+  - '        return short(it.get(key) or fallback, 260)        # the abstract; the whole text is in part 3'
   - '        return " ".join(str(it.get(key) or fallback).split())'
   why: a long record fills the first screen of the full-screen inbox
 - file: fieldkit/inboxmsg.py
   swap:
-  - '        if short(text, 40, 260) != text:'
+  - '        if short(text, 260) != text:'
   - '        if False:'
   why: the text cut on the first screen is nowhere in the record

@@ -102,7 +102,7 @@ def first_screen(it, here=True):
     def put(head, rows):
         return [HEAD + head, *("   " + r for r in rows if r)]
     def one(key, fallback=NOT_VERIFIED):
-        return short(it.get(key) or fallback, 40, 260)        # the abstract; the whole text is in part 3
+        return short(it.get(key) or fallback, 260)        # the abstract; the whole text is in part 3
     out = pinned(it, here) if here else []
     out += [""] + put("WHAT IT IS", [one("plain", w["what"])])
     out += ["", HEAD + "IF YOU PRESS...",
@@ -124,7 +124,7 @@ def whole_words(it):
     out = []
     for key in ("plain", "approve_effect", "drop_effect", "leave_effect", "worst_case", "undo", "ties_to", "recommend"):
         text = " ".join(str(it.get(key) or "").split())
-        if short(text, 40, 260) != text:
+        if short(text, 260) != text:
             out += ["", f"   {key.replace('_', ' ')}, whole:", *("   " + p for p in textwrap.wrap(text, 76))]
     return out
 

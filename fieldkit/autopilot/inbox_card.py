@@ -98,13 +98,12 @@ def key_bar(here=True) -> str:
             "KEYS:  a approve  |  f forget  |  Enter keep it waiting")
 
 
-def short(text, words=24, chars=150) -> str:
+def short(text, chars=150) -> str:
     """The start of `text`, cut at a word, so the abstract fits page 1 whatever the length of the record."""
-    every = str(text).split()
-    out = " ".join(every[:words])
-    if len(out) > chars:
-        out = out[:chars].rsplit(" ", 1)[0]
-    return out + (" ..." if len(out) < len(" ".join(every)) else "")
+    whole = " ".join(str(text).split())
+    if len(whole) <= chars:
+        return whole
+    return whole[:chars].rsplit(" ", 1)[0] + " ..."
 
 
 def in_short(it, what, appr, leave, here=True) -> list:
