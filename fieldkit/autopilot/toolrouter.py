@@ -192,10 +192,10 @@ def _text_out(command):
 #: scanned, also the ways nobody listed (`. x.sh`, `bash < x.sh`, `timeout 5 ./x.sh`, a bare `x.bat`).
 READERS = {"cat", "head", "tail", "wc", "ls", "stat", "file", "diff", "cmp", "grep", "egrep", "fgrep", "echo", "cd",
            "pushd", "cut", "tr", "nl", "dir", "type", "findstr", "get-content", "select-string"}
-GIT_READS = re.compile(r"git(?:\s+-C\s+\S+)?\s+(?:add|diff|log|show|status|blame|ls-files)(?=\s|$)")
+GIT_READS = re.compile(r"git(?:\s+-C\s+\S+)?\s+(?:add|diff|log|show|status|blame|ls-files|grep)(?=\s|$)")
 SED_PRINT = re.compile(r"sed\s+-n\s+[\"']?\d+(?:,\d+)?p[\"']?(?:\s+[^\s-]\S*)*")
 #: an option that makes a reader write a file or start a program
-READER_ACTS = re.compile(r"\s--(?:output|ext-diff|pre|exec|compress-program)\b")
+READER_ACTS = re.compile(r"\s(?:--(?:output|ext-diff|pre|exec|compress-program|open-files-in-pager)\b|-O)")
 #: `sort` can write (-o) and `uniq` can (a second file name): only their plain forms read
 SORT_READ = re.compile(r"sort(?:\s+-[bdfghinrsuVz]+|\s+-k\s*[\d.,bdfginrV]+|\s+-t\s*(?:\S|'[^']'|\"[^\"]\"))*(?:\s+[^\s-]\S*)*")
 UNIQ_READ = re.compile(r"uniq(?:\s+-[cdiuz]+)*")
@@ -217,14 +217,40 @@ def _reader(stage):
     return word.lower() in READERS
 
 
+#: a here-document whose word is quoted: the shell hands its lines to the program as they are
+QUOTED_DOC = re.compile(r"<<\s*(['\"])(\w+)\1([^\n]*)\n(.*?)^\2$", re.S | re.M)
+PY_STDIN = re.compile(r"(?:^|[;&|\n])\s*(?:python3?|py)(?:\.exe)?\s*-?\s*$")
+#: every way a Python text could start a file it names; one of these words and its lines are scanned as before
+PY_STARTS = re.compile(r"subprocess|popen|\bsystem\b|exec|eval|(?<!\bre\.)compile\(|spawn|fork|runpy|importlib|import_module|"
+                       r"__|getattr|vars\(|ctypes|multiprocessing|asyncio|\bpty\b|startfile|\brun|\bproc\b|globals|"
+                       r"builtins|\bnt\b|posix", re.I)
+
+
+def _heredocs_out(command):
+    """G17.23: -> (the command with its quoted here-documents blanked, same length; the spans of those that are Python
+    text and cannot start a file). Reading a test beside a here-document was refused as a hand-typed push. Any doubt
+    about where a here-document begins (an open quote or a # before it) gives the command back as it is."""
+    out, spans = command, []
+    for m in QUOTED_DOC.finditer(command):
+        before = out[:m.start()]
+        if "#" in before or before.count("'") % 2 or before.count('"') % 2 or "\\" in before:
+            return command, []
+        if PY_STDIN.search(before) and not PY_STARTS.search(m.group(4)):
+            spans.append((m.start(4), m.end(4)))
+        blank = re.sub(r"[^\n]", " ", m.group(4) + m.group(2))
+        out = before + " " * (m.start(3) - m.start()) + m.group(3) + "\n" + blank + out[m.end():]
+    return out, spans
+
+
 def read_only_spans(command):
     """-> [(start, end)] of the parts of the command that only READ files: every program of the pipeline is a reader
     and nothing is written. [] when the text cannot be read safely (an open quote, a substitution, a here-document,
     eval): then nothing skips the scan."""
+    command, spans = _heredocs_out(command)
     if UNSAFE_TEXT.search(command):
         return []
     text = QUIET.sub(lambda m: " " * len(m.group(0)), command)       # `2>&1`, `2>/dev/null`: same length, same offsets
-    spans, start, stages, stage_at, writes, quote, i, n = [], 0, [], 0, False, "", 0, len(text)
+    start, stages, stage_at, writes, quote, i, n = 0, [], 0, False, "", 0, len(text)
 
     def close(end):
         nonlocal start, stages, stage_at, writes
@@ -843,12 +869,11 @@ def route(command, cwd="", shell=""):
             continue                                  # item 2: a search inside a project folder is allowed
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
-    from . import loops
     from ..method import releasedoor
     return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)
             or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or releasedoor.refusal_for_command(cmd, cwd)
-            or loops.refusal(cmd))
+            or loops_or_model(cmd))
 
 
 def unknown_verb_refusal(command):
@@ -1067,6 +1092,48 @@ def pause_rewrite(command):
     return "".join(text + sep for text, sep in parts)
 
 
+# -- 2026-12-24 (owner: "whenever you want to run a local model, use the presets that gives us the best speed"): a trial
+#    ran on a plain `lms load` while the measured presets for the same model lay ready.
+MODEL_LOAD = re.compile(_AT + r"[\"']?lms(?:\.exe)?[\"']?\s+load\b([^;&|\n]*)", re.I | re.M)
+PLAIN_LOAD = {"route": "local-model-without-its-preset",
+              "use": "load the model with our fastest measured preset (fieldkit models preset list shows them all); "
+                     "a plain load runs on settings nobody measured",
+              "example": FK + " models preset load KEY"}
+
+
+def loops_or_model(command):
+    """The last two rows: a loop that starts a program per file, a model loaded without its preset."""
+    from . import loops
+    return loops.refusal(command) or model_refusal(command)
+
+
+def _preset_model(rest):
+    """-> the model a `lms load ...` names, when a measured preset for it is shipped; an estimate loads nothing."""
+    words = [w.strip("\"'") for w in rest.split()]
+    if "--estimate-only" in words:
+        return None
+    from ..lifecycle import lmbench
+    return next((w for w in words if not w.startswith("-") and lmbench.fastest_for(w)), None)
+
+
+def model_refusal(command):
+    """-> PLAIN_LOAD with the line to copy when a model with a measured preset is loaded without it; else None."""
+    for m in MODEL_LOAD.finditer(command or ""):
+        key = _preset_model(m.group(1))
+        if key:
+            return dict(PLAIN_LOAD, example=f"{FK} models preset load {key}")
+    return None
+
+
+def model_rewrite(command):
+    """-> `command` when it is one plain load (nothing asked but the model), with the preset instead; else None."""
+    m = MODEL_LOAD.fullmatch((command or "").strip())
+    key = _preset_model(m.group(1)) if m else None
+    if not key or [w for w in m.group(1).split() if w.strip("\"'") not in (key, "-y", "--yes")]:
+        return None
+    return f"{FK} models preset load {key}"
+
+
 def rewrite(command, cwd=""):
     """-> (new command, the rule it corrected) or None."""
     r = route(command, cwd)
@@ -1075,6 +1142,7 @@ def rewrite(command, cwd=""):
     new = (heredoc_rewrite(command) if r["route"] == "code-with-backslashes-in-a-heredoc"
            else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"]
            else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"]
+           else model_rewrite(command) if r["route"] == PLAIN_LOAD["route"]
            else pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)
     if not new or new == command or route(new, cwd):
         return None                                   # the fix must leave nothing else refused

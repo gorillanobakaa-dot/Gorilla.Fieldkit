@@ -4,7 +4,7 @@ import pytest
 from fieldkit.autopilot import say, toolrouter as tr
 
 ROWS = [{"route": n, "use": u, "example": e} for n, _p, u, e in tr.ROUTES]
-ROWS += [tr.SHIP_PUSH, tr.SHIP_MERGE, tr.WRONG_CHECKOUT, tr.HEAVY_GUARD, tr.OLD_FOLDER_WAIT]
+ROWS += [tr.SHIP_PUSH, tr.SHIP_MERGE, tr.WRONG_CHECKOUT, tr.HEAVY_GUARD, tr.OLD_FOLDER_WAIT, tr.PLAIN_LOAD]
 
 
 @pytest.mark.parametrize("row", ROWS, ids=lambda r: r["route"])

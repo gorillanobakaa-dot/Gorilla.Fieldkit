@@ -1,0 +1,6 @@
+# Proof that each check can fail:
+#   python -m fieldkit mutate --plan tests/toolrouter_preset_mutations.yaml -- python -m pytest -q -x tests/test_toolrouter_preset.py
+- {file: fieldkit/autopilot/toolrouter.py, swap: ['loops.refusal(command) or model_refusal(command)', 'loops.refusal(command)'], why: "a plain load is seen"}
+- {file: fieldkit/autopilot/toolrouter.py, swap: ['    if "--estimate-only" in words:', '    if False:'], why: "an estimate loads nothing"}
+- {file: fieldkit/autopilot/toolrouter.py, swap: ['not in (key, "-y", "--yes")]', 'in ()]'], why: "a load that asks for a context is not changed silently"}
+- {file: fieldkit/lifecycle/lmbench/__init__.py, swap: ['        path = fastest_for(model)', '        path = None'], why: "no name means the fastest preset"}

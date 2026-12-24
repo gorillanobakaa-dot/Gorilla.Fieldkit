@@ -254,8 +254,8 @@ MANY COMMANDS:
     test: tests/test_loops.py::test_loop_is_refused_with_the_line_to_copy
     mutate:
     - fieldkit/autopilot/toolrouter.py
-    - '            or loops.refusal(cmd))'
-    - '            or None)'
+    - '    return loops.refusal(command) or model_refusal(command)'
+    - '    return model_refusal(command)'
   - demand: OpenCode and Kiro get the same refusal
     test: tests/test_loops.py::test_the_other_agents_get_the_same_refusal
     mutate:

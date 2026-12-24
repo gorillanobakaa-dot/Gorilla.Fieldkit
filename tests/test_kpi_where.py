@@ -146,3 +146,47 @@ def test_slow_rules_come_longest_first_and_done_rows_need_proof(tmp_path):
     (tmp_path / "X2.md").write_text("---\nstate: DONE (PR 12)\nplan: x\n---\n", encoding="utf-8")
     (tmp_path / "X3.md").write_text("---\nstate: OPEN\nplan: x\n---\n", encoding="utf-8")
     assert wherecheck.done_without_proof(tmp_path) == ["X1"]
+
+
+def _log(path, rows):
+    """One session log: rows of (day, id, refusal text or None)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        for day, i, why in rows:
+            stamp = day + "T12:00:00Z"
+            f.write(json.dumps({"timestamp": stamp, "message": {"content": [{"type": "tool_use", "id": i}]}}) + "\n")
+            if why:
+                f.write(json.dumps({"timestamp": stamp, "message": {"content": [
+                    {"type": "tool_result", "tool_use_id": i, "is_error": True, "content": "PreToolUse:Bash hook error: " + why}]}}) + "\n")
+
+
+def test_refusals_are_compared_with_the_days_before(tmp_path):
+    """2026-12-24: the owner was given one day's number, which says nothing about whether a repair helped."""
+    from fieldkit.github import refusalrate as rr
+    slow, line = "TOOL ROUTER: sleeping refused (sleep-to-wait). Do this", "HARD LINE 1: pushing is the job (x)"
+    old = [("2026-12-20", f"a{i}", slow if i < 4 else None) for i in range(10)]
+    _log(tmp_path / "logs/p/one.jsonl", old + [("2026-12-21", f"b{i}", line if i < 2 else None) for i in range(10)])
+    _log(tmp_path / "logs/p/copy.jsonl", old)                                  # a continued session holds the same calls
+    (tmp_path / "logs/p/half.jsonl").write_text('{"message": {"content": [{"type": "tool_use"', encoding="utf-8")
+    store = tmp_path / "kpi/refusals-daily.json"
+    days = rr.history(tmp_path / "logs", store, "2026-12-22")
+    assert [(d, r["calls"], r["refused"]) for d, r in days.items()] == [("2026-12-20", 10, 4), ("2026-12-21", 10, 2)]
+    c = rr.compare(days, "2026-12-21", "2026-12-22")
+    assert (c["before"], c["after"]) == (400.0, 200.0) and "50% fewer" in rr.verdict(c)
+    assert c["kinds"] == [(400.0, 0, "sleep-to-wait"), (0, 200.0, "HARD LINE 1: pushing is the job")]
+    assert "no comparison" in rr.verdict(rr.compare(days, "2026-12-20", "2026-12-22"))
+    for f in (tmp_path / "logs/p").iterdir():                                  # old logs are deleted; the history stays
+        f.unlink()
+    _log(tmp_path / "logs/p/two.jsonl", [("2026-12-22", "c1", slow), ("2026-12-20", "late", None)])
+    days = rr.history(tmp_path / "logs", store, "2026-12-22")
+    assert days["2026-12-20"]["calls"] == 10 and days["2026-12-22"]["refused"] == 1
+    assert "2026-12-22" not in json.loads(store.read_text(encoding="utf-8"))    # a day that is not over is not kept
+    assert rr.compare(days, "2026-12-21", "2026-12-22")["after"] == 200.0       # nor compared
+    assert "(not over)" in rr.screen(days, c, "2026-12-22", 14)
+
+
+def test_kpi_refusals_is_a_word_of_the_kpi_tool(tmp_path, monkeypatch, capsys):
+    from fieldkit.tokens import session_cost
+    monkeypatch.setenv("FIELDKIT_KPI_DIR", str(tmp_path / "kpi"))
+    monkeypatch.setattr(session_cost, "CLAUDE_PROJECTS", tmp_path / "none")
+    assert kpi.main(["refusals"]) == 0 and "no comparison" in capsys.readouterr().out

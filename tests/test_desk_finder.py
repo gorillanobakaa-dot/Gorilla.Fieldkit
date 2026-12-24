@@ -156,6 +156,8 @@ def test_words_reach_the_program_as_words(monkeypatch, tmp_path):
     monkeypatch.setattr(finder, "find_binary", lambda: tmp_path / "f")
     monkeypatch.setattr(finder.findlist, "fresh", lambda out: tmp_path / "l.tsv")
     monkeypatch.setattr(finder.fkproc, "call", lambda cmd, **kw: seen.append(cmd[3:]) or 0)
+    monkeypatch.setattr(finder.fkproc, "run",               # a text answer is read first: it names the command to type
+                        lambda cmd, **kw: seen.append(cmd[3:]) or finder.subprocess.CompletedProcess(cmd, 0, "", ""))
     for argv in ([], ["list", "--all"], ["--json", "a", "b"], ["--show", "tool:a"], ["--", "--json"]):
         assert finder.main(argv) == 0
     assert seen[0][:2] == ["--python", finder.sys.executable] and seen[0][2] == "--lang" and len(seen[0]) == 6

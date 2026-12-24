@@ -9,7 +9,8 @@
     fieldkit models preset blank FILE                 a preset with every setting, all empty
     fieldkit models preset check FILE [OUT]           is a filled preset right; OUT is written without the empty settings
     fieldkit models preset make MODEL FILE [--context N]     a filled preset for this machine, from `models tune`
-    fieldkit models preset load KEY FILE|NAME [--replace-idle]   load a model with a preset and check what LM Studio applied
+    fieldkit models preset load KEY [FILE|NAME] [--replace-idle]   load a model with a preset (none named: the
+                                                      fastest we measured) and check what LM Studio applied
 
 The benchmark (benchmark.py, campaign.py, embedding.py, gorilla.py, apply_preset.py, load.mjs) is the owner's, measured on a
 ThinkPad L15 Gen 3 on 2026-12-05. It talks only to LM Studio on 127.0.0.1: nothing leaves the machine. It needs LM Studio's
@@ -18,9 +19,12 @@ for two fixed answers and unloaded; the run stops when free RAM falls under the 
 whether its GPU has memory of its own (benchmark.portable_trials).
 """
 import json
+import shutil
 import sys
 import time
 from pathlib import Path
+
+from fieldkit import proc as fkproc
 
 HERE = Path(__file__).parent
 CLOSE_TPS = 0.25        # settings this close in speed count as equal: the one that leaves more RAM free wins
@@ -288,6 +292,16 @@ def shipped():
     return {p.stem: p for p in sorted((HERE / "presets").glob("*.json"))}
 
 
+def fastest_for(model):
+    """The shipped preset with the fastest measured settings for this LM Studio model key, or None."""
+    key = model.replace("\\", "/").split("/")[-1].lower()
+    for name, path in shipped().items():
+        family = name.removesuffix("-fast")
+        if family != name and (key == family or key.startswith(family + "-")):
+            return path
+    return None
+
+
 def _save(path, preset):
     p = Path(path)
     if p.exists():
@@ -322,6 +336,30 @@ def _make(argv):
     return 0
 
 
+def _load(model, rest):
+    """Load a model with the preset named, or with the fastest one we measured for it. LM Studio's server must run:
+    starting a server that runs already changes nothing."""
+    from . import apply_preset
+    if rest and not rest[0].startswith("-"):
+        path, rest = shipped().get(rest[0], rest[0]), rest[1:]
+    else:
+        path = fastest_for(model)
+    if not path:
+        raise ValueError(f"no measured preset for {model}; make one: fieldkit models preset make MODEL FILE")
+    lms = shutil.which("lms")
+    if lms:
+        fkproc.run([lms, "server", "start"], capture_output=True, text=True)
+    print(f"PRESET  {_read(path)['name']}", flush=True)
+    return apply_preset.main(["--model", model, "--preset", str(path), *rest])
+
+
+def _print_keys(words):
+    for n, s in keys().items():
+        line = f"{s['section']:<9} {n}  {s['type']} {s.get('shape') or ''} {s.get('label') or ''} {json.dumps(s['constraints']) if s.get('constraints') else ''}"
+        if all(w.lower() in line.lower() for w in words):
+            print(line.rstrip())
+
+
 def preset(argv):
     cmd, rest = argv[0] if argv else "", argv[1:]
     try:
@@ -332,10 +370,7 @@ def preset(argv):
         elif cmd == "show" and len(rest) == 1 and rest[0] in shipped():
             print(shipped()[rest[0]].read_text(encoding="utf-8"))
         elif cmd == "keys":
-            for n, s in keys().items():
-                line = f"{s['section']:<9} {n}  {s['type']} {s.get('shape') or ''} {s.get('label') or ''} {json.dumps(s['constraints']) if s.get('constraints') else ''}"
-                if all(w.lower() in line.lower() for w in rest):
-                    print(line.rstrip())
+            _print_keys(rest)
         elif cmd == "blank" and len(rest) == 1:
             _save(rest[0], blank())
             print("NEXT: fill in values, then fieldkit models preset check FILE OUT (what is still empty is left out)")
@@ -349,12 +384,11 @@ def preset(argv):
                 _save(rest[1], ready)
         elif cmd == "make" and len(rest) >= 2:
             return _make(rest)
-        elif cmd == "load" and len(rest) >= 2:
-            from . import apply_preset
-            return apply_preset.main(["--model", rest[0], "--preset", str(shipped().get(rest[1], rest[1])), *rest[2:]])
+        elif cmd == "load" and rest and not rest[0].startswith("-"):
+            return _load(rest[0], rest[1:])
         else:
             print("usage: fieldkit models preset list | show NAME | keys [WORDS] | blank FILE | check FILE [OUT] | "
-                  "make MODEL FILE [--context N] | load KEY FILE|NAME [--replace-idle]")
+                  "make MODEL FILE [--context N] | load KEY [FILE|NAME] [--replace-idle]")
             return 0 if cmd in ("--help", "-h") else 2
     except (OSError, ValueError, IndexError) as e:
         print(f"ERROR  {e}")

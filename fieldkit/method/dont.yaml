@@ -800,11 +800,21 @@ rules:
     cost: "2026-12-23: the share of job places in use (286 of 480 place-minutes, 60%) took a session a hand count; the alarm that should have said it was false, and nothing in `keeper status` showed it."
     do: "The loop that owns the places prints their use for the last two hours in its own status line."
     proof: "tests/test_keeper_place_use.py"
+  - id: message.a-search-names-the-command-to-type
+    dont: "Answer a search with the name of a card, a file or a rule when there is a command to type."
+    cost: "2026-12-24: Gemma 4 26B, run on this computer, found the right tool and then typed its card's name; it solved 2 of 10 everyday tasks. The search showed `cards show gorilla-size-recycle`, never `fk recycle`."
+    do: "End each result with the shortest command that does it and the page that explains it. Try the search with a local model that knows nothing else."
+    proof: "tests/test_fk_front.py"
   - id: data.a-time-stamp-alone-is-no-identity
     dont: "Tell two folders or files apart by their time stamp alone."
     cost: "2026-12-24: Windows gives two folders made in one clock tick the same time; a cache took the second for the first and a test was red by chance."
     do: "Put the path (or the file number) in the key next to the time."
     proof: tests/test_rotate_sessions_cache.py
+  - id: data.a-number-comes-with-its-past
+    dont: "Give the owner one day's number, or wait a day to measure, while the logs already hold the days before."
+    cost: "2026-12-24: a session told the owner 166 refusals today and the rate tomorrow. The logs held three months, read in 24 s: 89 refusals per 1,000 calls before the repairs, 49 after, and no progress for three days. The 166 was half of the true number."
+    do: "Count the same thing by the same rule for the days before, say the change and since when, and mark a day that is not over (`fk kpi refusals --at DAY`, `fk kpi compare --at TIME`)."
+    proof: tests/test_kpi_where.py
   - id: data.one-line-does-not-reread-the-history
     dont: "Read every old version of a file to print one line about its progress."
     cost: "2026-12-24: the hourly plan line opened every old version of the plan; the cost grew with each day the project lived."
@@ -1050,6 +1060,11 @@ rules:
     cost: "2026-12-24: the cache of GitHub answers held 7.6 GB in 32,529 files after two weeks, about 0.5 GB more every day; most were questions about finished work that nobody asks again."
     do: "Write the rule for forgetting in the same change as the cache: an answer not asked for in two days goes, looked at once a day."
     proof: "tests/test_analytics.py"
+  - id: tool.a-local-model-runs-on-our-preset
+    dont: "Load a local model with LM Studio's own settings to try or measure something."
+    cost: "2026-12-24: ten trial tasks ran on Gemma 4 26B with a plain load, while measured presets for it and for Qwen4 35B lay ready. The recipe test did the same. The owner had to point to them."
+    do: "`fieldkit models preset list`, then `fieldkit models preset load KEY` (the fastest one, or NAME). The tool router corrects a plain `lms load`; a load inside a script file is yours to write so. Every report names the model, the preset and its tokens per second."
+    proof: "tests/test_toolrouter_preset.py"
   - id: tool.measure-memory-from-a-small-program
     dont: "Read the highest memory of a program you started from a large program of your own."
     cost: "2026-12-24: on Linux a new process counts the memory of the one that started it. An empty program 'held' 139 MB inside the test runner; one test turned a batch red twice."
