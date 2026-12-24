@@ -81,8 +81,9 @@ GIT_FAILED = []         # (repository, command, git's words): an empty answer fr
 
 
 def git(repo, *args, check=False, must=False):
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
-                       errors="replace")
+    # a patch file name repeats a whole folder path: over 260 characters Windows refuses it without core.longpaths
+    r = subprocess.run(["git", "-c", "core.longpaths=true", "-C", str(repo), *args], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
     if check and r.returncode:
         raise SystemExit(f"git {' '.join(args)} in {repo}: {r.stderr.strip()[:300]}")
     if must and r.returncode:
