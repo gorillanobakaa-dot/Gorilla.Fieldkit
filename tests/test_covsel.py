@@ -41,6 +41,14 @@ def test_top_level_change_runs_the_import_fallback_and_every_test_that_ran_the_f
     assert r["covered"] == {"fieldkit/m.py": ["tests/test_a.py", "tests/test_b.py"]} and r["unmapped"] == []
 
 
+def test_a_test_that_never_ran_the_file_is_not_chosen_for_its_top_level_change():
+    cmap = {"schema": 1, "tests": {**CMAP["tests"], "tests/test_c.py::t1": {"fieldkit/other.py": [[1, 2]]},
+                                   "tests/test_d.py::t1": {"fieldkit/m.py": []}}}
+    r = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(2, 2)]}, cmap=cmap)
+    assert r["covered"] == {"fieldkit/m.py": ["tests/test_a.py", "tests/test_b.py"]}
+    assert not {"tests/test_c.py", "tests/test_d.py"} & set(r["tests"])
+
+
 def test_one_hunk_outside_a_function_sends_the_whole_file_to_the_fallback():
     r = plan(["fieldkit/m.py"], {"fieldkit/m.py": [(6, 6), (2, 2)]})
     assert r["tests"] == EVERY

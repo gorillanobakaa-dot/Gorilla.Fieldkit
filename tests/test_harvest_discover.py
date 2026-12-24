@@ -2,6 +2,8 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 
 import pytest
 
@@ -104,7 +106,10 @@ def test_links_are_not_followed(home, tmp_path_factory):
     try:
         os.symlink(outside, home / "link", target_is_directory=True)
     except OSError:
-        pytest.skip("this account may not make links")
+        made = sys.platform == "win32" and subprocess.run(            # a junction needs no privilege
+            ["cmd", "/c", "mklink", "/J", str(home / "link"), str(outside)], capture_output=True).returncode == 0
+        if not made:
+            pytest.skip("this account may not make links")
     assert not [p for p in run(home) if p.startswith("link/")]
 
 

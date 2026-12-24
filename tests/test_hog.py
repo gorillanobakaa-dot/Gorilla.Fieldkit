@@ -209,10 +209,12 @@ def test_lms_activity_ignores_lms_cli_probes():
     assert time.strftime("%H:%M", time.localtime(a["by_model"]["qwen/qwen3.6-35b-a3b"])) == "00:10"
 
 
-def test_lms_not_run_when_lm_studio_is_not_running(cfg):
+def test_lms_not_run_when_lm_studio_is_not_running(cfg, monkeypatch):
+    monkeypatch.setattr(probe, "lms_path", lambda c=None: "lms")        # a CLI exists: only "not running" may stop the start
     def boom(*a, **k):
         raise AssertionError("lms must not be started")
     assert probe.lms([{"name": "explorer.exe"}], cfg, run=boom)["models"] == []
+    assert probe.lms([{"name": "explorer.exe"}], cfg, run=boom)["why"] == "LM Studio not running"
 
 
 def test_lms_reads_fake_ps_and_log(cfg, tmp_path, monkeypatch):
@@ -342,6 +344,7 @@ def test_age_alone_never_stops_a_process_a_cap_only_reports(cfg):
     alive = [[50, NOW - 5 * 3600], [40, NOW - 7200]]
     f = rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, cap_s=4 * 3600)], cfg, NOW)
     assert f and "past its cap" in f[0]["line"] and f[0]["action"] is None      # reported, never stopped (B006-01)
+    assert len(f) == 1 and not any(x["action"] for x in f)                         # no second, stopping finding
     assert rules.orphans(facts(alive=alive), [_entry(ctime=NOW - 5 * 3600, cap_s=6 * 3600)], cfg, NOW) == []
 
 

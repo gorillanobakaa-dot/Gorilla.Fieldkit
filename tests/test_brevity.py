@@ -83,6 +83,11 @@ def test_a_name_that_matches_two_sessions_is_refused():
         brevity.rows_for("fix", rows=rows, jobs=[])
 
 
+def test_a_local_name_finds_a_row_known_only_by_its_cli_id():
+    rows = [{"id": "claude:abcd1234-0000", "cli": "abcd1234-0000-1111", "title": "Job"}]
+    assert brevity.rows_for("local_abcd1234", rows=rows, jobs=[]) == rows
+
+
 def test_only_the_tail_of_a_big_transcript_is_read(tmp_path):
     f = tmp_path / "big.jsonl"
     f.write_text("x" * 1000 + "\n" + json.dumps({"type": "user"}) + "\n", encoding="utf-8")

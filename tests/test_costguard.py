@@ -82,7 +82,8 @@ def test_a_note_that_found_no_place_is_started_by_a_later_sweep_never_lost(tmp_p
     results = [cg.fresh_job("abcdef12", f"task {i}", "x", NOW, start=start) for i in range(n + 1)]
     assert results[-1]["started"] is False and len(started) == n
     assert cg.start_pending(NOW + 60, start=start) == []                  # still no place today
-    assert len(cg.start_pending(NOW + 90000, start=start)) == 1 and len(started) == n + 1
+    cg.sweep(NOW + 90000, {}, start=start)                                # the sweep itself starts it, no one else asks
+    assert len(started) == n + 1
     assert cg.start_pending(NOW + 90001, start=start) == []               # once
 
 
