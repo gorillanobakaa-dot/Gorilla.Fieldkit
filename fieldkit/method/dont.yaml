@@ -449,6 +449,11 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
+  - id: tool.read-back-what-you-write
+    dont: "Write a file in a form of your own and leave the tools that read such files without it."
+    cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
+    do: "The writer's form gets a test in every reader, and a reader that finds a part missing says so in its result."
+    proof: rust/gorilla-audit/src/feed.rs
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
