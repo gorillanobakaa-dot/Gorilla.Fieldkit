@@ -455,12 +455,13 @@ def main(argv=None):
         if a.action == "add":
             e = add(a.title, a.why, a.what, a.source, defect=a.defect)
             from . import vision_check
+            from .core import uilang
             hits = vision_check.gate(e)
             if a.json:
                 print(json.dumps({**e, "vision_hits": hits}, indent=1))
             else:
                 print(f"parked as {e['id']}")
-                for ln in vision_check.warning_lines(hits, sys.stdout.isatty()):
+                for ln in vision_check.warning_lines(hits, sys.stdout.isatty(), uilang.screen()):
                     print(ln)
             return 0
         if a.action == "list":

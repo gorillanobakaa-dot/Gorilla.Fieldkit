@@ -20,11 +20,18 @@ tables:
   - fieldkit/hog/churn_words.yaml
   - fieldkit/flow/report_words.yaml
   - fieldkit/career/pack_words.yaml
+  - fieldkit/career/run_words.yaml
+  - fieldkit/autopilot/goal_words.yaml
+  - fieldkit/academic/record_words.yaml
+  - fieldkit/evidence/render_words.yaml
+  - fieldkit/analytics/classify_words.yaml
+  - fieldkit/vision_words.yaml
   - fieldkit/master_words.yaml
   - fieldkit/ui/layout_words.yaml
   - fieldkit/sitrep/wrote_words.yaml
   - fieldkit/progress_words.yaml
   - fieldkit/review_words.yaml
+  - fieldkit/review_blocks_words.yaml
   - fieldkit/pager_words.yaml
   - fieldkit/aliases_words.yaml
 # Tables not yet done. May only shrink: when one is complete, move it to `tables`. Never add to it.
@@ -41,6 +48,14 @@ screens:
   hog: {table: fieldkit/hog/hog_words.yaml, code: fieldkit/hog/glance.py}
   flow-report: {table: fieldkit/flow/report_words.yaml, code: fieldkit/flow/report.py}
   career-pack: {table: fieldkit/career/pack_words.yaml, code: fieldkit/career/pack.py}
+  career-run: {table: fieldkit/career/run_words.yaml, code: fieldkit/career/pipeline.py}
+  goal-page: {table: fieldkit/autopilot/goal_words.yaml, code: fieldkit/autopilot/goal.py}
+  academic-record: {table: fieldkit/academic/record_words.yaml, code: fieldkit/academic/record.py}
+  evidence-report: {table: fieldkit/evidence/render_words.yaml, code: fieldkit/evidence/render.py}
+  analytics-report: {table: fieldkit/analytics/classify_words.yaml, code: fieldkit/analytics/classify.py}
+  vision-report: {table: fieldkit/vision_words.yaml, code: fieldkit/vision_check.py}
+  review-blocks: {table: fieldkit/review_blocks_words.yaml, code: fieldkit/review_blocks.py}
+  inbox-card: {table: fieldkit/review_words.yaml, code: fieldkit/inboxmsg.py}
   hog-leaks: {table: fieldkit/hog/findings_words.yaml, code: fieldkit/hog/leaks.py}
   hog-churn: {table: fieldkit/hog/churn_words.yaml, code: fieldkit/hog/churn.py}
   hog-findings: {table: fieldkit/hog/findings_words.yaml, code: fieldkit/hog/rules.py}

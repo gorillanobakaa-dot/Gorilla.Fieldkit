@@ -237,3 +237,200 @@ def test_the_reasons_and_idea_lines_of_the_review_speak_the_chosen_language_and_
     monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
     assert inboxmsg.advice({"command": "fk x", "n": 1})[1] == "Press a: it approves and runs the command shown below."
     assert review.idea_said(r)[0] == "Approved: I-1 is now plan item P5. An agent will pick it up."
+
+
+def _told():
+    """[(file, table, key, English)] of every fixed sentence whose English stays in the code: the _tell calls, REASONS, DRY."""
+    import ast
+    import importlib
+    from pathlib import Path
+
+    from fieldkit import review, review_blocks, review_view
+    root, out = Path(uilang.__file__).resolve().parents[1], []
+    own = {root / "hog" / "churn.py": "churn_words.yaml", root / "hog" / "leaks.py": "findings_words.yaml"}
+    for path in sorted(root.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if path not in own and "review_blocks import tell as _tell" not in text:
+            continue
+        table = path.with_name(own[path]) if path in own else review_blocks.TABLE
+        module = "fieldkit." + ".".join(path.relative_to(root).with_suffix("").parts)
+        for n in ast.walk(ast.parse(text)):
+            if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "_tell":
+                e = n.args[1]
+                english = e.value if isinstance(e, ast.Constant) else getattr(importlib.import_module(module), e.id)
+                out.append((path.name, table, n.args[0].value, english))
+    return out + [("reasons", review.TABLE, k, v) for k, v in {**review.REASONS, **review_view.DRY}.items()]
+
+
+def test_the_english_in_the_code_is_the_english_of_the_table_and_no_word_is_left_unused():
+    from fieldkit import review_blocks
+    told = _told()
+    assert {"autoaccept.py", "counsel.py", "models.py", "modelpolicy.py", "inboxauto.py", "lessons.py", "research_due.py",
+            "vision_check.py", "leaks.py", "churn.py", "reasons"} <= {f for f, *_ in told}
+    assert [(f, k) for f, table, k, english in told if uilang.words(table)["en"].get(k) != english] == []
+    assert set(uilang.words(review_blocks.TABLE)["en"]) == {k for _, table, k, _ in told if table == review_blocks.TABLE}
+
+
+def test_every_words_key_named_in_the_code_of_a_page_is_in_its_table():
+    """`say` prints a bare key when the word is missing: that is no error, so only this test sees it."""
+    import re
+    from pathlib import Path
+    root = Path(uilang.__file__).resolve().parents[1]
+    for code, table in (("review.py", "review_words.yaml"), ("review_view.py", "review_words.yaml"),
+                        ("inboxmsg.py", "review_words.yaml"), ("autopilot/goal.py", "autopilot/goal_words.yaml"),
+                        ("academic/record.py", "academic/record_words.yaml"), ("career/pack.py", "career/pack_words.yaml"),
+                        ("evidence/render.py", "evidence/render_words.yaml"), ("vision_check.py", "vision_words.yaml"),
+                        ("analytics/classify.py", "analytics/classify_words.yaml")):
+        named = set(re.findall(r"""\b_?w\(["'](\w+)["'][,)]""", (root / code).read_text(encoding="utf-8")))
+        assert named and named - set(uilang.words(root / table)["en"]) == set(), code
+
+
+def test_the_blocks_of_the_review_speak_the_chosen_language_and_english_opens_no_table(monkeypatch):
+    from fieldkit import research_due, vision_check
+    from fieldkit.lifecycle import autoaccept, counsel, modelpolicy, models
+    from fieldkit.mandate import inboxauto
+    from fieldkit.method import lessons
+    row = {"id": "A-1", "at": "t", "accepted": True, "kind": "k", "item": "i", "author": "x", "why": ["w"], "rewind": "fk undo"}
+    monkeypatch.setattr(counsel, "summary", lambda rs=None: {
+        "review": {"calls": 2, "models": {"m": 2}}, "advise": {"calls": 1, "models": {"m": 1}, "advisor_calls": 0}})
+    monkeypatch.setattr(modelpolicy, "escalations", lambda days=1, now=None: [
+        {"at": "t", "rung": "r", "model": "m", "job": "j", "why": "w", "cost": 5}])
+    monkeypatch.setattr(modelpolicy, "wishes", lambda days=1, now=None: [
+        {"at": "t", "model": "m", "title": "j", "why_refused": "w"}])
+    monkeypatch.setattr(models, "unavailable_models", lambda now=None, data=None: {
+        "m": {"until": float("inf"), "source": "s", "reason": "r"}})
+    monkeypatch.setattr(inboxauto, "approved_unreviewed", lambda: [{"n": 1, "state": "open", "title": "T", "mandate_approved": {}}])
+    monkeypatch.setattr(research_due, "status", lambda root=None, today=None: {"due": True, "last": None, "age": None})
+    hit = [{"rule": "R", "why": "W", "goal": "G"}]
+    say = {"autoaccept": lambda **k: autoaccept.lines([row], **k), "counsel": counsel.lines, "policy": modelpolicy.wish_lines,
+           "models": models.unavailable_lines, "mandate": inboxauto.review_lines, "research": research_due.review_lines,
+           "vision": lambda **k: vision_check.warning_lines(hit, **k),
+           "lessons": lambda **k: [lessons._cause("S", 2, s, "g", k.get("lang", "en")) for s in ("gate", "missing", "none")]}
+    ro = {name: "\n".join(f(lang="ro")) for name, f in say.items()}
+    opened = []
+    monkeypatch.setattr(uilang, "words", lambda table: opened.append(table) or {})
+    en = {name: "\n".join(f()) for name, f in say.items()}
+    assert opened == [] and all(en[n] and en[n] != ro[n] for n in say)
+    assert ro["autoaccept"].startswith("1 decizii pe care sistemul") and "  ACCEPTAT  " in ro["autoaccept"]
+    assert "un model mai puternic a verificat o lucrare terminată (m 2)" in ro["counsel"] and "niciuna nu a avut" in ro["counsel"]
+    assert "cost 5 unități" in ro["policy"] and "INDISPONIBIL  m  până când proprietarul" in ro["models"]
+    assert ro["vision"] == 'LUCREAZĂ ÎMPOTRIVA SCOPULUI TĂU: R - W Scop: "G"' and "văzut de 2 ori" in ro["lessons"]
+    assert en["vision"] == 'WORKS AGAINST YOUR GOAL: R - W Goal: "G"'
+
+
+def test_the_review_asks_each_block_for_the_language_of_the_screen_and_a_file_for_english(monkeypatch):
+    from fieldkit import review
+    from fieldkit.lifecycle import counsel
+    asked = []
+    monkeypatch.setattr(counsel, "lines", lambda rs=None, lang="en": asked.append(lang) or [])
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    review.counsel_lines()
+    with review.english():
+        review.counsel_lines()
+    assert asked == ["ro", "en"]
+
+
+def test_the_inbox_card_speaks_the_chosen_language_whole(monkeypatch):
+    from fieldkit import inboxmsg
+    it = {"n": 7, "kind": "hardline", "title": "T", "why": "W I-999.", "command": "fk x", "added": "D", "state": "open"}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    english = inboxmsg.message(dict(it))
+    for lang in ("es", "it", "pt", "ro"):
+        monkeypatch.setattr(uilang, "screen", lambda wanted=None, c=lang: c)
+        said = inboxmsg.message(dict(it))
+        same = {inboxmsg.strip(a)[1].strip() for a, b in zip(english, said) if a == b}
+        assert len(said) == len(english) and same == {"", "T: W I-999.", "W I-999.", "fk x"}, lang    # only the item's own words
+    text = "\n".join(inboxmsg.strip(x)[1] for x in said)
+    assert "1. CE APEȘI:  a" in text and "Revizuirea nu rulează nimic; comanda de rulat după aceea este: fk x." in text
+    assert "tip: doar tu poți face asta" in text and "Elementul 7: T" in text
+    parses = []
+    from fieldkit.core import settings
+    orig = settings.load_yaml
+    monkeypatch.setattr(settings, "load_yaml", lambda text: parses.append("kind_hardline" in text) or orig(text))
+    uilang._TABLES.clear()
+    inboxmsg.message(dict(it))
+    assert sum(parses) == 1                                   # the inbox table once a process, not once a word
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "en")
+    monkeypatch.setattr(uilang, "pick", lambda wanted=None, env=None: "ro")
+    assert inboxmsg.message(dict(it)) == english              # a pipe reads English whole, whatever the person chose
+
+
+def test_a_refusal_of_the_review_speaks_the_chosen_language_and_json_stays_english(monkeypatch):
+    from fieldkit import review
+    said = []
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    monkeypatch.setattr(review, "entries", lambda root=None: [])
+    monkeypatch.setattr(review, "say_error", said.append)
+    assert review.main(["--show", "#9"]) == 1 and review.main(["--show", "#9", "--json"]) == 1
+    assert said == ["fieldkit review: nimic din ce așteaptă nu se numește #9", "fieldkit review: nothing waiting is called #9"]
+
+
+def test_hog_leaks_check_speaks_the_chosen_language_and_json_stays_english(monkeypatch, capsys):
+    from fieldkit import hog
+    from fieldkit.hog import leaks
+    k = {"console_hosts": {"count": 1, "empty": []}, "duplicates": {}, "orphans": [], "zombies": []}
+    monkeypatch.setattr(leaks, "sweep", lambda act=False, cfg=None: {"k": k, "findings": [], "stopped": []})
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    assert hog.main(["leaks", "--check"]) == 0
+    out = capsys.readouterr().out
+    assert "NEXT: nimic de făcut" in out and "verificarea scurgerilor: PASS" in out
+    assert hog.main(["leaks", "--json", "--check"]) == 0
+    assert "leaks check: PASS" in capsys.readouterr().out
+
+
+def _pages():
+    """{name: text} of the pages Fieldkit writes to a file for a person, in the language `uilang.pick` answers."""
+    from fieldkit import vision_check
+    from fieldkit.academic import record
+    from fieldkit.analytics import classify
+    from fieldkit.autopilot import goal
+    from fieldkit.career import pipeline
+    from fieldkit.evidence import render
+    fault = {"fault": "missing_citations", "label": "Claims without a citation", "evidence": "E", "check": None}
+    todo, report = [], {"at": "T", "searched": 0, "results_seen": 0, "new_jobs": 0, "errors": [], "shortlist": [], "human_actions": []}
+    for key, blanks in (("t_key", {"site": "S", "url": "U"}), ("t_queries", {}), ("t_advert", {"job": "J"})):
+        pipeline._to_do(report, todo, key, **blanks)
+    assert report["human_actions"][1] == "the profile has no queries: add queries: [{what, where}] to profile.yaml"   # latest.json
+    recs = [{"type": "lane", "lane": "L", "sources_tried": ["S"], "basis": {"evidence": "B", "tier": "1"}},
+            {"type": "claim", "lane": "L", "n": 1, "claim": "C", "urls": ["U"]}]
+    result = {"counts": {"lanes": 1, "claims": 1, "urls": 1, "doctrine": "D"}, "notes": [],
+              "findings": [{"where": "L claim 1", "rule": "r", "message": "m"}, {"where": "L", "rule": "r", "message": "m"}]}
+    hit = {"rule": "R", "test": 1, "why": "W", "fix": "F", "match": "M", "goal": "G"}
+    return {
+        "goal": goal.render_md({"id": "g", "objective": "O", "criteria": [
+            {"id": "c", "run": "x"}, {"id": "d", "judge": "agent", "question": "Q"}]}),
+        "record": "\n".join(record.markdown({"updated": "T", "entries": [{"module": "M", "file": "f", "conduct_breach": True, "faults": [
+            fault, {**fault, "fault": "x", "label": "Own"}]}]})),
+        "career": pipeline._page(report, todo),
+        "evidence": render.to_markdown(render.blocks(recs, result, lang=render._page_lang("r.md"))),
+        "analytics": classify.report_md([{"jobs": 2, "runs": 1, "status": "handed-off", "kind": "k", "repos": {"o/r": 2},
+                                          "norm": "E"}], {"engine": "e"}, {"o/r": {"run_id": 5}}),
+        "vision": vision_check.report([{"id": "I-1", "title": "T", "hits": [hit]}], {"file": "V"}, uilang.pick())}
+
+
+def test_the_pages_written_to_a_file_speak_the_chosen_language(monkeypatch):
+    from fieldkit.evidence import render
+    pages = {}
+    for code in uilang.LANGUAGES:
+        monkeypatch.setattr(uilang, "pick", lambda wanted=None, env=None, c=code: c)
+        pages[code] = _pages()
+    for name, english in pages["en"].items():
+        assert len({p[name] for p in pages.values()}) == 5, name              # five languages, five different pages
+        assert {len(p[name].splitlines()) for p in pages.values()} == {len(english.splitlines())}, name
+    en, ro = pages["en"], pages["ro"]
+    assert "- **c** : `x` in `.`, expects exit 0" in en["goal"] and "`x` în `.`, așteaptă ieșire 0" in ro["goal"]
+    assert "- usage window: no limit $ per 5 h" in en["goal"] and "- **Afirmații fără citare** (1x: M)" in ro["record"]
+    assert "- Own" in ro["record"]                                          # a fault with no words keeps its own label
+    assert "- J: deschide anunțul" in ro["career"] and "queries: [{what, where}]" in ro["career"]
+    assert "0 claim(s) hold, 1 unsupported" in en["evidence"] and "FĂRĂ DOVADĂ: r" in ro["evidence"]
+    assert "| 2 | 1 | handed-off | k | r 2 | `E` |" in en["analytics"] and "| predat |" in ro["analytics"]
+    assert "I-1 CONFLICT - T" in en["vision"] and "încalcă testul 1: G" in ro["vision"]
+    assert render._page_lang("r.docx") == "ro" and render._page_lang("r.pdf") == "en"      # the PDF writer's letters have no ș
+
+
+def test_the_english_labels_of_the_marks_record_are_the_ones_of_its_table():
+    from pathlib import Path
+
+    from fieldkit.academic import record
+    said = uilang.words(Path(record.__file__).with_name("record_words.yaml"))["en"]
+    assert {k: said.get(k) for k, *_ in record.FAULTS} == {k: label for k, label, *_ in record.FAULTS}

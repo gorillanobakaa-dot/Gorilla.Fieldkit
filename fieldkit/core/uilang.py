@@ -68,6 +68,14 @@ def say(table, key, lang=None, **blanks):
     return text.format(**blanks) if blanks else text
 
 
+def tell(table, key, english, lang, /, **blanks):
+    """One sentence whose English stays in the code: English (a journal, --json, a pipe) never opens the table.
+    tests/test_uilang_tables.py holds every `english` equal to the table's `en`."""
+    if lang == "en":
+        return english.format(**blanks) if blanks else english
+    return say(table, key, lang, **blanks)
+
+
 def saved():
     return _home() / "language"
 

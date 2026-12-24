@@ -59,13 +59,14 @@ def advice(it, here=True):
 
 def _idea_lines(text, root=None):
     from . import ideas
+    from .review import _w
     known = {e["id"]: e for e in ideas._load(root).get("ideas", [])}
     out = []
     for iid in dict.fromkeys(IDEA.findall(text)):
         e = known.get(iid) or known.get(iid.replace("-", "-0", 1) if len(iid) == 4 else iid)
-        out.append(f"  {iid}: {e['title']} - {' '.join(e['what'].split())}" if e else f"  {iid}: no matching idea on file")
+        out.append(f"  {iid}: {e['title']} - {' '.join(e['what'].split())}" if e else f"  {iid}: {_w('m_no_idea')}")
     if out:
-        out.append("   Idea records: state/ideas/ideas.json")
+        out.append(_w("m_ideas"))
     return out
 
 
@@ -82,8 +83,6 @@ def glossary(text, root=None):
     return (words + named_ideas or [uilang.say(table, "no_special_words", lang)]) + [uilang.say(table, "more_terms", lang)]
 
 
-NOT_VERIFIED = "Not stated by the filer: not verified."
-
 def pinned(it, here=True):
     """The two lines that stay at the top of the card while it scrolls (G15.50): where I am, and the keys."""
     from . import review
@@ -91,58 +90,67 @@ def pinned(it, here=True):
         keys = review._w("pin_either")
     else:
         keys = review._w("pin_done" if review.left_to_owner(it) else "pin_approve") + review._w("pin_tail")
-    return [PIN + f"Item {it['n']}: {' '.join(str(it['title']).split())}", PIN + keys]
+    return [PIN + review._w("m_item", num=it["n"]) + f": {' '.join(str(it['title']).split())}", PIN + keys]
 
 def first_screen(it, here=True):
     """At most 4 chunks, every line from the item's own fields: what it is, what each key does, what it ties you to,
-    Zero's advice (+ pros and cons when there is a trade-off). Missing fields say so; nothing is invented."""
+    Zero's advice (+ pros and cons when there is a trade-off). Missing fields say so; nothing is invented. The headings
+    and the fixed sentences are in the person's language (review_words.yaml); the item's own words stay as filed."""
     from .autopilot import inbox
+    from .review import _tr, _w
     w = inbox.words_for(it)
     def put(head, rows):
         return [HEAD + head, *("   " + r for r in rows if r)]
-    def one(key, fallback=NOT_VERIFIED):
-        return " ".join(str(it.get(key) or fallback).split())
+    def one(key, fallback=None):
+        return " ".join(str(it.get(key) or fallback or _w("f_unverified")).split())
     out = pinned(it, here) if here else []
-    out += [""] + put("WHAT IT IS", [one("plain", w["what"])])
-    out += ["", HEAD + "IF YOU PRESS...",
-            "   a (approve): " + one("approve_effect", w["if_approve"]),
-            "   f (drop): " + one("drop_effect", "It is closed as dismissed. Nothing is run."),
-            "   nothing: " + one("leave_effect", w["if_leave"]),
-            "   WORST CASE: " + one("worst_case"),
-            "   CAN IT BE UNDONE: " + one("undo")]
-    out += ["", *put("DOES IT TIE YOU TO ANYTHING (device, account, money, waiting)", [one("ties_to")])]
-    out += ["", *put("ZERO ADVISES", [one("recommend")])]
-    for head, key in (("PROS", "pros"), ("CONS", "cons")):
+    out += [""] + put(_w("f_what"), [one("plain", w["what"])])
+    out += ["", HEAD + _w("f_press"),
+            _w("f_approve") + one("approve_effect", _tr(w["if_approve"])),
+            _w("f_drop") + one("drop_effect", _w("f_dismissed")),
+            _w("f_nothing") + one("leave_effect", _tr(w["if_leave"])),
+            _w("f_worst") + one("worst_case"),
+            _w("f_undo") + one("undo")]
+    out += ["", *put(_w("f_ties"), [one("ties_to")])]
+    out += ["", *put(_w("f_advises"), [one("recommend")])]
+    for head, key in (("f_pros", "pros"), ("f_cons", "cons")):
         if it.get(key):
-            out += ["", HEAD + head, *("   - " + b.strip() for b in str(it[key]).split(";") if b.strip())]
+            out += ["", HEAD + _w(head), *("   - " + b.strip() for b in str(it[key]).split(";") if b.strip())]
     return out + [""]
 
 def message(it, here=True, root=None):
     from .autopilot import inbox
+    from .review import _w
     key, said = advice(it, here)
     n = it["n"]
-    out = [*first_screen(it, here), PRESS + f"1. WHAT TO PRESS:  {key}", PRESS + "   " + said, "",
-           HOW + "2. HOW TO DO IT"]
+    out = [*first_screen(it, here), PRESS + _w("m_press", press=key), PRESS + "   " + said, "",
+           HOW + _w("m_how")]
     for k, step in enumerate(inbox.steps(it, here), 1):
         out += [HOW + f"   {k}) {step}"]
-    out += ["", HEAD + "THE STORY (who filed it, what it was doing, what it tried, why only you)",
-            *("   " + l for l in textwrap.wrap(" ".join(str(it.get("story") or NOT_VERIFIED).split()), 76))]
-    out += ["", HEAD + "3. WHAT IT IS", f"   Item {n}{' [at the laptop]' if inbox.at_laptop(it) else ''}: {it['title']}", "",
-            HEAD + "4. WHO ASKED AND WHEN",
-            f"   Filed by an agent for you on {it.get('added', 'an unknown date')}; kind: {inbox.KINDS.get(it.get('kind'), it.get('kind'))}.",
-            "", HEAD + "5. WHY IT NEEDS YOU"]
+    out += ["", HEAD + _w("m_story"),
+            *("   " + l for l in textwrap.wrap(" ".join(str(it.get("story") or _w("f_unverified")).split()), 76))]
+    out += ["", HEAD + _w("m_what"),
+            f"   {_w('m_item', num=n)}{_w('m_laptop') if inbox.at_laptop(it) else ''}: {it['title']}", "",
+            HEAD + _w("m_who"),
+            _w("m_filed", added=it.get("added") or _w("m_undated"), kind=_kind(it.get("kind"))),
+            "", HEAD + _w("m_why")]
     out += ["   " + p for p in inbox._paragraphs(it["why"], 60)]
-    out += ["", HEAD + "6. WHERE IT LIVES",
-            f"   Plan: {it.get('plan') or 'none named'}",
-            "   Files: " + (", ".join(map(str, it.get("files") or [])) or "none named"),
-            f"   The item itself: state/owner/inbox/{n:04d}-*.json (`fk inbox show {n}`)"]
+    out += ["", HEAD + _w("m_where"),
+            _w("m_plan") + (it.get("plan") or _w("m_none")),
+            _w("m_files") + (", ".join(map(str, it.get("files") or [])) or _w("m_none")),
+            _w("m_itself", file=f"{n:04d}", num=n)]
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
-    out += ["", HEAD + "7. WORDS AND NAMED IDEAS"]
+    out += ["", HEAD + _w("m_words")]
     out += glossary(text, root)
-    out += ["", HEAD + "8. IF YOU DO IT, IF YOU SKIP IT",
-            "   Do it: " + (str(it.get("if_approve") or "") or "it is closed as approved."),
-            "   Skip it: " + (str(it.get("if_leave") or "") or "it stays on the list; nothing changes.")]
+    out += ["", HEAD + _w("m_both"),
+            _w("m_do") + (str(it.get("if_approve") or "") or _w("m_closed")),
+            _w("m_skip") + (str(it.get("if_leave") or "") or _w("m_stays"))]
     cmd = str(it.get("command") or "").strip()
     if cmd:
-        out += ["", HEAD + "THE COMMAND (copy it whole)", cmd]
-    return out + ["", KEYS + ("KEYS:  a approve   f forget   d done   q back" if here else f"KEYS:  fk inbox done {n}")]
+        out += ["", HEAD + _w("m_command"), cmd]
+    return out + ["", KEYS + (_w("m_keys") if here else f"KEYS:  fk inbox done {n}")]
+
+def _kind(kind):
+    """What the item's kind means, for a person: the words the inbox list uses too, else the kind as filed."""
+    from .autopilot import inbox
+    return inbox._w(f"kind_{kind}") if kind in inbox.KINDS else kind

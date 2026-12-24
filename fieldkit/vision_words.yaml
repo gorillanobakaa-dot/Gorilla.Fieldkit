@@ -1,0 +1,21 @@
+# The report page of `fieldkit ideas vision-check --report` per language (G17.50). Rules and goal sentences stay as they are written.
+en:
+  title: "# Vision check of the approved ideas"
+  result: "Result: {bad} CONFLICT, {ok} OK, of {n} ideas (goal file: {file}). Report only: no owner decision was changed."
+  conflict: "- {id} CONFLICT - {title}\n  - breaks test {test}: {goal}\n  - because: {why} (matched \"{match}\", rule {rule})\n  - fix, same intent: {fix}"
+es:
+  title: "# Comprobación de las ideas aprobadas con la visión"
+  result: "Resultado: {bad} EN CONFLICTO, {ok} OK, de {n} ideas (archivo del objetivo: {file}). Solo informa: no se cambió ninguna decisión del dueño."
+  conflict: "- {id} EN CONFLICTO - {title}\n  - incumple la prueba {test}: {goal}\n  - porque: {why} (coincide \"{match}\", regla {rule})\n  - arreglo, misma intención: {fix}"
+it:
+  title: "# Controllo delle idee approvate con la visione"
+  result: "Risultato: {bad} IN CONFLITTO, {ok} OK, di {n} idee (file dell'obiettivo: {file}). Solo un rapporto: nessuna decisione del proprietario è cambiata."
+  conflict: "- {id} IN CONFLITTO - {title}\n  - viola il test {test}: {goal}\n  - perché: {why} (corrisponde \"{match}\", regola {rule})\n  - correzione, stessa intenzione: {fix}"
+pt:
+  title: "# Verificação das ideias aprovadas com a visão"
+  result: "Resultado: {bad} EM CONFLITO, {ok} OK, de {n} ideias (ficheiro do objetivo: {file}). Só informa: nenhuma decisão do dono foi mudada."
+  conflict: "- {id} EM CONFLITO - {title}\n  - quebra o teste {test}: {goal}\n  - porque: {why} (coincide \"{match}\", regra {rule})\n  - correção, mesma intenção: {fix}"
+ro:
+  title: "# Verificarea ideilor aprobate față de viziune"
+  result: "Rezultat: {bad} ÎN CONFLICT, {ok} OK, din {n} idei (fișierul scopului: {file}). Doar raport: nicio decizie a proprietarului nu a fost schimbată."
+  conflict: "- {id} ÎN CONFLICT - {title}\n  - încalcă testul {test}: {goal}\n  - pentru că: {why} (potrivire \"{match}\", regula {rule})\n  - reparație, aceeași intenție: {fix}"

@@ -516,21 +516,24 @@ def escalations(days=1, now=None):
     return [r for r in _log_rows(escalations_path()) if 0 <= now - float(r.get("epoch") or 0) < days * 86400]
 
 
-def wish_lines(days=1, now=None):
+def wish_lines(days=1, now=None, lang="en"):
     """For `fieldkit review` (the morning digest): every climb since yesterday (job, reason, cost) and every premium
     start that was refused and ran on the cheap rung instead. Nothing here asks the owner anything."""
+    from ..review_blocks import tell as _tell
     out = []
     ups = escalations(days, now)
     if ups:
-        out += [f"Model ladder climbs since yesterday ({len(ups)}, cost {sum(float(r.get('cost') or 0) for r in ups):g} "
-                f"units); stop them all: fieldkit models policy revoke"]
-        out += [f"    {r.get('at')} {r.get('rung')} ({r.get('model')}) for {r.get('job')}: {r.get('why')}, "
-                f"cost {r.get('cost')}" for r in ups[-10:]]
+        out += [_tell("po_head", "Model ladder climbs since yesterday ({n}, cost {cost:g} units); stop them all: fieldkit "
+                      "models policy revoke", lang, n=len(ups), cost=sum(float(r.get("cost") or 0) for r in ups))]
+        out += [_tell("po_row", "    {at} {rung} ({model}) for {job}: {why}, cost {cost}", lang, at=r.get("at"),
+                      rung=r.get("rung"), model=r.get("model"), job=r.get("job"), why=r.get("why"), cost=r.get("cost"))
+                for r in ups[-10:]]
     rows = wishes(days, now)
     if rows:
-        out += [("" if not out else "") + "Premium models workers asked for and did not get (they ran on the cheap "
-                "rung); a standing answer: fieldkit models policy sign"]
-        out += [f"    {r.get('at')} {r.get('model')} for '{r.get('title')}': {str(r.get('why_refused'))[:120]}"
+        out += [_tell("po_wish", "Premium models workers asked for and did not get (they ran on the cheap rung); a standing "
+                      "answer: fieldkit models policy sign", lang)]
+        out += [_tell("po_wish_row", "    {at} {model} for '{title}': {why}", lang, at=r.get("at"), model=r.get("model"),
+                      title=r.get("title"), why=str(r.get("why_refused"))[:120])
                 for r in rows[-10:]]
     return out
 

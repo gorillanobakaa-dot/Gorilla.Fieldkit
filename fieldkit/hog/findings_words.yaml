@@ -46,6 +46,11 @@ en:
   noun_node: "node processes"
   noun_powershell: "PowerShell shells"
   noun_cmd: "cmd shells"
+  next_act: "NEXT: fieldkit hog leaks --act stops the empty console hosts and the spare singletons"
+  next_starter: "NEXT: orphans and zombies are named, never stopped: find their starter"
+  next_none: "NEXT: nothing to do"
+  check_fail: "leaks check: FAIL - {why}"
+  check_pass: "leaks check: PASS"
 es:
   gone: desaparecido
   ram: "RAM {used}/{total} GB ({pct}%); más: {top}"
@@ -92,6 +97,11 @@ es:
   noun_node: "procesos de node"
   noun_powershell: "shells de PowerShell"
   noun_cmd: "shells de cmd"
+  next_act: "NEXT: fieldkit hog leaks --act detiene las consolas vacías y las copias que sobran"
+  next_starter: "NEXT: los huérfanos y los zombis se nombran, nunca se detienen: busca quién los inició"
+  next_none: "NEXT: nada que hacer"
+  check_fail: "comprobación de fugas: FAIL - {why}"
+  check_pass: "comprobación de fugas: PASS"
 it:
   gone: sparito
   ram: "RAM {used}/{total} GB ({pct}%); in testa: {top}"
@@ -138,6 +148,11 @@ it:
   noun_node: "processi node"
   noun_powershell: "shell PowerShell"
   noun_cmd: "shell cmd"
+  next_act: "NEXT: fieldkit hog leaks --act ferma le console vuote e le copie di troppo"
+  next_starter: "NEXT: orfani e zombie vengono indicati, mai fermati: trova chi li ha avviati"
+  next_none: "NEXT: niente da fare"
+  check_fail: "controllo delle perdite: FAIL - {why}"
+  check_pass: "controllo delle perdite: PASS"
 pt:
   gone: desaparecido
   ram: "RAM {used}/{total} GB ({pct}%); mais: {top}"
@@ -184,6 +199,11 @@ pt:
   noun_node: "processos node"
   noun_powershell: "shells PowerShell"
   noun_cmd: "shells cmd"
+  next_act: "NEXT: fieldkit hog leaks --act para as consolas vazias e as cópias a mais"
+  next_starter: "NEXT: órfãos e zombies são indicados, nunca parados: procura quem os iniciou"
+  next_none: "NEXT: nada a fazer"
+  check_fail: "verificação de fugas: FAIL - {why}"
+  check_pass: "verificação de fugas: PASS"
 ro:
   gone: dispărut
   ram: "RAM {used}/{total} GB ({pct}%); cei mai mari: {top}"
@@ -230,3 +250,8 @@ ro:
   noun_node: "procese node"
   noun_powershell: "shell-uri PowerShell"
   noun_cmd: "shell-uri cmd"
+  next_act: "NEXT: fieldkit hog leaks --act oprește consolele goale și copiile în plus"
+  next_starter: "NEXT: procesele orfane și zombi sunt numite, niciodată oprite: găsește cine le-a pornit"
+  next_none: "NEXT: nimic de făcut"
+  check_fail: "verificarea scurgerilor: FAIL - {why}"
+  check_pass: "verificarea scurgerilor: PASS"

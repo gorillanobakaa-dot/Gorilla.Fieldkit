@@ -24,7 +24,6 @@ import time
 from pathlib import Path
 
 from . import hardlines
-from fieldkit.core.settings import load_yaml
 
 INBOX = hardlines.STATE / "inbox"
 
@@ -760,21 +759,19 @@ def at_laptop(it):
     return bool(re.search(AT_LAPTOP, " ".join(str(it.get(k) or "") for k in ("title", "why", "what", "command"))))
 
 
+TABLE = Path(__file__).with_name("inbox_words.yaml")
+
+
 def _words():
-    try:
-        return load_yaml(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
-    except (OSError, ValueError):
-        return {}
+    from fieldkit.core import uilang
+    return uilang.words(TABLE)
 
 
 def _w(key, **blanks):
-    """One word of the inbox screens in the person's language (inbox_words.yaml, G17.50); English where one is missing."""
+    """One word of the inbox screens (inbox_words.yaml, G17.50) in the person's language; English in a pipe or a job. The
+    table is parsed once per process, not once a word (a card says about 20 of them)."""
     from fieldkit.core import uilang
-    try:
-        d = load_yaml(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
-    except (OSError, ValueError):
-        d = {}
-    return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)
+    return uilang.say(TABLE, key, uilang.screen(), **blanks)
 
 
 def steps(it, here=False):

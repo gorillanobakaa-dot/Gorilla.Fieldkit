@@ -20,6 +20,7 @@ import json
 import os
 import re
 from datetime import datetime
+from pathlib import Path
 
 from . import profile as prof
 
@@ -479,26 +480,36 @@ def link(paths, apply=False, where=None, feedback=None, cap=20000):
 
 # -- text -------------------------------------------------------------------------------------------------------------
 def markdown(record):
-    lines = ["# Academic record", "", f"Updated: {record.get('updated', '')}", "",
-             "| Module | Mark | Band | Similarity | Marker | Date |", "| --- | --- | --- | --- | --- | --- |"]
+    """ACADEMIC RECORD.md: the readable copy, in the language the person chose; only record.json is read back. What a
+    marker wrote (the evidence) stays as it was written."""
+    from ..core import uilang
+    lang, table = uilang.pick(), Path(__file__).with_name("record_words.yaml")
+
+    def w(key, **blanks):
+        return uilang.say(table, key, lang, **blanks)
+
+    def fault(key, label):
+        said = w(key) if key else ""
+        return label if said == key or not said else said          # a fault this version does not know keeps its label
+    lines = [w("title"), "", w("updated", at=record.get("updated", "")), "", w("head"), "| --- | --- | --- | --- | --- | --- |"]
     for e in record["entries"]:
         lines.append("| %s | %s | %s | %s | %s | %s |" % (
             e.get("module") or e["file"], "" if e.get("mark") is None else e["mark"], e.get("band") or "",
             "" if e.get("similarity_percent") is None else f"{e['similarity_percent']}%", e.get("marker") or "",
             e.get("date") or ""))
-    lines += ["", "## What markers say most often", ""]
-    for info in fault_counts(record).values():
-        lines.append(f"- **{info['label']}** ({info['count']}x: {', '.join(sorted(set(info['modules'])))})")
-    lines += ["", "## Module by module", ""]
+    lines += ["", w("often"), ""]
+    for key, info in fault_counts(record).items():
+        lines.append(f"- **{fault(key, info['label'])}** ({info['count']}x: {', '.join(sorted(set(info['modules'])))})")
+    lines += ["", w("modules"), ""]
     for e in record["entries"]:
         lines.append(f"### {e.get('module') or e['file']}")
         if e.get("conduct_breach"):
-            lines += ["", "**An academic conduct breach is on record.**"]
+            lines += ["", w("breach")]
         for name, (got, of) in (e.get("criteria") or {}).items():
             lines.append(f"- {name}: {got} / {of}")
         lines.append("")
         for f in e.get("faults", []):
-            lines += [f"- {f['label']}", f"  > {f['evidence']}"]
+            lines += [f"- {fault(f.get('fault'), f['label'])}", f"  > {f['evidence']}"]
         lines.append("")
     return lines
 

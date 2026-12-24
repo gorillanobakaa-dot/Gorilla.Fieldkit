@@ -247,7 +247,20 @@ def rate(rows=None, days=7, now=time.time):
             "target": REPEAT_TARGET, "days": days}
 
 
-def top_causes(rows=None, sigs=None, gates=None, days=7, n=3, now=time.time, root=ROOT):
+def _cause(sid, count, state, gate, lang):
+    """What one repeated failure needs next, in one sentence."""
+    from ..review_blocks import tell as _tell
+    if state == "gate":
+        return _tell("le_gate", "{sig} seen {n} time(s): a gate stops it before the push ({gate}), so each new sighting is a "
+                     "gate that did not hold", lang, sig=sid, n=count, gate=gate)
+    if state == "missing":
+        return _tell("le_missing", "{sig} seen {n} time(s): a gate is named ({gate}) but does not exist: add it", lang,
+                     sig=sid, n=count, gate=gate)
+    return _tell("le_none", "{sig} seen {n} time(s): no gate yet: write the test that fails on it and name it in the "
+                 "signature", lang, sig=sid, n=count)
+
+
+def top_causes(rows=None, sigs=None, gates=None, days=7, n=3, now=time.time, root=ROOT, lang="en"):
     """-> the n signatures seen most in the window: [{"sig", "count", "state", "gate", "plain"}]. state is `gate` (a gate
     exists and a repeat is a gate that did not hold), `missing` (a gate is named but not there) or `none`."""
     rows = sightings() if rows is None else rows
@@ -262,14 +275,11 @@ def top_causes(rows=None, sigs=None, gates=None, days=7, n=3, now=time.time, roo
     for sid, c in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))[:n]:
         gate = (sigs.get(sid) or {}).get("gate")
         state = "gate" if gate_exists(gate, root=root, gates=gates) else ("missing" if gate else "none")
-        say = {"gate": f"a gate stops it before the push ({gate}), so each new sighting is a gate that did not hold",
-               "missing": f"a gate is named ({gate}) but does not exist: add it",
-               "none": "no gate yet: write the test that fails on it and name it in the signature"}[state]
-        out.append({"sig": sid, "count": c, "state": state, "gate": gate, "plain": f"{sid} seen {c} time(s): {say}"})
+        out.append({"sig": sid, "count": c, "state": state, "gate": gate, "plain": _cause(sid, c, state, gate, lang)})
     return out
 
 
-def review_lines(rows=None, now=time.time):
+def review_lines(rows=None, now=time.time, lang="en"):
     """One block for `fieldkit review`; never raises."""
     try:
         live = rows is None
@@ -281,26 +291,32 @@ def review_lines(rows=None, now=time.time):
         cf = conduct_check(crows)
     except Exception:  # noqa: BLE001
         return []
-    mw = mistake_lines() if rows is None else []
+    from ..review_blocks import tell as _tell
+    mw = mistake_lines(lang=lang) if rows is None else []
     if not r["reds"] and not f and not cr and not cf and not mw:
         return []
-    out = [f"Repeat-failure rate ({r['days']} days): {r['rate']:.0%} - {r['repeats']} of {r['reds']} CI failure(s) "
-           f"came back although a gate existed (target 0)."]
-    out += [f"    lesson not kept: {x['sig']} seen {x['seen']} times, no gate" for x in f]
+    out = [_tell("le_rate", "Repeat-failure rate ({days} days): {rate:.0%} - {repeats} of {reds} CI failure(s) came back "
+                 "although a gate existed (target 0).", lang, days=r["days"], rate=r["rate"], repeats=r["repeats"],
+                 reds=r["reds"])]
+    out += [_tell("le_lost", "    lesson not kept: {sig} seen {n} times, no gate", lang, sig=x["sig"], n=x["seen"]) for x in f]
     if cr or cf:
-        out.append(f"Conduct repeats (7 days, target 0): {cr} slip(s) came back although a gate existed.")
-        out += [f"    conduct lesson not kept: {x['sig']} seen {x['seen']} times, no gate" for x in cf]
+        out.append(_tell("le_conduct", "Conduct repeats (7 days, target 0): {n} slip(s) came back although a gate existed.",
+                         lang, n=cr))
+        out += [_tell("le_conduct_lost", "    conduct lesson not kept: {sig} seen {n} times, no gate", lang, sig=x["sig"],
+                      n=x["seen"]) for x in cf]
     out += mw
     try:
-        out += [f"    top cause {i}: {t['plain']}" for i, t in enumerate(top_causes(rows, now=now), 1)]
+        out += [_tell("le_top", "    top cause {i}: {what}", lang, i=i, what=t["plain"])
+                for i, t in enumerate(top_causes(rows, now=now, lang=lang), 1)]
     except Exception:  # noqa: BLE001 - the review never fails on a line
         pass
     return out
 
 
-def mistake_lines(data=None):
+def mistake_lines(data=None, lang="en"):
     """G17.12: each agent mistake seen twice that is not yet verified, with its empty barriers (never raises)."""
     try:
+        from ..review_blocks import tell as _tell
         from . import mistakes
         data = mistakes.load() if data is None else data
         out = []
@@ -310,8 +326,10 @@ def mistake_lines(data=None):
             b = e.get("barriers") or {}
             empty = [k for k in mistakes.BARRIERS if not str(b.get(k) or "").strip()
                      or str(b.get(k)).lower().startswith("pending:")]
-            out.append(f"    mistake seen {len(e['seen'])} times: {e.get('id')} ({e.get('status')}); "
-                       + (f"barriers still empty: {', '.join(empty)}" if empty else "all barriers filled, not yet verified"))
+            left = (_tell("mi_empty", "barriers still empty: {names}", lang, names=", ".join(empty)) if empty else
+                    _tell("mi_full", "all barriers filled, not yet verified", lang))
+            out.append(_tell("mi_seen", "    mistake seen {n} times: {id} ({status}); {left}", lang, n=len(e["seen"]),
+                             id=e.get("id"), status=e.get("status"), left=left))
         return out
     except Exception:  # noqa: BLE001
         return []
