@@ -830,6 +830,16 @@ rules:
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
     do: "Read the file named in the traceback, then run `python -m pyflakes FILE` on it once: it lists every missing name in a second."
     proof: "open: no check"
+  - id: hook.no-knock-on-a-closed-door
+    dont: "Let a hook that runs at every command ask over the network whether a program is up, with a wait written down but never measured while that program is off."
+    cost: "2026-12-24: every command of every session waited 0.41 s on the closed port of the agents' room. On Windows a closed port does not answer 'no', so the whole limit is spent each time."
+    do: "On the same computer allow 0.05 s; keep the long limit for another computer. Time the hook once with everything it asks switched off."
+    proof: "tests/test_hub.py"
+  - id: hook.the-end-of-a-turn-counts-nothing-a-timer-counts
+    dont: "Count the whole repository (every work folder, every open pull request) in a hook for one status line, when a timer already says the same."
+    cost: "2026-12-24: 22 git and gh calls, 2 to 4 s, at the end of every turn of every session, for a line on a channel nobody reads. The keeper already checked it every 2 hours."
+    do: "One owner per question: the timer counts, the hook at most reads its last answer."
+    proof: "tests/test_tidy_wiring.py"
   - id: hook.a-module-and-its-compiled-half-stay-together
     dont: "Let a long-running helper forget part of a library: drop the Python half of a module whose compiled half stays loaded."
     cost: "2026-12-24: the resident hook server dropped yaml after each call and its compiled half kept the classes of the first import. From the second call on the list of protected repositories read as empty, and a hand-typed push would have passed. The parity test caught it before the merge."

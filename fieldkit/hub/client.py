@@ -34,6 +34,7 @@ from pathlib import Path
 
 DEFAULT_ADDR = "127.0.0.1:8099"
 HOOK_TIMEOUT_S = 0.4            # a hook never waits on a net that is not there
+LOCAL_KNOCK_S = 0.05            # this computer answers in under 1 ms; Windows never says a port is closed, it lets you wait
 HOOK_MAX_LINES = 4
 HOOK_MAX_BYTES = 400
 BRIDGED_KEPT = 500
@@ -303,7 +304,8 @@ def hook_text(got, max_lines=HOOK_MAX_LINES, max_bytes=HOOK_MAX_BYTES):
 def hook_line(as_name=None, env=None):
     """What a hook shows. Never raises, never waits more than HOOK_TIMEOUT_S on a net that is down."""
     try:
-        if not (hub_dir(env) / "members.key").exists() or not up(env):
+        near = address(env).startswith("127.")
+        if not (hub_dir(env) / "members.key").exists() or not up(env, LOCAL_KNOCK_S if near else HOOK_TIMEOUT_S):
             return ""
         got = read(as_name=as_name, env=env, max_lines=HOOK_MAX_LINES * 3, timeout=2.0)
         got["lines"] = [ln for ln in got["lines"] if not _is_mine(ln, got["member"])]
