@@ -5,7 +5,7 @@ import pytest
 from fieldkit.method import tester_path
 
 
-@pytest.mark.parametrize("shard", [(3, 16), (7, 16), (11, 16), (15, 16)])
+@pytest.mark.parametrize("shard", [(3, 32), (7, 32), (11, 32), (15, 32), (19, 32), (23, 32), (27, 32), (31, 32)])   # 8 short parts: two long ones at the end wait for one worker
 def test_every_short_name_says_what_happened_and_what_to_type(shard):
     res = tester_path.sweep(shard)
     assert not res["offenders"], tester_path.told(res["offenders"])
