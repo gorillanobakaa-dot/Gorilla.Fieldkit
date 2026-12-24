@@ -541,6 +541,17 @@ def _activity_mtime(adapter, path):
 SESSIONS_TTL = 60   # seconds a Claude Code session list is reused; a changed projects folder ends it at once
 
 
+def _cached_rows(store, root, stamp, now):
+    """The rows kept in `store`, or None when it is another folder, another folder stamp or older than the TTL."""
+    try:
+        c = json.loads(store.read_text(encoding="utf-8"))
+        if c["root"] == root and c["stamp"] == stamp and 0 <= now - c["at"] <= SESSIONS_TTL:
+            return [(Path(p), m) for p, m in c["rows"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
 def _claude_list(a, now):
     """[(path, activity mtime)] for a Claude Code adapter, kept in state/rotate for SESSIONS_TTL seconds and
     dropped when the projects folder itself changed (a new project folder). Plain paths only: other adapters
@@ -550,12 +561,9 @@ def _claude_list(a, now):
         stamp = Path(a.root).stat().st_mtime_ns
     except OSError:
         stamp = None
-    try:
-        c = json.loads(store.read_text(encoding="utf-8"))
-        if c["root"] == str(a.root) and c["stamp"] == stamp and 0 <= now - c["at"] <= SESSIONS_TTL:
-            return [(Path(p), m) for p, m in c["rows"]]
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
+    rows = _cached_rows(store, str(a.root), stamp, now)
+    if rows is not None:
+        return rows
     rows = []
     for p in a.sessions():
         try:
