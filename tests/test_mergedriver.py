@@ -358,6 +358,9 @@ def test_a_row_set_keeps_removes_and_fails_closed():
     base = "# head\n" + one + two
     assert md.merge_set(base, base + new_a, base + new_b, rx) == base + new_a + new_b    # same file, two NEW rows: both
     assert md.merge_set(base, "# head\n" + two, base + new_b, rx) == "# head\n" + two + new_b    # a removed row stays removed
+    changed = one.replace("'2'", "'9'")             # one side changes the row, the other adds one about the same file
+    for ours, theirs in ((base + new_a, "# head\n" + changed + two), ("# head\n" + changed + two, base + new_a)):
+        assert md.merge_set(base, ours, theirs, rx) == "# head\n" + changed + two + new_a
     with pytest.raises(md.Conflict):                # the row about a.py changed on both sides: nobody guesses
         md.merge_set(base, "# head\n" + new_a + two, "# head\n" + one.replace("'2'", "'9'") + two, rx)
     with pytest.raises(md.Conflict):                # the same row twice on one side: nothing to tell them apart
@@ -504,6 +507,11 @@ def test_two_jobs_that_write_the_state_of_one_plan_row_merge(tmp_path):
                                 (done, _plan("DONE: another proof"), "DONE: PR 7, both"),
                                 (part, _plan("PARTLY: tests"), "PARTLY: the reader is fast; left: the writer; also: tests")):
         assert _plan_merged(tmp_path, base, ours, theirs) == (0, _plan(state))
+
+
+def test_a_joined_state_does_not_grow_by_its_own_words(tmp_path):
+    rc, text = _plan_merged(tmp_path, _plan("PARTLY: a"), _plan("PARTLY: a; also: b"), _plan("PARTLY: a; also: c"))
+    assert rc == 0 and text == _plan("PARTLY: a; also: b; also: c")
 
 
 def test_notes_added_at_the_end_by_both_sides_are_all_kept(tmp_path):

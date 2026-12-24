@@ -159,6 +159,27 @@ def test_queue_starts_one_brief_when_a_slot_is_free_and_waits_when_not(env):
     assert [b.name for b, _ in env.started] == ["a.md", "b.md"], "the started one is not started again"
 
 
+def test_a_brief_that_is_done_is_said_and_never_started_again(env):
+    env.queue_items = ["briefs/a.md"]
+    ctx = {"led": {}, "retry": [], "now": NOW, "stamp": "now"}
+    st = {"done": {"queue:briefs/a.md": "yesterday"}, "queue": {}}
+    assert keeper.rule_queue_start(env, CFG["rules"]["queue_start"], st, ctx) == []
+    assert env.started == [] and ctx["why"] == ["queued briefs/a.md: skipped, already done"]
+
+
+def test_a_job_without_a_free_slot_is_tried_again_next_round(env):
+    env.slot, ctx = False, {"retry": [], "now": NOW}
+    a = keeper._start(env, "red_fix", "fix:x", "b.md", "fix job", ctx)
+    assert not a["ok"] and "no free slot" in a["what"] and ctx["retry"] == ["fix:x"]
+
+
+def test_tests_that_still_run_are_not_a_red(env):
+    env.pr_list, env.own = [pr(9, "r1", "fix/y", state="BLOCKED")], {"fix/y": ["r1"]}
+    env.ci = {"r1": ("pending", "")}
+    keeper.tick(env, CFG, NOW)
+    assert env.started == []
+
+
 def test_wake_headless_job_only_when_old_and_only_once(env, tmp_path):
     env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b blocked", "next": "x"}]
     env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}

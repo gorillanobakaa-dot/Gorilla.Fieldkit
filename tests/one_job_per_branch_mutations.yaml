@@ -50,3 +50,9 @@
 - file: fieldkit/lifecycle/prwake.py
   swap: ['str(repo), "-c", rules, *a]', 'str(repo), "-c", "a.b=c", *a]']
   why: a conflict is judged by the merge rules of an old checkout, not by the running code's
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['    if folder := _held_in(p, pr["headRefName"]):', '    if folder := "":']
+  why: a paid job starts only to say that another folder has the branch
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['{said if rc == 0 else ', '{"" if rc == 0 else ']
+  why: the repair names a plan row that is done, so its commit to a guard file is refused
