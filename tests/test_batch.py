@@ -1117,6 +1117,7 @@ def test_who_is_named_is_read_only_from_what_failed_tests_said_and_only_for_a_fi
     assert named(*SCAN_LOG, skip={"tests/test_scan.py"}) == {2: ["cards/b.txt"]}
     assert named("E   bad file /work/r/r/cards/a.txt.") == {1: ["cards/a.txt"]}                  # the runner's full path
     assert named(r"E   assert 'D:\a\r\r\cards\b.txt' == ''") == {2: ["cards/b.txt"]}
+    assert named("E         cards/a.txt:152") == {1: ["cards/a.txt"]}      # a list inside the reason is indented deeper (3046)
     assert named("E   gen.out is stale") == {}                           # two members change it: nobody is named
     assert named("E   README.md has no title") == {1: ["docs/README.md"], 3: ["tools/README.md"]}    # two files, two members
     assert named("E   lib/b.txt is missing", "E   xb.txt", "E   the cli is wrong") == {}    # another folder, another name, no file name

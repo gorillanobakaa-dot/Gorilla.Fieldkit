@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/ship_derive_mutations.yaml -- python -m pytest -q -x tests/test_shipdoctor.py
 - file: fieldkit/method/ship.py
   swap: ["    if os_jobs(slug) or not have:", "    if True:"]
 - file: fieldkit/method/ship.py

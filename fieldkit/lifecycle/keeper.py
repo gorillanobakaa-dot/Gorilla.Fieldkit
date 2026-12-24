@@ -429,6 +429,13 @@ class Ports(HookPorts):
         self.train_green = self._train_green(g, rows or [])
         return rows
 
+    def pr_now(self, n):
+        """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
+        g = self.gh()
+        with contextlib.suppress(Exception):
+            return g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,headRefOid,mergeable") or {}
+        return {}
+
     def _train_green(self, g, rows):
         """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
         from ..method import batch, train
@@ -1558,7 +1565,7 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
-        if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
         plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
@@ -1610,6 +1617,20 @@ def _job_on_pr(led, n, now, alive=None, branch=""):
                       or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
+def _moved_on(p, pr, conflict=False):
+    """True when the list this pass began with is old news about this pull request: merged, closed, pushed again, or its
+    conflict is gone. Asked right before a repair job starts, never for a job that does not. 2026-12-24: a pass read the
+    list at 00:25 and at 00:45 started three jobs for conflicts that were repaired at 00:33. No answer: the list counts."""
+    ask = getattr(p, "pr_now", None)
+    now = (ask(pr["number"]) if ask else None) or {}
+    return bool(now) and (now.get("state") != "OPEN" or now.get("headRefOid") != pr["headRefOid"]
+                          or conflict and now.get("mergeable") != "CONFLICTING")
+
+
+def _no_job_needed(p, pr, ctx, conflict=False):
+    return bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or _moved_on(p, pr, conflict)
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1621,7 +1642,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
