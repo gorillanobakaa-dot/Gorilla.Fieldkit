@@ -429,6 +429,11 @@ rules:
     cost: "The isolation of real state lives in tests/conftest.py and its always-on fixtures: two sessions did it on 2026-12-22 and the tests wrote 254 rows into the real job ledger, a lease and the process list; the keeper woke on a job that never existed."
     do: "Tests run with pytest (in CI; here only `python -m pytest FILE` when the owner allows it). The state folder now refuses a loaded test file that has no runner."
     proof: tests/test_outside_runner.py
+  - id: guard.a-guard-reads-the-result-not-the-words
+    dont: "Guard a file only by reading the command that would change it."
+    cost: "A job wrote autopilot/budget.py, a file only the owner changes, through a Python script; the hook refused only its one sed. `git add -A && git commit` passed the commit check too, because nothing was staged yet when it looked (2026-12-24, PR 3084). Of the eleven commits that changed such files in the week before, ten cite no yes of the owner."
+    do: "Judge the result as well: a push gate reads the changed files of the branch (`owner-files`), and the owner's yes is an approved inbox item cited in the commit."
+    proof: tests/test_ownerfiles.py
   - id: tool.repair-the-door-every-caller-uses
     dont: "Repair a fault in the one caller where it was seen, when other callers reach the same function by another door."
     cost: "The wheel built from an old folder was repaired for the runtime repair on 2026-12-20; `fieldkit doctor --wheel` and the speech hook kept the old default and replaced a newer running copy with code 148 merges behind (2026-12-22)."
