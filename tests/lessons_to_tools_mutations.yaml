@@ -211,6 +211,3 @@
   - '        if _git(main, "rev-parse", "--verify", "--quiet", ref, run=run)[0] == 0:'
   - '        if True:'
   why: a project with no default branch is told its commits are not in main, which nobody checked
-- file: fieldkit/lifecycle/tasks.py
-  swap: ['    model = models.require(model, "worker"', '    model = (model or "x") if True else models.require(model, "worker"']
-  why: task start checks the model

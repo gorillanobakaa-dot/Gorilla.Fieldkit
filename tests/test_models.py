@@ -127,6 +127,17 @@ def test_task_start_refuses_premium_even_with_allow_expensive(tmp_path):
     assert rows()[-1]["origin"].startswith("task start") and rows()[-1]["verdict"] == "refused"
 
 
+def test_task_start_refuses_a_pinned_premium_model_too(tmp_path):
+    """A pinned model goes round the first look (the router's); the last one, right before the launch, must hold it."""
+    b = tmp_path / "b.md"
+    b.write_text("# Alpha bravo charlie\nPlan item G15.4.\ndo it\n")
+    ran = []
+    with pytest.raises(models.Refused):
+        tasks.start(b, model="claude-fable-5-1", pin=True, allow_expensive=True, worktree=lambda *a: (None, ""),
+                    call=lambda *a, **k: {}, launch=lambda *a, **k: ran.append(a))
+    assert not ran and rows()[-1]["origin"].startswith("task start") and rows()[-1]["verdict"] == "refused"
+
+
 def start_remote(tmp_path, monkeypatch, model, sender_says=None):
     (tmp_path / "link").mkdir(exist_ok=True)
     (tmp_path / "link" / "link.yaml").write_text("allow_start: [claude]\ncwd: " + str(tmp_path).replace("\\", "/") +
