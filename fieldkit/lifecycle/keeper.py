@@ -659,9 +659,9 @@ class Ports(HookPorts):
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
-    def retire_idle(self):
+    def start_pending(self):
         from . import costguard
-        return costguard.sweep()
+        return costguard.start_pending()
 
     # strikes
     def parked(self, branch):
@@ -1333,14 +1333,14 @@ def _truth_answers(p, cfg, st, ctx):
         return list(zip(jobs, pool.map(getattr(p, "truth_lookup", None) or jobtruth.lookup, jobs)))
 
 
-def rule_retire_idle(p, cfg, st, ctx):
-    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
-    sweep = getattr(p, "retire_idle", None)
-    done = sweep() if sweep else []
+def rule_start_pending(p, cfg, st, ctx):
+    """G14.47: a note whose fresh job found no place is started when one is free. No session is ever retired here: idle
+    time alone is no proof that a session is finished (audit B021-03; `fieldkit costguard sweep` is the person's own)."""
+    start = getattr(p, "start_pending", None)
+    done = start() if start else []
     if not done:
         return []
-    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
-                 + ", ".join(done[:6]))]
+    return [_act("start_pending", f"pending:{int(ctx['now']) // 60}", f"started {len(done)} waiting note(s) as fresh jobs")]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -2290,7 +2290,7 @@ RULES = {
     "kpi": rule_kpi,
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,
-    "retire_idle": rule_retire_idle,
+    "start_pending": rule_start_pending,
     "train_run": rule_train_run,
     "behind_update": rule_behind_update,
     "combo_guard": rule_combo_guard,
