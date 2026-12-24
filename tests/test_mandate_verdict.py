@@ -52,6 +52,15 @@ def test_a_pass_on_this_os_and_fewer_tests_is_a_fail(repo):
     assert r["status"] == "fail" and "fewer tests" in r["evidence"]
 
 
+def test_a_suite_that_reaches_the_cap_is_not_a_red(repo):
+    w, sha = repo
+
+    def slow(cmd, **k):
+        raise subprocess.TimeoutExpired(cmd, 3600)
+    r = V.verdict(w, sha, name="Gorilla.Opencode", branches=FEAT, run=slow, local={})
+    assert r["status"] == "not-run" and "did not run" in r["evidence"], r
+
+
 def test_a_commit_origin_already_holds_costs_no_fetch(repo, monkeypatch):
     w, sha = repo
     calls = []

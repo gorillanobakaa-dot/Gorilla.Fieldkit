@@ -284,3 +284,6 @@
   swap: ['<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>', '<ExecutionTimeLimit>PT4M</ExecutionTimeLimit>']
 - file: fieldkit/hog/install.py
   swap: ["Nice=10\n", "Nice=10\nTimeoutStartSec=240\n"]
+- file: fieldkit/hog/probe.py
+  swap: ['{"win32": _pages_input}', '{"win32": _swapped}']
+  why: Windows has no paging rate, so a computer that thrashes is not seen
