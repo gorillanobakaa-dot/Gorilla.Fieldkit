@@ -253,3 +253,18 @@ def test_a_docstring_is_read_without_the_code_below_it():
     assert aliases._docstring('"""One\n\n    fieldkit a b   does it\n"""\nthis is not python') == "One\n\nfieldkit a b   does it"
     assert aliases._docstring("'single'\nx = 1\n") == "single"
     assert aliases._docstring('x = """not the docstring"""\n') == ""
+
+
+def test_reading_the_tree_starts_no_program(monkeypatch):
+    import subprocess
+    import sys
+    from fieldkit import cli
+    from fieldkit.core import cmdtree as tree
+    ran = []
+    monkeypatch.setattr(cli, "main", lambda argv: ran.append(subprocess.Popen([sys.executable, "-c", ""]).wait()))
+    assert tree._capture(["x"]) is None and ran == []
+
+
+def test_the_help_of_a_module_is_read_without_the_code_below_it():
+    from fieldkit import aliases
+    assert aliases._docstring('''"""One line."""\ndef broken(:\n''') == "One line."

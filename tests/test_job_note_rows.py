@@ -84,3 +84,9 @@ def test_the_worker_gets_the_whole_review_not_only_its_last_line():
     said = "Step 1: done.\nStep 2: not done, the test never fails.\nVERDICT: SEND_BACK step 2"
     v = roles.review("t", "r", None, 0, claude=lambda *a, **k: {"result": {"result": said}})
     assert v["kind"] == "send_back" and v["why"].startswith("step 2") and "the test never fails" in v["why"]
+
+
+def test_a_report_far_too_long_still_says_which_rows_are_done():
+    from fieldkit.lifecycle import roles
+    said = roles.kept("start " * 900 + "\nROWS: G1.1=done\n" + "end " * 900, 100)
+    assert "ROWS: G1.1=done" in said and len(said.split()) < 300

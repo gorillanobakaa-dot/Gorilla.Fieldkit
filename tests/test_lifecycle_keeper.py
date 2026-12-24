@@ -843,3 +843,14 @@ def test_while_main_is_red_an_alarm_never_takes_the_last_job_of_the_day():
     assert keeper._last_place_for_main(red, ctx, 1), "3 of 4 used: the last one is main's"
     assert not keeper._last_place_for_main(green, ctx, 1), "a green main keeps nothing back"
     assert not keeper._last_place_for_main(red, ctx, 0), "no reserve set: nothing kept back"
+
+
+def test_a_pull_request_whose_checks_still_run_gets_no_fix_job(monkeypatch):
+    import types
+    monkeypatch.setattr(keeper, "_waits_for_main", lambda p, st, ctx: (set(), []))
+
+    def never(branch):
+        raise AssertionError("a check that still runs was counted as red")
+    p = types.SimpleNamespace(parked=lambda b: False, own_red_heads=never)
+    ctx = {"prs": [{"number": 7, "headRefOid": "abc", "headRefName": "fix/x"}], "ci": lambda head: ("pending", ""), "led": {}}
+    assert not list(keeper.rule_red_fix(p, {}, {"done": {}, "fix": {}}, ctx) or [])

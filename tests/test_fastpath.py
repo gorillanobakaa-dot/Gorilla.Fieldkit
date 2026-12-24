@@ -372,3 +372,11 @@ def test_a_changed_settings_file_runs_the_e2e_scripts_that_name_it(monkeypatch):
     assert e2e.select(["fieldkit/desk/nobody-names-this.yaml"]) == {"e2e": [], "e2e_l15": []}
     text = (ROOT / ".github/e2e/jobmodel.py").read_text(encoding="utf-8")
     assert "claude-opus-5" not in text and "claude-sonnet-5" not in text, "the script reads the names from the table"
+
+
+def test_a_fix_job_that_still_runs_is_never_doubled_by_the_clock():
+    from fieldkit.method import mainred
+    rec, day = {"at": 0, "n": 1, "job": "T-1"}, 25 * 3600
+    assert mainred._again(rec, day, 24, {"T-1": {"status": "started"}}, 3) is False
+    assert mainred._again(rec, day, 24, {"T-1": {"status": "done", "pr": "u"}}, 3) is False     # its fix is in the train
+    assert mainred._again(rec, day, 24, {}, 3) is True                                          # a job nobody knows: the clock

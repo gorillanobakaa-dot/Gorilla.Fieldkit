@@ -1,5 +1,5 @@
 # one summary, one question (E10 fault 7, 2026-12-11):
-#   fieldkit mutate --plan tests/install_summary_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_install_sh.py
+#   fieldkit mutate --plan tests/install_summary_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_install_sh.py tests/test_install_ps1.py
 - file: install.sh
   swap:
   - '    ""|y|Y|yes|YES|da|DA) BULK=1 ;;'

@@ -43,8 +43,8 @@
   why: a real test run inside python -c stays heavy
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - 'if _SHELLS.search(prog'
-  - 'if False and _SHELLS.search(prog'
+  - "    if _SHELLS.search(prog.strip(\"\\\"'\")):\n        return code"
+  - "    if _SHELLS.search(prog.strip(\"\\\"'\")):\n        return ''"
   why: a shell's -c script is judged as a command
 - file: fieldkit/autopilot/toolrouter.py
   swap:

@@ -1,5 +1,5 @@
 # fieldkit voice hook: every reason to stay silent must be CAUGHT when removed.
-#   fieldkit mutate --plan tests/voice_hook_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_voice_hook.py
+#   fieldkit mutate --plan tests/voice_hook_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_voice_hook.py tests/test_voice_speakable.py
 - file: fieldkit/voice/hook.py
   swap: ['    if event == "stop" and who != "human":', '    if False:']
   why: a turn a notification started would speak

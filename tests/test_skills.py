@@ -488,3 +488,22 @@ def test_g17_107_skill_md_is_found_by_the_stored_name(tmp_path):
 
 def test_g17_107_localhost_with_a_port_placeholder_is_not_a_door():
     assert doors.scan_text("s.py", "URL = 'http://localhost:{port}/x'\n") == []
+
+
+def test_the_whole_server_tree_is_stopped_on_windows(monkeypatch):
+    import types
+    from fieldkit.skills import adopted
+    did = []
+    monkeypatch.setattr(adopted, "os", types.SimpleNamespace(name="nt"))
+    monkeypatch.setattr(adopted.fkproc, "kill_tree", lambda pid: did.append(("tree", pid)))
+    adopted._stop_tree(types.SimpleNamespace(pid=77, poll=lambda: None, wait=lambda timeout=None: 0,
+                                             terminate=lambda: did.append("only the shell"), kill=lambda: did.append("kill")))
+    assert did == [("tree", 77)]
+
+
+def test_the_skill_check_steps_to_the_end_of_a_transcript_first(monkeypatch):
+    import io
+    from fieldkit.skills import ondemand
+    asked = []
+    monkeypatch.setattr(ondemand, "_to_since", lambda fh, since: asked.append(since))
+    assert ondemand._loaded(io.BytesIO(b""), 5) == set() and asked == [5]

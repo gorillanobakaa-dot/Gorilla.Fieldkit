@@ -293,3 +293,23 @@ def test_list_shows_each_note_once_not_once_per_owner(capsys):
     ul.main(["list"])
     out = capsys.readouterr().out
     assert out.count("M-bc") == 1 and "+2 more owners" in out
+
+
+def test_a_kept_file_answer_is_never_changed_by_the_caller_that_got_it(tmp_path):
+    import os
+    from fieldkit.core import filecache
+    f = tmp_path / "a.json"
+    f.write_text('{"n": [1]}', encoding="utf-8")
+    os.utime(f, (1_000_000, 1_000_000))                             # an old file: its time and size are enough
+    filecache.load(f, json.loads)
+    filecache.load(f, json.loads)["n"].append(2)
+    assert filecache.load(f, json.loads) == {"n": [1]}
+
+
+def test_a_note_to_zero_stays_open_when_every_station_is_proven_gone(monkeypatch):
+    from fieldkit.peers import unread_ledger as ul
+    from fieldkit.zero import net
+    monkeypatch.setattr(net, "load_stations", lambda: {})
+    d = {"notes": {"a": {"state": ul.OPEN, "owner": ul.ZERO}, "b": {"state": ul.OPEN, "owner": "claude:gone@X"}}}
+    assert ul._retire_gone(d, 5.0, proof=lambda *a: True) == 1
+    assert d["notes"]["a"]["state"] == ul.OPEN and d["notes"]["b"]["state"] == ul.RETIRED

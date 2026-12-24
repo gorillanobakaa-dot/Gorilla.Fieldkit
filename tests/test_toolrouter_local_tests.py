@@ -72,3 +72,8 @@ def test_a_quote_on_several_lines_is_data(cmd):
 ])
 def test_a_runner_after_a_quote_on_several_lines_is_still_refused(cmd):
     assert tr.local_tests_refusal(cmd, environ={}) is not None
+
+
+def test_the_words_of_a_search_are_left_out_of_what_runs():
+    from fieldkit.autopilot import toolrouter
+    assert toolrouter._as_run("grep -rn pytest tests; ls") == "; ls"

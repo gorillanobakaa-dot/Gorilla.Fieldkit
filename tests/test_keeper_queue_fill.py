@@ -107,3 +107,12 @@ def test_a_brief_written_while_the_pass_that_starts_it_runs_is_not_a_new_round(e
     _started_before(env, b, "2026-11-12 10:00:00", "2026-11-12 10:00:16")
     r = keeper.tick(env, CFG, NOW)
     assert not env.started and any("same.md" in w and "skipped, started" in w for w in r["why"]), r["why"]
+
+
+def test_a_brief_recorded_as_done_is_named_and_never_started_again(env):
+    env.queue_items = ["state/briefs/finished.md"]
+    st = keeper.load_state()
+    st["done"]["queue:state/briefs/finished.md"] = "2026-11-12 11:00:00"
+    keeper.save_state(st)
+    r = keeper.tick(env, CFG, NOW)
+    assert not env.started and any("finished.md: skipped, already done" in w for w in r["why"]), r["why"]

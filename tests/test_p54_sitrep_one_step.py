@@ -78,3 +78,13 @@ def test_trim_keeps_the_lines_that_carry_an_id_a_next_line_asks_for():
     body[150] = "ADDED note M-abc123 from zero"
     out = trim.trim("\n".join(body + ["NEXT: fieldkit peers unread ack M-abc123"]))
     assert "ADDED note M-abc123 from zero" in out and "NEXT: fieldkit peers unread ack M-abc123" in out
+
+
+def test_an_ask_longer_than_the_limit_loses_words_of_its_title():
+    from fieldkit.sitrep import gather
+    say = {"ask_yes_missing": "Yes", "ask_no_missing": "No"}
+
+    def s(key, **k):
+        return say.get(key) or f"Answer item {k.get('n')}: {k.get('title', '')}" + (" and more" * 30 if key.startswith("ask_") else "")
+    line = gather.ask_line(s, {"title": "word " * 18, "n": 3, "why": "Because", "if_approve": "It runs"})
+    assert line.startswith("Answer item 3: word") and len(line.split()) <= gather.ASK_WORDS
