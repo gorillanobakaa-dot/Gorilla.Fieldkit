@@ -496,6 +496,15 @@ def _dirty_in_the_way(tree, row):
     return [f for f in dirty if f.replace("\\", "/") in touched]
 
 
+def _load_the_rest():
+    """Every module the steps after the move use, loaded while the tree is still whole. 2026-12-24: a sync moved the
+    files, then loaded the NEW core/sync.py beside the OLD core/settings.py it held in memory: ImportError, and the
+    precompile, the hook server and the search programs waited for a second sync."""
+    from ..hookd import hookprogram, switch  # noqa: F401
+    from . import checkout_hold, editable, launcher_guard  # noqa: F401
+    from . import sync as loaded             # noqa: F401
+
+
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
@@ -540,6 +549,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if held:
         return _fail(row, f"refused: {held}; the build reads it, sync again when it ends")
     old, new = row["head"], row["main"]
+    _load_the_rest()
     moved = _new_files_aside(tree, new)
     code, _, err = _git(tree, "checkout", "--detach", "--quiet", new)
     if code:

@@ -707,6 +707,24 @@ def test_a_batch_red_that_is_nobodys_re_runs_its_failed_jobs_once_and_merges(wor
     assert not any(n == 100 for n, _ in gh.closed)                              # the batch was merged, never rebuilt
 
 
+def test_a_batch_repaired_by_a_push_is_re_run_and_merged_at_its_new_head(world, monkeypatch):
+    """2026-12-24, batch PR 3085: repaired by a push, it was re-run at the head it was built with: seven minutes lost."""
+    gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [{"ok": False, "state": "unproven"}, {"ok": True}])
+    seed = world["tmp"] / "s1"
+
+    def repaired_then_wait(n):
+        if not calls["waits"]:
+            br = gh.prs_[n]["headRefName"]
+            git(seed, "fetch", "-q", "origin", br)
+            git(seed, "checkout", "-q", "-b", "repair", "FETCH_HEAD")
+            git(seed, "commit", "-q", "--allow-empty", "-m", "the repair")
+            git(seed, "push", "-q", "origin", f"HEAD:refs/heads/{br}")
+        return wait(n)
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=repaired_then_wait, sleep=sleep)
+    new = git(seed, "rev-parse", "HEAD").strip()
+    assert r["ok"] and calls["rerun"] == [new] and gh.head("main") == new, json.dumps(r, default=str)
+
+
 def test_a_second_red_that_is_nobodys_is_not_re_run_again_and_the_batch_stays_open(world, monkeypatch):
     gh, calls, wait, sleep = _nobodys_world(world, monkeypatch, [{"ok": False, "state": "unproven", "why": "w"}])
     r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, sleep=sleep)

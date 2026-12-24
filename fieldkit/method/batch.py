@@ -856,7 +856,10 @@ def rerun_nobodys(repo, gh, n, b, was, waiter, sleep=time.sleep):
     GitHub refused the re-run. Why (2026-12-23): 12 batches in nine hours, 0 merged. Each ran the whole suite on three
     systems, one test no member touched failed (twice a STOP file another test left behind, once a 100 ms limit missed
     by 4 ms), ci-wait answered "re-run the failed jobs once" to nobody, and the next pass closed the batch and built
-    the same one again. A re-run costs the failed shards; a rebuild costs the whole suite again."""
+    the same one again. A re-run costs the failed shards; a rebuild costs the whole suite again.
+    The head is read from the PR now: on 2026-12-24 batch PR 3085 was repaired by a push after it was built, and the
+    re-run went to the run of the old head, 7 minutes of waiting for an answer that could merge nothing."""
+    b["head"] = gh.pr(n).get("headRefOid") or b["head"]
     ok, runs, msg = gh.rerun_failed(b["head"])
     journal(repo, "rerun", pr=n, branch=b["branch"], was=was, ok=ok, runs=runs, why=msg)
     if not ok:
