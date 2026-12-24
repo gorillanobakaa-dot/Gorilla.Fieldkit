@@ -1,0 +1,6 @@
+# G19.25: each mutation must make tests/test_rotate_window_cwd.py fail
+- file: fieldkit/tokens/rotate_window.py
+  swap:
+  - "    if (len(polls) - 1) % WALK_EVERY:"
+  - "    if False:"
+  why: every poll walks every project folder again

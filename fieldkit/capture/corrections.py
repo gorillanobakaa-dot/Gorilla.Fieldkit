@@ -71,10 +71,10 @@ def report(requests, table=None, top=10):
 
 
 def from_state(state, top=10):
-    from .episodes import clean_request
+    from .episodes import request_of
     reqs = []
     for d in state["items"].values():
-        req, src = clean_request(d.get("problem"))
+        req, src = request_of(d)
         if src == "user":
             reqs.append(req)
     return report(reqs, top=top)

@@ -9,6 +9,6 @@
 - file: fieldkit/lifecycle/taskstop.py
   swap: ['    if jobpid.reused(t):', '    if False:']
   why: stopping an ended job closes a stranger's program
-- file: fieldkit/lifecycle/routing.py
-  swap: ['if not jobpid.alive(t, alive):', 'if False:']
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["        return jobpid.alive(t, alive) or bool(t.get(\"checking\"))", "        return True or bool(t.get(\"checking\"))"]
   why: an ended job counts as a running one

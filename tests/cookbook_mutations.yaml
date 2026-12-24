@@ -1,7 +1,7 @@
 # P41a: the registry tests must fail when check or the cwd lookup is weakened.
 #   fieldkit mutate --plan tests/cookbook_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_registry.py
 - file: fieldkit/cookbook/registry.py
-  swap: ['if r not in recipes:', 'if False:']
+  swap: ["            if r not in recipes:\n                problems.append(f\"{f}: recipe", "            if False:\n                problems.append(f\"{f}: recipe"]
   why: "check must flag a recipe that `emerge list` does not know"
 - file: fieldkit/cookbook/registry.py
   swap: ['if HOME_PATH.search(line.split("#", 1)[0]):', 'if False:']
