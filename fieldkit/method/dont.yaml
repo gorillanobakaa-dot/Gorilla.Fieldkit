@@ -655,6 +655,16 @@ rules:
     cost: "2026-12-23: `ship push --auto` was run under a child-process counter on a branch already pushed; it commented on the pull request and set its labels a second time."
     do: "Time the read-only parts (`ship preflight`, `ship overlap`) or a branch that still has to be pushed anyway; say in the note that the timed run was the real one."
     proof: "open: no check knows that a wrapped command writes"
+  - id: tool.a-report-changes-nothing
+    dont: "Let a command that is documented as a report go on to the work when one of its checks has nothing to say."
+    cost: "2026-12-24: `fk update` without --apply went on to replace programs, hooks and policy files, and with --apply it could stop on a name nobody had set."
+    do: "Return right after the report unless --apply was typed. The test calls the report with every step replaced by one that fails when it is reached."
+    proof: tests/test_update.py
+  - id: tool.a-command-typed-alone-downloads-nothing
+    dont: "Start a download when a command is typed with no arguments."
+    cost: "2026-12-24: `fk ms-docs` typed alone began to fetch a whole documentation archive; a person who only wanted to see what it does pays for it on a slow line."
+    do: "With no arguments print the help. A download has its own word."
+    proof: tests/test_kits_batch1.py
   - id: tool.silence-of-a-command-is-not-a-pass
     dont: "Read the empty output of a command you did not look up as a passed check."
     cost: "2026-12-23: `fieldkit dont check` is not a command; its silence was read as a pass, the new rule stood in an area the list does not have, and one whole CI run went red for it."
@@ -790,6 +800,21 @@ rules:
     cost: "2026-12-23: the share of job places in use (286 of 480 place-minutes, 60%) took a session a hand count; the alarm that should have said it was false, and nothing in `keeper status` showed it."
     do: "The loop that owns the places prints their use for the last two hours in its own status line."
     proof: "tests/test_keeper_place_use.py"
+  - id: data.a-time-stamp-alone-is-no-identity
+    dont: "Tell two folders or files apart by their time stamp alone."
+    cost: "2026-12-24: Windows gives two folders made in one clock tick the same time; a cache took the second for the first and a test was red by chance."
+    do: "Put the path (or the file number) in the key next to the time."
+    proof: tests/test_rotate_sessions_cache.py
+  - id: data.one-line-does-not-reread-the-history
+    dont: "Read every old version of a file to print one line about its progress."
+    cost: "2026-12-24: the hourly plan line opened every old version of the plan; the cost grew with each day the project lived."
+    do: "Read the few moments the line compares (now, an hour ago, a day ago)."
+    proof: tests/test_plan_progress.py
+  - id: data.the-first-parent-is-the-branch
+    dont: "Read `git log` of a branch that took main in as the list of the branch's own commits."
+    cost: "2026-12-24: after a branch joined main, the run of its last push was not found among the commits of main, and tests with a recorded pass ran again."
+    do: "Follow --first-parent when the question is what this branch was before."
+    proof: tests/test_cireuse.py
   - id: message.a-named-problem-is-repaired-not-listed
     dont: "Tell the owner what does not work yet and end the turn."
     cost: "2026-12-23: five problems were listed under 'not working yet'; the owner had to order their repair. Two hours earlier the same session stood idle from 08:30 to 10:30 after a status answer."
@@ -809,7 +834,17 @@ rules:
     dont: "Ask GitHub about one item inside a step that a pass repeats."
     cost: "2026-12-23: every look for a free place asked again about each finished job's pull request: 669 calls in 26 minutes, one pass over 30 minutes, and the merge train starts from that pass."
     do: "Read the list once at the start of the pass. Keep an answer that cannot change (merged, closed). Ask again only where an old answer would decide something."
-    proof: "open: no check counts the GitHub calls of a loop"
+    proof: tests/test_keeper_round_cost.py
+  - id: loop.a-question-does-not-grow-with-the-queue
+    dont: "Ask GitHub or git one question for each open request, finished job or commit."
+    cost: "2026-12-24: one keeper round started 181 programs, 120 of them two questions about each of 27 requests and 40 jobs: 62 s of waiting. Six lists gave the same answers with 13 programs in 8 s."
+    do: "Ask for one list and look each item up in it. Ask alone only for an item that is not in the list, and trust no list that failed or came back full."
+    proof: tests/test_keeper_round_cost.py
+  - id: loop.a-watcher-reads-the-program-table-once
+    dont: "Ask the system about running programs one process at a time."
+    cost: "2026-12-24: the memory watcher asked each process for its parents, handles and memory; on a loaded computer the look itself was among the costly programs it reports."
+    do: "Read the whole table once and answer every question of that look from it."
+    proof: tests/test_watcher_budget.py
   - id: loop.what-others-wait-for-starts-first
     dont: "Put the step everybody waits for behind the slow ones."
     cost: "2026-12-23: the merge train stood 15th in the keeper's pass, behind a rule measured at 193 s."
@@ -835,6 +870,11 @@ rules:
     cost: "2026-12-23 (run 51427221884): a Windows worker died inside pytest's own 300 s dump while its test was only slow; main red for 57 minutes."
     do: "Leave a hang to the watch that sees no progress; a test that moves is never touched."
     proof: "tests/test_ci_tests.py"
+  - id: ci.see-where-the-time-goes-before-splitting-a-test
+    dont: "Split a slow test into more parts because it is slow."
+    cost: "2026-12-24: the command sweep was judged by its total; a wrong first reading of where the time went cost a red round."
+    do: "Print the time of each part from a real CI log first; split by the measured part."
+    proof: "open: no check compares a split with a measurement"
   - id: ci.one-clock-on-both-sides
     dont: "Compare a time read from the wall clock with a process start time."
     cost: "2026-12-23: on Linux a process start time counts from a boot time in whole seconds; a comparison with time.time() - 1 went red by chance."
@@ -893,7 +933,7 @@ rules:
   - id: tool.a-proof-row-must-end
     dont: "Write a mutation row that takes the end out of a loop (`if False:` for the time limit, `while True:`)."
     cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
-    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
+    do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test. `fieldkit mutate` ends such a row after 20 times the untouched run and refuses it by name."
     proof: "tests/test_proof_rows_end.py"
   - id: session.no-guard-word-in-a-branch-name
     dont: "Name a branch, or write a commit message on the command line, with a word the guard refuses: clean, reset, rebase, stash."
@@ -1050,3 +1090,43 @@ rules:
     cost: "2026-12-24: on Windows the program's clock moves in steps of 15 ms and a file's time does not. A pause of 5 minutes was skipped now and then, and a train of 21 requests went red on it."
     do: "Let the age start at -1 second: a file from this second is new."
     proof: "tests/test_autopilot_room.py"
+  - id: tool.a-step-in-a-script-never-waits-for-a-key
+    dont: "Let a command stop at a page break, a question or a menu when a script started it."
+    cost: "2026-12-24: the owner's one approval command stood still at 'page 1' of `fieldkit ship push`; the push was over and nobody knew a key was awaited."
+    do: "pager.in_a_script looks at the shell above at the first page break and prints on. Test an owner script to its last line, not only that its patch fits."
+    proof: "tests/test_pager.py"
+  - id: owner.the-abstract-and-the-yes-are-on-page-one
+    dont: "Make a person turn pages before the yes: machine steps first, the meaning later, the question after the last page."
+    cost: "2026-12-24: in `fk inbox show` the key a on page 1 only turned the page; a record of 60 pages would have taken 60 keys before the question."
+    do: "Page 1 holds the abstract (what, if yes, if not, worst case, undo, advice) and the keys, whatever the length. The rest is for checking."
+    proof: "tests/test_inbox_card.py"
+  - id: owner.a-yes-that-ran-nothing-stays-on-the-list
+    dont: "Mark an item approved when its command did not run, or refuse it because main moved in other files."
+    cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
+    do: "Check first whether the command can run. If it cannot, say it on the first line and leave the item waiting. Old code means: the files that read the answer changed (review.ANSWERS)."
+    proof: "tests/test_review_view.py"
+  - id: owner.an-order-for-fieldkit-stays-in-fieldkit
+    dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."
+    cost: "2026-12-24: five languages, ordered for Fieldkit, were started inside Gorilla OpenCode and planned for Gorilla Firefox, whose written decision is English only. Three jobs and one merged change nobody had asked for."
+    do: "Read the product's own decisions first (decisions/PRODUCT-DECISIONS.yaml). A question that would overturn one names the product and the old decision in plain words. In doubt the product stays as it is."
+    proof: "open: no program can tell which product an order means; the plan row names the products it covers"
+  - id: owner.a-parked-thing-is-on-no-list
+    dont: "Count or show what the owner has put aside, in a plan count, a roadmap or a report."
+    cost: "2026-12-24: 13 points the owner had put aside five days before were still told to them as work left."
+    do: "Use planrows.kind: a PARKED row is not left, not in the total and on no list the owner reads."
+    proof: "tests/test_masterplan.py"
+  - id: owner.judge-an-item-before-saying-it-waits
+    dont: "Say 'N items wait for you' from the length of the list, without reading each one against today's code."
+    cost: "2026-12-24: 15 items stood in the list; 12 were out of date or not worth a question, and one command could not have run at all."
+    do: "Read each item in full, check it against main and GitHub, close what is settled, join the rest into ONE item with one tested command, and name each thing in it."
+    proof: "open: no program can tell whether an inbox item is still worth a question; Zero reads each one"
+  - id: owner.no-row-waits-for-a-second-device
+    dont: "Let a plan row wait for a second computer, a borrowed laptop or a switched-off machine."
+    cost: "2026-12-24: four rows had waited for weeks for a computer that is switched off; one of them was already proven on GitHub under a 4 GB memory limit."
+    do: "Prove it on this computer or on GitHub with the limit set there (a memory cap, another system). What cannot be proven so is dropped with the reason."
+    proof: "open: no check looks for the name of another computer in the state of a plan row"
+  - id: data.a-new-plan-row-takes-a-free-number
+    dont: "Give a new plan row the number after the last one you happened to read."
+    cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."
+    do: "List docs/plan/rows on origin/main and take the next free number. The commit must show the row file as new, never as changed."
+    proof: "open: a gate that refuses a row file whose text is replaced"

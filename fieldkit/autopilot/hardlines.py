@@ -230,7 +230,46 @@ def _git(repo, *args):
     return r.stdout if r.returncode == 0 else None
 
 
-def _commit_gate(seg, cwd, transcript):
+GIT_ADD = re.compile(r"\bgit\b(?:\s+-C\s+(?:\"[^\"]+\"|'[^']+'|\S+))*\s+(?:add|stage)\b")
+CD = re.compile(r"^\s*cd\s+(\"[^\"]+\"|'[^']+'|\S+)\s*$")
+
+
+def _carried(repo, every, adding):
+    """The files a commit in `repo` will carry, one per line; None when git cannot tell. `every`: all changed files
+    count (`commit -a`). `adding`: a `git add` stands earlier in the same command. The hook judges `git add -A && git
+    commit` BEFORE the add runs, so the staged list is still empty (P137, PR 1615): new files count too."""
+    # I-11 (2026-11-12): a merge of main carries main's own guard files, already proven there. While a merge is being
+    # committed (MERGE_HEAD exists) only what differs from the branch merged in is this commit's own change.
+    merging = _git(repo, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+    names = _git(repo, *(["diff", "--cached", "--name-only", merging.decode().strip()] if merging else
+                         ["diff", "HEAD", "--name-only"] if every else ["diff", "--cached", "--name-only"]))
+    if names is None or merging or not adding:
+        return names
+    new = _git(repo, "ls-files", "--others", "--exclude-standard")
+    return None if new is None else names + b"\n" + new
+
+
+def _unread(repo):
+    """P137: a repository whose files cannot be read is refused, never passed unread. No repository: None, the commit
+    fails by itself."""
+    if _git(repo, "rev-parse", "--git-dir") is None:
+        return None
+    return "deny", (f"HARD LINE 3: could not read the files this commit carries in {repo}; run the commit again "
+                    "(the gate decides only on what it read)")
+
+
+def _after_cd(seg, here):
+    """P137: the folder after this statement: `cd DIR && git commit` is judged in DIR, from wherever the hook runs."""
+    moved = CD.match(seg)
+    if not (moved and here):
+        return here
+    to = os.path.expandvars(os.path.expanduser(moved.group(1).strip("\"'")))
+    if os.name == "nt" and re.match(r"^/[a-zA-Z](/|$)", to):       # Git Bash /c/x is C:/x
+        to = f"{to[1]}:/{to[3:]}"
+    return str(Path(here) / to)
+
+
+def _commit_gate(seg, cwd, transcript, adding=False):
     """A `git commit` that carries a hook or guard file: denied unless the run has an open plan item, no enforcing
     file is in it, and every such file has a mutate proof for the content being committed. -> deny tuple or None."""
     m = re.search(r"\bgit\b((?:\s+-C\s+(\"[^\"]+\"|'[^']+'|\S+))*)[^\n]*\bcommit\b", seg)
@@ -241,13 +280,9 @@ def _commit_gate(seg, cwd, transcript):
     for c in dash_c:
         repo = repo / c.strip("\"'")
     every = re.search(r"\scommit\b[^\n]*(\s-[a-zA-Z]*a[a-zA-Z]*\b|\s--all\b)", seg)
-    # I-11 (2026-11-12): a merge of main carries main's own guard files, already proven there. While a merge is being
-    # committed (MERGE_HEAD exists) only what differs from the branch merged in is this commit's own change.
-    merging = _git(repo, "rev-parse", "-q", "--verify", "MERGE_HEAD")
-    names = _git(repo, *(["diff", "--cached", "--name-only", merging.decode().strip()] if merging else
-                         ["diff", "HEAD", "--name-only"] if every else ["diff", "--cached", "--name-only"]))
+    names = _carried(repo, every or adding, adding)
     if names is None:
-        return None
+        return _unread(repo)
     guard = [f for f in names.decode("utf-8", "replace").splitlines() if _protected(f) == HOOK_WHAT]
     if not guard:
         return None
@@ -655,12 +690,14 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
         if any(DELETE.search(s) and not _scratch_only(s) for s in _statements(_delete_text(cmd))):
             return "deny", ("HARD LINE 2: deleting or discarding work outside the scratch folders; move it to a "
                             "labelled holding folder instead and say so")
-        passed = ""
+        passed, here, adding = "", cwd, False
         for seg in _statements(cmd):
+            here = _after_cd(seg, here)
             what = _protected(seg)
             if what and _writes(seg) and not (what == HOOK_WHAT and _opened(seg, transcript)):
                 return "deny", f"HARD LINE 3: this would change {what}; report the need in the owner inbox"
-            gate = _commit_gate(seg, cwd, transcript)
+            gate = _commit_gate(seg, here, transcript, adding)
+            adding |= bool(GIT_ADD.search(seg))
             if gate and gate[0] == "deny":
                 return gate
             if gate:                                   # P137: a guard-file commit that passes says why, every time

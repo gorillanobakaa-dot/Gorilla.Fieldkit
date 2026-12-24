@@ -124,7 +124,7 @@ def view(project, pid, given=None, root=None):
         except KeyError:
             filled[k] = s[k]
     missing = sorted({m for k in ("run", "check") for m in schema.PARAM.findall(s[k])} - set(vals))
-    out.update(step=s["id"], number=n, of=len(proc["steps"]), does=s["does"], run=filled["run"],
+    out.update(step=s["id"], number=n, of=len(proc["steps"]), does=s["does"], say=s.get("say"), run=filled["run"],
                check=filled["check"], systems=s["systems"], after=s["next"],
                missing={m: doc["params"][m] for m in missing}, failed=(failed or {}).get("why"))
     return out

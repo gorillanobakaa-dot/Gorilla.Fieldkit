@@ -258,7 +258,7 @@ def lint(data=None, root=None):
             if len(str(r.get(k) or "").strip()) < 15:
                 found.append(_f("whywhen", r["id"], f"no `{k}` in {WHY}: say {'when the rule fires' if k == 'when' else 'why it exists'} "
                                                     "in one plain line"))
-    for rid in sorted(set((__import__("yaml").safe_load((root / WHY).read_text(encoding="utf-8")) or {}))
+    for rid in sorted(set((load_yaml((root / WHY).read_text(encoding="utf-8")) or {}))
                       if (root / WHY).is_file() else []):
         if rid not in {r["id"] for r in data["core"]}:
             found.append(_f("stale", rid, f"{WHY} has an entry for a rule that does not exist"))

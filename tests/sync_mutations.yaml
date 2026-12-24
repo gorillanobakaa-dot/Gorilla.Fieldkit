@@ -15,3 +15,14 @@
   - '        if last.get("status") != "completed":'
   - '        if False:'
   why: a required check still running is not green
+- file: fieldkit/core/sync.py
+  swap:
+  - '        if sha in unproven:'
+  - '        if False:'
+  why: every commit whose run was cancelled is a question of its own again
+- file: fieldkit/core/sync.py
+  swap: ['{sha: said[0] for sha, said in words.items()', '{sha: said[0] for sha, said in list(words.items())[:0]']
+  why: the one list answers for no commit
+- file: fieldkit/core/sync.py
+  swap: ['{"cancelled", "queued", "pending", "waiting", "requested", "in_progress"}}', '{"cancelled", "failure", "success"}}']
+  why: a commit with a result is thrown away unread, so a green one is never taken

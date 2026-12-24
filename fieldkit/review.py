@@ -646,6 +646,27 @@ def approval_env():
 RUNNER = None          # tests put a recorder here; None = subprocess.run
 
 
+#: the files that read an answer and run its command: only a change in these makes an open review "old"
+ANSWERS = ("fieldkit/review.py", "fieldkit/review_view.py", "fieldkit/inbox_index.py", "fieldkit/autopilot/inbox.py",
+           "fieldkit/proc.py")
+
+
+def old_answer_code():
+    """-> why this review must not run a command now, or "". Being behind main is normal (main moves every few minutes);
+    2026-12-24 the owner's yes was marked approved, ran nothing and left the list, because of 2 unrelated commits."""
+    from .core import installed
+    old = installed.running_behind()
+    if not old:
+        return ""
+    r = fkproc.run(["git", "-C", str(ROOT), "diff", "--quiet", "HEAD", "origin/main", "--", *ANSWERS], capture_output=True)
+    return old if r.returncode else ""
+
+
+def not_now(e, said=False):
+    """-> why the command of this item cannot run now, or "". Asked before the yes is recorded."""
+    return review_view.dry_problem(e, said) or old_answer_code()
+
+
 def run_approved(raw, say=print, run=None):
     """An approval given at the owner's own terminal runs its command right there, in the same step (owner, 2026-11-12:
     "this is yet another example of bottleneck which has to be eliminated"; the review recorded 'a' and ran nothing, so
@@ -658,12 +679,7 @@ def run_approved(raw, say=print, run=None):
     if not cmd:
         return None
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "item": raw.get("n"), "command": cmd, "ran": False, "rc": None}
-    from .core import installed
-    old_code = installed.running_behind()
-    if old_code:
-        say(_w("not_run_old", old=old_code))
-        row["why"] = "old code"
-    elif other_system(raw):
+    if other_system(raw):
         say(_w("not_run_other", why=other_system(raw, True)))
         row["why"] = "made for another system"
     elif _review_again(cmd):
@@ -758,7 +774,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 say(f"{_w('when_done')}\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            bad = review_view.dry_problem(e, True)
+            bad = not_now(e, True)
             if bad:                                   # G15.50: a command that would fail is never run nor marked done
                 say(_w("not_run", ref=e["ref"], bad=bad))
                 res.append({"id": e["ref"], "status": "dry-check-failed", "brief": None, "plan_id": None, "ran": None, "rc": None})

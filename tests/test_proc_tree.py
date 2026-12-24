@@ -1,11 +1,14 @@
 """One way to stop a program with everything below it: a child is never older than its own parent (2026-12-24)."""
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import psutil
 
 from fieldkit import proc
+from fieldkit.core import liveness, lowprio, termreset
+from fieldkit.hog import registry
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = {10: (1, 100.0), 11: (10, 200.0), 12: (11, 210.0), 20: (11, 150.0), 21: (20, 160.0)}   # pid: (parent, born)
@@ -43,6 +46,34 @@ def test_the_desktop_that_names_a_used_again_number_is_not_in_the_tree(monkeypat
     assert [p.pid for p in proc.tree(10)] == [10, 11, 12]
     assert proc.kill_tree(10) == 0 and Fake.ended == [12, 11, 10]                     # the children first
     assert proc.tree(99) == [] and proc.kill_tree(99) == 0
+
+
+def test_a_pause_for_heat_and_a_stop_leave_the_desktop_alone(monkeypatch):
+    """The two other places that act on a program's children: the heat pause freezes them, the liveness stop ends them."""
+    done = []
+    monkeypatch.setattr(psutil, "Process", Fake)
+    for what in ("suspend", "resume", "kill"):
+        monkeypatch.setattr(Fake, what, lambda self, what=what: done.append((what, self.pid)), raising=False)
+    monkeypatch.setattr(Fake, "ppid", lambda self: 1, raising=False)
+    asked = threading.Event()
+    stop, t = lowprio.watch_child(10, every_s=0.01, say=lambda s: asked.set(), gate=lambda label: "hot")
+    assert asked.wait(60)
+    stop.set()
+    t.join(20)
+    assert done == [(w, n) for w in ("suspend", "resume") for n in (10, 11, 12)]
+    done.clear()
+    monkeypatch.setattr(liveness, "_foreign", lambda p: False)
+    monkeypatch.setattr(termreset, "capture", lambda pid: None)
+    monkeypatch.setattr(termreset, "restore", lambda where, survivors: None)
+    assert liveness.stop_pid(10, 100.0, same=lambda pid, ct: True)[0] and done == [("kill", 11), ("kill", 12), ("kill", 10)]
+
+
+def test_what_the_watcher_writes_down_as_a_sessions_is_its_own(monkeypatch):
+    monkeypatch.setattr(psutil, "Process", Fake)
+    monkeypatch.setattr(registry, "_walk_due", lambda *a: True)
+    monkeypatch.setattr(registry, "_cls", lambda p, classes: "x")
+    monkeypatch.setattr(registry, "entry", lambda p, *a, **k: p.pid)
+    assert registry._tree_found(Fake(10), "s", None, 0, {}, 0, {}) == [12]             # 11 is the session's own shell
 
 
 def test_a_real_program_and_its_child_are_both_stopped():

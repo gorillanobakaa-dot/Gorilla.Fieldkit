@@ -4,3 +4,8 @@
   - "and 0 <= now - c[\"at\"] <= SESSIONS_TTL:"
   - "and False:"
   why: the session list is walked on every check again
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - ".st_mtime_ns, len(os.listdir(a.root))]"
+  - ".st_mtime_ns]"
+  why: a new project folder made in the same step of the clock is not seen for a minute

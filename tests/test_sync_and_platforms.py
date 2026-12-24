@@ -246,6 +246,31 @@ def test_only_the_required_checks_decide_and_their_newest_run_counts():
     assert not ok and ev.startswith("CI unreadable")
 
 
+def test_one_question_answers_for_every_commit_without_a_result(monkeypatch):
+    """2026-12-24: 16 cancelled commits of a merge wave were 16 questions in every round of the keeper."""
+    from fieldkit.github import ghcore
+    req = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "test"}]}}]
+    runs = [{"head_sha": "new", "status": "pending", "conclusion": None},
+            {"head_sha": "mid", "status": "completed", "conclusion": "cancelled"},
+            {"head_sha": "red", "status": "completed", "conclusion": "failure"},       # another check may have failed
+            {"head_sha": "old", "status": "completed", "conclusion": "cancelled"},     # cancelled once, then run again
+            {"head_sha": "old", "status": "completed", "conclusion": "success"}]
+    green = {"check_runs": [{"id": 1, "status": "completed", "conclusion": "success"}]}
+    gh = _FakeGH({"rules/branches/main": req, "actions/runs?branch=main": {"workflow_runs": runs}, "check-runs": green})
+    readers = []
+    monkeypatch.setattr(ghcore, "reader", lambda: readers.append(1) or gh)
+    monkeypatch.delenv("FIELDKIT_SYNC_ALL_CHECKS", raising=False)
+    ci = sync.default_ci("acme/App")
+    said = {sha: ci("acme/App", sha) for sha in ("new", "mid", "red", "old", "not-listed")}
+    assert [sha for sha, (ok, _) in said.items() if ok] == ["red", "old", "not-listed"]
+    assert "no result (pending)" in said["new"][1] and "no result (cancelled)" in said["mid"][1]
+    assert len(readers) == 1 and len([a for a in gh.asked if "check-runs" in a]) == 3
+
+
+def test_an_unread_list_of_runs_asks_for_each_commit_as_before():
+    assert sync.unproven_heads("acme/App", _FakeGH({})) == {}
+
+
 def test_no_required_checks_keeps_the_both_systems_rule():
     gh = _FakeGH({"protection/required_status_checks": {"contexts": []}})
     assert sync.required_checks("acme/App", gh=gh) is None

@@ -233,3 +233,28 @@ def test_opencode_updates_per_user_without_sudo_or_gh(monkeypatch):
     assert row["status"] == U.BEHIND
     assert "sudo" not in row["command"]
     assert row["command"] == "fieldkit parity align"
+
+
+@pytest.mark.parametrize("said", ["", "voice: one hook replaced"])
+@pytest.mark.parametrize("as_json", [True, False])
+@pytest.mark.parametrize("apply", [True, False])
+def test_only_apply_changes_the_computer(monkeypatch, capsys, said, as_json, apply):
+    """`fk update` without --apply went on to replace programs, hooks and policy files when the hook step had nothing to
+    say or with --json; with --apply and a hook line it crashed before doing anything (audit, 2026-12-24)."""
+    import argparse
+    from fieldkit import cli
+    from fieldkit.method import releaseinit
+    from fieldkit.voice import hook as vh
+    did = []
+    seen = {"apt": {"status": U.OK, "items": []}, "github": [], "native": [], "behind_count": 1, "unknown_count": 0}
+    monkeypatch.setattr(U, "survey", lambda *a, **k: seen)
+    monkeypatch.setattr(U, "apply_plan", lambda r: {"doable": [{"what": "tool", "command": "x"}], "needs_root": []})
+    monkeypatch.setattr(U, "lines", lambda r: ["1 behind"])
+    monkeypatch.setattr(U, "_run", lambda cmd, **k: did.append("program") or (0, "ok"))
+    monkeypatch.setattr(vh, "after_update", lambda *a, **k: did.append("hook") or said)
+    monkeypatch.setattr(releaseinit, "migrate_enrolled", lambda *a, **k: did.append("policy") or [])
+    rc = cli.cmd_update(argparse.Namespace(only=None, apply=apply, json=as_json))
+    assert did == (["hook", "policy", "program"] if apply else [])
+    assert rc == (0 if apply else 3)
+    out = capsys.readouterr().out
+    assert (said in out) if apply and not as_json else ("voice" not in out)

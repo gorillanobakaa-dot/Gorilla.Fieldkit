@@ -27,7 +27,7 @@ def _ideas(root):
 def test_the_action_line_comes_first_with_the_key_and_zeros_advice(env):
     lines = inbox_card.plain(IT, root=env)
     assert lines[0] == "PRESS a TO APPROVE  (Zero advises: approve)"
-    assert lines[1] == "" and lines[2] == "HOW TO DO IT" and lines[-1].startswith("KEYS:")
+    assert lines[1] == "" and lines[2] == "IN SHORT (item 9)" and "HOW TO DO IT" in lines and lines[-1].startswith("KEYS:")
 
 
 def test_a_hand_item_shows_the_command_to_copy_instead(env):
@@ -112,3 +112,39 @@ def test_a_command_that_works_still_closes_the_item(env):
     e = next(x for x in review.entries(env) if x["type"] == "inbox")
     review.apply([e], "a", "", env, say=lambda *_: None, run=RAN.record)
     assert inbox.items("open") == [] and inbox.items("done")[0]["approved"] is True
+
+
+LONG = {k: f"{k} starts here. " + "detail " * 12000 for k in
+        ("plain", "approve_effect", "leave_effect", "worst_case", "undo", "recommend")}
+
+
+def test_a_record_of_60000_words_has_its_abstract_and_the_keys_on_page_one(env):
+    from fieldkit import pager
+    for it in (dict(IT, **LONG), dict(IT, why="detail " * 60000), dict(IT, plain="x" * 5000)):
+        for here in (True, False):
+            pages = pager.split("\n".join(inbox_card.painted(inbox_card.card(it, here, env), True)))
+            first = "\n".join(pages[0])
+            for label in ("WHAT:", "IF YOU APPROVE:", "IF YOU LEAVE IT:", "WORST CASE:", "CAN IT BE UNDONE:", "ZERO ADVISES:", "KEYS:"):
+                assert label in first, label
+    whole = " ".join("\n".join(inbox_card.plain(dict(IT, **LONG), root=env)).split())
+    assert whole.count("detail") > 36000                    # the full record is still there, to check
+
+
+def test_a_on_page_one_of_a_long_record_approves_it_with_no_page_turned(env, monkeypatch):
+    import types
+
+    from fieldkit import cli, pager
+    inbox.add("Sync it", "why " * 60000, "fieldkit sync", kind="hardline", explain=LABELS)
+    monkeypatch.setattr(review, "can_ask", lambda: True)
+    monkeypatch.setattr(review, "_owner_only", lambda: None)
+    pressed, real = [], review.answer_inbox
+
+    def key():
+        pressed.append("a")
+        return "a"
+    monkeypatch.setattr(review, "answer_inbox", lambda n, **kw: real(n, env, ask=lambda p: "", key=key, **kw))
+    monkeypatch.setattr(review, "run_approved", lambda it, *a, **kw: {"ran": True, "rc": 0, "failed": False})
+    monkeypatch.setattr(pager, "is_terminal", lambda s: True)
+    cli.cmd_inbox(types.SimpleNamespace(action="show", rest=["1"], all=False, json=False))
+    assert pressed == ["a"]
+    assert inbox.items("done")[0]["approved"] is True

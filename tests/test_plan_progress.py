@@ -165,3 +165,19 @@ def test_the_history_is_read_in_portions_and_gives_the_same_count(repo, monkeypa
     commit(repo, "x", T0 + 5 * DAY, "other.txt")
     asked.clear()
     assert pp.history(repo, run=run)[-1][2]["G3"] == whole[1][2]["G3"] and 0 not in asked     # the row file is gone: the table counts again
+
+
+def test_the_hourly_line_reads_three_moments_and_says_what_a_full_count_says(repo, monkeypatch):
+    """2026-12-24: 931 old versions were read again every hour for one line, and one more with each commit."""
+    states = ("TODO", "STARTED", "DONE: PR 1", "PARKED: later", "DROPPED (why)")
+    for k in range(10):
+        commit(repo, f"---\nstate: \"{states[k % 5]}\"\nplan: {pp.PLAN}\n---\nprose\n", T0 + 3 * DAY + k * 7200,
+               f"docs/plan/rows/G{3 + k % 4}.md")
+    monkeypatch.setattr(pp, "saved", lambda root: {})     # never the line of an earlier look
+    whole = pp.history(repo)
+    for hours in (0, 1, 47, 48, 73, 80, 95, 200):
+        since = T0 + hours * 3600
+        some = pp.history(repo, since=since)
+        assert len(some) <= 3 and (some[0], some[-1]) == (whole[0], whole[-1])
+        assert pp._at(some, since) == pp._at(whole, since), hours
+        assert pp.refresh(repo, now=since + DAY) == pp.report(repo, now=since + DAY)["line"], hours

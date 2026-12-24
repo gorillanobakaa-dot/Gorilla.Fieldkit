@@ -12,19 +12,19 @@ procedures:
   - id: change
     title: "Change the fan control and test it"
     steps:
-      - {id: C1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
+      - {id: C1, does: "Start a branch from the newest main.", say: {es: "Empieza una rama desde el main más nuevo.", it: "Inizia un ramo dal main più recente.", pt: "Comece uma branch a partir do main mais novo.", ro: "Pornește o ramură din cel mai nou main."}, run: "git switch -c feat/{name} origin/main",
          check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2, enforced_by: [gate:ship-push]}
-      - {id: C2, does: "Build the program, the installer and the packages for this system.", run: "fieldkit emerge run gorilla-tpfancontrol",
+      - {id: C2, does: "Build the program, the installer and the packages for this system.", say: {es: "Compila el programa, el instalador y los paquetes para este sistema.", it: "Compila il programma, l'installatore e i pacchetti per questo sistema.", pt: "Compile o programa, o instalador e os pacotes para este sistema.", ro: "Compilează programul, instalatorul și pachetele pentru acest sistem."}, run: "fieldkit emerge run gorilla-tpfancontrol",
          check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: C3, enforced_by: [gate:emerge-stages]}
-      - {id: C3, does: "Prove the fans answer under load and the temperature stays under the limit.", run: "fieldkit thermal prove",
+      - {id: C3, does: "Prove the fans answer under load and the temperature stays under the limit.", say: {es: "Demuestra que los ventiladores responden con carga y que la temperatura queda bajo el límite.", it: "Dimostra che le ventole rispondono sotto carico e che la temperatura resta sotto il limite.", pt: "Prove que os ventiladores respondem sob carga e que a temperatura fica abaixo do limite.", ro: "Dovedește că ventilatoarele răspund sub sarcină și că temperatura rămâne sub limită."}, run: "fieldkit thermal prove",
          check: "fieldkit thermal status", systems: [linux, windows], next: C4, enforced_by: [gap:G15.4]}
-      - {id: C4, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+      - {id: C4, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
          check: "fieldkit ship status", systems: [linux, windows], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
 
   - id: release
     title: "Release the fan control"
     steps:
-      - {id: R1, does: "Run every build stage for release.", run: "fieldkit emerge run gorilla-tpfancontrol --mode release",
+      - {id: R1, does: "Run every build stage for release.", say: {es: "Pasa todas las etapas de la versión.", it: "Esegui tutte le fasi del rilascio.", pt: "Execute todas as etapas da versão.", ro: "Rulează toate etapele lansării."}, run: "fieldkit emerge run gorilla-tpfancontrol --mode release",
          check: "fieldkit emerge status gorilla-tpfancontrol", systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
-      - {id: R2, does: "Publish the release through the one release door.", run: "fieldkit ship gh-release {v} -- --candidate {candidate}",
+      - {id: R2, does: "Publish the release through the one release door.", say: {es: "Publica la versión por la única puerta de versiones.", it: "Pubblica il rilascio dall'unica porta dei rilasci.", pt: "Publique a versão pela única porta de versões.", ro: "Publică lansarea prin singura ușă de lansări."}, run: "fieldkit ship gh-release {v} -- --candidate {candidate}",
          check: "git ls-remote --exit-code --tags origin {v}", systems: [linux, windows], next: null, enforced_by: [gate:release-door, gate:release-gate]}

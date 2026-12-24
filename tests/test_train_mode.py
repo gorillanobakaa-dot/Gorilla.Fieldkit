@@ -125,6 +125,22 @@ def test_an_open_batch_pr_waits_while_queued_and_is_closed_only_when_it_failed(w
     assert r["state"] == state and (50 in [c[0] for c in gh.closed]) is closed, r
 
 
+@pytest.mark.parametrize("states,closed", [(("MERGED", "MERGED"), True), (("MERGED", "OPEN"), False)])
+def test_a_batch_whose_members_are_all_in_main_is_closed_and_holds_nobody(world, states, closed):
+    """2026-12-24: PR 3140 was merged alone while batch 3148, made of only 3140, still ran: the train waited for it."""
+    w, gh = world, world["gh"]
+    _labelled_red_world(w, 2, 9)
+    w["pr"](50, "night/batch-old", card="old.txt", auto=False)
+    gh.prs_[50]["title"] = "batch old: 2 PRs"
+    batch.journal(w["repo"], "built", branch="night/batch-old", head="0" * 40, members=[61, 62], left=[])
+    gh.ci[50] = "pending"
+    for n, state in zip((61, 62), states):
+        w["pr"](n, f"feat/x{n}", card=f"x{n}.txt", auto=False)
+        gh.prs_[n]["state"] = state
+    held = batch._open_batch(w["repo"], gh, TRAIN)
+    assert (held == "") is closed and (50 in [c[0] for c in gh.closed]) is closed
+
+
 @pytest.mark.parametrize("ci", ["pending", "red"])
 def test_only_naming_no_open_pr_never_reads_or_closes_the_open_batch(world, ci):
     """G15.15 (2026-12-14, main red e8bfe162): the e2e `ship batch run --only 0` met a real open batch PR, said
