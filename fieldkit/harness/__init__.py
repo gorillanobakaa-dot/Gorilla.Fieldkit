@@ -6,6 +6,7 @@
     fk github                    the GitHub harness (fk session: the session harness)
     fk github refusals           run one command of it
     fk github why is it red      the commands whose text fits these words, best first
+    any of them --json           the same as data, for a program
 
 A line that starts with fk or fieldkit is typed as it stands; any other line is the word after the harness's name.
 A command that changes something is shown, not started: the guards and the mandate read its own name.
