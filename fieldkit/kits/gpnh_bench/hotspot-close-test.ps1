@@ -77,6 +77,10 @@ public static class Win {
 }
 '@
 
+if (Get-Process hub -ErrorAction SilentlyContinue) {
+    'A hub is running already. This test needs the hotspot for itself and never closes a hub it did not start: quit it, then run this again.'
+    exit 2
+}
 $results = @()
 try {
     foreach ($how in 'kill', 'close') {

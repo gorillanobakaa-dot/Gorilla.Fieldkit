@@ -181,14 +181,12 @@ def main():
     elif target.exists():
         target.unlink()
 
-    # Kill any running instance first, or the new one just opens a tab in it
-    # and the profile/CSS under test is never loaded.
-    fkproc.run(["powershell", "-NoProfile", "-Command",
-                    "Get-Process firefox -ErrorAction SilentlyContinue | "
-                    "Stop-Process -Force"], capture_output=True)
-    time.sleep(1.5)
+    # -no-remote and a profile of its own: the browser the person has open is
+    # neither used nor closed. Only a copy left over on THIS profile is ended.
+    if fkproc.stop_using(prof):
+        time.sleep(1.5)
 
-    fkproc.Popen([str(exe), "-profile", str(prof), "-new-window", args.url],
+    fkproc.Popen([str(exe), "-no-remote", "-profile", str(prof), "-new-window", args.url],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print("launched, settling %.1fs ..." % args.settle)
     time.sleep(args.settle)
@@ -201,9 +199,7 @@ def main():
     print("screenshot : %s (%s)" % (out, "ok" if ok and out.exists() else "FAILED"))
 
     if not args.keep_open:
-        fkproc.run(["powershell", "-NoProfile", "-Command",
-                        "Get-Process firefox -ErrorAction SilentlyContinue | "
-                        "Stop-Process -Force"], capture_output=True)
+        fkproc.stop_using(prof)
         time.sleep(1.0)
     else:
         print("left running (--keep-open)")

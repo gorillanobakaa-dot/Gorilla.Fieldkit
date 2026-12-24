@@ -92,3 +92,34 @@ def test_no_other_place_lets_windows_choose_the_children():
     found = [f.relative_to(ROOT).as_posix() for f in (ROOT / "fieldkit").rglob("*.py")
              if '"taskkill"' in (text := f.read_text(encoding="utf-8")) and '"/T"' in text]
     assert found == []
+
+
+class Browser:
+    """One running program as psutil lists it."""
+    def __init__(self, pid, name, args):
+        self.pid, self.info, self.args = pid, {"name": name}, args
+
+    def cmdline(self):
+        if self.args is None:
+            raise psutil.AccessDenied(self.pid)
+        return self.args
+
+
+def test_a_check_closes_the_browser_it_opened_and_no_other(monkeypatch, tmp_path):
+    """2026-12-24 (audit): three checks ended every firefox.exe, the person's open windows and unsaved work with them."""
+    mine, closed = str(tmp_path / "verify_1"), []
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs: [
+        Browser(1, "firefox.exe", ["firefox.exe"]), Browser(2, "firefox.exe", ["firefox.exe", "-profile", mine]),
+        Browser(3, "firefox.exe", ["firefox.exe", "-profile", mine + "0"]), Browser(4, "firefox.exe", None),
+        Browser(5, "python.exe", ["python", "check.py", "--profile", mine])])
+    monkeypatch.setattr(proc, "kill_tree", closed.append)
+    assert proc.stop_using(mine) == 1 and closed == [2]
+
+
+def test_no_script_ends_a_browser_or_a_hub_by_its_name():
+    import re
+    by_name = re.compile(r"Get-Process (firefox|hub)\b[^\n;|]*\|\s*(ForEach-Object \{ )?Stop-Process")
+    kits = ROOT / "fieldkit" / "kits"
+    found = [f.name for f in kits.rglob("*") if f.suffix in (".py", ".ps1")
+             and by_name.search(re.sub(r'"\s*\n\s*"', "", f.read_text(encoding="utf-8", errors="replace")))]
+    assert found == []

@@ -15,3 +15,9 @@
 - file: fieldkit/hog/registry.py
   swap: ['for p in proc.tree(sess.pid)[1:]:', 'for p in sess.children(recursive=True):']
   why: the desktop is written down as a session's leftover and stopped later
+- file: fieldkit/proc.py
+  swap: ['        if mine:', '        if True:']
+  why: a check closes the person's own browser
+- file: fieldkit/proc.py
+  swap: ['if not (p.info["name"] or "").lower().startswith(program):', 'if False:']
+  why: a check ends itself, because its own command names the profile too
