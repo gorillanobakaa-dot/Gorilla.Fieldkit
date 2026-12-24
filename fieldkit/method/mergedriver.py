@@ -373,7 +373,9 @@ def _parses(text, kind):
     except ImportError:
         return True
     try:
-        data = yaml.safe_load(text)
+        # its own call, not settings.load_yaml: git runs this file from a branch against the INSTALLED package, which may be
+        # older (2026-12-24: a new name in settings stopped every join until the next install)
+        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError:
         return False
     if kind in SECTIONS:

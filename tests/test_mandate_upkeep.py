@@ -430,6 +430,17 @@ def test_a_hand_typed_pr_merge_goes_to_ship(clone, monkeypatch, cmd, route):
     assert (tr.push_refusal(cmd, str(clone)) or {}).get("route") == route
 
 
+def test_a_push_is_refused_when_the_list_of_covered_repositories_cannot_be_read(clone, monkeypatch):
+    from fieldkit.autopilot import toolrouter as tr
+    from fieldkit.mandate import upkeep
+
+    def broken(paths=None):
+        raise ValueError("the reader is broken")
+    monkeypatch.setattr(upkeep, "covered_repos", broken)
+    assert tr.covered_names() is None
+    assert (tr.push_refusal("git push origin feat/x", str(clone)) or {}).get("route") == tr.SHIP_PUSH["route"]
+
+
 def test_ship_push_aimed_at_another_checkout_is_refused(clone, tmp_path):
     from fieldkit.autopilot import toolrouter as tr
     other = tmp_path / "other-checkout"

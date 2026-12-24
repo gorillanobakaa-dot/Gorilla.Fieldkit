@@ -30,6 +30,7 @@ from .. import proc
 from ..core import filecache
 from . import jobcard, protocol
 from .roles import kept
+from fieldkit.core.settings import load_yaml
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
                     r"(?: branch=(?P<branch>\S+))?(?: pr=(?P<pr>\S+))?(?: (?P<note>.*))?")
@@ -642,6 +643,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if smallbrief.is_small(model):                     # G15.26: added after routing, so its words never pick the model
         text = smallbrief.with_rules(text)
     brief = full_brief(text, tid, on, title)
+    began = time.monotonic()
     chosen_agent = agent or "claude"
     rec = {"id": tid, "title": title, "brief": str(p.resolve()), "on": on or "here", "tag": tag_for(on),
            "from": socket.gethostname(), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
@@ -725,6 +727,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         except Exception as e:  # noqa: BLE001 - the refusal is the answer, recorded
             rec.update(how="autopilot runbook", runbook=str(rb), status="not-started", answer=str(e)[:300])
             worktrees.own(wt, -1, tid)               # no process: reap takes the tree back once it is clean
+    rec["start_s"] = round(time.monotonic() - began, 1)  # `fk where` shows the median
     _append(rec)
     _room(f"task:{tid}", f"task {rec['status']} {rec['on']}: {rec['title']} ({rec.get('answer') or rec.get('how')})")
     return rec
@@ -1299,6 +1302,7 @@ def _agent_quota(t, read=None):
     last = [ln.strip() for ln in tail.splitlines() if ln.strip()][-1:]
     if last == ["exit 0"]:                       # finished fine: the agent's account works (I-34 proof of life)
         try:
+            from . import models
             models.note_agent_success(t.get("agent") or "claude")
         except Exception:                        # noqa: BLE001 - the note is best effort, never fails a status read
             pass
@@ -1374,7 +1378,7 @@ def _w(key, **blanks):
     import yaml
     from fieldkit.core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         d = {}
     return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)

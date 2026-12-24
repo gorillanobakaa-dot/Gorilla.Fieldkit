@@ -618,8 +618,8 @@ fn build_command(c: &Card, p: &Provider) -> Result<Vec<String>, String> {
         "claude" => { let mut v = vec![b, boot, "--model".into(), mid]; if c.economy_mode { v.extend(["--disallowedTools", "Task", "Agent"].map(String::from)); } v }
         "codex" => vec![b, "-m".into(), mid, "-c".into(), format!("model_reasoning_effort=\"{}\"", c.thinking_effort), boot],
         "opencode" => {
-            let names = if b != "opencode" { vec![b.clone()] } else { vec!["gorilla-opencode".to_string(), "opencode".to_string()] };
-            let exe = names.iter().find(|n| which(n).is_some()).cloned().unwrap_or_else(|| names[0].clone());
+            let names = if b != "opencode" { vec![b] } else { vec!["gorilla-opencode".to_string(), "opencode".to_string()] };
+            let exe = names.iter().find(|n| which(n).is_some()).unwrap_or(&names[0]).clone();
             vec![exe, "--model".into(), mid, "--prompt".into(), boot]
         }
         "kiro" => { let mut v = vec![b, "chat".to_string()]; if c.target_model != "Auto" { v.push("--model".into()); v.push(mid); } v.push(boot); v }
@@ -712,10 +712,10 @@ fn run(args: &[String], help_first: bool) -> Result<u8, (u8, String)> {
     preview(&ctx, &o)
 }
 
-fn finish(ctx: &Ctx, res: Json, code: u8) -> Result<u8, (u8, String)> {
+fn finish(ctx: &Ctx, res: Json, code: u8) -> u8 {
     if ctx.json { println!("{}", res.pretty()); }
     else if code != 0 { if let Json::Str(m) = res.get("message") { eprintln!("{m}"); } }
-    Ok(code)
+    code
 }
 
 fn gorilla_db(ctx: &Ctx) -> PathBuf {
@@ -788,7 +788,7 @@ fn list(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
             v.push(("path", s(&r.path))); v.push(("last_activity", s(&r.last)));
             obj(v)
         }).collect();
-        return finish(ctx, obj(vec![("sessions", Json::Arr(items)), ("total", Json::Num(total as f64)), ("offset", Json::Num(o.offset as f64)), ("limit", Json::Num(if o.limit > 0 { o.limit } else { total } as f64))]), 0);
+        return Ok(finish(ctx, obj(vec![("sessions", Json::Arr(items)), ("total", Json::Num(total as f64)), ("offset", Json::Num(o.offset as f64)), ("limit", Json::Num(if o.limit > 0 { o.limit } else { total } as f64))]), 0));
     }
     for r in sliced {
         let extra = if r.title.as_deref().map_or(false, |t| !t.is_empty()) || r.project.as_deref().map_or(false, |p| !p.is_empty()) { format!("  [{}] {}", r.project.clone().unwrap_or_default(), r.title.clone().unwrap_or_default()) } else { String::new() };
@@ -816,7 +816,7 @@ fn read_brain(brain: &Path) -> Vec<(String, String)> {
 
 fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
     if !o.dry { return Err((2, "a launch stays in `fieldkit handoff`; this verb reads: use --list or --dry-run".into())); }
-    let err = |m: &str, status: &str, code: u8| finish(ctx, obj(vec![("status", s(status)), ("message", s(m))]), code);
+    let err = |m: &str, status: &str, code: u8| Ok(finish(ctx, obj(vec![("status", s(status)), ("message", s(m))]), code));
     let mut skip_write = false;
     let mut card = blank_card();
     if let Some(u) = &o.use_card {
@@ -854,7 +854,7 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
             card.last_activity = mtime_of(&m.path).map(iso_ts).unwrap_or_default();
         } else if o.project.is_none() && is_uuid(&q) && find_brain_dir(ctx, &q).is_some() {
             let brain = find_brain_dir(ctx, &q).unwrap();
-            card.source_agent = "antigravity".into(); card.source_path = brain.to_string_lossy().to_string(); card.session_id = q.clone();
+            card.source_agent = "antigravity".into(); card.source_path = brain.to_string_lossy().to_string(); card.session_id = q;
             card.project_name = "unknown".into(); card.artifacts = read_brain(&brain);
         } else {
             let msg = format!("No session matching {:?}", q).replace('"', "'") + &o.project.as_ref().map(|p| format!(" in project '{p}'")).unwrap_or_default() + ". Try: handoff --list";
@@ -872,7 +872,7 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
     // policy_enforce, non-interactive: nothing is asked
     let cfg = fs::read(ctx.home.join(".agent-handoff").join("config.json")).ok().and_then(|b| json::parse(&decode_ignore(&b)).ok()).unwrap_or(Json::Obj(vec![]));
     let reg = registry(&cfg);
-    let fail = |m: &str| finish(ctx, obj(vec![("status", s("ERROR")), ("message", s(m))]), 1);
+    let fail = |m: &str| Ok(finish(ctx, obj(vec![("status", s("ERROR")), ("message", s(m))]), 1));
     let Some(prov) = o.provider.clone() else { return fail("error: 'Target provider / agent:' needs a value but stdin is not interactive. Pass it as a flag (--provider/--model/--thinking/--economy).") };
     card.target_provider = prov.clone();
     let p = &reg.iter().find(|(n, _)| *n == prov).unwrap().1;
@@ -933,5 +933,5 @@ fn preview(ctx: &Ctx, o: &O) -> Result<u8, (u8, String)> {
         for (k, v) in res.iter_mut() { if *k == "card" { *v = Json::Null; } }
         res.push(("preview", s(&markdown(&card, ctx, false))));
     }
-    finish(ctx, obj(res), 0)
+    Ok(finish(ctx, obj(res), 0))
 }

@@ -69,6 +69,7 @@ from pathlib import Path
 
 from . import jobcard, tasks, watch
 from ..core.installed import updated_folder
+from fieldkit.core.settings import load_yaml
 
 # yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
 # (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
@@ -80,8 +81,7 @@ LOCK_SAY_S = 1800                    # a live owner older than this is said once
 
 
 def load(path=None):
-    import yaml
-    d = yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {}
     d.setdefault("every_min", 5)
     d.setdefault("hours", 24)
     d.setdefault("rules", {})
@@ -886,7 +886,7 @@ class Ports(HookPorts):
         p = p if p.is_absolute() else Path(self.repo) / rel
         import yaml
         try:
-            return yaml.safe_load(p.read_text(encoding="utf-8")) or []
+            return load_yaml(p.read_text(encoding="utf-8")) or []
         except (OSError, yaml.YAMLError):
             return []
 
@@ -1638,6 +1638,12 @@ def _job_on_pr(led, n, now, alive=None, branch=""):
                       or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
+def _open_conflicts(p, prs):
+    """The open pull requests that GitHub calls conflicting with main, of branches the keeper may repair."""
+    return [pr for pr in prs if not pr.get("isDraft") and pr["headRefName"].startswith(BRANCHES) and not p.parked(pr["headRefName"])
+            and (pr.get("mergeStateStatus") == "DIRTY" or pr.get("mergeable") == "CONFLICTING")]
+
+
 def _moved_on(p, pr, conflict=False):
     """True when the list this pass began with is old news about this pull request: merged, closed, pushed again, or its
     conflict is gone. Asked right before a repair job starts, never for a job that does not. 2026-12-24: a pass read the
@@ -1654,16 +1660,16 @@ def _no_job_needed(p, pr, ctx, conflict=False):
 
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
-    slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
-    out = []
-    for pr in ctx["prs"]:
+    slot, once per head, and the daily cap of jobs nobody asked for does not apply. A conflict that is gone when the job
+    would start (the branch moved, or it joins main on this computer) starts nothing and is looked at again."""
+    from . import prwake
+    out, gone = [], prwake.joiner(p.repo) if getattr(p, "repo", None) else (lambda pr: "")
+    for pr in _open_conflicts(p, ctx["prs"]):
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
-        if pr.get("isDraft") or not branch.startswith(BRANCHES) or p.parked(branch):
-            continue
-        if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
-            continue
         key = f"conflict:{branch}:{head}"
         if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
+            continue
+        if gone(pr):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")

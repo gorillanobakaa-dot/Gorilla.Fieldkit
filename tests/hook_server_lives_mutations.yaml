@@ -134,6 +134,11 @@
   - " and n.split(\".\")[0] not in STAY]:"
   - "]:"
   "why": "ctypes is dropped and imported again on every call: the server grows 0.3 MB per call and ends after four"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "STAY = (\"ctypes\", \"yaml\")"
+  - "STAY = (\"ctypes\",)"
+  "why": "yaml is imported by halves after the first call: the covered repositories read as none and a push passes"
 - "file": "fieldkit/peers/unread_ledger.py"
   "swap":
   - "if r[\"state\"] == OPEN and now - float(r.get(\"ts\") or now) >= STALE_S:"
@@ -174,3 +179,8 @@
   - "if a.action in (\"sync\", \"clean\"):"
   - "if a.action in (\"sync\",):"
   "why": "the clean verb lists the notes and says nothing about what it closed"
+- "file": "fieldkit/hookd/server.py"
+  "swap":
+  - "    drop()\n    drop_strangers(baseline)\n    preload(modules)"
+  - "    names = drop()\n    drop_strangers(baseline)\n    preload(names)"
+  "why": "after a call the server imports only what it had at its start, never all a hook once needed"

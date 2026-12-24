@@ -14,6 +14,7 @@ Every command that takes a model name calls resolve() first, so no command refus
 """
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("modelnames.yaml")
 _CACHE = {}
@@ -24,8 +25,7 @@ def load(path=None):
     p = Path(path or DATA)
     key = str(p)
     if key not in _CACHE:
-        import yaml                            # lazily: the pre-tool hook imports this module
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
         if not isinstance(d.get("models"), dict) or not d["models"]:
             raise ValueError(f"model names data {p}: lacks models")
         _CACHE[key] = d

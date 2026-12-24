@@ -1171,6 +1171,8 @@ jobs:
         working-directory: rust/gorilla-analytics
       - run: cargo build --release --offline --locked
         working-directory: rust/gorilla-analytics
+      - run: cargo clippy --release --offline --locked      # only what costs time or memory fails (Cargo.toml [lints])
+        working-directory: rust/gorilla-analytics
       - run: python .github/e2e/analytics.py
   e2e-analytics-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-analytics-windows')
@@ -1187,6 +1189,8 @@ jobs:
       - run: cargo test --release --offline --locked
         working-directory: rust/gorilla-analytics
       - run: cargo build --release --offline --locked
+        working-directory: rust/gorilla-analytics
+      - run: cargo clippy --release --offline --locked      # only what costs time or memory fails (Cargo.toml [lints])
         working-directory: rust/gorilla-analytics
       - run: python .github/e2e/analytics.py
   e2e-agy-tools-linux:
@@ -1205,6 +1209,9 @@ jobs:
         working-directory: rust/agy-tools
       - run: cargo build --release --offline --locked
         working-directory: rust/agy-tools
+      - run: cargo clippy --release --offline --locked      # only what costs time or memory fails (Cargo.toml [lints])
+        working-directory: rust/agy-tools
+      - run: python -m fieldkit.method.codelimits size agy-tools rust/agy-tools/target/release/agy-tools${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python .github/e2e/agy_tools.py
       - run: python -m pytest -q -p no:cacheprovider tests/test_antigravity.py
   e2e-agy-tools-windows:
@@ -1223,6 +1230,9 @@ jobs:
         working-directory: rust/agy-tools
       - run: cargo build --release --offline --locked
         working-directory: rust/agy-tools
+      - run: cargo clippy --release --offline --locked      # only what costs time or memory fails (Cargo.toml [lints])
+        working-directory: rust/agy-tools
+      - run: python -m fieldkit.method.codelimits size agy-tools rust/agy-tools/target/release/agy-tools${{ runner.os == 'Windows' && '.exe' || '' }}
       - run: python .github/e2e/agy_tools.py
       - run: python -m pytest -q -p no:cacheprovider tests/test_antigravity.py
   e2e-prepare-linux:

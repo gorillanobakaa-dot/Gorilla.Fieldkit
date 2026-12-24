@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 try:
     from fieldkit import proc                           # hidden windows on Windows
@@ -49,8 +50,7 @@ COLUMNS = ("id", "date", "repo", "kind", "model", "effort", "agent", "outcome", 
 
 
 def config(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8"))
+    return load_yaml(Path(path or DATA).read_text(encoding="utf-8"))
 
 
 # ---- names ------------------------------------------------------------------------------------------------------------

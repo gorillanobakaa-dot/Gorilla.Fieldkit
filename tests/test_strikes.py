@@ -101,7 +101,7 @@ def test_the_cli_exits_with_the_distinct_parked_code(monkeypatch, capsys):
 def test_push_to_a_parked_branch_is_refused_and_nothing_is_run(monkeypatch):
     strikes.park("feat/x", inbox=Inbox())
     monkeypatch.setattr(ship, "sync", lambda repo, base: {"ok": True, "state": "ahead", "branch": "feat/x"})
-    monkeypatch.setattr(ship, "git", lambda *a, **k: pytest.fail("git push ran for a parked branch"))
+    monkeypatch.setattr(ship, "git", lambda *a, **k: pytest.fail("a parked branch was sent"))
     monkeypatch.setattr(ship, "stale_lock", lambda repo: "")
     r = ship.push(".")
     assert not r["ok"] and not r["pushed"] and r["state"] == "parked" and "PARKED" in r["error"]
@@ -445,6 +445,19 @@ def test_ship_counter_after_unpark_does_not_recount_forgiven_heads(tmp_path, mon
     assert r["kind"] == "forgiven" and not r["counted"]
     assert strikes.parked_for("fix/y") is None
     assert len(strikes.load()["strikes"].get("fix/y", {}).get("rounds", [])) == 0
+
+
+def test_a_red_commit_is_judged_once_not_at_every_send(store, monkeypatch):
+    """Every send read the whole log of every old red commit again, 5 to 7 seconds each."""
+    asked = []
+    monkeypatch.setattr(ship, "_gh", lambda run, repo, *a, **k: (asked.append(a[2]), (False, "", ""))[1])
+    monkeypatch.setattr(strikes, "merge_base", lambda *a, **k: "base")
+    monkeypatch.setattr(strikes, "red_heads", lambda runs: runs)
+    strikes.record_failure("fix/once", "aaa", "own fault", inbox=lambda *a, **k: None)
+    strikes.record_unproven("fix/once", "bbb", "no test named")
+    runs = {"aaa": {"databaseId": 1}, "bbb": {"databaseId": 2}, "ccc": {"databaseId": 3}}
+    assert ship._own_reds(None, ".", "fix/once", 7, runs, "main") == 1
+    assert asked == ["3"]
 
 
 def test_one_ledger_per_operation_across_branches(store):

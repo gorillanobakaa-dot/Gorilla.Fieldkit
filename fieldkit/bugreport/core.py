@@ -11,9 +11,9 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-import yaml
 
 from .. import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 PROFILES = Path(__file__).parent / "profiles"
 ASSET = re.compile(r"https://github\.com/user-attachments/assets/[0-9a-fA-F-]+")
@@ -84,7 +84,7 @@ def load_profile(name):
     f = PROFILES / f"{name}.yaml"
     if not f.is_file():
         raise Refused(f"no profile '{name}'; choose one of: {', '.join(profiles())}")
-    return yaml.safe_load(f.read_text(encoding="utf-8"))
+    return load_yaml(f.read_text(encoding="utf-8"))
 
 
 def _state_file(folder):

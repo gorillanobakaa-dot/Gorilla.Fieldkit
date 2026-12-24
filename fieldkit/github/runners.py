@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 FILE = HERE / "runners.yaml"
@@ -22,8 +23,7 @@ ROOT = HERE.parents[1]
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or FILE).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or FILE).read_text(encoding="utf-8")) or {}
 
 
 def _uses_self_hosted(job):
@@ -95,7 +95,6 @@ def listed_labels(slug):
 
 def check(root=None, cfg=None, listed=None):
     """-> list of plain findings; empty = fine."""
-    import yaml
     root = Path(root or ROOT)
     c = cfg or load()
     out = []
@@ -113,7 +112,7 @@ def check(root=None, cfg=None, listed=None):
     wfdir = root / ".github" / "workflows"
     for p in sorted(wfdir.glob("*.y*ml")) if wfdir.exists() else []:
         try:
-            wf = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            wf = load_yaml(p.read_text(encoding="utf-8")) or {}
         except Exception as e:           # an unreadable workflow is a finding, not a crash
             out.append(f"{p.name}: cannot read ({e})")
             continue

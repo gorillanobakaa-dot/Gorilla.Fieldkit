@@ -19,6 +19,7 @@ import subprocess
 from fieldkit import proc as fkproc
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 
 KINDS = ("pass", "send_back", "fix_itself")
@@ -31,7 +32,7 @@ def load(path=None):
     import yaml                                       # lazy: the hooks import kept() and must load no YAML parser
     p = Path(path or DATA)
     try:
-        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        d = load_yaml(p.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as e:
         raise ValueError(f"roles data unreadable: {p}: {e}") from e
     for part, keys in (("worker", ("default", "allowed", "expensive")), ("reviewer", ("model",)),

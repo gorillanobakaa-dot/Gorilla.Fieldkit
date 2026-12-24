@@ -8,6 +8,7 @@ import difflib
 import os
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 FK = "python -m fieldkit"
 
@@ -386,13 +387,12 @@ def exact_command(route, command, example):
 
 def _w(key, default):
     """One word of a refusal in the person's language (refusal_words.yaml, G17.50); the English given where one is missing."""
-    import yaml
     from ..core import uilang
     lang = uilang.pick()
     if lang == "en":
         return default
     try:
-        d = yaml.safe_load((Path(__file__).with_name("refusal_words.yaml")).read_text(encoding="utf-8")) or {}
+        d = load_yaml((Path(__file__).with_name("refusal_words.yaml")).read_text(encoding="utf-8")) or {}
     except (OSError, ValueError):
         return default
     return (d.get(lang) or {}).get(key) or default

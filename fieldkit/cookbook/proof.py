@@ -13,8 +13,8 @@ red installers-proof passed R5; R8 and R9 checked main's CI and an emerge status
 import hashlib
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 RUN_FIELDS = "databaseId,status,conclusion,headSha,url,createdAt"
 
@@ -81,7 +81,7 @@ def assets_verdict(policy, version, directory):
 
 
 def load_policy(path):
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path).read_text(encoding="utf-8")) or {}
 
 
 def commit_of(repo, pr=None, tag=None):

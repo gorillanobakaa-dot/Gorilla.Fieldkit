@@ -12,8 +12,8 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = Path(__file__).with_name("winonly_baseline.yaml")
@@ -67,7 +67,7 @@ def sites(root=None):
 
 
 def load_baseline(path=None):
-    return (yaml.safe_load(Path(path or BASELINE).read_text(encoding="utf-8")) or {}).get("sites") or {}
+    return (load_yaml(Path(path or BASELINE).read_text(encoding="utf-8")) or {}).get("sites") or {}
 
 
 def problems(found=None, baseline=None):
@@ -91,7 +91,7 @@ def port_problems(rows=None, cards=None, baseline=None):
     from . import osparity, platformcheck
     rows = osparity.load() if rows is None else rows
     cards = platformcheck.cards() if cards is None else cards
-    base = set((yaml.safe_load(BASELINE.read_text(encoding="utf-8")) or {}).get("port_cards") or []) \
+    base = set((load_yaml(BASELINE.read_text(encoding="utf-8")) or {}).get("port_cards") or []) \
         if baseline is None else set(baseline)
     win = {c["id"] for c in cards if osparity._single(c) == "windows"}
     now = {cid for cid, r in rows.items() if cid in win and (r or {}).get("status") == "PORT"}

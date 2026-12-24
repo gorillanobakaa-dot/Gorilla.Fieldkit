@@ -12,14 +12,14 @@ from . import proc
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(__file__).with_name("second_opinion.yaml")
 
 
 def kinds():
-    import yaml
-    return yaml.safe_load(DATA.read_text(encoding="utf-8")) or {}
+    return load_yaml(DATA.read_text(encoding="utf-8")) or {}
 
 
 def plan(kind, data=None):

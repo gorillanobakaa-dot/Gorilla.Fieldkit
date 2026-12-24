@@ -55,6 +55,14 @@ def test_tree_is_the_proven_process_and_its_children_only():
     assert sorted(procs.tree_of(ROWS, SID, PATS, me=999)) == [10, 11, 12]
 
 
+def test_a_program_older_than_the_number_it_names_is_no_child():
+    """Windows gave tool 12 the number that the ended parent of the desktop once had."""
+    rows = [dict(r, born=100 + r["pid"]) for r in ROWS] + [
+        {"pid": 90, "ppid": 12, "name": "explorer.exe", "cmd": "explorer.exe", "born": 5},
+        {"pid": 13, "ppid": 12, "name": "git.exe", "cmd": "git", "born": 200}]
+    assert sorted(procs.tree_of(rows, SID, PATS, me=999)) == [10, 11, 12, 13]
+
+
 def test_no_proof_no_pids():
     assert procs.tree_of(ROWS, "short", PATS, me=999) == []
     assert procs.tree_of(ROWS, "00000000-0000-0000-0000-000000000000", PATS, me=999) == []

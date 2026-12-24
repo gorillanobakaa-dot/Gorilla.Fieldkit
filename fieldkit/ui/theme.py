@@ -32,8 +32,8 @@ _HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
 
 @lru_cache(maxsize=1)
 def themes():
-    import yaml
-    doc = yaml.safe_load((Path(__file__).with_name("palette.yaml")).read_text(encoding="utf-8"))
+    from fieldkit.core.settings import load_yaml
+    doc = load_yaml((Path(__file__).with_name("palette.yaml")).read_text(encoding="utf-8"))
     return {t["id"]: t for t in doc["themes"]}
 
 

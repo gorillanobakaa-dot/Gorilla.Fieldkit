@@ -35,6 +35,8 @@ import re
 from pathlib import Path
 
 from .core.rulesroot import rules_root
+from fieldkit.core.settings import load_yaml
+
 ROOT = rules_root(Path(__file__).resolve().parents[1])
 DATA = "rules/rules.yaml"
 RULE_BUDGET = 1000                       # bytes per core rule (HARD LINES, the longest, is about 900)
@@ -79,12 +81,11 @@ WHY = "rules/why.yaml"                   # when each rule fires and why it exist
 
 def load(root=None):
     """-> rules/rules.yaml, each rule given its `proofs` and `gaps` from rules/proofs.yaml."""
-    import yaml
-    data = yaml.safe_load((Path(root or ROOT) / DATA).read_text(encoding="utf-8"))
+    data = load_yaml((Path(root or ROOT) / DATA).read_text(encoding="utf-8"))
     pf = Path(root or ROOT) / PROOFS
-    proofs = yaml.safe_load(pf.read_text(encoding="utf-8")) if pf.is_file() else {}
+    proofs = load_yaml(pf.read_text(encoding="utf-8")) if pf.is_file() else {}
     wf = Path(root or ROOT) / WHY
-    why = yaml.safe_load(wf.read_text(encoding="utf-8")) if wf.is_file() else {}
+    why = load_yaml(wf.read_text(encoding="utf-8")) if wf.is_file() else {}
     for r in data.get("core") or []:
         r.setdefault("when", ((why or {}).get(r["id"]) or {}).get("when") or "")
         r.setdefault("why", ((why or {}).get(r["id"]) or {}).get("why") or "")

@@ -18,9 +18,11 @@ Two keeper rules (fieldkit/lifecycle/keeper.yaml), no model, no daemon of their 
 Deduplicated by event key in ~/.fieldkit/nextorder/prwake.json. Same on Windows and Linux.
 """
 import json
+import sys
 import time
 from pathlib import Path
 
+from .. import proc
 from ..core import filecache
 
 from . import nextorder as no
@@ -96,11 +98,40 @@ def events(st, root=None):
     return out
 
 
-def conflicts(prs, slug, now):
-    """G11.45: with the dispatcher off, a conflicting PR with auto-merge on waits forever unless its owner hears of it."""
+def joiner(repo, run=proc.run):
+    """-> gone(pr): why a conflict GitHub reports is nobody's work, or "" when it is real (or git cannot say).
+    GitHub joins line by line; this computer joins the generated files and the plan rows entry by entry, and the batch is
+    built here. 2026-12-24: of 22 "conflicts" 5 joined here in 0.3 s each, and one job started on a head its branch had
+    left. One fetch for all the questions, no work folder, nothing is written to a branch. A head that was pushed while
+    it conflicted has no check at all, because GitHub starts none: no batch may take it, so somebody still brings main in."""
+    ours = Path(__file__).parents[1] / "method" / "mergedriver.py"      # the running code's rules, not the checkout's older ones
+    rules = f'merge.fieldkit-generated.driver="{sys.executable}" "{ours}" merge %O %A %B %P'.replace("\\", "/")
+
+    def git(*a):
+        r = run(["git", "-C", str(repo), "-c", rules, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return r.returncode, (r.stdout or "").strip()
+
+    fetched = []
+
+    def gone(pr):
+        if not fetched:
+            fetched.append(git("fetch", "--quiet", "origin"))
+        code, head = git("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{pr['headRefName']}")
+        if code == 0 and head != pr["headRefOid"]:
+            return "its branch has moved since: the next pass reads it again"
+        if pr.get("statusCheckRollup") and git("merge-tree", "--write-tree", "--name-only", "origin/main", pr["headRefOid"])[0] == 0:
+            return "it joins main here: the batch takes it as it is"
+        return ""
+    return gone
+
+
+def conflicts(prs, slug, now, sent=(), gone=lambda pr: ""):
+    """G11.45: with the dispatcher off, a conflicting PR with auto-merge on waits forever unless its owner hears of it.
+    `gone` is asked only about a conflict nobody was told of yet."""
     return [{"key": f"{slug}:conflict:{p['number']}:{p['headRefOid']}", "slug": slug, "kind": "conflict",
              "pr": int(p["number"]), "why": "it conflicts with main, so GitHub cannot merge it", "at": now}
-            for p in prs if p.get("mergeStateStatus") == "DIRTY" and p.get("autoMergeRequest") and not p.get("isDraft")]
+            for p in prs if p.get("mergeStateStatus") == "DIRTY" and p.get("autoMergeRequest") and not p.get("isDraft")
+            and f"{slug}:conflict:{p['number']}:{p['headRefOid']}" not in sent and not gone(p)]
 
 
 def _slug_off(repo):
@@ -279,7 +310,7 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
     kinds = set(pol.get("kinds") or [])
     out = []
     slug = _slug_off(p.repo) if getattr(p, "repo", None) else ""
-    for ev in events(st) + (conflicts(ctx.get("prs") or [], slug, ctx["now"]) if slug else []):
+    for ev in events(st) + (conflicts(ctx.get("prs") or [], slug, ctx["now"], st["sent"], joiner(p.repo)) if slug else []):
         if ev["kind"] not in kinds or ev["key"] in st["sent"]:
             continue
         st["sent"][ev["key"]] = ctx["now"]

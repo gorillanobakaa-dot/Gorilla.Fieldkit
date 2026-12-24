@@ -29,6 +29,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 PKG_ROOT = HERE.parent                                   # .../fieldkit
@@ -527,11 +528,10 @@ def _docstring(body, node):
 
 def load_allow(path=ALLOW):
     """churn_allow.yaml: {allow: {KEY: REASON}} -> {key: reason}. A key without a reason is not allowed."""
-    import yaml
     p = Path(path)
     if not p.is_file():
         return {}
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     return {k: str(v).strip() for k, v in (data.get("allow") or {}).items() if v and str(v).strip()}
 
 

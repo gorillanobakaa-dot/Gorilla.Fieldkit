@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("hook.yaml")
 STALE_S = 600           # an entry older than this was left by a process that died: it is not news any more
@@ -32,8 +33,7 @@ def home_dir(env=None):
 
 
 def data():
-    import yaml
-    return yaml.safe_load(DATA.read_text(encoding="utf-8"))
+    return load_yaml(DATA.read_text(encoding="utf-8"))
 
 
 def user_file():
@@ -43,7 +43,7 @@ def user_file():
 def _user():
     import yaml
     try:
-        got = yaml.safe_load(user_file().read_text(encoding="utf-8"))
+        got = load_yaml(user_file().read_text(encoding="utf-8"))
     except (OSError, ValueError, yaml.YAMLError):
         return {}
     return got if isinstance(got, dict) else {}
