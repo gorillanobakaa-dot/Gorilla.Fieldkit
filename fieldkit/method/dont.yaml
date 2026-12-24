@@ -346,6 +346,11 @@ rules:
     cost: "2026-12-23: a day of trim and repair pull requests merged and the owner still read 200 merges a day; none had said which number it would move. The same week a selection rule sold as faster cost 45 % more machine time before anyone measured it."
     do: "Name the number first (machine-minutes per merge, peak megabytes, lines, start-up milliseconds on 2 cores), change one thing, read it again, write both in the pull request."
     proof: "open: no gate asks a trim or speed pull request for its two numbers"
+  - id: gate.a-number-stands-next-to-its-past
+    dont: "Tell one day's rate, cost or count alone, or wait a whole day for a figure the logs can already give."
+    cost: "2026-12-24: 'refusals today' was told as 166 with no earlier number, and it was wrong: the logs held 332. Three months of logs were read in 24 seconds: 89 per 1,000 calls on 15-21 December, 45 to 53 on 22-24 December."
+    do: "Count the earlier days, week and month from the logs with the same rule and the same source, and show them side by side. Mark a day that is not over."
+    proof: "open: no program can tell a lone number in a report; the reader asks for the days before it"
   - id: code.every-change-says-its-lines
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
@@ -715,6 +720,11 @@ rules:
     cost: "2026-12-23: `ship numbers` said 0.8 min from green to merged (median of 52) while green PRs waited over 3 h for a batch that never merged."
     do: "Beside every median of finished items, print the oldest item still waiting."
     proof: tests/test_queue_time_shows_the_long_wait.py
+  - id: data.a-cut-list-is-not-a-whole
+    dont: "Divide what a capped listing returned by the whole period, or let two commands count the same thing."
+    cost: "2026-12-24: `ship numbers` read 400 closed requests, divided by 7 days and said 44.7 merges a day; GitHub counted 314 on the last whole day and `fk kpi` was right."
+    do: "Ask for the count itself, or name what was cut. One counter for one question; the second command calls it or goes."
+    proof: tests/test_shipdoctor.py
   - id: session.a-folder-in-use-is-not-recycled
     dont: "Recycle a work folder a background task of yours still reads, or cd into a folder whose creating command failed."
     cost: "2026-12-23: a work folder on a running measure's import path was recycled (no harm only because the modules were already loaded); a failed `git worktree add` chained with cd left read commands running in another session's folder."

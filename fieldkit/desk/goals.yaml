@@ -221,6 +221,10 @@ goals:
   - run a workflow with resume
   - audit the week end to end
   - speed test for big logs
+  tree:
+  - what can the github harness do
+  - show every harness as a tree
+  - show the cookbook of a project
   session:
   - one place for every AI session
   - list my sessions
