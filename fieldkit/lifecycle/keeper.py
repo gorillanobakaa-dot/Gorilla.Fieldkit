@@ -1536,7 +1536,7 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
-        if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch) or _moved_on(p, pr):
+        if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
         plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
@@ -1598,6 +1598,10 @@ def _moved_on(p, pr, conflict=False):
                           or conflict and now.get("mergeable") != "CONFLICTING")
 
 
+def _no_job_needed(p, pr, ctx, conflict=False):
+    return bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or _moved_on(p, pr, conflict)
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1609,7 +1613,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch) or _moved_on(p, pr, conflict=True):
+        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
