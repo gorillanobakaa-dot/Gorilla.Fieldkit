@@ -91,4 +91,6 @@ def test_the_audit_workflow_starts_by_itself_on_main_for_its_paths_only():
     text = (ROOT / ".github" / "workflows" / "audit-binaries.yml").read_text(encoding="utf-8")
     assert "branches-ignore" not in text
     assert "rust/gorilla-audit/**" in text and "paths:" in text
-    assert "cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}" in text
+    # merges share one group: one build runs and the newest merge waits its turn; a build that has begun is never cut off
+    assert "github.ref == 'refs/heads/main' && 'main' || github.run_id" in text
+    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in text
