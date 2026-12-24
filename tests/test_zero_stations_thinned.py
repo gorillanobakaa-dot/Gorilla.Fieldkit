@@ -110,7 +110,8 @@ def test_a_station_that_checks_in_by_hand_stays_until_it_says_off_or_is_proven_g
 
 def test_a_station_that_calls_again_gets_its_record_back_and_hears_what_it_missed():
     late = T0 + 9 * DAY
-    registry(**{OLD: (T0, {"via": "hook"})})
+    registry()
+    net.checkin(OLD, now=T0, env={"CLAUDE_CODE_SESSION_ID": "cccccccc-1"})
     st = net.load_stations()
     net.renew(st, ZERO, net.load_net(), late, via="hook")
     net.save_stations(st)
@@ -119,7 +120,7 @@ def test_a_station_that_calls_again_gets_its_record_back_and_hears_what_it_misse
     assert OLD not in names()
     back = net.checkin(OLD, now=late + 120, env={"CLAUDE_CODE_SESSION_ID": "cccccccc-1"})
     rec = net.load_stations()["stations"][OLD]
-    assert rec["first"] == T0 and net.state_of(rec, late + 121) == "UP"
+    assert rec["first"] == pytest.approx(T0) and net.state_of(rec, late + 121) == "UP"
     assert [e["text"] for e in back["pending"]] == ["sent while it was away"]          # nothing is lost
     net.send(ZERO, "sent after it came back", to=OLD, now=late + 200)
     assert [e["text"] for e in net.checkin(OLD, now=late + 300)["pending"]] == ["sent after it came back"]

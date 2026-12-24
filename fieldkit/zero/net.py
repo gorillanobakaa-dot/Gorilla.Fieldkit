@@ -678,7 +678,7 @@ def _far_alive():
 def handovers_from_log():
     """-> {previous station: {"ts", "at"}} of the newest handover that left each one, from one pass over the log."""
     out = {}
-    for _off, e in entries():
+    for _off, e in iter_entries():
         prev = (e.get("data") or {}).get("previous")
         if e.get("kind") == "handover" and prev:
             out[prev] = {"ts": e.get("ts"), "at": e.get("at")}
@@ -903,7 +903,7 @@ def pending_for(me, rec, net, now):
         rc = net.get("rollcall") or {}
         off = rc.get("offset", log_size()) if now < float(rc.get("deadline") or 0) else log_size()
     off = min(int(off), log_size())
-    return [(o, e) for o, e in entries(off) if _addressed(e, me)]
+    return [(o, e) for o, e in iter_entries(off) if _addressed(e, me)]        # back after weeks: only its own notes are held
 
 
 MOVES = ("handover", "depose", "failover")
@@ -1847,7 +1847,7 @@ def _wake_idle_zero(me, net, zrec, now):
     zero, seen = zero_of(net), zrec.get("seen_off")
     if seen is None:
         return []
-    waiting = [e for _, e in entries(min(int(seen), log_size())) if e.get("to") == zero and e.get("kind") == "msg"
+    waiting = [e for _, e in iter_entries(min(int(seen), log_size())) if e.get("to") == zero and e.get("kind") == "msg"
                and not str(e.get("from")).startswith("net-wake@") and now - float(e.get("ts") or now) >= ZERO_WAKE_AGE_S]
     if waiting:
         done = _acked({e["id"] for e in waiting}, zero)
