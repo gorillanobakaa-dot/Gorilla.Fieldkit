@@ -1,5 +1,5 @@
 # fieldkit ci durations: every fail-closed rule must be CAUGHT.
-#   fieldkit mutate --plan tests/ciplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ciplan.py tests/test_ciadapters.py
+#   fieldkit mutate --plan tests/ciplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ciplan.py tests/test_ciadapters.py tests/test_ci_slots.py
 - file: fieldkit/method/ciplan.py
   swap:
   - '    if age is None or age > MAX_AGE_DAYS:'

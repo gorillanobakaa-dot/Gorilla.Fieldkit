@@ -535,17 +535,6 @@ def describe(f):
     return s
 
 
-_QUOTED = re.compile(r"(?<!-c )(?<!-lc )(?<!-Command )(?<!-command )(\"(?:\\.|[^\"\\])*\"|'[^']*')", re.S)
-
-
-def _unquoted(command):
-    """A shell command with its quoted strings blanked, except what follows `bash -c` / `-Command` (that is a command):
-    a commit message or an echo that talks about `fieldkit nosuch` is text, not a call. A blank is a plain word, not
-    a quote mark: `grep -rn "x" fieldkit tests` read as `grep -rn "" fieldkit tests` made the folder name look like
-    a call after a quote (relapse audit 2026-12-21)."""
-    return _QUOTED.sub("__", command)
-
-
 def _live_verb(word):
     """True when the live argparse parser has this top-level verb (the generated tree can be older than the code after a
     pull; `fieldkit override` was refused as unknown that way, 2026-12-12). Only on the refusal path; fails closed."""
@@ -555,32 +544,6 @@ def _live_verb(word):
         return word in sub.choices
     except Exception:  # noqa: BLE001
         return False
-
-
-def _short_name(word):
-    try:
-        from .. import aliases
-        return aliases.known(word)
-    except Exception:  # noqa: BLE001
-        return False
-
-
-def verb_refusal(command):
-    """The tool router's check (a Bash or PowerShell command): a unique message for the first unknown VERB, else ''.
-    Verbs only (never flags), fail open on any error: the router teaches, the hard lines are the safety."""
-    try:
-        if "fieldkit" not in (command or "").lower():
-            return ""
-        for f in check(_unquoted(command), flags=False):
-            if f["kind"] == "verb":
-                if len(f.get("path") or []) == 1 and _live_verb(f["word"]):
-                    continue                    # merged after this checkout built its tree: the code is the truth
-                if len(f.get("path") or []) == 1 and _short_name(f["word"]):
-                    continue                    # `fieldkit what` runs `fk what` (fieldkit/aliases.py fk_only)
-                return describe(f)
-    except Exception:  # noqa: BLE001
-        return ""
-    return ""
 
 
 def tree_stale():

@@ -70,9 +70,7 @@ def test_hook_check_catches_an_unguarded_pytest():
 
 def test_unknown_command_never_reaches_the_owner():
     from fieldkit.autopilot import inbox
-    from fieldkit.core import cmdtree
     assert inbox.command_unknown("sudo python -m fieldkit leakgate start")    # the 2026-11-12 sudoers incident
-    assert cmdtree.verb_refusal("python -m fieldkit leakgate start")
     assert inbox.command_unknown("fieldkit cmd check x") == ""
 
 
