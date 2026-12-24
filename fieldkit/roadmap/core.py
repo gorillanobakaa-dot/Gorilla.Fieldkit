@@ -30,6 +30,7 @@ import time
 from pathlib import Path
 
 from ..core import heldfile
+from ..core.settings import load_yaml
 
 WORDS = Path(__file__).with_name("words.yaml")
 STAMP = re.compile(r"<!-- fk-roadmap ok=(\S+) -->")
@@ -43,13 +44,13 @@ class SourceError(Exception):
     """A source the file asked for cannot be read: the page says so on its first line."""
 
 
-def _yaml():
+def yaml_module():
     import yaml
     return yaml
 
 
 def words(lang):
-    d = _yaml().safe_load(WORDS.read_text(encoding="utf-8"))
+    d = load_yaml(WORDS.read_text(encoding="utf-8"))
     return dict(d["en"], **d.get(lang, {}))
 
 
@@ -317,7 +318,7 @@ def src_parity(cfg, repo):
     f, ref = cfg.get("file"), cfg.get("ref")
     try:
         text = _run(["git", "show", f"{ref}:{f}"], repo, 15) if ref else (Path(repo) / f).read_text(encoding="utf-8")
-        d = _yaml().safe_load(text) or {}
+        d = load_yaml(text) or {}
     except (SourceError, OSError, subprocess.TimeoutExpired) as e:
         raise SourceError(f"{f}: {e}")
     per, done, kept, stay = {}, cfg.get("done_status", "done"), cfg.get("kept_status"), 0

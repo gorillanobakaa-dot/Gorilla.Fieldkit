@@ -833,11 +833,22 @@ def _stopped(repo, rep, state, error, next_, branch=None, heads=None):
     return dict(rep, ok=False, state=state, error=error, next=next_)
 
 
+def _all_merged(repo, gh, p):
+    """True when every PR this batch was built from (the journal knows) is in main already: it has nothing to bring."""
+    built = [x for x in read_journal(repo) if x.get("kind") == "built" and x.get("branch") == p["headRefName"]]
+    members = built[-1].get("members") if built else None
+    return bool(members) and all(gh.pr(n).get("state") == "MERGED" for n in members)
+
+
 def _open_batch(repo, gh, pol):
-    """A train batch PR still open: "" when there is none or it failed (closed here, on that proof), else why to wait.
-    Never on age: a queued batch is slow, not dead (long horizon)."""
+    """A train batch PR still open: "" when there is none, it failed or its members are in main by another way (closed
+    here, on that proof), else why to wait. Never on age: a queued batch is slow, not dead (long horizon)."""
     for p in gh.batch_prs():
         if not is_batch_pr(p):
+            continue
+        if _all_merged(repo, gh, p):                       # 2026-12-24: batch 3148 held the train and woke Zero for a merged PR
+            gh.close(p["number"], "Closed by the merge train: every pull request in it is in main already.")
+            journal(repo, "closed-batch", pr=p["number"], why="its members are merged")
             continue
         state, detail = gh.required_ok(p["headRefOid"], pol.get("need_checks") or train.NEED_OS)
         if state != "red" and p.get("mergeable") != "CONFLICTING":

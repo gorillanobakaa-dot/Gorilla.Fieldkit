@@ -24,59 +24,59 @@ procedures:
   - id: new-version
     title: "Take a new kernel version"
     steps:
-      - {id: N1, does: "Fetch the kernel.org tarball of the new version.",
+      - {id: N1, does: "Fetch the kernel.org tarball of the new version.", say: {es: "Descarga el tarball de kernel.org de la versión nueva.", it: "Scarica il tarball di kernel.org della nuova versione.", pt: "Baixe o tarball do kernel.org da versão nova.", ro: "Descarcă arhiva tarball de pe kernel.org pentru versiunea nouă."},
          run: "fieldkit emerge run debian-kernel --only fetch --var version={v}", check: "fieldkit emerge status debian-kernel",
          systems: [linux], next: N2, enforced_by: [gate:emerge-stages]}
-      - {id: N2, does: "Pin the tarball by its sha256, once, on the machine that fetched it.",
+      - {id: N2, does: "Pin the tarball by its sha256, once, on the machine that fetched it.", say: {es: "Fija el tarball con su sha256, una vez, en el equipo que lo descargó.", it: "Fissa il tarball con il suo sha256, una volta, sul computer che lo ha scaricato.", pt: "Fixe o tarball pelo sha256, uma vez, no computador que o baixou.", ro: "Fixează arhiva cu sha256, o dată, pe calculatorul care a descărcat-o."},
          run: "fieldkit emerge manifest debian-kernel --write --var version={v}",
          check: "fieldkit emerge plan debian-kernel --var version={v}", systems: [linux], next: N3, enforced_by: [gate:emerge-stages]}
-      - {id: N3, does: "Unpack the new tree next to the old one.",
+      - {id: N3, does: "Unpack the new tree next to the old one.", say: {es: "Descomprime el árbol nuevo junto al viejo.", it: "Estrai il nuovo albero accanto al vecchio.", pt: "Descompacte a árvore nova ao lado da antiga.", ro: "Dezarhivează arborele nou lângă cel vechi."},
          run: "fieldkit emerge run debian-kernel --only extract --var version={v}", check: "fieldkit emerge status debian-kernel",
          systems: [linux], next: N4, enforced_by: [gate:emerge-stages]}
-      - {id: N4, does: "Read what carries over to the new version before porting anything; the move-patches procedure does the port.",
+      - {id: N4, does: "Read what carries over to the new version before porting anything; the move-patches procedure does the port.", say: {es: "Lee qué pasa a la versión nueva antes de portar nada; el port lo hace el procedimiento move-patches.", it: "Leggi cosa passa alla nuova versione prima di portare qualcosa; il porting lo fa la procedura move-patches.", pt: "Leia o que passa para a versão nova antes de portar algo; o port é feito pelo procedimento move-patches.", ro: "Citește ce trece în versiunea nouă înainte să portezi ceva; portarea o face procedura move-patches."},
          run: "fieldkit kernel migrate-check --project {project} --old {old} --new {new}",
          check: "fieldkit kernel migrate-check --project {project} --old {old} --new {new} --json", systems: [linux], next: null, enforced_by: [gap:G15.4]}
 
   - id: move-patches
     title: "Move the patches onto the new version"
     steps:
-      - {id: P1, does: "Check which patches carry over and which anchors moved.",
+      - {id: P1, does: "Check which patches carry over and which anchors moved.", say: {es: "Comprueba qué parches pasan y qué anclas se movieron.", it: "Controlla quali patch passano e quali ancore si sono spostate.", pt: "Verifique quais patches passam e quais âncoras mudaram.", ro: "Verifică ce patch-uri trec și ce ancore s-au mutat."},
          run: "fieldkit kernel migrate-check --project {project} --old {old} --new {new}",
          check: "fieldkit kernel migrate-check --project {project} --old {old} --new {new} --json", systems: [linux], next: P2, enforced_by: [gap:G15.4]}
-      - {id: P2, does: "Write the ported files, only where every anchor is unambiguous.",
+      - {id: P2, does: "Write the ported files, only where every anchor is unambiguous.", say: {es: "Escribe los archivos portados, solo donde cada ancla es clara.", it: "Scrivi i file portati, solo dove ogni ancora è chiara.", pt: "Escreva os arquivos portados, só onde cada âncora é clara.", ro: "Scrie fișierele portate, doar unde fiecare ancoră este clară."},
          run: "fieldkit kernel migrate-apply --project {project} --new {new}",
          check: "fieldkit kernel migrate-verify --project {project} --new {new} --old-patches {old_patches}", systems: [linux], next: P3, enforced_by: [gap:G15.4]}
-      - {id: P3, does: "Apply the patch set to the new tree the way the build does.",
+      - {id: P3, does: "Apply the patch set to the new tree the way the build does.", say: {es: "Aplica el conjunto de parches al árbol nuevo como lo hace la compilación.", it: "Applica l'insieme di patch al nuovo albero come fa la compilazione.", pt: "Aplique o conjunto de patches à árvore nova como faz a compilação.", ro: "Aplică setul de patch-uri pe arborele nou așa cum face compilarea."},
          run: "fieldkit emerge run debian-kernel --only patches-check --var version={v}",
          check: "fieldkit emerge status debian-kernel", systems: [linux], next: null, enforced_by: [gate:emerge-stages]}
 
   - id: build
     title: "Build the kernel packages"
     steps:
-      - {id: B1, does: "Run the four checks that stop a known failure before a long build.",
+      - {id: B1, does: "Run the four checks that stop a known failure before a long build.", say: {es: "Haz las cuatro comprobaciones que evitan un fallo conocido antes de una compilación larga.", it: "Esegui i quattro controlli che evitano un guasto noto prima di una compilazione lunga.", pt: "Faça as quatro verificações que evitam uma falha conhecida antes de uma compilação longa.", ro: "Rulează cele patru verificări care opresc o eroare cunoscută înainte de o compilare lungă."},
          run: "fieldkit kernel-preflight --version {v}", check: "fieldkit kernel-preflight --version {v} --json",
          systems: [linux], next: B2, enforced_by: [gap:G15.4]}
-      - {id: B2, does: "Build the .deb and .rpm packages, stage by stage, on the VAIO.",
+      - {id: B2, does: "Build the .deb and .rpm packages, stage by stage, on the VAIO.", say: {es: "Compila los paquetes .deb y .rpm, etapa por etapa, en el VAIO.", it: "Compila i pacchetti .deb e .rpm, fase per fase, sul VAIO.", pt: "Compile os pacotes .deb e .rpm, etapa por etapa, no VAIO.", ro: "Compilează pachetele .deb și .rpm, etapă cu etapă, pe VAIO."},
          run: "fieldkit emerge run debian-kernel --var version={v}", check: "fieldkit emerge status debian-kernel",
          systems: [linux], next: null, enforced_by: [gate:emerge-stages]}
 
   - id: install
     title: "Install the new kernel"
     steps:
-      - {id: I1, does: "Install the packages of the new kernel next to the one that works now.", run: "sudo dpkg -i {debs}",
+      - {id: I1, does: "Install the packages of the new kernel next to the one that works now.", say: {es: "Instala los paquetes del kernel nuevo junto al que funciona ahora.", it: "Installa i pacchetti del nuovo kernel accanto a quello che funziona ora.", pt: "Instale os pacotes do kernel novo ao lado do que funciona agora.", ro: "Instalează pachetele noului kernel lângă cel care merge acum."}, run: "sudo dpkg -i {debs}",
          check: "test -e /boot/vmlinuz-{kver}", systems: [linux], next: I2, enforced_by: [gap:G15.4]}
-      - {id: I2, does: "Restart into the new kernel and confirm it is the one running.", run: "sudo systemctl reboot",
+      - {id: I2, does: "Restart into the new kernel and confirm it is the one running.", say: {es: "Reinicia con el kernel nuevo y confirma que es el que corre.", it: "Riavvia con il nuovo kernel e conferma che è quello in esecuzione.", pt: "Reinicie com o kernel novo e confirme que é o que está rodando.", ro: "Repornește cu noul kernel și confirmă că acela rulează."}, run: "sudo systemctl reboot",
          check: "test \"$(uname -r)\" = {kver}", systems: [linux], next: null, enforced_by: [gap:G15.4]}
 
   - id: roll-back
     title: "Go back to the kernel that worked"
     steps:
-      - {id: R1, does: "Confirm the kernel that worked is still installed.", run: "dpkg -s linux-image-{good}",
+      - {id: R1, does: "Confirm the kernel that worked is still installed.", say: {es: "Confirma que el kernel que funcionaba sigue instalado.", it: "Conferma che il kernel che funzionava sia ancora installato.", pt: "Confirme que o kernel que funcionava ainda está instalado.", ro: "Confirmă că kernelul care mergea este încă instalat."}, run: "dpkg -s linux-image-{good}",
          check: "test -e /boot/vmlinuz-{good}", systems: [linux], next: R2, enforced_by: [gap:G15.4]}
-      - {id: R2, does: "Boot the kernel that worked once, from the GRUB advanced menu entry.",
+      - {id: R2, does: "Boot the kernel that worked once, from the GRUB advanced menu entry.", say: {es: "Arranca una vez el kernel que funcionaba, desde el menú avanzado de GRUB.", it: "Avvia una volta il kernel che funzionava, dal menu avanzato di GRUB.", pt: "Inicie uma vez o kernel que funcionava, pelo menu avançado do GRUB.", ro: "Pornește o dată kernelul care mergea, din meniul avansat GRUB."},
          run: "sudo grub-reboot \"Advanced options for Debian GNU/Linux>Debian GNU/Linux, with Linux {good}\"",
          check: "test -e /boot/grub/grubenv", systems: [linux], next: R3, enforced_by: [gap:G15.4]}
-      - {id: R3, does: "Restart and confirm the kernel that worked is running.", run: "sudo systemctl reboot",
+      - {id: R3, does: "Restart and confirm the kernel that worked is running.", say: {es: "Reinicia y confirma que corre el kernel que funcionaba.", it: "Riavvia e conferma che giri il kernel che funzionava.", pt: "Reinicie e confirme que o kernel que funcionava está rodando.", ro: "Repornește și confirmă că rulează kernelul care mergea."}, run: "sudo systemctl reboot",
          check: "test \"$(uname -r)\" = {good}", systems: [linux], next: R4, enforced_by: [gap:G15.4]}
-      - {id: R4, does: "Remove the kernel that failed, so it is not booted again by default.",
+      - {id: R4, does: "Remove the kernel that failed, so it is not booted again by default.", say: {es: "Quita el kernel que falló para que no arranque otra vez por defecto.", it: "Rimuovi il kernel che ha fallito perché non si avvii di nuovo per impostazione predefinita.", pt: "Remova o kernel que falhou para que não inicie de novo por padrão.", ro: "Elimină kernelul care a eșuat ca să nu mai pornească implicit."},
          run: "sudo apt-get remove --yes linux-image-{kver}", check: "test ! -e /boot/vmlinuz-{kver}", systems: [linux], next: null, enforced_by: [gap:G15.4]}
