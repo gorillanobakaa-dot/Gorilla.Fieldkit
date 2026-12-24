@@ -34,7 +34,7 @@ def test_every_rule_has_a_surface_number_a_reason_and_a_known_type():
         assert rid[0] in "12345678" and rule.get("what") and rule["type"] in (
             "word_in", "exists", "manifest", "systems", "block", "kind_has", "card_field", "card_path", "card_test",
             "card_platforms", "card_e2e", "package_card", "hotpath_compiled", "card_rationale", "card_undo", "card_only",
-            "card_cli", "card_tui", "card_agents")
+            "card_cli", "card_tui", "card_agents", "card_person")
 
 
 @pytest.mark.parametrize("kind", ["opencode", "fieldkit"])
