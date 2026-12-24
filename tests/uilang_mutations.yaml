@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/uilang_mutations.yaml -- python -m pytest -q -x tests/test_roadmap.py
 - file: fieldkit/core/uilang.py
   swap: ['LANGUAGES = ("en", "es", "it", "pt", "ro")', 'LANGUAGES = ("en", "ro")']
   why: the five languages are all there

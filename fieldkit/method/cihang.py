@@ -17,6 +17,7 @@ import math
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 QUARANTINE = ".github/quarantine.yaml"
 DEFAULT_HANG = {"factor": 10, "floor": 120, "cap": 900, "default": 900, "idle": 120}
@@ -71,9 +72,8 @@ def load_quarantine(path=QUARANTINE):
     p = Path(path)
     if not p.exists():
         return {}
-    import yaml
 
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     tests = data.get("tests") or {}
     if not isinstance(tests, dict) or any(not isinstance(v, str) or not v.strip() for v in tests.values()):
         raise ValueError(f"{path}: `tests:` must map node id -> why it hangs")

@@ -120,15 +120,23 @@ def findings(k, cfg=None, by_pid=None):
     return out
 
 
-def _ppids(psutil):
-    """-> {pid: ppid} read once for the whole table, or None. On Windows psutil's p.ppid() reads the whole table again for
-    every process: 1.8 s for 310 processes at every session start (measured 2026-12-08)."""
-    if sys.platform != "win32":
-        return None                                    # /proc: one small file per process, already fast
+LISTEN_KEEP_S = 20
+_listen = {"at": None, "pids": set()}
+
+
+def _listening(psutil, clock=None):
+    """Pids holding a listening socket. One socket-table read serves every sweep within LISTEN_KEEP_S (check, preflight
+    and watch each swept and each listed every socket). A failed read is not kept: the next sweep asks again."""
+    import time
+    now = (clock or time.monotonic)()
+    if _listen["at"] is not None and now - _listen["at"] < LISTEN_KEEP_S:
+        return set(_listen["pids"])
     try:
-        return dict(psutil._ppid_map()) or None        # what Process.children() uses; not public, so never relied on
-    except Exception:  # noqa: BLE001
-        return None
+        pids = {x.pid for x in psutil.net_connections(kind="inet") if x.status == "LISTEN" and x.pid}
+    except Exception:  # noqa: BLE001 - no right to list sockets: oldest is kept
+        return set()
+    _listen.update(at=now, pids=pids)
+    return set(pids)
 
 
 def snapshot():
@@ -146,10 +154,7 @@ def snapshot():
             rows.append({"pid": i["pid"], "ppid": i["ppid"] or 0, "name": i["name"] or "", "cmd": cmd,
                          "created": i["create_time"] or 0, "status": i.get("status") or ""})
         consoles.mark_hosts(rows)
-        try:
-            listening = {x.pid for x in psutil.net_connections(kind="inet") if x.status == "LISTEN" and x.pid}
-        except Exception:  # noqa: BLE001 - no right to list sockets: oldest is kept
-            pass
+        listening = _listening(psutil)
     except Exception:  # noqa: BLE001
         pass
     return rows, listening

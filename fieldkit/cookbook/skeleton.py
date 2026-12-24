@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from . import registry, schema
+from fieldkit.core.settings import load_yaml
 
 ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
@@ -64,7 +65,7 @@ def new(pid, name, purpose, github, recipe, platforms=("linux", "windows"), root
     if folder.exists():
         raise ValueError(f"{folder.as_posix()} already exists")
     out = files(pid, name, purpose, github, recipe, platforms, why=why)
-    bad = schema.problems(yaml.safe_load(out["cookbook.yaml"]), pid)
+    bad = schema.problems(load_yaml(out["cookbook.yaml"]), pid)
     if bad:
         raise ValueError("the skeleton is not valid: " + "; ".join(bad))
     folder.mkdir(parents=True)

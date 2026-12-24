@@ -25,15 +25,15 @@ Fail closed: a source or document that cannot be read is a finding, never skippe
 from pathlib import Path
 
 from . import checks
+from fieldkit.core.settings import load_yaml
 
 KEYS = ("sources", "source_heads", "layman", "developer", "plain")
 
 
 def load_manifest(path):
     """-> {sources, source_heads, layman, developer, plain: [Path], head_lines: int}; relative paths from the file."""
-    import yaml
     path = Path(path)
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    data = load_yaml(path.read_text(encoding="utf-8")) or {}
     unknown = set(data) - set(KEYS) - {"head_lines"}
     if unknown:
         raise ValueError(f"{path}: unknown key(s) {sorted(unknown)}; known: {', '.join(KEYS)}, head_lines")

@@ -55,6 +55,7 @@ from pathlib import Path
 
 from . import peers as local_peers
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 PORT = 47077
 MAX_REQUEST = 64 * 1024
@@ -623,13 +624,12 @@ def store(kind, req):
 def approvals():
     """link.yaml (which agents a peer may start, in which folder, with which budget) counts only when APPROVAL.json
     pins its exact bytes."""
-    import yaml
     p, a = home() / "link.yaml", home() / "link-approval.json"
     if not p.is_file() or not a.is_file():
         return {}, "no approved link.yaml: every ask goes to the owner"
     if json.loads(a.read_text(encoding="utf-8")).get("sha256") != hashlib.sha256(p.read_bytes()).hexdigest():
         return {}, "link.yaml changed after its approval: void"
-    return yaml.safe_load(p.read_text(encoding="utf-8")) or {}, "approved"
+    return load_yaml(p.read_text(encoding="utf-8")) or {}, "approved"
 
 
 PUT_FOLDERS = {
@@ -733,8 +733,7 @@ def approve(confirm=None, say=print, isatty=None, allow=None, cwd=None, wall_min
         if confirm is None and not (isatty if isatty is not None else sys.stdin.isatty()):
             say("REFUSED: approving needs the owner typing yes at a real terminal (link.yaml left as it was)")
             return 3
-        import yaml
-        d = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
+        d = (load_yaml(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
         if allow is not None:
             names = [x.strip() for a in allow for x in str(a).split(",") if x.strip()]
             unknown = [x for x in names if x not in AGENTS]
@@ -770,8 +769,7 @@ def approve(confirm=None, say=print, isatty=None, allow=None, cwd=None, wall_min
         say(f"written {p}: edit it, then run approve again")
         return 2
     say(p.read_text(encoding="utf-8"))
-    import yaml
-    d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    d = load_yaml(p.read_text(encoding="utf-8")) or {}
     if d.get("allow_start") and not d.get("cwd"):
         say("PROBLEM: allow_start needs cwd")
         return 2

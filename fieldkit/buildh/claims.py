@@ -72,6 +72,7 @@ import yaml
 from . import decisions as dec
 from . import firefox, proof
 from . import verify as vf
+from fieldkit.core.settings import load_yaml
 
 REGISTER = Path("claims") / "CLAIMS.yaml"
 HUNK_OK = ("APPLIED", "ALREADY-UPSTREAM", "RELOCATED", "HAND-PORTED")
@@ -997,7 +998,7 @@ def load_register(owner_root):
     p = Path(owner_root) / REGISTER
     if not p.is_file():
         return {"path": str(p), "exists": False, "claims": [], "patch_decisions": {}, "sources_excluded": {}, "problems": []}
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     claims = data.get("claims") or []
     problems, seen = [], set()
     for c in claims:
@@ -1026,7 +1027,7 @@ def save_register(owner_root, reg):
     p.parent.mkdir(parents=True, exist_ok=True)
     retired = reg.get("retired")
     if retired is None and p.is_file():        # a save that does not handle retired entries keeps them as they are
-        retired = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("retired")
+        retired = (load_yaml(p.read_text(encoding="utf-8")) or {}).get("retired")
     data = {"version": 1, "patch_decisions": reg.get("patch_decisions") or {},
             "sources_excluded": reg.get("sources_excluded") or {}, "claims": reg["claims"]}
     if retired:
@@ -1048,7 +1049,7 @@ def retire_stale(task_id, install_dir=None, today=None):
     res = run(task_id, install_dir=install_dir, write=False)
     stale = {c["id"]: c.get("why") or "stale" for c in res["claims"] if c.get("verdict") == "STALE"}
     p = Path(owner) / REGISTER
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     keep, retired = [], list(data.get("retired") or [])
     for c in data.get("claims") or []:
         if c.get("id") in stale:

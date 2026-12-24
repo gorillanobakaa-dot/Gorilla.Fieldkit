@@ -68,10 +68,12 @@
 - glob: "fieldkit/*.py"
   also: true
   tests:
+    - tests/test_cmdtree.py
     - tests/test_command_strings.py
     - tests/test_compaction_automatic.py
     - tests/test_counsel.py
     - tests/test_hog_churn.py
+    - tests/test_jobadapters.py
     - tests/test_next_lines.py
     - tests/test_onestart.py
     - tests/test_console_launcher.py

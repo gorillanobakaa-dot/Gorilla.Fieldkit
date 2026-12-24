@@ -6,8 +6,8 @@ looks small and blurred. So: corners transparent, subject fills >= 90 % of the f
 frame, a simplified small variant when 16-32 px turns to mush. Works the same on Windows, Linux and macOS (Pillow)."""
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 try:
     import numpy as np
@@ -26,7 +26,7 @@ MIN_HEX = 6
 
 
 def sizes_data() -> dict:
-    return yaml.safe_load((HERE / "sizes.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "sizes.yaml").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- per-product flame palettes
@@ -36,7 +36,7 @@ _HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 def palettes_data(path=None) -> dict:
     """{product name: {project|recipe, flames: [dark, mid, light]}} from fieldkit/icons/palettes.yaml."""
-    return yaml.safe_load(Path(path or HERE / "palettes.yaml").read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or HERE / "palettes.yaml").read_text(encoding="utf-8")) or {}
 
 
 def palette_problems(products: dict, looks: dict | None = None) -> list:

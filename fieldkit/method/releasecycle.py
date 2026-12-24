@@ -44,9 +44,9 @@ from fieldkit import proc as fkproc
 import time
 from pathlib import Path
 
-import yaml
 
 from ..core import settings
+from fieldkit.core.settings import load_yaml
 
 STAGES = ["audit-start", "build", "checksums", "screenshots", "notes", "on-base", "publish", "verify-page",
           "installed", "leftovers"]
@@ -86,7 +86,7 @@ def load(path, version):
         raise FileNotFoundError(f"no release file {p}: write it once per project (see fieldkit release-cycle --help)")
     if not re.fullmatch(r"v\d+\.\d+\.\d+", version or ""):
         raise ValueError(f"the version must look like v1.2.3, got {version!r}")
-    r = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    r = load_yaml(p.read_text(encoding="utf-8")) or {}
     for k in ("project", "repo", "assets", "notes"):
         if not r.get(k):
             raise ValueError(f"{p.name} lacks {k}")

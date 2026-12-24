@@ -46,6 +46,7 @@ from pathlib import Path
 
 from ..core import settings
 from ..core.host import host
+from fieldkit.core.settings import load_yaml
 
 INSTALL = {
     "windows": "winget install --id GoLang.Go -e   (or the installer from https://go.dev/dl/), then open a new terminal",
@@ -314,11 +315,10 @@ def src_line(name, local=None):
 def doctor_row(pipeline, local=None):
     """fieldkit doctor --for PIPELINE: a Go app pipeline whose src is neither a var default nor in goapps -> a MISS
     row with the entry to add; the entry present -> an ok row; not a Go app pipeline -> None."""
-    import yaml
     f = Path(__file__).parent / "pipelines" / f"{pipeline}.yaml"
     try:
         text = f.read_text(encoding="utf-8")
-        spec = yaml.safe_load(text) or {}
+        spec = load_yaml(text) or {}
     except (OSError, ValueError):
         return None
     v = spec.get("vars") or {}

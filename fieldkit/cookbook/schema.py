@@ -36,6 +36,7 @@ import shlex
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 SYSTEMS = {"linux", "windows", "macos"}
 STEP_KEYS = ("id", "does", "run", "check", "systems", "next", "enforced_by")   # enforced_by: what enforces the step (G15.4)
@@ -60,7 +61,7 @@ def load(path):
         if hit and hit[0] == key:
             d = copy.deepcopy(hit[1])
         else:
-            d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            d = load_yaml(p.read_text(encoding="utf-8")) or {}
             from ..core import filecache
             if filecache.settled(st):
                 _LOADED[str(p)] = (key, copy.deepcopy(d))

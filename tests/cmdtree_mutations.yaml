@@ -53,3 +53,15 @@
   - '        if w in node["c"]:'
   - '        if False:'
   why: a plain choice beside a deepened one is called unknown
+- file: fieldkit/core/cmdtree.py
+  swap: ['    subprocess.Popen.__init__ = refuse', '    pass']
+  why: building the command tree runs no command for real
+- file: fieldkit/core/cmdtree.py
+  swap: ['        if threading.get_ident() != mine: ', '        if False: ']
+  why: a gate that runs beside the build may start its program
+- file: fieldkit/core/settings.py
+  swap: ['Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)', 'Loader=yaml.SafeLoader']
+  why: YAML is read by libyaml where it is built in, 9 times faster
+- file: fieldkit/aliases.py
+  swap: ['    if len(parts) == 3 and not parts[0].strip():', '    if False:']
+  why: a docstring is read without parsing the module below it

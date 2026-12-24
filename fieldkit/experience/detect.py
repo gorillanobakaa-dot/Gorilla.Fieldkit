@@ -9,8 +9,8 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 PATTERNS = HERE / "patterns.yaml"
@@ -22,7 +22,7 @@ SKIP = {"node_modules", ".git", ".hg", "__pycache__", "AppData", "Library", ".ca
 
 
 def load(path=None):
-    data = yaml.safe_load(Path(path or PATTERNS).read_text(encoding="utf-8")) or {}
+    data = load_yaml(Path(path or PATTERNS).read_text(encoding="utf-8")) or {}
     return data
 
 
@@ -197,4 +197,4 @@ def fit(data=None, search_roots=None):
 
 
 def agents(path=None):
-    return (yaml.safe_load(Path(path or AGENTS).read_text(encoding="utf-8")) or {}).get("agents") or {}
+    return (load_yaml(Path(path or AGENTS).read_text(encoding="utf-8")) or {}).get("agents") or {}

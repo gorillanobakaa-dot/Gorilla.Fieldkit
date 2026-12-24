@@ -6,8 +6,8 @@ out, and FAILS an ask that only counts items ("9 items wait for you"). Offline, 
 """
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 SECTION = "Hidden sessions"
 _COUNT_EN = r"\d+\s+(?:items?|things|requests|decisions|questions|tasks)\s+(?:wait|are waiting|await)"
@@ -48,7 +48,7 @@ def hidden_problems(sections, jobs):
 def _count_regex():
     pats = [_COUNT_EN]
     try:
-        d = yaml.safe_load((Path(__file__).parent / "templates" / "common.yaml").read_text(encoding="utf-8"))
+        d = load_yaml((Path(__file__).parent / "templates" / "common.yaml").read_text(encoding="utf-8"))
         for ph in (d.get("phrases") or {}).values():
             s = (ph or {}).get("n_inbox")
             if s:

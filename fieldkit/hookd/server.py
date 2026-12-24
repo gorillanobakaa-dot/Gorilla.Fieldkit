@@ -66,11 +66,14 @@ def resident_mb():
         return 0.0
 
 
-STAY = ("ctypes",)   # never imported twice: each import of ctypes builds its types again and the old ones are never freed
+# never imported twice. ctypes: each import builds its types again and the old ones are never freed. yaml: its compiled half
+# (yaml._yaml) stays loaded and holds the classes of the first import, so a second import of the Python half reads nothing
+# (2026-12-24: from the second call on the list of covered repositories was empty, and a hand-typed push passed).
+STAY = ("ctypes", "yaml")
 
 
 def drop_strangers(baseline):
-    """Forget the pure-Python modules a hook pulled in on its own (yaml, ast, inspect, email ...): they are not
+    """Forget the pure-Python modules a hook pulled in on its own (ast, inspect, email ...): they are not
     needed for the next call and hold the most memory. Modules loaded at start (baseline) stay, and so does STAY:
     dropping ctypes cost 0.3 MB that never came back on EVERY call, so the server passed its budget after four calls
     (2026-12-23, measured: 42 MB after the first call, 68 MB after 40; with ctypes kept 48 MB after 55)."""
@@ -86,6 +89,15 @@ def preload(names):
     for name in names:
         with contextlib.suppress(Exception):
             importlib.import_module(name)
+
+
+def tidy(baseline, modules):
+    """After a call: forget what it loaded, then import what the server had at its start, for the next call.
+    Only that: until 2026-12-24 every Fieldkit module any hook had ever loaded was imported again after every call, so
+    after one prompt hook each call cost 100 ms more and the server passed its 50 MB (72 calls: 9.6 s, now 4.0 s)."""
+    drop()
+    drop_strangers(baseline)
+    preload(modules)
 
 
 # how the server calls each hook that is not `module.hook(stdin)`: (module, call)
@@ -263,10 +275,8 @@ def main():
             except Exception:
                 pass                              # the closed connection sends the client down the cold path
         wall = time.monotonic() - wall0           # the call itself, before the re-import for the next one
-        names = drop()
         os.chdir(home)
-        drop_strangers(baseline)
-        preload(names or modules)
+        tidy(baseline, modules)
         stats.add(LAST.get("module"), time.process_time() - cpu0, wall)
         stats.write()
         if mtimes() != source:

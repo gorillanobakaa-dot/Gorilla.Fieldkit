@@ -19,7 +19,6 @@ confirms it.
 import re
 from pathlib import Path
 
-import yaml
 
 from ..core import settings
 
@@ -44,7 +43,7 @@ def data_dir(local=None):
 
 
 def load_yaml(path):
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return settings.load_yaml(Path(path).read_text(encoding="utf-8")) or {}
 
 
 def T(v, lang="en", where=""):

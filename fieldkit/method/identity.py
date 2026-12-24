@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from .. import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).resolve().parent.parent / "desk" / "commit_identity.yaml"
 FIX = ("set the owner's noreply address: git config user.email ID+LOGIN@users.noreply.github.com "
@@ -23,8 +24,7 @@ FIX = ("set the owner's noreply address: git config user.email ID+LOGIN@users.no
 
 
 def allowed_patterns(path=DATA):
-    import yaml
-    d = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path).read_text(encoding="utf-8")) or {}
     return [str(p).lower() for p in (d.get("owners") or []) + (d.get("bots") or [])]
 
 

@@ -23,14 +23,15 @@ import time
 ARCHIVE_TOOLS = ("archive_session",)
 
 
-def _last_handover_from(me):
-    """-> the newest handover entry that took the seat from `me`, or None."""
+def _last_handover_from(me, n=None):
+    """-> the newest handover that took the seat from `me`, or None. NET.yaml keeps it (written by handover); only a
+    net with no such record yet (made before it) is read from the log, whole: a tail read could miss an old one."""
     from . import net
-    last = None
-    for _off, e in net.entries():
-        if e.get("kind") == "handover" and (e.get("data") or {}).get("previous") == me:
-            last = e
-    return last
+    n = net.load_net() if n is None else n
+    lh = n.get("last_handover")
+    if not isinstance(lh, dict):
+        lh = net.handovers_from_log()
+    return lh.get(me)
 
 
 def verdict(me, now=None):
@@ -45,7 +46,7 @@ def verdict(me, now=None):
                "you hold the Zero seat: hand it over first (`fieldkit zero handover --to ST`, or `fieldkit rotate "
                "handover` and let the relief `--take`), write state/coordination/HANDOFF.md, then retire")
         return {"ok": False, "reason": why, "zero": zero, "handover": None}
-    h = _last_handover_from(me)
+    h = _last_handover_from(me, n)
     if h is None:
         return {"ok": True, "reason": "not Zero (never held the seat in this log)", "zero": zero, "handover": None}
     if not zero:
