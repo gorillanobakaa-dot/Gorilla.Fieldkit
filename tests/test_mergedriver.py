@@ -522,13 +522,13 @@ def _merge(tmp_path, path, base, ours, theirs):
     return md.merge(*files, path), files[1].read_bytes().decode("utf-8")
 
 
-PLAN = "# Plan\n\n| ID | What |\n|---|---|\n| G1.1 | one |\n| G1.2 | two |\n\ntext\n"
+TABLE = "# Plan\n\n| ID | What |\n|---|---|\n| G1.1 | one |\n| G1.2 | two |\n\ntext\n"
 
 
 def test_two_prs_editing_neighbouring_plan_rows_merge_by_row_id(tmp_path):
-    ours = PLAN.replace("| one |", "| one DONE |").replace("| G1.2 | two |\n", "| G1.2 | two |\n| G1.3 | ours |\n")
-    theirs = PLAN.replace("| two |", "| two DONE |").replace("| G1.2 | two DONE |\n", "| G1.2 | two DONE |\n| G1.4 | t |\n")
-    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", PLAN, ours, theirs)
+    ours = TABLE.replace("| one |", "| one DONE |").replace("| G1.2 | two |\n", "| G1.2 | two |\n| G1.3 | ours |\n")
+    theirs = TABLE.replace("| two |", "| two DONE |").replace("| G1.2 | two DONE |\n", "| G1.2 | two DONE |\n| G1.4 | t |\n")
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-TABLE.md", TABLE, ours, theirs)
     assert rc == 0 and "<<<<" not in out
     for row in ("| G1.1 | one DONE |", "| G1.2 | two DONE |", "| G1.3 | ours |", "| G1.4 | t |"):
         assert out.count(row) == 1
@@ -536,8 +536,8 @@ def test_two_prs_editing_neighbouring_plan_rows_merge_by_row_id(tmp_path):
 
 
 def test_one_row_edited_two_ways_is_still_a_conflict(tmp_path):
-    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", PLAN, PLAN.replace("| one |", "| ours |"),
-                     PLAN.replace("| one |", "| theirs |"))
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-TABLE.md", TABLE, TABLE.replace("| one |", "| ours |"),
+                     TABLE.replace("| one |", "| theirs |"))
     assert rc == 1 and "<<<<" in out
 
 
