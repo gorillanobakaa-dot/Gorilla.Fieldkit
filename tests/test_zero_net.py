@@ -1166,6 +1166,9 @@ def test_a_note_to_a_former_zero_is_forwarded_without_reading_the_log(monkeypatc
     net.save_net(old)                                                   # Zero is permanent: no seat change will fill it
     assert ZERO in net.former_zeros(old)
     assert ZERO in net.load_net()["former_zeros"]
+    listed = {"former_zeros": ["claude:dddddddd@HOSTA"]}                # a list that exists grows by the Zero that left
+    net._record_former(listed, ZERO)
+    assert listed["former_zeros"] == sorted(["claude:dddddddd@HOSTA", ZERO])
 
 
 @pytest.mark.parametrize("ended,told", [(False, [1, 2, 4, 8, 16, 32, 64]), (True, [1, 2])])
