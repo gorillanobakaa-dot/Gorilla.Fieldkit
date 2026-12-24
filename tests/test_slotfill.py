@@ -1316,3 +1316,8 @@ def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(argv, 0, b"aaa blob %d\n%s\nbbb missing\n" % (len(text), text), b"")
     monkeypatch.setattr(fkproc, "run", run)
     assert slotfill._main_file_rows(tmp_path, slotfill.ROWS_REL) is None, "a plan with a row missing is never used"
+
+
+def test_the_row_brief_warns_of_the_words_the_guard_refuses_in_a_branch_name():
+    """2026-12-23: a finished repair stayed on no branch because its branch name held the word `clean`."""
+    assert "none of the words clean, reset, rebase" in slotfill.BRIEF and "git commit --amend" in slotfill.BRIEF

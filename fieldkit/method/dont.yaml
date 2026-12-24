@@ -785,3 +785,8 @@ rules:
     cost: "2026-12-23, twice in one evening: a row that waits for ever held the one heavy place of the computer for 22 and 12 minutes while six proofs stood in line behind it."
     do: "Change what the code does when it gives up (raise -> break), or bound the loop well above the test."
     proof: "tests/test_proof_rows_end.py"
+  - id: session.no-guard-word-in-a-branch-name
+    dont: "Name a branch, or write a commit message on the command line, with a word the guard refuses: clean, reset, rebase, stash."
+    cost: "2026-12-23: a job had finished its repair and named the branch `fix/...-test-clean-id`. The guard reads `git ... clean` in one line as deleting work: nine tries were refused, the job ended blocked with its commit on no branch, and the same row was done again by another job."
+    do: "Use another word in the name. Put a long commit message in a file (`git commit -F FILE`). When a harmless git command is refused, look first for a guard word in the names you chose."
+    proof: "tests/test_slotfill.py: the row brief says it"

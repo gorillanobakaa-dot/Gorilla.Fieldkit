@@ -209,6 +209,8 @@ Repository: {repo}. Plan item: {row}. Status now: {state}.
 
 1. Check live state first: the branch, the PR, whether another session has the row. Finish existing code; do not rewrite it.
 2. Do the row on a `fix/` or `feat/` branch (the mandate refuses `g/`) with a test that fails on the old code (`fieldkit mutate`). Tests run in CI.
+   The guard reads the whole command line: a branch name or commit message holds none of the words clean, reset, rebase,
+   stash. Never `git commit --amend`: make a second commit.
    A large row is never skipped: do its first stage that fits in one PR, push it, and name the remaining stages in your
    report note (`ROWS: X=partly:PR_NUMBER`, the number of the PR you sent). "Too big" alone is not a result.
 3. Commit, then `fieldkit ship push --auto` (PR, auto-merge on green CI).
