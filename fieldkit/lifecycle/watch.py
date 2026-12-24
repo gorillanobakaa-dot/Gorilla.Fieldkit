@@ -76,17 +76,41 @@ def plan_id(t):
     return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
 
 
-def _followed(t, led):
-    """True when a later task of the same brief (same hash, else same title) is started or done."""
-    pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
+WAKE_PR = re.compile(r"Decide what only a model can:\s*[a-z-]+:(\d+):([0-9a-f]{6,40})", re.I)
+
+
+def _wake_pr(t):
+    """-> (pull request, head) a wake job's title names, or None."""
+    m = WAKE_PR.match(str(t.get("title") or ""))
+    return (m.group(1), m.group(2)) if m else None
+
+
+def _wake_followed(t, led):
+    """True when a later wake job names the same pull request on a NEW head."""
+    wk = _wake_pr(t)
+    if not wk:
+        return False
     for o in led.values():
-        if o["id"] == t["id"] or o.get("status") in ENDED:
-            continue
-        same = (o.get("hash") and o.get("hash") == t.get("hash")) or (o.get("title") and o.get("title") == t.get("title"))
-        same = same or bool(pid and o.get("status") in ("started", "done") and plan_id(o) == pid)
-        if same and _t(o.get("at")) >= _t(t.get("at")):
+        ow = _wake_pr(o)
+        if o["id"] != t["id"] and ow and ow[0] == wk[0] and ow[1] != wk[1] and _t(o.get("at")) >= _t(t.get("at")):
             return True
     return False
+
+
+def _same_work(o, t, pid):
+    """True when job `o` is the same brief, the same title, or (with `pid`) a running or done job of the same plan row."""
+    if (o.get("hash") and o.get("hash") == t.get("hash")) or (o.get("title") and o.get("title") == t.get("title")):
+        return True
+    return bool(pid and o.get("status") in ("started", "done") and plan_id(o) == pid)
+
+
+def _followed(t, led):
+    """True when a later task of the same brief (same hash, else same title) is started or done."""
+    if _wake_followed(t, led):
+        return True
+    pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
+    return any(o["id"] != t["id"] and o.get("status") not in ENDED and _same_work(o, t, pid) and _t(o.get("at")) >= _t(t.get("at"))
+               for o in led.values())
 
 
 def rows_worked(t):
