@@ -2775,6 +2775,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
                     "findings": found, "gh": gh_err}
         alarmed, looked = False, time.monotonic()
+        from ..hog.registry import mark                  # loops.jsonl names the costly rules of EVERY round, also a scheduled one
+        mark("look")
         for name in turn_order(RULES, st["own"], queue_waits(p, cfg, st)):
             fn = RULES[name]
             if not alarmed and name not in STARTS_FIRST:
@@ -2788,6 +2790,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
                 continue
+            mark("between")
             cpu0, wall0 = time.process_time(), time.monotonic()
             try:
                 new = fn(p, rc, st, ctx)
@@ -2797,6 +2800,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
             used = time.process_time() - cpu0
+            mark(name)
             if used >= SLOW_RULE_CPU_S:                  # the next profile names the cost without a new run
                 st.setdefault("slow_rules", {})[name] = round(used, 1)
             else:
