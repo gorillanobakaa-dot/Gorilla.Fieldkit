@@ -56,6 +56,12 @@ def _quiet():
 KEEP = 8                                             # commits whose files are kept (about 2 MB each)
 
 
+def _changes_the_build(line):
+    """A line of `git status --porcelain`: False only for a file outside fieldkit/ that git does not know. Nothing reads
+    such a file here, and a checkout people work in always has one: the main checkout never used its kept files."""
+    return not line.startswith("??") or line[2:].strip(' "').startswith("fieldkit/")
+
+
 def _shelf(root=None):
     """-> the folder that holds the files made for exactly this commit, shared by every worktree of the clone; None when
     the checkout is changed (then only a real build is right) or git cannot say. A new worktree of a job cost 20 to 60 s
@@ -64,7 +70,7 @@ def _shelf(root=None):
     code, tree = _git(root, "rev-parse", "HEAD^{tree}")
     clean, changed = _git(root, "status", "--porcelain")
     where, common = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if code or clean or where or len(tree) != 1 or changed or not common:
+    if code or clean or where or len(tree) != 1 or any(map(_changes_the_build, changed)) or not common:
         return None
     return Path(common[0]) / "fieldkit-generated" / f"{tree[0]}-py{sys.version_info[0]}.{sys.version_info[1]}"
 

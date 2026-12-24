@@ -1,5 +1,5 @@
 - file: fieldkit/core/generated.py
-  swap: ['or changed or not common', 'or not common']
+  swap: ['or any(map(_changes_the_build, changed)) or not common', 'or not common']
   why: a changed checkout gets the files of the commit before the change
 - file: fieldkit/core/generated.py
   swap: ["    if shelf and not fresh:\n        done = _take(shelf)", "    if False:\n        done = _take(shelf)"]
@@ -13,3 +13,12 @@
 - file: fieldkit/core/generated.py
   swap: ['with oslock.held(str(shelf) + ".oslock", 300, 0.1):', 'with open(os.devnull):']
   why: two push gates build the same files side by side
+- file: fieldkit/core/generated.py
+  swap: ['return not line.startswith("??") or', 'return True or']
+  why: a stray note in the main checkout makes every update build the files again (5 minutes of the keeper, 2026-12-24)
+- file: fieldkit/core/generated.py
+  swap: [".startswith(\"fieldkit/\")", ".startswith(\"nothing/\")"]
+  why: a new module git does not know yet gets the files of the commit without it
+- file: fieldkit/core/sync.py
+  swap: ['"--detach", "--quiet", target, env=later)', '"--detach", "--quiet", target)']
+  why: the keeper waits while git's hook compiles what a process of its own compiles right after
