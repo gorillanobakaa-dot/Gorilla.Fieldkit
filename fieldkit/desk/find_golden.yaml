@@ -4,6 +4,7 @@
 en:
   send: ["contact antigravity", "tell antigravity to", "get in touch with", "message a session"]   # G15.48
   thermal-monitor: ["my computer is hot", "the laptop overheats"]
+  hog-consoles: ["black windows keep opening", "black windows flash"]   # owner 2026-12-24: the search led to the network tools
   gorilla-size-find: ["find a file", "where is my file"]
   hog: ["my computer is slow", "what slows down my computer"]
   models-preset: ["lmstudio profile", "lmstudio preset"]   # I-62, owner 2026-12-11
@@ -19,6 +20,7 @@ en:
 ro:
   send: ["trimite lui antigravity", "scrie-i lui", "contactează"]
   thermal-monitor: ["calculatorul e fierbinte", "laptopul se încălzește"]
+  hog-consoles: ["se deschid ferestre negre", "ferestre negre"]
   gorilla-size-find: ["găsește un fișier", "unde e fișierul meu"]
   hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul"]
   sitrep: ["stare", "unde suntem", "ce s-a făcut", "raporteaza", "raportează"]
