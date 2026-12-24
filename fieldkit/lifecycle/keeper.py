@@ -2031,8 +2031,11 @@ def rule_plan_flip(p, cfg, st, ctx):
     return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
 def _brief_rewritten(p, brief, ran):
-    """Is the brief file newer than the start of its newest job, as the ledger wrote it? Not the time the pass began:
-    2026-12-24 three briefs were written one second into a pass that started them, and all three looked rewritten."""
+    """Is the brief file newer than the start of its newest job, as the ledger wrote it, and does none of
+    its jobs run? Not the time the pass began: 2026-12-24 three briefs were written one second
+    into a pass that started them, and all three looked rewritten."""
+    if not ran or any(t.get("status") in tasks.LIVE for t in ran):
+        return False
     stamp = max(str(t.get("at") or "") for t in ran)
     bp = Path(str(brief))
     bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
@@ -2064,7 +2067,7 @@ def rule_queue_start(p, cfg, st, ctx):
             continue
         if key in st["queue"]:
             refused = str(st["queue"][key]).startswith("refused ")
-            if ran and not refused and not any(t.get("status") in tasks.LIVE for t in ran) and _brief_rewritten(p, it["brief"], ran):
+            if not refused and _brief_rewritten(p, it["brief"], ran):
                 # queued again with a new round written in it, and no job of it runs: start again
                 why.append(f"queued {it['brief']}: file is newer than its last start, started again")
             elif ran and all(t.get("status") == "done" for t in ran):
