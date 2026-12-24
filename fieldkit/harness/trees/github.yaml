@@ -1,0 +1,82 @@
+# The GitHub harness (owner 2026-12-24: everything about GitHub is one harness with one door and a clear structure).
+# A part has a plain question and its commands in the order of use. A command is
+#   NAME                         a short name of fieldkit/desk/aliases.yaml: its line and what it runs are read from there
+#   {verb, run, does}            a word that has no short name of its own
+# The word after `fk github` is NAME without "gh-", or `verb`.
+# `by_name` commands change GitHub, a branch or this computer: the tree shows how to type them and does not start them.
+# tests/test_harness_tree.py: every GitHub short name stands here exactly once, so a new command cannot be forgotten.
+title: "The GitHub harness: administration, pull requests, tests, merging, releases, settings"
+door: fk github
+by_name: [push, gh-update, gh-close, gh-rerun, train, gh-supersede, release, release-cycle, publish, prune, gh-cache, ci-steps, triage-learn]
+parts:
+- id: admin
+  title: Administration
+  ask: How fast are we, what holds us up, did a repair help?
+  commands:
+  - where
+  - kpi
+  - {verb: compare, run: "kpi compare", does: "the same numbers before and after a moment (--at TIME): did the change help?"}
+  - {verb: refusals, run: "kpi refusals", does: "commands our own guards refused, per 1,000, day by day, before and after a day (--at DAY)"}
+  - {verb: round, run: "kpi batch", does: "one round of the merge train, step by step, with the tests that failed"}
+  - {verb: seconds, run: "kpi seconds", does: "which rules of the keeper's last round were slow"}
+  - {verb: rows, run: "kpi rows", does: "plan rows that say DONE and name no proof"}
+  - gh-speed
+  - gh-since
+  - gh-findings
+- id: requests
+  title: Pull requests
+  ask: Which changes wait, and what does each one need?
+  commands: [{verb: now, run: gh, does: "GitHub now: runners used and free, the queue, pull requests, the last hour (fk gh)"}, gh-pr, push, gh-update, gh-close]
+- id: tests
+  title: Tests on GitHub (CI)
+  ask: What runs, what is red, and why?
+  commands: [ci, ci-board, gh-runs, gh-log, gh-reds, gh-rerun, mainred, flaky, strikes, triage, triage-learn, gh-lessons, ci-steps, ciaudit]
+- id: checks
+  title: Checks before a push
+  ask: Will it pass before it goes up?
+  commands: [preflight, preflight-audit, weaken, identity, version-sync, gen]
+- id: merging
+  title: Merging
+  ask: How do finished changes get into main?
+  commands: [train, gh-supersede]
+- id: loops
+  title: What runs by itself
+  ask: Which loop does this without a person or a model, and is it alive?
+  commands:
+  - {verb: keeper, run: "keeper status", does: "the keeper: the round that starts jobs, repairs red requests and starts the merge train"}
+  - queue
+- id: releases
+  title: Releases
+  ask: How does a version reach people?
+  commands: [release, unreleased, release-cycle, release-page, publish]
+- id: settings
+  title: Settings and profiles
+  ask: Is GitHub set up right, and which settings make the work faster?
+  commands:
+  - {verb: profiles, run: "github profiles", does: "the ready-made sets of settings, one paragraph each"}
+  - {verb: explain, run: "github explain", does: "every setting of one profile in plain words (reads only)"}
+  - {verb: audit, run: "github audit", does: "each setting that slows merging or asks for approvals, against the speed profile (reads only)"}
+  - {verb: plan, run: "github plan", does: "this repository against a profile: what is, what would change (reads only)"}
+  - {verb: apply, run: "github apply", does: "a person switches a profile on: asked before each change, with a way back"}
+  - {verb: check, run: "github check", does: "is the repository still as the profile says, and free of every known mistake?"}
+  - {verb: undo, run: "github undo", does: "put the settings back from the copy made before the change"}
+  - {verb: standing, run: "github standing", does: "the one saved choice that every repository follows"}
+  - {verb: welcome, run: "github welcome", does: "look a new repository over once and save one choice"}
+  - {verb: doctor, run: "github doctor", does: "what this computer still needs before settings can be changed"}
+  - {verb: restore, run: "github restore", does: "put back the text a page or request had before"}
+  - {verb: menu, run: "github menu", does: "the same as a guided menu"}
+  - {verb: repo-check, run: "ship doctor", does: "every repository setting against the wanted list; adds missing protection, asks before removing any (fk gh-doctor)"}
+- id: room
+  title: Limits and cleaning up
+  ask: How much does GitHub let us do, and what can go?
+  commands: [gh-limits, gh-runners, gh-cache, gh-docs, gh-branches, prune]
+- id: cookbook
+  title: Cookbook
+  ask: How is it done, step by step?
+  commands:
+  - {verb: steps, run: "skills load fieldkit-ship", does: "the GitHub cookbook: from opening a job to a published release, with proof and way back for each step"}
+  - {verb: change, run: "cookbook next fieldkit change", does: "the next step of getting a change merged"}
+  - {verb: job, run: "cookbook next fieldkit job", does: "the next step of giving a job to a worker and seeing it into main"}
+  - {verb: publish-steps, run: "cookbook next fieldkit release", does: "the next step of publishing a version"}
+  - {verb: setup, run: "skills load fieldkit-github", does: "how to set a repository up for fast merging, in plain words"}
+  - {verb: donts, run: "dont ci", does: "what not to build again, and what works instead"}

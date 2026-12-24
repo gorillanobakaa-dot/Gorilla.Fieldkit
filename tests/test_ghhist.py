@@ -68,6 +68,9 @@ def test_lookback_queue_wait_skips_skipped_jobs_and_measures_red_to_green(fake):
     assert r["prs"]["merged"] == 4 and r["prs"]["merged_per_day"] == 2.0
     assert [x["tag"] for x in r["releases"]] == ["v2"]
     assert r["runs"]["cancelled_by"].startswith("NOT MEASURED")
+    assert "Main of App: green since" in ghhist.render_lookback(r)
+    m.update(red=True, red_in=["proofs"])                                  # which suite is red: the tests may be green
+    assert "Main of App: RED in proofs since" in ghhist.render_lookback(r)
 
 
 def test_finished_runs_are_read_once(fake):

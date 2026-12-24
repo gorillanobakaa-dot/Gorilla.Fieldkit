@@ -1698,8 +1698,7 @@ pages:
     - args:
       - gh-numbers
       - --show
-      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command:
-        fieldkit ship numbers)'
+      out: 'gh-numbers = the old name of fk kpi: merges per day and how long a green change waits (full command: fieldkit kpi)'
     errors:
     - when: GitHub refuses with a rate limit
       next: wait an hour, then fk gh-numbers again
@@ -4308,13 +4307,35 @@ pages:
     see:
     - fk status
     - fk sitrep
+  tree:
+    examples:
+    - args:
+      - tree
+      - --show
+      out: 'tree = every harness as a tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode tools can do, with their cookbooks (full command: fieldkit tree)'
+    errors:
+    - when: 'No harness is called NAME'
+      next: fk tree
+    see:
+    - fk session
+    - fk gh
+  kernel:
+    examples:
+    - args:
+      - kernel
+      - --show
+      out: 'kernel = the kernel harness as a tree: where it stands and its cookbook, step by step (full command: fieldkit tree kernel)'
+    errors:
+    - when: 'No harness is called NAME'
+      next: fk tree
+    see:
+    - fk tree
   session:
     examples:
     - args:
       - session
       - --show
-      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no
-        word opens a menu (full command: fieldkit session)'
+      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word shows them as a tree (full command: fieldkit session)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where

@@ -1,11 +1,11 @@
-"""Repository settings as data, and the fast path's numbers (plan G11.45).
+"""Repository settings as data (plan G11.45).
 
     fieldkit ship doctor                     this repository against fieldkit/desk/github-settings.yaml; adds protection
                                              under the mandate, asks the owner (inbox) for anything that removes it
     fieldkit ship doctor --all               every repository of the account (not archived, not forks)
     fieldkit ship doctor --check             read only: say the differences, change nothing
     fieldkit ship doctor --slug R --loosen   at the owner's terminal only: apply what removes protection, asked one by one
-    fieldkit ship numbers [--days N]         merges per day, minutes from green to merged, CI minutes per PR, conflicts
+    fieldkit ship numbers                    the old name of `fk kpi`: merges per day, minutes from green to merged
 
 A required check name that nothing recent reports (main's latest commits, recent pull requests) blocks every merge:
 it is reported (exit 3), never added, and its removal is the owner's.
@@ -15,12 +15,10 @@ No model. Every GitHub call goes through fieldkit.github.engine (gh).
 """
 import argparse
 import base64
-import calendar
 import fnmatch
 import hashlib
 import json
 import os
-import statistics
 import subprocess
 import sys
 import time
@@ -430,133 +428,6 @@ def start_if_stale(slug, argv_tail, now=None, spawn=None, pol=None):
         return False
 
 
-# ---- numbers --------------------------------------------------------------------------------------------------------
-def read_get(path):
-    """GET through gh; with no login, the public API without a credential (as core/sync._public_check_runs does). GitHub
-    then sees this address read a public repository, as `git fetch` already tells it."""
-    try:
-        return engine.api("GET", path)
-    except engine.GhError:
-        import urllib.error
-        import urllib.request
-        req = urllib.request.Request(f"https://api.github.com/{path}",
-                                     headers={"Accept": "application/vnd.github+json", "User-Agent": "fieldkit"})
-        for wait in (2, 8, None):                       # GitHub answers 502 to a heavy listing now and then
-            try:
-                with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - fixed https host
-                    return json.loads(resp.read().decode("utf-8"))
-            except urllib.error.HTTPError as e:
-                if e.code < 500 or wait is None:
-                    raise
-                time.sleep(wait)
-
-
-def _t(s):
-    return calendar.timegm(time.strptime(s, "%Y-%m-%dT%H:%M:%SZ"))
-
-
-def numbers(slug, days=7, get=read_get, now=None, sample=3, open_cap=20):
-    """The fast path's four numbers. A number with no data is None, never a guess."""
-    now = time.time() if now is None else now
-    since = now - days * 86400
-    merged = []
-    for page in range(1, 9):
-        rows = get(f"repos/{slug}/pulls?state=closed&sort=updated&direction=desc&per_page=50&page={page}")
-        merged += [p for p in rows if p.get("merged_at") and _t(p["merged_at"]) >= since]
-        if len(rows) < 50 or _t(rows[-1]["updated_at"]) < since:
-            break
-    runs = []
-    for page in (1, 2, 3):
-        got = get(f"repos/{slug}/actions/runs?event=pull_request&per_page=50&page={page}").get("workflow_runs") or []
-        runs += got
-        if len(got) < 50:
-            break
-    green = {}
-    for r in runs:
-        if r.get("conclusion") == "success":
-            green[r["head_sha"]] = max(green.get(r["head_sha"], 0), _t(r["updated_at"]))
-    wait = [(_t(p["merged_at"]) - green[p["head"]["sha"]]) / 60 for p in merged
-            if p["head"]["sha"] in green and _t(p["merged_at"]) >= green[p["head"]["sha"]]]
-    heads = {}
-    for r in runs:
-        heads.setdefault(r.get("head_branch"), set()).add(r["head_sha"])
-    per_run = []
-    for sha in [p["head"]["sha"] for p in merged if p["head"]["sha"] in green][:sample]:
-        total = 0.0
-        for r in [r for r in runs if r["head_sha"] == sha]:
-            for page in (1, 2, 3):
-                jobs = get(f"repos/{slug}/actions/runs/{r['id']}/jobs?per_page=100&page={page}").get("jobs") or []
-                total += sum((_t(j["completed_at"]) - _t(j["started_at"])) / 60 for j in jobs
-                             if j.get("started_at") and j.get("completed_at") and j.get("conclusion") != "skipped")
-                if len(jobs) < 100:
-                    break
-        per_run.append(total)
-    pushes = [len(heads[p["head"]["ref"]]) for p in merged if p["head"]["ref"] in heads]
-    every_open = get(f"repos/{slug}/pulls?state=open&per_page=100")
-    open_prs = every_open[:open_cap]
-    states = [get(f"repos/{slug}/pulls/{p['number']}").get("mergeable_state") for p in open_prs]
-    known = [s for s in states if s and s != "unknown"]
-    still, looked = green_still_open(slug, every_open, runs, get, now, open_cap)
-    med = statistics.median
-    return {"slug": slug, "days": days, "merged": len(merged), "merges_per_day": round(len(merged) / days, 1),
-            "green_to_merged_min": round(med(wait), 1) if wait else None, "green_to_merged_n": len(wait),
-            **waiting_numbers(wait, still, looked),
-            "ci_job_min_per_pr": round(med(per_run) * med(pushes)) if per_run and pushes else None,
-            "ci_job_min_per_run": round(med(per_run)) if per_run else None, "ci_sample": len(per_run),
-            "conflicting_share": round(sum(s == "dirty" for s in known) / len(known), 2) if known else None,
-            "open_checked": len(known)}
-
-
-DONE_GREEN = ("success", "skipped", "neutral")
-
-
-def waiting_numbers(wait, still, looked):
-    """-> the numbers a median hides: the slowest 1 in 10 that merged, and the oldest green one that did not."""
-    slow = round(sorted(wait)[int(round(0.9 * (len(wait) - 1)))]) if wait else None
-    minutes, pr = still[0] if still else (None, None)
-    return {"green_to_merged_slow_min": slow, "oldest_green_open_min": None if minutes is None else round(minutes),
-            "oldest_green_open_pr": pr, "green_open": len(still), "green_open_checked": looked}
-
-
-def green_since(slug, sha, runs, get):
-    """-> when the last check of this commit passed, or None while one is going, failed or missing."""
-    mine = [r for r in runs if r["head_sha"] == sha] or (
-        get(f"repos/{slug}/actions/runs?head_sha={sha}&per_page=30").get("workflow_runs") or [])
-    if not mine or any(r.get("conclusion") not in DONE_GREEN for r in mine):
-        return None
-    return max(_t(r["updated_at"]) for r in mine)
-
-
-def green_still_open(slug, open_prs, runs, get, now, cap):
-    """-> ([(minutes green, number)] longest first, how many were looked at): open pull requests whose checks all passed.
-
-    G18.120: the median counts the pull requests that merged; one that went green and never merged is in no median. The
-    `cap` not updated for the longest are looked at, never a draft (a draft is parked on purpose). One whose runs left
-    the recent list costs one read; a head with a run still going or failed is not green."""
-    out, looked = [], 0
-    ready = [p for p in open_prs if not p.get("draft") and (p.get("head") or {}).get("sha")]
-    for p in sorted(ready, key=lambda p: p.get("updated_at") or "")[:cap]:
-        since = green_since(slug, p["head"]["sha"], runs, get)
-        looked += 1
-        if since is not None:
-            out.append(((now - since) / 60, p["number"]))
-    return sorted(out, reverse=True), looked
-
-
-def number_lines(n):
-    def v(x):
-        return "not measured" if x is None else x
-    return [f"{n['slug']}, last {n['days']} days",
-            f"  merges per day:            {n['merges_per_day']} ({n['merged']} merged)",
-            f"  minutes, green to merged:  {v(n['green_to_merged_min'])} (median of {n['green_to_merged_n']}; "
-            f"the slowest 1 in 10 over {v(n['green_to_merged_slow_min'])})",
-            "  oldest green PR still open: " + (f"#{n['oldest_green_open_pr']}, green for {n['oldest_green_open_min']} min "
-                                                f"({n['green_open']} green of {n['green_open_checked']} looked at)"
-                                                if n["green_open"] else f"none ({n['green_open_checked']} looked at)"),
-            f"  CI job minutes per PR:     {v(n['ci_job_min_per_pr'])} ({v(n['ci_job_min_per_run'])} per push, sample {n['ci_sample']})",
-            f"  open PRs in conflict:      {v(n['conflicting_share'])} (share of {n['open_checked']})"]
-
-
 def main(argv=None, prog="fieldkit ship doctor"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["doctor", "numbers"])
@@ -566,7 +437,7 @@ def main(argv=None, prog="fieldkit ship doctor"):
     ap.add_argument("--check", action="store_true", help="doctor: read only")
     ap.add_argument("--install", action="store_true", help="doctor: the installer's call: read only, never exit non-zero")
     ap.add_argument("--loosen", action="store_true", help="doctor: the owner removes a protection, at a terminal")
-    ap.add_argument("--days", type=int, default=7, help="numbers: how far back")
+    ap.add_argument("--days", type=int, help="numbers: no longer used; fk kpi shows today and the last whole days")
     ap.add_argument("--yes", action="store_true", help="loosen: the owner approved in fk review (needs its token)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
@@ -579,11 +450,8 @@ def main(argv=None, prog="fieldkit ship doctor"):
             return 0 if a.install else 2
     try:
         if a.action == "numbers":
-            n = numbers(slug, a.days)
-            print(json.dumps(n) if a.json else "\n".join(number_lines(n)))
-            if not a.json:                         # W3: the look-back across every repository is one verb now
-                print("Every repository, queue wait per system, main red to green: fk gh --since 7d")
-            return 0
+            from ..github import kpi               # the one counter; the second one here said 45 a day for 314 (G17.115)
+            return kpi.main(["--json"] if a.json else [])
         if a.loosen:
             if a.all or a.check:
                 ap.error("--loosen takes one repository")

@@ -157,7 +157,7 @@ aliases:
   identity:     {run: "ship preflight --only identity", does: "does every commit of this branch carry the owner's noreply email, not a stranger's?"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
-  gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
+  gh-numbers:   {run: "kpi", does: "the old name of fk kpi: merges per day and how long a green change waits"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   train:        {run: "ship batch run", does: "the merge train: send all the finished changes into main together, tested once"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
@@ -220,7 +220,9 @@ aliases:
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "send --list", does: "every open session of every agent, here and on linked computers: id, agent, model, device, last activity (the list view of fk send)"}
   send:           {run: "send", does: "message another AI session or linked computer: fk send TARGET text, fk send --list (also: contact, tell, get in touch with, trimite lui, scrie-i lui, dile a)"}
-  session:        {run: "session", does: "every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word opens a menu"}
+  tree:           {run: "tree", does: "every harness as a tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode tools can do, with their cookbooks"}
+  kernel:         {run: "tree kernel", does: "the kernel harness as a tree: where it stands and its cookbook, step by step"}
+  session:        {run: "session", does: "every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word shows them as a tree"}
   session.list:   {run: "session list", does: "every open session of every agent, newest first"}
   session.find:   {run: "session find {words}", does: "find a past session of any coding agent by id, title or project"}
   session.read:   {run: "session read {id}", does: "print one session as readable text, read-only"}

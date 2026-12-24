@@ -30,3 +30,8 @@
   - '    flaky = [r for r in reruns if r["conclusion"] == "success"]'
   - '    flaky = []'
   why: a re-run that passed is the flaky signal
+- file: fieldkit/github/ghhist.py
+  swap:
+  - 'state = f"RED in {'', ''.join(m[''red_in''])}" if m["red"] else "green"'
+  - 'state = "RED" if m["red"] else "green"'
+  why: a red side suite reads as red tests of main
