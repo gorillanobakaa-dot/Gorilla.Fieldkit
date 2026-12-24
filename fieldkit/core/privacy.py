@@ -754,26 +754,37 @@ def _file_named(line, cur):
     return "" if line.startswith("+++ /dev/null") else cur
 
 
-def _added_lines(text):
-    """The text of `git show -p` for some commits -> {commit: {file: [the lines it adds]}}. What a file holds always
-    stands behind a sign, so no line of a file is taken for a header. A commit shown in a form this does not know is
-    left out: the caller reports it as not read."""
-    out, unread, name, cur, part = {}, set(), "", None, "commit"
-    for line in text.split("\n"):
-        if line.startswith("commit "):
-            name, cur, part = line[7:].strip(), None, "commit"
-            out[name] = {}
-        elif line.startswith("diff --"):
+def _added_by(lines):
+    """What the patch of one commit adds -> {file: [lines]}, or None when it stands in a form this does not know. What
+    a file holds always stands behind a sign, so no line of a file is taken for a header."""
+    files, cur, part = {}, None, "commit"
+    for line in lines:
+        if line.startswith("diff --"):
             cur, part = None, "head"
-        elif (part == "commit" and line.strip()) or (line.startswith("@@") and cur is None):
-            unread.add(name)
         elif line.startswith("@@"):
             part = "body"
+            if cur is None:
+                return None
+        elif part == "commit" and line.strip():
+            return None
         elif part == "head":
             cur = _file_named(line, cur)
         elif cur and line.startswith("+"):
-            out[name].setdefault(cur, []).append(line[1:])
-    return {c: files for c, files in out.items() if c not in unread}
+            files.setdefault(cur, []).append(line[1:])
+    return files
+
+
+def _added_lines(text):
+    """The text of `git show -p` for some commits -> {commit: {file: [the lines it adds]}}. A commit that could not be
+    understood is left out: the caller reports it as not read."""
+    patches = {}
+    for line in text.split("\n"):
+        if line.startswith("commit "):
+            patches[line[7:].strip()] = lines = []
+        elif patches:
+            lines.append(line)
+    read = {c: _added_by(lines) for c, lines in patches.items()}
+    return {c: files for c, files in read.items() if files is not None}
 
 
 def push_history(repo, rng, terms, seen=None):

@@ -31,8 +31,8 @@
   swap: ['"-c", "log.showRoot=true", ', '']
   why: the first commit of a new history is shown without its files and passes
 - file: fieldkit/core/privacy.py
-  swap: ['(part == "commit" and line.strip()) or ', '']
+  swap: ['part == "commit" and line.strip()', 'False']
   why: a coloured answer reads as a commit without files
 - file: fieldkit/core/privacy.py
-  swap: [' or (line.startswith("@@") and cur is None):', ':']
+  swap: ['            if cur is None:', '            if False:']
   why: a patch whose file name was not recognised reads as clean
