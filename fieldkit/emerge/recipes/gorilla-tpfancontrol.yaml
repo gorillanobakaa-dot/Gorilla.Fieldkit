@@ -92,6 +92,8 @@ stages:
     uses: [config, toolchain, inputs]
     needs: []
     bucket: tests
+    tests: local
+    tests_why: no CI run is read for this repository, so the suite runs here
 
   - id: linux-build
     # cargo-zigbuild links against glibc 2.28: the binary runs on Debian 10, RHEL 8 and newer

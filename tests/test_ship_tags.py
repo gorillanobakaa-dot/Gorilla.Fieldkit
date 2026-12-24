@@ -139,3 +139,21 @@ def test_scratch_clone_is_partial_and_has_no_timer(monkeypatch):
     monkeypatch.setattr(st.fkproc, "run", lambda argv, **k: seen.update(argv=argv, kw=k) or type("R", (), {"returncode": 1})())
     st.scratch_clone("o/r")
     assert seen["argv"][-2:] == ["--", "--filter=blob:none"] and "timeout" not in seen["kw"]
+
+
+def test_owner_repos_falls_back_to_the_api_when_gh_is_not_signed_in(monkeypatch):
+    class Client:
+        def get(self, path, params=None):
+            assert path == "user/repos"
+            return 200, [{"full_name": "o/a", "default_branch": "master", "archived": False},
+                         {"full_name": "o/old", "archived": True}, {"full_name": "o/b"}], {}
+    monkeypatch.setattr(st, "_api_repos", lambda client=None, _f=st._api_repos: _f(Client()))
+    assert st.owner_repos(lambda args, timeout=60: (None, "gh auth login")) == [
+        {"slug": "o/a", "base": "master"}, {"slug": "o/b", "base": "main"}]
+
+
+def test_owner_repos_still_says_when_neither_door_works(monkeypatch):
+    import pytest
+    monkeypatch.setattr(st, "_api_repos", lambda client=None: None)
+    with pytest.raises(RuntimeError, match="gh repo list failed"):
+        st.owner_repos(lambda args, timeout=60: (None, "gh auth login"))

@@ -139,11 +139,28 @@ def tags(repo=".", gh=sr._gh, fix_local=False, base="main"):
 
 # ---- every owner repo -------------------------------------------------------------------------------------------
 
+def _api_repos(client=None):
+    """-> the owner's non-archived repos by the GitHub API (one page of 100), or None when it cannot be read."""
+    try:
+        if client is None:
+            from ..analytics.ghclient import Client
+            client = Client()
+        status, body, _ = client.get("user/repos", {"affiliation": "owner", "per_page": 100})
+    except Exception:  # noqa: BLE001 - a token that is missing is "cannot read", said by the caller
+        return None
+    if status != 200 or not isinstance(body, list):
+        return None
+    return [{"slug": r["full_name"], "base": r.get("default_branch") or "main"} for r in body if not r.get("archived")]
+
+
 def owner_repos(gh=sr._gh):
     """-> [{"slug", "base"}] every non-archived repo of the authenticated owner."""
     out, err = gh(["repo", "list", "--no-archived", "--limit", "200", "--json", "nameWithOwner,defaultBranchRef"])
-    if out is None:
-        raise RuntimeError(f"gh repo list failed: {err[:200]}")
+    if out is None:       # `gh` not signed in: fieldkit's own paced read-only client has the token (G15.5 item 20)
+        rows = _api_repos()
+        if rows is None:
+            raise RuntimeError(f"gh repo list failed: {err[:200]}")
+        return rows
     return [{"slug": r["nameWithOwner"], "base": (r.get("defaultBranchRef") or {}).get("name") or "main"}
             for r in json.loads(out or "[]")]
 
