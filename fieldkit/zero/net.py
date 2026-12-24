@@ -65,6 +65,7 @@ Exit codes: 0 OK, 1 WARN (late / silent / clock over 2 s), 3 ALARM (findings: mi
 5 no net established, 4 REFUSED (not Zero, stale epoch, split-brain, net discipline). argparse uses 2 for bad usage.
 """
 import argparse
+import contextlib
 import hashlib
 import hmac
 import json
@@ -718,6 +719,17 @@ def _record_handover(net, old, now):
     if old:
         lh[old] = {"ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}
     net["last_handover"] = lh
+    _record_former(net, old)
+
+
+def _record_former(net, old):
+    """G19.32: the stations that held the Zero seat live in NET.yaml (every seat change calls this), so resolve_to
+    reads no log. A net with none yet is filled from the newest SEAT_TAIL_B bytes of the log once, here."""
+    fz = net.get("former_zeros")
+    fz = set(fz) if isinstance(fz, list) else _former_from_log()
+    if old:
+        fz.add(old)
+    net["former_zeros"] = sorted(fz)
 
 
 def handover(me, to=None, take=False, assume=False, second=None, epoch=None, channels=None, now=None, env=None,
@@ -1141,7 +1153,21 @@ SEAT_KINDS = ("open", "handover", "depose", "failover")
 SEAT_TAIL_B = 4 << 20
 
 
-def former_zeros(tail_b=SEAT_TAIL_B):
+def former_zeros(net=None):
+    """-> the stations that held the Zero seat: NET.yaml's list. A net older than the list is read from the log once and
+    the list is written: a permanent Zero never changes seat, so waiting for the next change would read it for ever."""
+    fz = (net if net is not None else load_net()).get("former_zeros")
+    if isinstance(fz, list):
+        return set(fz)
+    out = _former_from_log()
+    with contextlib.suppress(OSError), _Lock():        # a busy lock: the next note writes it
+        cur = load_net()
+        if is_open(cur) and "former_zeros" not in cur:
+            save_net({**cur, "former_zeros": sorted(out)})
+    return out
+
+
+def _former_from_log(tail_b=SEAT_TAIL_B):
     """-> the stations that held the Zero seat, from the log's seat changes (the newest SEAT_TAIL_B bytes)."""
     out = set()
     for _, e in entries(max(0, log_size() - tail_b)):
@@ -1168,7 +1194,7 @@ def resolve_to(me, to, net, now, stations=None):
     to = to if "@" in to else f"{to}@{machine()}"
     if to == zero or me == zero:
         return to, None, ""
-    if to in former_zeros():
+    if to in former_zeros(net):
         return zero, to, f"{to} lost the Zero seat"
     rec = (stations if stations is not None else load_stations()["stations"]).get(to)
     if rec and (rec.get("off") or is_ended(rec, to, leads_of(net), now)):
