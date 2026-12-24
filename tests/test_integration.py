@@ -161,6 +161,8 @@ def test_a_gathered_tool_is_checked_only_once_its_folder_is_here(tmp_path):
     (tmp_path / "toolbox" / "x").mkdir(parents=True)
     assert core.check_rule(repo, {}, path, "x", card) == "no path"
     assert core.check_rule(repo, {}, test, "x", card) == "no test"
+    named = {"id": "x", "test": ["python", "-m", "pytest", "${FIELDKIT}/tests/test_missing.py"]}
+    assert core.check_rule(repo, {}, test, "x", named) == "no test", "a card may not name a test that is not there"
     (tmp_path / "toolbox" / "x" / "tests").mkdir()
     (tmp_path / "toolbox" / "x" / "tests" / "test_a.py").write_text("", encoding="utf-8")
     assert core.check_rule(repo, {}, test, "x", card) is None

@@ -72,13 +72,16 @@ def table(sums_path, folder=None):
     return "\n".join(rows) + "\n"
 
 
+NO_TABLE = "no 'File | Bytes | SHA-256' table found"
+
+
 def check_table(page, sums, sizes):
     """-> [problems]: rows of the page's table that differ from SHA256SUMS or the measured sizes, files of SHA256SUMS
     with no row. Empty list: the table is true."""
     rows = {m.group(1).strip(): (int(m.group(2).replace(",", "")), m.group(3)) for m in ROW.finditer(page or "")}
     bad = []
     if not rows:
-        return ["no 'File | Bytes | SHA-256' table found"]
+        return [NO_TABLE]
     for name, (size, sha) in rows.items():
         if name not in sums:
             bad.append(f"{name}: on the page, not in SHA256SUMS")
@@ -185,6 +188,12 @@ def check_xz(folder, names, cap_mib=128):
     return results, [f"xzcheck: {p}" for r in results for p in r["problems"]]
 
 
+def _source_only(tag, sums):
+    """True for a release of Fieldkit's own code: its one zip (release_update.yaml `archive`) and nothing else."""
+    from ..core import relupdate
+    return list(sums) == [relupdate.cfg()["archive"].format(version=tag.removeprefix("v"))]
+
+
 def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="linux-install.yml", gh="gh",
            want_jobs=("deb-ubuntu", "rpm-fedora"), xz_cap_mib=128):
     folder = Path(folder)
@@ -196,6 +205,8 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     _gh(["release", "download", tag, "-R", repo, "-D", str(folder)], gh, timeout=3600)
     d = check_download(folder, assets)
     page = check_table(view.get("body") or "", d["sums"], {r["file"]: r["bytes"] for r in d["rows"]}) if d["sums"] else []
+    if page == [NO_TABLE] and _source_only(tag, d["sums"]):
+        page = []                     # one zip, compared above with its published sum: the page lists no files
     xz, xz_bad = check_xz(folder, d["sums"], xz_cap_mib)
     out = {"tag": tag, "repo": repo, "folder": str(folder), "draft": view.get("isDraft"), "files": d["rows"],
            "xz": xz, "xz_cap_mib": xz_cap_mib,
@@ -203,7 +214,10 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     from . import failure_checks
     out["stored_checks"] = failure_checks.run("release", {"root": folder, "branch": ""})
     out["problems"] += [f"{h['id']}: {f}" for h in out["stored_checks"] for f in h["findings"]]
-    if dispatch or run_id:
+    packages = [a["name"] for a in assets if a["name"].lower().endswith((".deb", ".rpm"))]
+    if not packages and not run_id:       # a source release (Fieldkit's own zip): there is nothing apt or dnf could install
+        out["problems_not_checked"] = f"{workflow} not run (this release has no .deb or .rpm)"
+    elif dispatch or run_id:
         if not run_id:
             since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 5))
             _gh(["workflow", "run", workflow, "-R", repo, "-f", f"tag={tag}"], gh)
