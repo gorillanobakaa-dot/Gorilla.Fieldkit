@@ -870,3 +870,8 @@ rules:
     cost: "2026-12-24: the help line of `fk where` grew to 227 characters in four small steps and kept a finished request red for hours; the limit is 160."
     do: "One line says what the command answers. Options stand in the command's own --help and its examples."
     proof: "tests/test_help_frog_proof.py"
+  - id: data.a-cache-forgets
+    dont: "Keep answers on disk under a name made from the question, with nothing that ever takes one away."
+    cost: "2026-12-24: the cache of GitHub answers held 7.6 GB in 32,529 files after two weeks, about 0.5 GB more every day; most were questions about finished work that nobody asks again."
+    do: "Write the rule for forgetting in the same change as the cache: an answer not asked for in two days goes, looked at once a day."
+    proof: "tests/test_analytics.py"
