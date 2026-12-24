@@ -18,6 +18,7 @@ client never causes that:
 Cache: FIELDKIT_GH_CACHE or ~/.fieldkit/gh-cache/ : http/<sha1 of the URL>.json {url, etag, status, body, fetched}
 and ratelimit.json {core: {remaining, reset, at}, graphql: {...}}.
 """
+import contextlib
 import hashlib
 import json
 import threading
@@ -34,6 +35,10 @@ RESERVE = 2500                 # calls left for every other tool and session; th
 BUDGET = 1000                  # most calls one round spends: a first big crawl takes a fifth of the hour, not all
 RETRIES = 3
 SECONDARY_WAIT_S = 60
+
+
+DAY_S = 86400
+KEEP_S = 2 * DAY_S       # an answer is worth keeping only while its question is asked again
 
 
 def _put(path, text):
@@ -215,6 +220,8 @@ class Client:
         headers = {"If-None-Match": cached["etag"]} if cached and cached.get("etag") else {}
         status, rh, text = self._send(url, headers=headers)
         if status == 304 and cached:
+            with contextlib.suppress(OSError):
+                os.utime(entry_file, (self._clock(),) * 2)        # still asked for: it stays
             return 200, json.loads(cached["body"]), rh
         body = None
         try:
@@ -226,7 +233,22 @@ class Client:
             entry_file.parent.mkdir(parents=True, exist_ok=True)
             _put(entry_file, json.dumps({"url": url, "etag": etag, "status": status, "body": text,
                                          "fetched": int(self._clock())}))
+            self._forget(entry_file.parent)
         return status, body, rh
+
+    def _forget(self, folder):
+        """Once a day: take away the answers nobody asked for in KEEP_S (7.6 GB in 32,529 files after two weeks)."""
+        stamp, now = self.cache / "forgot", self._clock()
+        with contextlib.suppress(OSError):
+            if stamp.exists() and now - stamp.stat().st_mtime < DAY_S:
+                return
+            stamp.touch()
+            os.utime(stamp, (now, now))
+            with os.scandir(folder) as entries:
+                old = [e.path for e in entries if now - e.stat().st_mtime > KEEP_S]
+            for path in old:
+                with contextlib.suppress(OSError):
+                    os.unlink(path)
 
     def graphql(self, query, variables=None):
         q = query.lstrip()
