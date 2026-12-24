@@ -53,30 +53,6 @@ def test_the_hook_is_wired_in_conftest():
     assert "def pytest_runtest_teardown" in src and "leakguard.leaks" in src
 
 
-def test_the_watchdog_leaks_nothing_once_cancelled():
-    from fieldkit import proc
-    from fieldkit.method import dispatch
-    b = leakguard.snapshot()
-    dog = dispatch.arm_watchdog("leakguard-test", 300, die=lambda c: None)
-    dog.cancel()
-    proc.set_deadline(None)                                  # as dispatch.main does after cancel()
-    assert leakguard.leaks(b, grace_s=1) == []
-
-
-def test_a_time_limit_left_on_every_program_is_named_and_taken_off():
-    """2026-12-24: the test above left 300 s behind. Five minutes later two tests of a batch of 17 merges went red, a
-    different one each time: "timed out after 0 seconds"."""
-    from fieldkit import proc
-    b = leakguard.snapshot()
-    proc.set_deadline(time.monotonic() + 300)
-    try:
-        assert any("time limit on every program" in x for x in leakguard.leaks(b, grace_s=0))
-        assert proc._deadline is None, "the tests after it do not pay"
-        assert leakguard.leaks(b, grace_s=0) == []
-    finally:
-        proc.set_deadline(None)
-
-
 def test_pythons_own_multiprocessing_helpers_are_not_a_tests_child():
     from fieldkit.method import leakguard
     assert leakguard._HELPER.search("python -c from multiprocessing.resource_tracker import main;main(5)")

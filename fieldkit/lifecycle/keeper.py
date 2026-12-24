@@ -43,7 +43,7 @@ of each one:
                     brief, and one net note to Zero; closed there when the item is done
     roadmap         each page of state/roadmaps.yaml older than 15 min is rewritten (fieldkit roadmap tick, G17.34); reads only
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
-    throughput      main had no merge for after_min while the dispatcher queue is not empty -> once per stall: a room
+    throughput      main had no merge for after_min while the merge train has work -> once per stall: a room
                     line, an item in the agent ledger, one headless diagnosis job (method/throughput.py)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
@@ -400,7 +400,7 @@ class Ports(HookPorts):
                 return str(h)
         return ""
 
-    labelled = ()                  # open PRs still carrying the dispatcher's queue label (set by prs())
+    train_green = ()               # open PRs with the train label and green CI (set by prs())
 
     def settings_doctor(self):
         from ..method import shipdoctor
@@ -426,8 +426,21 @@ class Ports(HookPorts):
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
-        self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
+        self.train_green = self._train_green(g, rows or [])
         return rows
+
+    def _train_green(self, g, rows):
+        """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
+        from ..method import batch, train
+        label = batch.train_label()
+        out = []
+        for r in rows:
+            if r.get("isDraft") or not any(x.get("name") == label for x in r.get("labels") or []):
+                continue
+            runs = train.rollup_runs(r.get("statusCheckRollup"))
+            if runs and train.ci_verdict(runs, r.get("headRefOid") or "", slug=g.slug)[0] == "green":
+                out.append(r["number"])
+        return out
 
     def ci_state(self, sha):
         from ..method import train
@@ -595,19 +608,6 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
-    def dispatch_start(self):
-        from ..core import sync
-        from ..method import dispatch
-        slug = sync._slug(self.repo)
-        dispatch.sweep_overdue(slug)                     # a tick past twice its wall clock is stopped (heat emergency)
-        if not dispatch.live(slug):
-            return dispatch.release_queue(self.repo, slug, labelled=self.labelled)
-        board = dispatch.status(slug)
-        if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
-            return None                                  # nothing queued, nothing in flight: no tick, no API call
-        r = dispatch.start_detached(self.repo, slug=slug)
-        return None if r.get("skipped") else r
-
     def train_running(self):                             # rule train_run: the train's own lock (a live pid), never an age
         from ..method import train
         return train.running(self.repo)
@@ -640,22 +640,21 @@ class Ports(HookPorts):
         return sync._slug(self.repo)
 
     def throughput(self, now, after_min):
-        from ..method import dispatch, throughput
+        from ..method import batch, throughput
         slug = self._slug()
-        if not dispatch.live(slug) or not dispatch.load_queue(slug)["prs"]:
-            return None
-        with contextlib.suppress(Exception):                 # gh down: the dispatcher's own journal still says
+        with contextlib.suppress(Exception):                 # gh down: the train's own journal still says
             head = self.gh()._json("api", f"repos/{slug}/commits/main")
             throughput.note_merge(slug, head["commit"]["committer"]["date"])
-        return throughput.stall(slug, now, after_min)
+        return throughput.stall(slug, now, after_min, batch.read_journal(self.repo), self.train_green)
 
     def stall_brief(self, found, plan, title):
         from ..method import throughput
-        return throughput.brief(self._slug(), found, plan, title)
+        from ..method import batch
+        return throughput.brief(self._slug(), found, plan, title, batch.read_journal(self.repo))
 
     def stall_inbox(self, title, why):
         from ..autopilot import inbox
-        return inbox.add(title, why, "fk dispatch status", kind="failed")
+        return inbox.add(title, why, "fk train", kind="failed")
 
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
@@ -1237,22 +1236,8 @@ def rule_timer_failed(p, cfg, st, ctx):
         _act("timer_failed", f"timer_failed:{n}:{c}", f"the timer {n} ends with code {c}", False) for n, c in fresh.items()]
 
 
-def rule_dispatch(p, cfg, st, ctx):
-    """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
-    model. It merges the highest green batch, bisects a red one and builds the next; a culprit goes to its session."""
-    start = getattr(p, "dispatch_start", None)
-    r = start() if start else None
-    if not r:
-        return []
-    if "released" in r:
-        return [_act("dispatch", f"released:{n}", f"PR {n}: left the dispatcher queue, GitHub auto-merge on")
-                for n in r["released"]]
-    return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
-                 (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
-
-
 def rule_throughput(p, cfg, st, ctx):
-    """No merge for after_min while the dispatcher queue is not empty (method/throughput.py): once per stall, one room
+    """No merge for after_min while the merge train has work (method/throughput.py): once per stall, one room
     line, one item in the agent ledger and one headless diagnosis job."""
     read = getattr(p, "throughput", None)
     found = read(ctx["now"], float(cfg.get("after_min", 45))) if read else None
@@ -1266,7 +1251,7 @@ def rule_throughput(p, cfg, st, ctx):
     line = f"THROUGHPUT ALARM: no merge for {found['min']} min with {len(found['queue'])} PR(s) queued"
     if not seen.get("said"):
         seen["said"] = True
-        p.stall_inbox("Merges stalled: the dispatcher queue does not move", line + " (fk dispatch status)")
+        p.stall_inbox("Merges stalled: the merge train does not move", line + " (fk train)")
         out.append(_act("throughput", key, line))
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
@@ -2291,10 +2276,49 @@ def cfg_rules(cfg):
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 # The order is the priority. A red main first, then the jobs already ordered: they stood 20th, so a free slot stayed empty
 # for 18 minutes while the pass looked after everything else (2026-12-22).
-RULES = {"main_red": rule_main_red, "waiting_start": rule_waiting_start, "batch_join": rule_batch_join, "plan_flip": rule_plan_flip, "job_truth": rule_job_truth, "master_copy": rule_master_copy, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "timer_failed": rule_timer_failed, "job_folders": rule_job_folders, "kpi": rule_kpi, "ci_reuse": rule_ci_reuse, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "train_run": rule_train_run, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "ready_done": rule_ready_done, "red_fix": rule_red_fix, "died_restart": rule_died_restart, "sent_back": rule_sent_back,
-         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "prompt_hung": rule_prompt_hung, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "device_pending": rule_device_pending, "price_check": rule_price_check, "roadmap": rule_roadmap, "progress": rule_progress, "milestone_aar": rule_milestone_aar, "enforcement": rule_enforcement, "wake": rule_wake}
+RULES = {
+    "main_red": rule_main_red,
+    "waiting_start": rule_waiting_start,
+    "batch_join": rule_batch_join,
+    "plan_flip": rule_plan_flip,
+    "job_truth": rule_job_truth,
+    "master_copy": rule_master_copy,
+    "installed_sync": rule_installed_sync,
+    "stale_checkout": rule_stale_checkout,
+    "timer_failed": rule_timer_failed,
+    "job_folders": rule_job_folders,
+    "kpi": rule_kpi,
+    "ci_reuse": rule_ci_reuse,
+    "throughput": rule_throughput,
+    "retire_idle": rule_retire_idle,
+    "train_run": rule_train_run,
+    "behind_update": rule_behind_update,
+    "combo_guard": rule_combo_guard,
+    "clean_merge": rule_clean_merge,
+    "ready_done": rule_ready_done,
+    "red_fix": rule_red_fix,
+    "died_restart": rule_died_restart,
+    "sent_back": rule_sent_back,
+    "queue_start": rule_queue_start,
+    "slot_fill": rule_slot_fill,
+    "silent_child": rule_silent_child,
+    "prompt_hung": rule_prompt_hung,
+    "approved_stale": rule_approved_stale,
+    "permanence": rule_permanence,
+    "pr_events": rule_pr_events,
+    "zero_heartbeat": rule_zero_heartbeat,
+    "settings_doctor": rule_settings_doctor,
+    "gaps": rule_gaps,
+    "tidy": rule_tidy,
+    "inbox_clean": rule_inbox_clean,
+    "device_pending": rule_device_pending,
+    "price_check": rule_price_check,
+    "roadmap": rule_roadmap,
+    "progress": rule_progress,
+    "milestone_aar": rule_milestone_aar,
+    "enforcement": rule_enforcement,
+    "wake": rule_wake,
+}
 
 
 def is_open(p, cfg, led, prs, st):

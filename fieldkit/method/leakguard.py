@@ -72,24 +72,13 @@ def _handlers():
 
 
 def snapshot():
-    from .. import proc
     return {
-        "limit": proc._deadline,
         "threads": set(threading.enumerate()),
         "children": _children(),
         "env": {k: v for k, v in os.environ.items() if k not in _RUNNER_ENV},
         "cwd": os.getcwd(),
         "signals": _handlers(),
     }
-
-
-def _limit_left(was):
-    """A time limit on every program this worker starts: named once, on the test that left it, and taken off."""
-    from .. import proc
-    if proc._deadline == was:
-        return []
-    proc.set_deadline(was)
-    return ["left a time limit on every program this worker starts (fieldkit.proc.set_deadline(None) ends it)"]
 
 
 def leaks(before, grace_s=1.0):
@@ -117,7 +106,6 @@ def leaks(before, grace_s=1.0):
             lines.append(f"changed environment variable {k} (use monkeypatch.setenv)")
     if os.getcwd() != before["cwd"]:
         lines.append(f"changed the current folder to {os.getcwd()} (use monkeypatch.chdir)")
-    lines += _limit_left(before["limit"])
     now = _handlers()
     for n, h in now.items():
         if n in before["signals"] and before["signals"][n] != h:
