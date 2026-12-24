@@ -35,17 +35,23 @@ def date_of(e):
     raw = e.get("raw") or {}
     return str(raw.get("added") or raw.get("date") or "")[:10] or "undated"
 
+def _day(e, lang=None):
+    """The entry's date for a person; the word for a missing one in the chosen language (`--json` reads date_of)."""
+    day = date_of(e)
+    return _w("undated", lang) if day == "undated" else day
+
 def row(e, k=None, color=False):
     """One list line, fixed columns: `KIND  PROJECT  DATE  title` (an idea reads `IDEA parked 2026-12-15`)."""
     kind = kind_of(e)
     tag = kind.ljust(W_KIND)
     if color:
         tag = theme.paint(tag, KIND_ROLE[kind], True)
-    when = date_of(e)
-    when = _w("undated") if when == "undated" else when
-    when = (_w("parked") + " " + when) if kind == "IDEA" else when
+    when, width = _day(e), W_DATE
+    if kind == "IDEA":
+        parked = _w("parked")
+        when, width = f"{parked} {when}", W_DATE + len(parked) + 1
     num = f"{k:>3}. " if k is not None else ""
-    return f"{num}{tag} {project_of(e)[:W_PROJECT].ljust(W_PROJECT)} {when.ljust(W_DATE + len(_w("parked")) + 1 if kind == 'IDEA' else W_DATE)} {e['title']}"
+    return f"{num}{tag} {project_of(e)[:W_PROJECT].ljust(W_PROJECT)} {when.ljust(width)} {e['title']}"
 
 def select(es, project=None, kind=None):
     out = [e for e in es if (not project or project_of(e).lower() == project.lower())
@@ -106,6 +112,7 @@ def as_json(es, project=None, kind=None):
 
 def impact_page(e, lang=None):
     """The "if you say yes" page: fixed headings, every one filled; an unmeasured number says NOT measured."""
+    from .review import _tr                  # review imports this module: read at call time
     raw = e.get("raw") or {}
     cmd = (e.get("command") or "").strip()
     w = lambda key, **b: _w(key, lang, **b)   # noqa: E731 - the page's language, chosen once
@@ -116,12 +123,12 @@ def impact_page(e, lang=None):
     vision = raw.get("vision") or w("not_stated")
     merge = raw.get("merge_effect") or w("none_known_filer")
     other = raw.get("touches") or w("none_known")
-    good = raw.get("approve_effect") or e.get("if_approve") or "-"
+    good = raw.get("approve_effect") or _tr(e.get("if_approve"), lang) or "-"
     bad = raw.get("bad") or w("no_downside")
-    no = raw.get("leave_effect") or e.get("if_leave") or w("stays_on_list")
+    no = raw.get("leave_effect") or _tr(e.get("if_leave"), lang) or w("stays_on_list")
     undo = raw.get("undo") or (w("undo_yes") if kind_of(e) != "IDEA" else w("undo_idea"))
     nm = w("not_measured")
-    out = [f"{kind_of(e)}  {project_of(e)}  {date_of(e)}  {e['title']}", "",
+    out = [f"{kind_of(e)}  {project_of(e)}  {_day(e, lang)}  {e['title']}", "",
            w("h_press_yes"), *("  " + s for s in steps), "",
            w("h_added"), f"  {added}", "",
            w("h_vision"), f"  {vision}", "",

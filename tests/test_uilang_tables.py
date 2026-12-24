@@ -35,6 +35,10 @@ def test_find_offers_only_the_five():
     rows = findlist.export()
     assert {k.split(":")[1] for k in rows if k.startswith("lang:")} <= set(uilang.LANGUAGES)
     assert "lang:ro" in rows and "lang:de" not in rows
+    doc = {"name": "X", "english_name": "X", "say": {"title": "x"}}
+    offered = {}
+    findlist.speak(offered, {"ro": doc, "de": doc})              # a sixth table on disk stays out of the menu
+    assert set(offered) == {"lang:ro"}
 
 
 def test_every_screen_a_person_reads_has_a_table_its_code_reads(tmp_path):
@@ -145,13 +149,39 @@ def test_the_page_written_to_disk_is_english_and_a_screen_reads_its_table_once(m
     monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
     monkeypatch.setattr(review, "entries", lambda root=None: [dict(e) for _ in range(20)])
     monkeypatch.setattr(review, "page_path", lambda root=None: tmp_path / "REVIEW.md")
-    parses = []
+    table = review.TABLE.read_text(encoding="utf-8")
+    parses = []                                               # only the review table: the settings files differ per computer
     orig = settings.load_yaml
-    monkeypatch.setattr(settings, "load_yaml", lambda text: parses.append(1) or orig(text))
+    monkeypatch.setattr(settings, "load_yaml", lambda text: parses.append(text == table) or orig(text))
     uilang._TABLES.clear()
     assert review.write_page() == tmp_path / "REVIEW.md"
     assert "THE MAIN GOAL" in (tmp_path / "REVIEW.md").read_text(encoding="utf-8")
-    assert len(parses) <= 3                                   # review_words.yaml once (plus the few other tables), not once a sentence
+    assert sum(parses) == 1                                   # once a process, not once a sentence
     said = review.render(review.entries(), None)
     assert said[0].startswith("SCOPUL PRINCIPAL")
     assert review._tr("It is closed as approved; nothing is run, there is no command.").startswith("Se închide ca aprobat")
+
+
+def test_the_impact_page_says_the_fixed_approve_and_leave_sentences_in_one_language(monkeypatch):
+    from fieldkit import review, review_view
+    e = {"type": "inbox", "title": "T", "raw": {}, "ref": "#1", "command": "fk x",
+         "if_approve": review.approve_words({"command": "fk x"}),
+         "if_leave": review._inbox().words_for({"title": "T"})["if_leave"]}
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    page = "\n".join(review_view.impact_page(e))
+    assert "Se închide ca aprobat" in page and "terminalul tău: fk x." in page
+    assert "Rămâne deschis și este arătat din nou" in page
+    assert "fără dată" in page.splitlines()[0] and "undated" not in page
+    english = "\n".join(review_view.impact_page(e, "en"))      # what --json prints, whatever the screen speaks
+    assert e["if_approve"] in english and e["if_leave"] in english and "undated" in english.splitlines()[0]
+    assert "fără dată" in review_view.row({**e, "type": "idea"})
+
+
+def test_a_command_of_several_lines_and_the_pick_prompt_speak_the_chosen_language(monkeypatch):
+    from fieldkit import review
+    monkeypatch.setattr(uilang, "screen", lambda wanted=None: "ro")
+    said = review._tr(review.approve_words({"command": "line1\nline2"}))
+    assert said.startswith("Se închide ca aprobat") and said.endswith("terminalul tău: line1\nline2.")
+    asked = []
+    review.answer({1: {"ref": "#1"}}, "?", ask=lambda p: asked.append(p) or ("1" if p == "?" else "p"), say=lambda s: None)
+    assert asked == ["?", "Pentru #1 [a/p/f]: "]

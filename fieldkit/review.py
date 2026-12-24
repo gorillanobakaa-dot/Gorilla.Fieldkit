@@ -852,18 +852,19 @@ def english():
         _LANG.reset(token)
 
 
-def _tr(text):
+def _tr(text, lang=None):
     """Fixed English sentences kept in an entry (its approve/leave words) said in the chosen language when drawn:
-    each s_* key of the table is a template whose {blanks} are read back out of the text."""
+    each s_* key of the table is a template whose {blanks} are read back out of the text (a command may have several
+    lines). `lang`: a page's own language, else the one of the screen."""
     from .core import uilang
-    lang = _LANG.get() or uilang.screen()
+    lang = lang or _LANG.get() or uilang.screen()
     if lang == "en" or not text:
         return text
     d = uilang.words(TABLE)
     for key, en in sorted(((k, v) for k, v in (d.get("en") or {}).items() if k.startswith("s_")), key=lambda kv: -len(kv[1])):
         rx = re.sub(r"\\\{(\w+)\\\}", r"(?P<\1>.+?)", re.escape(en))
         rx = rx[::-1].replace(")?+.", ")+.", 1)[::-1]            # the last blank takes all it can
-        text = re.sub(rx, lambda m, k=key: _w(k, **m.groupdict()), text)
+        text = re.sub(rx, lambda m, k=key: uilang.say(TABLE, k, lang, **m.groupdict()), text, flags=re.DOTALL)
     return text
 
 
@@ -882,7 +883,7 @@ def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
     chosen = list(numbered.values()) if ix is None else [numbered[i] for i in ix]
     if kind == "pick":
         for _ in range(5):
-            a = ideas.parse_choice(ask(f"For {', '.join(e['ref'] for e in chosen)} [a/p/f]: "), 0)
+            a = ideas.parse_choice(ask(_w("pick_prompt", refs=", ".join(e["ref"] for e in chosen))), 0)
             if a and a[0] in ("a", "p", "f"):
                 kind = a[0]
                 break
