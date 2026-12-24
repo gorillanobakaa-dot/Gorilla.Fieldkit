@@ -99,6 +99,16 @@ def blocks(data: bytes) -> list:
     return out
 
 
+def _unpack(data, cap):
+    """-> "" when the archive unpacks whole within `cap` bytes of memory, else what is wrong with it."""
+    try:
+        d = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=cap)
+        d.decompress(data)
+    except lzma.LZMAError as e:
+        return f"unpacking needs more than the {cap // MiB} MiB cap ({e})"
+    return "" if d.eof else "the archive stops before its end: it is cut off"
+
+
 def check_stream(data: bytes, cap: int, name: str) -> dict:
     """The two rules on one complete .xz stream."""
     bl = blocks(data)
@@ -118,16 +128,11 @@ def check_stream(data: bytes, cap: int, name: str) -> dict:
     if biggest < target and content > biggest:
         problems.append(f"dictionary {biggest / MiB:g} MiB is smaller than the content ({content / MiB:.1f} MiB): "
                         f"{target / MiB:g} MiB would compress more and still unpack within {cap // MiB} MiB")
-    try:
-        d = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=cap)
-        d.decompress(data)
-        unpack_ok = True
-    except lzma.LZMAError as e:
-        unpack_ok = False
-        problems.append(f"unpacking needs more than the {cap // MiB} MiB cap ({e})")
+    why = _unpack(data, cap)
+    problems += [why] if why else []
     return {"name": name, "blocks": len(bl), "dict_mib": round(biggest / MiB, 3), "content_bytes": content,
             "compressed_bytes": len(data), "ratio": round(len(data) / content, 3) if content else None,
-            "fits_cap": unpack_ok, "problems": problems, "ok": not problems}
+            "fits_cap": not why, "problems": problems, "ok": not problems}
 
 
 def streams_in(path: Path) -> list:

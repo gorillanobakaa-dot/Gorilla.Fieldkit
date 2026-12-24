@@ -172,6 +172,11 @@ def silent_early(payload, ad, env):
     return ""
 
 
+def _newest_first(folders):
+    """The session that speaks was written last: found at the first look, not after hundreds of old records."""
+    return sorted((p for f in folders for p in f.glob("local_*.json")), key=lambda p: -p.stat().st_mtime)
+
+
 def desktop_record(cli, host, dirs=None):
     """The desktop app's record of this session: by its own id when the environment names it, else by the CLI id."""
     from ..lifecycle import desktop
@@ -179,7 +184,7 @@ def desktop_record(cli, host, dirs=None):
     paths = [f / f"{host}.json" for f in folders] if host and re.fullmatch(r"[\w-]+", host) else []
     paths = [p for p in paths if p.is_file()]
     if not paths and cli:
-        paths = (p for f in folders for p in f.glob("local_*.json") if cli.encode() in p.read_bytes())
+        paths = (p for p in _newest_first(folders) if cli.encode() in p.read_bytes())
     for p in paths:
         try:
             rec = json.loads(p.read_text(encoding="utf-8"))

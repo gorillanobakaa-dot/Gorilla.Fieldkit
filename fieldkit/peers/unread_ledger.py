@@ -172,13 +172,14 @@ def _mark(d, note_id, state, by, now):
 
 
 def mark(note_id, state="acked", by=None, now=None):
-    """The note is read: `acked` or `answered`, for owner `by` (every owner when None). -> rows changed."""
+    """The note (or each note of a list, in one write) is read: `acked` or `answered`, for owner `by` (every owner when
+    None). -> rows changed."""
     if state not in STATES:
         raise ValueError(f"state must be one of {STATES}")
     now = time.time() if now is None else now
     with _Lock(store_path()):
         d = load()
-        n = _mark(d, note_id, state, by, now)
+        n = sum(_mark(d, i, state, by, now) for i in ([note_id] if isinstance(note_id, str) else note_id))
         if n:
             save(d)
     return n
@@ -389,9 +390,9 @@ def mine(sid, d=None):
     """-> this session's open notes, NEWEST first, machine chatter acked away and left out (P54)."""
     me = station_of_session(sid)
     rows = open_rows(me, (sid, sid[:8]), d=d)
-    for r in rows:
-        if is_chatter(r):
-            mark(r["id"], "acked", by=r["owner"])
+    chatter = [r for r in rows if is_chatter(r)]
+    for owner in {r["owner"] for r in chatter}:
+        mark([r["id"] for r in chatter if r["owner"] == owner], "acked", by=owner)
     return sorted((r for r in rows if not is_chatter(r)), key=lambda r: -r["ts"])
 
 

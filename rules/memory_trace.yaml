@@ -19,7 +19,7 @@ economy-default-model-profiles: {where: rules/CORE.md, token: "Workers on Sonnet
 emergency-repair-all-projects: {where: AGENTS.md, token: "emerge repair", how: rule}
 explain-adhd-layman: {where: rules/CORE.md, token: "ADHD", how: rule}
 explain-in-romanian: {where: fieldkit/academic/languages.yaml, token: "romanian", how: rule}
-fan-failsafe-max: {where: rules/CORE.md, token: "Windows heavy commands", how: rule guard}
+fan-failsafe-max: {where: fieldkit/capture/corrections.yaml, token: "fan failsafe to max", how: correction gate}
 five-tests-vision: {where: rules/CORE.md, token: "VISION", how: rule}
 fk-alias-every-command: {where: rules/CORE.md, token: "short alias", how: rule}
 full-release-cycle: {where: rules/CORE.md, token: "next public release", how: rule}
@@ -52,7 +52,7 @@ owner-facing-labels-plain: {where: rules/CORE.md, token: "THE OWNER", how: rule}
 owner-not-the-bottleneck: {where: rules/CORE.md, token: "WORK UNATTENDED", how: rule}
 owner-questions-via-linux-session: {where: rules/CORE.md, token: "questions go up to Zero", how: rule}
 owner-steps-via-zero-inbox: {where: rules/CORE.md, token: "--kind hardline", how: rule}
-pip-under-pythonw-breaks-fk: {where: rules/CORE.md, token: "Windows heavy commands", how: rule}
+pip-under-pythonw-breaks-fk: {where: fieldkit/core/nowindow.py, token: "def pip(", how: every pip call goes through it}
 portage-standard-emerge: {where: rules/CORE.md, token: "fieldkit emerge", how: rule}
 repair-sessions-are-sanctioned: {where: rules/CORE.md, token: "ZERO COMMANDS", how: rule}
 roadblock-repair-long-horizon: {where: rules/CORE.md, token: "SABOTAGE", how: rule}

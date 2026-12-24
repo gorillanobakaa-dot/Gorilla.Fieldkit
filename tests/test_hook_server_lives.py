@@ -7,6 +7,7 @@ stations nobody could ever prove gone (no process recorded). Windows and Linux a
 import json
 import os
 import socket
+import sys
 import threading
 import time
 import types
@@ -343,6 +344,7 @@ def run_server_once(monkeypatch, tmp_path, mb):
     monkeypatch.setattr(server, "drop", lambda: [])
     monkeypatch.setattr(server, "drop_strangers", lambda baseline: None)
     monkeypatch.setattr(server, "resident_mb", lambda: mb.pop(0) if len(mb) > 1 else mb[0])
+    monkeypatch.setattr("sys.meta_path", list(sys.meta_path))      # the server puts its own finder in front
     from fieldkit.core import nowindow
     monkeypatch.setattr(nowindow, "prepare", lambda: None)
     here = os.getcwd()
@@ -371,8 +373,8 @@ def test_a_server_over_its_budget_ends_and_leaves_the_reason(tmp_path, monkeypat
 
 
 def test_a_server_under_its_budget_goes_on_answering(tmp_path, monkeypatch):
-    d = run_server_once(monkeypatch, tmp_path, [server.CEILING_MB - 1, server.CEILING_MB, server.CEILING_MB + 1])
-    assert d["calls"] == 3 and d["ended"].startswith(f"{server.CEILING_MB + 1} MB")
+    d = run_server_once(monkeypatch, tmp_path, [20, server.CEILING_MB - 1, server.CEILING_MB, server.CEILING_MB + 1])
+    assert d["calls"] == 3 and d["by_module"]["?"]["grew_mb"] == server.CEILING_MB + 1 - 20 and d["ended"].startswith(f"{server.CEILING_MB + 1} MB")
 
 
 def test_a_module_one_call_needed_is_not_loaded_again_after_every_call():

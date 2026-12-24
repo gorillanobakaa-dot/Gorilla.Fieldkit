@@ -58,7 +58,7 @@ def _a_test_file_is_loaded(modules=None, tests=None):
     tests = os.path.normcase(os.path.abspath(str(tests or ROOT / "tests"))) + os.sep
     for m in list((sys.modules if modules is None else modules).values()):
         f = getattr(m, "__file__", None)
-        if f and os.path.basename(f).startswith("test_") and os.path.normcase(os.path.abspath(f)).startswith(tests):
+        if f and "test_" in f and os.path.basename(f).startswith("test_") and os.path.normcase(os.path.abspath(f)).startswith(tests):
             return True
     return False
 

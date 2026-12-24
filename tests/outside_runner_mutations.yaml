@@ -7,8 +7,8 @@
   why: a test file run by hand reaches the real state folder again
 - file: fieldkit/core/settings.py
   swap:
-  - '        if f and os.path.basename(f).startswith("test_") and os.path.normcase(os.path.abspath(f)).startswith(tests):'
-  - '        if f and os.path.basename(f).startswith("test_"):'
+  - '        if f and "test_" in f and os.path.basename(f).startswith("test_") and os.path.normcase(os.path.abspath(f)).startswith(tests):'
+  - '        if f and "test_" in f and os.path.basename(f).startswith("test_"):'
   why: another project that tests with Fieldkit is refused its own state
 - file: fieldkit/core/settings.py
   swap:

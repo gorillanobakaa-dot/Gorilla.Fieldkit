@@ -28,7 +28,7 @@ ftl.parent.mkdir(parents=True)
 bad = b"m = { PLATFORM() ->\r\n    [Gorilla linux] Open Gorilla Gorilla\r\n   *[other] Close\r\n}\r\n"
 ftl.write_bytes(bad)
 rc, out = fk("ff-ftl-repair", "gate", str(tmp / "tree"))
-assert rc == 3 and "1" in out
+assert rc == 3 and "x.ftl" in out and "gate: 2 found in 1 of 1 files" in out, out
 rc, _ = fk("ff-ftl-repair", "dedup-brand", str(tmp / "tree"))
 assert rc == 3 and ftl.read_bytes() == bad, "a dry run must not write"
 assert fk("ff-ftl-repair", "variant-keys", str(tmp / "tree"), "--apply")[0] == 3

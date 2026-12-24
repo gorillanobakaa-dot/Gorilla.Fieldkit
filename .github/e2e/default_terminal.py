@@ -33,7 +33,10 @@ assert rc == 0, out
 rc, after = fk("status")
 assert after["values"] == before["values"] or after["now"] == before["now"] == "auto", (before, after)
 rc, out = fk("set", "wt")
-assert rc in (0, 3), out                      # 3: Windows Terminal missing on this runner, nothing written
 if rc == 0:
+    assert fk("status")[1]["now"] == "wt"
     fk("undo")
+else:                                         # Windows Terminal is missing on this runner: refused, nothing written
+    assert rc == 3 and "is not installed" in out["message"], (rc, out)
+    assert fk("status")[1]["values"] == after["values"], "a refusal must write nothing"
 print("PASS default-terminal: set, read back and undone on Windows")
