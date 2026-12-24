@@ -1728,6 +1728,16 @@ commands:
       wave: 4
       why: 'it CHANGES the takeover store: it creates the takeover and launch tables in state/rotate/takeovers.sqlite3 and opens a BEGIN IMMEDIATE
         write transaction'
+    - id: rotate:fn:rotate._cached_rows
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_cached_rows
+      status: keep-python
+      wave: 4
+      why: 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate.check
+        (appends verdicts.jsonl), rotate.finished (returns the finished side sessions as two lists, retires nothing; used by the `rotate finished`
+        verb, budget.archive_candidates and zero/command.py) and roundup.gather_others (fieldkit/lifecycle/roundup.py, the roundup for Codex,
+        Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares the two, so no equivalence
+        is claimed'
     - id: rotate:fn:rotate._cell
       kind: routine
       what: fieldkit/tokens/rotate.py::_cell
@@ -1737,6 +1747,16 @@ commands:
       flag: cell
       proof: tests/test_session_parity_w4b.py::test_cell_is_the_same
       proven_by: tests/test_session_parity_w4b.py::test_cell_is_the_same
+    - id: rotate:fn:rotate._claude_list
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_claude_list
+      status: keep-python
+      wave: 4
+      why: 'it only READS (lists the sessions whose activity falls in the last N hours), but it has three callers that need the Python list: rotate.check
+        (appends verdicts.jsonl), rotate.finished (returns the finished side sessions as two lists, retires nothing; used by the `rotate finished`
+        verb, budget.archive_candidates and zero/command.py) and roundup.gather_others (fieldkit/lifecycle/roundup.py, the roundup for Codex,
+        Antigravity, OpenCode and other non-Claude agents); agent-sessions list has no hours filter and no test compares the two, so no equivalence
+        is claimed'
     - id: rotate:fn:rotate._cumulative_done
       kind: routine
       what: fieldkit/tokens/rotate.py::_cumulative_done
