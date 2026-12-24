@@ -143,9 +143,9 @@ def test_the_archive_keeps_a_month_and_a_broken_one_stops_nobody():
 def test_the_sitrep_says_who_is_on_the_net():
     """The line was missing from every sitrep: the station name was read as a record, and the error was swallowed."""
     from fieldkit.sitrep import gather
-    registry()
+    registry(**{NEW: (T0, {"via": "hook"})})                # Zero has its own place in the line and is not counted
     got = gather.net(T0 + 1)
-    assert got["zero"] == ZERO and sum(got["stations"].values()) >= 1
+    assert got["zero"] == ZERO and got["stations"] == {"UP": 1}
 
 
 def test_a_source_that_failed_is_named_and_github_is_not_said_twice():
