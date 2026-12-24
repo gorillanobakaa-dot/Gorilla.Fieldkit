@@ -129,7 +129,7 @@ def build(p, job, packs=None, pension=0.0, lang=None):
     job_md += ["", w("j_advert"), "", job.get("advert_text") or job.get("description") or w("j_unread")]
     check = [w("c_head"), "", w("c_pay") + ("" if st == "verified" else w("c_unver")),
              *[f"- [ ] {f}" for f in flags],
-             w("c_cv", cv=cv or w("c_none_yet", variant=job.get("cv"), lang=lang)),
+             w("c_cv", cv=cv or w("c_none_yet", variant=job.get("cv"), code=lang)),
              w("c_letter", key=job["key"]), w("c_submit", key=job["key"])]
     (d / "job.md").write_text("\n".join(job_md) + "\n", encoding="utf-8")
     (d / "cover_letter.md").write_text(letter, encoding="utf-8")

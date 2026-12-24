@@ -15,7 +15,7 @@ en:
   c_pay: "- [ ] Pay, closing date and apply link checked on the real advert"
   c_unver: "  **(not verified yet: fieldkit jobs ingest-advert or verify)**"
   c_cv: "- [ ] CV: {cv}"
-  c_none_yet: "none yet - fieldkit cv render --variant {variant} --lang {lang}"
+  c_none_yet: "none yet - fieldkit cv render --variant {variant} --lang {code}"
   c_letter: "- [ ] Cover letter read; after any edit: fieldkit jobs check-letter {key}"
   c_submit: "- [ ] YOU press Submit on the employer's site. Then: fieldkit jobs status {key} submitted_by_user"
 es:
@@ -34,7 +34,7 @@ es:
   c_pay: "- [ ] Sueldo, fecha de cierre y enlace para postular comprobados en el anuncio real"
   c_unver: "  **(aún sin verificar: fieldkit jobs ingest-advert o verify)**"
   c_cv: "- [ ] CV: {cv}"
-  c_none_yet: "aún ninguno - fieldkit cv render --variant {variant} --lang {lang}"
+  c_none_yet: "aún ninguno - fieldkit cv render --variant {variant} --lang {code}"
   c_letter: "- [ ] Carta leída; tras cualquier cambio: fieldkit jobs check-letter {key}"
   c_submit: "- [ ] TÚ pulsas Enviar en el sitio del empleador. Luego: fieldkit jobs status {key} submitted_by_user"
 it:
@@ -53,7 +53,7 @@ it:
   c_pay: "- [ ] Retribuzione, scadenza e link per candidarsi controllati sull'annuncio reale"
   c_unver: "  **(non ancora verificato: fieldkit jobs ingest-advert o verify)**"
   c_cv: "- [ ] CV: {cv}"
-  c_none_yet: "ancora nessuno - fieldkit cv render --variant {variant} --lang {lang}"
+  c_none_yet: "ancora nessuno - fieldkit cv render --variant {variant} --lang {code}"
   c_letter: "- [ ] Lettera letta; dopo ogni modifica: fieldkit jobs check-letter {key}"
   c_submit: "- [ ] TU premi Invia sul sito del datore di lavoro. Poi: fieldkit jobs status {key} submitted_by_user"
 pt:
@@ -72,7 +72,7 @@ pt:
   c_pay: "- [ ] Salário, data de fecho e ligação para candidatura confirmados no anúncio real"
   c_unver: "  **(ainda não verificado: fieldkit jobs ingest-advert ou verify)**"
   c_cv: "- [ ] CV: {cv}"
-  c_none_yet: "ainda nenhum - fieldkit cv render --variant {variant} --lang {lang}"
+  c_none_yet: "ainda nenhum - fieldkit cv render --variant {variant} --lang {code}"
   c_letter: "- [ ] Carta lida; depois de qualquer alteração: fieldkit jobs check-letter {key}"
   c_submit: "- [ ] TU carregas em Enviar no site do empregador. Depois: fieldkit jobs status {key} submitted_by_user"
 ro:
@@ -91,6 +91,6 @@ ro:
   c_pay: "- [ ] Salariul, data limită și legătura de aplicare verificate pe anunțul real"
   c_unver: "  **(încă neverificat: fieldkit jobs ingest-advert sau verify)**"
   c_cv: "- [ ] CV: {cv}"
-  c_none_yet: "încă niciunul - fieldkit cv render --variant {variant} --lang {lang}"
+  c_none_yet: "încă niciunul - fieldkit cv render --variant {variant} --lang {code}"
   c_letter: "- [ ] Scrisoare citită; după orice modificare: fieldkit jobs check-letter {key}"
   c_submit: "- [ ] TU apeși Trimite pe site-ul angajatorului. Apoi: fieldkit jobs status {key} submitted_by_user"
