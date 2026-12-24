@@ -99,6 +99,15 @@ def tell_owner(title, why, command):
     except (OSError, ValueError, ImportError):
         return False
 
+def gave_up(tree, recipe, old, tries, tell):
+    """The words after TRIES failed builds: the owner is told once through the inbox, else the command is shown."""
+    label = PROGRAMS.get(recipe, (recipe,))[0]
+    log = state_path(tree, recipe).with_name("built-from.log")
+    cmd = f'{COMMAND} "{tree}"' + ("" if recipe == RECIPE else f" --recipe {recipe}")
+    if tell(f"The {label} could not be rebuilt", f"{tries} rebuilds of one source failed; see {log}", cmd):
+        return f"{old}; {tries} rebuilds failed, the owner was told once (inbox); see {log}"
+    return f"{old}; {tries} rebuilds failed. See {log}, then: {cmd}"
+
 def follow(tree, start=start, cargo=has_cargo, alive=_alive, recipe=RECIPE, tell=tell_owner):
     """-> "" when the program matches its source (or this computer uses no compiled program), else one clause that
     says what was started or what is wrong."""
@@ -117,11 +126,7 @@ def follow(tree, start=start, cargo=has_cargo, alive=_alive, recipe=RECIPE, tell
     if not cargo():
         return f"{old}, and this computer has no Rust compiler (cargo) to rebuild it"
     if tries >= TRIES:
-        log = state_path(tree, recipe).with_name("built-from.log")
-        cmd = f'{COMMAND} "{tree}"' + ("" if recipe == RECIPE else f" --recipe {recipe}")
-        if tell(f"The {label} could not be rebuilt", f"{tries} rebuilds of one source failed; see {log}", cmd):
-            return f"{old}; {tries} rebuilds failed, the owner was told once (inbox); see {log}"
-        return f"{old}; {tries} rebuilds failed. See {log}, then: {cmd}"
+        return gave_up(tree, recipe, old, tries, tell)
     try:
         write(tree, recipe, source=want, state="building", tries=tries + 1, pid=0)
         pid = start(tree) if recipe == RECIPE else start(tree, recipe)
