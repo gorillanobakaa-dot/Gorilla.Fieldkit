@@ -171,9 +171,6 @@ items:
   module:fieldkit/kits/firefox_scripts/make_decode_profile.py:
     reason: drives the Windows browser build through PowerShell to make a decode profile; elsewhere it returns not-this-platform
     status: NATIVE-ONLY
-  module:fieldkit/kits/firefox_scripts/profile_prefs.py:
-    reason: stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; elsewhere it returns not-this-platform
-    status: NATIVE-ONLY
   module:fieldkit/kits/firefox_scripts/verify_address_bar.py:
     reason: checks the Windows browser window through PowerShell UI automation; elsewhere it returns not-this-platform
     status: NATIVE-ONLY
