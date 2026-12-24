@@ -43,3 +43,13 @@
   - '            if not _BARE_OK.search(line[:m.start()]):'
   - '            if False:'
   why: the letters fk in a sentence are read as a command
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '        if name in routes:'
+  - '        if False:'
+  why: a hand-routed sub-verb gets no node, so `fk master lefft` passes (G18.7)
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '        if w in node["c"]:'
+  - '        if False:'
+  why: a plain choice beside a deepened one is called unknown

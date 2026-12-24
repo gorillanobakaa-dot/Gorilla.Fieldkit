@@ -206,10 +206,16 @@ fn run() -> i32 {
             let _ = std::io::stderr().write_all(err.as_bytes());
             code as i32
         }
-        None => match (python, client) {
-            (Some(p), Some(c)) => fallback(&p, &c, module, &data),
-            _ => usage(),
-        },
+        None => cold(python, client, module, &data),
+    }
+}
+
+/// No warm server: run the Python client. Called with no --python or --client (an old settings file), it is the same
+/// as a missing client: exit 1 for the owner's message and the end of a turn, 2 only for a tool call (audit B010-04).
+fn cold(python: Option<OsString>, client: Option<OsString>, module: &str, data: &[u8]) -> i32 {
+    match (python, client) {
+        (Some(p), Some(c)) => fallback(&p, &c, module, data),
+        _ => without_client(module, OsStr::new("the --client argument (not given)")),
     }
 }
 
@@ -238,5 +244,11 @@ mod tests {
         fs::write(&live, "").unwrap();
         assert_eq!(living(&live), Some(live.clone()), "the live copy comes first");
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn no_python_or_client_argument_is_a_missing_client_not_bad_usage() {
+        assert_eq!(cold(None, None, "fieldkit.autopilot.room", b""), 1, "the owner's message passes");
+        assert_eq!(cold(None, None, "fieldkit.autopilot.toolrouter", b""), 2, "a tool call stays refused");
     }
 }
