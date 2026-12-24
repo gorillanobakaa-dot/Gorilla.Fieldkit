@@ -1,5 +1,6 @@
 """P18 build loop: emerge switches capture on/off by itself and the end distils into candidates or ledger lines."""
 import json
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -79,7 +80,7 @@ def test_end_does_not_switch_off_a_switch_taken_over_meanwhile(env):
 @pytest.fixture
 def left(env, monkeypatch):
     """Capture as a build that was killed leaves it: on, its hooks in, nobody to switch it off."""
-    monkeypatch.setattr(switch, "schedule_off", lambda run, system: "off")
+    monkeypatch.setattr(switch, "schedule_off", lambda *a: "off")
     monkeypatch.setattr(loop, "_home", lambda home: home or env)
     tok = loop.begin("emerge x", "emerge:x:4242", home=env, py="py")
     assert tok["owner"]
@@ -104,6 +105,29 @@ def test_everyone_who_meets_a_left_capture_lets_it_go(left, monkeypatch, ask):
     monkeypatch.setattr(jobpid, "_pid_alive", lambda pid: False)
     ask()
     assert switch.read().get("owner") != "emerge:x:4242"
+
+
+def test_a_capture_whose_time_is_over_takes_its_hooks_away(left):
+    """The switch says off by the clock, but its hooks still started one program for every command."""
+    later = datetime.now(timezone.utc) + timedelta(days=30)
+    assert loop.release_left(now=later, gone=lambda who, since: False) == "emerge:x:4242" and not left()
+
+
+@pytest.mark.parametrize("on,cleared", [(False, 1), (True, 0)])
+def test_the_timer_goes_when_nothing_is_recorded(env, monkeypatch, on, cleared):
+    off = []
+    monkeypatch.setattr(switch, "schedule_off", lambda *a: off.append(1))
+    switch._write({"on": False} if not on else {"on": True, "until": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()})
+    cli.main(["scan", "--scheduled"])
+    assert len(off) == cleared
+
+
+def test_a_store_of_its_own_never_touches_the_timers_of_the_computer(env, monkeypatch):
+    """2026-12-24: a self-test in a temporary folder switched the real scan timer on."""
+    monkeypatch.setenv("FIELDKIT_CAPTURE_DIR", str(env))
+    monkeypatch.setattr(switch.fkproc, "run", lambda *a, **k: pytest.fail("the real scheduler was asked"))
+    said = [switch.schedule_on(), *switch.schedule_off().values(), *switch.schedule_state().values()]
+    assert said == ["skipped (FIELDKIT_CAPTURE_DIR)"] * 3
 
 
 def test_a_capture_set_by_hand_names_no_run_and_stays(env, monkeypatch):

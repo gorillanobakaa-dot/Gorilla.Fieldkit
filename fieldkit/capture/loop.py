@@ -89,14 +89,16 @@ def release_left(home=None, run=switch._run, system=None, now=None, gone=_run_go
     """Switch off a capture whose run ended without its own `end` (a kill, a power cut, a crash). -> its owner, or "".
     Why (2026-12-24): a build died and left capture on for a week. Every command of every session then started a program
     of its own: 37 in one minute, 10 s each, the processor at 95 %. What was recorded stays; the ledger says it was not
-    distilled. Asked by the drain, by the timer's scan and by the next run that begins."""
+    distilled. A lesson set by hand is let go when its time is over: its hooks would start on every command for ever.
+    Asked by the drain, by the timer's scan and by the next run that begins."""
     cur = switch.read()
-    if not cur.get("on") or cur.get("scope") or not gone(cur.get("owner"), cur.get("since")):
+    over = bool(cur.get("on")) and not switch.is_on(cur, now)
+    if not cur.get("on") or cur.get("scope") or not (over or gone(cur.get("owner"), cur.get("since"))):
         return ""
     switch.turn_off(home=_home(home), run=run, system=system, now=now)
-    _ledger({"time": _now(), "run": cur["owner"], "intent": None, "episodes": 0, "step": "end", "since": cur.get("since"),
-             "reason": f"{cur.get('lesson')}: its run ended without switching capture off; switched off, not distilled"}, cur.get("project"))
-    return cur["owner"]
+    _ledger({"time": _now(), "run": cur.get("owner") or "by hand", "intent": None, "episodes": 0, "step": "end", "since": cur.get("since"),
+             "reason": f"{cur.get('lesson')}: {'its time is over' if over else 'its run ended without switching capture off'}; switched off, not distilled"}, cur.get("project"))
+    return cur.get("owner") or "by hand"
 
 
 def begin(lesson, who, home=None, py=None, now=None):

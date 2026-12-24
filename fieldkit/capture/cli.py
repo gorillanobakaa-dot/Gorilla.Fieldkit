@@ -114,11 +114,13 @@ def cmd_drain(a):
 
 
 def _switch_now(timer):
-    """The capture switch; the timer first lets go what a dead run left on."""
+    """The capture switch; the timer first lets go what a dead run left on, and itself when nothing is recorded."""
     from . import loop, switch
-    if timer:
-        loop.release_left()
-    return switch.read()
+    left = timer and loop.release_left()
+    state = switch.read()
+    if timer and not left and not switch.is_on(state):
+        switch.schedule_off()                              # nothing to scan for: the timer does not come back every half hour
+    return state
 
 
 def cmd_scan(a):
