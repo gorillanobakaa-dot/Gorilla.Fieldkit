@@ -257,13 +257,13 @@ def ensure(key, assume_yes=False, stream=sys.stdout):
     print("  installing %s ..." % cap.pip, file=stream)
     try:
         fkproc.run(nowindow.pip("install", cap.pip),
-                       check=True, timeout=1800)
+                       check=True, timeout=1800, moving=True)
     except subprocess.CalledProcessError as exc:
         print("  pip failed (exit %d). Nothing was changed by this script."
               % exc.returncode, file=stream)
         return False
     except subprocess.TimeoutExpired:
-        print("  pip timed out after 30 minutes; leaving it alone.", file=stream)
+        print("  pip stood still for 30 minutes and was stopped. Run this again to retry.", file=stream)
         return False
     except Exception as exc:
         print("  could not run pip: %s" % exc, file=stream)

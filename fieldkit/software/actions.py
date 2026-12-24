@@ -5,6 +5,7 @@ with --apply, so the default is a dry run. The plan names the undo verb so a per
 """
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 
@@ -29,8 +30,10 @@ def plan(verb: str, name: str, env=None) -> dict:
 
 def run(p: dict, env=None) -> int:
     env = env or probe.Env()
-    code, _ = env.out(p["argv"], timeout=1800)
-    return code
+    try:
+        return env.run(p["argv"], capture_output=True, text=True, timeout=1800, moving=True).returncode
+    except (OSError, subprocess.SubprocessError):       # it cannot start, or it stood still for half an hour
+        return -1
 
 
 LEFTOVERS = Path(__file__).with_name("leftovers.yaml")

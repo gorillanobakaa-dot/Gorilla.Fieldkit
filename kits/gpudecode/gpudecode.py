@@ -454,7 +454,7 @@ def export(etl, outdir):
         raise SystemExit("the Windows Performance Toolkit is not installed: gpudecode adk plan")
     outdir.mkdir(parents=True, exist_ok=True)
     code, so, se = run([str(tk / "wpaexporter.exe"), "-i", str(etl), "-profile", str(PROFILE),
-                        "-outputfolder", str(outdir)], timeout=1800)
+                        "-outputfolder", str(outdir)], timeout=None)
     csvs = sorted(outdir.glob("GPU_Utilization*.csv"))
     if not csvs:
         raise SystemExit(f"wpaexporter wrote no GPU table ({code}): {(se or so).strip()[-400:]}")
@@ -510,7 +510,7 @@ def cmd_trace(a):
     # Firefox's VideoDecode engine busy; the same commands typed into an admin window held 3,220.
     code, so, se = powershell(f"Start-Process -FilePath powershell.exe -Verb RunAs -Wait "
                               f"-ArgumentList '-ExecutionPolicy','Bypass','-File','\"{ps1}\"'",
-                              timeout=a.seconds + 600)
+                              timeout=None)      # it ends with the admin window: a recording is never cut
     status = marker.read_text(encoding="utf-8-sig", errors="replace").strip() if marker.is_file() else ""
     if not status.startswith("DONE 0") or not etl.is_file():
         print(f"trace failed: {status or 'no result (the admin prompt was refused?)'} {se.strip()}", file=sys.stderr)

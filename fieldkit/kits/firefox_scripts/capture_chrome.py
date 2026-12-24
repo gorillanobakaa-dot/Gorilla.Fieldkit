@@ -81,7 +81,9 @@ public class W {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
 }
 '@
-$p = Get-Process firefox -ErrorAction SilentlyContinue |
+$mine = @(Get-CimInstance Win32_Process -Filter "Name='firefox.exe'" |
+          Where-Object { $_.CommandLine -and $_.CommandLine.Contains('PROFILE') } | ForEach-Object ProcessId)
+$p = Get-Process -Id $mine -ErrorAction SilentlyContinue |
      Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 if (-not $p) { Write-Output "NOWINDOW"; exit }
 [W]::ShowWindow($p.MainWindowHandle, 3) | Out-Null
@@ -98,16 +100,17 @@ Start-Sleep -Milliseconds 1600
 """
 
 
-def maximize_and_click(click_spec):
+def maximize_and_click(click_spec, prof):
     """Maximize the browser window, then optionally click a point in it.
 
     click_spec is "hamburger" or "X,Y" in screen pixels. The window is
     maximized first so "hamburger" lands at a deterministic position rather
-    than wherever the window happened to open.
+    than wherever the window happened to open. Only the browser started with
+    the profile `prof` is touched, never a window of the person's own.
     """
     if sys.platform != "win32":
         return ['not-this-platform']
-    ps = _WIN_API
+    ps = _WIN_API.replace("PROFILE", str(prof).replace("'", "''"))
     if click_spec == "hamburger":
         ps += ("$b = [System.Windows.Forms.SystemInformation]::VirtualScreen\n"
                "$cx = $b.Width - 32\n"
@@ -181,29 +184,25 @@ def main():
     elif target.exists():
         target.unlink()
 
-    # Kill any running instance first, or the new one just opens a tab in it
-    # and the profile/CSS under test is never loaded.
-    fkproc.run(["powershell", "-NoProfile", "-Command",
-                    "Get-Process firefox -ErrorAction SilentlyContinue | "
-                    "Stop-Process -Force"], capture_output=True)
+    # -no-remote and a profile of its own: the browser the person has open is
+    # neither used nor closed. Only a copy left over on THIS profile is ended.
+    fkproc.stop_using(prof)
     time.sleep(1.5)
 
-    fkproc.Popen([str(exe), "-profile", str(prof), "-new-window", args.url],
+    fkproc.Popen([str(exe), "-no-remote", "-profile", str(prof), "-new-window", args.url],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print("launched, settling %.1fs ..." % args.settle)
     time.sleep(args.settle)
 
     if args.click:
-        print("click      : %s -> %s" % (args.click, maximize_and_click(args.click)))
+        print("click      : %s -> %s" % (args.click, maximize_and_click(args.click, prof)))
 
     out = Path(args.out).resolve()
     ok = capture_screen(out)
     print("screenshot : %s (%s)" % (out, "ok" if ok and out.exists() else "FAILED"))
 
     if not args.keep_open:
-        fkproc.run(["powershell", "-NoProfile", "-Command",
-                        "Get-Process firefox -ErrorAction SilentlyContinue | "
-                        "Stop-Process -Force"], capture_output=True)
+        fkproc.stop_using(prof)
         time.sleep(1.0)
     else:
         print("left running (--keep-open)")

@@ -507,31 +507,25 @@ def stamp(text, seq, os_name, needs_you=False, done=False, evidence=""):
 
 
 class _Lock:
-    """One sender at a time, so two notes never take the same number."""
+    """One sender at a time, so two notes never take the same number. The system holds the lock and lets go when the
+    sender ends, in any way: no age is judged (core/oslock)."""
 
-    def __init__(self, path, wait=30.0, stale=120.0):
-        self.path, self.wait, self.stale = Path(path), wait, stale
+    def __init__(self, path, wait=30.0):
+        from ..core import oslock
+        self.path, self.wait = Path(f"{path}.oslock"), wait
+        self.lock = oslock.FileLock(self.path)
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        end = time.time() + self.wait
-        while True:
-            try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                return self
-            except FileExistsError:
-                try:
-                    if time.time() - self.path.stat().st_mtime > self.stale:
-                        self.path.unlink(missing_ok=True)
-                        continue
-                except OSError:
-                    pass
-                if time.time() >= end:
-                    raise TimeoutError(f"another send holds {self.path}")
-                time.sleep(0.1)
+        end = time.monotonic() + self.wait
+        while not self.lock.take():
+            if time.monotonic() >= end:
+                raise TimeoutError(f"another send holds {self.path}")
+            time.sleep(0.1)
+        return self
 
     def __exit__(self, *exc):
-        self.path.unlink(missing_ok=True)
+        self.lock.release()
 
 
 def _seq_file():

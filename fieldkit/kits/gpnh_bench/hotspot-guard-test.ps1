@@ -59,8 +59,11 @@ function WaitFor([scriptblock]$cond, $seconds) {
     -1
 }
 
+if (Get-Process hub -ErrorAction SilentlyContinue) {
+    'A hub is running already. This test needs the hotspot for itself and never closes a hub it did not start: quit it, then run this again.'
+    exit 2
+}
 try {
-    Get-Process hub -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force }
     StopAll; Start-Sleep -Seconds 2
     $p = Start-Process $HubExe -ArgumentList 'serve', "`"$Folder`"", '--name', '"Gorilla Hub"', '--password', 'gorilla127' -WindowStyle Minimized -PassThru
     $up = WaitFor { (State) -eq 'On' } 40
@@ -79,7 +82,7 @@ try {
 }
 finally {
     if ((Radio).State -ne 'On') { "*** had to switch the wifi radio back on myself: $(SetRadio 'On') ***" }
-    Get-Process hub -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.Id -Force }
+    if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force }
     $off = WaitFor { (State) -eq 'Off' } 30
     "after the hub ended, the watchman switched the hotspot off after $off ms"
     if ((State) -ne 'Off') { StopAll; '*** had to switch the hotspot off myself ***' }

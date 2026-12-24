@@ -146,9 +146,7 @@ def linux_firewall_active(run=fkproc.run):
             if re.search(r"Status: active|^running", (r.stdout or ""), re.M):
                 return name
             if "permission" in (r.stderr or "").lower() or r.returncode not in (0, 1, 252):
-                r = run(["pkexec", *cmd], capture_output=True, text=True)
-                if re.search(r"Status: active|^running", (r.stdout or ""), re.M):
-                    return name
+                return name          # only root may read it: count it as active, so opening the port asks once, not twice
     return ""
 
 
