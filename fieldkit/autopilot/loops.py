@@ -7,7 +7,8 @@ words and the small file tools, passes.
 import re
 
 FK = "python -m fieldkit"
-FEW = 8
+FEW = 20                                           # one after the other, as many as fit on a screen (8 until 2026-12-24)
+HEAD = re.compile(r"\|\s*head\s+(?:-n\s*)?-?(\d+)\s*\)$")
 #: words of the shells, and small tools that end at once: no loop over them is refused
 CHEAP = set("""echo printf test [ [[ cd pushd popd read export local declare set unset shift true false : break continue
     return exit eval source . wait if then else elif fi do done case esac while until for in foreach time basename dirname
@@ -52,7 +53,10 @@ def _programs(body, powershell=False):
 
 
 def _many(src):
-    """True when the loop may run over more than FEW things."""
+    """True when the loop may run over more than FEW things. One `$(... | head -N)` gives at most N."""
+    top = HEAD.search(src.strip()) if src.strip().startswith("$(") and src.count("$(") == 1 else None
+    if top:
+        return int(top[1]) > FEW
     if re.search(r"[*?`]|\$\(|\$\{?\w|\{\d+\.\.\d+\}", re.sub(r"'[^'\n]*'", "Q", src)):
         return True
     return len(re.findall(_Q + r"|\S+", src)) > FEW
