@@ -179,12 +179,13 @@ $xml = @"
 </QueryList>
 "@
 $diagOut = Join-Path $logDir 'last-wlan-diagnose.json'
-$cmd = "`"$py`" -m fieldkit diagnose --hours 1 --json > `"$diagOut`""
+# G19.50: a flapping link fires 8002/8003 again and again; the run is skipped when the last answer is under 10 minutes old
+$gate = "if ((Test-Path -LiteralPath '$diagOut') -and ((Get-Date) - (Get-Item -LiteralPath '$diagOut').LastWriteTime).TotalMinutes -lt 10) {{ exit 0 }}; & '$py' -m fieldkit diagnose --hours 1 --json | Out-File -Encoding utf8 -LiteralPath '$diagOut'"
 $cimClass = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace Root/Microsoft/Windows/TaskScheduler
 $trgEv = New-CimInstance -CimClass $cimClass -ClientOnly
 $trgEv.Enabled = $true
 $trgEv.Subscription = $xml
-$actEv = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c $cmd"
+$actEv = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `\"$gate`\""
 Register-ScheduledTask -TaskName 'GorillaWlanOfflineDiagnose' -Action $actEv -Trigger $trgEv -Force | Out-Null
 Write-Output "Registered GorillaOnlineWatchdog and GorillaWlanOfflineDiagnose -> $logDir"
 """
