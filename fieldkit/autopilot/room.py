@@ -730,6 +730,7 @@ def _update(call, event):
 
 #: G18.92 (2026-12-24): with eight jobs at work a room row came with every second tool call (224 of 403), and each one
 #: is read again on every later call. Between two tool calls the rows gather and come together; a prompt shows them at once
+#: (-1, not 0: Windows' time.time() moves in steps of 15 ms, a file's time does not, so a mark made just now is "later")
 ROWS_EVERY_S = 300
 
 
@@ -737,7 +738,7 @@ def _rows(session_id, event):
     """-> the unseen room rows as text. During work at most once in ROWS_EVERY_S; nothing is lost, the cursor waits."""
     mark = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', session_id or '?')}.rows"
     try:
-        if event == "PreToolUse" and 0 <= time.time() - mark.stat().st_mtime < ROWS_EVERY_S:
+        if event == "PreToolUse" and -1 <= time.time() - mark.stat().st_mtime < ROWS_EVERY_S:
             return ""
     except OSError:
         pass

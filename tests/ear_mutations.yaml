@@ -45,3 +45,6 @@
 - file: fieldkit/zero/alive.py
   swap: ["            _READ.clear()", "            pass"]
   why: "a record read in one batch is believed for ever"
+- file: fieldkit/autopilot/room.py
+  swap: ['and -1 <= time.time() - mark.stat().st_mtime', 'and 0 <= time.time() - mark.stat().st_mtime']
+  why: "on Windows a file made just now can carry a time some ms after the program's own clock: it is still 'just now'"
