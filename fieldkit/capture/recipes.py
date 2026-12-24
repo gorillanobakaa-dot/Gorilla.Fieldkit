@@ -49,7 +49,7 @@ def is_action(fam):
 def template(command):
     """The start of the command (up to 4 words, before any pipe or &&) with paths, numbers, hashes and quoted text
     replaced by placeholders: the arguments belong to one episode, the start is what repeats."""
-    words = re.split(r"\s*(?:&&|\|\||[|;])\s*", D.norm(D.command_of({"command": command}).splitlines()[0] if command.strip() else ""))[0].split()
+    words = re.split(r"\s*(?:&&|\|\||[|;])\s*", D.norm(D.command_of({"command": command}).splitlines()[0] if command.strip() else "", fold=False))[0].split()
     return " ".join(words[:4])[:80]
 
 
