@@ -216,8 +216,10 @@ def _head_and_notes(text):
 
 
 def _pick_notes(base, ours, theirs):
-    if base not in (ours, theirs) and ours != theirs and ours.startswith(base) and theirs.startswith(base):
-        return ours.rstrip("\n") + "\n\n" + theirs[len(base):].lstrip("\n")
+    """Both sides added at the end, or both wrote their verdict over the empty one: both texts stay, ours first."""
+    stem = re.sub(r"Verdict: not judged yet\s*\Z", "", base)
+    if base not in (ours, theirs) and ours != theirs and ours.startswith(stem) and theirs.startswith(stem):
+        return ours.rstrip("\n") + "\n\n" + theirs[len(stem):].lstrip("\n")
     return pick(base, ours, theirs)
 
 
