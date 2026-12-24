@@ -77,3 +77,14 @@ def test_every_plan_of_this_repository_names_a_test_that_exists():
 def test_the_workflow_runs_every_night_and_leaves_machines_for_the_pull_requests():
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "proofs.yml").read_text(encoding="utf-8"))
     assert (wf.get("on") or wf[True])["schedule"] and wf["jobs"]["prove"]["strategy"]["max-parallel"] <= 10
+
+
+def test_the_test_file_of_a_broken_module_runs_too(tmp_path):
+    """2026-12-24, the first run on GitHub: a rule of orchestrate_load.py "held by no test"; the plan's command named only
+    tests/test_admission.py, and tests/test_orchestrate_load.py holds it."""
+    (tmp_path / "tests").mkdir()
+    for n in ("test_a.py", "test_b.py"):
+        (tmp_path / "tests" / n).write_text("")
+    text = "- file: fieldkit/b/core.py\n- file: fieldkit/a.py\n- file: fieldkit/c.py\n"
+    assert proofs.with_own_tests(["tests/test_a.py::test_x"], text, tmp_path) == ["tests/test_a.py::test_x", "tests/test_b.py"]
+    assert proofs.with_own_tests(["tests/test_a.py", "-k", "one"], text, tmp_path) == ["tests/test_a.py", "-k", "one"]

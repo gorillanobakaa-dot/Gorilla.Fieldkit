@@ -23,6 +23,22 @@ TEST = re.compile(r"tests/(?:\w+/)*test_\w+\.py(?:::\w+)?")
 TOTAL = re.compile(r"(\d+) caught, (\d+) survived, (\d+) refused")
 
 
+def broken_files(text):
+    """-> the files a plan breaks."""
+    return sorted(set(re.findall(r"^\s*-?\s*file:\s*['\"]?([^'\"\s#]+)", text, re.M)))
+
+
+def with_own_tests(tests, text, root=ROOT):
+    """-> `tests` and the test file named after each module the plan breaks. The first run on GitHub called a rule held by
+    no test because the plan's command left out the file that holds it. With `-k` the plan chose its tests: they stay."""
+    if "-k" in tests:
+        return tests
+    own = [Path(f).parent.name if Path(f).stem in ("core", "cli", "__init__") else Path(f).stem for f in broken_files(text)]
+    own = [f"tests/test_{name}.py" for name in own]
+    has = {t.split("::")[0] for t in tests}
+    return tests + [t for t in dict.fromkeys(own) if t not in has and (root / t).is_file()]
+
+
 def tests_of(plan, root=ROOT):
     """-> the pytest arguments of a plan: those of the command in its comments (tests, -k), else the test of its name."""
     said = [x.lstrip("# ").strip() for x in plan.read_text(encoding="utf-8").splitlines() if x.startswith("#")]
@@ -45,7 +61,7 @@ def tests_of(plan, root=ROOT):
 def key_of(plan, tests, root=ROOT):
     """-> what the result of this plan depends on: its text, the files it breaks, its tests."""
     text = plan.read_text(encoding="utf-8")
-    files = set(re.findall(r"^\s*-?\s*file:\s*['\"]?([^'\"\s#]+)", text, re.M)) | {t.split("::")[0] for t in tests if t.startswith("tests/")}
+    files = set(broken_files(text)) | {t.split("::")[0] for t in tests if t.startswith("tests/")}
     h = hashlib.sha256(text.encode("utf-8") + " ".join(tests).encode("utf-8"))
     for f in sorted(files):
         p = root / f
@@ -57,7 +73,7 @@ def pick(ledger, root=ROOT):
     """-> [{plan, tests, key}] that were not proven with today's text."""
     out = []
     for plan in sorted((root / "tests").rglob("*_mutations.yaml")):
-        tests = tests_of(plan, root)
+        tests = with_own_tests(tests_of(plan, root), plan.read_text(encoding="utf-8"), root)
         row = {"plan": plan.relative_to(root).as_posix(), "tests": tests, "key": key_of(plan, tests, root)}
         if ledger.get(row["plan"]) != row["key"]:
             out.append(row)

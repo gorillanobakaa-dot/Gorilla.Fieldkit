@@ -15,3 +15,6 @@
 - file: .github/ci_proofs.py
   swap: ['"survived" if survived else ', '']
   why: a survivor is called clean or red
+- file: .github/ci_proofs.py
+  swap: ['    return tests + [t for t in', '    return tests and tests + [t for t in () and']
+  why: a rule another test file holds is called held by no test
