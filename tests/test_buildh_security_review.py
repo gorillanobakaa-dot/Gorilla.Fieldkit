@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from fieldkit import proc
 from fieldkit.buildh import buildrun, creepfix, export, handedit, repair, task, throwaway
 
 from tests.test_buildh_repair import MANGLED, _urlbar
@@ -77,6 +78,7 @@ def _no_processes(monkeypatch):
     calls = []
     monkeypatch.setattr(subprocess, "Popen", FakeProc)
     monkeypatch.setattr(subprocess, "run", lambda cmd, *a, **k: calls.append(cmd) or type("R", (), {"stdout": "", "returncode": 0})())
+    monkeypatch.setattr(proc, "kill_tree", lambda pid: calls.append(["kill_tree", pid]))
     return calls
 
 
@@ -119,7 +121,7 @@ def test_proof_rows_delete_their_throwaway_profiles_and_keep_the_logs(tmp_path, 
         assert [p.name[:p.name.index("_") + 1] for p in made] == ["gproof_", "gegress_", "gadblock_"]
         assert not any(p.exists() for p in made)
         # only the PIDs these checks started were stopped
-        assert all(c[:3] == ["taskkill", "/PID", str(FakeProc.pid)] for c in calls)
+        assert all(c == ["kill_tree", FakeProc.pid] for c in calls)
     finally:
         for p in made:
             shutil.rmtree(p, ignore_errors=True)

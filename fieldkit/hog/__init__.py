@@ -206,7 +206,8 @@ def kill(a):
         p = psutil.Process(a["pid"])
         if ct(p.create_time()) != a["ctime"]:
             return False, "creation time differs: the PID was reused, not ours, left alone"
-        procs = p.children(recursive=True) + [p]
+        from fieldkit import proc as fkproc
+        procs = fkproc.tree(p.pid)[::-1]
         try:
             from ..method import relaunch
             relaunch.journal_stopped("a process", relaunch.capture(p))   # undo starts it again; its unsaved work is gone

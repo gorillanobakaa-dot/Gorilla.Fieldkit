@@ -52,7 +52,7 @@ def test_stop_never_touches_the_program_that_has_the_old_pid():
         born = jobpid.birth(p.pid)
         calls = []
         r = taskstop.stop({"pid": p.pid, "born": {**born, "create_time": born["create_time"] - 5000}}, grace=1,
-                          run=lambda *a, **k: calls.append(a), kill=lambda *a: calls.append(a))
+                          kill_tree=calls.append, kill=lambda *a: calls.append(a))
         assert calls == [] and r["signalled"] == [] and p.poll() is None
     finally:
         p.kill()

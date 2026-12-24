@@ -244,8 +244,7 @@ def stop_tree(proc, profile):
     if sys.platform != "win32":
         proc.terminate()
         return
-    fkproc.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                   capture_output=True, text=True)
+    fkproc.kill_tree(proc.pid)
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" | "
           "Where-Object { $_.CommandLine -like '*%s*' } | "
           "Select-Object -ExpandProperty ProcessId" % profile.name)
@@ -254,8 +253,7 @@ def stop_tree(proc, profile):
                            capture_output=True, text=True, timeout=60)
         for pid in (r.stdout or "").split():
             if pid.strip().isdigit():
-                fkproc.run(["taskkill", "/PID", pid.strip(), "/T", "/F"],
-                               capture_output=True, text=True)
+                fkproc.kill_tree(int(pid))
     except Exception:
         pass
 

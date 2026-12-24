@@ -17,7 +17,7 @@ from fieldkit import proc as fkproc
 def stop_tree(p):
     """Stop the process this tool started, with its children."""
     if os.name == "nt":
-        fkproc.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+        fkproc.kill_tree(p.pid)
     else:
         os.killpg(p.pid, signal.SIGKILL)          # its own session: see start_new_session
     p.wait()

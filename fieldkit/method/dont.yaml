@@ -818,8 +818,8 @@ rules:
   - id: loop.a-parent-number-is-not-a-parent
     dont: "Collect the programs of a job by parent number alone and then stop them (own walk over ppid, or a list nobody wrote down first)."
     cost: "2026-12-24: Windows keeps the number of a parent that ended and gives it to a new program. A console window held number 972, once the parent of wininit: a stop of one job would have picked 305 of 370 programs. That morning two stops ran while Explorer, the Claude app and four Windows services closed. The same check had been written for `fieldkit many` two weeks before and was not carried over."
-    do: "A child is never older than its parent: compare the start times. Refuse the whole stop when the list holds the desktop, and write the list to disk before the first signal. A check found in one place is looked for in every place that does the same."
-    proof: tests/test_jobadapters.py
+    do: "A child is never older than its parent: compare the start times. Refuse the whole stop when the list holds the desktop, and write the list to disk before the first signal. A check found in one place is looked for in every place that does the same: fifteen more used `taskkill /T`. Compare each child with its own parent: psutil's children(recursive=True) looks only at the first one. Use fieldkit.proc.tree and kill_tree."
+    proof: tests/test_proc_tree.py
   - id: guard.owner-only-files-stay-out
     dont: "Judge a member of a merge batch by its green checks alone."
     cost: "2026-12-23: a job's change of hardlines.py, a file only the owner may change, passed its own CI and stood among 64 members of a batch; a session saw it by eye and the whole batch was closed and built again."

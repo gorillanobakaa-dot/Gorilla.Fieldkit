@@ -5,7 +5,7 @@ Killing the runner's PID alone left the reparented `claude -p` worker running an
 runner is started in its own session, so its PID is also its process group: the stop signals that group, and every other
 process whose working folder is the task's worktree (a worker that left the group), then force-kills what is still alive
 after a short grace. Only processes of THIS task are touched: the group of its recorded PID and the processes working
-inside its own worktree; never by name. Linux/macOS read /proc or `ps`; on Windows `taskkill /T` takes the PID's tree, and a
+inside its own worktree; never by name. Linux/macOS read /proc or `ps`; on Windows `fieldkit.proc.kill_tree` takes the PID's tree, and a
 process that left the tree but still works in the worktree is named in `left` (never killed: it may be the caller's).
 """
 import os
@@ -67,7 +67,7 @@ def _win_left(worktree, rows=None):
     return sorted(r["pid"] for r in rows if r["pid"] not in mine and jobadapters._inside(r.get("cwd"), worktree)), ""
 
 
-def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S, run=fkproc.run):
+def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S, kill_tree=fkproc.kill_tree):
     """Stop the task record `t`. -> {"signalled": [pids], "killed": [pids], "left": [pids]}; on Windows also "note":
     what could not be checked ("" when all was)."""
     if alive is None:
@@ -78,9 +78,9 @@ def stop(t, rows=None, kill=os.kill, alive=None, sleep=time.sleep, grace=GRACE_S
         pid = None
     if sys.platform == "win32":
         if pid:
-            run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True, timeout=60)
+            kill_tree(pid)
         left = [int(pid)] if pid else []
-        for _ in range(4):                             # proof, not hope: the PID is asked after taskkill, and said if it stays
+        for _ in range(4):                             # proof, not hope: the PID is asked after the stop, and said if it stays
             left = [p for p in left if alive(p)]
             if not left:
                 break

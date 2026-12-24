@@ -125,8 +125,7 @@ def stop_pid(pid, ctime, tree=False, grace=5.0):
     """Stop PID only while its creation time still matches (a reused number is not ours). -> list of stopped PIDs."""
     if not _same(pid, ctime):
         return []
-    p = psutil.Process(pid)
-    procs = (p.children(recursive=True) if tree else []) + [p]
+    procs = fkproc.tree(pid)[::-1] if tree else [psutil.Process(pid)]
     for x in procs:
         try:
             x.terminate()
