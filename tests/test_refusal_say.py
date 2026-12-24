@@ -1,6 +1,7 @@
 """I-41 phase 1 (P18, P44): a router refusal is one line and one exact command; a bounded one-file read is run, not refused."""
 import io
 import json
+import os
 
 import pytest
 
@@ -67,3 +68,16 @@ def test_hard_lines_3_4_5_ask_the_owner_by_the_inbox():
     for n in "345":
         out = say.guard_line(f"HARD LINE {n}: x", {})
         assert "inbox add" in out and "--kind hardline" in out
+
+
+def test_an_account_file_is_closed_by_its_place_even_without_a_credential_word():
+    assert say._secret("home/me/.claude.json") and say._secret("home/me/.codex/history.md")
+
+
+def test_a_near_name_is_not_looked_for_in_a_parent_folder_outside_the_project(tmp_path):
+    base = tmp_path / "a"
+    base.mkdir()
+    (tmp_path / "notes.md").write_text("x", encoding="utf-8")
+    assert say.close_paths(str(base / "notes.md")) == []                 # `a` is in no project: its parent is not ours
+    (base / ".git").mkdir()
+    assert [os.path.basename(p) for p in say.close_paths(str(base / "notes.md"))] == ["notes.md"]

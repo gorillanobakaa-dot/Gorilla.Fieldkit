@@ -680,3 +680,9 @@ def test_a_project_with_its_own_test_command_is_told_that_command(repo, capsys, 
     own = {"tests": [{"cmd": "fieldkit testcost staged", "paths": ["fieldkit/"]}, {"cmd": "cargo test", "paths": ["fieldkit/"]}]}
     monkeypatch.setattr(registry, "by_cwd", lambda _: own)
     assert testcost.project_commands(repo, ["fieldkit/x.py"]) == ["cargo test"], "a record that names this command itself"
+
+
+def test_the_hook_prints_the_reason_testcost_gave_when_nothing_runs():
+    hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
+    line = next(x for x in hook.splitlines() if "nothing runs here; CI runs" in x)
+    assert "${TC_WHY:-" in line                                           # its own reason first, the guess only without one

@@ -118,3 +118,8 @@ def test_menu_interactive_routes_the_choice(calls, capsys):
 
 def test_menu_bad_number_exits_2(capsys):
     assert cli.menu(rows=ROWS, input_fn=lambda _: "9", interactive=True) == 2
+
+
+def test_the_help_of_a_verb_names_its_old_name_and_control_gets_no_extra_word(calls):
+    assert "old name: fk agent-sessions find" in cli.verb_help("find")
+    assert cli.main(["control"]) == 0 and calls[0][2] == []
