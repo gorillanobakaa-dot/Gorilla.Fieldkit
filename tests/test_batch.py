@@ -761,6 +761,20 @@ def test_a_batch_red_twice_on_the_same_test_is_searched_and_the_rest_merges(worl
     assert any(n == 3 and T_OTHER in body for n, body in gh.comments) and gh.prs_[3]["state"] == "OPEN"
 
 
+def test_a_test_red_on_two_systems_is_searched_with_no_re_run(world, monkeypatch):
+    """Batch PR 2922 (2026-12-23): the first log held the same red from both systems; the batch was re-run for 12 minutes."""
+    gh, wait, waits, finder = _twice_world(world, monkeypatch, 4, red_with=[3])
+    asked = []
+    gh.rerun_failed = lambda sha: asked.append(sha) or (True, [7], "")
+
+    def both(n):
+        res = wait(n)
+        return res if res.get("ok") else {**res, "log": [*res["log"], batch.train.TWO_SYSTEMS + T_OTHER]}
+    r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=both, finder=finder, sleep=lambda s: None)
+    assert r["ok"] and sorted(r["merged"]) == [1, 2, 4] and asked == [], json.dumps(r, default=str)
+    assert [d["pr"] for d in r["dropped"]] == [3] and len(waits) == 5            # the four, [1,2], [3,4], [3], [4]
+
+
 def test_a_test_red_twice_in_every_group_is_nobodys_and_is_searched_for_once(world, monkeypatch):
     gh, wait, waits, finder = _twice_world(world, monkeypatch, 2, red_with=[1, 2])
     r = batch.run(world["repo"], gh, pol=POL, push=world["push"], waiter=wait, finder=finder, sleep=lambda s: None)
