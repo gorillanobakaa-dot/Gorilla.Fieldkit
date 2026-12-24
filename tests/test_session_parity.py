@@ -193,3 +193,14 @@ def test_the_audit_proof_never_waits_for_stderr_without_a_deadline():
     """G19.56: a bare readline() loop blocked the e2e job until the platform ended it."""
     script = (CRATE.parents[1] / ".github" / "e2e" / "gorilla_audit.py").read_text(encoding="utf-8")
     assert "p.stderr.readline()" not in script and "timeout=STDERR_SILENCE_S" in script
+
+
+def test_a_new_helper_is_settled_like_the_function_it_was_cut_from():
+    text = (CRATE / "parity.yaml").read_text(encoding="utf-8")
+    like = "cost:fn:cost_daily.from_cable"
+    row = "    - id: cost:fn:cost_daily.zz\n      kind: routine\n      what: x\n      status: gap\n      wave: 1\n"
+    grown = text.replace(f"    - id: {like}\n", row + f"    - id: {like}\n")
+    rows = {e["id"]: e for e in yaml.safe_load(gen.settle(grown, "cost:fn:cost_daily.zz", like))["commands"]["cost"]["entries"]}
+    new, old = rows["cost:fn:cost_daily.zz"], rows[like]
+    assert (new["status"], new["why"], new["what"]) == ("keep-python", old["why"], "x")
+    assert gen.main(["--settle", "no:such:row", like]) == 2

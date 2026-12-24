@@ -188,6 +188,22 @@ gates:
   source: "main red 2026-12-22 (PR 2421 grew AGENTS.md to 1415 of 1400; its selection did not run tests/test_rules_song.py); trimmed twice before, 2026-12"
   timeout: 20
 
+- id: session-parity
+  what: every option and function of the old session readers has its row in rust/gorilla-audit/parity.yaml
+  cmd: [python, rust/gorilla-audit/parity_gen.py, --check]
+  when: &parity_reads ["fieldkit/desk/relapse.py", "fieldkit/tokens/*.py", "fieldkit/agentsessions/*.py", "fieldkit/lifecycle/__init__.py", "fieldkit/lifecycle/roundup.py", "fieldkit/handoff.py", "fieldkit/harvest/*.py", "fieldkit/capture/cli.py", "fieldkit/teach/*.py", "fieldkit/metrics.py", "fieldkit/refusals.py", "fieldkit/github/kpi.py", "rust/gorilla-audit/*"]
+  timeout: 60
+  fix: "python rust/gorilla-audit/parity_gen.py --add, then --settle NEW LIKE for each new row (LIKE: the row of the function it was cut out of)"
+  source: "PR 2906, 2912 and 2918, 2026-12-23: one new helper each, one red run each for a check that takes four seconds"
+
+- id: session-parity-settled
+  what: no row of rust/gorilla-audit/parity.yaml is an open gap or names a test that is gone
+  cmd: [python, rust/gorilla-audit/parity_check.py]
+  when: *parity_reads
+  timeout: 60
+  fix: "python rust/gorilla-audit/parity_gen.py --settle NEW LIKE, or write status keep-python with the reason"
+  source: "PR 2906, 2026-12-23: red a second time because the new row was added and not settled"
+
 - id: parity-os
   what: the OS parity inventory and its generated documentation are current
   cmd: [python, -m, fieldkit, parity, os, --check]
