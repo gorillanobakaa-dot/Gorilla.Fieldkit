@@ -329,3 +329,14 @@ def test_the_room_hook_adds_the_link_lines(home, tmp_path, monkeypatch):
     out = room._link({"session_id": "0123456789abcdef"}, "UserPromptSubmit")
     assert "from the vaio" in out
     assert room._link({"session_id": "0123456789abcdef"}, "PostToolUse") == ""
+
+
+def test_a_prompt_with_no_new_note_writes_nothing(home, monkeypatch):
+    note("one", to="any")
+    link_inbox.unread_for("s1", ["abc"], "claude")
+    p = link_inbox.reader_path("s1")
+    p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")         # any write would remove the mark
+    assert link_inbox.unread_for("s1", ["abc"], "claude") == ([], 0) and p.read_text(encoding="utf-8").endswith("\n")
+    note("two", to="codex")                                                      # new, for somebody else: only passed
+    assert link_inbox.unread_for("s1", ["abc"], "claude") == ([], 0)
+    assert link_inbox.reader("s1")["last"] == 2

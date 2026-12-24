@@ -96,9 +96,11 @@ def entry(proc, cls, session=None, owner=None, cap_s=None, source="", why="", no
 def session_process(me=None):
     """-> psutil.Process of the agent session that runs this hook, or None."""
     try:
-        for a in (me or psutil.Process()).parents():
+        a = (me or psutil.Process()).parent()
+        while a is not None:                      # step by step: the parents above the session are never asked for
             if a.name().lower() in SESSION_NAMES:
                 return a
+            a = a.parent()
     except psutil.Error:
         pass
     return None

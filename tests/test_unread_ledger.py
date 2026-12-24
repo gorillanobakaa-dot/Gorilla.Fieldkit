@@ -313,3 +313,13 @@ def test_a_note_to_zero_stays_open_when_every_station_is_proven_gone(monkeypatch
     d = {"notes": {"a": {"state": ul.OPEN, "owner": ul.ZERO}, "b": {"state": ul.OPEN, "owner": "claude:gone@X"}}}
     assert ul._retire_gone(d, 5.0, proof=lambda *a: True) == 1
     assert d["notes"]["a"]["state"] == ul.OPEN and d["notes"]["b"]["state"] == ul.RETIRED
+
+
+def test_machine_chatter_is_put_away_in_one_write(monkeypatch):
+    for n in range(3):
+        ul.register("net", f"M-{n}", ME, ZERO, "NET1 {frame", now=NOW)
+    ul.register("net", "M-9", ME, ZERO, "a real note", now=NOW)
+    saves, real = [], ul.save
+    monkeypatch.setattr(ul, "save", lambda d: saves.append(1) or real(d))
+    assert [r["id"] for r in ul.mine("abcd1234")] == ["M-9"]
+    assert len(saves) == 1 and [r["id"] for r in ul.open_rows(ME)] == ["M-9"]

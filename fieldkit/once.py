@@ -89,8 +89,21 @@ def read(journal):
 
 
 def latest(journal, key):
-    recs = [r for r in read(journal) if r.get("key") == key]
-    return recs[-1] if recs else None
+    """The newest record of `key`: from the end, and only the lines that name it are parsed."""
+    try:
+        lines = Path(journal).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    named = json.dumps(key)
+    for line in reversed(lines):
+        if named in line:
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if rec.get("key") == key:
+                return rec
+    return None
 
 
 def append(journal, rec):

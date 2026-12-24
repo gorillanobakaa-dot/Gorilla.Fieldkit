@@ -484,6 +484,43 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     return True, "pip install -e re-run (packaging changed)"
 
 
+def published(root, *paths):
+    """These files are what was merged or released. A release folder has no git, so nobody's unmerged work lies in it;
+    until 2026-12-24 git was asked there too, failed, and an update never brought the new rules and hooks."""
+    return not (Path(root) / ".git").exists() or not _git(root, "diff", "--name-only", "origin/main", "--", *paths)
+
+
+def source_tree(root=ROOT, stamp=None):
+    """-> the folder this copy was built from, when it runs as a wheel (no git, no rules/, no skills/ of its own), else None."""
+    from . import editable, installed, relupdate
+    if (Path(root) / ".git").exists() or not relupdate.packaged(root):
+        return None
+    for tree in (editable.read_stamp(stamp).get("source"), installed._sibling_installed(os.environ)):
+        if tree and (Path(tree) / "fieldkit" / "core" / "sync.py").is_file() and not relupdate.packaged(tree):
+            return Path(tree)
+    return None
+
+
+def words_of(a):
+    """-> the words after `fieldkit sync` that say what the read arguments `a` say."""
+    flags = [w for w, on in (("--apply", a.apply), ("--no-fetch", a.no_fetch), ("--json", getattr(a, "json", False))) if on]
+    return [*flags, *(w for r in a.repo for w in ("--repo", str(r)))]
+
+
+def from_source(argv, tree=None, run=fkproc.run, env=None):
+    """The same command, run by the folder a wheel was built from. -> its exit code, or None when this copy does it itself.
+    The wheel holds the package alone: `sync --apply` run by it said "[ok] SKIPPED" for the rules, the hooks and the
+    instruction files at every update from 2026-12-11 to 2026-12-24."""
+    env = os.environ if env is None else env
+    tree = None if env.get("FIELDKIT_SYNC_FROM_SOURCE") else tree or source_tree()
+    if not tree:
+        return None
+    here = cwd_checkout()
+    sys.stdout.flush()
+    return run([sys.executable, "-m", "fieldkit", "sync", *argv, *(["--repo", str(here)] if here else [])], cwd=str(tree),
+               env={**env, "FIELDKIT_SYNC_FROM_SOURCE": "1"}).returncode
+
+
 def rules_row(root=ROOT, home=None, run=fkproc.run):
     """The common rules into every agent's file after an update (owner 2026-12-08: a change of the one source reaches
     every agent by itself). Only where the rules are installed already (the first time is a person's choice), and only
@@ -492,7 +529,7 @@ def rules_row(root=ROOT, home=None, run=fkproc.run):
     from .. import rules
     if not rules.carried(home):
         return None
-    if _git(root, "diff", "--name-only", "origin/main", "--", "rules"):
+    if not published(root, "rules"):
         return {"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": "rules/ here is not origin/main's"}
     r = run([sys.executable, "-m", "fieldkit.rules", "install", "--json", *(["--home", str(home)] if home else [])],
             cwd=str(root), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
@@ -515,7 +552,7 @@ def portable_row(home=None):
     bad = [r["id"] for r in portable.check(home) if not r["ok"]]
     if not bad:
         return {"repo": "portable items", "ok": True, "verdict": "OK", "why": "every hook, skill and setting is in place"}
-    if _git(ROOT, "diff", "--name-only", "origin/main", "--", "fieldkit", "skills", "rules"):
+    if not published(ROOT, "fieldkit", "skills", "rules"):
         return {"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": "this checkout is not origin/main's"}
     portable.apply(home)
     left = [r["id"] for r in portable.check(home) if not r["ok"]]
@@ -619,6 +656,11 @@ def skills_row(do_apply=False, installer=None):
     return row
 
 
+def unseen(what, error):
+    """The row of a part that could not be looked at: never "ok" (four such rows hid a broken update for two weeks)."""
+    return {"repo": what, "ok": False, "verdict": "UNKNOWN", "why": f"could not look: {error}"[:160]}
+
+
 def run(do_apply=False, extra=(), fetch=True):
     from ..pycache.core import ensure_pth
     ensure_pth()                               # P9: a rebuilt venv loses the bytecode .pth; every session start puts it back
@@ -656,27 +698,27 @@ def run(do_apply=False, extra=(), fetch=True):
                     or Path(x["repo"]).resolve() != Path(tree).resolve()]
             rows.append({"repo": str(tree), "ok": ok, "verdict": "LEVEL" if ok else r["verdict"], "why": installed.plain_line(r) if r["verdict"] == "BEHIND" else r["why"]})
     except Exception as e:  # noqa: BLE001 - informational row, never a crash
-        rows.append({"repo": "installed copy", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+        rows.append(unseen("installed copy", e))
     try:                                              # P37: the private store of untracked instruction files
         from .. import rules_song
         stored = rules_song.store_apply(rules_song.inventory(), restore=False) if do_apply else []
         rows.append({"repo": "instruction files", "ok": True, "verdict": "STORED" if stored else "OK",
                      "why": "; ".join(stored) or "fieldkit rules sync (hashes), rules lint --files (duplicates)"})
     except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
-        rows.append({"repo": "instruction files", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+        rows.append(unseen("instruction files", e))
     if do_apply:
         try:
             row = rules_row()
             if row:
                 rows.append(row)
         except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
-            rows.append({"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+            rows.append(unseen("agent rules", e))
         try:                                          # G11.32: hooks, skills, subagent settings follow every update
             row = portable_row()
             if row:
                 rows.append(row)
         except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
-            rows.append({"repo": "portable items", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
+            rows.append(unseen("portable items", e))
         try:
             from .. import compileonce
             compileonce.build(ROOT)

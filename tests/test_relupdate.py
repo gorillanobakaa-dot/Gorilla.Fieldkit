@@ -69,6 +69,65 @@ def test_kind_tells_a_git_checkout_from_a_release_folder(old, tmp_path):
     assert ru.row(True, root=old) is None                # a git checkout is sync's own row
 
 
+def real_start(version):
+    """The files that a release really starts with: this tree's own fieldkit/__init__.py and what it imports first."""
+    start = (REPO / "fieldkit/__init__.py").read_text(encoding="utf-8")
+    start = start.replace(f'__version__ = "{ru.version_of(REPO)}"', f'__version__ = "{version}"')
+    return {"init": start, "files": {f: (REPO / f).read_text(encoding="utf-8")
+                                     for f in ("fieldkit/core/__init__.py", "fieldkit/core/gitenv.py")}}
+
+
+@pytest.fixture
+def wheel(old, tmp_path):
+    """The same copy where a wheel puts it: beside the other packages of that Python."""
+    d = old.rename(tmp_path / "site-packages")
+    for name in ("numpy/core.py", "pip/main.py", "fieldkit-0.0.1.dist-info/METADATA"):
+        (d / name).parent.mkdir(parents=True, exist_ok=True)
+        (d / name).write_text("another package\n", encoding="utf-8")
+    return d
+
+
+def others(d):
+    return sorted(p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file() and b"another package" in p.read_bytes())
+
+
+def test_a_release_is_never_unpacked_over_the_other_packages_of_a_python(wheel, tmp_path, monkeypatch):
+    """2026-12-24: 9,272 files of one computer's Python would have been moved away by the next release."""
+    url = publish(tmp_path, "0.0.2")
+    assert ru.kind(wheel) == "" and run_update(wheel, url, monkeypatch) is None
+    assert len(others(wheel)) == 3 and not (wheel / ".update-backup").exists()
+    renamed = wheel.rename(tmp_path / "packages")              # a target folder with another name
+    assert ru.kind(renamed) == ""
+
+
+def test_an_older_copy_that_still_does_it_is_made_to_put_everything_back(wheel, tmp_path, monkeypatch):
+    """0.12.0 has no such check and is already out there: the new version refuses to load from a package folder."""
+    monkeypatch.setattr(ru, "packaged", lambda root: False)    # the code of 0.12.0
+    before = others(wheel)
+    got = run_update(wheel, publish(tmp_path, "0.0.2", **real_start("0.0.2")), monkeypatch)
+    assert got["verdict"] == "REFUSED" and "put back" in got["why"], got
+    assert others(wheel) == before and ru.version_of(wheel) == "0.0.1"
+    # and the wheel of the new version, installed afterwards, loads although the failed try left its backup folder
+    assert (wheel / ".update-backup").is_dir()
+    new = real_start("0.0.2")
+    for name, text in {"fieldkit/__init__.py": new["init"], **new["files"]}.items():
+        (wheel / name).write_text(text, encoding="utf-8")
+    assert ru._loads(wheel, "0.0.2")
+    (wheel / "state/release-manifest.json").write_text("{}", encoding="utf-8")
+    assert not ru._loads(wheel, "0.0.2")
+    (wheel / "fieldkit-0.0.2.dist-info").mkdir()               # installed by pip: that is no unpacked release
+    assert ru._loads(wheel, "0.0.2")
+
+
+def test_the_folder_of_the_installers_with_its_own_python_inside_is_updated(old, tmp_path, monkeypatch):
+    inside = old / ".venv/Lib/site-packages/pip/main.py"
+    inside.parent.mkdir(parents=True)
+    inside.write_text("another package\n", encoding="utf-8")
+    assert ru.kind(old) == "release" and ru.kind(inside.parents[1]) == ""
+    got = run_update(old, publish(tmp_path, "0.0.2", **real_start("0.0.2")), monkeypatch)
+    assert got["verdict"] == "UPDATED" and ru.version_of(old) == "0.0.2" and inside.is_file(), got
+
+
 def test_update_moves_a_release_folder_to_the_newer_release_and_undo_puts_it_back(old, tmp_path, monkeypatch):
     url = publish(tmp_path, "0.0.2", files={"fieldkit/new.py": "new in 0.0.2\n"})
     behind = run_update(old, url, monkeypatch, do_apply=False)
