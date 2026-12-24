@@ -541,7 +541,6 @@ def run(calls, cwd=None, workers=None, timeout=TIMEOUT_S, out=None):
 def new_out():
     import secrets
     from . import scratch
-    scratch.drop_old("many")            # each run takes some of the old ones away, so they never pile up
     # pid + second alone collided: two runs in one process within a second (CI main red, 2026-12-19, test_who)
     return scratch.new(f"many-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-{secrets.token_hex(2)}",
                        purpose="fieldkit many: output files")[0]

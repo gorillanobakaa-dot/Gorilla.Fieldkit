@@ -1020,11 +1020,6 @@ rules:
     cost: "2026-12-24: a batch repaired by a push was red on two tests of a slow machine; the program re-ran the tests of its first commit, which could merge nothing."
     do: "Read the head from GitHub at the moment of the re-run or merge."
     proof: "tests/test_batch.py"
-  - id: tool.a-folder-for-each-run-is-taken-away-again
-    dont: "Make a new folder for every run and leave the old ones to a clean-up command that nobody runs."
-    cost: "2026-12-24: 3,846 old folders of one tool stood in the scratch root. Every half hour the watcher read the marker of each."
-    do: "The tool that makes the next folder takes a few of its own old ones away, by the same rule as the clean-up command."
-    proof: "tests/test_scratch.py"
   - id: data.no-computer-name-on-github
     dont: "Put the computer's name, or a station name that ends with it, into a comment, a title or a file that GitHub shows."
     cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
@@ -1040,3 +1035,8 @@ rules:
     cost: "2026-12-24: the plan had not changed, so the hourly look ran in every round: up to 45 s of processor each, on a loop that runs all day."
     do: "Write the time of the look itself. Then 'once an hour' is true also in a quiet hour."
     proof: "tests/test_watcher_budget.py"
+  - id: code.a-file-made-now-may-look-later-than-now
+    dont: "Compare a file's time with the program's clock and take a negative age for an old or broken file."
+    cost: "2026-12-24: on Windows the program's clock moves in steps of 15 ms and a file's time does not. A pause of 5 minutes was skipped now and then, and a train of 21 requests went red on it."
+    do: "Let the age start at -1 second: a file from this second is new."
+    proof: "tests/test_autopilot_room.py"
