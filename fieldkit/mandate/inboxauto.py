@@ -181,14 +181,18 @@ def proven(cls, it, m):
     return False, f"unknown class {cls!r} ({', '.join(CLASSES)})"
 
 
+def _undo_proof(cls, it, m):
+    """-> None, or the one proof of an undo item the door covers (decide reuses it for the verdict)."""
+    if cls in UNDO and cls in door(m)["covers"]:
+        return proven(cls, it, m)
+    return None
+
+
 def decide(it, m):
     """-> ("approve" | "keep", why, class). Pure: the item and the mandate's mapping (verify is the caller's)."""
     cls = item_class(it)
-    proof = None
-    undo = False
-    if cls in UNDO and cls in door(m)["covers"]:
-        proof = proven(cls, it, m)
-        undo = proof[0]
+    proof = _undo_proof(cls, it, m)
+    undo = bool(proof and proof[0])
     hl = hard_line(it, undo)
     if hl:
         return "keep", f"HARD LINE, never approved by a mandate: {hl}", cls
