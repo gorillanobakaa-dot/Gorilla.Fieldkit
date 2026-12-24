@@ -16,8 +16,8 @@ os.environ["FIELDKIT_LANG"] = "en"
 # the exact source, and a lint table would ask for four new builds of the same program.
 LINTS = ["--", "-D", "clippy::perf", "-A", "clippy::large_enum_variant", "-D", "clippy::inefficient_to_string",
          "-D", "clippy::trivially_copy_pass_by_ref", "-D", "clippy::unnecessary_wraps", "-D", "clippy::redundant_clone"]
-for verb, more in (("test", []), ("build", []), ("clippy", LINTS)):
-    subprocess.run(["cargo", verb, "--release", "--offline", "--locked", *more], cwd=ROOT / "rust" / "fieldkit-find", check=True)
+for verb in ("test", "build", "clippy"):
+    subprocess.run(["cargo", verb, "--release", "--offline", "--locked", *(LINTS if verb == "clippy" else [])], cwd=ROOT / "rust" / "fieldkit-find", check=True)
 
 
 def find(*words, typed=None):
