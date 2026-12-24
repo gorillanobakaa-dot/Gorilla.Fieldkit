@@ -2498,6 +2498,12 @@ commands:
       flag: first-record
       proof: tests/test_session_parity_w4l.py::test_window_readers_are_the_same
       proven_by: tests/test_session_parity_w4l.py::test_window_readers_are_the_same
+    - id: rotate:fn:rotate_window.first_record_of
+      kind: routine
+      what: fieldkit/tokens/rotate_window.py::first_record_of
+      status: keep-python
+      wave: 4
+      why: 'it STARTS a process: it opens a named terminal window with a fresh claude that reads the brief, then locks the old session'
     - id: rotate:fn:rotate_window.start_claude
       kind: routine
       what: fieldkit/tokens/rotate_window.py::start_claude
