@@ -7,20 +7,20 @@
   why: the guard prefix is what makes the command safe
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - 'if (prev == "|" or sep == "&" or'
-  - 'if (sep == "&" or'
+  - 'bool(prev == "|" or sep == "&" or'
+  - 'bool(sep == "&" or'
   why: a heavy statement after a pipe is not a statement of its own
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["if (prev == \"|\" or sep == \"&\" or _COMPOUND", "if (prev == \"|\" or _COMPOUND"]
+  swap: ["bool(prev == \"|\" or sep == \"&\" or _COMPOUND", "bool(prev == \"|\" or _COMPOUND"]
   why: background work must not be guarded and left running
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["if (prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or", "if (prev == \"|\" or sep == \"&\" or"]
+  swap: ["bool(prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or", "bool(prev == \"|\" or sep == \"&\" or"]
   why: the body of an if/for is not a statement of its own
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["if (prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or re.match(r\"\\S*=\", body.split(None, 1)[0])):", "if (prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or False):"]
+  swap: ["bool(prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or re.match(r\"\\S*=\", body.split(None, 1)[0]))", "bool(prev == \"|\" or sep == \"&\" or _COMPOUND.match(body) or False)"]
   why: a VAR=value prefix must not become the program
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["if (not command or OVERRIDE.search(command) or \"<<\" in command", "if (not command or OVERRIDE.search(command)"]
+  swap: ["            if _not_plain(body, prev, sep) or HELD.search(body):", "            if _not_plain(body, prev, sep):"]
   why: a heredoc's stdin must not be moved behind the guard
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["        elif c == \"\\\\\":\n            if command[i + 1:i + 2] in (\"\", \"\\n\"):", "        elif False:\n            if command[i + 1:i + 2] in (\"\", \"\\n\"):"]
@@ -43,13 +43,13 @@
   why: a real test run inside python -c stays heavy
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - 'if _SHELLS.search(prog'
-  - 'if False and _SHELLS.search(prog'
+  - "    return code\n\n\n#: a statement that is ONLY the text check"
+  - "    return ''\n\n\n#: a statement that is ONLY the text check"
   why: a shell's -c script is judged as a command
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - 'if (not command or OVERRIDE.search(command) or'
-  - 'if (not command or'
+  - '    if not command or OVERRIDE.search(command) or heavy_refusal(command, cwd) is not HEAVY_GUARD:'
+  - '    if not command or heavy_refusal(command, cwd) is not HEAVY_GUARD:'
   why: a documented override is respected
 - file: fieldkit/autopilot/toolrouter.py
   swap:
