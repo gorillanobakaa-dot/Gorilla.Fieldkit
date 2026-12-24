@@ -88,11 +88,12 @@ def start(tree, recipe=RECIPE):
         return fkproc.Popen([sys.executable, "-m", "fieldkit.hookd.hookprogram", str(tree), "--recipe", recipe], cwd=str(tree),
                             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **kw).pid
 
-def tell_owner(title, why, command):
-    """ONE owner inbox item (the same title updates it, never a second): -> True when it was filed."""
+def file_failure(title, why, command):
+    """ONE item in the agents' list of failures (the same title updates it, never a second): -> True when it was filed.
+    A build that fails is an agent's job, never a question for the owner."""
     try:
         from ..autopilot import inbox
-        return bool(inbox.add(title, why, command, kind="hardline", explain=dict(
+        return bool(inbox.add(title, why, command, kind="failed", explain=dict(
             project="Fieldkit", plain=title,
             approve_effect="The program is built again in this window and the result is shown.",
             leave_effect="The old program keeps running; nothing else changes.")).get("n"))
@@ -100,15 +101,15 @@ def tell_owner(title, why, command):
         return False
 
 def gave_up(tree, recipe, old, tries, tell):
-    """The words after TRIES failed builds: the owner is told once through the inbox, else the command is shown."""
+    """The words after TRIES failed builds: the failure is filed once for the agents, else the command is shown."""
     label = PROGRAMS.get(recipe, (recipe,))[0]
     log = state_path(tree, recipe).with_name("built-from.log")
     cmd = f'{COMMAND} "{tree}"' + ("" if recipe == RECIPE else f" --recipe {recipe}")
     if tell(f"The {label} could not be rebuilt", f"{tries} rebuilds of one source failed; see {log}", cmd):
-        return f"{old}; {tries} rebuilds failed, the owner was told once (inbox); see {log}"
+        return f"{old}; {tries} rebuilds failed, filed once for the agents (inbox); see {log}"
     return f"{old}; {tries} rebuilds failed. See {log}, then: {cmd}"
 
-def follow(tree, start=start, cargo=has_cargo, alive=_alive, recipe=RECIPE, tell=tell_owner):
+def follow(tree, start=start, cargo=has_cargo, alive=_alive, recipe=RECIPE, tell=file_failure):
     """-> "" when the program matches its source (or this computer uses no compiled program), else one clause that
     says what was started or what is wrong."""
     label = PROGRAMS.get(recipe, (recipe,))[0]

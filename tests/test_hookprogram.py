@@ -120,13 +120,20 @@ def test_a_build_that_keeps_failing_stops_and_says_so(tree):
     assert "rebuild started" in follow(tree, started)
 
 
-def test_a_failing_source_files_one_owner_item_not_a_typed_command(tree):
+def test_a_failing_source_files_one_item_not_a_typed_command(tree):
     started, filed = [], []
     for _ in range(hp.TRIES):
         follow(tree, started)
         hp.build(tree, run=recipe(tree, code=1))
     said = follow(tree, started, tell=lambda *a: filed.append(a) or True)
-    assert len(filed) == 1 and "told once" in said and hp.COMMAND not in said and len(started) == hp.TRIES
+    assert len(filed) == 1 and "filed once" in said and hp.COMMAND not in said and len(started) == hp.TRIES
+
+
+def test_a_failed_build_is_filed_for_the_agents_never_for_the_owner(monkeypatch):
+    from fieldkit.autopilot import inbox
+    seen = []
+    monkeypatch.setattr(inbox, "add", lambda *a, **k: seen.append(k["kind"]) or {"n": 1})
+    assert hp.file_failure("t", "w", "c") is True and seen == ["failed"]
 
 
 def test_no_compiler_is_said_and_no_program_is_silent(tree):
