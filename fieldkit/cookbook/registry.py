@@ -219,9 +219,8 @@ def recipe_problems(docs, recipes, root):
 
 
 def tool_ids():
-    import yaml as _y
     f = ROOT / "fieldkit" / "desk" / "tools.yaml"
-    return {t.get("id") for t in (_y.safe_load(f.read_text(encoding="utf-8")) or {}).get("tools") or []}
+    return {t.get("id") for t in (load_yaml(f.read_text(encoding="utf-8")) or {}).get("tools") or []}
 
 def home_problems(docs, root_dir=ROOT, tools=None):
     """F4: each tool, recipe or skill has ONE home. A name listed by two projects, or a listed name that does not exist,

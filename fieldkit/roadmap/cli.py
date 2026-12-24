@@ -31,7 +31,7 @@ def load_jobs():
     p = state_file()
     if not p.exists():
         return {}
-    return (core._yaml().safe_load(p.read_text(encoding="utf-8")) or {}).get("jobs") or {}
+    return (core.load_yaml(p.read_text(encoding="utf-8")) or {}).get("jobs") or {}
 
 
 def job_out(name, job):
@@ -83,7 +83,7 @@ def init(folder=".", force=False):
            "sources": {"git": True, "github": "auto", "plan_rows": "auto"}}
     head = ("# Where this project stands. Edit by hand: give each stage a plain title and a state (done, doing, todo),\n"
             "# or a rule: done_when: {commit: WORD} / {pr_merged: WORD} / {row: ID} / {file: PATH}. Then: fk roadmap\n")
-    target.write_text(head + core._yaml().safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8", newline="\n")
+    target.write_text(head + core.yaml_module().safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8", newline="\n")
     return {"ok": True, "path": str(target), "made": True, "from": where,
             "line": f"made {target} from {where}: {len(stages)} stage(s)"}
 
@@ -93,7 +93,7 @@ def project_cfg(folder):
     folder = Path(folder).resolve()
     p = folder / FILE
     if p.exists():
-        return core._yaml().safe_load(p.read_text(encoding="utf-8")) or {}
+        return core.load_yaml(p.read_text(encoding="utf-8")) or {}
     stages, _ = guess_stages(folder)
     return {"name": folder.name, "out": "ROADMAP.md", "stages": stages}
 
@@ -234,7 +234,7 @@ def main(args):
     if verb == "write":
         name, out, cfgfile = opt("--job"), opt("--out"), opt("--config")
         if cfgfile:
-            job = core._yaml().safe_load(Path(cfgfile).read_text(encoding="utf-8")) or {}
+            job = core.load_yaml(Path(cfgfile).read_text(encoding="utf-8")) or {}
             name = name or job.get("name") or "roadmap"
             repo = Path(job.get("repo") or Path(cfgfile).resolve().parent)
         else:
