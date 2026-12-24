@@ -80,6 +80,18 @@ def test_the_gate_line_is_one_plain_sentence(tmp_path, monkeypatch):
     assert budget.gate("fix-ci", tpfan=lambda: 50.0, sample=lambda: 10) == ""
 
 
+def test_running_work_waits_for_a_measured_heat_never_for_a_busy_processor(tmp_path, monkeypatch):
+    """2026-12-23: no sensor on a CI machine, so a commit's privacy scan waited for the other tests until it was killed."""
+    from fieldkit.core import lowprio
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    monkeypatch.setattr(budget, "config", lambda *a, **k: CFG)
+    monkeypatch.setattr(budget, "_folder", lambda: tmp_path)
+    gate = lowprio._budget_gate()
+    assert budget.gate("a start", tpfan=lambda: None, sample=lambda: 99) != ""        # a START still waits for the load
+    assert gate("privacy scan", tpfan=lambda: None, sample=lambda: 99) == ""
+    assert "hot (82 °C)" in gate("privacy scan", tpfan=lambda: 82.0, sample=lambda: 5)
+
+
 def test_a_broken_reader_never_blocks_a_job(tmp_path, monkeypatch):
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)      # pytest sets it again for the call phase
     monkeypatch.setattr(budget, "config", lambda *a, **k: CFG)
