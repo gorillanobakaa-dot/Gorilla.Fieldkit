@@ -240,11 +240,23 @@ def scan_git_hooks(bd):
     return out
 
 
+def scan_memory(home, bd):
+    """A lesson an agent keeps only in its own notes about this project: a fresh install never learns it (P76). Claude
+    Code keeps one folder of notes for each project, named after the project's path; the agents without such a folder
+    have nothing to read here."""
+    from .. import memory_trace
+    notes = home / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(main_checkout())) / "memory"
+    return [_gap("memory", n, f"the note `{n}` in the agent's memory has no line in rules/memory_trace.yaml",
+                 "put the lesson into a rule, a check or a tool, then name that place in rules/memory_trace.yaml")
+            for n in memory_trace.untraced(notes) if not _ok("memory", n, bd)]
+
+
 def scan(home=None, bd=None, home_only=False):
     home, bd = Path(home or Path.home()), bd if bd is not None else by_design()
     seen, out = set(), []
     machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd)
-    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + scan_opencode(home, bd) + machine):
+    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + scan_opencode(home, bd)
+              + scan_memory(home, bd) + machine):
         if g["id"] not in seen:                       # the same fault twice is one row
             seen.add(g["id"])
             out.append(g)

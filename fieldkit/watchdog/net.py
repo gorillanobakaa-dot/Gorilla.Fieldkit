@@ -92,12 +92,23 @@ def manual_switch_active(platform=None, now=None):
         return False
 
 
-def fallback_saved_ssid(exclude=(), platform=None):
-    """Pick the strongest saved Wi-Fi network currently in range (100% offline, no passwords read)."""
+def saved_ssids(platform=None):
+    """The saved Wi-Fi profile names (no passwords read). The watchdog lists them once per offline episode."""
     try:
         from ..network import radios as R
         sysname = {"win32": "windows", "darwin": "darwin", "linux": "linux"}[_plat(platform)]
-        saved = {p["ssid"] for p in R.list_profiles(with_details=False, sysname=sysname) if p.get("ssid")}
+        return {p["ssid"] for p in R.list_profiles(with_details=False, sysname=sysname) if p.get("ssid")}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def fallback_saved_ssid(exclude=(), platform=None, saved=None):
+    """Pick the strongest saved Wi-Fi network currently in range (100% offline, no passwords read). `saved` is the
+    profile list already read (the scan is the part that must be fresh)."""
+    try:
+        from ..network import radios as R
+        sysname = {"win32": "windows", "darwin": "darwin", "linux": "linux"}[_plat(platform)]
+        saved = set(saved_ssids(platform) if saved is None else saved)
         saved -= {x for x in (exclude or ()) if x}
         if not saved:
             return ""
@@ -180,13 +191,20 @@ def unescape_nmcli(value):
     return "".join(out)
 
 
-def reconnect(ssid, platform=None, runner=None, log=lambda s: None):
-    """Switch the radio on and rejoin `ssid`. Needs no admin on any of the three systems."""
+def _radio_check(r, log, radio, platform="win32"):
+    """The Windows radio check (PowerShell, up to 30 s): asked for once when the link drops, not on each retry."""
+    if platform == "win32" and radio:
+        said = r(["powershell", "-NoProfile", "-NonInteractive", "-Command", RADIO_ON]).strip()
+        log(f"reconnect: {said or 'radio check gave no answer'}")
+
+
+def reconnect(ssid, platform=None, runner=None, log=lambda s: None, radio=True):
+    """Switch the radio on and rejoin `ssid`. Needs no admin on any of the three systems. On Windows the radio check
+    starts PowerShell (up to 30 s); the loop asks for it once when the link first drops (radio=False on the retries)."""
     r = runner or run
     p = _plat(platform)
     if p == "win32":
-        said = r(["powershell", "-NoProfile", "-NonInteractive", "-Command", RADIO_ON]).strip()
-        log(f"reconnect: {said or 'radio check gave no answer'}")
+        _radio_check(r, log, radio, p)
         if ssid:
             out = r(["netsh", "wlan", "connect", f"name={ssid}"]).strip()
             log(f"reconnect: netsh wlan connect name={ssid}: {out}")
