@@ -258,8 +258,17 @@ FACTS_CAUSES = [
 ]
 
 
+FACTS_LONG = json.loads(json.dumps(FACTS_OK))       # G18.120: the slow tail and the green PR still open, said the same
+FACTS_LONG["speed"]["repos"][0].update({"green_to_merge_median_s": 60, "green_to_merge_p90_s": 6900})
+FACTS_LONG["live"]["oldest_green"] = {"pr": "a/b#7", "min": 185}
+FACTS_LATE = json.loads(json.dumps(FACTS_CAUSES[0]))     # no speed data, and a green PR open past the limit
+FACTS_LATE["live"]["oldest_green"] = {"pr": "a/b#9", "min": 61}
+
+
 @pytest.mark.parametrize("facts,state", [
     (FACTS_OK, {}),
+    (FACTS_LONG, {}),
+    (FACTS_LATE, {}),
     (FACTS_OK, {"free_slots": {"since": 1000.0}, "idle": {"since": 1.0, "sent": 5}, "slots": {"since": 5.0}, "full_since": 1.0}),
     (FACTS_ERR, {"merges": {"since": 3.0}, "full_since": 7.0}),
     *[(f, {"full_since": 100.0}) for f in FACTS_CAUSES],

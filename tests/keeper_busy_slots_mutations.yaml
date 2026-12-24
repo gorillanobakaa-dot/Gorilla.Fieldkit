@@ -4,6 +4,6 @@
 - file: fieldkit/lifecycle/tasks.py
   swap: ["    return not _worktree_dirty(t.get(\"worktree\"))", "    return True"]
 - file: fieldkit/lifecycle/costguard.py
-  swap: ["        if retired(sid) or is_seat(sid):", "        if retired(sid) or is_zero(sid):"]
+  swap: ["        if sid not in paths or retired(sid) or is_seat(sid):", "        if sid not in paths or retired(sid) or is_zero(sid):"]
 - file: fieldkit/github/findings.py
   swap: ["    return 3 if (late or alarm) else 0", "    return 3 if late else 0"]

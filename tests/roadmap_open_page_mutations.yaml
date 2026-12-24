@@ -1,6 +1,6 @@
 - file: fieldkit/roadmap/core.py
-  swap: ['        _in_place(p, text.encode("utf-8"))', '        pass']
+  swap: ["    heldfile.replace(tmp, p)", "    pass"]
   why: a page open in a reader is written in place, never left behind
-- file: fieldkit/roadmap/core.py
-  swap: ['data.ljust(p.stat().st_size, b"\n")', 'data']
+- file: fieldkit/core/heldfile.py
+  swap: ["            f.write(data.ljust(size, b\"\\n\"))", "            f.write(data)"]
   why: nothing of the old, longer page is left under the new one

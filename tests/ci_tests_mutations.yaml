@@ -42,3 +42,6 @@
 - file: .github/ci_tests.py
   swap: ["cmd.extend([\"-vv\", \"-p\",", "cmd.extend([\"-o\", \"faulthandler_timeout=300\", \"-vv\", \"-p\","]
   why: "no fixed-time dump: it read the stacks of working tests and ended a worker (main red 2026-12-23)"
+- file: .github/workflows/tests.yml
+  swap: ["range \"$PR_BASE..${{ github.event.pull_request.head.sha }}\"", "range \"${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}\""]
+  why: "a pull request is compared with the main of its last event, not the one it is tested with (PR 2872)"

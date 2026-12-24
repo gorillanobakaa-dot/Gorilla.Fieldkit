@@ -16,7 +16,7 @@
   swap: ['    if rc != 0:', '    if False:']
   why: "C2: a failing check must stop the procedure"
 - file: fieldkit/cookbook/steps.py
-  swap: ['elif r.get("event") == "done" and r.get("step") == cur:', 'elif r.get("event") in ("done", "failed") and r.get("step") == cur:']
+  swap: ["        elif r.get(\"event\") in (\"done\", \"skipped\") and r.get(\"step\") == cur:", "        elif r.get(\"event\") in (\"done\", \"skipped\", \"failed\") and r.get(\"step\") == cur:"]
   why: "C2: only a passed check moves to the next step"
 - file: fieldkit/cookbook/registry.py
   swap: ['        if c["repo"] not in public:', '        if False:']

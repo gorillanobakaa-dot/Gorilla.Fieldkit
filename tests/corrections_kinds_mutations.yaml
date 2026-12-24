@@ -4,3 +4,6 @@
 - file: fieldkit/capture/corrections.yaml
   swap: ['  - name: sync-sessions', '  - name: other']
   why: a complaint about sessions that clash names no gate
+- file: fieldkit/capture/episodes.py
+  swap: ['return req, "step"', 'return req, src']
+  why: the title an agent gives its own step counts as a correction of the owner again

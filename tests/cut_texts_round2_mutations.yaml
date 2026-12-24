@@ -1,7 +1,7 @@
 # G17.57 round 2: every repair must be CAUGHT.
 #   fieldkit mutate --plan tests/cut_texts_round2_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cut_texts_round2.py
 - file: fieldkit/lifecycle/counsel.py
-  swap: ['    return {"yes": yes, "why": kept(reason) or', '    return {"yes": yes, "why": reason[:400] or']
+  swap: ['outcome="yes" if yes else "no", why=reason, seconds=secs)', 'outcome="yes" if yes else "no", why=reason[:400], seconds=secs)']
   why: the reviewer's whole reasoning reaches the ledger (B020-22)
 - file: fieldkit/lifecycle/counsel.py
   swap: ['{ends(out or r.stderr or '''', 200, 600)}', '{(out or r.stderr or '''')[-200:]}']
@@ -25,7 +25,7 @@
   swap: ['(rows if rows is not None and not side else sc.jsonl(f))', 'sc.jsonl(f)']
   why: the scorecard reads a transcript once (B023-10)
 - file: fieldkit/lifecycle/roundup.py
-  swap: ['        facts["lines"] = n', '        facts["lines"] = 0']
+  swap: ["    facts[\"lines\"] += 1", "    facts[\"lines\"] += 0"]
   why: roundup counts lines through the shared reader (B023-23)
 - file: fieldkit/lifecycle/transcriptlines.py
   swap: ['            yield n, (d if isinstance(d, dict) else None)', '            yield n, d']

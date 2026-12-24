@@ -65,19 +65,25 @@ def _detached_ref(ch, parent, lines) -> bool:
     return type(ch.value) is int and ch.value == 8 and lines[ch.lineno - 1].encode("utf-8")[ch.col_offset:].startswith(b"0x00000008")
 
 
-def scan_python_source(src: str, rel: str) -> list[tuple[str, int]]:
-    """-> [(key, lineno)] for every raw process-starting call in one Python module's source (pure)."""
-    tree = ast.parse(src)
-    lines = src.splitlines()
+def import_aliases(tree, modules):
+    """-> ({local name: module}, {local name: (module, name)}) for the imports of `modules`; one alias map for the gates."""
     mods, froms = {}, {}
     for n in ast.walk(tree):
         if isinstance(n, ast.Import):
             for a in n.names:
-                if a.name in ("subprocess", "os"):
+                if a.name in modules:
                     mods[a.asname or a.name] = a.name
-        elif isinstance(n, ast.ImportFrom) and n.module in ("subprocess", "os"):
+        elif isinstance(n, ast.ImportFrom) and n.module in modules:
             for a in n.names:
                 froms[a.asname or a.name] = (n.module, a.name)
+    return mods, froms
+
+
+def scan_python_source(src: str, rel: str) -> list[tuple[str, int]]:
+    """-> [(key, lineno)] for every raw process-starting call in one Python module's source (pure)."""
+    tree = ast.parse(src)
+    lines = src.splitlines()
+    mods, froms = import_aliases(tree, ("subprocess", "os"))
     hits: list[tuple[str, int]] = []
     call_funcs = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
     compared = {

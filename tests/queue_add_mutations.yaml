@@ -1,6 +1,6 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    bad = [x for x in a if x.startswith(\"-\")]", "    bad = []"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["new = [b] + rest if first else", "new = rest + [b] if first else"]
+  swap: ["new = ([b] + [x for x in new if x != b]) if first else", "new = ([b] + [x for x in new if x != b]) if not first else"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if any(x in (\"-h\", \"--help\") for x in a):", "    if False:"]

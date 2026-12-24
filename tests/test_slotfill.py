@@ -1321,3 +1321,20 @@ def test_half_an_answer_from_git_is_no_answer(tmp_path, monkeypatch):
 def test_the_row_brief_warns_of_the_words_the_guard_refuses_in_a_branch_name():
     """2026-12-23: a finished repair stayed on no branch because its branch name held the word `clean`."""
     assert "none of the words clean, reset, rebase" in slotfill.BRIEF and "git commit --amend" in slotfill.BRIEF
+
+
+def test_a_pass_reads_the_state_of_every_pull_request_in_one_question():
+    """2026-12-23 22:44: 366 of 420 seconds of a pass were one `gh pr view` after another; job places stood empty."""
+    lists, alone = [], []
+
+    class Port:
+        def pr_states(self): return lists.append(1) or {1: "OPEN", 2: "MERGED", 3: "CLOSED"}
+        def pr_merged(self, n): return alone.append(n) or {"state": "OPEN"}
+    P = Port()
+    slotfill.round_begin()
+    try:
+        assert [slotfill.pr_state(P, n) for n in (1, 2, 3, 1)] == ["OPEN", "MERGED", "CLOSED", "OPEN"]
+        assert slotfill.pr_state(P, 9) == "OPEN" and (lists, alone) == ([1], [9])       # 9 is not in the list: asked alone
+    finally:
+        slotfill.round_end()
+    assert slotfill.pr_state(P, 1) == "OPEN" and (lists, alone) == ([1], [9, 1])        # outside a pass: only the one
