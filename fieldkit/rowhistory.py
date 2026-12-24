@@ -77,28 +77,33 @@ def _read_new(path, start):
     return out, at
 
 
-def said(root=None, folders=None, store=None):
-    """-> [[day, sentence]] from every log, reading only what is new since the last call."""
-    store = Path(store or state_root(Path(root or planrows.ROOT)) / "state/rowhistory/said.json")
+def _kept(store):
     try:
         kept = json.loads(store.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         kept = {}
-    if kept.get("version") != VERSION:
-        kept = {"version": VERSION, "at": {}, "said": []}
-    changed = False
-    for folder in log_folders(root) if folders is None else folders:
-        for path in sorted(Path(folder).glob("*.jsonl")):
-            start = kept["at"].get(str(path), 0)
-            try:
-                if path.stat().st_size <= start:
-                    continue
-                new, at = _read_new(path, start)
-            except OSError:
-                continue
-            kept["at"][str(path)], changed = at, True
-            kept["said"] += [n for n in new if n not in kept["said"]]
-    if changed:
+    return kept if kept.get("version") == VERSION else {"version": VERSION, "at": {}, "said": []}
+
+
+def _add(kept, path):
+    """Read what was added to one log. -> True when there was something new to read."""
+    start = kept["at"].get(str(path), 0)
+    try:
+        if path.stat().st_size <= start:
+            return False
+        new, kept["at"][str(path)] = _read_new(path, start)
+    except OSError:
+        return False                                              # a log another program holds: next time
+    kept["said"] += [n for n in new if n not in kept["said"]]
+    return True
+
+
+def said(root=None, folders=None, store=None):
+    """-> [[day, sentence]] from every log, reading only what is new since the last call."""
+    store = Path(store or state_root(Path(root or planrows.ROOT)) / "state/rowhistory/said.json")
+    kept = _kept(store)
+    logs = [p for folder in (log_folders(root) if folders is None else folders) for p in sorted(Path(folder).glob("*.jsonl"))]
+    if sum([_add(kept, p) for p in logs]):
         store.parent.mkdir(parents=True, exist_ok=True)
         heldfile.write_text(store, json.dumps(kept, ensure_ascii=False), newline="\n")
     return kept["said"]
@@ -115,8 +120,17 @@ def about(text, sentences, limit=3):
 
 def _log(root, *args):
     r = fkproc.run(["git", "-C", str(root), "log", "origin/main", "--format=%cs %h %s", *args],
-                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)   # waiter: proc.run counts only time without progress
     return r.stdout.splitlines() if r.returncode == 0 else []
+
+
+def _next(words, hits):
+    if words:
+        return ("NEXT: write no code yet. If those words are about this row, close it with them as evidence; "
+                "if you are not sure, ask the owner once.")
+    if hits:
+        return "NEXT: write no code yet. Compare the row with those commits (git show COMMIT)."
+    return "NEXT: nothing says it is finished: it is open work"
 
 
 def history(ident, root=None, sentences=None):
@@ -134,11 +148,4 @@ def history(ident, root=None, sentences=None):
     out += [f"  merged commit: {sha}" for sha in hits]
     words = about(row["text"], said(root) if sentences is None else sentences)
     out += [f'  the owner, {day}: "{s}"' for day, s in words]
-    if words:
-        out.append("NEXT: write no code yet. If those words are about this row, close it with them as evidence; "
-                   "if you are not sure, ask the owner once.")
-    elif hits:
-        out.append("NEXT: write no code yet. Compare the row with those commits (git show COMMIT).")
-    else:
-        out.append("NEXT: nothing says it is finished: it is open work")
-    return out
+    return out + [_next(words, hits)]

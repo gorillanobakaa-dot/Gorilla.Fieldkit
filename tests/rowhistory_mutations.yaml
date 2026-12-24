@@ -17,13 +17,13 @@
   why: a long story touches three words of every long row
 - file: fieldkit/rowhistory.py
   swap:
-  - "            start = kept[\"at\"].get(str(path), 0)"
-  - "            start = 0"
+  - "    start = kept[\"at\"].get(str(path), 0)"
+  - "    start = 0"
   why: every call would read gigabytes of logs again
 - file: fieldkit/rowhistory.py
   swap:
-  - "    elif hits:"
-  - "    elif False:"
+  - "    if hits:"
+  - "    if False:"
   why: a row whose work is merged would be called open work
 - file: fieldkit/planrows.py
   swap:
