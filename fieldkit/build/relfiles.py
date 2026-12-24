@@ -208,6 +208,15 @@ def has_packages(assets):
     return any(a["name"].lower().endswith((".deb", ".rpm")) for a in assets)
 
 
+def _no_install_run(tag, assets, sums, run_id):
+    """-> why no run has to install the packages of this release, or "" when one has to."""
+    if run_id:
+        return ""
+    if not has_packages(assets):                      # nothing apt or dnf could install
+        return "this release has no .deb or .rpm"
+    return "the run that made Fieldkit's own files installed them" if _source_only(tag, sums) else ""
+
+
 def _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs):
     """Install the packages on GitHub's computers, or read the run named. -> (the run, problems)"""
     if not run_id:
@@ -240,10 +249,9 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     from . import failure_checks
     out["stored_checks"] = failure_checks.run("release", {"root": folder, "branch": ""})
     out["problems"] += [f"{h['id']}: {f}" for h in out["stored_checks"] for f in h["findings"]]
-    if _source_only(tag, d["sums"]) and not run_id:   # installers.yml installed them in the run that made the candidate
-        out["problems_not_checked"] = f"{workflow} not run (Fieldkit's own files were installed by the release run)"
-    elif not has_packages(assets) and not run_id:     # nothing apt or dnf could install
-        out["problems_not_checked"] = f"{workflow} not run (this release has no .deb or .rpm)"
+    why = _no_install_run(tag, assets, d["sums"], run_id)
+    if why:
+        out["problems_not_checked"] = f"{workflow} not run ({why})"
     elif dispatch or run_id:
         out["workflow"], bad = _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs)
         out["problems"] += bad

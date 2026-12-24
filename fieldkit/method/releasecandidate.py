@@ -235,7 +235,7 @@ def check_assets(policy, candidate, directory, tag):
         assets[name] = file_digest(path)
     targets = mapping(policy.get("targets", {}))
     if policy.get("distribution") == "source" and not targets and policy.get("source_archive"):
-        return source_archive_assets(assets, directory, version, policy.get("installers") or []), {}
+        return source_archive_assets(assets, directory, version, policy), {}
     if policy.get("distribution") == "source" and not targets and not assets:
         return assets, {}
     if policy.get("distribution") != "installers" or not targets:
@@ -254,12 +254,12 @@ def check_assets(policy, candidate, directory, tag):
     return assets, installers
 
 
-def source_archive_assets(assets, directory, version, installers=()):
+def source_archive_assets(assets, directory, version, policy=None):
     """A source release that publishes its own installable archive (an update of a release install, P59): exactly
     fieldkit-v<version>.zip, the double-click installers the policy names (`installers`, G17.116) and
     SHA256SUMS-v<version>.txt, and the sums file must name each file with its digest."""
     zip_name, sums_name = f"fieldkit-v{version}.zip", f"SHA256SUMS-v{version}.txt"
-    named = [zip_name, *(name.replace("{version}", version) for name in installers)]
+    named = [zip_name, *(name.replace("{version}", version) for name in (policy or {}).get("installers", ()))]
     if set(assets) != {*named, sums_name}:
         raise Refused(f"a source archive release carries exactly {', '.join(named)} and {sums_name}")
     lines = [ln.split() for ln in (directory / sums_name).read_text(encoding="utf-8").splitlines() if ln.strip()]

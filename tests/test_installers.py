@@ -141,9 +141,9 @@ def test_a_source_release_may_carry_exactly_the_installers_it_names(tmp_path):
     digest = {n: rc.file_digest(tmp_path / n) for n in files}
     sums.write_text("".join(f"{digest[n]}  {n}\n" for n in reversed(files)), encoding="utf-8")
     assets = {**digest, sums.name: rc.file_digest(sums)}
-    assert rc.source_archive_assets(assets, tmp_path, "1.2.3", ["fieldkit_{version}_amd64.deb"]) == assets
+    named = {"installers": ["fieldkit_{version}_amd64.deb"]}
+    assert rc.source_archive_assets(assets, tmp_path, "1.2.3", named) == assets
     with pytest.raises(rc.Refused, match="exactly"):
         rc.source_archive_assets(assets, tmp_path, "1.2.3")
     with pytest.raises(rc.Refused, match="exactly"):
-        rc.source_archive_assets({k: v for k, v in assets.items() if not k.endswith(".deb")}, tmp_path, "1.2.3",
-                                 ["fieldkit_{version}_amd64.deb"])
+        rc.source_archive_assets({k: v for k, v in assets.items() if not k.endswith(".deb")}, tmp_path, "1.2.3", named)
