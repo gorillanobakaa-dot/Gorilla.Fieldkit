@@ -2,6 +2,7 @@
 import inspect
 import os
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 from fieldkit.core import generated as g
@@ -24,7 +25,7 @@ def _repo(tmp_path, monkeypatch):
     def make(missing_only=False):
         made.append(1)
         for rel in g.FILES:
-            g._put(root / rel, f"build {len(made)}\n")
+            g.put(root / rel, f"build {len(made)}\n")
         return list(g.FILES)
     monkeypatch.setattr(g, "ROOT", root)
     monkeypatch.setattr(g, "_make_here", make)
@@ -143,3 +144,26 @@ def test_the_start_of_a_job_takes_kept_files_and_makes_none(tmp_path, monkeypatc
     (root / g.FILES[0]).unlink()
     monkeypatch.setenv(g.LATER, "1")
     assert g.build_here() == [g.FILES[0]] and len(made) == 1            # kept by now: copied at once
+
+
+def test_a_reader_never_finds_a_generated_file_empty(tmp_path, monkeypatch):
+    """Every writer of these files swaps a whole file in. 2026-12-24: `cmdtree write` emptied the command tree in place,
+    another test read it in that instant and a sound pull request turned red."""
+    from fieldkit import aliases
+    from fieldkit.core import cmdtree, platform_gate
+    seen = []
+    real = g.os.replace
+    monkeypatch.setattr(g.os, "replace", lambda a, b: (seen.append(Path(b).read_text(encoding="utf-8")), real(a, b)))
+    files = [tmp_path / n for n in ("tree.json", "names.yaml", "index.json")]
+    for f in files:
+        f.write_text("whole", encoding="utf-8")
+    monkeypatch.setattr(cmdtree, "TREE_FILE", files[0])
+    monkeypatch.setattr(cmdtree, "generate", lambda: {"v": {}})
+    monkeypatch.setattr(aliases, "GENERATED", files[1])
+    monkeypatch.setattr(aliases, "generated_text", lambda: "names: {}\n")
+    monkeypatch.setattr(platform_gate, "public_tools", lambda: [])
+    cmdtree.write()
+    assert aliases.main(["--generate"]) == 0
+    platform_gate.write(files[2])
+    assert seen == ["whole"] * 3, "a writer changed the file in place"
+    assert all(f.read_text(encoding="utf-8") not in ("", "whole") for f in files)

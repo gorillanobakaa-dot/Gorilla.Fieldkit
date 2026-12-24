@@ -154,6 +154,10 @@
 - {glob: "fieldkit/metrics.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py], also: true}
+- {glob: "install.sh", tests: [tests/test_install_published.py], also: true}
+- {glob: "install.ps1", tests: [tests/test_install_published.py], also: true}
+- {glob: "tests/test_install_sh.py", tests: [tests/test_install_published.py], also: true}
+- {glob: "tests/test_install_ps1.py", tests: [tests/test_install_published.py], also: true}
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py, tests/test_desk_findbin.py]}
 - {glob: "fieldkit/desk/auditbin.py", tests: [tests/test_auditbin.py]}
