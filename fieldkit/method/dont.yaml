@@ -945,3 +945,8 @@ rules:
     cost: "2026-12-24: after one prompt hook, every later tool call paid 100 ms of reloading for modules it never used, and the server passed its 50 MB and started again every 5 to 108 calls."
     do: "Load again only the list the helper starts with; a rare call pays for its own modules. Measure a mixed run of calls, never one kind."
     proof: "tests/test_hook_server_lives.py"
+  - id: privacy.no-computer-name-on-github
+    dont: "Put the computer's name, or a station name that ends with it, into a comment, a title or a file that GitHub shows."
+    cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
+    do: "Write the session number or 'a command line'. The computer's name stays in the local journals."
+    proof: "tests/test_train.py; tests/test_cilocal.py"
