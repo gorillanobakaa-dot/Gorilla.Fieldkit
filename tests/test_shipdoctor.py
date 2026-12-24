@@ -357,3 +357,21 @@ def test_an_unlisted_repository_gets_its_check_names_from_its_base_and_workflows
     have = {"lint": None, "Build it": None}
     assert ship.derived_wanted("someone/new-repo", have, tmp_path, ship.REQUIRED_CONTEXTS) == ("lint", "Build it")
     assert ship.derived_wanted("someone/new-repo", {"lint": None}, tmp_path, ship.REQUIRED_CONTEXTS) == ship.REQUIRED_CONTEXTS
+
+
+def test_unchanged_workflow_listing_reads_no_file_again(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GITHUB_DOCTOR_DIR", str(tmp_path))
+    calls = []
+
+    def api(method, path):
+        calls.append(path)
+        if path.endswith("workflows?ref=main"):
+            return [{"name": "a.yml", "path": ".github/workflows/a.yml", "sha": "s1"}]
+        import base64
+        return {"content": base64.b64encode(b"on: merge_group").decode()}
+
+    assert sd.merge_group_ready("o/r", api=api) is True
+    first = len(calls)
+    assert sd.merge_group_ready("o/r", api=api) is True
+    assert len(calls) - first == 1          # only the listing; the file read is skipped
+    assert first == 2
