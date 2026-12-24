@@ -74,7 +74,8 @@ def real_start(version):
     start = (REPO / "fieldkit/__init__.py").read_text(encoding="utf-8")
     start = start.replace(f'__version__ = "{ru.version_of(REPO)}"', f'__version__ = "{version}"')
     return {"init": start, "files": {f: (REPO / f).read_text(encoding="utf-8")
-                                     for f in ("fieldkit/core/__init__.py", "fieldkit/core/gitenv.py")}}
+                                     for f in ("fieldkit/core/__init__.py", "fieldkit/core/gitenv.py",
+                                               "fieldkit/core/offline.py")}}    # tests/conftest.py switches it on
 
 
 @pytest.fixture
