@@ -115,7 +115,8 @@ def test_proof_rows_delete_their_throwaway_profiles_and_keep_the_logs(tmp_path, 
     calls = _no_processes(monkeypatch)
     try:
         row = proof.startup_row(tmp_path, seconds=0)
-        assert row["ok"] and (throwaway.root() / "fieldkit-logs" / made[-1].name).is_dir()
+        assert not row["ok"] and "never opened its profile" in row["evidence"]      # no browser ran here
+        assert (throwaway.root() / "fieldkit-logs" / made[-1].name).is_dir()
         proof.egress_row(tmp_path, seconds=0)
         proof.adblock_row(tmp_path, seconds=0)
         assert [p.name[:p.name.index("_") + 1] for p in made] == ["gproof_", "gegress_", "gadblock_"]
