@@ -22,6 +22,10 @@ A cookbook is `projects/<id>/cookbook.yaml`: procedures made of steps. The step 
             enforced_by: [gate:release-gate]   # what makes it happen: hook:NAME, loop:NAME, gate:NAME, ci:TEST,
                                          # gap:ROW (plan row that builds it) or [{none: "a person at a screen"}]
 
+A step that every product does the same way is called, not copied (shared.yaml, shared.py):
+
+          - {id: R2, uses: github/publish, with: {tag: "v{v}"}, next: null}
+
 A procedure may also carry what the write door records (fieldkit/cookbook/door.py):
 
         proven: {date: "2026-12-23", evidence: "https://..."}   # the last time somebody saw it work, and where
@@ -40,7 +44,7 @@ from fieldkit.core.settings import load_yaml
 
 SYSTEMS = {"linux", "windows", "macos"}
 STEP_KEYS = ("id", "does", "run", "check", "systems", "next", "enforced_by")   # enforced_by: what enforces the step (G15.4)
-OPTIONAL_STEP_KEYS = ("offline", "say")   # offline: {device, probe, note, brief} - the step may be skipped ONLY when probe fails (G8.8)
+OPTIONAL_STEP_KEYS = ("offline", "say", "shared")   # offline: {device, probe, note, brief} - the step may be skipped ONLY when probe fails (G8.8)
 SAY_LANGS = ("es", "it", "pt", "ro")   # say: {es:, it:, pt:, ro:} = the step's `does` in the person's language (G17.50): all four or none
 WORDS = Path(__file__).with_name("cookbook_words.yaml")
 OFFLINE_KEYS = ("device", "probe", "note", "brief")
@@ -52,7 +56,13 @@ _LOADED = {}          # path -> (size, mtime_ns, parsed): a cookbook is parsed o
 
 
 def load(path):
-    """-> the cookbook dict, or {"_error": why} when the file is not YAML."""
+    """-> the cookbook dict with its shared steps in full (shared.py), or {"_error": why} when the file is not YAML."""
+    from . import shared
+    return shared.expand(read(path))
+
+
+def read(path):
+    """-> the file as it is written, parsed once until it changes."""
     import copy
     try:
         p = Path(path)
@@ -155,6 +165,9 @@ def _step_problems(where, s, params, programs):
     out = []
     if not isinstance(s, dict):
         return [f"{where}: a step must be a mapping"]
+    if "uses" in s:                                  # a sound call was replaced by its full step when the file was read
+        from . import shared
+        return shared.problems(where, s)
     for k in STEP_KEYS:
         if k not in s:
             out.append(f"{where}: missing {k}" + (" (a step names the ONE command that does it)" if k == "run" else

@@ -10,7 +10,7 @@ import re
 import yaml
 
 from ..core import heldfile, privacy
-from . import audit, schema, steps
+from . import audit, schema, shared, steps
 from fieldkit.core.settings import load_yaml
 
 EVIDENCE = re.compile(r"^https://\S+$|^[0-9a-f]{7,40}$")
@@ -97,12 +97,12 @@ def _declare(text, key, values):
 
 def _drop_unused(text, before):
     """A value that only the old wording used goes with it."""
-    doc = load_yaml(text)
+    doc = shared.expand(load_yaml(text))
     def used(d):
         return {n for p in d["procedures"] for s in p["steps"] for k in ("run", "check") for n in schema.PARAM.findall(s[k])}
     node = _get(yaml.compose(text), "params")
     gone = (used(before) - used(doc)) & set(doc.get("params") or {})
-    if not gone or node.flow_style:
+    if not gone or node is None or node.flow_style:
         return text
     return _splice(text, [(k.start_mark.index - k.start_mark.column, _line_end(text, _end(v)) + 1, "")
                           for k, v in node.value if k.value in gone])
@@ -126,7 +126,7 @@ def twins(doc):
     """-> {(run, check): [where]} for each pair of commands that two steps share, whatever the procedure."""
     seen = {}
     for p in doc["procedures"]:
-        for s in p["steps"]:
+        for s in (x for x in p["steps"] if not x.get("shared")):      # a shared step stands in many places on purpose
             seen.setdefault((_norm(s["run"]), _norm(s["check"])), []).append(f"{p['id']}/{s['id']}")
     return {k: v for k, v in seen.items() if len(v) > 1}
 
@@ -137,7 +137,7 @@ def _write(project, root, make):
     raw = f.read_bytes().decode("utf-8")
     text = _drop_unused(make(raw.replace("\r\n", "\n"), before), before)
     try:
-        doc = load_yaml(text)
+        doc = shared.expand(load_yaml(text))
     except yaml.YAMLError as e:
         raise Refused(f"the result is not YAML ({e}); the file was not changed") from e
     bad = schema.problems(doc, project, commands=True)

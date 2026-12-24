@@ -19,7 +19,7 @@ def verbs(tree):
 
 def test_every_github_short_name_stands_in_the_tree_once():
     tree = harness.load("github")
-    runs = [c["run"] for p in tree["parts"] for c in p["commands"]]
+    runs = [c["run"] for p in tree["parts"] if p["id"] != "shared" for c in p["commands"]]
     known = aliases()[0]
     missing = [n for n, e in known.items() if e["run"].split()[0] in GITHUB and e["run"] not in runs]
     assert missing == [], "add these to a branch of fieldkit/harness/trees/github.yaml"
@@ -27,7 +27,7 @@ def test_every_github_short_name_stands_in_the_tree_once():
 
 
 def test_every_session_verb_stands_in_a_tree():
-    here = verbs(harness.load("session"))
+    here = [v for v in verbs(harness.load("session")) if "/" not in v]
     assert sorted(here + ["refusals", "kpi"]) == sorted(ROUTES)
     assert {"refusals", "kpi"} <= set(verbs(harness.load("github")))
 
@@ -99,6 +99,15 @@ def test_a_project_is_a_tree_with_its_cookbook_steps(capsys):
     assert harness.main(["firfox"]) == 2 and capsys.readouterr().out.endswith("NEXT: fk tree firefox\n")
     assert harness.main(["--json"]) == 0
     assert {"github", "session", "firefox", "opencode", "icons", "screens"} <= {t["id"] for t in json.loads(capsys.readouterr().out)}
+
+
+def test_the_trees_show_which_product_calls_which_shared_step(capsys):
+    assert harness.door("github", ["shared"]) == 0
+    out = " ".join(capsys.readouterr().out.replace("│", " ").replace("|", " ").split())
+    assert "github/merge" in out and "Called by: fieldkit, firefox, kernel, opencode, tpfancontrol, web" in out
+    assert out.endswith("NEXT: fk step debian-kernel change")
+    assert harness.main(["firefox", "cookbook"]) == 0
+    assert "C4  [github/merge]  Push the branch" in capsys.readouterr().out
 
 
 def test_the_session_door_opens_with_the_tree(capsys):

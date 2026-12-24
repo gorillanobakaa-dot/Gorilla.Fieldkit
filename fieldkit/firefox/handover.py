@@ -39,7 +39,8 @@ def cookbook():
     from projects/firefox/cookbook.yaml (the one form of every project, P53 C6) in the shape status/next/handover read:
     system (linux, windows, mac or all) and gate (the step's check command)."""
     cb = load_yaml((HERE / "cookbook.yaml").read_text(encoding="utf-8"))
-    shared = load_yaml(SHARED.read_text(encoding="utf-8"))
+    from ..cookbook import schema
+    shared = schema.load(SHARED)
     proc = next(p for p in shared["procedures"] if p["id"] == "release")
     cb["steps"] = [{"id": s["id"], "system": _SYSTEM[tuple(sorted(s["systems"]))], "does": s["does"], "run": s["run"],
                     "gate": s["check"]} for s in proc["steps"]]

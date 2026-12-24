@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from . import schema
+from . import schema, shared
 from fieldkit.core.settings import load_yaml
 
 
@@ -110,6 +110,7 @@ def audit(root=ROOT, books=None, reg=None, rules=None):
         books = {p.parent.name: schema.load(p) for p in sorted((root / "projects").glob("*/cookbook.yaml"))}
     problems, gaps, n = list(registry_problems(reg, root)), [], 0
     for proj, doc in books.items():
+        problems += [f"{proj}/{at}: it copies the shared step {n}; write `uses: {n}` in place of its run" for at, n in shared.copies(doc)]
         for p in doc.get("procedures") or []:
             for s in p.get("steps") or []:
                 n += 1

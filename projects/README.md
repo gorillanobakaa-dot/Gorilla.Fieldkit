@@ -17,6 +17,10 @@ Every project's procedures live in `projects/<id>/cookbook.yaml`, in one form fo
 (`run`), one check (`check`, exit 0 = done), the systems it runs on and the next step. `params` names every `{value}`
 a command takes, and `programs` names every program that is not Fieldkit.
 
+A step that every product does the same way (start a branch, scan, merge, publish, start a job) is called, not copied:
+`{id: C4, uses: github/merge, next: null}`. The steps live once in `fieldkit/cookbook/shared.yaml`; `fk github shared`
+and `fk session shared` list them with the products that call them. A typed copy is refused by `fieldkit cookbook audit`.
+
 - `fieldkit cookbook next ID PROCEDURE [--set K=V]` (`fk step`) prints the one step to do now.
 - `fieldkit cookbook done ID PROCEDURE [--cwd DIR]` (`fk step-done`) runs its check. A pass records it and prints the
   next step. A failing check stops the procedure: there is no next step until the check passes.

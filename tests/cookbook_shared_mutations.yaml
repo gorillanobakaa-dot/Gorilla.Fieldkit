@@ -1,0 +1,20 @@
+# G17.115 step 3: the tests must fail when a call is not expanded, a copy passes or a bad call is accepted.
+#   fieldkit mutate --plan tests/cookbook_shared_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_shared.py tests/test_harness_tree.py
+- file: fieldkit/cookbook/schema.py
+  swap: ['    return shared.expand(read(path))', '    return read(path)']
+  why: "a cookbook read from its file must hold the shared steps in full"
+- file: fieldkit/cookbook/schema.py
+  swap: ['        return shared.problems(where, s)', '        return []']
+  why: "a call that names no shared step must be refused"
+- file: fieldkit/cookbook/shared.py
+  swap: ['call.get("uses") in steps and not set(call) - set(CALL_KEYS)', 'call.get("uses") in steps']
+  why: "a call with its own run must be refused, never quietly run"
+- file: fieldkit/cookbook/shared.py
+  swap: ['if shape.fullmatch(s["run"])]', 'if False]']
+  why: "a typed copy of a shared step must be refused"
+- file: fieldkit/cookbook/shared.py
+  swap: ['given.get(m.group(1), m.group(0))', 'm.group(0)']
+  why: "the value the product gives must reach the command"
+- file: fieldkit/harness/__init__.py
+  swap: ['        + _shared(name)}', '}']
+  why: "the GitHub and session trees must say which product calls which step"

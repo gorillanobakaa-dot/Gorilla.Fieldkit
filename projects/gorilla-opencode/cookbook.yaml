@@ -6,7 +6,6 @@
 schema: 1
 project: gorilla-opencode
 params:
-  name: "a short branch name for the change, e.g. find-lang"
   ref: "the upstream tag or commit the code moves onto, e.g. v0.0.56"
   pr: "the number of the release pull request, e.g. 371"
   v: "the version being released, e.g. 0.1.160 (no leading v)"
@@ -27,8 +26,7 @@ procedures:
   - id: new-feature
     title: "Add a feature a person can see"
     steps:
-      - {id: F1, does: "Start a branch from the newest main.", say: {es: "Empieza una rama desde el main más nuevo.", it: "Inizia un ramo dal main più recente.", pt: "Comece uma branch a partir do main mais novo.", ro: "Pornește o ramură din cel mai nou main."}, run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: F2, enforced_by: [gate:ship-push]}
+      - {id: F1, uses: github/start, next: F2}
       - {id: F2, does: "Write the change with a GORILLA OVERRIDE comment that says what and why, and make it build.", say: {es: "Escribe el cambio con un comentario GORILLA OVERRIDE que diga qué y por qué, y haz que compile.", it: "Scrivi la modifica con un commento GORILLA OVERRIDE che dica cosa e perché, e fai in modo che compili.", pt: "Escreva a mudança com um comentário GORILLA OVERRIDE que diga o quê e por quê, e faça compilar.", ro: "Scrie schimbarea cu un comentariu GORILLA OVERRIDE care spune ce și de ce, și fă-o să compileze."},
          run: "go build ./...", check: "go vet ./...", systems: [linux, windows, macos], next: F3, enforced_by: [gap:G15.4]}
       - {id: F3, does: "Put the feature on the screens of B1 (/help, /arsenal, /settings, docs/COMMANDS.md) so a person can find it.", say: {es: "Pon la función en las pantallas de B1 (/help, /arsenal, /settings, docs/COMMANDS.md) para que una persona la encuentre.", it: "Metti la funzione nelle schermate di B1 (/help, /arsenal, /settings, docs/COMMANDS.md) perché una persona la trovi.", pt: "Ponha a função nas telas de B1 (/help, /arsenal, /settings, docs/COMMANDS.md) para que uma pessoa a encontre.", ro: "Pune funcția pe ecranele din B1 (/help, /arsenal, /settings, docs/COMMANDS.md) ca să o găsească o persoană."},
@@ -37,17 +35,13 @@ procedures:
          systems: [linux, windows, macos], next: F4, enforced_by: [gap:G15.4]}
       - {id: F4, does: "Run every test of the program.", say: {es: "Pasa todas las pruebas del programa.", it: "Esegui tutti i test del programma.", pt: "Execute todos os testes do programa.", ro: "Rulează toate testele programului."}, run: "go test ./... -count=1", check: "go vet ./...",
          systems: [linux, windows, macos], next: F5, enforced_by: [gap:G15.4]}
-      - {id: F5, does: "Check the feature is built in: carried, known to the AI, visible, on the release page, on every system and tested.", say: {es: "Comprueba que la función está integrada: incluida, conocida por la IA, visible, en la página de la versión, en cada sistema y probada.", it: "Controlla che la funzione sia integrata: inclusa, nota all'IA, visibile, sulla pagina del rilascio, su ogni sistema e provata.", pt: "Verifique se a função está integrada: incluída, conhecida pela IA, visível, na página da versão, em cada sistema e testada.", ro: "Verifică dacă funcția este integrată: inclusă, cunoscută de IA, vizibilă, pe pagina lansării, pe fiecare sistem și testată."},
-         run: "fieldkit integration check --repo . --changed origin/main",
-         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: F6, enforced_by: [gate:integration-check]}
-      - {id: F6, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: F5, uses: github/built-in, next: F6}
+      - {id: F6, uses: github/merge, next: null}
 
   - id: new-tool
     title: "Add a tool the AI can call"
     steps:
-      - {id: T1, does: "Start a branch from the newest main.", say: {es: "Empieza una rama desde el main más nuevo.", it: "Inizia un ramo dal main più recente.", pt: "Comece uma branch a partir do main mais novo.", ro: "Pornește o ramură din cel mai nou main."}, run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: T2, enforced_by: [gate:ship-push]}
+      - {id: T1, uses: github/start, next: T2}
       - {id: T2, does: "Write the tool in internal/llm/tools with its own test file next to it.", say: {es: "Escribe la herramienta en internal/llm/tools con su propio archivo de pruebas al lado.", it: "Scrivi lo strumento in internal/llm/tools con il suo file di test accanto.", pt: "Escreva a ferramenta em internal/llm/tools com seu próprio arquivo de testes ao lado.", ro: "Scrie unealta în internal/llm/tools cu propriul fișier de teste alături."},
          run: "go test ./internal/llm/tools/ -count=1", check: "go vet ./internal/llm/tools/",
          systems: [linux, windows, macos], next: T3, enforced_by: [gap:G15.4]}
@@ -57,17 +51,13 @@ procedures:
       - {id: T4, does: "Build and test it the way a release does, on every system it runs on.", say: {es: "Compila y prueba como una versión, en cada sistema donde corre.", it: "Compila e prova come un rilascio, su ogni sistema dove gira.", pt: "Compile e teste como uma versão, em cada sistema onde roda.", ro: "Compilează și testează ca la o lansare, pe fiecare sistem unde rulează."},
          run: "fieldkit emerge run gorilla-opencode --only vet --only test", check: "fieldkit emerge status gorilla-opencode",
          systems: [linux, windows, macos], next: T5, enforced_by: [gate:emerge-stages]}
-      - {id: T5, does: "Check the tool is built in: carried, known to the AI, visible, on every system and tested.", say: {es: "Comprueba que la herramienta está integrada: incluida, conocida por la IA, visible, en cada sistema y probada.", it: "Controlla che lo strumento sia integrato: incluso, noto all'IA, visibile, su ogni sistema e provato.", pt: "Verifique se a ferramenta está integrada: incluída, conhecida pela IA, visível, em cada sistema e testada.", ro: "Verifică dacă unealta este integrată: inclusă, cunoscută de IA, vizibilă, pe fiecare sistem și testată."},
-         run: "fieldkit integration check --repo . --changed origin/main",
-         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: T6, enforced_by: [gate:integration-check]}
-      - {id: T6, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: T5, uses: github/built-in, next: T6}
+      - {id: T6, uses: github/merge, next: null}
 
   - id: new-model
     title: "Add a model or a provider"
     steps:
-      - {id: M1, does: "Start a branch from the newest main.", say: {es: "Empieza una rama desde el main más nuevo.", it: "Inizia un ramo dal main più recente.", pt: "Comece uma branch a partir do main mais novo.", ro: "Pornește o ramură din cel mai nou main."}, run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: M2, enforced_by: [gate:ship-push]}
+      - {id: M1, uses: github/start, next: M2}
       - {id: M2, does: "Add the model to its provider file in internal/llm/models, with its price and limits stated.", say: {es: "Añade el modelo al archivo de su proveedor en internal/llm/models, con su precio y sus límites.", it: "Aggiungi il modello al file del suo fornitore in internal/llm/models, con prezzo e limiti.", pt: "Adicione o modelo ao arquivo do seu provedor em internal/llm/models, com preço e limites.", ro: "Adaugă modelul în fișierul furnizorului său din internal/llm/models, cu prețul și limitele."},
          run: "go test ./internal/llm/models/ -count=1", check: "go vet ./internal/llm/models/",
          systems: [linux, windows, macos], next: M3, enforced_by: [gap:G15.4]}
@@ -76,8 +66,7 @@ procedures:
          systems: [linux, windows, macos], next: M4, enforced_by: [gap:G15.4]}
       - {id: M4, does: "Check the model is built in and every test passes.", say: {es: "Comprueba que el modelo está integrado y que todas las pruebas pasan.", it: "Controlla che il modello sia integrato e che tutti i test passino.", pt: "Verifique se o modelo está integrado e se todos os testes passam.", ro: "Verifică dacă modelul este integrat și dacă toate testele trec."}, run: "go test ./... -count=1",
          check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: M5, enforced_by: [gap:G15.4]}
-      - {id: M5, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: M5, uses: github/merge, next: null}
 
   - id: upstream-version
     title: "Take a new upstream version"
@@ -87,15 +76,13 @@ procedures:
       - {id: U2, does: "Read what would move, changing nothing: which patches apply clean, three-way, with fuzz or are already upstream.", say: {es: "Lee qué se movería sin cambiar nada: qué parches aplican limpio, a tres vías, con desfase o ya están en upstream.", it: "Leggi cosa si sposterebbe senza cambiare nulla: quali patch si applicano pulite, a tre vie, con fuzz o sono già in upstream.", pt: "Leia o que se moveria sem mudar nada: quais patches aplicam limpo, em três vias, com fuzz ou já estão no upstream.", ro: "Citește ce s-ar muta fără să schimbi nimic: ce patch-uri se aplică curat, în trei căi, cu fuzz sau sunt deja în upstream."},
          run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op inspect --onto {ref}",
          check: "git diff --quiet", systems: [linux, windows, macos], next: U3, enforced_by: [gap:G15.4]}
-      - {id: U3, does: "Start a branch for the new version from the newest main.", say: {es: "Empieza una rama para la versión nueva desde el main más nuevo.", it: "Inizia un ramo per la nuova versione dal main più recente.", pt: "Comece uma branch para a versão nova a partir do main mais novo.", ro: "Pornește o ramură pentru versiunea nouă din cel mai nou main."}, run: "git switch -c feat/upstream-{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/upstream-{name}", systems: [linux, windows, macos], next: U4, enforced_by: [gate:ship-push]}
+      - {id: U3, uses: github/start, with: {name: "upstream-{name}"}, next: U4}
       - {id: U4, does: "Merge the upstream version and resolve every conflict, keeping each GORILLA OVERRIDE.", say: {es: "Une la versión de upstream y resuelve cada conflicto, conservando cada GORILLA OVERRIDE.", it: "Fondi la versione upstream e risolvi ogni conflitto, mantenendo ogni GORILLA OVERRIDE.", pt: "Junte a versão do upstream e resolva cada conflito, mantendo cada GORILLA OVERRIDE.", ro: "Îmbină versiunea din upstream și rezolvă fiecare conflict, păstrând fiecare GORILLA OVERRIDE."},
          run: "git merge --no-ff {ref}", check: "git diff --diff-filter=U --quiet", systems: [linux, windows, macos], next: U5, enforced_by: [gap:G15.4]}
       - {id: U5, does: "Build and test the merged tree the way a release does.", say: {es: "Compila y prueba el árbol unido como una versión.", it: "Compila e prova l'albero unito come un rilascio.", pt: "Compile e teste a árvore junta como uma versão.", ro: "Compilează și testează arborele îmbinat ca la o lansare."},
          run: "fieldkit emerge run gorilla-opencode --only vet --only test", check: "go test ./... -count=1",
          systems: [linux, windows, macos], next: U6, enforced_by: [gate:emerge-stages]}
-      - {id: U6, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: U6, uses: github/merge, next: null}
 
   - id: move-patches
     title: "Move the Gorilla patches onto another base"
@@ -108,8 +95,7 @@ procedures:
          check: "go vet ./...", systems: [linux, windows, macos], next: P3, enforced_by: [gap:G15.4]}
       - {id: P3, does: "Check that no hunk landed with fuzz and every GORILLA OVERRIDE comment is still there.", say: {es: "Comprueba que ningún bloque entró con desfase y que cada comentario GORILLA OVERRIDE sigue ahí.", it: "Controlla che nessun blocco sia entrato con fuzz e che ogni commento GORILLA OVERRIDE sia ancora lì.", pt: "Verifique se nenhum bloco entrou com fuzz e se cada comentário GORILLA OVERRIDE ainda está lá.", ro: "Verifică dacă niciun bloc nu a intrat cu fuzz și dacă fiecare comentariu GORILLA OVERRIDE este încă acolo."},
          run: "git grep -c \"GORILLA OVERRIDE\"", check: "go test ./... -count=1", systems: [linux, windows, macos], next: P4, enforced_by: [gap:G15.4]}
-      - {id: P4, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows, macos], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: P4, uses: github/merge, next: null}
 
   - id: release
     title: "Release a new version on every system"
@@ -129,12 +115,8 @@ procedures:
       - {id: R4, does: "Screenshot rule: a change a person sees needs a real screenshot on the device (taskbar, dock, the TUI), never only a file check, so take it now and let the release page link it.", say: {es: "Regla de capturas: un cambio visible necesita una captura real en el aparato (barra, dock, TUI), no solo una comprobación de archivo; hazla ahora y que la página la enlace.", it: "Regola delle schermate: una modifica visibile richiede una schermata vera sul dispositivo (barra, dock, TUI), non solo un controllo del file; falla ora e fai linkare la pagina.", pt: "Regra das capturas: uma mudança visível precisa de uma captura real no aparelho (barra, dock, TUI), não só uma verificação de arquivo; tire agora e deixe a página linkar.", ro: "Regula capturilor: o schimbare vizibilă cere o captură reală pe aparat (bară, dock, TUI), nu doar o verificare de fișier; fă-o acum și pune pagina să o lege."},
          run: "fieldkit shot",
          check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5, enforced_by: [gap:G15.4]}
-      - {id: R5, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).", say: {es: "Abre el PR de la versión y haz primero la compilación de instaladores (release-inputs.yml, ensayo, sin subir): una etiqueta fallida no se puede mover y obliga a subir de versión.", it: "Apri la PR del rilascio ed esegui prima la compilazione degli installatori (release-inputs.yml, prova, senza upload): un tag fallito non si può spostare e costringe ad alzare la versione.", pt: "Abra o PR da versão e rode primeiro a compilação dos instaladores (release-inputs.yml, ensaio, sem envio): uma tag que falhou não pode ser movida e obriga a subir a versão.", ro: "Deschide PR-ul lansării și rulează întâi compilarea instalatoarelor (release-inputs.yml, probă, fără încărcare): un tag eșuat nu se poate muta și obligă la o versiune nouă."},
-         run: "fieldkit ship push --auto",
-         check: "fieldkit cookbook proof workflow ci.yml,installers-proof.yml --pr {pr}", systems: [linux, windows, macos], next: R6, enforced_by: [gate:ship-push, loop:batch_join]}
-      - {id: R6, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).", say: {es: "Espera a que main esté en verde en el commit de unión, con cada workflow del repositorio (ci-wait lee los workflows reales, no tests.yml).", it: "Aspetta che main sia verde sul commit di merge, con ogni workflow del repository (ci-wait legge i workflow veri, non tests.yml).", pt: "Espere o main ficar verde no commit de junção, com cada workflow do repositório (ci-wait lê os workflows reais, não tests.yml).", ro: "Așteaptă ca main să fie verde pe commitul de îmbinare, cu fiecare workflow al depozitului (ci-wait citește workflow-urile reale, nu tests.yml)."},
-         run: "fieldkit ship ci-wait --main",
-         check: "fieldkit ship preflight", systems: [linux, windows, macos], next: R7, enforced_by: [loop:clean_merge]}
+      - {id: R5, uses: github/merge, next: R6, does: "Open the release PR and run the installer build on it first (release-inputs.yml, dry run, no upload): a failed tag cannot be moved and forces a version bump (set MSYS_NO_PATHCONV=1 for ISCC on Windows, copy goreleaser files by glob from dist/, install makepkg depends as root on Arch).", say: {es: "Abre el PR de la versión y haz primero la compilación de instaladores (release-inputs.yml, ensayo, sin subir): una etiqueta fallida no se puede mover y obliga a subir de versión.", it: "Apri la PR del rilascio ed esegui prima la compilazione degli installatori (release-inputs.yml, prova, senza upload): un tag fallito non si può spostare e costringe ad alzare la versione.", pt: "Abra o PR da versão e rode primeiro a compilação dos instaladores (release-inputs.yml, ensaio, sem envio): uma tag que falhou não pode ser movida e obriga a subir a versão.", ro: "Deschide PR-ul lansării și rulează întâi compilarea instalatoarelor (release-inputs.yml, probă, fără încărcare): un tag eșuat nu se poate muta și obligă la o versiune nouă."}, check: "fieldkit cookbook proof workflow ci.yml,installers-proof.yml --pr {pr}", enforced_by: ["gate:ship-push", "loop:batch_join"]}
+      - {id: R6, uses: github/main, next: R7, does: "Wait for main to be green on the merge commit, every workflow of the repository (ci-wait reads the real workflows, not tests.yml).", say: {es: "Espera a que main esté en verde en el commit de unión, con cada workflow del repositorio (ci-wait lee los workflows reales, no tests.yml).", it: "Aspetta che main sia verde sul commit di merge, con ogni workflow del repository (ci-wait legge i workflow veri, non tests.yml).", pt: "Espere o main ficar verde no commit de junção, com cada workflow do repositório (ci-wait lê os workflows reais, não tests.yml).", ro: "Așteaptă ca main să fie verde pe commitul de îmbinare, cu fiecare workflow al depozitului (ci-wait citește workflow-urile reale, nu tests.yml)."}, check: "fieldkit ship preflight", enforced_by: ["loop:clean_merge"]}
       - {id: R7, does: "See what the release build would do, then tag from the green main commit.", say: {es: "Mira qué haría la compilación de la versión y luego pon la etiqueta desde el commit verde de main.", it: "Guarda cosa farebbe la compilazione del rilascio e poi metti il tag dal commit verde di main.", pt: "Veja o que a compilação da versão faria e depois ponha a tag a partir do commit verde do main.", ro: "Vezi ce ar face compilarea lansării, apoi pune tagul din commitul verde din main."},
          run: "fieldkit emerge plan gorilla-opencode --mode release",
          check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows, macos], next: B1, enforced_by: [gate:emerge-stages]}
