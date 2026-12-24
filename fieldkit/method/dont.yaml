@@ -1225,6 +1225,11 @@ rules:
     cost: "2026-12-24: the inbox self-test wanted a missing station and got an ended one, for which no alarm exists. It passed every day and proved nothing."
     do: "Name the one state the alarm is about, and fail when the test does not reach it. Break the alarm once and see the test go red."
     proof: "tests/inbox_selftest_mutations.yaml"
+  - id: ci.a-test-brings-its-own-work
+    dont: "Let a test take its input from the live plan, inbox or queue of this project."
+    cost: "2026-12-24: a check asked for a free row of the real plan. The plan was nearly finished, no row was free, and the release run turned red on both systems with nothing broken."
+    do: "Write the few rows the test needs into its own folder and point the program there."
+    proof: ".github/e2e/next_order.py"
   - id: ci.a-proof-row-sits-with-the-test-that-sees-it
     dont: "Put a proof row in a list whose tests never run that line, or whose tests all skip on this system."
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
