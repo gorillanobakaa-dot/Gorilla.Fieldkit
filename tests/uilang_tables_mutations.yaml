@@ -109,9 +109,6 @@
 - file: fieldkit/review.py
   swap: ['raise Refused(_w("no_such", ref=a.show))', 'raise Refused(f"nothing waiting is called {a.show}")']
   why: a refusal of fk review is English for a person who chose Romanian
-- file: fieldkit/lifecycle/counsel.py
-  swap: ['"checked a finished job"', '"checked a job"']
-  why: the English in the code and the English of the table drift apart
 - file: fieldkit/inboxmsg.py
   swap: ['one("approve_effect", _tr(w["if_approve"]))', 'one("approve_effect", w["if_approve"])']
   why: the fixed approve sentence of the inbox card stays English
