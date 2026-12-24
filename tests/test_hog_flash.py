@@ -50,17 +50,19 @@ def test_a_copy_whose_job_steps_are_not_hidden_is_named(tmp_path):
 @pytest.mark.skipif(sys.platform != "win32" or not os.environ.get("CI"), reason="opens a real window: never on a person's screen")
 @pytest.mark.opens_window("the proof that the guard of the test run sees one")
 def test_the_guard_of_the_test_run_sees_a_window(windows_opened):
+    from fieldkit import proc
     before = len(windows_opened())
-    raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'input()'])"       # open until its input ends
-    p = subprocess.Popen([sys.executable, "-c", raw], creationflags=0x00000008, stdin=subprocess.PIPE)   # DETACHED_PROCESS
+    raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import time; time.sleep(60)'])"
+    p = subprocess.Popen([sys.executable, "-c", raw], creationflags=0x00000008, stdin=subprocess.DEVNULL)   # DETACHED_PROCESS
     try:
-        end = time.monotonic() + 30
+        end = time.monotonic() + 20
         while time.monotonic() < end and len(windows_opened()) == before:
             time.sleep(0.1)
-        seen = {pid: flash.chain(pid) for pid in flash.visible().values()}
+        seen = {pid: [(r["pid"], r["cmd"][:60]) for r in flash.chain(pid)] for pid in flash.visible().values()}
     finally:
-        p.communicate(b"\n", timeout=60)
-    assert len(windows_opened()) > before, (p.pid, os.getpid(), seen, [t.name for t in threading.enumerate()])
+        proc.kill_tree(p.pid)
+        p.wait(20)
+    assert len(windows_opened()) > before, (p.pid, os.getpid(), seen, [(t.name, t.is_alive()) for t in threading.enumerate()])
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():
