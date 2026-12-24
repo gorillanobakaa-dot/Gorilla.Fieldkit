@@ -177,6 +177,7 @@ class Hub:
         return 0.0
 
     def post_status(self, sha, context, desc, state="success"):
+        assert "PRIVATE-NAME" not in desc                    # everybody can read a status on GitHub
         self.posted.append((sha, context, state))
         return True, ""
 
@@ -187,7 +188,7 @@ class Hub:
 def green_run(repo, n, head, base, os_word, d):
     return {"context": "test (ubuntu-latest)", "workflow": C.WORKFLOW, "event": "pull_request", "base": base,
             "os": os_word, "steps": [{"name": "tests", "kind": "run", "rc": 0, "seconds": 1.0, "setup": False}],
-            "verdict": "green", "log": "", "log_sha256": "c" * 64, "python": "3.13", "host": "h"}
+            "verdict": "green", "log": "", "log_sha256": "c" * 64, "python": "3.13", "host": "PRIVATE-NAME"}
 
 
 def red_run(verdict):
