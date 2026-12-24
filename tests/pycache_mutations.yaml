@@ -85,3 +85,12 @@
   - "'fieldkit.core.generated', 'build'], cwd=tree)"
   - "'fieldkit.core.generated', 'check'], cwd=tree)"
   why: a new job folder has no generated files and every command of the job makes them itself
+- file: fieldkit/pycache/audit.py
+  swap: ['    k = (slower or core.times_slower)(b.get("python_start_ms"))', '    k = 1.0']
+  why: a slow computer is not a module that got heavy
+- file: fieldkit/pycache/audit.py
+  swap: ['for m, c, w in over if c - w > cold_ms]', 'for m, c, w in []]']
+  why: a module over its budget on a normal computer is still named
+- file: fieldkit/pycache/core.py
+  swap: ['    return max(1.0, ms / python_start_ms) if ms else 1.0', '    return ms / python_start_ms if ms else 1.0']
+  why: a fast computer does not make the budget smaller
