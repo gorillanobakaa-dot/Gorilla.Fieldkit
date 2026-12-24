@@ -6,3 +6,12 @@
 - file: fieldkit/proc.py
   swap: ['    for p in reversed(tree(pid)):', '    for p in reversed(tree(pid)[:1]):']
   why: only the first program is stopped, its children go on
+- file: fieldkit/core/lowprio.py
+  swap: ['in (tree or proc.tree)(pid):', 'in (tree or (lambda n: [__import__("psutil").Process(n), *__import__("psutil").Process(n).children(recursive=True)]))(pid):']
+  why: a scan that pauses for heat freezes the desktop
+- file: fieldkit/core/liveness.py
+  swap: ['for k in proc.tree(pid)[1:] if', 'for k in p.children(recursive=True) if']
+  why: a stopped program takes the desktop with it
+- file: fieldkit/hog/registry.py
+  swap: ['for p in proc.tree(sess.pid)[1:]:', 'for p in sess.children(recursive=True):']
+  why: the desktop is written down as a session's leftover and stopped later

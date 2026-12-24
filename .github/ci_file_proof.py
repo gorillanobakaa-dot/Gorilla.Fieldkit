@@ -250,8 +250,10 @@ def receipts_of(repo, run_id, attempt, system, env=None):
         try:
             command("gh", "run", "download", str(run_id), "-R", repo,
                     "-p", f"test-pass-{system}-*-attempt-{attempt}", "-D", folder, env=env)
-        except subprocess.CalledProcessError:
-            return  # Older successful runs may have no receipts.
+        except subprocess.CalledProcessError as error:       # older successful runs may have no receipts
+            said = str(error.stderr or error).strip().splitlines()[:1]
+            print(f"ci-tests: no result files read from run {run_id} attempt {attempt}: {''.join(said)[:200]}", flush=True)
+            return
         for path in Path(folder).rglob("proof.json"):
             proof = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(proof, dict):
@@ -302,6 +304,7 @@ def receipts(repo, heads, system, token="", red_ok=False):
                                   env=env))
         for run in runs["workflow_runs"]:
             if not trusted_run(run, repo, head, red_ok):
+                print(f"ci-tests: run {run.get('id')} of {head[:9]} not read: {run.get('status')} {run.get('conclusion')}", flush=True)
                 continue
             run_id, attempt = run["id"], run["run_attempt"]
             if type(run_id) is not int or type(attempt) is not int:
@@ -399,6 +402,12 @@ def reasons_of(why, evidence):
 LAST = {}      # G12.4 item 5: what the last reuse_plan did (heads read, files reused with their run, files run, reason)
 
 
+def pushed_heads(cwd=None):
+    """The newest five commits of the pull request's own line. After the branch took main in, a plain `git log -5` named
+    five commits of main, and the run of the push before was never read (3 of 4 re-pushed runs, 2026-12-24)."""
+    return command("git", *(["-C", str(cwd)] if cwd else []), "log", "-5", "--first-parent", "--format=%H", "HEAD^2").split()
+
+
 def reuse_plan(files, token="", repair=False):
     """(pending files, node ids to skip, count of reused test files). On a pull request `repair` also reads red runs."""
     started = time.monotonic()
@@ -409,7 +418,7 @@ def reuse_plan(files, token="", repair=False):
             return files, set(), 0
         heads = list(dict.fromkeys(command("git", "log", "-3", "--format=%H %P").split()))
         if repair:
-            heads = list(dict.fromkeys(heads + command("git", "log", "-5", "--format=%H", "HEAD^2").split()))
+            heads = list(dict.fromkeys(heads + pushed_heads()))
         if not heads or any(not re.fullmatch(r"[a-f0-9]{40}", head) for head in heads):
             return files, set(), 0
         evidence = list(receipts(repo, heads, identity["image"]["RUNNER_OS"], token=token, red_ok=repair))

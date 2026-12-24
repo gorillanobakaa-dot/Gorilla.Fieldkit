@@ -20,9 +20,15 @@
   why: the alarm needs three runs in a row
 - file: fieldkit/method/cireuse.py
   swap:
-  - '        if NORMAL in (s.get("reason") or ""):'
+  - '        if any(n in (s.get("reason") or "") for n in NORMAL):'
   - '        if False:'
-  why: sources changed is the one normal reason for reuse 0, never an alarm
+  why: changed code is the one normal reason for reuse 0, never an alarm
+- file: fieldkit/method/cireuse.py
+  swap: ['("sources changed", "every passed file changed since that head")', '("sources changed",)']
+  why: a wave of merges, where the code under every test really changed, raised the alarm
+- file: .github/ci_file_proof.py
+  swap: ['"-5", "--first-parent",', '"-5",']
+  why: after the branch took main in, the run of the push before is not found and every test runs again
 - file: fieldkit/method/cireuse.py
   swap:
   - '    if reason in said:'

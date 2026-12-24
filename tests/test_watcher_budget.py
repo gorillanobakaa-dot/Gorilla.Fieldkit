@@ -2,8 +2,11 @@
 its budget (owner 2026-12-17: 175 and 214 CPU-seconds, 602 MB). Run: python -m pytest -q tests/test_watcher_budget.py"""
 import json
 import os
+import sys
 import time
+from types import SimpleNamespace
 
+import psutil
 import pytest
 
 from fieldkit import hog
@@ -58,6 +61,34 @@ def test_one_process_scan_serves_the_whole_watch_pass(monkeypatch):
     assert len(calls) == 1, "the watch pass scans the process table once, not once per check"
     probe.table_iter(["pid"]), probe.table_iter(["pid"])
     assert len(calls) == 3, "outside the watch every ask is a fresh scan"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the kernel table is asked on Windows")
+def test_the_kernel_table_says_what_psutil_says_and_no_process_is_asked_for_it(monkeypatch):
+    """2026-12-24: 236 reads of the whole table in one look, two for each of 118 protected processes."""
+    me, mine = psutil.Process(), probe.kernel_table()[os.getpid()]
+    assert mine["name"].lower() == me.name().lower() and mine["create_time"] == me.create_time()
+    assert abs(mine["memory_info"].rss - me.memory_info().rss) < 64 << 20 and mine["num_handles"] > 10
+    assert abs(mine["cpu_times"].user - me.cpu_times().user) < 5
+    real, asked = psutil.process_iter, []
+    monkeypatch.setattr(probe.psutil, "process_iter", lambda attrs=None, *a, **k: asked.append(sorted(attrs)) or real(attrs, *a, **k))
+    monkeypatch.setattr(probe.psutil.Process, "num_handles", lambda self: asked.append("one process"))
+    rows = probe.processes()[2]
+    assert next(r for r in rows if r["pid"] == os.getpid())["handles"] > 10
+    assert probe.limits(rows)["handles"][0][2] > 10 and asked == [["cmdline", "pid"]]
+
+
+def test_without_the_kernel_table_psutil_is_asked_as_before(monkeypatch):
+    monkeypatch.setattr(probe, "kernel_table", lambda: None)
+    row = next(r for r in probe.processes()[2] if r["pid"] == os.getpid())
+    assert row["rss"] > 1 << 20 and row["handles"] is None
+
+
+def test_a_program_that_starts_during_the_look_waits_for_the_next_one(monkeypatch):
+    monkeypatch.setattr(probe, "kernel_table", lambda: {1: {}})
+    monkeypatch.setattr(probe.psutil, "process_iter", lambda attrs: [SimpleNamespace(info={"pid": n}) for n in (1, 2)])
+    monkeypatch.setattr(probe.contain, "parents", lambda ps: {1: 0, 2: 0})
+    assert [p.pid for p in probe.table_iter(["pid"])] == [1]
 
 
 def _loop_facts(cpu, mb, n=6):

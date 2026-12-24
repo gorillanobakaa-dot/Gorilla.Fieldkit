@@ -234,18 +234,10 @@ def watch_child(pid, label="scan", every_s=5.0, say=print, gate=None, tree=None,
         gate = _budget_gate()
     stop = threading.Event()
 
-    def procs():
-        if tree is not None:
-            return tree(pid)
-        import psutil
-        try:
-            p = psutil.Process(pid)
-            return [p, *p.children(recursive=True)]
-        except psutil.Error:
-            return []
+    from .. import proc
 
     def each(action):
-        for p in procs():
+        for p in (tree or proc.tree)(pid):            # never the desktop, frozen because it names a used-again number
             try:
                 getattr(p, action)()
             except Exception:                         # gone already, or not ours to pause
