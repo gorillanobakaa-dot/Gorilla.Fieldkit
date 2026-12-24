@@ -33,6 +33,8 @@ def pick(wanted=None, env=None):
 def screen(wanted=None):
     """The language of a screen a person reads: the chosen one at a terminal, English in a pipe, a job or a log."""
     import sys
+    if short(os.environ.get("FIELDKIT_SCREEN_LANG")):   # `fk NAME` at a terminal captures a child: it hands the language down
+        return short(os.environ["FIELDKIT_SCREEN_LANG"])
     return pick(wanted) if sys.stdout.isatty() else "en"
 
 

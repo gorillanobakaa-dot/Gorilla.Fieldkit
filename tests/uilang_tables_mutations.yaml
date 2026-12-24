@@ -22,3 +22,9 @@
 - file: fieldkit/core/uilang_tables.py
   swap: ['    if not code.is_file() or Path(row["table"]).name not in code.read_text(encoding="utf-8"):', '    if False:']
   why: a screen whose code never reads its table fails
+- file: fieldkit/core/uilang_tables.py
+  swap: ['    if not rows:', '    if False:']
+  why: an empty or missing screens list fails
+- file: fieldkit/core/uilang.py
+  swap: ['    if short(os.environ.get("FIELDKIT_SCREEN_LANG")):', '    if False:']
+  why: a captured screen no longer gets the language of the person

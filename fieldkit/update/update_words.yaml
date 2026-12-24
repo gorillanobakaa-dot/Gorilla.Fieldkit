@@ -1,5 +1,8 @@
 # The words of `fk update` per language (G17.50). Program names, versions and commands stay as they are.
 en:
+  dropped: "current for this platform, but {newest} exists"
+  unknown: unknown
+  versions: "versions on disk: {list}"
   h_apt: FROM APT
   h_ours: PUBLISHED BY US, WHICH APT CANNOT SEE
   h_hand: INSTALLED BY HAND, WHICH NOTHING WATCHES
@@ -14,6 +17,9 @@ en:
   tail_unchecked: An unchecked thing is not a current thing.
   tail_ok: "{behind} behind, everything else checked and current."
 es:
+  dropped: "al día para esta plataforma, pero existe {newest}"
+  unknown: desconocido
+  versions: "versiones en el disco: {list}"
   h_apt: DE APT
   h_ours: PUBLICADO POR NOSOTROS, QUE APT NO VE
   h_hand: INSTALADO A MANO, QUE NADIE VIGILA
@@ -28,6 +34,9 @@ es:
   tail_unchecked: Lo que no se comprobó no está al día.
   tail_ok: "{behind} atrasados, todo lo demás comprobado y al día."
 it:
+  dropped: "aggiornato per questa piattaforma, ma esiste {newest}"
+  unknown: sconosciuto
+  versions: "versioni sul disco: {list}"
   h_apt: DA APT
   h_ours: PUBBLICATO DA NOI, CHE APT NON VEDE
   h_hand: INSTALLATO A MANO, CHE NESSUNO CONTROLLA
@@ -42,6 +51,9 @@ it:
   tail_unchecked: Ciò che non è controllato non è aggiornato.
   tail_ok: "{behind} indietro, tutto il resto controllato e aggiornato."
 pt:
+  dropped: "atual para esta plataforma, mas existe {newest}"
+  unknown: desconhecido
+  versions: "versões no disco: {list}"
   h_apt: DO APT
   h_ours: PUBLICADO POR NÓS, QUE O APT NÃO VÊ
   h_hand: INSTALADO À MÃO, QUE NINGUÉM VIGIA
@@ -56,6 +68,9 @@ pt:
   tail_unchecked: O que não foi verificado não está atualizado.
   tail_ok: "{behind} atrasados, tudo o resto verificado e atualizado."
 ro:
+  dropped: "la zi pentru această platformă, dar există {newest}"
+  unknown: necunoscut
+  versions: "versiuni pe disc: {list}"
   h_apt: DIN APT
   h_ours: PUBLICAT DE NOI, PE CARE APT NU-L VEDE
   h_hand: INSTALAT DE MÂNĂ, CARE NU E URMĂRIT DE NIMENI

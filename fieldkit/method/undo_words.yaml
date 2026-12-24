@@ -1,5 +1,6 @@
 # The words of `fk undo` per language (G17.50). Commands and the tag NEXT stay as they are.
 en:
+  next_n: "NEXT: fk undo N   (N = a number above)"
   nothing: Nothing to undo yet.
   no_action: "No action {what}. Copy this:"
   type_number: "Type a number to undo it, or Enter to leave everything as it is: "
@@ -9,6 +10,7 @@ en:
   not_undone: "Not undone: {why}."
   undone: "Undone: {words}."
 es:
+  next_n: "NEXT: fk undo N   (N = un número de arriba)"
   nothing: Todavía no hay nada que deshacer.
   no_action: "No hay acción {what}. Copia esto:"
   type_number: "Escribe un número para deshacerlo, o Enter para dejarlo todo como está: "
@@ -18,6 +20,7 @@ es:
   not_undone: "No se deshizo: {why}."
   undone: "Deshecho: {words}."
 it:
+  next_n: "NEXT: fk undo N   (N = un numero qui sopra)"
   nothing: Non c'è ancora nulla da annullare.
   no_action: "Nessuna azione {what}. Copia questo:"
   type_number: "Scrivi un numero per annullarla, o Invio per lasciare tutto com'è: "
@@ -27,6 +30,7 @@ it:
   not_undone: "Non annullato: {why}."
   undone: "Annullato: {words}."
 pt:
+  next_n: "NEXT: fk undo N   (N = um número acima)"
   nothing: Ainda não há nada para desfazer.
   no_action: "Não existe a ação {what}. Copia isto:"
   type_number: "Escreve um número para desfazer, ou Enter para deixar tudo como está: "
@@ -36,6 +40,7 @@ pt:
   not_undone: "Não foi desfeito: {why}."
   undone: "Desfeito: {words}."
 ro:
+  next_n: "NEXT: fk undo N   (N = un număr de mai sus)"
   nothing: Încă nu e nimic de anulat.
   no_action: "Nu există acțiunea {what}. Copiază asta:"
   type_number: "Scrie un număr ca să anulezi, sau Enter ca să lași totul cum e: "

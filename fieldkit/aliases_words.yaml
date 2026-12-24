@@ -1,0 +1,26 @@
+# The frame of the read-only screens (fk inbox, fk master, fk find) per language (G17.50).
+en:
+  title_inbox: "fk inbox: what only you can do"
+  title_master: "fk master: the one plan"
+  title_find: "fk find: files and lines"
+  hint: "Next: fk man {name} shows every option; --json for a script"
+es:
+  title_inbox: "fk inbox: lo que solo tú puedes hacer"
+  title_master: "fk master: el plan único"
+  title_find: "fk find: archivos y líneas"
+  hint: "Siguiente: fk man {name} muestra todas las opciones; --json para un script"
+it:
+  title_inbox: "fk inbox: ciò che solo tu puoi fare"
+  title_master: "fk master: il piano unico"
+  title_find: "fk find: file e righe"
+  hint: "Poi: fk man {name} mostra tutte le opzioni; --json per uno script"
+pt:
+  title_inbox: "fk inbox: o que só você pode fazer"
+  title_master: "fk master: o plano único"
+  title_find: "fk find: arquivos e linhas"
+  hint: "Próximo: fk man {name} mostra todas as opções; --json para um script"
+ro:
+  title_inbox: "fk inbox: ce poți face doar tu"
+  title_master: "fk master: planul unic"
+  title_find: "fk find: fișiere și linii"
+  hint: "Urmează: fk man {name} arată toate opțiunile; --json pentru un script"

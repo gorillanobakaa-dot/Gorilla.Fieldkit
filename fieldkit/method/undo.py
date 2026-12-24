@@ -322,7 +322,7 @@ def main(argv=None, prog="fieldkit undo"):
         for i, e in enumerate(rows, 1):
             print(f"{i:>2}. {e['line']}")
         if not sys.stdin.isatty():
-            print("NEXT: fk undo N   (N = a number above)")
+            print(_w("next_n"))
             return 0
         typed = input(_w("type_number")).strip()
         if not typed.isdigit() or not 1 <= int(typed) <= len(rows):

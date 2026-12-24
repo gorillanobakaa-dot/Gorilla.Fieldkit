@@ -321,8 +321,7 @@ def lines(r, lang=None):
         elif row["status"] == OK:
             out.append(f"    {row['name']:<28} {row['installed']:<22} {w('current')}")
         elif row["status"] == DROPPED:
-            out.append(f"  ! {row['name']:<28} {row['installed']:<22} current for this platform, but "
-                       f"{row.get('newest_any')} exists")
+            out.append(f"  ! {row['name']:<28} {row['installed']:<22} " + w("dropped", newest=row.get("newest_any")))
             out.append(f"      {row['why']}")
         elif row["status"] == ABSENT:
             out.append(f"    {row['name']:<28} {w('not_here')}")
@@ -332,15 +331,15 @@ def lines(r, lang=None):
     out.append("")
     out.append(w("h_hand"))
     for row in r["native"]:
-        head = f"  {row['name']:<28} {row['installed'] or 'unknown'}"
+        head = f"  {row['name']:<28} {row['installed'] or w('unknown')}"
         if row["status"] == BEHIND:
             out.append("  *" + head[2:])
             out.append(f"      {row['why']}")
-            out.append(f"      run: {row['command']}")
+            out.append("      " + w("run", command=row["command"]))
         else:
             out.append(head)
             if row.get("versions") and len(row["versions"]) > 1:
-                out.append(f"      versions on disk: {', '.join(row['versions'])}")
+                out.append("      " + w("versions", list=", ".join(row["versions"])))
             out.append(f"      {row['why']}")
 
     out.append("")

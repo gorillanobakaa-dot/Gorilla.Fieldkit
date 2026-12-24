@@ -74,5 +74,8 @@ def screens(root=ROOT, listing=None):
     """{screen: problem} for every screen a person reads (the `screens` list) that has no words table its code reads."""
     listing = listing if listing is not None else _yaml(LIST)
     tables = set(listing.get("tables") or [])
-    found = {n: _screen_problem(root, tables, r) for n, r in sorted((listing.get("screens") or {}).items())}
+    rows = listing.get("screens") or {}
+    if not rows:
+        return {"(list)": "the `screens` list is missing or empty: nothing is checked"}
+    found = {n: _screen_problem(root, tables, r) for n, r in sorted(rows.items())}
     return {n: p for n, p in found.items() if p}

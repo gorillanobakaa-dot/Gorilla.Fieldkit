@@ -468,21 +468,26 @@ def _main(argv, run):
         print(echo, flush=True)
     if show:
         return 0
-    hint = "Next: fk man " + name + " shows every option; --json for a script"
+    from fieldkit.core import uilang
+    words = Path(__file__).with_name("aliases_words.yaml")
+    lang = uilang.screen()                                    # only a person at a terminal gets another language
+    hint = uilang.say(words, "hint", lang, name=name)
+    title = uilang.say(words, "title_" + name, lang) if name in SCREEN_NAMES else ""
     # A person at a real console typed `fk inbox`: open the inbox itself (arrows, Enter, answer keys), never a captured
     # list with no way in (owner 2026-12-19: "once you type fk inbox you are already in the inbox").
     if name == "inbox" and not rest and person_at_console():
         from fieldkit.ui import layout
         streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
         rc = run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
-        print("\n".join(layout.frame(SCREEN_NAMES[name], [], hint) or [hint]))     # the manual line stays
+        print("\n".join(layout.frame(title, [], hint) or [hint]))     # the manual line stays
         return rc
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
     if captured:
+        child = {**os.environ, "FIELDKIT_SCREEN_LANG": lang} if lang != "en" else None   # a pipe is captured too: tell the child
         r = fkproc.run([sys.executable, "-m", "fieldkit", *words], capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", stdin=subprocess.DEVNULL)
+                           errors="replace", stdin=subprocess.DEVNULL, env=child)
         from fieldkit.ui import layout
-        layout.show(SCREEN_NAMES[name], [echo, ""] + (r.stdout + r.stderr).rstrip("\n").split("\n"),
+        layout.show(title, [echo, ""] + (r.stdout + r.stderr).rstrip("\n").split("\n"),
                     hint)
         return r.returncode
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}

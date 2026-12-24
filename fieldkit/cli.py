@@ -3782,7 +3782,7 @@ def cmd_sitrep(a):
             with open(a.out, "w", encoding="utf-8") as fh:
                 fh.write(text)
             from .core import uilang as _ul
-            print(_ul.say(os.path.join(os.path.dirname(__file__), "sitrep", "wrote_words.yaml"), "wrote", path=a.out) + "\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}")
+            print(_ul.say(os.path.join(os.path.dirname(__file__), "sitrep", "wrote_words.yaml"), "wrote", path=a.out) + f"\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}")
         else:
             print(text, end="")
         return 0

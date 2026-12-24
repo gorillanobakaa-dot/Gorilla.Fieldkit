@@ -43,6 +43,7 @@ def test_every_screen_a_person_reads_has_a_table_its_code_reads(tmp_path):
         t._yaml(t.LIST)["screens"])
     (tmp_path / "a.py").write_text("x = 'a_words.yaml'\n", encoding="utf-8")
     (tmp_path / "a_words.yaml").write_text("en: {}\n", encoding="utf-8")
+    assert "empty" in t.screens(tmp_path, {"tables": []})["(list)"] and "empty" in t.screens(tmp_path, {"screens": {}})["(list)"]
     row = {"table": "a_words.yaml", "code": "a.py"}
     assert t.screens(tmp_path, {"tables": ["a_words.yaml"], "screens": {"s": row}}) == {}
     assert "no table" in t.screens(tmp_path, {"screens": {"s": {**row, "table": "b_words.yaml"}}})["s"]
@@ -65,3 +66,22 @@ def test_a_pipe_gets_english_whatever_was_chosen(monkeypatch):
     from fieldkit.core import uilang
     monkeypatch.setenv("FIELDKIT_LANG", "ro")
     assert uilang.screen() == "en"          # the test's stdout is no terminal
+
+
+def test_progress_review_and_the_captured_screen_speak_the_chosen_language(monkeypatch):
+    from fieldkit import plan_progress as pp, review
+    c = {"total": 5, "done": 2, "open": 3, "dropped": 0, "added": 1, "done_added": 0, "done_original": 2, "removed": 0}
+    r = {"plan": "p", "started": "d", "started_rows": 4, "started_done": 1, "now": c, "commit": "abc", "table": [], "stages": [],
+         "window": {"per_day": -1.5, "hours": 24, "added": 1, "done": 2}}
+    assert pp.render(r, None, "ro")[0].startswith("PROGRES:") and pp.render(r, None, "en")[0].startswith("PROGRESS:")
+    assert pp.next_line({"stages": [], "window": r["window"]}, "es") == "NEXT: no queda nada en este plan"
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "ro")        # what `fk master` hands its captured child
+    assert review._w("kept") == "Rămâne în așteptare."
+    monkeypatch.delenv("FIELDKIT_SCREEN_LANG")
+    assert review._w("kept") == "Kept waiting."
+
+
+def test_sitrep_next_line_holds_the_real_path():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "fieldkit" / "cli.py").read_text(encoding="utf-8")
+    assert 'f"\\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}"' in src
