@@ -1,0 +1,10 @@
+# Proof that tests/test_refusals_test_isolation.py notices a test that writes the owner's pages (2026-12-24).
+- file: tests/conftest.py
+  swap: ["_os.environ[\"FIELDKIT_PAGES_DIR\"] = ", "_unused = "]
+  why: an inbox item of a test replaces the owner's real inbox page
+- file: fieldkit/review.py
+  swap: ["    return _pages(root) / \"INBOX.md\"", "    return state_root(root or ROOT) / \"state\" / \"INBOX.md\""]
+  why: the inbox page ignores the folder a test was given
+- file: tests/conftest.py
+  swap: ["_os.environ[\"FIELDKIT_AGENT_DIR\"] = ", "_unused = "]
+  why: every tool a test runs leaves its log in the real state folder (8,300 files found)

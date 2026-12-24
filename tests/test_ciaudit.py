@@ -17,7 +17,7 @@ def fake_gh(args):
         runs = [{"databaseId": i, "event": "pull_request", "headBranch": f"b{i}", "conclusion": "success",
                  "startedAt": "2026-11-01T10:00:00Z", "attempt": 2,
                  "createdAt": "2026-11-01T01:00:00Z", "updatedAt": f"2026-11-01T10:{i * 5:02d}:00Z"} for i in LOGS]
-        runs.append({"databaseId": 9, "event": "push", "createdAt": "2026-11-01T10:00:00Z",
+        runs.append({"databaseId": 1, "event": "push", "conclusion": "success", "createdAt": "2026-11-01T10:00:00Z",
                      "updatedAt": "2026-11-01T11:00:00Z"})
         return 0, json.dumps(runs), ""
     return 0, LOGS[int(args[2])], ""

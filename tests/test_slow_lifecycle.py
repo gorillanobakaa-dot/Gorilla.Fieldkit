@@ -570,3 +570,9 @@ def test_g17_107_the_stop_hook_scan_never_asks_github_on_a_pushed_feature_branch
     assert asked == []
     permanence.scan_worktree(tmp_path, gh=lambda r, b: asked.append(b) or [])
     assert asked == ["feat"]                               # the same worktree does ask when the caller wants the PRs
+
+
+def test_the_gaps_are_the_same_whatever_order_the_acts_come_in():
+    from fieldkit.lifecycle import idle
+    right = idle.gaps([(0, 10_000)], [1000, 5000], 0, 10_000)
+    assert len(right) == 2 and idle.gaps([(0, 10_000)], [5000, 1000], 0, 10_000) == right

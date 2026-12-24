@@ -562,3 +562,8 @@ def test_two_new_short_names_in_the_same_place_both_stay(tmp_path):
     theirs = base.replace("  rm:", "  two: {run: two}\n  rm:")
     rc, out = _merge(tmp_path, "fieldkit/desk/aliases.yaml", base, ours, theirs)
     assert rc == 0 and "  one:" in out and "  two:" in out and "<<<<" not in out
+
+
+def test_the_push_gate_for_row_files_asks_the_row_file_check():
+    from fieldkit.method import shippreflight
+    assert next(g for g in shippreflight.load() if g["id"] == "row-sets")["fn"] == "fieldkit.method.mergedriver:rowset_gate"

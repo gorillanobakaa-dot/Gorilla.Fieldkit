@@ -124,3 +124,11 @@ def test_g17_107_the_pace_lets_go_even_while_something_still_points_at_its_lock(
     other = oslock.FileLock(tmp_path / "pace.oslock")
     assert other.take()
     other.release()
+
+
+def test_the_block_that_held_a_lock_gives_it_back_even_when_it_fails(tmp_path):
+    with pytest.raises(ValueError), oslock.held(tmp_path / "x.lock", 1) as mine:
+        raise ValueError("the work failed")
+    other = oslock.FileLock(tmp_path / "x.lock")                    # `mine` still points at the first lock: only release() frees it
+    assert mine is not None and other.take()
+    other.release()

@@ -150,3 +150,12 @@ def test_cli_json_only_mine_file_round_trips_as_peer_input(tmp_path, monkeypatch
     with pytest.raises(SystemExit) as e:
         cd.main(["report", "--since", "2026-10-28", "--until", "2026-10-27"])
     assert e.value.code == 2
+
+
+def test_this_machines_own_file_is_never_the_other_machines(tmp_path, monkeypatch):
+    from fieldkit.tokens import cost_report as report
+    monkeypatch.setattr(report, "peer_days", lambda d: {"2026-12-01": 5.0})
+    mine, other = tmp_path / "mine.json", tmp_path / "other.json"
+    mine.write_text('{"machine": "here"}', encoding="utf-8")
+    other.write_text('{"machine": "there"}', encoding="utf-8")
+    assert report.peer_numbers({"2026-12-01"}, "here", [mine, other]) == ("there", {"2026-12-01": (5.0, str(other))})

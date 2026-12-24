@@ -782,3 +782,12 @@ def test_the_python_reader_removes_nothing_it_did_not_see_whole(tmp_path):
     assert tr.push_repo(f"(git {w} origin x)", str(tmp_path)) is not None
     assert tr.push_repo(f"(git {w} :old-branch)", str(tmp_path)) is not None
     assert tr.push_repo(f"echo Bash(git {w}:*)", str(tmp_path)) is None
+
+
+def test_what_a_row_judges_in_a_search_a_script_and_an_escape():
+    import re
+    copy = re.compile("robocopy")
+    assert not tr._hit("a-row", copy, "grep -rn robocopy docs") and tr._hit("a-row", copy, "robocopy a b")
+    assert tr._hit("text-search-in-tree", re.compile(r"grep\s+-r"), "grep -r word .")      # its habit is the search
+    assert tr._hit("a-row", re.compile("pytest"), 'python -c "import pytest; pytest.main([])"')
+    assert len(tr._split_top(r"find . -name x -exec rm {} \; -print")) == 1

@@ -54,8 +54,14 @@ class Refused(Exception):
     pass
 
 
+def _pages(root=None):
+    """The folder of the two pages. FIELDKIT_PAGES_DIR moves it for a caller that names no root (tests/conftest.py)."""
+    moved = os.environ.get("FIELDKIT_PAGES_DIR") if root is None else None
+    return Path(moved) if moved else state_root(root or ROOT) / "state"
+
+
 def page_path(root=None):
-    return state_root(root or ROOT) / "state" / "REVIEW.md"
+    return _pages(root) / "REVIEW.md"
 
 
 def _inbox():
@@ -74,17 +80,21 @@ GROUPS = (("goal", "Main goal: decisions that move it"),          # the English 
 
 
 def plan_titles(root=None):
-    """-> {row id: plain title} from docs/HARNESS-PLAN.md: the row's first sentence, cut at ':' or '('."""
-    from . import plan
+    """-> {row id: plain title}, the row's first sentence cut at ':' or '(': docs/HARNESS-PLAN.md, and for every other row
+    the master plan (2026-12-24: the owner's screen named five rows of docs/plan/rows and said "(no title)" to each)."""
+    from . import masterplan, plan
     p = ideas.docs_root(root) / plan.PLAN
-    out = {}
+    out = {i: t[:140] for i, r in masterplan.entries(ideas.docs_root(root)).items()
+           if (t := re.split(r"[:(]|\. ", " ".join(r["text"].split()).strip("*` "))[0].strip(" .*`"))}
     try:
         lines = p.read_text(encoding="utf-8").splitlines()
     except OSError:
         return out
+    seen = set()
     for line in lines:
         m = re.match(r"^\|\s*([RLOCIWPZ]\d+)\s*\|", line)
-        if m and m.group(1) not in out:
+        if m and m.group(1) not in seen:
+            seen.add(m.group(1))
             t = re.split(r"[:(]", plan._cells(line)[1])[0].strip(" .")
             out[m.group(1)] = t[:140]
     return out
@@ -434,7 +444,7 @@ def render(es, root=None):
 
 
 def inbox_page_path(root=None):
-    return state_root(root or ROOT) / "state" / "INBOX.md"
+    return _pages(root) / "INBOX.md"
 
 
 def ledger_rows(limit=30):

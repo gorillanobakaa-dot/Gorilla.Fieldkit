@@ -360,3 +360,10 @@ def test_fk_update_apply_also_swaps_the_bare_speech_hooks(monkeypatch):
     monkeypatch.setattr(U, "apply_plan", lambda *a, **k: {"doable": [], "needs_root": []})
     cli.cmd_update(argparse.Namespace(only=None, apply=True, json=True))
     assert calls == [1]
+
+
+def test_a_long_session_name_loses_words_until_the_line_fits():
+    from fieldkit.voice import hook
+    from fieldkit.voice.speakable import SPOKEN_LIMIT
+    line = hook.fit("{title} is done", "first " + "word " * SPOKEN_LIMIT, "", {"name": "Zero"})
+    assert line.startswith("first word") and line.endswith(" is done") and len(f"Zero. {line}.") <= SPOKEN_LIMIT

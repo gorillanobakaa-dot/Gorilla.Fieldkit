@@ -1,5 +1,5 @@
 # fieldkit scratch + the shared long-path delete + mandate machine prerequisites: every rule must be CAUGHT (2026-10-26):
-#   fieldkit mutate --plan tests/scratch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_scratch.py tests/test_longpath.py tests/test_mandate_machine.py
+#   fieldkit mutate --plan tests/scratch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_scratch.py tests/test_longpath.py tests/test_mandate_machine.py tests/test_watcher_budget.py
 - file: fieldkit/scratch/__init__.py
   swap:
   - '    if _norm(d.parent) != _norm(r) or not JOB_RE.match(d.name):'

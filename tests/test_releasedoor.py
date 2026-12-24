@@ -297,3 +297,10 @@ def test_quick_fetches_so_a_stale_origin_does_not_read_as_equal(tmp_path):
     g(tmp_path / "two", "push", "-q", "origin", "main")
     bad = releasedoor.quick(tmp_path / "one", "v1.2.3")
     assert any(c == "checkout" for c, _ in bad)
+
+
+def test_a_draft_that_lost_its_tag_is_refused_and_never_called_ready(files):
+    _a, page, _sums = files
+    gh = DraftGH({"id": 1, "draft": True, "tag_name": "untagged-9f", "name": "T", "body": "", "assets": [], "html_url": "u"})
+    with pytest.raises(releasedraft.Refused, match="tag reads back"):     # GitHub keeps the lost tag whatever is asked
+        _fill(gh, page)
