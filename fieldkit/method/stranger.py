@@ -194,12 +194,13 @@ def main(argv=None, prog="fieldkit stranger"):
     ap.add_argument("repo", nargs="?", help="the repository to clone (default: this Fieldkit)")
     ap.add_argument("--ref", help="branch or tag to clone (default: the repository's current branch)")
     ap.add_argument("--extras", default="test", help="pip extras to install (default: test; empty for none)")
-    ap.add_argument("--install-only", action="store_true", help="install and start it, leave the test suite to CI")
+    ap.add_argument("--install-only", action="store_true", help="install and start it, no test suite (the default since G19.88)")
+    ap.add_argument("--run-suite", action="store_true", help="also run the whole test suite here (heavy: run it under fieldkit guard --)")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (default: to the Recycle Bin)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     r = run(a.repo, a.ref, a.extras, a.keep, say=(lambda m: None) if a.json else print,
-            suite=not a.install_only)
+            suite=a.run_suite and not a.install_only)
     if a.json:
         print(json.dumps(r, indent=1))
     return 0 if r["ok"] else 3
