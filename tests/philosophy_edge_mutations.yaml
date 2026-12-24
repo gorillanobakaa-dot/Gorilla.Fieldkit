@@ -1,0 +1,17 @@
+# Who Fieldkit is for stays written (owner, 2026-12-24): each swap takes one promise away; the test must see it.
+#   python -m fieldkit mutate --plan tests/philosophy_edge_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_philosophy_edge.py
+- file: docs/VISION.md
+  swap: ["- **Never cut the lifeline.**", "- **Be careful.**"]
+  why: "the promise to people for whom the computer is the only link to the world"
+- file: docs/MANIFESTO.md
+  swap: ["- **For some people it is a lifeline.**", "- **It is useful.**"]
+  why: "the manifesto says the same as the vision"
+- file: PHILOSOPHY.md
+  swap: ["autistic people who do not speak", "other people"]
+  why: "the first page names them"
+- file: rules/CORE.md
+  swap: ["unclear orders do no harm", "orders are followed"]
+  why: "every agent on every install reads this line at its start"
+- file: README.md
+  swap: ["- **You do not speak, or not always.**", "- **You are busy.**"]
+  why: "the public page names them"

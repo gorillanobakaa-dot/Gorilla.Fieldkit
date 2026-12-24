@@ -28,9 +28,9 @@ core:
   owner: '2026-10-28; vision added 2026-12-10 (owner, every action we take, past, present, future); offline test 2026-12-15'
   text: |-
     GOAL. One command builds a product unattended; models run only on failure; fixes become scripts.
-    VISION (check every decision): (1) long horizon, no approvals, questions go up to Zero; (2) easy for ADHD and
-    non-IT people, offline, no AI: TWO DOORS, a command line AND a text screen (TUI);
-    (3) as easy for small and large models; (4) every agent and provider (Claude, Antigravity, ChatGPT/Codex, Kiro, OpenCode, local), never one only;
+    VISION (check every decision): (1) long horizon, no approvals, questions go to Zero; (2) easy for ADHD, autistic,
+    non-speaking, non-IT people; unclear orders do no harm; TWO DOORS: command line AND text screen (TUI);
+    (3) small and large models alike; (4) every agent and provider (Claude, Antigravity, ChatGPT/Codex, Kiro, OpenCode, local);
     (5) every command has a short alias; long paths for models; (6) dual use: a person alone, no model, no
     network, and models, same commands; (7) OLD HARDWARE: a 2010 laptop, Celeron/i3, 2 cores, 2-4 GB, 5400 rpm,
     dusty fan, ALL at once (no "4 GB but i7"); limits in code first. WHY: PHILOSOPHY.md. More: `fieldkit rules show TOPIC`.
