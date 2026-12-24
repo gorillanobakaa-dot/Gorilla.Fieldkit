@@ -155,7 +155,30 @@ fieldkit teach propose LOG.md --out drafts
 
 **After this task:** The drafts folder holds the material; the log stays as the record it came from.
 
+### Change what the log holds
+
+The log is made in one place, the session program, so a change is made once and reaches every system with the next release.
+
+**Prerequisites:**
+- the harness checkout, with the Rust tools for a build on this computer
+
+**Step 1:** Change `teach_log` (the log) or `teach` (the drafts) in `rust/gorilla-audit/src/handoff_w5.rs`.
+  - Expected: no change in `fieldkit/teach/__init__.py`, unless a new option must be passed on
+**Step 2:** Compare the program with the kept answers. A difference you did not intend is a defect. For an intended one, change the kept answer in the same commit and say why:
+
+```powershell
+python -m pytest -q tests/test_session_parity_w5.py
+```
+  - Expected: every test passes
+
+**After this task:** the program and tests/fixtures/handoff_w5/teach_golden.json agree.
+
 ## Troubleshooting
+
+**Symptom:** the command says that the session program is not on this computer
+**Cause:** no program was built here, none came with this copy of Fieldkit, and the one from the newest release could not be fetched (no network, or no ready program for this kind of computer)
+**Remedy:** connect and run the command again. After a failed try it waits an hour before the next one, so that a computer with no network is not kept waiting at each command. A program built on this computer from `rust/gorilla-audit` is used as well
+**Verify:** `fieldkit teach newest --out LOG.md` prints the number of commands
 
 **Symptom:** REFUSED although the session exists
 **Cause:** the id prefix matches no file name under the agent's sessions folder
