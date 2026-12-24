@@ -1,5 +1,6 @@
 """An update builds the new copy beside the old one and changes places by renaming: the command is never gone
 (2026-12-24 19:48: "fieldkit: command not found" for about 20 seconds at each update)."""
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -32,6 +33,19 @@ def _run(site, build=0, starts=0, make=None):
             return subprocess.CompletedProcess(argv, build, "", "")
         return subprocess.CompletedProcess(argv, starts, "", "")
     return run
+
+
+@pytest.mark.parametrize("commit, starts, force, built", [
+    ("abc", 0, False, 0), ("abc", 0, True, 1), ("old", 0, False, 1), ("abc", 1, False, 1)])
+def test_one_update_is_installed_once(tmp_path, monkeypatch, commit, starts, force, built):
+    """A session that waited its turn, or a step after the update, finds the copy level and leaves it alone."""
+    stamp, puts = tmp_path / "s.json", []
+    stamp.write_text(json.dumps({"source": str(tmp_path), "commit": commit, "python": sys.executable}), encoding="utf-8")
+    monkeypatch.setattr(editable, "_commit", lambda *a: "abc")
+    monkeypatch.setattr(editable, "_put", lambda *a: puts.append(1) or subprocess.CompletedProcess([], 0, "", ""))
+    run = lambda argv, **k: subprocess.CompletedProcess(argv, starts, "x/site-packages/fieldkit/__init__.py", "")
+    assert editable.wheel(tmp_path, run=run, stamp=stamp, scripts=tmp_path, force=force) == 0
+    assert len(puts) == built and json.loads(stamp.read_text(encoding="utf-8"))["commit"] == "abc"
 
 
 def _words(site):

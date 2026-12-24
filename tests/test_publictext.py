@@ -101,3 +101,17 @@ def test_a_commit_message_is_as_public_as_a_file(tmp_path):
     git("commit", "-q", "--allow-empty", "-m", f"built on {PC}")
     found = privacy.push_history(tmp_path, f"{base}..HEAD", [PC])
     assert [k.split(":", 1)[1] for k in found] == ["commit message"]
+
+
+def test_a_page_file_of_gh_api_keeps_its_path_and_its_text_is_cleaned(tmp_path):
+    """2026-12-24: `-F body=@C:/Users/NAME/AppData/.../page.md` became `@~/AppData/...` and the page of a new release
+    was refused: "The system cannot find the path specified"."""
+    page = tmp_path / "page.md"
+    page.write_text("a clean page", encoding="utf-8")
+    cmd = ["gh", "api", "repos/o/r/releases/1", "-X", "PATCH", "-F", f"body=@{page}"]
+    assert publictext.clean(cmd, terms=[tmp_path.name]) == (cmd, None)
+    page.write_text(f"made on {PC}", encoding="utf-8")
+    argv, said = publictext.clean(cmd, terms=[PC])
+    assert argv[-1] == "body=@-" and said == f"made on {GONE}"
+    raw = ["gh", "api", "repos/o/r/releases/1", "-f", f"body=@{PC}"]            # -f sends the words themselves
+    assert publictext.clean(raw, terms=[PC])[0][-1] == f"body=@{GONE}"

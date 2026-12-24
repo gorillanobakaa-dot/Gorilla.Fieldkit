@@ -474,6 +474,11 @@ rules:
     cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
     do: "The writer's form gets a test in every reader, and a reader that finds a part missing says so in its result."
     proof: rust/gorilla-audit/src/feed.rs
+  - id: tool.look-again-after-the-wait
+    dont: "Decide that an update is needed, wait for your turn, then install without looking again; or install in a later step of the same update to be sure."
+    cost: "2026-12-24 21:16: one merge was installed three times in 80 seconds. `fieldkit` was gone for 25, 7 and 7 seconds, and the voice step did this at every update, also when nothing was new."
+    do: "Ask inside the lock whether the copy in use is already that commit and starts; then leave it alone. Only a person's own command installs it again."
+    proof: tests/test_wheelswap.py
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
@@ -1415,3 +1420,8 @@ rules:
     cost: "2026-12-24: the proof of the double-click installer ran on clean computers. Without git the first start of Fieldkit stopped with an error and had no commands; the public v0.12.0 has the same fault for everyone who installs it from the zip. Every earlier test ran on computers that have git."
     do: "Catch FileNotFoundError and go on without the program, and prove an install on a computer that has none of the developer programs (.github/workflows/installers.yml)."
     proof: "tests/generated_shelf_mutations.yaml"
+  - id: code.a-path-is-not-a-text
+    dont: "Clean or rewrite every value of a command without asking whether it is a text or the path of a file."
+    cost: "2026-12-24: the cleaner of texts for GitHub changed the home folder in `-F body=@PATH` to `~`. The file was not found, and the page of Gorilla OpenCode 0.1.194 was refused in the middle of its release; v0.12.0 has the same fault."
+    do: "List each option of the program that names a file, `name=@FILE` too; clean what is in the file and leave the path."
+    proof: "tests/publictext_mutations.yaml"

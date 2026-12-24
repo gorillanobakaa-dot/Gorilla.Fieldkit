@@ -16,6 +16,7 @@ from fieldkit import ghpace
 TEXT = {"--body", "-b", "--title", "-t", "--notes", "-n", "--comment", "-c", "--subject"}
 FILE = {"--body-file", "--notes-file"}                    # `-F` too, outside `gh api`
 API_TEXT = {"-f", "-F", "--field", "--raw-field"}
+API_AT = {"-F", "--field"}                               # `name=@FILE`: gh sends the text of that file
 API_FILE = {"--input"}
 
 
@@ -86,6 +87,16 @@ def _from_file(path, said, fix):
     return "-", new.encode("utf-8") if isinstance(said, bytes) else new
 
 
+def _worded(name, value, said, fix, text):
+    """-> (value, said) of an option that holds words, or `name=@FILE`: gh reads that file, so its text is cleaned and
+    its path stays."""
+    key, _, path = value.partition("=")
+    if name in API_AT and path.startswith("@"):
+        path, said = _from_file(path[1:], said, fix)
+        return f"{key}=@{path}", said
+    return text(value, fix), said
+
+
 def clean(argv, said=None, terms=None):
     """-> (argv, said) for a `gh` command, where `said` is its standard input. Unchanged unless something was found."""
     argv = [str(a) for a in argv]
@@ -100,6 +111,6 @@ def clean(argv, said=None, terms=None):
         if is_file:
             value, said = _from_file(value, said, lambda s: body(s, fix))
         else:
-            value = text(value, fix)
+            value, said = _worded(name, value, said, fix, text)
         argv[i if joined else i + 1] = f"{name}={value}" if joined else value
     return argv, said
