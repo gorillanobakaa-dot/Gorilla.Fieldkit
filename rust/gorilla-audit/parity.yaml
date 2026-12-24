@@ -5399,6 +5399,12 @@ commands:
       status: keep-python
       wave: 5
       why: 'it WRITES: with --apply it marks the episodes and writes fieldkit/method/workflows/INTENT.procedure.yaml (fieldkit/capture/cli.py)'
+    - id: capture:fn:cli._switch_now
+      kind: routine
+      what: fieldkit/capture/cli.py::_switch_now
+      status: keep-python
+      wave: 5
+      why: 'it WRITES fieldkit/method/workflows/INTENT.yaml (fieldkit/capture/cli.py)'
     - id: capture:fn:cli._sz
       kind: routine
       what: fieldkit/capture/cli.py::_sz
