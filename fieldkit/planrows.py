@@ -2,7 +2,7 @@
 
     fieldkit plan row ID --state "DONE (PR #12)"        write or change one row (fk row ID --state S)
     fieldkit plan row ID --text "what" --state OPEN     a new row
-    fieldkit plan row ID                                read one row
+    fieldkit plan row ID                                read one row and what already happened to it (rowhistory.py)
     fieldkit plan rows                                  every row file
     fieldkit plan rows --check BASE                     does this branch still edit rows inside the plan tables?
     fieldkit plan rows --move BASE                      move those edits into row files and restore the tables
@@ -20,6 +20,7 @@ row file with a new id is added to the plan every reader sees (fk progress, fk n
 """
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -340,6 +341,14 @@ def move(base, root=None, run=fkproc.run):
     return [f"{FOLDER}/{i}.md" for _, i, _ in found]
 
 
+def _print_history(ident, root):
+    """An old row is never picked up blind (2026-12-24: paid work on a row the owner had called working 13 days before)."""
+    from . import rowhistory
+    enc = sys.stdout.encoding or "utf-8"
+    for line in rowhistory.history(ident, root):
+        print(line.encode(enc, "replace").decode(enc))
+
+
 def cli(verb, rest, a):
     """`fieldkit plan row|rows` (called by fieldkit.plan.main)."""
     root = Path(a.repo or ROOT)
@@ -354,11 +363,13 @@ def cli(verb, rest, a):
             p = path_of(rest, root)
             if p.is_file():
                 print(p.read_text(encoding="utf-8"), end="")
+                _print_history(rest, root)
                 return 0
             for rel in PLANS:
                 line = table_rows(plan_text(rel, root)).get(rest)
                 if line:
                     print(f"{rel}: {line}")
+                    _print_history(rest, root)
                     return 0
             raise RowError(f"no row {rest}")
         if getattr(a, "dups", False):

@@ -4,7 +4,7 @@ The rules for every project are in `rules/CORE.md` (the one source; your global 
 ~/.codex/AGENTS.md carries a copy). This file holds only what is Fieldkit's own. Details: `docs/AGENTS-REFERENCE.md`. An agent with no
 global rules file (Gorilla OpenCode) reads `rules/CORE.md` first.
 Read once per session: `docs/MANIFESTO.md` (the goal, and what sabotage means here) and `PHILOSOPHY.md` (why and for whom).
-Where the harness is going: `docs/VISION.md`; the work, item by item: `fk master` (the one master plan, `docs/plan/rows`).
+Where the harness is going: `docs/VISION.md`; the work, item by item: `fk master` (the one master plan, `docs/plan/rows`); before work: `fk row ID`.
 Where a plan, idea, hand-over or brief goes: `docs/WHERE-THINGS-LIVE.md`.
 
 Prefer Fieldkit commands to one-off scripts: the model chooses, Fieldkit runs it deterministically. Find one: `fk what WORDS`, `fk man NAME`.
