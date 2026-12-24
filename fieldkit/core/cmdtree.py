@@ -728,7 +728,7 @@ NAMING = ("docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md", "fi
 
 def naming_files(root):
     """-> the paths a reader or a program takes a command from: the documents, the rules, the skills, the cards and the
-    code (its printed next steps). Files not added to git yet count: they are read before the commit that adds them."""
+    code (its `-m fieldkit X` lines, which start programs). Files not added to git yet count: they are read before the commit that adds them."""
     import subprocess
     r = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", *NAMING], cwd=str(root), capture_output=True,
                        text=True, encoding="utf-8", errors="replace")

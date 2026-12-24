@@ -55,7 +55,7 @@ def test_the_push_gate_reads_the_commands_every_document_names(tmp_path):
     said = cmdtree.named_commands_gate(tmp_path)
     assert said.startswith("docs/X2.md:2:") and "`nosuchverbzz`" in said
     (tmp_path / "docs" / "X2.md").unlink()
-    (tmp_path / "fieldkit" / "a.py").write_text('print("NEXT: fieldkit nosuchverbzz place")\n', encoding="utf-8")
+    (tmp_path / "fieldkit" / "a.py").write_text('LINE = "python -m fieldkit nosuchverbzz place"\n', encoding="utf-8")
     assert "fieldkit/a.py:1:" in cmdtree.named_commands_gate(tmp_path)
 
 

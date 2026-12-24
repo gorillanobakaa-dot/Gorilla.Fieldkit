@@ -266,7 +266,7 @@ gates:
   reads: ["fieldkit/build/signatures/*.yaml"]
 
 - id: named-commands
-  what: every `fieldkit ...` command a document, a rule, a skill, a plan row or the code names is a real command
+  what: every `fieldkit ...` command a document, a rule, a skill, a plan row or a `-m fieldkit` line of the code names is a real command
   fn: fieldkit.core.cmdtree:named_commands_gate
   when: &naming ["docs/*", "rules/*", "skills/*", "README.md", "INSTALL.md", "AGENTS.md", "fieldkit/*.py", "fieldkit/desk/tools.yaml"]
   timeout: 60
