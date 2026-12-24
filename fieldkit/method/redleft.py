@@ -27,7 +27,7 @@ def newest_red(runs):
 
 
 def words(red):
-    return ", ".join(f"{r['name']} (run {r.get('id') or r.get('databaseId')})" for r in red)
+    return ", ".join(f"{r.get('name') or 'a workflow'} (run {r.get('id') or r.get('databaseId')})" for r in red)
 
 
 def auto_line(runs, required):
