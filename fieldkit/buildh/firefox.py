@@ -593,11 +593,11 @@ def still_holds(s, file, hunk, before, now):
 def node_check(path):
     """`node --check` on one JS/ESM file -> None when it parses, else "line N: error". None too when node is
     missing (the caller reports that once as a tool gap, never as a pass)."""
-    import shutil, subprocess
+    import shutil
     node = shutil.which("node")
     if not node:
         return None
-    r = fkproc.run([node, "--check", str(path)], capture_output=True, text=True, errors="replace", timeout=60)
+    r = fkproc.run_idle([node, "--check", str(path)])       # a slow computer is not a file that does not parse
     if r.returncode == 0:
         return None
     lines = [l for l in (r.stderr or "").splitlines() if l.strip()]
