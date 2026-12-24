@@ -1559,6 +1559,18 @@ def _reuse_line(gh, r):
         return ""
 
 
+def green_minutes(runs, now=None):
+    """Minutes since the last check of a head ended; 0 while one still runs (nothing has waited yet)."""
+    ends = [str(c.get("completed_at") or "") for c in runs]
+    if not ends or not all(ends):
+        return 0.0
+    try:
+        last = max(datetime.datetime.strptime(e, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc) for e in ends)
+    except ValueError:
+        return 0.0
+    return max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
+
+
 def train_takes(gh, n, now=None, pol=None):
     """-> {"waited_min", "limit_min", "next"} when the merge train merges PR `n`, else None: merge it here.
     G18.83, measured 2026-12-23 (every job of the day's runs): 101 of 112 merges went in one at a time through
@@ -1579,15 +1591,7 @@ def train_takes(gh, n, now=None, pol=None):
             or str(pr.get("headRefName") or "").startswith("fix/main-")):
         return None
     runs = gh.check_runs(pr.get("headRefOid") or "")
-    ends = [str(c.get("completed_at") or "") for c in runs]
-    waited = 0.0
-    if ends and all(ends):                              # one check still running: nothing has waited yet
-        try:
-            last = max(datetime.datetime.strptime(e, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
-                       for e in ends)
-            waited = max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
-        except ValueError:
-            waited = 0.0
+    waited = green_minutes(runs, now)
     from . import batchwatch
     if waited >= limit and not batchwatch.inflight([]):  # a batch in its tests is a train that came: no merge under it
         return None
