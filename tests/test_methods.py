@@ -314,6 +314,55 @@ def test_ship_refuses_the_base_and_pushes_a_new_branch(tmp_path):
     assert r["ok"] and r["pushed"] and r["state"] == "in-step"
 
 
+def _both_changed(work, path, base, theirs, mine):
+    """main and the branch `feature` each changed `path` from `base`: the branch is checked out."""
+    f = work / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+
+    def save(text, *to):
+        f.write_text(text, encoding="utf-8", newline="\n")
+        _git(work, "add", path)
+        _git(work, "commit", "-q", "-m", text[-12:].strip())
+        if to:
+            _git(work, "push", "-q", "origin", *to)
+    save(base, "HEAD:main")
+    _git(work, "switch", "-q", "-c", "feature")
+    save(mine)
+    _git(work, "switch", "-q", "main")
+    save(theirs, "HEAD:main")
+    _git(work, "switch", "-q", "feature")
+
+
+def test_a_push_joins_main_first_when_github_could_not(tmp_path):
+    """2026-12-24: 5 open pull requests had no test run at all: GitHub starts none on a head it cannot join with main, and
+    our driver can join two notes added to one plan row."""
+    from fieldkit.method import mergeproof, ship
+    _, work = _remote_and_clone(tmp_path)
+    (work / mergeproof.DRIVER).parent.mkdir(parents=True)
+    (work / mergeproof.DRIVER).write_bytes((Path(mergeproof.__file__).with_name("mergedriver.py")).read_bytes())
+    _git(work, "add", mergeproof.DRIVER)                # the driver is read from the tree it joins
+    _git(work, "commit", "-q", "-m", "driver")
+    row = "---\nstate: open\nplan: a thing\n---\nWhy: a reason.\n"
+    _both_changed(work, "docs/plan/rows/G1.1.md", row, row + "\nNote of main.\n", row + "\nNote of the branch.\n")
+    assert mergeproof.conflicts_on_github(work) == ["docs/plan/rows/G1.1.md"]
+    r = ship.push(work)
+    assert r["ok"] and r["pushed"], r
+    assert mergeproof.conflicts_on_github(work) == []
+    text = _git(work, "show", "origin/feature:docs/plan/rows/G1.1.md")
+    assert "Note of main." in text and "Note of the branch." in text
+
+
+def test_a_real_conflict_is_said_and_leaves_no_half_merge(tmp_path, capsys):
+    from fieldkit.method import ship
+    _, work = _remote_and_clone(tmp_path)
+    _both_changed(work, "b.txt", "one\n", "two\n", "three\n")
+    head = _git(work, "rev-parse", "HEAD").strip()
+    r = ship.push(work)
+    assert r["ok"] and r["pushed"] and _git(work, "rev-parse", "HEAD").strip() == head
+    assert "CONFLICT with main in b.txt" in capsys.readouterr().err
+    assert (work / "b.txt").read_text(encoding="utf-8") == "three\n" and not (work / ".git" / "MERGE_HEAD").exists()
+
+
 def test_ship_push_says_what_it_pushed_and_nothing_to_push_only_when_true(tmp_path, capsys):
     # 2026-10-27: a push that reached origin printed `in-step (pushed)` then `NEXT: nothing to push`
     from fieldkit.method import ship

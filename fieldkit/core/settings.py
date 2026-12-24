@@ -108,6 +108,13 @@ def state_root(root=None):
     return main if main is not None and (main / "fieldkit").is_dir() else root
 
 
+def load_yaml(text):
+    """YAML text as Python data, read by libyaml where it is built in: the same result 9 times faster than
+    yaml.safe_load, which is Python all the way down (423 files of this repository: 4.6 s, 0.5 s; G18.19)."""
+    import yaml
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def read_file(path):
     """Parse .json / .yaml / .yml / .toml into Python data."""
     path = Path(path)
@@ -116,8 +123,7 @@ def read_file(path):
     if ext == ".json":
         return json.loads(text)
     if ext in (".yaml", ".yml"):
-        import yaml
-        return yaml.safe_load(text)
+        return load_yaml(text)
     if ext == ".toml":
         import tomllib
         return tomllib.loads(text)

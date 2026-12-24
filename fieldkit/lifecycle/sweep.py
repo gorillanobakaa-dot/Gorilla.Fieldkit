@@ -15,6 +15,7 @@ import os
 import time
 
 from . import desktop
+from fieldkit.core.settings import load_yaml
 
 DEFAULTS = {"idle_minutes": 30, "busy_cpu_pct": 5.0, "hog_warn_gb": 1.0}
 
@@ -38,8 +39,7 @@ def command_post(net_file=None):
         if net_file is None:
             from ..tokens.rotate import coordination_dir
             net_file = coordination_dir() / "NET.yaml"
-        import yaml
-        net = yaml.safe_load(Path(net_file).read_text(encoding="utf-8")) or {}
+        net = load_yaml(Path(net_file).read_text(encoding="utf-8")) or {}
     except Exception:  # noqa: BLE001 - no net: nothing to hold
         return set()
     if net.get("net") != "open":

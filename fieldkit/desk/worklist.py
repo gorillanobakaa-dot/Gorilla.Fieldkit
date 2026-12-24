@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 MISTAKES = Path(__file__).resolve().parents[1] / "method" / "mistakes.yaml"
 
@@ -36,8 +37,7 @@ def _words(text: str) -> set[str]:
 def known_mistakes(path: Path = MISTAKES) -> list[dict]:
     """The entries of the mistake register: id, status and the words of everything written about it."""
     try:
-        import yaml
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data = load_yaml(path.read_text(encoding="utf-8")) or {}
     except (OSError, ValueError, ImportError):
         return []
     out = []

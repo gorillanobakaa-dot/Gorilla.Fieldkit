@@ -27,6 +27,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 INVENTORY = HERE / "timers.yaml"
@@ -79,8 +80,7 @@ def scan(root=None):
 
 
 def load(path=None):
-    import yaml
-    data = yaml.safe_load(Path(path or INVENTORY).read_text(encoding="utf-8")) or {}
+    data = load_yaml(Path(path or INVENTORY).read_text(encoding="utf-8")) or {}
     return data.get("timers") or []
 
 

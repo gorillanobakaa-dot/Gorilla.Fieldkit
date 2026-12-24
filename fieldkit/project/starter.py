@@ -24,6 +24,7 @@ from pathlib import Path
 import yaml
 
 from .. import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 FIELDKIT_ROOT = HERE.parent.parent
@@ -35,11 +36,11 @@ PLACEHOLDER_GOAL = "(write the goal in one sentence)"
 
 def templates():
     """-> every template dict, sorted by id."""
-    return [yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted((HERE / "templates").glob("*.yaml"))]
+    return [load_yaml(p.read_text(encoding="utf-8")) for p in sorted((HERE / "templates").glob("*.yaml"))]
 
 
 def interview():
-    return yaml.safe_load((HERE / "interview.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "interview.yaml").read_text(encoding="utf-8"))
 
 
 def plan(public=False):
@@ -66,7 +67,7 @@ def _vision_state(folder):
     if not vy.is_file():
         return "missing", f"{VISION_YAML} does not exist"
     try:
-        d = yaml.safe_load(vy.read_text(encoding="utf-8")) or {}
+        d = load_yaml(vy.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError:
         return "empty", f"{VISION_YAML} is not valid YAML"
     if not isinstance(d, dict):
@@ -162,7 +163,7 @@ def register_project(pid, goal, github, recipe, public=False, projects_root=None
         raise ValueError("--register needs --github OWNER/REPOSITORY and --recipe (the cookbook form needs both)")
     folder = skeleton.new(pid, pid, goal or PLACEHOLDER_GOAL, github, recipe, root=projects_root)
     rec = folder / "project.yaml"
-    d = yaml.safe_load(rec.read_text(encoding="utf-8"))
+    d = load_yaml(rec.read_text(encoding="utf-8"))
     d["vision"] = "docs/VISION.md"
     d["goal"] = goal or PLACEHOLDER_GOAL
     rec.write_text(yaml.safe_dump(d, sort_keys=False, width=118), encoding="utf-8")

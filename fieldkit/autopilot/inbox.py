@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 from . import hardlines
+from fieldkit.core.settings import load_yaml
 
 INBOX = hardlines.STATE / "inbox"
 
@@ -760,19 +761,17 @@ def at_laptop(it):
 
 
 def _words():
-    import yaml
     try:
-        return yaml.safe_load(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
+        return load_yaml(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, ValueError):
         return {}
 
 
 def _w(key, **blanks):
     """One word of the inbox screens in the person's language (inbox_words.yaml, G17.50); English where one is missing."""
-    import yaml
     from fieldkit.core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("inbox_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, ValueError):
         d = {}
     return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)

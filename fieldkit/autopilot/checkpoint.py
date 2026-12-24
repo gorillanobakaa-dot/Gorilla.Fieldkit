@@ -136,17 +136,33 @@ def handoff(job_dir, cwd, job_id, reason, result_text="", since=None, wip=None, 
     return p
 
 
-def session_context(session_id, cwd=None):
+def find_transcript(session_id):
+    """The session's transcript path: one walk of every project folder (what the checkpoint remembers saves it)."""
+    proj = Path.home() / ".claude" / "projects"
+    for t in proj.glob(f"*/{session_id}.jsonl") if proj.is_dir() else []:
+        return t
+    return None
+
+
+def _kept_transcript(session_id, cp):
+    """The transcript path kept in the checkpoint (walked for once, when missing or gone)."""
+    kept = Path(cp["transcript"]) if cp.get("transcript_of") == session_id and cp.get("transcript") else None
+    if kept is not None and kept.is_file():
+        return kept
+    found = find_transcript(session_id)
+    cp.update(transcript=str(found) if found else None, transcript_of=session_id)
+    return found
+
+
+def session_context(session_id, cwd=None, cp=None):
     """Tokens of the session's last call (its context size) from its transcript, through session-cost (fieldkit/tokens);
-    None when unmeasured."""
+    None when unmeasured. With `cp`, the transcript path is kept in CHECKPOINT.json: the walk runs only when it is missing."""
     if not session_id:
         return None
     from . import budget
-    proj = Path.home() / ".claude" / "projects"
-    for t in proj.glob(f"*/{session_id}.jsonl") if proj.is_dir() else []:
-        s = budget.transcript_summary(t)
-        return s["context_last"] if s else None
-    return None
+    t = _kept_transcript(session_id, cp) if cp is not None else find_transcript(session_id)
+    s = budget.transcript_summary(t) if t else None
+    return s["context_last"] if s else None
 
 
 def resume_mode(cp, now=None, context=None):

@@ -15,8 +15,8 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 DIR = Path(__file__).with_name("agents")
 
@@ -86,7 +86,7 @@ def fixed_base(glob):
 def load(directory=None):
     out = []
     for f in sorted(Path(directory or DIR).glob("*.yaml")):
-        d = yaml.safe_load(f.read_text(encoding="utf-8"))
+        d = load_yaml(f.read_text(encoding="utf-8"))
         if not isinstance(d, dict) or not d.get("id") or not isinstance(d.get("stores"), list):
             raise ValueError(f"{f.name}: needs id and stores")
         out.append(d)

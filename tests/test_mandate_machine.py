@@ -97,6 +97,14 @@ def test_a_changed_script_is_never_run(tmp_path, monkeypatch):
     assert code == 3 and elevated == [] and "NOT applied" in lines[0]
 
 
+def test_the_checks_run_again_only_after_a_step_ran(tmp_path, monkeypatch):
+    """G19.118: a start where nothing was applied reads each check once, not twice (each Windows check is a program)."""
+    monkeypatch.setattr(machine, "_state", lambda: tmp_path)
+    reads = []
+    code, _ = machine.apply(_m(dict(lp(), sha256="1" * 64)), True, verify={"lp": lambda: reads.append(1) or False})
+    assert code == 3 and len(reads) == 1
+
+
 def test_an_unknown_check_is_never_present():
     rows = machine.check(_m(dict(lp(), verify="nope")), verify={})
     assert rows[0]["present"] is None
@@ -186,3 +194,18 @@ def test_a_python_fieldkit_prerequisite_runs_with_the_fieldkit_python():
         ["/usr/bin/python3", "-c", "print(1)"]                                 # only `-m fieldkit` is redirected
     assert machine.command_argv(["systemctl", "--user", "status"], which=lambda c: f"/bin/{c}") == \
         ["/bin/systemctl", "--user", "status"]
+
+
+def test_g19_118_a_run_that_never_opened_does_not_wait_12_hours(tmp_path, monkeypatch):
+    monkeypatch.setattr(machine, "_state", lambda: tmp_path)
+    calls = []
+
+    def no_kit(todo, **k):
+        calls.append(1)
+        return False, "the elevate kit (local/kits/Elevate/elevate.py) is not on this machine"
+    for t in (1000.0, 1100.0):
+        machine.apply(_m(lp()), True, verify={"lp": lambda: False}, elevate_fn=no_kit, now=t, nt=True)
+    assert len(calls) == 2 and not machine._attempted_recently(1200.0)
+    machine.apply(_m(lp()), True, verify={"lp": lambda: False}, elevate_fn=lambda *a, **k: (False, "not finished in 10 min"),
+                  now=1300.0, nt=True)
+    assert machine._attempted_recently(1400.0)

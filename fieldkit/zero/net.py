@@ -79,6 +79,7 @@ from . import alive
 from . import channels as ch
 from ..core.settings import state_root as _state_root
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 STATES = ("WORKING", "BLOCKED", "WAITING", "DONE", "IDLE")
@@ -116,13 +117,16 @@ def machine():
     return socket.gethostname()
 
 
+LOCK_WAIT_S = 5                 # a hook gives up here: a tool call is behind it. A program nobody waits for sets more
+
+
 class _Lock:
     """One writer at a time on net.lock (msvcrt on Windows, fcntl elsewhere), as the room does."""
 
     def __enter__(self):
         coord().mkdir(parents=True, exist_ok=True)
         self.f = open(coord() / "net.lock", "a+b")
-        deadline = time.time() + 5
+        deadline = time.time() + LOCK_WAIT_S
         while True:
             try:
                 if os.name == "nt":
@@ -232,7 +236,7 @@ def load_net():
         pass
     import yaml
     try:
-        d = yaml.safe_load(p.read_text(encoding="utf-8"))
+        d = load_yaml(p.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return {"broken": True}
     if not isinstance(d, dict):
@@ -335,6 +339,30 @@ def gone_proof(sid, rec):
     return True, f"no session recorded, {'its process ' + str(pid) + ' is gone' if pid else 'no process recorded'}, no session file"
 
 
+_GONE = {}                        # station -> (its last check-in, proven gone, when asked)
+
+
+def _proof_due(rec, was, now):
+    """Is the proof `was` of this station missing, older than its last check-in, or unproven for a whole lease?"""
+    if was is None or was[0] != rec.get("last"):
+        return True
+    return not was[1] and now - was[2] >= float(rec.get("ttl") or 1800)
+
+
+def gone_stations(stations, now):
+    """-> the stations of this computer whose session is proven gone. Their leases lapsed AND its process is no longer
+    there; an idle session stays. A proof holds until the station checks in again; an unproven one is asked again after a
+    lease. 2026-12-24: one listener kept an ear open for 1,462 sessions, of which 13 were alive: every broadcast was
+    written 1,462 times, and every 10 s it read as many files."""
+    silent = {s: r for s, r in stations.items() if misses(r, now) >= 2}
+    ask = [s for s, r in silent.items() if _proof_due(r, _GONE.get(s), now)]
+    if ask:
+        with alive.snapshot():
+            for s in ask:
+                _GONE[s] = (silent[s].get("last"), alive.proof(s, silent[s], machine())[0] is True, now)
+    return {s for s in silent if _GONE[s][1]}
+
+
 THIN_AFTER_S = 7 * 24 * 3600      # the same week after which an unread note is closed (peers/unread_ledger.py)
 
 
@@ -357,6 +385,13 @@ def thin(st, leads, now):
             del st["stations"][s]
             out.append(s)
     return out
+
+
+def miss_due(logged, m, ended):
+    """Is the `m`-th missed check-in news, when `logged` was the last one written? The first and the second are; after
+    that an ended station is never written again and a missing one only when its count has doubled. 2026-12-24: 278
+    stations, some silent since November, were written every half hour: 5 MB a day, most of a 160 MB log."""
+    return logged < min(m, 2) or (not ended and m >= 2 * logged)
 
 
 def thinned_line(names):
@@ -639,6 +674,26 @@ def _far_alive():
         return False
 
 
+def handovers_from_log():
+    """-> {previous station: {"ts", "at"}} of the newest handover that left each one, from one pass over the log."""
+    out = {}
+    for _off, e in entries():
+        prev = (e.get("data") or {}).get("previous")
+        if e.get("kind") == "handover" and prev:
+            out[prev] = {"ts": e.get("ts"), "at": e.get("at")}
+    return out
+
+
+def _record_handover(net, old, now):
+    """G19.33: the newest handover from each station lives in NET.yaml, so the archive check reads no log. A net with
+    none yet is filled from the log once, here, so no older handover is lost."""
+    lh = net.get("last_handover")
+    lh = dict(lh) if isinstance(lh, dict) else handovers_from_log()
+    if old:
+        lh[old] = {"ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))}
+    net["last_handover"] = lh
+
+
 def handover(me, to=None, take=False, assume=False, second=None, epoch=None, channels=None, now=None, env=None,
              far_alive=None):
     now = time.time() if now is None else now
@@ -691,6 +746,7 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
     net["2ic"] = ({"station": second if "@" in second else f"{second}@{machine()}"} if second
                      else (None if sec == to else net.get("2ic")))
     net.pop("handover_pending", None)
+    _record_handover(net, old, now)
     net["updated"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now))
     with _Lock():
         cur = load_net()                              # the epoch fence: the check above ran before the lock
@@ -849,9 +905,23 @@ def pending_for(me, rec, net, now):
     return [(o, e) for o, e in entries(off) if _addressed(e, me)]
 
 
+MOVES = ("handover", "depose", "failover")
+
+
+def _fold_move(idx, e):
+    """Keep the newest seat change made on this computer, until the other computer says it adopted it."""
+    data = e.get("data") or {}
+    if e.get("kind") in MOVES and not data.get("relayed"):
+        idx["move"] = e
+    elif e.get("kind") == "ack" and data.get("executed") and e.get("ref") == (idx["move"] or {}).get("id"):
+        idx["move"] = None
+
+
 def _fold(idx, new):
-    """Add the new log lines to the ack index; forget a message once every station it expects has acked."""
-    for _, e in new:
+    """Add the new log lines to the ack index, one at a time; forget a message once every station it expects has acked."""
+    for off, e in new:
+        idx["off"] = idx["moved_to"] = off
+        _fold_move(idx, e)
         kind, ref = e.get("kind"), e.get("ref")
         if kind == "ack" and e.get("from") not in idx["acks"].get(ref, []):
             idx["acks"].setdefault(ref, []).append(e.get("from"))
@@ -859,13 +929,13 @@ def _fold(idx, new):
             idx["tries"][ref] = idx["tries"].get(ref, 0) + 1
         elif kind == "msg" and e.get("want_ack"):
             idx["wanting"].append(e)
-    idx["off"] = new[-1][0]
     idx["wanting"] = [e for e in idx["wanting"]
                       if any(s not in idx["acks"].get(e["id"], []) for s in (e.get("data") or {}).get("expect", []))]
 
 
 def _ack_index():
-    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "wanting": [msg]}. Kept in
+    """What the log says about acks: {"off", "head", "acks": {ref: [from]}, "tries": {ref: n}, "wanting": [msg],
+    "move": the newest seat change the other computer has not adopted}. Kept in
     NET.ackindex.json next to the log; each call reads only the lines added since the last one (a log read whole
     cost 570 MB at 127 MB). A log that is shorter or begins differently is read again from the start."""
     p = coord() / "NET.ackindex.json"
@@ -880,11 +950,13 @@ def _ack_index():
         idx = {}
     if not head.startswith(idx.get("head", "")) or idx.get("off", 0) > log_size():      # a young log's head still grows
         idx = {}
-    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], **idx, "head": head}
-    new = entries(idx["off"])
-    if not new:
+    if idx.get("moved_to") != idx.get("off"):              # a Fieldkit from before 2026-12-24 wrote it: read once more
+        idx = {}
+    idx = {"off": 0, "acks": {}, "tries": {}, "wanting": [], "move": None, **idx, "head": head}
+    was = idx["off"]
+    _fold(idx, iter_entries(was))
+    if idx["off"] == was:
         return idx
-    _fold(idx, new)
     try:
         _atomic(p, json.dumps(idx))
     except OSError:
@@ -1503,7 +1575,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                      "has_order": bool(rec.get("order") and not rec["order"].get("closed"))})
         if state in ("OFF", "IDLE") or m == 0:
             continue
-        if int(rec.get("logged_miss") or 0) < (min(m, 2) if ended else m):    # an ended station: logged once
+        if miss_due(int(rec.get("logged_miss") or 0), m, ended):
             append("miss", "net", to=s, text=f"{s} {'SILENT' if m == 1 else state}: {m} missed check-in(s)",
                    data={"misses": m}, now=now)
             rec["logged_miss"] = m

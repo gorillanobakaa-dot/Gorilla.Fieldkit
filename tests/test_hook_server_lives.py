@@ -373,3 +373,15 @@ def test_a_server_over_its_budget_ends_and_leaves_the_reason(tmp_path, monkeypat
 def test_a_server_under_its_budget_goes_on_answering(tmp_path, monkeypatch):
     d = run_server_once(monkeypatch, tmp_path, [server.CEILING_MB - 1, server.CEILING_MB, server.CEILING_MB + 1])
     assert d["calls"] == 3 and d["ended"].startswith(f"{server.CEILING_MB + 1} MB")
+
+
+def test_a_module_one_call_needed_is_not_loaded_again_after_every_call():
+    """2026-12-24: the modules of the prompt hook were imported again after every later tool call: 100 ms each time."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    code = ("import sys\nfrom fieldkit.hookd import server as S\nmods = ['fieldkit.autopilot.toolrouter']\nS.preload(mods)\n"
+            "base = set(sys.modules)\nimport fieldkit.zero.net\nS.tidy(base, mods)\n"
+            "print('fieldkit.zero.net' in sys.modules, 'fieldkit.autopilot.toolrouter' in sys.modules)\n")
+    r = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True)
+    assert r.stdout.split() == ["False", "True"], (r.stdout, r.stderr[-500:])

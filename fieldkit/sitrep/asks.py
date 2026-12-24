@@ -6,15 +6,15 @@ At a person's screen each ask gets keys: a = approve, n = no, s = later. The key
 from __future__ import annotations
 
 import sys
+from fieldkit.core.settings import load_yaml
 
 KEYS = "Keys for each ask: a = approve, n = no, s = later (the same as fk inbox). Enter = skip."
 def word(key, **blanks):
     """One word of the asks in the person's language (asks_words.yaml, G17.50); English where one is missing."""
     from pathlib import Path
-    import yaml
     from ..core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("asks_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("asks_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, ValueError):
         d = {}
     return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)

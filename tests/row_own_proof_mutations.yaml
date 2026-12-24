@@ -23,3 +23,18 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["                rec[\"proof_no\"] = ev\n", "                pass\n"]
   why: "a refused proof is asked again every round (one GitHub call a round for months)"
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    return bool(said) and not any(', '    return not any(']
+  why: a row with no findings at all is closed
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['r"$|not judged|partly|needs a decision"', 'r"not judged"']
+  why: a row that is half done or waits for a decision is closed
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    out += _close_judged(p, pend)', '    pass']
+  why: a worker that writes the verdicts and forgets the state leaves the row open, and a new job is paid for it
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['    for r in not_in_a_request(p, rows, {}):', '    for r in rows:']
+  why: every pass sends the same rows again until the first request is merged
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['r.get("judged") and r["state"] == "OPEN"]', 'r.get("judged")]']
+  why: a row somebody marked PARTLY on purpose is closed

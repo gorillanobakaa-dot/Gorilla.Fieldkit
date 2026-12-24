@@ -20,3 +20,12 @@
   - 'abs(a - b) <= 60)'
   - 'abs(a - b) <= 0)'
   why: a boot time a second or two off is the same boot, never a new proof
+- file: fieldkit/buildh/buildrun.py
+  swap: [' or (cpu_busy_percent() or 0) > BUSY_MAX', '']
+  why: on a busy computer each guarded command waits 10 minutes, then loads every core for a proof that cannot succeed
+- file: fieldkit/buildh/buildrun.py
+  swap: [' or (cpu_busy_percent() or 0) > BUSY_MAX', ' or True']
+  why: the proof of the sensor would never be renewed, also on an idle computer
+- file: fieldkit/buildh/buildrun.py
+  swap: ['and fns[prev["name"]]() is not None):', '):']
+  why: a sensor that stopped reading would be trusted, and a build would run blind

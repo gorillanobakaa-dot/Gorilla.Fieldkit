@@ -23,6 +23,20 @@ one: **if a person cannot understand it, it is not finished.**
 - **People with no IT background who still want to learn.** Nobody is told "if you do not know this already, you
   probably should not be here".
 - **People who are not native English speakers.** Plain words and short sentences.
+- **People with autism or dyslexia, and autistic people who do not speak.** For some of them a computer, the internet or
+  an AI model is the only link to the world around them: a lifeline. Many can type; some can give only a word or a sound
+  as an order.
+- **People who cannot see where an order leads.** Reasoning may be hard for them, always or only today. They tell a
+  model what they want, often by voice, and cannot know that it may overheat or break their computer.
+
+### What we owe them
+
+- **The harness carries the judgement, not the person.** An order that is short, unclear or misheard never harms the
+  person, their files or their computer. The safe reading is the default, and what was done can be undone.
+- **Never cut the lifeline.** Nothing we start may close the person's desktop, their apps or their conversation, fill
+  the memory, or heat the laptop until it shuts down. For some people that computer cannot be replaced.
+- **The person never has to say this again.** Scope and limits stand here; a model reads them and draws the
+  consequences itself. It does not ask for them.
 
 ### The machine we build for
 

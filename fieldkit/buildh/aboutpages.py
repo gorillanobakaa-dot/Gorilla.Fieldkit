@@ -40,6 +40,7 @@ import time
 from pathlib import Path
 
 from . import task
+from fieldkit.core.settings import load_yaml
 
 STATE = task.STATE.parent / "about-pages"
 TINY_PX = 64
@@ -233,14 +234,13 @@ def register_rows(registered, register, platform=None):
     """The pages a build registers (probe ABOUT-REGISTERED: {name: "hidden"|"listed"}) against the owner's reviewed
     register ({pages: [{name, verdict keep|remove, shown listed|hidden|not built|gone, only windows|linux}]}) -> rows.
     Fails closed: no register file, or no registered pages read, fails."""
-    import yaml
     platform = platform or this_platform()
     check = "about-pages: the pages this build registers match the reviewed register (D-157-40)"
     if not Path(register).is_file():
         return [{"check": check, "ok": False, "evidence": f"no register at {register}"}]
     if not registered:
         return [{"check": check, "ok": False, "evidence": "the probe reported no registered pages (ABOUT-REGISTERED)"}]
-    pages = {e["name"]: e for e in (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []}
+    pages = {e["name"]: e for e in (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []}
     unreviewed = sorted(set(registered) - set(pages))
     back = sorted(n for n in registered if pages.get(n, {}).get("verdict") == "remove")
     moved = sorted(f"about:{n} is {registered[n]}, the register says {pages[n]['shown']}" for n in registered
@@ -447,10 +447,9 @@ def regressions(base, new):
 
 def removed_by_register(register):
     """Pages the owner's register marks remove -> set of names (empty without a register)."""
-    import yaml
     if not register or not Path(register).is_file():
         return set()
-    return {e["name"] for e in (yaml.safe_load(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []
+    return {e["name"] for e in (load_yaml(Path(register).read_text(encoding="utf-8")) or {}).get("pages") or []
             if e.get("verdict") == "remove"}
 
 

@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/adopt_gate_mutations.yaml -- python -m pytest -q -x tests/capture/test_autoadopt.py
 # The adopt gate (2026-11-16): each rule must be CAUGHT. bh-recipe-documents is the fixture.
 #   fieldkit mutate --plan tests/adopt_gate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/capture/test_autoadopt.py
 - file: fieldkit/capture/autoadopt.py

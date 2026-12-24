@@ -31,6 +31,7 @@ from .core import heldfile
 
 from . import planrows
 from .core.settings import state_root
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "docs/HARNESS-PLAN.md"
@@ -106,8 +107,7 @@ def merged(root, run=fkproc.run):
 def lessons(root):
     """-> {"total", "untooled": [ids]} from docs/LESSONS.yaml; None when the file is missing or unreadable."""
     try:
-        import yaml
-        data = yaml.safe_load((Path(root) / LESSONS).read_text(encoding="utf-8")) or {}
+        data = load_yaml((Path(root) / LESSONS).read_text(encoding="utf-8")) or {}
     except (OSError, ValueError, ImportError):
         return None
     rows = [r for r in (data.get("lessons") or []) if isinstance(r, dict)]

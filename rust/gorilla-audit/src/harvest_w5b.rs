@@ -288,7 +288,7 @@ fn scan_dir(path: &str) -> (Vec<String>, Vec<FileRow>, bool) {
         if ft.is_dir() { if !skip_dir(&name, &full) { dirs.push(full); } continue; }
         if !ft.is_file() || attrs(&m) & CLOUD != 0 { continue; }
         let ns = m.modified().ok().map(|t| match t.duration_since(std::time::UNIX_EPOCH) { Ok(d) => d.as_nanos() as i128, Err(e) => -(e.duration().as_nanos() as i128) }).unwrap_or(0);
-        names.insert(name.clone());
+        names.insert(name);
         files.push((full, m.len(), ns));
     }
     let ldb = names.contains("CURRENT") && names.iter().any(|n| n.starts_with("MANIFEST-"));
@@ -393,7 +393,7 @@ pub fn discover(home: Option<&str>, roots: Option<Vec<String>>, agents_dir: Opti
         let (dirs, files, ldb) = scan_dir(&folder);
         for d in dirs { if seen.insert(normcase(&d)) { pending.push(d); } }
         if ldb && !deny.iter().any(|g| g.matches(&folder)) {
-            unclaimed.push(Found { agent: "".into(), format: "leveldb".into(), kind: "database".into(), marker: "leveldb".into(), path: folder.clone(),
+            unclaimed.push(Found { agent: "".into(), format: "leveldb".into(), kind: "database".into(), marker: "leveldb".into(), path: folder,
                 size: files.iter().map(|f| f.1).sum(), mtime: files.iter().map(|f| f.2).max().unwrap_or(0) });
         }
         if files.is_empty() { continue; }

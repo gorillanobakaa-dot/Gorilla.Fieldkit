@@ -14,15 +14,15 @@ import os
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 MAX_LINKS = 24
 
 
 def config(path=None) -> dict:
-    return yaml.safe_load(Path(path or HERE / "who.yaml").read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or HERE / "who.yaml").read_text(encoding="utf-8")) or {}
 
 
 def _env(pid):
@@ -34,10 +34,9 @@ def _env(pid):
 
 
 def live_table(with_env=False) -> list[dict]:
-    import psutil
+    from ..core import contain
     rows = []
-    for p in psutil.process_iter(["pid", "ppid", "name", "exe", "cmdline", "create_time", "memory_info"]):
-        i = p.info
+    for i in contain.process_table(["pid", "ppid", "name", "exe", "cmdline", "create_time", "memory_info"]):
         mem = i.get("memory_info")
         rows.append({"pid": i["pid"], "ppid": i.get("ppid") or 0, "name": i.get("name") or "?", "exe": i.get("exe") or "",
                      "cmd": " ".join(i.get("cmdline") or [])[:400], "create": i.get("create_time") or 0,

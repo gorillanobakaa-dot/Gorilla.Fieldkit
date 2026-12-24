@@ -30,6 +30,7 @@ from pathlib import Path
 from .. import proc as fkproc
 from . import link
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 ROUND_S = 30
 STALE_S = 3 * ROUND_S + 30      # a heartbeat older than this is a dead ear
@@ -211,9 +212,8 @@ def manager_status(platform=sys.platform, run=fkproc.run):
 
 def _w(key, **kw):
     """One summary line in the person's language (ear_words.yaml, G17.50); English where one is missing."""
-    import yaml
     from ..core import uilang
-    d = yaml.safe_load(Path(__file__).with_name("ear_words.yaml").read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(__file__).with_name("ear_words.yaml").read_text(encoding="utf-8")) or {}
     return ((d.get(uilang.pick()) or {}).get(key) or d["en"][key]).format(**kw)
 
 

@@ -225,6 +225,16 @@ def extract_source_icon_png(source: Path) -> bytes | None:
     return None
 
 
+_DECODED: list = []   # [(sha256 of the source PNG, its decoded rows)]: one icon is decoded once for all its sizes
+
+
+def _decoded_rows(src_png: bytes, info) -> list:
+    key = hashlib.sha256(src_png).digest()
+    if not _DECODED or _DECODED[0][0] != key:
+        _DECODED[:] = [(key, iv.pixel_rows(src_png, info))]
+    return _DECODED[0][1]
+
+
 def scale_rgba_png(src_png: bytes, size: int) -> bytes:
     """Scale a source 8-bit RGBA PNG to `size x size` in pure Python (preserving exact bytes when already `size x size`)."""
     info = iv.png_info(src_png)
@@ -233,7 +243,7 @@ def scale_rgba_png(src_png: bytes, size: int) -> bytes:
     sw, sh = info["w"], info["h"]
     if sw == size and sh == size:
         return src_png
-    src_rows = iv.pixel_rows(src_png, info)
+    src_rows = _decoded_rows(src_png, info)
     if not src_rows:
         return make_rgba_png(size)
     out_rows: list[bytes] = []
