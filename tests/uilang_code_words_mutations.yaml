@@ -1,0 +1,5 @@
+# The English that stays in the code is the English of its words table (G17.50): the rule must be CAUGHT.
+#   fieldkit mutate --plan tests/uilang_code_words_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_package_wide_scans.py
+- file: fieldkit/lifecycle/counsel.py
+  swap: ['"checked a finished job"', '"checked a job"']
+  why: the English in the code and the English of the table drift apart

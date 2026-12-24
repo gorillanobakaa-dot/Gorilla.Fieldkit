@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core import uilang
 
 from . import engine_py
 from .collect import _read
@@ -93,29 +94,24 @@ def mark(clusters, handed):
 
 
 def report_md(clusters, summary, marks, top=25):
-    known = sum(1 for c in clusters if c["status"] == "known")
-    new = [c for c in clusters if c["status"] == "new"]
-    jobs = sum(c["jobs"] for c in clusters)
-    lines = [
-        "# Gorilla.Analytics: what failed on GitHub, and why",
-        "",
-        f"{jobs} failed jobs in {len(clusters)} groups across {len(marks)} repositories. "
-        f"{known} groups have a known cause (a triage signature); {len(new)} are new and wait for a fix.",
-        f"Engine: {summary.get('engine')} on {summary.get('threads', 1)} thread(s).",
-        "",
-        "## The biggest groups",
-        "",
-        "| Jobs | Runs | Status | Kind | Repositories | The error |",
-        "|---:|---:|---|---|---|---|",
-    ]
+    """report.md: the summary for a person, in the language they chose; nothing reads it back (clusters.json is the record)."""
+    lang = uilang.pick()
+
+    def w(key, **blanks):
+        return uilang.say(Path(__file__).with_name("classify_words.yaml"), key, lang, **blanks)
+    lines = [w("title"), "",
+             w("counts", jobs=sum(c["jobs"] for c in clusters), groups=len(clusters), repos=len(marks),
+               known=sum(c["status"] == "known" for c in clusters), new=sum(c["status"] == "new" for c in clusters)),
+             w("engine", engine=summary.get("engine"), threads=summary.get("threads", 1)), "", w("biggest"), "",
+             w("head"), "|---:|---:|---|---|---|---|"]
     for c in clusters[:top]:
         repos = ", ".join(f"{k.split('/')[-1]} {v}" for k, v in list(c["repos"].items())[:3])
         err = c["norm"].replace("|", "/")[:110]
-        status = c["status"] + (f" ({c['signature']})" if c.get("signature") else "")
+        status = w(c["status"]) + (f" ({c['signature']})" if c.get("signature") else "")
         lines.append(f"| {c['jobs']} | {c['runs']} | {status} | {c['kind']} | {repos} | `{err}` |")
-    lines += ["", "## Watermarks (processed up to run N)", ""]
+    lines += ["", w("marks"), ""]
     for repo, m in sorted(marks.items()):
-        lines.append(f"- {repo}: run {m.get('run_id')} ({m.get('at', '')})")
+        lines.append(w("mark", repo=repo, run=m.get("run_id"), at=m.get("at", "")))
     lines.append("")
     return "\n".join(lines)
 

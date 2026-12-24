@@ -211,6 +211,7 @@ groups:
       - proc.py
       - readable.py
       - research_due.py
+      - review_blocks.py
       - review_verdict.py
       - review_view.py
       - rules.py

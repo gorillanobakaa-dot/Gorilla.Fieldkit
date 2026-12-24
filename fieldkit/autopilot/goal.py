@@ -169,24 +169,33 @@ def check_job(j):
     return out
 
 
+def _how(c, goal, w):
+    """How one criterion is checked, in the words of the page."""
+    if c.get("judge") == "agent":
+        return w("judge", question=c["question"])
+    want = c.get("expect") or {}
+    return w("runs", run=c["run"], cwd=c.get("cwd", goal.get("cwd", ".")),
+             what=w("a_line", line=want["line"]) if want.get("line") else w("an_exit", code=want.get("exit", 0)))
+
+
 def render_md(goal):
-    L = [f"# Goal: {goal['id']}", "", goal["objective"], "", "## Acceptance criteria (the verifier runs these)", ""]
-    for c in goal["criteria"]:
-        how = (f"agent judge: {c['question']}" if c.get("judge") == "agent"
-               else f"`{c['run']}` in `{c.get('cwd', goal.get('cwd', '.'))}`, expects " +
-               (f"a line /{c['expect']['line']}/" if (c.get("expect") or {}).get("line") else
-                f"exit {(c.get('expect') or {}).get('exit', 0)}"))
-        L.append(f"- **{c['id']}** {c.get('title', '')}: {how}")
+    """GOAL.md: a page for a person, in the language they chose; no program reads it back (goal.json is the record)."""
+    from ..core import uilang
+    lang = uilang.pick()
+
+    def w(key, **blanks):
+        return uilang.say(Path(__file__).with_name("goal_words.yaml"), key, lang, **blanks)
+    L = [w("title", id=goal["id"]), "", goal["objective"], "", w("criteria"), ""]
+    L += [f"- **{c['id']}** {c.get('title', '')}: {_how(c, goal, w)}" for c in goal["criteria"]]
     if goal.get("milestones"):
-        L += ["", "## Milestones", ""] + [f"- {m['id']}: {m.get('title', '')} ({', '.join(m.get('criteria', []))})"
+        L += ["", w("milestones"), ""] + [f"- {m['id']}: {m.get('title', '')} ({', '.join(m.get('criteria', []))})"
                                           for m in goal["milestones"]]
-    L += ["", "## Constraints", ""] + [f"- {c}" for c in goal.get("constraints") or ["(none)"]]
-    b = goal.get("budget") or {}
-    L += ["", "## Budget (whole goal)", "", f"- days: {b.get('days', 'no limit')}",
-          f"- dollars: {b.get('cost_usd', 'no limit')}",
-          f"- usage window: {b.get('window_usd', 'no limit')} $ per {b.get('window_hours', 5)} h"]
-    L += ["", "## Decisions only the owner makes", ""] + [f"- {d}" for d in goal.get("owner_decisions") or ["(none)"]]
-    L += ["", "Pre-approved decisions: PREAPPROVALS.yaml (approved with `fieldkit goal approve ID`).", ""]
+    L += ["", w("constraints"), ""] + [f"- {c}" for c in goal.get("constraints") or [w("none")]]
+    b, no = goal.get("budget") or {}, w("no_limit")
+    L += ["", w("budget"), "", w("days", v=b.get("days", no)), w("dollars", v=b.get("cost_usd", no)),
+          w("window", v=b.get("window_usd", no), h=b.get("window_hours", 5))]
+    L += ["", w("owner"), ""] + [f"- {d}" for d in goal.get("owner_decisions") or [w("none")]]
+    L += ["", w("preapproved"), ""]
     return "\n".join(L)
 
 
