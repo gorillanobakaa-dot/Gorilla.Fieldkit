@@ -1,0 +1,14 @@
+# A pushed head can be tested by GitHub. Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/ship_join_main_mutations.yaml -- python -m pytest -q -x tests/test_methods.py
+- file: fieldkit/method/ship.py
+  swap: ["    st = join_main(repo, base, st)\n", ""]
+  why: a head GitHub cannot join with main is pushed as it is and no test ever runs on it
+- file: fieldkit/method/ship.py
+  swap: ['    print(f"CONFLICT with {base} in', '    str(f"CONFLICT with {base} in']
+  why: a real conflict is pushed and nobody is told that no test will run
+- file: fieldkit/method/mergeproof.py
+  swap: ['"merge.fieldkit-generated.driver=git merge-file -q %A %O %B"', '"merge.fieldkit-generated.driver=true"']
+  why: the question is answered with our driver, which joins what GitHub cannot
+- file: fieldkit/method/mergeproof.py
+  swap: ['    return bool(kind_of(path))', '    return path in DRIVER_FILES']
+  why: the join knows 3 of the driver's 13 kinds of file and gives up on every plan row

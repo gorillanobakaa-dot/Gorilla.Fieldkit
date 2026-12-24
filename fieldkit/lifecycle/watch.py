@@ -76,17 +76,95 @@ def plan_id(t):
     return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
 
 
-def _followed(t, led):
-    """True when a later task of the same brief (same hash, else same title) is started or done."""
-    pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
+WAKE_PR = re.compile(r"Decide what only a model can:\s*[a-z-]+:(\d+):([0-9a-f]{6,40})", re.I)
+
+
+def _wake_pr(t):
+    """-> (pull request, head) a wake job's title names, or None."""
+    m = WAKE_PR.match(str(t.get("title") or ""))
+    return (m.group(1), m.group(2)) if m else None
+
+
+def _wake_followed(t, led):
+    """True when a later wake job names the same pull request on a NEW head."""
+    wk = _wake_pr(t)
+    if not wk:
+        return False
     for o in led.values():
-        if o["id"] == t["id"] or o.get("status") in ENDED:
-            continue
-        same = (o.get("hash") and o.get("hash") == t.get("hash")) or (o.get("title") and o.get("title") == t.get("title"))
-        same = same or bool(pid and o.get("status") in ("started", "done") and plan_id(o) == pid)
-        if same and _t(o.get("at")) >= _t(t.get("at")):
+        ow = _wake_pr(o)
+        if o["id"] != t["id"] and ow and ow[0] == wk[0] and ow[1] != wk[1] and _t(o.get("at")) >= _t(t.get("at")):
             return True
     return False
+
+
+def _same_work(o, t, pid):
+    """True when job `o` is the same brief, the same title, or (with `pid`) a running or done job of the same plan row."""
+    if (o.get("hash") and o.get("hash") == t.get("hash")) or (o.get("title") and o.get("title") == t.get("title")):
+        return True
+    return bool(pid and o.get("status") in ("started", "done") and plan_id(o) == pid)
+
+
+def _followed(t, led):
+    """True when a later task of the same brief (same hash, else same title) is started or done."""
+    if _wake_followed(t, led):
+        return True
+    pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
+    return any(o["id"] != t["id"] and o.get("status") not in ENDED and _same_work(o, t, pid) and _t(o.get("at")) >= _t(t.get("at"))
+               for o in led.values())
+
+
+def rows_worked(t):
+    """Every plan row a job was given: the ids in the name of its row brief, else its one plan row. A wake job: none."""
+    if WAKE.search(str(t.get("title") or "")):
+        return set()
+    from .slotfill import _row_ids_of_brief
+    return set(_row_ids_of_brief(t.get("brief"))) or ({plan_id(t)} - {""})
+
+
+def _row_ended(ident):
+    """True when the plan row file says the row is finished or was dropped with a reason."""
+    from .. import planrows
+    try:
+        state = planrows.parse(planrows.path_of(ident).read_text(encoding="utf-8"))["state"]
+    except (OSError, UnicodeError, planrows.RowError):
+        return False
+    return bool(re.match(r"(DONE|DROPPED)\b", str(state).strip(), re.I))
+
+
+PR_NAMED = re.compile(r"\b(?:PR|pull request)\s*#?(\d+)", re.I)
+
+
+def _pr_gone(t):
+    """True when the pull request a repair or wake job names in its title is on no list of open ones read after it ended."""
+    m = PR_NAMED.search(str(t.get("title") or ""))
+    if not m:
+        return False
+    from . import nextorder
+    seen = nextorder._read(nextorder.home() / "open-prs.json", {})
+    after = float(seen.get("at") or 0) > (_t(t.get("reported")) or _t(t.get("at")))
+    return after and m.group(1) not in (seen.get("prs") or {})
+
+
+def handled(t, led, row_ended=None, pr_gone=None):
+    """G17.112: True when nothing waits on this ended job: the pull request it names is merged or closed, or each of its
+    rows is finished or was given to a later job. How that later job ended does not matter: it is judged itself."""
+    if (pr_gone or _pr_gone)(t):
+        return True
+    rows, start = rows_worked(t), _t(t.get("at"))
+    if not rows:
+        return False
+    later = set()
+    for o in led.values():
+        if o["id"] != t["id"] and _t(o.get("at")) > start:
+            later |= rows_worked(o)
+    return all(r in later or (row_ended or _row_ended)(r) for r in rows)
+
+
+def _not_handled(led, since):
+    """The jobs the watch looks at: all but the ended ones nothing waits on. One that ended before `since` is history
+    for the caller already: its rows are not read."""
+    return [t for t in led.values()
+            if t.get("status") not in ENDED or _t(t.get("reported")) < since > _t(t.get("at")) or not handled(t, led)]
 
 
 def worker_activity(t, home=None):
@@ -203,7 +281,7 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
     out = []
     rooms = room_last() if rooms is None else rooms
     running = command_running if running is None else running
-    for t in led.values():
+    for t in _not_handled(led, now - hours * 3600):
         st, tid, title = t.get("status"), t["id"], (t.get("title") or "")[:50]
         if ids and tid not in ids:
             continue

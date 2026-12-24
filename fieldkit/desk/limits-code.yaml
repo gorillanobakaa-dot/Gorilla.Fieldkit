@@ -1,9 +1,24 @@
 # Counted limits for built binaries (plan row G18.88, rule code.a-gate-counts-it-does-not-time).
 # bytes: size cap = size measured 2026-12-23 plus 10 %. Never a timing. CI: python -m fieldkit.method.codelimits size NAME FILE
-# linux is a loose first cap (not yet read from a Linux build); tighten it to size + 10 % after the first CI log.
+# linux: a loose first cap, not yet read from a Linux build; tighten it to size + 10 % from the first CI log.
+# fieldkit-find and gorilla-analytics: no built copy to measure on 2026-12-24, so no cap yet.
 binaries:
   gorilla-hook:
     windows: 275405
     linux: 600000
-# Peak memory caps per named command: not yet measured (row G18.88 stage 2).
-memory: {}
+  gorilla-audit:
+    windows: 6482432
+    linux: 9000000
+  agy-tools:
+    windows: 614451
+    linux: 1000000
+  gorilla-tidy:
+    windows: 517580
+    linux: 900000
+# Peak memory of one named run, the same input every time: python -m fieldkit.method.codelimits memory NAME PROGRAM [ARGS]
+# gorilla-audit-read: `gorilla-audit read` over this repository held 6.6 to 7.4 MB on Windows, 2026-12-24. The cap is 32 MB
+# because Linux adds what the Python that starts it held; reading the files into memory would pass it at once.
+memory:
+  gorilla-audit-read:
+    windows: 33554432
+    linux: 50331648

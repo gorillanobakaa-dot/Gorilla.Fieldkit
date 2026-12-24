@@ -1,4 +1,6 @@
 """The dist/bin sweep removes excised files from dist/bin AND dist/bin/browser (browser/omni.ja's source)."""
+import pytest
+
 from fieldkit.buildh import buildrun
 
 
@@ -81,6 +83,34 @@ def test_a_boot_time_two_seconds_off_is_the_same_boot(monkeypatch, tmp_path):
     b.thermal_sensor(lambda m: None)
     assert waits == []
     assert not b._same_boot(1000, 5000) and not b._same_boot(None, 5000)
+
+
+@pytest.mark.parametrize("busy, new_proof", [(80.0, False), (10.0, True), (None, True)])
+def test_an_old_proof_is_renewed_only_on_an_idle_computer(monkeypatch, tmp_path, busy, new_proof):
+    b, waits = _sensor_env(monkeypatch, tmp_path, True, 60.0)
+    from fieldkit.thermal import sensors
+    monkeypatch.setattr(b.time, "time", lambda: 13 * 3600.0)
+    monkeypatch.setattr(b, "cpu_busy_percent", lambda: busy)
+    proofs = []
+    monkeypatch.setattr(sensors, "best", lambda **k: proofs.append(1) or ("die", lambda: 60.0, "[die sensor]"))
+    assert b.thermal_sensor(lambda m: None)[0] == "die" and bool(proofs) is new_proof and waits == []
+
+
+def test_a_busy_computer_never_trusts_a_sensor_that_stopped_reading(monkeypatch, tmp_path):
+    b, _ = _sensor_env(monkeypatch, tmp_path, True, 60.0)
+    monkeypatch.setattr(b, "cpu_busy_percent", lambda: 90.0)
+    prev = {"boot": 1000, "when": 0, "name": "die"}
+    assert b._still_proven(prev, {"die": lambda: 60.0}) is True
+    assert b._still_proven(prev, {"die": lambda: None}) is False
+    assert b._still_proven({**prev, "boot": 90000}, {"die": lambda: 60.0}) is False
+
+
+def test_a_tests_own_home_still_finds_the_sensor_proof_of_this_computer():
+    import os
+    from pathlib import Path
+    from fieldkit.buildh import buildrun
+    assert buildrun._proof_cache() != Path.home() / ".fieldkit" / "thermal-proof.json"
+    assert os.environ["FIELDKIT_THERMAL_PROOF"].endswith("thermal-proof.json")
 
 
 def test_new_proof_at_82_waits(monkeypatch, tmp_path):

@@ -41,6 +41,7 @@ from fieldkit.core import nowindow
 from pathlib import Path
 
 from . import ghhidden
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = "origin/main"
@@ -54,7 +55,7 @@ def os_jobs(slug, path=None):
     """-> {system: (job names)} for a repository whose CI job names do not say the system (ci_os_jobs.yaml)."""
     import yaml
     try:
-        data = yaml.safe_load(Path(path or OS_JOBS_FILE).read_text(encoding="utf-8")) or {}
+        data = load_yaml(Path(path or OS_JOBS_FILE).read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return {}
     return {o: tuple(names or ()) for o, names in (data.get(slug) or {}).items()}
@@ -70,7 +71,7 @@ def derive_os_jobs(names, workflow_dir):
     jobs = []                                   # (name prefix, id, [runs-on words, one per matrix cell])
     for f in sorted(Path(workflow_dir).glob("*.y*ml")):
         try:
-            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            data = load_yaml(f.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError):
             continue
         for jid, job in ((data.get("jobs") or {}) if isinstance(data, dict) else {}).items():
@@ -115,8 +116,8 @@ def missing_os(runs, need, slug, path=None):
                                        for x in runs)]
 
 
-def _git(repo, *a, check=True):
-    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+def _git(repo, *a, check=True, env=None):
+    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True, **({"env": env} if env else {}))
     if check and r.returncode:
         raise RuntimeError(f"git {' '.join(a)}: {(r.stderr or r.stdout).strip()[:200]}")
     return r.stdout.strip()
@@ -363,15 +364,17 @@ def apply(row, ci=None):
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
     old = _git(row["repo"], "rev-parse", "HEAD")
+    # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):
         # asked again now: a branch checked out or a commit made since state() read it stays untouched
         if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(
                 _git(row["repo"], "rev-list", "--count", f"{target}..HEAD")):
             row["why"] += "; refused: the checkout changed while CI was read"
             return row
-        _git(row["repo"], "checkout", "--detach", "--quiet", target)
+        _git(row["repo"], "checkout", "--detach", "--quiet", target, env=later)
     else:
-        _git(row["repo"], "merge", "--ff-only", "--quiet", target)
+        _git(row["repo"], "merge", "--ff-only", "--quiet", target, env=later)
     _journal_take(row["repo"], old, target)
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background

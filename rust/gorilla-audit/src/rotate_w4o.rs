@@ -19,7 +19,7 @@ fn truthy(j: &Json) -> bool {
 }
 
 /// the `|-` block scalar after `key:` at line i: its lines without the common indent, no final newline
-fn block_scalar(lines: &[&str], i: usize) -> Option<String> {
+fn block_scalar(lines: &[&str], i: usize) -> String {
     let mut out: Vec<&str> = Vec::new();
     let mut indent: Option<usize> = None;
     for l in &lines[i + 1..] {
@@ -29,7 +29,7 @@ fn block_scalar(lines: &[&str], i: usize) -> Option<String> {
         out.push(&l[indent.unwrap()..]);
     }
     while out.last() == Some(&"") { out.pop(); }
-    Some(out.join("\n"))
+    out.join("\n")
 }
 
 pub fn rule_text(root: &str) -> Option<String> {
@@ -48,7 +48,7 @@ pub fn rule_text(root: &str) -> Option<String> {
     let mut body = None;
     for (j, l) in lines.iter().enumerate().skip(parts + 1) {
         if !l.is_empty() && !l.starts_with("    ") { break; }
-        match l.trim_end() { "    heading: |-" => heading = block_scalar(&lines, j), "    text: |-" => body = block_scalar(&lines, j), _ => {} }
+        match l.trim_end() { "    heading: |-" => heading = Some(block_scalar(&lines, j)), "    text: |-" => body = Some(block_scalar(&lines, j)), _ => {} }
     }
     Some(format!("{RULE_BEGIN}\n{}\n\n{}\n{RULE_END}\n", heading?, body?))
 }

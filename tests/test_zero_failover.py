@@ -1,6 +1,8 @@
 """Zero failover from any machine (owner order 2026-12-10): depose, revoke, the succession order, the quorum-gated
 watchdog, health, the post-mortem and the drill. Every refusal that keeps split-brain out is proven to still fire
 while Zero is live and in lease. Fake channels, no cable, a fixed clock, a tmp coordination folder."""
+import json
+
 import pytest
 
 
@@ -326,6 +328,15 @@ def test_a_seat_change_has_an_ack_deadline_and_the_listeners_ack_clears_it(monke
     e = net.append("handover", ZERO, data=fo.ack_deadline(net.load_net(), T0), now=T0)
     by = e["data"]["ack_by"]
     assert fo.unexecuted(by - 1) is None
+    monkeypatch.setattr(net, "entries", lambda *a, **k: pytest.fail("the whole log was read"))
+    assert fo.unexecuted(by + 1)["id"] == e["id"]
+    net.append("handover", TWO, data={"relayed": True, "ack_by": by}, now=T0 + 1)      # another computer's own change
+    net.append("ack", TWO, ref="E-another", data={"executed": True}, now=T0 + 1)
+    assert fo.unexecuted(by + 1)["id"] == e["id"]
+    index = net.coord() / "NET.ackindex.json"                      # an index written before it kept the seat change
+    index.write_text(json.dumps({k: v for k, v in json.loads(index.read_text(encoding="utf-8")).items()
+                                 if k not in ("move", "moved_to")}),
+                     encoding="utf-8")
     assert fo.unexecuted(by + 1)["id"] == e["id"]
     fo.executed(e, by + 2)
     assert PairedCable.pushed[-1]["ref"] == e["id"]

@@ -136,6 +136,15 @@ def saved_line(now=None):
     return ln + (f" (read {age} d ago)" if age >= 2 else "")
 
 
+def copy_days():
+    """The KPI pass of the keeper calls this: a copy once a day. A failure here never fails that pass."""
+    try:
+        if time.time() - (load().get("at") or 0) >= 86400:
+            compute()
+    except Exception:  # noqa: BLE001 - see above
+        pass
+
+
 def main(argv=None):
     a = list(argv if argv is not None else sys.argv[1:])
     err = ""

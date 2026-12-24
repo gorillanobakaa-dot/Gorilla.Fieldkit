@@ -10,7 +10,7 @@ kpis:
   merges:      {name: "merges today vs goal",               actor: "Zero (plans the work)", after_min: 0}
   main_red:    {name: "main red minutes",                   actor: "the main-red fix job (keeper rule main_red)", after_min: 0, max_min: 15}
   red_share:   {name: "PR red share",                       actor: "the learning loop (each top cause becomes a gate)", after_min: 0, max_share: 0.20}
-  queue_time:  {name: "PR queue time, green to merged",     actor: "the dispatcher (fk dispatch)", after_min: 0, max_min: 60}
+  queue_time:  {name: "PR queue time, green to merged",     actor: "the merge train (fk train)", after_min: 0, max_min: 60}
   slots:       {name: "CI machines in use vs limit",        actor: "the CI plan (fieldkit ci plan, shard width)", after_min: 10, full_min: 60}
   free_slots:  {name: "free job slots with open rows",      actor: "the keeper (rules queue_start and slot_fill)", after_min: 10}
   idle:        {name: "sessions idle with work left",       actor: "the keeper (rule wake), then Zero", after_min: 0, idle_min: 15}

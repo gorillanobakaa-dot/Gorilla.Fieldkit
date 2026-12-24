@@ -24,6 +24,7 @@ import re
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 # yaml is imported where used, never at module level: the room step of every hook imports this module and the
 # parser costs 40 ms (test_the_whole_hook_process_measured_and_loads_no_yaml)
@@ -37,22 +38,17 @@ SYSTEM = re.compile(r"^\s*This session is being continued")
 #: a cheap superset of every `match` / `fallback_match` pattern of goal_cost.yaml: a prompt without these words cannot hit
 #: one, so hook_line never imports yaml for it (G19.21; test_the_prefilter_covers_every_pattern_of_the_yaml)
 MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
-#: a cheap superset of every `match` / `fallback_match` pattern of goal_cost.yaml: a prompt without these words cannot hit
-#: one, so hook_line never imports yaml for it (G19.21; test_the_prefilter_covers_every_pattern_of_the_yaml)
-MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8"))
+    return load_yaml(Path(path or DATA).read_text(encoding="utf-8"))
 
 
 # ---- prices: only from scorecard_cost / prices.json ---------------------------------------------------------------
 def _codex_price(model):
     """-> a price entry from lifecycle/models.yaml (Codex / OpenAI table) for a model prices.json lacks, or None."""
-    import yaml
     try:
-        row = (yaml.safe_load((Path(__file__).resolve().parents[1] / "lifecycle" / "models.yaml").read_text(encoding="utf-8"))
+        row = (load_yaml((Path(__file__).resolve().parents[1] / "lifecycle" / "models.yaml").read_text(encoding="utf-8"))
                .get("codex_models") or {}).get(str(model).lower())
     except (OSError, ValueError):
         return None
@@ -178,8 +174,6 @@ def hook_line(call, event, agent=None, data=None, lang=None):
     try:
         if event not in ("UserPromptSubmit", "BeforeAgent", "PreInvocation"):
             return ""
-        if data is None and not MAYBE.search(str(call.get("prompt") or "")[:4000]):
-            return ""                                 # most prompts: no yaml import, no 40 ms parse
         if data is None and not MAYBE.search(str(call.get("prompt") or "")[:4000]):
             return ""                                 # most prompts: no yaml import, no 40 ms parse
         data = data or load()

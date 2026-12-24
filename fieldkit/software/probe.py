@@ -15,9 +15,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import yaml
 
 from fieldkit import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 TABLE = Path(__file__).with_name("probes.yaml")
 VERSION_RE = re.compile(r"\d+(?:\.\d+)+[\w.+-]*")
@@ -27,7 +27,7 @@ _cache: dict = {}
 
 def table() -> dict:
     if "t" not in _cache:
-        _cache["t"] = yaml.safe_load(TABLE.read_text(encoding="utf-8"))
+        _cache["t"] = load_yaml(TABLE.read_text(encoding="utf-8"))
     return _cache["t"]
 
 

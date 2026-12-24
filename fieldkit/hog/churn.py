@@ -29,6 +29,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 PKG_ROOT = HERE.parent                                   # .../fieldkit
@@ -63,25 +64,30 @@ def probe_call(event, cwd):
             "tool_input": {"command": "echo probe"}, "prompt": "probe", "cwd": str(cwd)}
 
 
-def _watch(pid, seen, stop, every=0.01):
-    """Poll pid's descendants every `every` s until stop is set; seen: {pid: (name, cmdline)} at first sight."""
+def _watch(pid, seen, stop, every=0.05):
+    """Poll pid's descendants every `every` s until stop is set; seen: {pid: (name, cmdline)} at first sight. The
+    children are read only when the set of process ids changed since the last look (one cheap listing otherwise)."""
     import psutil
     try:
         root = psutil.Process(pid)
     except psutil.Error:
         return
+    last = None
     while not stop.is_set():
-        try:
-            kids = root.children(recursive=True)
-        except psutil.Error:
-            kids = []
-        for k in kids:
-            if k.pid in seen:
-                continue
+        now = frozenset(psutil.pids())
+        if now != last:
+            last = now
             try:
-                seen[k.pid] = (k.name(), " ".join(k.cmdline()) or k.name())
+                kids = root.children(recursive=True)
             except psutil.Error:
-                seen[k.pid] = ("?", "?")
+                kids = []
+            for k in kids:
+                if k.pid in seen:
+                    continue
+                try:
+                    seen[k.pid] = (k.name(), " ".join(k.cmdline()) or k.name())
+                except psutil.Error:
+                    seen[k.pid] = ("?", "?")
         time.sleep(every)
 
 
@@ -522,11 +528,10 @@ def _docstring(body, node):
 
 def load_allow(path=ALLOW):
     """churn_allow.yaml: {allow: {KEY: REASON}} -> {key: reason}. A key without a reason is not allowed."""
-    import yaml
     p = Path(path)
     if not p.is_file():
         return {}
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     return {k: str(v).strip() for k, v in (data.get("allow") or {}).items() if v and str(v).strip()}
 
 

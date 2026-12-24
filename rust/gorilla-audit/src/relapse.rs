@@ -767,7 +767,7 @@ fn ledger(st: &State, sources: &[Source]) -> Json {
         ("every call has one row in results.tsv", st.calls.len() as u64 + st.results_without_a_call, rows),
         ("every result the app marked as an error is in the ledger", st.errors, fails),
     ];
-    let bad: Vec<&str> = checks.iter().filter(|c| c.1 != c.2).map(|c| c.0).collect();
+    let sound = checks.iter().all(|c| c.1 == c.2);
     obj(vec![
         ("calls", n(st.calls.len())), ("results", n(rows - st.outcomes.get("no result in the log").copied().unwrap_or(0))),
         ("outcomes", Json::Obj(OUTCOMES.iter().map(|o| (o.to_string(), n(st.outcomes.get(o).copied().unwrap_or(0)))).collect())),
@@ -776,7 +776,7 @@ fn ledger(st: &State, sources: &[Source]) -> Json {
         ("commands_run_again_after_they_failed", n(st.runs.values().filter(|r| r.1 > 0 && r.0 > 1).count())),
         ("entries_in_the_files", n(read)), ("entries_counted", n(per[0])), ("entries_already_read_from_another_file", n(per[1])), ("token_counts", n(per[2])),
         ("checks", list(checks.iter(), |c| obj(vec![("check", s(c.0)), ("expected", n(c.1)), ("found", n(c.2)), ("ok", Json::Bool(c.1 == c.2))]))),
-        ("verdict", s(if bad.is_empty() { "PASS: every entry is accounted for" } else { "FAIL: the counts do not add up" })),
+        ("verdict", s(if sound { "PASS: every entry is accounted for" } else { "FAIL: the counts do not add up" })),
     ])
 }
 

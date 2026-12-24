@@ -81,6 +81,7 @@ from datetime import date
 from pathlib import Path
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 REQUIRED = ("project", "goal", "expires", "repos", "never")
 ACTIONS = ("push", "tag", "merge_main", "release_tag", "install", "mac", "release", "approval", "owner_step")
@@ -246,7 +247,7 @@ def sign_review(repo, commit):
 
 # ---- the mandate ----------------------------------------------------------------------------------------------------
 def load(path):
-    d = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path).read_text(encoding="utf-8")) or {}
     missing = [k for k in REQUIRED if k not in d]
     if missing:
         raise ValueError(f"the mandate lacks: {', '.join(missing)}")

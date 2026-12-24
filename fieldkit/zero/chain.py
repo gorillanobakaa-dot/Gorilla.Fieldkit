@@ -22,12 +22,13 @@ from ..lifecycle import nested, workers
 from . import net as N
 
 from ..core.rulesroot import rules_root
+from fieldkit.core.settings import load_yaml
+
 RULES = rules_root() / "rules" / "chain_of_command.yaml"
 
 
 def levels():
-    import yaml
-    return yaml.safe_load(RULES.read_text(encoding="utf-8"))["levels"]
+    return load_yaml(RULES.read_text(encoding="utf-8"))["levels"]
 
 
 def global_file():

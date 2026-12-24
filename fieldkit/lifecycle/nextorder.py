@@ -41,6 +41,7 @@ import time
 from pathlib import Path
 from .roles import kept
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -49,8 +50,7 @@ TAG = "NEXT ORDER (fieldkit next-order, G11.42)"
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or POLICY).read_text(encoding="utf-8")) or {}
 
 
 def policy(path=None):
@@ -275,8 +275,8 @@ class Ports:
         """-> {pr: {why, at, slug}} from every dispatcher state on this computer (it never asks GitHub)."""
         out = {}
         try:
-            from ..method import duration as dur
-            for st in Path(dur.ledger_dir()).glob("*/state.json"):
+            from ..method import flaky
+            for st in flaky.ledger_dir().glob("*/state.json"):
                 for pr, h in (_read(st, {}).get("held") or {}).items():
                     with contextlib.suppress(ValueError, TypeError):
                         out[int(pr)] = dict(h, slug=st.parent.name)
@@ -413,8 +413,7 @@ def src_own_pr(ctx):
         if h:
             return {"kind": "own_pr", "key": f"held:{pr}:{h.get('at')}",
                     "text": (f"your PR #{pr} is HELD by the dispatcher: {h.get('why', '?')}. Fix it on its branch and "
-                             "push; the dispatcher takes it back when its head changes. Read why: `fk dispatch status "
-                             f"{pr}`.")}
+                             "push; the dispatcher takes it back when its head changes. Read why: `fk train`.")}
     return None
 
 

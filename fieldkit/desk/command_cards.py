@@ -12,6 +12,7 @@ import yaml
 
 from ..core import cmdtree
 from . import cards as cardmod
+from fieldkit.core.settings import load_yaml
 
 FILE = Path(__file__).with_name("command_cards.yaml")
 HEADER = ("# One line per command that no tool card starts (plan G3.10). Drafted by `fieldkit cards commands --write`\n"
@@ -64,7 +65,7 @@ def carded(cards=None):
 
 def load(path=None):
     p = Path(path or FILE)
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
+    return (load_yaml(p.read_text(encoding="utf-8")) or {}) if p.is_file() else {}
 
 
 def _card_for(leaf, have):

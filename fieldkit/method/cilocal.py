@@ -46,6 +46,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from . import emit
+from fieldkit.core.settings import load_yaml
 
 MATRIX = {"linux": "ubuntu-latest", "windows": "windows-latest"}
 RUNNER_OS = {"linux": "Linux", "windows": "Windows"}
@@ -91,9 +92,8 @@ def sha_matches(sha, head):
 # -- the workflow ------------------------------------------------------------------------------------------------------
 def load_job(text, os_word):
     """-> (context, steps) of the job whose matrix (or runs-on) is that OS's runner, from the workflow's YAML text."""
-    import yaml
     want = MATRIX[os_word]
-    wf = yaml.safe_load(text) or {}
+    wf = load_yaml(text) or {}
     for jid, job in (wf.get("jobs") or {}).items():
         oses = (((job.get("strategy") or {}).get("matrix") or {}).get("os")) or []
         runs_on = str(job.get("runs-on") or "")

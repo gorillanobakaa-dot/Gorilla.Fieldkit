@@ -4,5 +4,5 @@
   swap: ['            continue                                  # older than the pid it names: an orphan, not a child', '            pass']
   why: an orphan older than a recycled pid is never counted as a child (e2e-many on PR 1009 stopped an innocent command)
 - file: fieldkit/many.py
-  swap: ['"name": p.info["name"], "created": p.info["create_time"]}', '"name": p.info["name"]}']
+  swap: ['"name": i["name"], "created": i["create_time"]}', '"name": i["name"]}']
   why: the live process rows carry the start time the census needs

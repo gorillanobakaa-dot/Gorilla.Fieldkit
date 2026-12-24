@@ -11,8 +11,8 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 POLICY_PATH = Path(__file__).resolve().parent / "policy.yaml"
 BACKUP_ROOT = Path.home() / ".fieldkit" / "economy_backups"
@@ -20,7 +20,7 @@ BACKUP_ROOT = Path.home() / ".fieldkit" / "economy_backups"
 
 def load_policy(path: Path = POLICY_PATH) -> dict[str, Any]:
     """Load policy.yaml as a dict."""
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path).read_text(encoding="utf-8")) or {}
 
 
 def platform_key() -> str:

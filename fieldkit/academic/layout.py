@@ -11,8 +11,8 @@ The profile may override any key under "layout": {"font": "Times New Roman", "si
 import re
 from functools import lru_cache
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).parent
 ORDER = ["es", "pt", "it", "de", "ro"]
@@ -26,7 +26,7 @@ _NUM = re.compile(r"^(\d+(?:\.\d+)*[.)]\s*)?(.*)$")
 
 @lru_cache(maxsize=1)
 def _data():
-    return yaml.safe_load((HERE / "headings.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "headings.yaml").read_text(encoding="utf-8"))
 
 
 def labels(language="en"):

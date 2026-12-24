@@ -12,6 +12,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 try:
     import psutil
@@ -22,8 +23,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or HERE / "budget.yaml").read_text(encoding="utf-8"))
+    return load_yaml(Path(path or HERE / "budget.yaml").read_text(encoding="utf-8"))
 
 
 def ram_bytes():
