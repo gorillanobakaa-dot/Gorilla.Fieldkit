@@ -535,5 +535,6 @@ def run(since=None, as_json=False, write_rows=True, out=print):
             out("reader error: " + res["error"])
         out(f"{len(res['incidents'])} incident(s) since {time.strftime('%Y-%m-%d', time.localtime(t))}, "
             f"{len(unknown)} unknown ({wrote} new defect row(s)).")
-        out("NEXT: " + ("nothing to do" if not unknown else "read the defect rows in ZERO-OPEN-PROBLEMS.md; find the cause"))
-    return 3 if unknown else 0
+        out("NEXT: " + (("nothing to do" if not res["error"] else "repair the reader named above: this list may be too short")
+                        if not unknown else "read the defect rows in ZERO-OPEN-PROBLEMS.md; find the cause"))
+    return 3 if unknown or res["error"] else 0

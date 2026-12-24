@@ -318,3 +318,13 @@ def test_cookbook_file_names_in_dist_carry_no_stray_v():
     """G17.19: asset names are gorilla-opencode-{v}-..., never gorilla-opencode-v{v}-... (the tag has the v, the file not)."""
     text = (registry.PROJECTS / "gorilla-opencode" / "cookbook.yaml").read_text(encoding="utf-8")
     assert "{dist}/gorilla-opencode-v{v}" not in text
+
+
+def test_one_journal_for_every_checkout(tmp_path, monkeypatch):
+    from fieldkit.cookbook import pending
+    from fieldkit.core import settings
+    monkeypatch.delenv("FIELDKIT_COOKBOOK_STATE", raising=False)
+    monkeypatch.delenv("FIELDKIT_PENDING_DEVICES", raising=False)
+    monkeypatch.setattr(settings, "state_root", lambda root=None: tmp_path)
+    assert steps.state_dir() == tmp_path / "state" / "cookbook"
+    assert pending.folder() == tmp_path / "state" / "pending-devices"

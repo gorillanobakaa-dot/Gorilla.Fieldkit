@@ -391,6 +391,7 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "real_build_guard: run the real build guard (fan check) on fake inputs")
     config.addinivalue_line("markers", "serial: touches a machine-wide resource (port, registry, real repo); under xdist "
                                        "every serial test runs on one worker")
+    config.addinivalue_line("markers", "opens_window(reason): the window guard lets this test open a console window; CI only")
     config.addinivalue_line("markers", "leaks_ok(reason): the leak guard lets this test leave something behind; the reason is mandatory")
     config.addinivalue_line("markers", "real_keeper: the real keeper.refusal (tests of the thermal keeper)")
 
@@ -780,9 +781,50 @@ _os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghno
 # LEAK GUARD (owner order 2026-12-12, fieldkit/method/leakguard.py): after the test AND its fixtures are gone, what the
 # test left behind (timer/thread, child process, environment, folder, signal handler) fails THAT test, by name. A
 # harmless leak needs `@pytest.mark.leaks_ok("reason")`; no other allow-list.
+# WINDOW GUARD (owner 2026-12-24): a test that opens a console window fails by name. On a person's computer such a window
+# takes the keyboard while they type. A test that needs a real console starts it with SW_HIDE (tests/test_fk_console.py).
+_WINDOWS = []
+
+
+def _classic_console():
+    """GitHub's machine only: the classic console hosts new windows. Windows Terminal is the default there, its window
+    belongs to WindowsTerminal.exe, and no parent of that program says which test opened it (measured 2026-12-24)."""
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Console\\%%Startup") as key:
+        for name in ("DelegationConsole", "DelegationTerminal"):
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, "{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}")
+
+
+def _window_guard():
+    if sys.platform == "win32" and not _WINDOWS:
+        import functools
+        from fieldkit.hog import flash
+        if os.environ.get("GITHUB_ACTIONS"):
+            _classic_console()
+        _WINDOWS.append(flash.Guard(os.getpid(), lambda pid: None, watcher=functools.partial(flash.watch, every=0.05)).__enter__())
+    return _WINDOWS[0].events if _WINDOWS else []
+
+
+@pytest.fixture
+def windows_of_others():
+    """-> the last windows the guard saw and did not trace to this test process."""
+    return lambda: list(_WINDOWS[0].others) if _WINDOWS else []
+
+
+def _hidden_console():
+    """Before every test on Windows: this process has a console its children share. A run started without one, or whose
+    console a test took away, opened a window for each program a later test started by itself (2026-12-24, one test in
+    a run of the whole suite)."""
+    if sys.platform == "win32":
+        from fieldkit import proc
+        proc._shared_console()
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_setup(item):
     from fieldkit.method import leakguard
+    _hidden_console()
+    item.stash[_WINDOW_KEY] = len(_window_guard())
     item.stash[_LEAK_KEY] = leakguard.snapshot()
     from fieldkit.method import restrace
     if restrace.enabled():
@@ -797,6 +839,10 @@ def pytest_runtest_teardown(item, nextitem):
     held = item.stash.get(_RES_KEY, None)
     if held is not None and os.environ.get("RUNNER_TEMP"):
         restrace.append(Path(os.environ["RUNNER_TEMP"]) / restrace.FILE, item.nodeid, held, restrace.sample())
+    opened = _window_guard()[item.stash.get(_WINDOW_KEY, 0):]
+    if opened and item.get_closest_marker("opens_window") is None:
+        pytest.fail(f"{item.nodeid} opened {len(opened)} console window(s) on the screen; start the program with fieldkit.proc:\n"
+                    + "\n".join("  " + " <- ".join((r["cmd"] or r["name"])[:120] for r in e["chain"][:3]) for e in opened), pytrace=False)
     before = item.stash.get(_LEAK_KEY, None)
     if before is not None and item.get_closest_marker("leaks_ok") is None:
         found = leakguard.leaks(before)
@@ -806,7 +852,14 @@ def pytest_runtest_teardown(item, nextitem):
 
 
 _LEAK_KEY = pytest.StashKey()
+_WINDOW_KEY = pytest.StashKey()
 _RES_KEY = pytest.StashKey()
+
+
+@pytest.fixture
+def windows_opened():
+    """-> the console windows this test process has opened on the screen so far."""
+    return _window_guard
 
 
 @pytest.fixture

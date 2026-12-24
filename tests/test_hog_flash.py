@@ -1,8 +1,16 @@
 """Windows that open and close by themselves (2026-12-08): the program behind them, the known cause, and the test that
 stops itself (fieldkit/hog/flash.py, window_causes.yaml)."""
 import json
+import os
+import subprocess
+import sys
 import threading
+import time
 
+import psutil
+import pytest
+
+from fieldkit import proc
 from fieldkit.hog import flash
 
 
@@ -39,6 +47,76 @@ def test_a_copy_whose_job_steps_are_not_hidden_is_named(tmp_path):
     mid = copy(tmp_path, "mid", "def _shared_console(): ...\n")
     r = flash.diagnose([event(prog(9, "python -c spin"), prog(7, "python -m fieldkit run", mid))])
     assert r[0]["id"] == "contained-step-without-a-console" and str(mid) in r[0]["command"]
+
+
+@pytest.mark.skipif(sys.platform != "win32" or not os.environ.get("CI"), reason="opens a real window: never on a person's screen")
+@pytest.mark.opens_window("the proof that the guard of the test run sees one")
+def test_the_guard_of_the_test_run_sees_a_window(windows_opened, windows_of_others):
+    before, there = len(windows_opened()), flash.visible()
+    raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import time; time.sleep(60)'])"
+    p = subprocess.Popen([sys.executable, "-c", raw], creationflags=0x00000008, stdin=subprocess.DEVNULL)   # DETACHED_PROCESS
+    try:
+        end = time.monotonic() + 30
+        while time.monotonic() < end and len(windows_opened()) == before:
+            time.sleep(0.1)
+        now, below = flash.visible(), [c.pid for c in psutil.Process(p.pid).children(recursive=True)]
+    finally:
+        proc.kill_tree(p.pid)
+        p.wait(30)
+    assert len(windows_opened()) > before, {"there before": there, "now": now, "started": [p.pid, *below], "others": windows_of_others()}
+
+
+@pytest.mark.parametrize("why", [OSError(299, "only part of the memory was read"), psutil.AccessDenied(5)])
+def test_a_program_that_is_just_being_born_still_has_its_parents(monkeypatch, why):
+    """2026-12-24, main red: the details of a newborn could not be read, its chain was empty, its window 'somebody else's'."""
+    import contextlib
+
+    class P:
+        def __init__(self, pid, parent=None, ok=True):
+            self.pid, self._parent, self._ok = pid, parent, ok
+
+        def oneshot(self):
+            return contextlib.nullcontext()
+
+        def name(self):
+            return "python.exe"
+
+        def cmdline(self):
+            if not self._ok:
+                raise why
+            return ["python"]
+
+        def cwd(self):
+            return "C:/x"
+
+        def parent(self):
+            return self._parent
+    monkeypatch.setattr(psutil, "Process", lambda pid: P(9, P(1), ok=False))
+    assert [r["pid"] for r in flash.chain(9)] == [9, 1]
+    g = flash.Guard(1, lambda pid: None)
+    g._window({"pid": 9, "chain": flash.chain(9)})
+    g._window({"pid": 8, "chain": []})
+    assert len(g.events) == 1 and [e["pid"] for e in g.others] == [8]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="there are windows to look at only on Windows")
+def test_looking_a_hundred_times_leaves_nothing_behind():
+    """2026-12-24: 5 KB of garbage a look; the memory test of another file failed while the guard watched."""
+    import gc
+    import tracemalloc
+    flash.visible()
+    was = gc.isenabled()
+    gc.disable()
+    tracemalloc.start()
+    try:
+        for _ in range(100):
+            flash.visible()
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+        if was:
+            gc.enable()
+    assert peak < 100_000, peak
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():

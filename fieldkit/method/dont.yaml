@@ -515,6 +515,16 @@ rules:
     cost: "A state file a local run had left in the work folder (lifecycle/reap.stamp) went into a commit on 2026-12-22 and needed a second commit to take out; it was pushed before it was seen."
     do: "`git status --short` first; add the job's files by name when anything else is listed, and recycle what the job does not own."
     proof: tests/test_run_state_is_never_added.py
+  - id: gate.a-failed-read-is-not-an-empty-answer
+    dont: "Turn a program that failed (git, gh, powercfg, dpkg, the event log) into an empty answer and then say OK, because nothing bad was found in it."
+    cost: "2026-12-24: 1,776 audit findings were sorted and 243 were of this kind. Without origin/main the check of commit names said OK on every commit, and a process that could not be read was called gone."
+    do: "Look at the exit code before the text. What could not be read is a finding of its own: say NOT CHECKED, name the program and its words, and never exit 0. Write one test where that program fails."
+    proof: "tests/failed_read_mutations.yaml"
+  - id: ci.a-cancelled-run-is-no-red
+    dont: "Read a run that was cancelled as a failed one and start a repair."
+    cost: "2026-12-24: a run stopped by hand became a paid repair job for a pull request with no fault."
+    do: "Red needs a job that failed by itself; the summary check of a system fails for a cancelled job too and proves nothing. Start the cancelled jobs again once, then look."
+    proof: "tests/test_lifecycle_keeper.py"
   - id: gate.judge-the-change-not-the-wording
     dont: "Let a gate decide from words in a commit message or a title."
     cost: "The push gate main-fix-lesson refused a change on 2026-12-22 because its message held the words 'a red main'; the change repaired no red run. The message was reworded and the same change passed: the gate judged nothing."
@@ -1010,6 +1020,11 @@ rules:
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
     do: "Copy the command from the plan's header. When a row survives, first ask which test file covers the broken module; if it is missing from the header, add it there."
     proof: "open: no check"
+  - id: code.one-odd-line-ends-no-run
+    dont: "Let one line that is too long, is not UTF-8 or has an unexpected shape end a program that reads many."
+    cost: "2026-12-24: the search program closed its session at the first long question, and a failed test without a name stopped the reading of every CI log in that run."
+    do: "Cut or replace what cannot be read, count it as bad, and read the next line. Take a start and an end off a text with strip_prefix and strip_suffix, never with positions that may cross."
+    proof: "rust/gorilla-analytics/src/extract.rs"
   - id: code.a-missing-import-is-repaired-where-the-name-is-used
     dont: "Repair 'name X is not defined' from the message alone, one name at a time."
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."

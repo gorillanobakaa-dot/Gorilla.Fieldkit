@@ -992,8 +992,8 @@ def cmd_privacy(a):
         try:                       # R9: a placeholder or personal email on a commit being pushed is credited to a stranger
             from .method import identity
             bad = identity.check_range(a.paths[0], a.range)
-        except Exception:  # noqa: BLE001 - an unreadable allow list must not hide the other findings
-            bad = []
+        except Exception as e:  # noqa: BLE001 - what could not be read is one more finding, beside the others
+            bad = [f"identity not checked: {e}"]
         if bad:
             r["report"]["(commit identity)"] = [{"line": 0, "kind": "commit-identity", "excerpt": b[:100]} for b in bad[:20]]
         for f, hits in r["report"].items():

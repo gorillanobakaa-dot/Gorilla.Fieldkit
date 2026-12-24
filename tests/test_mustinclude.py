@@ -110,3 +110,10 @@ def test_a_merged_pr_stays_known_in_a_new_process(tmp_path, monkeypatch):
     monkeypatch.setattr(mustinclude, "_MERGED", {})        # a new process: memory is empty, the file is not
     monkeypatch.setattr(mustinclude, "_LOADED", [])
     assert mustinclude._pr_merge("o/r", "5") == ("b" * 40, "") and calls == ["5"]
+
+
+def test_a_pull_request_written_with_its_letters_is_read():
+    row = "| Fix | {} | x |\n"
+    for text in ("PR2134", "pr 2134", "PR #2134", "#2134"):
+        assert mustinclude.parse(row.format(text))[0]["prs"] == ["2134"], text
+    assert mustinclude.parse(row.format("XPR2134")) == []

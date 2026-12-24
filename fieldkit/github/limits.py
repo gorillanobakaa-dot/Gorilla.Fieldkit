@@ -169,11 +169,18 @@ MEASURE_HELP = """THE SATURATION PROBE (measure the absolute limit; owner order 
 Needs a logged-in `gh` (a headless autopilot job has none: run it in a normal session or at the owner's terminal)."""
 
 
+def _gh(*a):
+    from fieldkit import proc as fkproc
+    r = fkproc.run(["gh", *a], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                   moving=True, timeout=120)  # waiter: the time without progress, not the time of the whole call
+    if r.returncode:                                     # an empty answer would be written down as a measured peak of 0
+        raise RuntimeError(f"GitHub gave no answer, nothing was measured: {(r.stderr or '').strip()[:200]}")
+    return r.stdout
+
+
 def collect(repo, run_id, gh=None, write=True):
     """Read one finished probe run through gh -> its peak; with write=True keep the best peak per OS in limits.yaml."""
-    from fieldkit import proc as fkproc
-    gh = gh or (lambda *a: fkproc.run(["gh", *a], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                      timeout=120).stdout)
+    gh = gh or _gh
     rows, page = [], 1
     while True:
         got = json.loads(gh("api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100&page={page}") or "{}")
@@ -219,7 +226,11 @@ def main(argv=None):
         if len(a) < i + 3:
             print("fk gh limits --collect OWNER/NAME RUN_ID")
             return 2
-        res = collect(a[i + 1], a[i + 2])
+        try:
+            res = collect(a[i + 1], a[i + 2])
+        except RuntimeError as e:
+            print(f"{e}\nNEXT: gh auth status")
+            return 1
         print(f"PEAK  linux {res['linux']}  windows {res['windows']}  macos {res['macos']}  probe total {res['total']}  "
               f"+ other repositories {res['others_at_peak']} = account {res['account_total']}  ({res['run']})")
         print("NEXT: fk gh limits")

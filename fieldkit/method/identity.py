@@ -34,8 +34,11 @@ def is_allowed(email, patterns=None):
     return bool(email) and any(fnmatch.fnmatchcase(email, p) for p in pats)
 
 
-def _git(repo, *args):
+def _git(repo, *args, must=False):
+    """git's answer; "" when it gave none, or with `must` an error: a check that read nothing must not say OK."""
     r = fkproc.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode and must:
+        raise RuntimeError(f"git {args[0]} gave no answer, so no commit was checked: {(r.stderr or '').strip()[:200]}")
     return (r.stdout or "").strip() if r.returncode == 0 else ""
 
 
@@ -57,7 +60,7 @@ def owner(repo="."):
 
 def commits(repo, rng):
     """-> [(sha, author name, author email, committer name, committer email)] of the range."""
-    out = _git(repo, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce", rng)
+    out = _git(repo, "log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce", rng, must=True)
     return [tuple(line.split("\x1f")) for line in out.splitlines() if line.count("\x1f") == 4]
 
 
@@ -95,6 +98,16 @@ def gate(root, base="main"):
     return message(found) if found else None
 
 
+def _say_range(rng):
+    try:
+        found = check_range(".", rng)
+    except RuntimeError as e:
+        print(f"identity NOT CHECKED: {e}")
+        return 2
+    print(message(found) if found else f"identity OK: every commit of {rng} has an allowed author and committer")
+    return 2 if found else 0
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     cmd = argv[0] if argv else "config"
@@ -103,9 +116,7 @@ def main(argv=None):
         print(f"{who[0]} <{who[1]}>" if who else "no owner identity: set git_email in fieldkit.local.json")
         return 0 if who else 1
     if cmd == "range" and len(argv) > 1:
-        found = check_range(".", argv[1])
-        print(message(found) if found else f"identity OK: every commit of {argv[1]} has an allowed author and committer")
-        return 2 if found else 0
+        return _say_range(argv[1])
     f = check_config(".")
     print(f"identity REFUSED: {f}. FIX: {FIX}" if f else "identity OK: the next commit carries an allowed email")
     return 2 if f else 0
