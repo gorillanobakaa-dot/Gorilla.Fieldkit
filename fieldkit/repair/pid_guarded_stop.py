@@ -7,7 +7,7 @@ Start time: the creation time of the process as `fieldkit repair pid-guarded-sto
 one (tests, other machines). `fieldkit hog` and the liveness runs stop their own registered processes the same way.
 
     fieldkit repair pid-guarded-stop --pid N --name NAME [--started "YYYY-MM-DD HH:MM:SS"] [--stop] [--proc-json F] [--json]
-Exit: 0 would stop / stopped / already gone, 1 error, 3 refused (name or start time differs).
+Exit: 0 would stop / stopped / already gone, 1 error, 3 refused (name or start time differs, or the process cannot be read).
 """
 import argparse
 import json
@@ -18,10 +18,12 @@ from ._common import emit
 
 
 def verify_pid_target(table, pid, name, started=None):
-    """-> (verdict, message): STOP, SKIP (not running) or REFUSED."""
+    """-> (verdict, message): STOP, SKIP (not running), UNKNOWN (not readable) or REFUSED."""
     p = table.get(pid)
     if not p:
         return "SKIP", f"PID {pid} is not running"
+    if p.get("unread"):
+        return "UNKNOWN", f"PID {pid} could not be read ({p['unread']}): it may still run"
     actual = (p.get("name") or "").lower().removesuffix(".exe")
     if actual != name.lower().removesuffix(".exe"):
         return "REFUSED", f"PID {pid} is {p.get('name')}, expected {name}"
@@ -30,14 +32,20 @@ def verify_pid_target(table, pid, name, started=None):
     return "STOP", f"PID {pid} {p.get('name')} started {p.get('started')}"
 
 
+NOT_SURE = {"REFUSED": "do not stop it: the PID was reused by another process",
+            "UNKNOWN": "run this again as administrator (root on Linux)"}
+
+
 def live_table(pid):
     import psutil
     try:
         p = psutil.Process(pid)
         return {pid: {"pid": pid, "name": p.name(), "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(p.create_time())),
                       "ctime": p.create_time()}}
-    except psutil.Error:
+    except psutil.NoSuchProcess:
         return {}
+    except psutil.Error as e:                            # it may still run: no proof that it is gone
+        return {pid: {"pid": pid, "unread": type(e).__name__}}
 
 
 def stop(pid, ctime):
@@ -70,8 +78,8 @@ def main(argv=None):
     else:
         table = live_table(a.pid)
     verdict, msg = verify_pid_target(table, a.pid, a.name, a.started)
-    if verdict == "REFUSED":
-        emit(a.json, "FAIL", msg, "do not stop it: the PID was reused by another process", {"result": verdict})
+    if verdict in NOT_SURE:
+        emit(a.json, "FAIL", msg, NOT_SURE[verdict], {"result": verdict})
         return 3
     if verdict == "SKIP" or not a.stop:
         emit(a.json, "PASS", msg if verdict == "SKIP" else f"{msg} (check only)", "none" if verdict == "SKIP" else

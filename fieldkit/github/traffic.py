@@ -73,7 +73,7 @@ def read(gh, repo):
 def merge(saved, days, stars, refs, now):
     """Fold one read into the saved days. Days only ever grow; the star count is kept per day."""
     out = {"days": dict(saved.get("days") or {}), "stars": dict(saved.get("stars") or {}), "referrers": refs or
-           saved.get("referrers") or [], "at": now}
+           saved.get("referrers") or [], "at": now if days or stars is not None else saved.get("at") or 0, "tried": now}
     for d, v in days.items():
         out["days"][d] = {**out["days"].get(d, {}), **v}
     if stars is not None:
@@ -139,7 +139,7 @@ def saved_line(now=None):
 def copy_days():
     """The KPI pass of the keeper calls this: a copy once a day. A failure here never fails that pass."""
     try:
-        if time.time() - (load().get("at") or 0) >= 86400:
+        if time.time() - max(load().get(k) or 0 for k in ("at", "tried")) >= 86400:
             compute()
     except Exception:  # noqa: BLE001 - see above
         pass

@@ -61,7 +61,7 @@ def migrate(repo):
     return changed
 
 
-def migrate_enrolled(repos=None):
+def migrate_enrolled(repos=None, say=print):
     """`fieldkit update --apply`: migrate the policy of every enrolled repo this machine knows. -> [repo paths changed]."""
     if repos is None:
         from ..core import sync
@@ -71,8 +71,8 @@ def migrate_enrolled(repos=None):
         try:
             if migrate(repo):
                 done.append(str(repo))
-        except Exception:  # noqa: BLE001 - one unreadable policy must not stop the others
-            continue
+        except Exception as e:  # noqa: BLE001 - one unreadable policy must not stop the others
+            say(f"release policy NOT upgraded in {repo}: {str(e)[:160]}")
     return done
 
 def init(repo, app, kinds=None, *, terminal=False, local_hosts=None):

@@ -32,7 +32,7 @@
   why: only unknown incidents are defect rows
 - file: fieldkit/power/incidents.py
   swap:
-  - '    return 3 if unknown else 0'
+  - '    return 3 if unknown or res["error"] else 0'
   - '    return 0'
   why: an unknown incident exits 3
 - file: fieldkit/power/incidents.py
