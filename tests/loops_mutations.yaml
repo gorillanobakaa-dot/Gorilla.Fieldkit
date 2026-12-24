@@ -1,0 +1,17 @@
+# Only a loop that may be long is refused; every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/loops_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_loops.py
+- file: fieldkit/autopilot/loops.py
+  swap: ['FEW = 20 ', 'FEW = 19 ']
+  why: twenty named things one after the other pass
+- file: fieldkit/autopilot/loops.py
+  swap: ['    return len(re.findall(_Q + r"|\S+", src)) > FEW', '    return False']
+  why: a longer list typed by hand is refused
+- file: fieldkit/autopilot/loops.py
+  swap: ['        return int(top[1]) > FEW', '        return True']
+  why: a list cut by head to a few passes
+- file: fieldkit/autopilot/loops.py
+  swap: ['        return int(top[1]) > FEW', '        return False']
+  why: a list cut to three hundred is still long
+- file: fieldkit/autopilot/loops.py
+  swap: [' and src.count("$(") == 1 else None', ' else None']
+  why: a second list beside the cut one is not cut

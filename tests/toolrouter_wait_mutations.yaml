@@ -32,7 +32,7 @@
   why: the correction is a subshell, so the rest of the line keeps its folder
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - '            if prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0]):'
+  - '            if _not_plain(body, prev, sep):'
   - '            if False:'
   why: a wait that is not a plain statement is refused, not rewritten by guess
 - file: fieldkit/autopilot/toolrouter.py
@@ -60,3 +60,8 @@
   - '    return bool(re.search(matches, end, re.M)), end.strip()'
   - '    return True, end.strip()'
   why: the wait ends when the file is there, long before the command has ended
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        return rest.strip() or None'
+  - '        return None'
+  why: a pause before any other look costs a turn again (33 of 343 refusals in a day)

@@ -510,8 +510,6 @@ def _is_fieldkit_checkout(where):
 
 #: a statement that only asks for help (`--help`, `-h` as a word of its own) runs no heavy work
 HELP = re.compile(r"\s(?:--help|-h)(?=\s|$)")
-#: interpreters whose -c / -Command text is a shell script, judged as a command of its own
-_SHELLS = re.compile(r"(?:^|[\\/])(?:bash|sh|zsh|dash|ksh|pwsh|powershell|cmd)(?:\.exe)?$", re.I)
 
 
 def _inner_script(m):
@@ -519,8 +517,6 @@ def _inner_script(m):
     is Python code: its words are data (relapse audit 2026-12-21: a read-only `python -c` whose regular expression
     held the word pytest was refused as a test run), except a real test run inside it (`pytest.main(`)."""
     prog, code = m.group(1), m.group(3)
-    if _SHELLS.search(prog.strip("\"'")):
-        return code
     if re.search(r"(?:^|[\\/])(?:python[\d.]*|py)(?:\.exe)?$", prog.strip("\"'"), re.I):
         return "pytest" if re.search(r"\bpytest\.main\s*\(", code) else ""
     return code
@@ -939,16 +935,34 @@ def _split_top(command):
     return out
 
 
+#: the place of a here-document taken out of a line while the line is split
+HELD = re.compile("\x00(\\d+)\x00")
+
+
+def _bodies_out(command):
+    """-> (the command with each quoted here-document, from its `<<` to its last line, held out, the held texts)."""
+    held = []
+    if "\x00" in command:
+        return command, held
+    return QUOTED_DOC.sub(lambda m: held.append(m.group(0)) or f"\x00{len(held) - 1}\x00", command), held
+
+
+def _not_plain(body, prev, sep):
+    """True for a statement that nothing may be put in front of: after a pipe, in the background, a part of an if/for/
+    subshell, or with VAR=value before it."""
+    return bool(prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0]))
+
+
 def guard_rewrite(command, cwd=""):
     """-> `command` with `fieldkit guard --` in front of each heavy statement, or None when it cannot be done safely.
     Only on Windows heavy work. Each heavy statement must be a plain one: no VAR=value prefix, not inside an if/for/
-    subshell, not after a pipe, not in the background, and the command has no heredoc. The guard runs the statement
+    subshell, not after a pipe, not in the background, not itself fed by a here-document. The guard runs the statement
     and returns its exit code, so `git add -A && git commit -m x && git log -1` keeps its meaning (relapse audit
     2026-12-21: 25 refusals of chains like that in one week, each a lost turn)."""
-    if (not command or OVERRIDE.search(command) or "<<" in command
-            or heavy_refusal(command, cwd) is not HEAVY_GUARD):
+    if not command or OVERRIDE.search(command) or heavy_refusal(command, cwd) is not HEAVY_GUARD:
         return None
-    parts = _split_top(command)
+    command, bodies = _bodies_out(command)
+    parts = _split_top(command) if "<<" not in command else None
     if parts is None:
         return None
     out, where, changed, prev = [], cwd or os.getcwd(), False, ""
@@ -958,13 +972,13 @@ def guard_rewrite(command, cwd=""):
         if cd:
             where = os.path.join(where, os.path.expanduser(_unquote(cd.group(1))))
         elif body and heavy_refusal(body, where) is HEAVY_GUARD:
-            if (prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0])):
+            if _not_plain(body, prev, sep) or HELD.search(body):
                 return None
             text = text[:len(text) - len(text.lstrip())] + GUARD_PREFIX + text.lstrip()
             changed = True
         out.append(text + sep)
         prev = sep
-    return "".join(out) if changed else None
+    return HELD.sub(lambda m: bodies[int(m.group(1))], "".join(out)) if changed else None
 
 
 def heredoc_rewrite(command):
@@ -1053,7 +1067,7 @@ def wait_rewrite(command, cwd="", tree=None):
         if cd:
             where = os.path.join(where, os.path.expanduser(_unquote(cd.group(1))))
         elif body and WAIT.match(body) and _older_folder(where, tree) and not (prev == "&&" and _sent_there(last, tree)):
-            if prev == "|" or sep == "&" or _COMPOUND.match(body) or re.match(r"\S*=", body.split(None, 1)[0]):
+            if _not_plain(body, prev, sep):
                 return None
             lead, tail = text[:len(text) - len(text.lstrip())], text[len(text.rstrip()):]
             text = f'{lead}(cd "{tree}" && {body}){tail}'
@@ -1078,14 +1092,18 @@ def _one_pause(parts):
 
 
 def pause_rewrite(command):
-    """-> `command` with a pause before a look at a background command's output turned into a wait for the end of that
-    command, no longer than the pause; None when the line is anything else."""
+    """-> `command` with the pause at its start corrected: before a look at a background command's output it becomes a
+    wait for the end of that command, no longer than the pause; before anything else it is left out, so the look
+    happens now (2026-12-24: 33 of 343 refused calls in a day were `sleep 60; git log -1`). None for any other line."""
     tree, parts = updated_tree(), _split_top(command)
-    if not parts or not tree or "<<" in command:
+    i = _one_pause(parts) if parts and "<<" not in command else None
+    if i is None:
         return None
-    i = _one_pause(parts)
-    seen = None if i is None else TASK_OUTPUT.search("".join(text + sep for text, sep in parts[i + 1:]))
+    rest = "".join(text + sep for text, sep in parts[i + 1:])
+    seen = TASK_OUTPUT.search(rest)
     if not seen:
+        return rest.strip() or None
+    if not tree:
         return None
     seconds, path = max(6, int(PAUSE.fullmatch(parts[i][0]).group(1))), seen.group(0).replace("\\", "/")
     parts[i] = (f'(cd "{tree}" && {FK} wait --until-file "{path}" --matches "^\\[(exited|killed)" --timeout {seconds})', ";")
