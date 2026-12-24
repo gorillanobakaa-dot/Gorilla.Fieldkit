@@ -43,18 +43,18 @@ def advice(it, here=True):
     from . import review
     if it.get("approved") and it.get("state") == "open":
         if it.get("failed_rc") is not None:
-            return "d", f"Its command failed (exit {it['failed_rc']}). Fix the cause, run it again, then press d."
-        return "d", "You approved it. Do it, then press d to close it."
+            return "d", review._w("adv_failed", rc=it["failed_rc"])
+        return "d", review._w("adv_approved")
     if it.get("options"):
-        return "Enter", "Press Enter for the recommended answer, or the number of another."
+        return "Enter", review._w("adv_options")
     if review.either_hand(it):
-        return "a", "Nothing to run. Press a for yes: an agent does it and closes it. Did it yourself already? Press d."
-    why = review.left_to_owner(it)
+        return "a", review._w("adv_either")
+    why = review.left_to_owner(it, True)
     if why:
-        return "d", f"Only you can do it ({why}). Do it, then press d."
+        return "d", review._w("adv_only_you", why=why)
     if str(it.get("command") or "").strip():
-        return "a", "Press a: it approves and runs the command shown below."
-    return "d", "Nothing to run. Read it, do it by hand if needed, then press d."
+        return "a", review._w("adv_run")
+    return "d", review._w("adv_nothing")
 
 
 def _idea_lines(text, root=None):
@@ -88,9 +88,9 @@ def pinned(it, here=True):
     """The two lines that stay at the top of the card while it scrolls (G15.50): where I am, and the keys."""
     from . import review
     if review.either_hand(it):
-        keys = "a yes, an agent does it · d I did it myself · f drop · q back"
+        keys = review._w("pin_either")
     else:
-        keys = ("d done" if review.left_to_owner(it) else "a approve") + " · f drop · q back"
+        keys = review._w("pin_done" if review.left_to_owner(it) else "pin_approve") + review._w("pin_tail")
     return [PIN + f"Item {it['n']}: {' '.join(str(it['title']).split())}", PIN + keys]
 
 def first_screen(it, here=True):

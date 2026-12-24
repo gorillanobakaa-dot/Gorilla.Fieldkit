@@ -82,10 +82,17 @@ def is_suite_stage(s):
 
 
 def refuse_unmarked_suites(stages, source):
+    """A recipe in this package is refused; a person's own recipe file still builds and is told once per run."""
     bad = unmarked_suites(stages)
-    if bad:
-        raise RecipeError(f"{source}: test stage(s) {bad} need `tests: ci` (GitHub CI ran it) or `tests: local` "
-                          "with `tests_why` (this repository has no CI)")
+    if not bad:
+        return
+    said = (f"{source}: test stage(s) {bad} need `tests: ci` (GitHub CI ran it) or `tests: local` "
+            "with `tests_why` (this repository has no CI)")
+    own = Path(str(source))
+    if own.is_file() and not own.resolve().is_relative_to(RECIPES.resolve()):
+        print(f"NOTE  {said}", file=sys.stderr)
+        return
+    raise RecipeError(said)
 
 
 def unmarked_suites(stages):

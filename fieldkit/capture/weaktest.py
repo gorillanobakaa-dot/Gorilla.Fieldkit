@@ -5,6 +5,8 @@ on it; the share of steps that pass is the measure. Model part: for each step th
 an observed output (one that should PASS, one that should FAIL, both built from the recipe's own data) and must answer
 PASS or FAIL. The answer is scored against the known verdict. The model is loaded for the test and unloaded after.
 """
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -71,7 +73,7 @@ def prompt(step, output):
 def ask(model, text, url=URL, timeout=180):
     import urllib.request
     body = json.dumps({"model": model, "messages": [{"role": "user", "content": text}], "temperature": 0,
-                       "max_tokens": 400}).encode()
+                       "max_tokens": 400, "reasoning_effort": "none"}).encode()
     req = urllib.request.Request(url + "/v1/chat/completions", body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)["choices"][0]["message"]["content"]
@@ -98,21 +100,51 @@ def lms(*args):
     return fkproc.run(["lms", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
 
 
+def server_answers(url=URL):
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url + "/v1/models", timeout=30):  # waiter: only asks whether the server is up; no answer means start it
+            return True
+    except OSError:
+        return False
+
+
+def load(model):
+    """Load the model with our fastest measured preset -> (loaded, the settings used, or why it did not load).
+    A plain load is only for a model without a preset, or a computer the preset does not fit, and says so."""
+    from fieldkit.lifecycle import lmbench
+    from fieldkit.lifecycle.lmbench import apply_preset
+    path, why = lmbench.fastest_for(model), "no measured preset for this model"
+    if path:
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            code = apply_preset.main(["--model", model, "--preset", str(path)])
+        if code == 0:
+            return True, f"preset {path.stem}"
+        why = f"preset {path.stem} was not applied: {' '.join(said.getvalue().split())[:200]}"
+    try:
+        r = lms("load", model, "--yes")
+    except subprocess.TimeoutExpired:
+        return False, f"load timed out ({why})"
+    if r.returncode:
+        return False, f"{(r.stderr or r.stdout).strip()[:200]} ({why})"
+    return True, f"LM Studio's own settings, so slower than measured: {why}"
+
+
 def run(recipes, model=None, runner=None):
     """-> {"recipes": [...], "model": id or None, "model_note": why not}. The model part runs only when asked
     (`model` or `runner`); a load that fails is recorded as not verified, never as a pass."""
     res = {"recipes": [], "model": model, "model_note": ""}
-    loaded = False
+    loaded = started = False
     if runner is None and model:
-        try:
-            r = lms("load", model, "--yes")
-        except subprocess.TimeoutExpired:
-            r = subprocess.CompletedProcess([], 1, "", "load timed out")
-        loaded = r.returncode == 0
+        if not server_answers():
+            started = lms("server", "start").returncode == 0
+        loaded, how = load(model)
         if loaded:
+            res["settings"] = how
             runner = lambda t: ask(model, t)
         else:
-            res["model_note"] = "not verified: lms load failed: " + (r.stderr or r.stdout).strip()[:200]
+            res["model_note"] = "not verified: lms load failed: " + how
     elif runner is None:
         res["model_note"] = "not verified: no model asked for"
     try:
@@ -127,11 +159,13 @@ def run(recipes, model=None, runner=None):
     finally:
         if loaded:
             lms("unload", model)
+        if started:
+            lms("server", "stop")
     return res
 
 
 def lines(res):
-    out = []
+    out = [f"model {res['model']}: {res['settings']}"] if res.get("settings") else []
     for r in res["recipes"]:
         rd = r["reader"]
         out.append(f"{r['id']}: reader {rd['passed']}/{rd['steps']} steps pass the sitrep rules")

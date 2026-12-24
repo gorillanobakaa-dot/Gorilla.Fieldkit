@@ -1,0 +1,22 @@
+# fk what and fk man name the command to type: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/what_names_command_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_fk_front.py
+- file: fieldkit/front.py
+  swap:
+  - '    own = [n for n in names if n == run.split()[-1]]'
+  - '    own = []'
+  why: the short name a person would guess wins over the first one in the list
+- file: fieldkit/front.py
+  swap:
+  - '        if not got:'
+  - '        if False:'
+  why: a card that is no command keeps its line
+- file: fieldkit/desk/finder.py
+  swap:
+  - '        sys.stdout.write(front.name_the_commands(r.stdout) + r.stderr)'
+  - '        sys.stdout.write(r.stdout + r.stderr)'
+  why: the search shows the command to type
+- file: fieldkit/man.py
+  swap:
+  - '    text = _page_or_card(argv[0], aliases)'
+  - '    text = page(argv[0], aliases=aliases)'
+  why: the manual opens for the name of a tool card

@@ -42,6 +42,42 @@ def test_run_without_model_says_not_verified_and_records_a_runner_error():
     assert res["recipes"][0]["model"]["error"].startswith("not verified")
 
 
+def _fake_lms(monkeypatch, calls, up=True):
+    import subprocess
+    monkeypatch.setattr(W, "lms", lambda *a: calls.append(a) or subprocess.CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(W, "server_answers", lambda: up)
+    monkeypatch.setattr(W, "ask", lambda model, text: "PASS")
+
+
+def test_every_model_family_we_measured_finds_its_fastest_preset():
+    from fieldkit.lifecycle import lmbench
+    for key, name in (("qwen4-35b-a3b", "qwen4-35b-fast"), ("gemma-4-26b-a4b-it", "gemma-4-26b-fast"),
+                      ("google/Gemma-4-26B-a4b-it", "gemma-4-26b-fast"), ("qwen3.6-35b-a3b-mtp", "qwen3.6-35b-fast")):
+        assert lmbench.fastest_for(key).stem == name
+    assert lmbench.fastest_for("qwen4-35b2-a3b") is None and lmbench.fastest_for("other") is None
+
+
+def test_a_model_is_loaded_with_our_preset_never_plainly(monkeypatch):
+    from fieldkit.lifecycle.lmbench import apply_preset
+    calls, asked = [], []
+    _fake_lms(monkeypatch, calls)
+    monkeypatch.setattr(apply_preset, "main", lambda argv: asked.append(argv) or 0)
+    res = W.run([REC], model="qwen4-35b-a3b")
+    assert asked[0][3].endswith("qwen4-35b-fast.json") and calls == [("unload", "qwen4-35b-a3b")]
+    assert W.lines(res)[0] == "model qwen4-35b-a3b: preset qwen4-35b-fast"
+
+
+def test_a_plain_load_says_why_the_preset_was_not_used(monkeypatch):
+    import sys
+    from fieldkit.lifecycle.lmbench import apply_preset
+    calls = []
+    _fake_lms(monkeypatch, calls, up=False)
+    monkeypatch.setattr(apply_preset, "main", lambda argv: print("Need 40 GiB", file=sys.stderr) or 1)
+    res = W.run([REC], model="qwen4-35b-a3b")
+    assert "Need 40 GiB" in W.lines(res)[0] and "slower" in W.lines(res)[0]
+    assert calls == [("server", "start"), ("load", "qwen4-35b-a3b", "--yes"), ("unload", "qwen4-35b-a3b"), ("server", "stop")]
+
+
 def test_shipped_recipes_pass_the_reader_rules():
     for rec in W.load_recipes():
         assert not W.reader_check(rec)["failed"], rec["id"]

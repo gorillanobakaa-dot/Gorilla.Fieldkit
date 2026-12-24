@@ -88,7 +88,7 @@ def _apply(monkeypatch, cmd, rc, tail):
     ib = _FakeIb()
     monkeypatch.setattr(review, "_inbox", lambda: ib)
     monkeypatch.setattr(review, "left_to_owner", lambda raw: "")
-    monkeypatch.setattr(v, "dry_problem", lambda e: "")
+    monkeypatch.setattr(v, "dry_problem", lambda e, said=False: "")
     monkeypatch.setattr(review, "run_approved",
                         lambda raw, say=print, run=None: {"status": "ran", "rc": rc, "ran": True, "tail": tail})
     said = []
@@ -123,7 +123,7 @@ def test_approve_all_asks_once_one_summary(monkeypatch):
     ib = _FakeIb()
     monkeypatch.setattr(review, "_inbox", lambda: ib)
     monkeypatch.setattr(review, "left_to_owner", lambda raw: "")
-    monkeypatch.setattr(v, "dry_problem", lambda e: "")
+    monkeypatch.setattr(v, "dry_problem", lambda e, said=False: "")
     monkeypatch.setattr(review, "run_approved",
                         lambda raw, say=print, run=None: {"status": "ran", "rc": raw["n"] % 2, "ran": True, "tail": "x"})
     es = [{"type": "inbox", "ref": f"#{i}", "words": False, "raw": {"n": i, "command": "c"}} for i in range(60)]

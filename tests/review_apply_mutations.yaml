@@ -20,13 +20,13 @@
   - '    if False:'
   why: approve-all ends with one summary
 - file: fieldkit/inboxmsg.py
-  swap: ["    if review.either_hand(it):\n        keys = \"a yes, an agent does it", "    if False:\n        keys = \"a yes, an agent does it"]
+  swap: ["    if review.either_hand(it):\n        keys = review._w(\"pin_either\")", "    if False:\n        keys = review._w(\"pin_either\")"]
   why: the card of an item with no command offers only d, and d closes it with no job for anybody
 - file: fieldkit/inboxmsg.py
   swap: ["    if review.either_hand(it):\n        return \"a\",", "    if False:\n        return \"a\","]
   why: the screen tells the owner to press d on work an agent could do
 - file: fieldkit/review.py
-  swap: ["\"Run fk undo, then press a.\" if either_hand(e[\"raw\"]) else \"\"))", "\"Run fk undo, then press a.\" if False else \"\"))"]
+  swap: ["_w(\"done_by_you\" if either_hand(e[\"raw\"]) else \"done_plain\"", "_w(\"done_by_you\" if False else \"done_plain\""]
   why: d closes work an agent could have done and says nothing about it
 - file: fieldkit/review.py
   swap: ["    return (not str(it.get(\"command\") or \"\").strip() and not owner_hand(it) and not it.get(\"approved\")\n            and not needs_words(it))", "    return not str(it.get(\"command\") or \"\").strip()"]
@@ -35,5 +35,5 @@
   swap: ["    return old if r.returncode else \"\"", "    return old"]
   why: a yes is not carried out because main moved in files that have nothing to do with it
 - file: fieldkit/review.py
-  swap: ["    return review_view.dry_problem(e) or old_answer_code()", "    return review_view.dry_problem(e)"]
+  swap: ["    return review_view.dry_problem(e, said) or old_answer_code()", "    return review_view.dry_problem(e)"]
   why: a review whose own answer code is old runs the command anyway

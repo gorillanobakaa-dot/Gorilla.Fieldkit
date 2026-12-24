@@ -191,3 +191,39 @@ def test_fk_warns_when_run_from_another_checkout(tmp_path):
     assert "not the checkout" in front.foreign_checkout(cwd=other, root=front.ROOT)
     assert front.foreign_checkout(cwd=other, root=other) is None
     assert front.foreign_checkout(cwd=tmp_path, root=front.ROOT) is None
+
+
+CARDS = [{"id": "gorilla-size-recycle", "entry": ["python", "-m", "fieldkit", "size", "recycle", "--json"]},
+         {"id": "no-short-name", "entry": ["python", "-m", "fieldkit", "odd", "thing"]},
+         {"id": "a-window", "entry": ["powershell", "-File", "x.ps1"]}]
+NAMES = {"rm": {"run": "size recycle", "does": "x"}, "recycle": {"run": "size recycle", "does": "x"}}
+
+
+def test_the_search_names_the_command_to_type_not_the_card():
+    """2026-12-24: a local model found the right tool, then typed its card's name; it solved 2 of 10 everyday tasks."""
+    text = "Delete a file  (tool)\n    Moves files.\n    NEXT: fieldkit cards show %s\n"
+    said = front.name_the_commands(text % "gorilla-size-recycle", CARDS, NAMES)
+    assert "NEXT: fk recycle   (its page: fk man recycle)" in said and "cards show" not in said
+    assert "NEXT: fieldkit odd thing --help" in front.name_the_commands(text % "no-short-name", CARDS, NAMES)
+    assert front.name_the_commands(text % "a-window", CARDS, NAMES) == text % "a-window"
+    assert front.name_the_commands(text % "not-a-card", CARDS, NAMES) == text % "not-a-card"
+
+
+def test_the_words_a_script_searches_come_back_with_commands(monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    from fieldkit.desk import finder
+    monkeypatch.setattr(finder, "find_binary", lambda: "there")
+    monkeypatch.setattr(finder, "snapshot", lambda: "s")
+    monkeypatch.setattr(finder, "language", lambda: "en")
+    monkeypatch.setattr(finder.findstart, "person", lambda: False)
+    monkeypatch.setattr(finder.fkproc, "run", lambda cmd, **kw: SimpleNamespace(
+        returncode=0, stdout="    NEXT: fieldkit cards show gorilla-size-find\n", stderr=""))
+    assert finder.main(["--", "find"]) == 0
+    assert "NEXT: fk find " in capsys.readouterr().out
+
+
+def test_man_opens_the_command_behind_a_card_name(capsys):
+    assert man.main(["gorilla-size-find"]) == 0
+    assert "fk find" in capsys.readouterr().out
+    assert man.main(["no-such-card-or-command"]) == 2

@@ -480,6 +480,15 @@ def spoken(words: list[str]) -> int | None:
     return main(["--", *words] if words else [])
 
 
+def _text_wanted(argv, stream) -> bool:
+    """True when a script or a model reads the answer, or a caller frames the screen (ui/layout.capture: no file)."""
+    try:
+        stream.fileno()
+    except (AttributeError, OSError, ValueError):
+        return True
+    return argv[:1] == ["--words"]
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] in (["--help"], ["-h"]):
         print(HELP)
@@ -526,11 +535,10 @@ def main(argv: list[str]) -> int:
     sys.stdout.flush()
     cmd = [str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
            "--lang-file", str(home() / "find-language"), *argv]
-    try:
-        sys.stdout.fileno()
-    except (AttributeError, OSError, ValueError):     # the caller framed the screen (ui/layout.capture): hand back its text
+    if _text_wanted(argv, sys.stdout):
+        from fieldkit import front
         r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
-        sys.stdout.write(r.stdout + r.stderr)
+        sys.stdout.write(front.name_the_commands(r.stdout) + r.stderr)
         return r.returncode
     return fkproc.call(cmd, stdin=sys.stdin, stdout=sys.stdout,
                        stderr=sys.stderr, **({"env": {**os.environ, "FIELDKIT_WIDTH": str(columns - 1)}} if columns else {}))

@@ -91,16 +91,18 @@ def findings(k, cfg=None, by_pid=None):
     by_pid = by_pid or {}
     out = []
 
-    def f(check, line, numbers):
-        out.append({"check": check, "severity": "warn", "line": line, "numbers": numbers, "action": None})
+    def f(check, line, numbers, w):
+        out.append({"check": check, "severity": "warn", "line": line, "numbers": numbers, "action": None, "w": w})
     h = k["console_hosts"]
     if h["count"] > c["leak_console_hosts_warn"]:
         f("leak-consoles", f"{h['count']} console hosts (warn over {c['leak_console_hosts_warn']}), {len(h['empty'])} "
-          f"empty: fieldkit hog leaks --act", {"count": h["count"], "empty": len(h["empty"])})
+          f"empty: fieldkit hog leaks --act", {"count": h["count"], "empty": len(h["empty"])},
+          ["leak_consoles", {"n": h["count"], "warn": c["leak_console_hosts_warn"], "empty": len(h["empty"])}])
     for cls, d in sorted(k["duplicates"].items()):
         if d["count"] - 1 > c["leak_duplicates_warn"]:
             f("leak-duplicates", f"{d['count']} copies of the {cls} (one allowed; keeping PID {d['keep']}): "
-              f"fieldkit hog leaks --act", {"class": cls, "count": d["count"]})
+              f"fieldkit hog leaks --act", {"class": cls, "count": d["count"]},
+              ["leak_duplicates", {"n": d["count"], "cls": cls, "keep": d["keep"]}])
     if len(k["orphans"]) > c["leak_orphans_warn"]:
         names = {}
         for p in k["orphans"]:
@@ -108,7 +110,8 @@ def findings(k, cfg=None, by_pid=None):
             names[n] = names.get(n, 0) + 1
         top = ", ".join(f"{n} x{v}" for n, v in sorted(names.items(), key=lambda x: -x[1])[:4])
         f("leak-orphans", f"{len(k['orphans'])} processes whose creator is gone (warn over "
-          f"{c['leak_orphans_warn']}): {top}", {"count": len(k["orphans"])})
+          f"{c['leak_orphans_warn']}): {top}", {"count": len(k["orphans"])},
+          ["leak_orphans", {"n": len(k["orphans"]), "warn": c["leak_orphans_warn"], "top": top}])
     if len(k["zombies"]) > c["leak_zombies_warn"]:
         par = {}
         for _p, pp in k["zombies"]:
@@ -116,7 +119,8 @@ def findings(k, cfg=None, by_pid=None):
         top = ", ".join(f"{(by_pid.get(pp) or {}).get('name') or '?'} {pp} x{v}"
                         for pp, v in sorted(par.items(), key=lambda x: -x[1])[:3])
         f("leak-zombies", f"{len(k['zombies'])} zombie processes nobody reaped (warn over {c['leak_zombies_warn']}); "
-          f"their parents: {top}", {"count": len(k["zombies"])})
+          f"their parents: {top}", {"count": len(k["zombies"])},
+          ["leak_zombies", {"n": len(k["zombies"]), "warn": c["leak_zombies_warn"], "top": top}])
     return out
 
 
@@ -207,9 +211,18 @@ def _log(rec):
         pass
 
 
-def line(res):
-    """One summary line for a person."""
+def _t(key, lang, **blanks):
+    from pathlib import Path
+
+    from ..core import uilang
+    return uilang.say(Path(__file__).with_name("findings_words.yaml"), key, lang, **blanks)
+
+
+def line(res, lang="en"):
+    """One summary line. English for journals, models and --json; a screen asks for the person's language (G17.50)."""
     c = counts(res["k"])
+    if lang != "en":
+        return _line_words(res, c, lang)
     dup = ", ".join(f"{k} x{v}" for k, v in sorted(c["duplicates"].items())) or "none"
     head = "leaks: WARN" if res["findings"] else "leaks: OK"
     s = (f"{head} - console hosts {c['console_hosts']} ({c['empty_hosts']} empty), duplicate singletons {dup}, "
@@ -222,17 +235,34 @@ def line(res):
     return s
 
 
-def check_failed(res, cfg=None):
+def _line_words(res, c, lang):
+    dup = ", ".join(f"{k} x{v}" for k, v in sorted(c["duplicates"].items())) or _t("none", lang)
+    s = _t("leaks_warn" if res["findings"] else "leaks_ok", lang, hosts=c["console_hosts"], empty=c["empty_hosts"], dup=dup,
+           orphans=c["orphans"])
+    if sys.platform != "win32":
+        s += _t("leaks_zombies", lang, n=c["zombies"])
+    if res["stopped"]:
+        by = {}
+        for x in res["stopped"]:
+            by[x["class"]] = by.get(x["class"], 0) + 1
+        s += _t("leaks_stopped", lang, what=", ".join(f"{v} {k}" for k, v in sorted(by.items())))
+    return s
+
+
+def check_failed(res, cfg=None, lang="en"):
     """`hog leaks --check`: the enforcing check (2026-11-22). -> reasons (empty = pass): any empty console host, the
     host count over leak_console_hosts_warn, any spare singleton (pure)."""
     c = _cfg(cfg)
     k, out = res["k"], []
     h = k["console_hosts"]
     if h["empty"]:
-        out.append(f"{len(h['empty'])} empty console host(s) alive: {h['empty'][:10]}")
+        out.append(f"{len(h['empty'])} empty console host(s) alive: {h['empty'][:10]}" if lang == "en" else
+                   _t("fail_empty", lang, n=len(h["empty"]), pids=h["empty"][:10]))
     if h["count"] > c["leak_console_hosts_warn"]:
-        out.append(f"{h['count']} console hosts > leak_console_hosts_warn {c['leak_console_hosts_warn']}")
+        out.append(f"{h['count']} console hosts > leak_console_hosts_warn {c['leak_console_hosts_warn']}" if lang == "en" else
+                   _t("fail_hosts", lang, n=h["count"], warn=c["leak_console_hosts_warn"]))
     for cls, d in k["duplicates"].items():
         if d["spare"]:
-            out.append(f"{cls} runs {d['count']} times, spare {d['spare']}")
+            out.append(f"{cls} runs {d['count']} times, spare {d['spare']}" if lang == "en" else
+                       _t("fail_dup", lang, cls=cls, n=d["count"], spare=d["spare"]))
     return out
