@@ -26,8 +26,8 @@
   why: a pass that looked at nothing says "nothing to move on" again
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '{places_line(led)}\n" +'
-  - '{len(d[''running''])} task(s) running\n" +'
+  - "{places_line(led)}\\n{place_use_line(led)}\\n\" +"
+  - "{len([t for t in led.values() if t.get(\"status\") == \"started\"])} task(s) running\\n{place_use_line(led)}\\n\" +"
   why: status counts old ledger rows as running jobs again
 - file: fieldkit/lifecycle/keeper.py
   swap:

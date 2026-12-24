@@ -17,18 +17,18 @@
   why: update only when GitHub says the branch is behind
 - file: fieldkit/github/ghact.py
   swap:
-  - '    if not (c["state"] == "open" or c["merged"]):'
-  - '    if False:'
+  - "    if c and not (c[\"state\"] == \"open\" or c[\"merged\"]):"
+  - "    if False:"
   why: a close needs a carrier that is open or merged
 - file: fieldkit/github/ghact.py
   swap:
-  - '    if dry:'
-  - '    if False:'
+  - "    if dry:\n        return {**base, \"result\": \"dry-run\", \"why\": why.strip()"
+  - "    if False:\n        return {**base, \"result\": \"dry-run\", \"why\": why.strip()"
   why: --dry-run must change nothing
 - file: fieldkit/github/ghact.py
   swap:
-  - '    if d.get("status") != "queued":'
-  - '    if False:'
+  - "    if d.get(\"status\") != \"queued\" and not failed_job:"
+  - "    if False:"
   why: supersede never cancels a running or finished run
 - file: fieldkit/github/ghact.py
   swap:

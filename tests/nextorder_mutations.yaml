@@ -101,12 +101,8 @@
   why: the runaway brake
 - file: fieldkit/lifecycle/nextorder.py
   swap:
-  - '    if facts.get("usd", 0) > float(pol.get("usd_line", 40)):
-
-    '
-  - '    if False:
-
-    '
+  - "    if spent > float(pol.get(\"usd_line\", 40)):"
+  - "    if False:"
   why: the dollar line
 - file: fieldkit/lifecycle/nextorder.py
   swap:

@@ -6,7 +6,7 @@
   swap: ["    windows: {\"claude-\": 200000}", "    windows: {}"]
   why: "a Claude model inside Antigravity keeps its own window"
 - file: fieldkit/antigravity/hooks.py
-  swap: ["    if rotate.can_compact({\"source\": \"antigravity\"}):   #", "    if False:   #"]
+  swap: ["    if not hard and rotate.can_compact({\"source\": \"antigravity\"}):   #", "    if False:   #"]
   why: "the hook follows the common rule: no lock, no successor"
 - file: fieldkit/antigravity/hooks.py
   swap: ["            return n, _db_row(conv, h)[1]", "            pass"]

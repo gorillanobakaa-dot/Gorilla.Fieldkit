@@ -19,4 +19,4 @@
 - file: fieldkit/autopilot/repeatrefused.py
   swap: ["    return fingerprint(call.get(\"cwd\")) + \"|\" + _mode_stamp(call)", "    return fingerprint(call.get(\"cwd\"))"]
 - file: fieldkit/lifecycle/routing.py
-  swap: ["        if sid == \"unknown\":                         # L01: a file named unknown.json is a mode no session reads", "        if False:"]
+  swap: ["        from . import session_choice, sessionmode\n        sid = sid or sessionmode.session_id({})\n        if sid == \"unknown\":                         # L01: a file named unknown.json is a mode no session reads", "        from . import session_choice, sessionmode\n        sid = sid or sessionmode.session_id({})\n        if False:"]

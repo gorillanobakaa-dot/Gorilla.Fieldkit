@@ -40,3 +40,9 @@ def test_allowance_needs_a_reason_and_a_use():
     assert "starts a program" in gate.check(found, {})[0]
     assert "no reason" in gate.check(found, {"a.py::f": ""})[0]
     assert "not needed" in gate.check({}, {"a.py::f": "the steps of one install in order"})[0]
+
+
+def test_an_aliased_subprocess_start_per_item_is_found():
+    src = ("import subprocess as sp\nfrom subprocess import run as go\n"
+           "def f(items):\n    for x in items:\n        sp.run([x])\n        go([x])\n")
+    assert [line for _, line in gate.scan_source(src)] == [5, 6]

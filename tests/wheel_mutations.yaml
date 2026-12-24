@@ -12,8 +12,8 @@
   why: a missing package file must print one line, never a traceback
 - file: fieldkit/desk/findbin.py
   swap:
-  - '    if (Path(root) / CRATE / "Cargo.toml").is_file() and known.get("source") != fingerprint(root):'
-  - '    if known.get("source") != fingerprint(root):'
+  - "    if (Path(root) / crate / \"Cargo.toml\").is_file() and known.get(\"source\") != fingerprint(root, crate):"
+  - "    if known.get(\"source\") != fingerprint(root, crate):"
   why: a wheel has no Rust sources; comparing them must not crash the search
 - file: fieldkit/desk/findlist.py
   swap:

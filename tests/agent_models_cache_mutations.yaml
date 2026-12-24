@@ -1,0 +1,6 @@
+# G19.18: each mutation must make tests/test_agent_models.py fail
+- file: fieldkit/tokens/agent_models.py
+  swap:
+  - "        a = _audit_kept(2)"
+  - "        a = audit(days=2)"
+  why: the hook walks every subagent folder at each session start again
