@@ -386,6 +386,11 @@ def other_checkout(command, cwd):
     return WRONG_CHECKOUT if same_repo and mine != other and mine not in ("main", "master", "HEAD") else None
 
 
+def _covered(name, names):
+    known = covered_names() if names is None else names
+    return known is None or name in known
+
+
 def push_refusal(command, cwd="", names=None):
     """-> the route when the command hand-types a git push or `gh pr merge` in a clone a mandate covers, or aims
     ship push at another checkout of the session's repository; else None."""
@@ -404,8 +409,7 @@ def push_refusal(command, cwd="", names=None):
         name = slug.group(1).rstrip("/").rsplit("/", 1)[-1] if slug else proofs.where(where)[0]
     except Exception:  # noqa: BLE001 - not a clone (or no git): nothing to say
         return None
-    known = covered_names() if names is None else names
-    return hit if name and (known is None or name in known) else None
+    return hit if name and _covered(name, names) else None
 
 
 # -- 2026-10-27 (CRASH ~04:14: the laptop lost power below Windows while a session ran a full pre-commit suite AND a
