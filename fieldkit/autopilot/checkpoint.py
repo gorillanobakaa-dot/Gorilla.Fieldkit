@@ -144,20 +144,24 @@ def find_transcript(session_id):
     return None
 
 
+def _kept_transcript(session_id, cp):
+    """The transcript path kept in the checkpoint (walked for once, when missing or gone)."""
+    kept = Path(cp["transcript"]) if cp.get("transcript_of") == session_id and cp.get("transcript") else None
+    if kept is not None and kept.is_file():
+        return kept
+    found = find_transcript(session_id)
+    cp.update(transcript=str(found) if found else None, transcript_of=session_id)
+    return found
+
+
 def session_context(session_id, cwd=None, cp=None):
     """Tokens of the session's last call (its context size) from its transcript, through session-cost (fieldkit/tokens);
     None when unmeasured. With `cp`, the transcript path is kept in CHECKPOINT.json: the walk runs only when it is missing."""
     if not session_id:
         return None
     from . import budget
-    t = Path(cp["transcript"]) if cp and cp.get("transcript_of") == session_id and cp.get("transcript") else None
-    if t is None or not t.is_file():
-        t = find_transcript(session_id)
-        if cp is not None:
-            cp.update(transcript=str(t) if t else None, transcript_of=session_id)
-    if t is None:
-        return None
-    s = budget.transcript_summary(t)
+    t = _kept_transcript(session_id, cp) if cp is not None else find_transcript(session_id)
+    s = budget.transcript_summary(t) if t else None
     return s["context_last"] if s else None
 
 
