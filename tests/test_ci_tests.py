@@ -501,6 +501,7 @@ def test_release_reuses_a_green_main_run_and_has_no_probe_job():
     assert "\n  reuse:" in text and text.count("needs: [reuse, checks]") == 2    # F1.1: both OS shard sets wait for the lookup
     assert text.count("if: needs.reuse.outputs.run == ''") == 2       # and run only when no green main run exists
     assert "reused green main run" in text                             # the reused run id is logged
+    assert "for try in 1 2 3" in text and "lookup failed 3 times" in text and "|| true" not in text.split("id: find")[1].split("shard-windows")[0]   # G19.63
 
 
 def test_f16_cheap_checks_run_first_and_shards_wait_for_them():
@@ -681,3 +682,24 @@ def test_a_pull_request_is_compared_with_the_main_it_is_tested_with(tmp_path):
         env = {**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_ENV": str(tmp_path / event), "GROUP_BASE": "group"}
         subprocess.run(["sh", "-c", said[0]["run"]], cwd=tmp_path, env=env, check=True)
         assert (tmp_path / event).read_text().strip() == f"PR_BASE={want}"
+
+
+def test_g19_54_scoped_inputs_read_the_tree_once_not_one_git_run_per_path(monkeypatch):
+    proof = _file_proof()
+    calls = []
+    listing = ("100644 blob aaa\ta.py\x00040000 tree bbb\tsub\x00100644 blob ccc\tsub/b.py\x00"
+               "100644 blob ddd\tt1.py\x00100644 blob eee\tt2.py\x00")
+
+    def fake(*args, **kw):
+        calls.append(args)
+        return listing.strip()
+    monkeypatch.setattr(proof, "command", fake)
+    proof.head_entries.cache_clear()
+    declarations = {"t1.py": ["a.py", "sub"], "t2.py": ["sub/b.py"]}
+    monkeypatch.setattr(proof, "COMMON_INPUTS", ())
+    got = proof.scoped_inputs(["t1.py", "t2.py"], declarations)
+    again = proof.scoped_inputs(["t1.py"], declarations)
+    assert len(calls) == 1 and calls[0][:3] == ("git", "ls-tree", "-r")
+    assert proof.head_entry("sub") == "040000 tree bbb\tsub" and proof.head_entry("nope") == ""
+    assert set(got) == {"t1.py", "t2.py"} and set(again) == {"t1.py"}
+    proof.head_entries.cache_clear()
