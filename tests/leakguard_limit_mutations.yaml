@@ -1,0 +1,8 @@
+# Each row must make tests/test_leakguard.py fail:
+#   fieldkit mutate --plan tests/leakguard_limit_mutations.yaml -- python -m pytest -q -x tests/test_leakguard.py
+- file: fieldkit/method/leakguard.py
+  swap: ['    if proc._deadline != before["limit"]:', '    if False:']
+  why: a test leaves a time limit behind and other tests go red at random minutes later
+- file: fieldkit/method/leakguard.py
+  swap: ['        proc.set_deadline(before["limit"])', '        pass']
+  why: the leak is named and the tests after it still pay for it
