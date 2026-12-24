@@ -12,5 +12,6 @@ useDefault = true
 
 [allowlist]
 description = "source-file hashes kept by the dual-track documentation renderer"
+condition = "AND"          # both must hold: without this word either one alone hides a finding
 paths = ['''docs/dual-track/.*/STATE\.json$''']
 regexes = ['''^[0-9a-f]{64}$''']

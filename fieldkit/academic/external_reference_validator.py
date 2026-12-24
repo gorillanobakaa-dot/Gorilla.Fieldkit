@@ -367,10 +367,16 @@ def _report_entries_without_identifiers(no_id, total):
         print("     ... and %d more" % (len(no_id) - 10))
 
 
+def _print_verified(verified):
+    looked_up = [row for row in verified if row[3] != "C"]
+    print("  Verified:        %d" % len(looked_up))
+    print("  Format only:     %d  (well written; no register can confirm them)" % (len(verified) - len(looked_up)))
+
+
 def _print_summary(verified, failures, mismatches, unverifiable, no_id,
                    total, contact_email, offline):
     print("\n" + "=" * 70)
-    print("  Verified:        %d" % len(verified))
+    _print_verified(verified)
     print("  Failed:          %d" % len(failures))
     print("  Title mismatch:  %d" % len(mismatches))
     print("  Unverifiable:    %d" % len(unverifiable))

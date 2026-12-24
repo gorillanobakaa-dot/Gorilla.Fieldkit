@@ -41,7 +41,7 @@ stages:
     offload: {<<: *l15, argv: [emerge, run, windows-11-tweaks, --only, safety, --local, --no-fix]}
     run:
       cmd: ["{powershell}", -NoProfile, -ExecutionPolicy, Bypass, -Command,
-            'Get-ChildItem modules -Filter Test-SafetyLogic.ps1 -Recurse | ForEach-Object { & $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "FAIL $($_.FullName)"; exit 1 } }']
+            '$t = @(Get-ChildItem modules -Filter Test-SafetyLogic.ps1 -Recurse); if (-not $t) { Write-Host "FAIL no safety test was found"; exit 1 }; $t | ForEach-Object { & $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "FAIL $($_.FullName)"; exit 1 } }']
       cwd: "{src}"
     timeout: 900
     inputs: ["{src}/modules/**/*.ps1"]

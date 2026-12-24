@@ -213,7 +213,8 @@ if ask_step "Make a private Python environment in $SRC/.venv and install $WHAT?"
     esac
   fi
   # P9: compile once, and keep .pyc writing on when an agent sets PYTHONDONTWRITEBYTECODE=1 (fieldkit pycache)
-  if [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ]; then (cd "$SRC" && "$VPY" -m fieldkit pycache warm --install-pth >/dev/null 2>&1) || true; fi
+  if [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ]; then (cd "$SRC" && "$VPY" -m fieldkit pycache warm --install-pth >/dev/null 2>&1) ||
+    note "NOT done    the program files were not prepared for a fast start; later: fieldkit pycache warm --install-pth"; fi
 else
   say "No environment made. To use Fieldkit without it: cd $SRC && $PY -m fieldkit doctor --lean"
   VPY="$PY"
@@ -226,10 +227,10 @@ fi
 if [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
 
 # Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
-if [ -f "$SRC/fieldkit/voice/hook.py" ]; then "$VPY" -m fieldkit voice wire --add || true; fi
+if [ -f "$SRC/fieldkit/voice/hook.py" ]; then "$VPY" -m fieldkit voice wire --add || say "(voice alerts not set up; later: fieldkit voice wire --add)"; fi
 
 # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice. Never stops the install.
-if [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || true; fi
+if [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || say "(GitHub speed settings not looked at; later: fieldkit github welcome)"; fi
 
 # 5 the doctor, optional rules, and the list
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
