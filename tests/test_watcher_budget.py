@@ -111,6 +111,20 @@ def test_progress_rule_does_not_read_the_plan_inside_its_hour():
     assert keeper.rule_progress(P(), {"every_h": 1}, st, {"now": 1000.0 + 60}) == []
 
 
+def test_an_unchanged_plan_is_read_once_an_hour_not_every_round():
+    """2026-12-24: the numbers had not changed, so nothing was written down and every round read the plan again, 45 s."""
+    reads = []
+
+    class P:
+        def progress(self):
+            reads.append(1)
+            return "x"
+    st = {"progress": {"line": "x", "at": 1000.0}}
+    for minute in (61, 66, 71):
+        assert keeper.rule_progress(P(), {"every_h": 1}, st, {"now": 1000.0 + minute * 60}) == []
+    assert len(reads) == 1
+
+
 def _ran(name, cpu_s, at):
     (registry.state_dir() / "loops.jsonl").write_text(json.dumps({"t": at, "name": name, "cpu_s": cpu_s, "mb": 1}) + "\n",
                                                       encoding="utf-8")

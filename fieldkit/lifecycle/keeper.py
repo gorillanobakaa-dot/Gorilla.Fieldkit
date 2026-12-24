@@ -2338,12 +2338,13 @@ def rule_progress(p, cfg, st, ctx):
     when the numbers changed and at most every every_h hours."""
     read = getattr(p, "progress", None)
     last = st.get("progress") or {}
-    if ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
-        return []                                        # said less than every_h ago: reading the plan again (3 CPU-s) changes nothing
+    if ctx["now"] - float(last.get("read") or last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+        return []                                        # read less than every_h ago: the plan costs seconds to read
     line = read() if read else ""
     if not line:
         return []
-    if last.get("line") == line or ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+    if last.get("line") == line:                         # nothing new to say, but it was read: the next look is in every_h
+        st["progress"] = dict(last, read=ctx["now"])
         return []
     st["progress"] = {"line": line, "at": ctx["now"]}
     return [_act("progress", "progress", line)]

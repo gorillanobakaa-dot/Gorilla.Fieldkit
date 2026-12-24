@@ -18,9 +18,12 @@ def known_rows(root=None):
     return {p.stem for p in folder.glob("*.md")} if folder.is_dir() else None
 
 
-def unrowed(text, root=None):
-    """-> [heading] of each owner-order section of `text` that names no plan row id that exists in docs/plan/rows."""
-    known = known_rows(root)
+def unrowed(text, root=None, known=None):
+    """-> [heading] of each owner-order section of `text` that names no plan row id that exists in docs/plan/rows.
+    `known`: the row ids when the caller has them; else they are read once, and only for a text with an order in it."""
+    if not ORDER.search(str(text or "")):
+        return []
+    known = known_rows(root) if known is None else known
     secs, cur = [], None
     for ln in str(text or "").splitlines():
         m = HEADING.match(ln)
@@ -49,9 +52,10 @@ def in_briefs(root):
     folder = Path(root) / "state" / "briefs"
     if not folder.is_dir():
         return out
+    known = known_rows()                               # once: 1,451 briefs asked for the same 972 names (2026-12-24)
     for p in sorted(folder.rglob("*.md")):
         try:
-            heads = unrowed(p.read_text(encoding="utf-8"))
+            heads = unrowed(p.read_text(encoding="utf-8"), known=known)
         except (OSError, UnicodeError):
             continue
         if heads:

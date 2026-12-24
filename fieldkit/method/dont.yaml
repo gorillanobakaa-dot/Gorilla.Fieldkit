@@ -1025,3 +1025,8 @@ rules:
     cost: "2026-12-24: the train began a new round of 20 minutes for a request that had been merged ten minutes before, while 15 green ones waited."
     do: "After every long wait ask which items are still open, drop the rest, then go on."
     proof: "tests/test_batch.py"
+  - id: loop.what-was-read-is-written-down-even-when-nothing-changed
+    dont: "Write down the time of a look only when it found something new."
+    cost: "2026-12-24: the plan had not changed, so the hourly look ran in every round: up to 45 s of processor each, on a loop that runs all day."
+    do: "Write the time of the look itself. Then 'once an hour' is true also in a quiet hour."
+    proof: "tests/test_watcher_budget.py"

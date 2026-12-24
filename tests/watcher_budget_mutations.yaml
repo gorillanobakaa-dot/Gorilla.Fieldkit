@@ -24,3 +24,8 @@
 - file: fieldkit/core/settings.py
   swap: ["@functools.lru_cache(maxsize=8)\ndef _main_checkout", "@functools.lru_cache(maxsize=0)\ndef _main_checkout"]
   why: "two files are read for every state path"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        st["progress"] = dict(last, read=ctx["now"])'
+  - '        pass'
+  why: an unchanged plan is read again in every round

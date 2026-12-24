@@ -323,7 +323,7 @@ def _own_reds(run, repo, branch, pr, runs, base, runner=None):
         log = []
         if rn.get("databaseId"):
             ok, out, _ = _gh(run, repo, "run", "view", str(rn["databaseId"]), "--log-failed")
-            log = out.splitlines()[-60:] if ok else []
+            log = strikes.telling_lines(out.splitlines()) if ok else []
         strikes.count_red(branch, sha, log, strikes.merge_base(sha, base, repo), rn.get("name") or "red", pr=pr,
                           job=rn.get("name") or "", runner=runner, inbox=lambda *a, **k: None)
     return len(strikes.load()["strikes"].get(branch, {}).get("rounds", []))

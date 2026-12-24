@@ -546,3 +546,14 @@ def test_the_recount_uses_the_same_judge(monkeypatch):
     r = strikes.recount("feat/u", fetch=fetch, logger=lambda run: _log("tests/a.py::t", "ubuntu", "windows"), base_of=lambda h: "b",
                         runner=_boom)
     assert r["own"] == 1
+
+
+def test_the_send_keeps_the_name_of_the_failed_test_from_a_long_log(store, monkeypatch):
+    seen = []
+    log = "\n".join(["FAILED tests/test_a.py::test_b - boom"] + ["adding up"] * 200)
+    monkeypatch.setattr(ship, "_gh", lambda *a, **k: (True, log, ""))
+    monkeypatch.setattr(strikes, "merge_base", lambda *a, **k: "base")
+    monkeypatch.setattr(strikes, "red_heads", lambda runs: runs)
+    monkeypatch.setattr(strikes, "count_red", lambda branch, sha, lines, *a, **k: seen.extend(lines))
+    ship._own_reds(None, ".", "fix/long", 7, {"ddd": {"databaseId": 4}}, "main")
+    assert seen[0].startswith("FAILED tests/test_a.py")

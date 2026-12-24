@@ -96,3 +96,6 @@
 - file: fieldkit/method/strikes.py
   swap: ['    except Exception:  # noqa: BLE001 - GitHub does not answer', '    except ImportError:  # noqa: BLE001 - GitHub does not answer']
   why: GitHub down stops the whole count
+- file: fieldkit/method/ship.py
+  swap: ['strikes.telling_lines(out.splitlines()) if ok', 'out.splitlines()[-60:] if ok']
+  why: the send forgets the name of the failed test in a long log
