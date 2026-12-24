@@ -36,6 +36,29 @@ def test_windows_reconnect_uses_the_radio_incantation_then_netsh():
     assert calls[1] == ["netsh", "wlan", "connect", "name=TheHotspot"]
 
 
+def test_the_radio_check_runs_on_the_first_try_of_a_drop_not_on_each_retry(monkeypatch):
+    """G19.51: PowerShell (up to 30 s inside the one loop) once per drop; the retries only join the network."""
+    calls = []
+    net.reconnect("TheHotspot", platform="win32", runner=lambda a, timeout=30: calls.append(a) or "",
+                  log=lambda s: None, radio=False)
+    assert calls == [["netsh", "wlan", "connect", "name=TheHotspot"]]
+    radios, seq, clock = [], iter([False] * 6), {"t": 1000.0}
+    monkeypatch.setattr(watchdog, "online", lambda *a, **k: next(seq))
+    monkeypatch.setattr(watchdog, "reconnect", lambda *a, **k: radios.append(k.get("radio")))
+    monkeypatch.setattr(watchdog, "manual_switch_active", lambda *a, **k: False)
+    for name in ("log", "speak"):
+        monkeypatch.setattr(watchdog, name, lambda *a, **k: None)
+    monkeypatch.setattr(watchdog, "paused", lambda *a, **k: False)
+
+    def sleep(_):
+        clock["t"] += 20
+        if clock["t"] > 1000.0 + 20 * 6:
+            raise StopIteration
+    with pytest.raises(StopIteration):
+        watchdog.loop(ssid="Home", _now=lambda: clock["t"], _sleep=sleep, reconnect_after=0, alarm_after=10 ** 9)
+    assert radios[0] is True and set(radios[1:]) == {False} and len(radios) >= 3
+
+
 def test_windows_autostart_is_not_touched():
     out = wdinstall.plan(platform="win32")
     assert out["status"] == "not-this-platform"
