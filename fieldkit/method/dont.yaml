@@ -84,6 +84,11 @@ rules:
     do: "Cap by measured dollars per session and per day. The fixed money line and the lock after it stay: they are the brake for a model gone wrong (owner 2026-12-22)."
     proof: tests/test_rotate.py
   # ---- hooks and loops ------------------------------------------------------------------------------------------
+  - id: loop.pay-for-the-laptop-not-for-yours
+    dont: "Call a loop, hook or watcher cheap because this computer hardly notices, or trust a temperature limit to protect an old one."
+    cost: "2026-12-24: one keeper round cost 113 CPU-seconds (budget 5), 2,612 in 6 hours. A 2010 laptop has 2 slow cores and a BIOS that keeps the fan quiet until 80-90 C: it slows to a crawl or switches off, and for some people it is the only link to the world."
+    do: "Give CPU-seconds and MB of one round, before and after. Ask each question once per round, read the one file you need. A scheduled loop calls registry.note_loop at its end and registry.rest_left at its start: it rests as long as it cost."
+    proof: "tests/test_watcher_budget.py"
   - id: loop.looking-is-not-acting
     dont: "Let a status, list or --help command start work, spend money or write a tracked file."
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
