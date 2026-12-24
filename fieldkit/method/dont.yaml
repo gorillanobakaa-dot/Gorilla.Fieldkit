@@ -479,6 +479,16 @@ rules:
     cost: "2026-12-24 21:16: one merge was installed three times in 80 seconds. `fieldkit` was gone for 25, 7 and 7 seconds, and the voice step did this at every update, also when nothing was new."
     do: "Ask inside the lock whether the copy in use is already that commit and starts; then leave it alone. Only a person's own command installs it again."
     proof: tests/test_wheelswap.py
+  - id: tool.know-whose-folder-it-is
+    dont: "Take a folder for your own because one of your files lies in it, and then replace or move everything there."
+    cost: "2026-12-24: a release update took Python's package folder for a Fieldkit folder. The next release would have moved 9,272 files of other programs away on one computer, pip among them, and called it a success."
+    do: "Before a tool replaces a folder, prove the folder is only its own: refuse a shared place (site-packages, a home, a drive), and put another program's file into the test folder. If the old code is already out, make the new version refuse there, so that the old code undoes its work."
+    proof: tests/test_relupdate.py
+  - id: message.not-looked-at-is-not-ok
+    dont: "Write `[ok] SKIPPED` for a part that could not be looked at."
+    cost: "From 2026-12-11 to 2026-12-24 every background update skipped the rules, the hooks and the skills, and its log said ok for each of them."
+    do: "Keep skipped-because-nothing-to-do apart from could-not-look. The second is not ok, names its reason and changes the exit code."
+    proof: tests/test_sync_update.py
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
@@ -1415,6 +1425,11 @@ rules:
     cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
     do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: gate.main-is-the-first-to-ask
+    dont: "Add a gate or change a list that a check compares, when that check runs only on main."
+    cost: "2026-12-24: a new gate for every repository was green at the request. The script that compares the list of gates ran only on main and turned it red, and version 0.12.1 waited."
+    do: "Give a quick check that only main runs a gate of its own in fieldkit/method/preflight.yaml, awake on the files it compares."
+    proof: "fieldkit/method/preflight.yaml"
   - id: port.a-new-computer-has-no-git
     dont: "Start git, a compiler or any other developer program from code that runs on a user's first start, and take it for granted."
     cost: "2026-12-24: the proof of the double-click installer ran on clean computers. Without git the first start of Fieldkit stopped with an error and had no commands; the public v0.12.0 has the same fault for everyone who installs it from the zip. Every earlier test ran on computers that have git."

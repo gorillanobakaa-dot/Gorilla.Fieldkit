@@ -4,3 +4,18 @@
   - '    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"'
   - '    path = Path(f(row)) if f else Path(__file__).resolve().parents[2] / planrows.FOLDER / f"{row}.md"'
   why: the note is written into the folder the code runs from, and that copy then refuses every update
+- file: fieldkit/core/sync.py
+  swap: ['    return not (Path(root) / ".git").exists() or not _git(', '    return not _git(']
+  why: a release folder has no git, and an update brings its rules and hooks all the same
+- file: fieldkit/core/sync.py
+  swap: ['tree = None if env.get("FIELDKIT_SYNC_FROM_SOURCE") else tree', 'tree = tree']
+  why: the source folder does the work itself, it never hands the command on again
+- file: fieldkit/core/sync.py
+  swap: ['.is_file() and not relupdate.packaged(tree):', '.is_file():']
+  why: a package folder is no source folder
+- file: fieldkit/core/sync.py
+  swap: ['    return {"repo": what, "ok": False, "verdict": "UNKNOWN"', '    return {"repo": what, "ok": True, "verdict": "UNKNOWN"']
+  why: a part that could not be looked at is never called fine
+- file: fieldkit/core/sync.py
+  swap: ['    if relupdate.packaged(root):', '    if False:']
+  why: a wheel without its source folder writes no rules or hooks from an incomplete copy

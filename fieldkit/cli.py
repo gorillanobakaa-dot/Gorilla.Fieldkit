@@ -1837,6 +1837,9 @@ def cmd_goal(a):
 
 def cmd_sync(a):
     from .core import sync
+    code = sync.from_source(sync.words_of(a))              # a wheel holds no rules, hooks or skills: its source folder does the work
+    if code is not None:
+        return code
     from . import refusals                      # P23: the refusals ledger of both computers meets at every sync
     refusals.sync_quiet()
     rows = sync.run(do_apply=a.apply, extra=a.repo, fetch=not a.no_fetch)

@@ -16,3 +16,15 @@
 - file: fieldkit/core/relupdate.py
   swap: ['    return rel.split("/")[0] in keep', '    return False']
   why: The person's own folders are never replaced.
+- file: fieldkit/core/relupdate.py
+  swap: ["    if packaged(root):\n        return \"\"\n", ""]
+  why: a release is never unpacked over the other packages of a Python
+- file: fieldkit/core/relupdate.py
+  swap: [' or any(root.glob("fieldkit-*.dist-info"))', '']
+  why: a package folder with another name is known by what pip wrote there
+- file: fieldkit/__init__.py
+  swap: ["    raise ImportError(", "    str("]
+  why: an older copy that unpacks a release over a package folder must put everything back
+- file: fieldkit/__init__.py
+  swap: ['        and not _os.path.isdir(_os.path.join(_top, f"fieldkit-{__version__}.dist-info"))', '']
+  why: a version that pip installed loads, whatever an earlier try left behind

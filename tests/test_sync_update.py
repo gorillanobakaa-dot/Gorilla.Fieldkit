@@ -127,6 +127,71 @@ def test_merged_rules_reach_the_agents_by_themselves_but_never_the_first_time_or
     assert sync.rules_row(here, home, run)["verdict"] == "SKIPPED" and len(calls) == 1
 
 
+def test_a_release_folder_gets_the_new_rules_and_hooks_too(tmp_path, monkeypatch):
+    """2026-12-24: it has no git, git was asked whether its rules are merged, and every update skipped them as "[ok]"."""
+    from fieldkit import portable, rules
+    folder, calls = tmp_path / "Fieldkit", []
+    folder.mkdir()
+    monkeypatch.setattr(rules, "carried", lambda home=None: {"claude-code": "x"})
+    run = lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, '[{"path": "CLAUDE.md", "done": "updated"}]', "")  # noqa: E731
+    assert sync.rules_row(folder, tmp_path, run)["verdict"] == "WRITTEN" and calls
+    state = {"ok": False}
+    monkeypatch.setattr(sync, "ROOT", folder)
+    monkeypatch.setattr(portable, "check", lambda home: [{"id": "guard-hooks", "ok": state["ok"]}])
+    monkeypatch.setattr(portable, "apply", lambda home: state.update(ok=True))
+    assert sync.portable_row(tmp_path)["verdict"] == "WRITTEN" and state["ok"]
+    alone = tmp_path / "site-packages"                          # a wheel without its source folder: nothing to write from
+    alone.mkdir()
+    state["ok"], before = False, len(calls)
+    monkeypatch.setattr(sync, "ROOT", alone)
+    for row in (lambda: sync.portable_row(tmp_path), lambda: sync.rules_row(alone, tmp_path, run)):
+        with pytest.raises(RuntimeError, match="source folder is gone"):
+            row()
+    assert not state["ok"] and len(calls) == before
+
+
+def test_a_wheel_lets_the_folder_it_was_built_from_do_the_update(tmp_path, monkeypatch):
+    src, wheel, stamp = _fieldkit_tree(tmp_path / "src"), tmp_path / "site-packages", tmp_path / "stamp.json"
+    wheel.mkdir()
+    stamp.write_text(json.dumps({"source": str(src)}), encoding="utf-8")
+    assert sync.source_tree(wheel, stamp) == src and sync.source_tree(src, stamp) is None
+    stamp.write_text(json.dumps({"source": str(wheel)}), encoding="utf-8")
+    monkeypatch.setattr("fieldkit.core.installed._sibling_installed", lambda env: None)
+    assert sync.source_tree(wheel, stamp) is None               # a stamp that names a package folder is no source
+    ran = []
+    run = lambda cmd, **kw: ran.append((cmd, kw)) or subprocess.CompletedProcess(cmd, 3)  # noqa: E731
+    monkeypatch.setattr(sync, "cwd_checkout", lambda cwd=None: tmp_path / "mine")
+    assert sync.from_source(["--apply"], src, run, {"A": "1"}) == 3
+    (cmd, kw), = ran
+    assert cmd[1:] == ["-m", "fieldkit", "sync", "--apply", "--repo", str(tmp_path / "mine")] and kw["cwd"] == str(src)
+    assert sync.from_source(["--apply"], src, run, kw["env"]) is None and len(ran) == 1      # never a second time
+    assert kw["env"]["A"] == "1"
+    import argparse
+    from fieldkit import cli
+    monkeypatch.setattr(sync, "from_source", lambda words: ran.append(words) or 7)
+    asked = argparse.Namespace(apply=True, repo=["x"], no_fetch=True, json=True)
+    assert cli.cmd_sync(asked) == 7 and ran[-1] == ["--apply", "--no-fetch", "--json", "--repo", "x"]
+
+
+def test_a_part_that_could_not_be_looked_at_is_not_ok(monkeypatch):
+    from fieldkit import rules_song
+
+    def gone(*a, **k):
+        raise FileNotFoundError("rules/song.yaml")
+    monkeypatch.setattr(sync, "repos", lambda extra=(): [])
+    monkeypatch.setattr("fieldkit.core.relupdate.row", lambda *a, **k: None)
+    monkeypatch.setattr("fieldkit.core.installed.locate", gone)
+    monkeypatch.setattr(sync, "skills_row", lambda apply: {"repo": "agent skills", "ok": True, "verdict": "OK", "why": ""})
+    monkeypatch.setattr(rules_song, "inventory", gone)
+    monkeypatch.setattr(rules_song, "store_apply", lambda *a, **k: [])
+    monkeypatch.setattr(sync, "rules_row", gone)
+    monkeypatch.setattr(sync, "portable_row", gone)
+    monkeypatch.setattr("fieldkit.compileonce.build", lambda root: None)
+    rows = {r["repo"]: r for r in sync.run(do_apply=True, fetch=False)}
+    assert not any(rows[n]["ok"] for n in ("installed copy", "instruction files", "agent rules", "portable items")), rows
+    assert "song.yaml" in rows["instruction files"]["why"] and sync.exit_code(rows.values()) == 3
+
+
 def _fieldkit_tree(root):
     (root / "fieldkit" / "core").mkdir(parents=True)
     (root / "fieldkit" / "core" / "sync.py").write_text("", encoding="utf-8")

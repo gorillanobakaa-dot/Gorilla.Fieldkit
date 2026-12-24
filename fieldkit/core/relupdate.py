@@ -70,11 +70,21 @@ def vkey(v):
     return tuple(int(x) for x in re.findall(r"\d+", v.split("+")[0].split("-")[0]))
 
 
+def packaged(root=ROOT):
+    """`root` is the folder where Python keeps ALL its packages, not a folder of Fieldkit's own (a wheel runs there)."""
+    root = Path(root)
+    return root.name.lower() in ("site-packages", "dist-packages") or any(root.glob("fieldkit-*.dist-info"))
+
+
 def kind(root=ROOT):
-    """'git' (sync moves it), 'release' (this module moves it) or '' (not a Fieldkit folder)."""
+    """'git' (sync moves it), 'release' (this module moves it) or '' (not a Fieldkit folder).
+    2026-12-24: a wheel's root counted as a release folder. The next release would have moved every other package of that
+    Python into the backup: 9,272 files counted on one computer, pip among them."""
     root = Path(root)
     if (root / ".git").exists():
         return "git"
+    if packaged(root):
+        return ""
     return "release" if (root / "fieldkit" / "core" / "doctor.py").is_file() else ""
 
 

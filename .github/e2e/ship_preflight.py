@@ -25,8 +25,8 @@ with tempfile.TemporaryDirectory() as d:
     repo.mkdir()
     git(repo, "init", "-q")
     rc, out = fk("ship", "preflight", "--repo", str(repo), "--all", "--json")
-    # the one gate every repository gets (shippreflight.EVERY_REPO), and nothing a repository did not declare
-    assert rc == 0 and [g["id"] for g in json.loads(out)["ran"]] == ["workflow-files"], out
+    # the gates every repository gets (shippreflight.EVERY_REPO), and nothing a repository did not declare
+    assert rc == 0 and [g["id"] for g in json.loads(out)["ran"]] == ["workflow-files", "repair-lesson"], out
     (repo / ".github").mkdir()
     (repo / ".github" / "preflight.yaml").write_text(
         "gates:\n- id: planted\n  what: a gate that always fails\n  cmd: [python, -c, 'import sys; sys.exit(1)']\n"
