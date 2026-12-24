@@ -27,6 +27,6 @@
   why: a row whose work is merged would be called open work
 - file: fieldkit/planrows.py
   swap:
-  - "                print(p.read_text(encoding=\"utf-8\"), end=\"\")\n                _print_history(rest, root)"
-  - "                print(p.read_text(encoding=\"utf-8\"), end=\"\")"
+  - "                _print_row(p.read_text(encoding=\"utf-8\"))\n                _print_history(rest, root)"
+  - "                _print_row(p.read_text(encoding=\"utf-8\"))"
   why: the history nobody prints is the history nobody reads
