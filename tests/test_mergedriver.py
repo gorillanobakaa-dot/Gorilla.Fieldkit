@@ -480,3 +480,38 @@ def test_the_installer_works_when_it_is_run_as_a_file_at_a_terminal(tmp_path, mo
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
     assert alone.install(str(tmp_path))["changed"]
     assert alone._git(tmp_path, "config", "--get", f"merge.{md.DRIVER}.driver").stdout.strip()
+
+
+# -- the plan table and the short names --
+def _merge(tmp_path, path, base, ours, theirs):
+    files = [tmp_path / n for n in "oab"]
+    for f, t in zip(files, (base, ours, theirs)):
+        f.write_bytes(t.encode("utf-8"))
+    return md.merge(*files, path), files[1].read_bytes().decode("utf-8")
+
+
+PLAN = "# Plan\n\n| ID | What |\n|---|---|\n| G1.1 | one |\n| G1.2 | two |\n\ntext\n"
+
+
+def test_two_prs_editing_neighbouring_plan_rows_merge_by_row_id(tmp_path):
+    ours = PLAN.replace("| one |", "| one DONE |").replace("| G1.2 | two |\n", "| G1.2 | two |\n| G1.3 | ours |\n")
+    theirs = PLAN.replace("| two |", "| two DONE |").replace("| G1.2 | two DONE |\n", "| G1.2 | two DONE |\n| G1.4 | t |\n")
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", PLAN, ours, theirs)
+    assert rc == 0 and "<<<<" not in out
+    for row in ("| G1.1 | one DONE |", "| G1.2 | two DONE |", "| G1.3 | ours |", "| G1.4 | t |"):
+        assert out.count(row) == 1
+    assert out.startswith("# Plan\n") and out.endswith("\ntext\n")
+
+
+def test_one_row_edited_two_ways_is_still_a_conflict(tmp_path):
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", PLAN, PLAN.replace("| one |", "| ours |"),
+                     PLAN.replace("| one |", "| theirs |"))
+    assert rc == 1 and "<<<<" in out
+
+
+def test_two_new_short_names_in_the_same_place_both_stay(tmp_path):
+    base = "# names\naliases:\n  push: {run: ship push}\n  rm: {run: size recycle}\n"
+    ours = base.replace("  rm:", "  one: {run: one}\n  rm:")
+    theirs = base.replace("  rm:", "  two: {run: two}\n  rm:")
+    rc, out = _merge(tmp_path, "fieldkit/desk/aliases.yaml", base, ours, theirs)
+    assert rc == 0 and "  one:" in out and "  two:" in out and "<<<<" not in out

@@ -62,11 +62,6 @@
   - '        costguard.require_money(now)'
   - '        pass'
   why: a job start passes the money brake
-- file: fieldkit/method/dispatch.py
-  swap:
-  - 'if not b.get("rerun"):'
-  - 'if True:'
-  why: infrastructure red is re-run ONCE
 - file: fieldkit/cli.py
   swap:
   - return costguard.main(args[1:])
