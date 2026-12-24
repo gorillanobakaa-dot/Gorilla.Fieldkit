@@ -49,6 +49,16 @@ def gate(repo, git, local_tests=False, env=None, **kw):
         return "run-local", "inside GitHub CI: the tests run here"
     return decide(repo, git, local_tests=local_tests, **kw)
 
+
+ENDED = ("green", "red")
+
+
+def _ended(st, text, url):
+    if st == "green":
+        return "skip", f"TRUSTED-CI {url} ({text})"
+    return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
+
+
 def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state, sleep=time.sleep, clock=time.monotonic, ignore=(),
            only=()):
     """The verdict for one `tests: ci` stage of the checkout `repo`. `git(*args)` -> text or None.
@@ -76,10 +86,8 @@ def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state
         while True:
             kw = {k: tuple(v) for k, v in (("ignore", ignore), ("only", only)) if v}
             st, text, url = state(slug, sha, **kw)
-            if st == "green":
-                return "skip", f"TRUSTED-CI {url} ({text})"
-            if st == "red":
-                return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
+            if st in ENDED:
+                return _ended(st, text, url)
             if st == "running":               # a long queue is no failure: the bound counts only while no run exists
                 t0 = clock()
             if clock() - t0 >= wait_s:
