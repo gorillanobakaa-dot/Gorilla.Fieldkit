@@ -68,3 +68,10 @@ def test_a_waiting_person_or_dead_process_is_never_stopped(tmp_path, monkeypatch
     assert hung.scan(is_alive=lambda r: True) == []          # a console: a person can press a key
     hung.mark(False)
     assert hung.scan(is_alive=lambda r: False) == []         # gone: only the marker is removed
+
+
+def test_the_verdict_of_a_proof_is_never_on_a_hidden_page():
+    """2026-12-24: 26 rows were caught, the total was on page 3, and the script that waited for it did not send the work."""
+    from fieldkit import pager
+    hidden = ["CAUGHT   a.py: one", "SURVIVED a.py: two", "ordinary words", "1 caught, 1 survived, 0 refused"]
+    assert pager.must_keep(hidden) == [hidden[1], hidden[3]]
