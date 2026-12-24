@@ -92,12 +92,23 @@ def manual_switch_active(platform=None, now=None):
         return False
 
 
-def fallback_saved_ssid(exclude=(), platform=None):
-    """Pick the strongest saved Wi-Fi network currently in range (100% offline, no passwords read)."""
+def saved_ssids(platform=None):
+    """The saved Wi-Fi profile names (no passwords read). The watchdog lists them once per offline episode."""
     try:
         from ..network import radios as R
         sysname = {"win32": "windows", "darwin": "darwin", "linux": "linux"}[_plat(platform)]
-        saved = {p["ssid"] for p in R.list_profiles(with_details=False, sysname=sysname) if p.get("ssid")}
+        return {p["ssid"] for p in R.list_profiles(with_details=False, sysname=sysname) if p.get("ssid")}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def fallback_saved_ssid(exclude=(), platform=None, saved=None):
+    """Pick the strongest saved Wi-Fi network currently in range (100% offline, no passwords read). `saved` is the
+    profile list already read (the scan is the part that must be fresh)."""
+    try:
+        from ..network import radios as R
+        sysname = {"win32": "windows", "darwin": "darwin", "linux": "linux"}[_plat(platform)]
+        saved = set(saved_ssids(platform) if saved is None else saved)
         saved -= {x for x in (exclude or ()) if x}
         if not saved:
             return ""

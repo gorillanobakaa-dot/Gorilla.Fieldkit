@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 from fieldkit.github import limits, ghnow
-from fieldkit.method import ciplan, dispatch
+from fieldkit.method import ciplan
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -84,7 +84,6 @@ def test_every_reader_takes_its_number_from_the_one_file():
     assert ghnow.config()["limits"] == {k: a[k] for k in ("linux", "windows", "macos")}
     assert ghnow.config()["account_total"] == a["total"]
     assert ciplan.load_config(ROOT / ".github/ci.yaml")["slots"]["account_limit"] == w["total"]
-    assert {k: dispatch.policy()["slots"][k] for k in ("windows", "linux")} == {"windows": w["windows"], "linux": w["linux"]}
 
 
 def test_no_other_file_types_a_runner_count():
@@ -94,5 +93,4 @@ def test_no_other_file_types_a_runner_count():
     assert "account_total" not in load("fieldkit/github/ghnow.yaml")
     assert not {"free_slots", "pro_slots"} & set(load("fieldkit/github/ghnow.yaml")["speed"])
     assert "account_limit" not in load(".github/ci.yaml")["slots"]
-    assert "slots" not in load("fieldkit/method/dispatch.yaml")["dispatch"]
     assert not ciplan.slot_problems(ciplan.load_config(ROOT / ".github/ci.yaml"))        # the shared budgets fit the working limit

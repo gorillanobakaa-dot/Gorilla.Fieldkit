@@ -43,8 +43,8 @@ def save_state(st):
 
 
 def _ledger_dir():
-    from ..method import duration as dur
-    return Path(dur.ledger_dir())
+    from ..method import flaky
+    return flaky.ledger_dir()
 
 
 def events(st, root=None):
@@ -307,7 +307,7 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
             bp.write_text(f"# Fix PR #{ev['pr']}, sent back ({ev['kind']})\n\n{ev['why']}\n\n"
                           f"The PR's owner ({station or 'unknown'}) is not running. Check out the PR's branch, fix the "
                           "cause, push (`fieldkit ship push --auto`): the dispatcher takes it back when the head "
-                          f"changes. Read why: `fk dispatch status {ev['pr']}`.\nPLAN ITEM: {pol.get('plan', 'G11.42')}\n",
+                          f"changes. Read why: `fk gh pr {ev['pr']}`.\nPLAN ITEM: {pol.get('plan', 'G11.42')}\n",
                           encoding="utf-8")
             out.append(keeper._start(p, "pr_events", ev["key"], bp, f"PR #{ev['pr']} {ev['kind']}, no warm owner: fix job",
                                      ctx, model=pol.get("fix_model", "sonnet")))
@@ -351,7 +351,7 @@ def rule_zero_heartbeat(p, cfg, st_keeper, ctx, ports=None, pol=None):
         st["stalls"][key] = ctx["now"]
         keys.append(key)
         lines.append(f"STALL {slug.replace('__', '/')}: no merge for {int((ctx['now'] - last) / 60)} min with {n} PR(s) "
-                     "queued (`fk dispatch status`)")
+                     "queued (`fk train`)")
     if pol.get("job_done", True):
         for t in ctx["led"].values():
             if t.get("status") != "done" or t.get("id", "_seeded") in st["done_jobs"]:
