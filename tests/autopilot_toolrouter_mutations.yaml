@@ -28,7 +28,7 @@
   swap: ["    if _ACCOUNT_SHAPE.search(norm) and not ((_CODE.search(norm) or _DATA.search(name)) and _tracked(path)):", "    if _ACCOUNT_SHAPE.search(norm) and not (_CODE.search(norm) or _DATA.search(name)):"]
   why: "a private config.json or profiles table that is not in the repository is opened by the Read tool"
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ["        if any(a <= ref.start(1) < b for a, b in reads):", "        if False:"]
+  swap: [" or any(a <= ref.start(1) < b for a, b in reads):", ":"]
   why: "a plain read (cat, sed -n, git add) of a file whose text holds a push is refused as a hand-typed push again"
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["    return word.lower() in READERS", "    return True"]

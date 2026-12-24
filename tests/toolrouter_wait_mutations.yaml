@@ -47,7 +47,7 @@
   why: the router corrects the line instead of costing a turn
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - '           else loop_rewrite(command) or pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)'
+  - '           else sleep_rewrite(command) if r["route"] == "sleep-to-wait" else None)'
   - '           else None)'
   why: a look at the own background command after a pause costs a turn again (48 of 156 refusals in one night)
 - file: fieldkit/autopilot/toolrouter.py
@@ -72,8 +72,8 @@
   why: a pause before any other look costs a turn again (33 of 343 refusals in a day)
 - file: fieldkit/autopilot/toolrouter.py
   swap:
-  - 'else loop_rewrite(command) or pause_rewrite(command) if'
-  - 'else pause_rewrite(command) if'
+  - '    return loop_rewrite(command) or pause_rewrite(command)'
+  - '    return pause_rewrite(command)'
   why: a sleeping loop on the own background output costs a turn again
 - file: fieldkit/autopilot/toolrouter.py
   swap:

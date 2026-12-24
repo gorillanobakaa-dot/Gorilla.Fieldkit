@@ -329,6 +329,16 @@ def python_code_text(text):
     return "\n".join(lines)
 
 
+def _script_text(path):
+    """-> the code of a script file, at most SCRIPT_MAX bytes; "" when it is not there or cannot be read."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            text = fh.read(SCRIPT_MAX)
+    except OSError:
+        return ""
+    return python_code_text(text) if path.lower().endswith(".py") else text
+
+
 def script_push_folder(command, cwd=""):
     """G15.46: -> the folder a script FILE named in the command pushes from (a hand-typed push put in a file, then run
     in the background, is still a hand-typed push), or None. Reads only files that exist, at most SCRIPT_MAX bytes.
@@ -340,15 +350,7 @@ def script_push_folder(command, cwd=""):
         if TEST_FILE.search(ref.group(1)) or any(a <= ref.start(1) < b for a, b in reads):
             continue
         f = os.path.join(_folder(command, ref.start(), where), os.path.expanduser(_unquote(ref.group(1))))
-        try:
-            if not os.path.isfile(f):
-                continue
-            with open(f, "r", encoding="utf-8", errors="replace") as fh:
-                text = fh.read(SCRIPT_MAX)
-        except OSError:
-            continue
-        if f.lower().endswith(".py"):
-            text = python_code_text(text)
+        text = _script_text(f) if os.path.isfile(f) else ""
         if GIT_PUSH.search(text) or PY_PUSH.search(text):
             return _folder(command, ref.start(), where)
     return None
@@ -1108,6 +1110,10 @@ def loop_rewrite(command):
     return command[:loop.start()] + _wait_for(tree, path, LOOP_WAIT_S) + command[loop.end():]
 
 
+def sleep_rewrite(command):
+    return loop_rewrite(command) or pause_rewrite(command)
+
+
 def _one_pause(parts):
     """-> the place of the one plain pause in a line of plain statements that starts with it, else None."""
     first = next((i for i, (text, _sep) in enumerate(parts) if text.strip()), 0)
@@ -1185,7 +1191,7 @@ def rewrite(command, cwd=""):
            else guard_rewrite(command, cwd) if r["route"] == HEAVY_GUARD["route"]
            else wait_rewrite(command, cwd) if r["route"] == OLD_FOLDER_WAIT["route"]
            else model_rewrite(command) if r["route"] == PLAIN_LOAD["route"]
-           else loop_rewrite(command) or pause_rewrite(command) if r["route"] == "sleep-to-wait" else None)
+           else sleep_rewrite(command) if r["route"] == "sleep-to-wait" else None)
     if not new or new == command or route(new, cwd):
         return None                                   # the fix must leave nothing else refused
     return new, r["route"]
