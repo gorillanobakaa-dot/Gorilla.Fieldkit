@@ -1280,3 +1280,13 @@ rules:
     cost: "2026-12-24: apt starts an install script without /usr/local/bin on PATH. An old copy there stayed and hid the new Gorilla.Web; Gorilla OpenCode had the same fault, and its proof was green because it never planted an old copy."
     do: "Name /usr/local/bin and ~/.local/bin in the script. In the proof put an old copy there first, install, and start the program by its name (cookbook step github/old-copy)."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: port.one-file-can-have-two-names
+    dont: "Tell two files apart by their path when a program is about to move or delete one of them."
+    cost: "2026-12-24: on Debian, Fedora and Arch /bin is a link to /usr/bin. The Gorilla OpenCode installer saw the new program under /bin, took it for an old copy and renamed it: after the install there was no program at all. Found hours before the release."
+    do: "Compare the files (`-ef` in a shell, os.path.samefile in Python) and test with a linked folder."
+    proof: "tests/cookbook_shared_mutations.yaml"
+  - id: gate.a-red-proof-stops-the-release
+    dont: "Let a check run beside a merge without anything waiting for it."
+    cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
+    do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
+    proof: "tests/cookbook_shared_mutations.yaml"
