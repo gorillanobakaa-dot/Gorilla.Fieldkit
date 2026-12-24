@@ -1,10 +1,10 @@
 # The privacy check of a push reads everything with few programs: each fault must make its test file fail
 #   fieldkit mutate --plan tests/push_check_reads_all_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_push_check_reads_all.py
 - file: fieldkit/core/privacy.py
-  swap: ['            if len(data) != size:  ', '            if False:  ']
+  swap: ['        yield f, data if len(data) == size else None', '        yield f, data']
   why: an answer of git that ends early reads as a clean file
 - file: fieldkit/core/privacy.py
-  swap: ['            at = end + size + 2', '            at = end + size + 1']
+  swap: ['at = end + size + 2 if', 'at = end + size + 1 if']
   why: every file after the first is read from the wrong place
 - file: fieldkit/core/privacy.py
   swap: ['        if group and held + size > READ_AT_ONCE:', '        if False:']

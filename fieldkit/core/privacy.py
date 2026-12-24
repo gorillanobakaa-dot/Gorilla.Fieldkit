@@ -678,31 +678,31 @@ def _read_groups(sized):
         yield group
 
 
+def _asked(tip, files):
+    return "".join(f"{tip}:{f}\n" for f in files).encode("utf-8", "surrogateescape")
+
+
+def _cut(out, files):
+    """The answer of `git cat-file --batch` for `files`, cut into each one's bytes; None from where it ends early on."""
+    at = 0
+    for f in files:
+        end = out.find(b"\n", at)
+        head = out[at:max(end, at)].split()
+        size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
+        data = out[end + 1:end + 1 + size] if size >= 0 else b""
+        at = end + size + 2 if len(data) == size else len(out)
+        yield f, data if len(data) == size else None
+
+
 def _blobs(repo, tip, files):
     """Yield (file, its bytes in commit `tip`, or None when they cannot be read): one git for the sizes and one per
     READ_AT_ONCE bytes. One git per file took 15 s for a push that joins main (187 files, 2026-12-24)."""
     asked = [f for f in files if "\n" not in f]              # git is asked by lines: such a name is never matched to an answer
-    said = _git_bytes(repo, "cat-file", "--batch-check=%(objecttype) %(objectsize)",
-                      data="".join(f"{tip}:{f}\n" for f in asked).encode("utf-8", "surrogateescape"))
-    lines = (said or b"").split(b"\n")
-    sized = [(f, int(x.split()[1])) for f, x in zip(asked, lines) if x.startswith(b"blob ")]
-    for f in set(files) - {f for f, _ in sized}:
-        yield f, None
-    for group in _read_groups(sized):
-        out = _git_bytes(repo, "cat-file", "--batch",
-                         data="".join(f"{tip}:{f}\n" for f in group).encode("utf-8", "surrogateescape")) or b""
-        at = 0
-        for f in group:
-            end = out.find(b"\n", at)
-            head = out[at:end].split() if end >= 0 else []
-            size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
-            data = out[end + 1:end + 1 + size] if size >= 0 else b""
-            if len(data) != size:                            # the answer ends early: this file and the rest were not read
-                at = len(out)
-                yield f, None
-                continue
-            at = end + size + 2
-            yield f, data
+    said = _git_bytes(repo, "cat-file", "--batch-check=%(objecttype) %(objectsize)", data=_asked(tip, asked)) or b""
+    sizes = {f: int(x.split()[1]) for f, x in zip(asked, said.split(b"\n")) if x.startswith(b"blob ")}
+    yield from ((f, None) for f in files if f not in sizes)
+    for group in _read_groups(sizes.items()):
+        yield from _cut(_git_bytes(repo, "cat-file", "--batch", data=_asked(tip, group)) or b"", group)
 
 
 def push_check(repo, rng, terms=None):
@@ -754,7 +754,7 @@ def _added_lines(text):
         elif line.startswith("@@"):
             head = False
         elif head and line.startswith(('+++ b/', '+++ "b/')):
-            cur = line[6:].rstrip("\t") if line[4] == "b" else line[7:].rstrip("\t").rstrip('"')
+            cur = line.rstrip("\t").replace('"', "")[6:]
         elif not head and cur and line.startswith("+"):
             commit.setdefault(cur, []).append(line[1:])
     return out
