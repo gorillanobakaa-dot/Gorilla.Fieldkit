@@ -1455,6 +1455,16 @@ rules:
     cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
     do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: ci.a-proof-that-never-ran
+    dont: "Write a proof that runs only on the day of a release, and call it done without one run."
+    cost: "2026-12-24: the install proof of Gorilla Firefox was in its repository, and looked for a program name that the Debian package does not hold. No run had shown it, and version 160 was published without an install proof. The first run found that its Debian package does not name a library it needs, so it does not start on a Debian without a desktop; the graphics driver of a desktop brings that library."
+    do: "Run the proof once, before the merge, on the newest published release (gorilla-firefox .github/workflows/installed-release.yml), and again whenever the proof changes."
+    proof: "tests/cookbook_shared_mutations.yaml"
+  - id: message.an-empty-container-is-not-a-desktop
+    dont: "Tell the owner that a published program does not start, when the proof was an empty container."
+    cost: "2026-12-24: the owner read that Gorilla Firefox 160 does not start on a clean Debian, and asked what had broken. Nothing had changed since its release; only a system without a desktop lacks the library."
+    do: "Say in the same sentence which computers are touched and which are not, and check that against the packages a normal desktop brings."
+    proof: "fieldkit/method/dont.yaml"
   - id: gate.main-is-the-first-to-ask
     dont: "Add a gate or change a list that a check compares, when that check runs only on main."
     cost: "2026-12-24: a new gate for every repository was green at the request. The script that compares the list of gates ran only on main and turned it red, and version 0.12.1 waited."

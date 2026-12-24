@@ -11,7 +11,8 @@ params:
   zip: "the staged Mac application ZIP file (full path)"
   batch_tag: "the one release tag of the version (v{version})"
   batch_title: "the one release title (Gorilla Unleashed {version})"
-programs: {}
+programs:
+  gh: "the GitHub command line (cli.github.com); `fieldkit gh` reads the same state"
 procedures:
   - id: release
     title: "Release a new Firefox version on Linux, Windows and macOS"
@@ -51,7 +52,10 @@ procedures:
       - {id: S9, does: "Publish: export-hand, replay = built tree, lessons ruled (S9.lessons), privacy, the owner's yes.", say: {es: "Publicar: export-hand, repetición = árbol compilado, lecciones resueltas (S9.lessons), privacidad, el sí del dueño.", it: "Pubblicare: export-hand, ripetizione = albero compilato, lezioni risolte (S9.lessons), privacy, il sì del proprietario.", pt: "Publicar: export-hand, repetição = árvore compilada, lições resolvidas (S9.lessons), privacidade, o sim do dono.", ro: "Publicare: export-hand, reluare = arborele compilat, lecții rezolvate (S9.lessons), confidențialitate, da-ul proprietarului."}, run: "fieldkit build-harness export-hand {task}",
          check: "fieldkit build-harness status {task}", systems: [linux], next: REL, enforced_by: [gap:G15.4]}
       - {id: REL, does: "One release {batch_tag} '{batch_title}' carrying every system's files; the plain-language page first.", say: {es: "Una versión {batch_tag} '{batch_title}' con los archivos de cada sistema; primero la página en lenguaje sencillo.", it: "Un rilascio {batch_tag} '{batch_title}' con i file di ogni sistema; prima la pagina in linguaggio semplice.", pt: "Uma versão {batch_tag} '{batch_title}' com os arquivos de cada sistema; primeiro a página em linguagem simples.", ro: "O lansare {batch_tag} '{batch_title}' cu fișierele fiecărui sistem; mai întâi pagina în limbaj simplu."}, run: "fieldkit firefox names --tag {batch_tag} --title '{batch_title}'",
-         check: "fieldkit firefox names --tag {batch_tag} --title '{batch_title}'", systems: [linux, windows, macos], next: PUB, enforced_by: [gap:G15.4]}
+         check: "fieldkit firefox names --tag {batch_tag} --title '{batch_title}'", systems: [linux, windows, macos], next: OLD, enforced_by: [gap:G15.4]}
+      - {id: OLD, uses: github/old-copy, next: PROOF}
+      - {id: PROOF, does: "Run the install proof on GitHub and read both jobs: it installs the package beside an old copy, names each library the package forgot to ask for, and starts the browser.", say: {es: "Ejecuta la prueba de instalación en GitHub y lee los dos trabajos: instala el paquete junto a una copia vieja, nombra cada biblioteca que el paquete olvidó pedir y abre el navegador.", it: "Esegui la prova di installazione su GitHub e leggi i due lavori: installa il pacchetto accanto a una vecchia copia, nomina ogni libreria che il pacchetto ha dimenticato di chiedere e avvia il browser.", pt: "Execute a prova de instalação no GitHub e leia os dois trabalhos: ela instala o pacote ao lado de uma cópia antiga, diz cada biblioteca que o pacote esqueceu de pedir e abre o navegador.", ro: "Rulează proba de instalare pe GitHub și citește ambele joburi: instalează pachetul lângă o copie veche, numește fiecare bibliotecă pe care pachetul a uitat să o ceară și pornește browserul."},
+         run: "gh workflow run installed-release.yml --repo gorillanobakaa-dot/gorilla-firefox", check: "gh run list --workflow installed-release.yml --repo gorillanobakaa-dot/gorilla-firefox --limit 1", systems: [linux, windows, macos], next: PUB, enforced_by: [gap:G15.4]}
       - {id: PUB, uses: github/publish, with: {tag: "{batch_tag}"}, systems: [linux, windows, macos], next: null}
 
   - id: change
