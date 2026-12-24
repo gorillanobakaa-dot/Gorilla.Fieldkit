@@ -54,6 +54,12 @@ def test_a_run_that_holds_too_much_memory_fails_and_a_small_one_passes(tmp_path)
     assert not big[0] and "at its peak" in big[1], big
 
 
+def test_the_memory_of_the_program_that_asks_is_not_counted(tmp_path):
+    ballast = b"1" * 150_000_000                               # over the cap, held by this test and not by the run
+    small = codelimits.check_memory("demo", [sys.executable, "-c", "pass"], _memory_table(tmp_path), system="linux")
+    assert len(ballast) and small[0], small
+
+
 def test_a_run_that_fails_or_has_no_cap_is_never_a_pass(tmp_path):
     t = _memory_table(tmp_path)
     assert not codelimits.check_memory("demo", [sys.executable, "-c", "raise SystemExit(4)"], t, system="linux")[0]

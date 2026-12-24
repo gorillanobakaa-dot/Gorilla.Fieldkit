@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from subprocess import DEVNULL
+from subprocess import DEVNULL, PIPE
 
 import yaml
 
@@ -44,14 +44,26 @@ def _peak_windows(handle: int) -> int:
     return c.n0                                                # PeakWorkingSetSize
 
 
+# A program starts with the peak of the program that starts it (Linux exec keeps the old maximum), so a small Python stands
+# in between: a test run holding 139 MB made an empty program "hold" 139 MB (2026-12-24).
+MEASURE = """import os, sys
+quiet = [(os.POSIX_SPAWN_OPEN, 1, os.devnull, os.O_WRONLY, 0)]
+pid = os.posix_spawnp(sys.argv[1], sys.argv[1:], os.environ, file_actions=quiet)
+_, status, used = os.wait4(pid, 0)
+print(os.waitstatus_to_exitcode(status), used.ru_maxrss)
+"""
+
+
 def peak_bytes(command: list[str]) -> tuple[int, int]:
     """(exit code, most memory held) of one finished run; the system counts it, nothing is sampled."""
-    p = fkproc.Popen(command, stdout=DEVNULL)
     if sys.platform == "win32":
+        p = fkproc.Popen(command, stdout=DEVNULL)
         return p.wait(), _peak_windows(int(p._handle))
-    _pid, status, used = os.wait4(p.pid, 0)
-    p.returncode = os.waitstatus_to_exitcode(status)
-    return p.returncode, used.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+    p = fkproc.Popen([sys.executable, "-I", "-S", "-c", MEASURE, *command], stdout=PIPE, text=True)
+    said = p.communicate()[0].split()
+    if len(said) != 2:
+        raise OSError(f"could not start {command[0]}")
+    return int(said[0]), int(said[1]) * (1 if sys.platform == "darwin" else 1024)
 
 
 def check_memory(name: str, command: list[str], table: Path = TABLE, system: str | None = None) -> tuple[bool, str]:
