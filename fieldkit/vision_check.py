@@ -90,6 +90,17 @@ def goal_tests(root=None):
     return tests
 
 
+def _hit(rule, sentences):
+    """The first match of a rule in a sentence that does not excuse itself, or None."""
+    for s in sentences:
+        if any(p.search(s) for p in rule["_unless"]):
+            continue
+        m = next((x for p in rule["_any"] if (x := p.search(s))), None)
+        if m:
+            return m
+    return None
+
+
 def scan(text, rules=None, root=None, goals=None):
     """-> [{rule, test, why, fix, match, goal}]: one per rule that hits. A negating phrase cancels only the hits of
     its own sentence: one "without approval" must not hide a brake three sentences later."""
@@ -98,8 +109,7 @@ def scan(text, rules=None, root=None, goals=None):
     sentences = SENTENCE.split(re.sub(r"\s+", " ", str(text or "")))
     out = []
     for r in rules:
-        open_ones = [s for s in sentences if not any(p.search(s) for p in r["_unless"])]
-        m = next((x for s in open_ones for p in r["_any"] if (x := p.search(s))), None)
+        m = _hit(r, sentences)
         if not m:
             continue
         n = int(r.get("test", 0))

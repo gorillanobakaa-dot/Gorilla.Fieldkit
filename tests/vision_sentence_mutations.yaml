@@ -1,6 +1,6 @@
 # an excusing word clears only its own sentence (2026-12-24):
 #   fieldkit mutate --plan tests/vision_sentence_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_vision_check.py
 - file: fieldkit/vision_check.py
-  swap: ["any(p.search(s) for p in r[\"_unless\"])", "any(p.search(str(text)) for p in r[\"_unless\"])"]
+  swap: ["any(p.search(s) for p in rule[\"_unless\"])", "any(p.search(\" \".join(sentences)) for p in rule[\"_unless\"])"]
   count: 1
   why: "an excuse in one sentence hides the brake in the next one"
