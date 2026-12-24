@@ -3547,15 +3547,8 @@ def cmd_update(a):
         r["unknown_count"] = sum(1 for x in (r["github"] + r["native"]) if x["status"] == U.UNKNOWN)
         r["unknown_count"] += 1 if r["apt"]["status"] == U.UNKNOWN else 0
 
-    if not a.apply:
+    if not a.apply:                             # a report changes nothing: no hook, no policy file, no program
         plan = U.apply_plan(r)
-    try:                                        # G15.12: an update replaces the old bare speech hooks
-        from .voice import hook as vh
-        said = vh.after_update()
-    except Exception as e:  # noqa: BLE001 - the update itself succeeded
-        said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
-    if said and not getattr(a, "json", False):
-        print(said)
         _emit(dict(r, plan=plan), a.json, lambda x: print("\n".join(U.lines(x))))
         if not a.json and plan["needs_root"]:
             print("\nNEEDS ROOT, so it is printed and not run:")
@@ -3564,6 +3557,13 @@ def cmd_update(a):
         return 3 if (r["behind_count"] or r["unknown_count"]) else 0
 
     plan = U.apply_plan(r)
+    try:                                        # G15.12: an update replaces the old bare speech hooks
+        from .voice import hook as vh
+        said = vh.after_update()
+    except Exception as e:  # noqa: BLE001 - the update itself goes on
+        said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+    if said and not a.json:
+        print(said)
     try:                                        # P54: an upgrade brings every enrolled repo's release policy to the new schema
         from .method import releaseinit
         for moved in releaseinit.migrate_enrolled():
