@@ -1,0 +1,15 @@
+- file: fieldkit/method/repairlesson.py
+  swap: ['    return f"branch {branch} is a repair and says nowhere', '    return None and f"branch {branch} is a repair and says nowhere']
+  why: "a repair with no lesson must be refused"
+- file: fieldkit/method/repairlesson.py
+  swap: ['r[0] not in ("0", "-") and PLACES', 'PLACES']
+  why: "taking a rule out is no lesson"
+- file: fieldkit/method/repairlesson.py
+  swap: ['i in ids or REQUEST.match(url)', 'i']
+  why: "a lesson that nobody can find must be refused"
+- file: fieldkit/method/repairlesson.py
+  swap: [' or _git(root, "rev-parse", "--verify", f"refs/remotes/origin/{branch}", run=run):', ':']
+  why: "a request already on GitHub must never be held"
+- file: fieldkit/method/shippreflight.py
+  swap: ['{"id": "repair-lesson"', '{"id": "repair-lesson-off"']
+  why: "every repository must get the gate"

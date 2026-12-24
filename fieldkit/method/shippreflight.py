@@ -229,10 +229,20 @@ def workflow_files_gate(repo, run=fkproc.run):
     return "; ".join(dict.fromkeys(bad)) or None
 
 
+def repair_lesson_gate(repo, run=fkproc.run):
+    """A repair (branch fix/...) names the lesson it leaves, in every project (G17.117)."""
+    from . import repairlesson
+    return repairlesson.gate(repo, run)
+
+
 #: gates every repository gets, whatever its own list says (Gorilla OpenCode, Firefox, the kernel)
 EVERY_REPO = [{"id": "workflow-files", "what": "every script a GitHub workflow runs is in git, not only on this computer",
                "call": workflow_files_gate, "when": [".github/*", ".gitignore", "*.sh", "*.ps1"],
-               "fix": "git add -f FILE (and take it out of .gitignore), commit, push again"}]
+               "fix": "git add -f FILE (and take it out of .gitignore), commit, push again"},
+              {"id": "repair-lesson", "what": "a repair (branch fix/...) says how the fault is avoided next time",
+               "call": repair_lesson_gate,
+               "fix": 'find the rule with `fk dont WORDS`, then git commit --allow-empty -m "Lesson: ID"; a new rule goes '
+                      'into fieldkit/method/dont.yaml or the cookbook, and a product names it as "Lesson: ID FIELDKIT-PR-URL"'}]
 
 
 def find_plain_gate(root):
