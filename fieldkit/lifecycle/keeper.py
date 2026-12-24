@@ -1101,6 +1101,14 @@ def _batch_try(p, sig):
     return f"{sig} on {p.main_at() if hasattr(p, 'main_at') else ''}"
 
 
+def _batch_pause(cfg, d):
+    """Minutes before the same try is made again. A pull request alone was told to wait `company_min` for others: after
+    that it goes. 2026-12-24: 3214 was told 10 minutes and nobody asked again for 30."""
+    from ..method import batch
+    pause = float(cfg.get("again_after_min", 30))
+    return min(pause, float(batch.policy().get("company_min", 10))) if len(d["waiting"]) == 1 else pause
+
+
 def rule_batch_join(p, cfg, st, ctx):
     """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
@@ -1184,7 +1192,7 @@ def rule_batch_join(p, cfg, st, ctx):
     sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]) if x["number"] in d["waiting"])
     tried = _batch_try(p, sig)
     last = st.setdefault("batch_last", {})
-    if last.get("sig") == tried and now - float(last.get("at") or 0) < float(cfg.get("again_after_min", 30)) * 60:
+    if last.get("sig") == tried and now - float(last.get("at") or 0) < _batch_pause(cfg, d) * 60:
         return out                                       # this very green set was tried a moment ago: wait (a PR turning green makes a new set)
     st["batch_last"] = {"sig": tried, "at": now}
     r = p.batch_start()

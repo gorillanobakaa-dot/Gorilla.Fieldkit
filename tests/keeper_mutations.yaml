@@ -119,3 +119,6 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['if last.get("sig") == tried and now', 'if str(last.get("sig")).startswith(sig) and now']
   why: a train refused because main moved waits out the whole pause again
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['if len(d["waiting"]) == 1 else pause', 'if False else pause']
+  why: a pull request alone waits 30 minutes though it was told 10
