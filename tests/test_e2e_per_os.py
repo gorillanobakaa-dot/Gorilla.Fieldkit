@@ -1,6 +1,7 @@
 """Plan P37: a feature is done on an OS only after it RAN end to end there (docs/METHODS.md 47)."""
 import subprocess
 import textwrap
+import types
 
 import pytest
 
@@ -87,6 +88,7 @@ def test_done_is_refused_for_a_port_task_without_an_e2e_job(tmp_path, monkeypatc
     assert "end-to-end CI job" in tasks.e2e_refusal(t, "all tests pass", str(tmp_path))
     assert tasks.e2e_refusal(t, "ran e2e-x-linux green", str(tmp_path)) == ""
     assert tasks.e2e_refusal(_task(tmp_path, PORT + "E2E: e2e-x-linux\n"), "", str(tmp_path)) == ""
+    assert tasks.e2e_refusal(_task(tmp_path, PORT + "E2E: e2e-nope\n"), "", str(tmp_path)) != ""      # no such job
     assert tasks.e2e_refusal(_task(tmp_path, "Fix a bug in the parser.\n"), "", str(tmp_path)) == ""
 
 
@@ -95,6 +97,13 @@ def test_report_raises_for_done_without_the_job(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(tasks.E2EMissing):
         tasks.report("T-1", "done", note="done")
+
+
+def test_only_a_card_of_the_old_backlog_may_miss_its_rationale():
+    files = {"fieldkit/desk/rationale_baseline.txt": "# the old cards\nold  # waits\n"}
+    repo = types.SimpleNamespace(text=files.get)
+    assert core.rationale_gap(repo, {"id": "old"}, "no reason given") is None
+    assert core.rationale_gap(repo, {"id": "new"}, "no reason given") == "no reason given"
 
 
 def test_a_card_main_added_does_not_owe_an_e2e_job_in_a_merge(tmp_path):

@@ -1,5 +1,5 @@
-# Proof that each check can fail (fieldkit mutate): break one rule in core.py, tests/test_integration.py must fail.
-#   python -m fieldkit mutate --plan fieldkit/integration/mutations.yaml -- python -m pytest -q -x tests/test_integration.py
+# Proof that each check can fail (fieldkit mutate): break one rule, one of the tests named here must fail.
+#   python -m fieldkit mutate --plan fieldkit/integration/mutations.yaml -- python -m pytest -q -x tests/test_integration.py tests/test_e2e_per_os.py
 - {file: fieldkit/integration/core.py, swap: ['if rx.search(text):', 'if not rx.search(text):'], why: "word_in finds the name"}
 - {file: fieldkit/integration/core.py, swap: ['return None if repo.exists(_sub(', 'return None if not repo.exists(_sub('], why: "exists needs the file"}
 - {file: fieldkit/integration/core.py, swap: ['return None if manifest_entry(', 'return None if not manifest_entry('], why: "manifest names the helper"}
