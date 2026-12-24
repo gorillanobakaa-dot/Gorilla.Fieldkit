@@ -1012,6 +1012,23 @@ def test_w8_row_hits_match_the_id_as_a_whole_word(tmp_path, monkeypatch):
     assert p.row_hits("G14.35") and not p.row_hits("G14.3") and not p.row_hits("G14.99")
 
 
+def test_w8_the_commit_that_wrote_the_row_down_is_not_work_on_it(tmp_path, monkeypatch):
+    clone = _w8_repo(tmp_path)
+    row = clone / "docs" / "plan" / "rows" / "P7.md"
+    row.parent.mkdir(parents=True)
+
+    def commit(text, message):
+        row.write_text(text, encoding="utf-8")
+        _git(clone, "add", "-A")
+        _git(clone, "commit", "-qm", message)
+        _git(clone, "push", "-q", "origin", "main")
+
+    commit("state: OPEN", "An idea the owner accepted is a row (P7)")
+    assert _w8_ports(clone, monkeypatch).row_hits("P7") == []
+    commit("state: PARTLY", "The first half (P7)")
+    assert len(_w8_ports(clone, monkeypatch).row_hits("P7")) == 1
+
+
 def test_w8_a_dirty_behind_checkout_does_not_change_what_is_started(tmp_path, monkeypatch):
     clone = _w8_repo(tmp_path)
     (clone / "plan.md").write_text(W8_PLAN.replace("| G14.35 | Hub spoke | TODO |", "| G14.35 | Hub spoke | DONE |"), encoding="utf-8")

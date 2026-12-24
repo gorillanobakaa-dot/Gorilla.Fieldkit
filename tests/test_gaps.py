@@ -233,3 +233,19 @@ def test_the_rules_follow_when_the_keeper_takes_new_code(tmp_path, monkeypatch):
         p.checkout_rows()
         assert len(went) == n
     assert "rules_row" in went[0] and "portable_row" in went[0]
+
+
+def test_a_row_is_written_in_the_checkout_the_caller_stands_in(tmp_path, monkeypatch, capsys):
+    """The program on the PATH runs from the installed copy; a job stands in its own worktree."""
+    inside = tmp_path / "wt" / "fieldkit" / "gaps"
+    inside.mkdir(parents=True)
+    (inside / "__init__.py").write_text("", encoding="utf-8")
+    monkeypatch.setattr(gaps, "ROWS", tmp_path / "installed")
+    monkeypatch.setattr(gaps, "scan", lambda *a, **k: [{"id": "G11.45-x", "kind": "memory", "what": "w", "fix": "f"}])
+    monkeypatch.chdir(inside)
+    assert gaps.main(["rows", "--write"]) == 0
+    row = tmp_path / "wt" / "docs" / "plan" / "rows" / "G11.45-x.md"
+    assert row.is_file() and not (tmp_path / "installed").exists()
+    assert str(row.parent) in capsys.readouterr().out
+    monkeypatch.chdir(tmp_path)                               # in no checkout: the program's own
+    assert gaps.rows_here() == tmp_path / "installed"

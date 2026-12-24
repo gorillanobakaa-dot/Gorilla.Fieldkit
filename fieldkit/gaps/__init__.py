@@ -277,13 +277,22 @@ def row_text(g):
             f"{g['id']}: this computer has a {g['kind'].replace('_', ' ')} a fresh install would not | fk gaps | {g['what']}. Fix: {g['fix']}\n")
 
 
-def rows(gaps, write=False):
-    """-> the gaps that have no row yet; with write, their files are created (never overwritten)."""
-    new = [g for g in gaps if not (ROWS / f"{g['id']}.md").exists()]
+def rows_here(cwd=None):
+    """-> the plan rows of the Fieldkit checkout the caller stands in, else this program's own. 2026-12-24: a job in its
+    worktree ran `fieldkit gaps rows --write`; the row landed beside the program, in the installed copy, three times."""
+    here = Path(cwd or Path.cwd()).resolve()
+    return next((d / "docs" / "plan" / "rows" for d in (here, *here.parents)
+                 if (d / "fieldkit" / "gaps" / "__init__.py").is_file()), ROWS)
+
+
+def rows(gaps, write=False, folder=None):
+    """-> the gaps that have no row yet in `folder`; with write, their files are created (never overwritten)."""
+    folder = folder or ROWS
+    new = [g for g in gaps if not (folder / f"{g['id']}.md").exists()]
     if write:
-        ROWS.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         for g in new:
-            (ROWS / f"{g['id']}.md").write_text(public_text(row_text(g)), encoding="utf-8")
+            (folder / f"{g['id']}.md").write_text(public_text(row_text(g)), encoding="utf-8")
     return new
 
 
@@ -352,9 +361,10 @@ def main(argv=None):
         return portable.main(["apply", "--home", str(home)])
     gaps = scan(home, home_only=a.home_only)
     if cmd == "rows":
-        new = rows(gaps, a.write)
+        folder = rows_here()
+        new = rows(gaps, a.write, folder)
         print(json.dumps(new, indent=1) if a.json else "\n".join(f"  {'wrote' if a.write else 'would write'} {g['id']}.md" for g in new))
-        print(f"GAPS ROWS: {len(new)} new of {len(gaps)} gaps")
+        print(f"GAPS ROWS: {len(new)} new of {len(gaps)} gaps, in {folder}")
         return 0
     if a.json:
         print(json.dumps(gaps, indent=1))

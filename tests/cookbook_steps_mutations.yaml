@@ -54,3 +54,6 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['    ctx["wake"] += watch.findings(', '    _ = watch.findings(']
   why: "G15.4: the keeper must hand its enforcement findings to the wake rule"
+- file: fieldkit/cookbook/cookbook_words.yaml
+  swap: ['needs: "Lipsește --set {name}=', 'needs: "Lipsește --set {key}=']
+  why: "the step to do now crashes for a person who reads another language"

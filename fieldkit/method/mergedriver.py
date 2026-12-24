@@ -223,6 +223,12 @@ def _pick_notes(base, ours, theirs):
     return pick(base, ours, theirs)
 
 
+def _join_partly(ours, theirs):
+    """Both PARTLY notes; what is there already is not added again."""
+    said = [s.split("PARTLY", 1)[1].lstrip(":").split("; also:") for s in (ours, theirs)]
+    return "; also:".join([ours, *(x for x in said[1] if x not in said[0])])
+
+
 def _pick_state(base, ours, theirs):
     """The state both sides changed: the further one; two PARTLY notes joined; two DONE: the first proof holds."""
     try:
@@ -234,7 +240,7 @@ def _pick_state(base, ours, theirs):
     if unclear or min(o, t) < b or 9 in (o, t):
         raise Conflict
     if o == t and ow == "PARTLY":
-        return ours + "; also:" + theirs.split("PARTLY", 1)[1].lstrip(":")
+        return _join_partly(ours, theirs)
     return ours if o >= t else theirs
 
 
@@ -249,13 +255,14 @@ def merge_planrow(base, ours, theirs):
 def merge_set(base, ours, theirs, start):
     """Entries with no id (a test-map row, a mutation row): an entry is its own text. Kept unless one side removed it,
     added from either side, each in its place. Fail closed: the same entry twice on one side, or one group (the same
-    glob, the same file) where an entry went away AND both sides added one: that is one entry changed two ways."""
+    glob, the same file) where BOTH sides took the same entry away and each added one: that is one entry changed two ways.
+    (2026-12-24: one side changed a row, the other added a row about the same file, and a paid job had to join them.)"""
     (pb, bb, eb), (po, bo, eo), (pt, bt, et) = (_cut(x, start) for x in (base, ours, theirs))
     for side in (bb, bo, bt):
         if len({t for _, t in side}) != len(side):
             raise Conflict
     B, O, T = ({t: g for g, t in side} for side in (bb, bo, bt))
-    gone = {B[t] for t in B if t not in O or t not in T}
+    gone = {B[t] for t in B if t not in O and t not in T}
     new_o = {O[t] for t in O if t not in B and t not in T}
     new_t = {T[t] for t in T if t not in B and t not in O}
     if gone & new_o & new_t:

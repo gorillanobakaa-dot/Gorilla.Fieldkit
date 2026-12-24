@@ -27,6 +27,7 @@ def test_release_prints_a_valid_batch_name(version, capsys):
 
     assert cli.main(split(release["run"])[2:]) == 0
     assert f"--tag v{version} " in release["run"]
+    assert rows[-1]["run"] == f"fieldkit ship gh-release v{version} -- --candidate {{candidate}}", "the chain ends in a release"
 
 
 def git(repo, *a):
