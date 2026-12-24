@@ -474,6 +474,16 @@ rules:
     cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
     do: "The writer's form gets a test in every reader, and a reader that finds a part missing says so in its result."
     proof: rust/gorilla-audit/src/feed.rs
+  - id: tool.know-whose-folder-it-is
+    dont: "Take a folder for your own because one of your files lies in it, and then replace or move everything there."
+    cost: "2026-12-24: a release update took Python's package folder for a Fieldkit folder. The next release would have moved 9,272 files of other programs away on one computer, pip among them, and called it a success."
+    do: "Before a tool replaces a folder, prove the folder is only its own: refuse a shared place (site-packages, a home, a drive), and put another program's file into the test folder. If the old code is already out, make the new version refuse there, so that the old code undoes its work."
+    proof: tests/test_relupdate.py
+  - id: message.not-looked-at-is-not-ok
+    dont: "Write `[ok] SKIPPED` for a part that could not be looked at."
+    cost: "From 2026-12-11 to 2026-12-24 every background update skipped the rules, the hooks and the skills, and its log said ok for each of them."
+    do: "Keep skipped-because-nothing-to-do apart from could-not-look. The second is not ok, names its reason and changes the exit code."
+    proof: tests/test_sync_update.py
   - id: tool.fallback-is-not-the-old-default
     dont: "Write `the best match, else the old default` when the old default is the thing known to be stale."
     cost: "The copy `fk` runs was rebuilt from a folder 40 merges behind whenever no tree was exactly level with main, which is almost always at 1,000 merges a day (2026-12-22)."
