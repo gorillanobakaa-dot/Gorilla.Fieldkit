@@ -31,3 +31,10 @@ def test_a_conversation_that_handed_over_ends_without_a_word(tmp_path, monkeypat
     monkeypatch.setattr(hooks, "_is_rotated", lambda conv: conv == "gone")
     say = lambda conv: hooks.stop_hook({"conversationId": conv, "transcriptPath": str(path)}, home=tmp_path)  # noqa: E731
     assert say("gone") == {} and "RUN IT YOURSELF" in say("here")["reason"]
+
+
+def test_a_test_that_names_no_folder_writes_no_real_meter():
+    """2026-12-24: this file and test_autopilot_room.py left t.json and transcript.json in the real state/rotate."""
+    from fieldkit.core.settings import state_root
+    from fieldkit.tokens import rotate
+    assert (state_root(rotate._root()) / "state") not in rotate.state_dir().parents
