@@ -1470,6 +1470,11 @@ rules:
     cost: "2026-12-24: a new gate for every repository was green at the request. The script that compares the list of gates ran only on main and turned it red, and version 0.12.1 waited."
     do: "Give a quick check that only main runs a gate of its own in fieldkit/method/preflight.yaml, awake on the files it compares."
     proof: "fieldkit/method/preflight.yaml"
+  - id: gate.a-check-that-can-never-pass-again
+    dont: "Give a step a check that the next action makes impossible, such as asking whether a tag is free after the tag was pushed."
+    cost: "2026-12-24: version 0.12.1 was tagged, built and proven, and could not be published: the step before the tag was not recorded in time, and its check says no for ever once the tag exists."
+    do: "Let the check read what the step leaves behind (the tag on GitHub), and leave the questions to the command that pushes it."
+    proof: "projects/fieldkit/cookbook.yaml"
   - id: port.a-new-computer-has-no-git
     dont: "Start git, a compiler or any other developer program from code that runs on a user's first start, and take it for granted."
     cost: "2026-12-24: the proof of the double-click installer ran on clean computers. Without git the first start of Fieldkit stopped with an error and had no commands; the public v0.12.0 has the same fault for everyone who installs it from the zip. Every earlier test ran on computers that have git."
