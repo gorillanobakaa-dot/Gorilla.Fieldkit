@@ -453,7 +453,7 @@ def _say_pass(as_json, found, done, live):
     if as_json:
         print(json.dumps({"summary": rules.summary(found), "actions": done, "liveness": live}, indent=1))
         return
-    print(rules.summary(found))
+    print(rules.summary(found, shown=True))
     for d in done:
         print(f"  {d['action']['kind']}: {d['result']} ({'OK' if d['ok'] else 'dry run' if d['ok'] is None else 'FAILED'})")
     if live:
@@ -531,7 +531,7 @@ def main(argv=None, prog="fieldkit hog"):
                               "ollama": facts["ollama"], "disks": facts["disks"],
                               "top": rules._top(facts["procs"], config()["top_n"])}, indent=1))
         else:
-            print(rules.summary(found))
+            print(rules.summary(found, shown=True))
             from . import glance
             for ln in glance.lines():
                 print(ln)
