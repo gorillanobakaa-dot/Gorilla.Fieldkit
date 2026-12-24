@@ -112,3 +112,21 @@ def test_an_update_leaves_the_compiling_to_the_process_after_it(tmp_path, monkey
     assert seen == [{"FIELDKIT_COMPILE_LATER": "1"}, None]
     moves = [x for x in src.splitlines() if '"--quiet", target' in x]
     assert len(moves) == 2 and all("env=later" in x for x in moves)
+
+
+def test_the_files_every_new_job_takes_outlive_the_ones_nobody_takes(tmp_path, monkeypatch):
+    # 2026-12-24: every push makes a set; main's own was thrown away three minutes after it was made
+    root, git, made = _repo(tmp_path, monkeypatch)
+    g.build_here()
+    shelf = g._shelf()
+    os.utime(shelf, (1, 1))                                            # made long ago
+    others = [shelf.parent / f"push{n}" for n in range(g.KEEP)]
+    for n, x in enumerate(others):
+        x.mkdir()
+        os.utime(x, (100 + n, 100 + n))
+    (shelf.parent / "push0.oslock").write_text("")
+    g.build_here()                                                     # a new job takes them
+    g._keep(others[-1])
+    assert shelf.is_dir() and not others[0].exists() and not (shelf.parent / "push0.oslock").exists()
+    g.build_here()
+    assert len(made) == 1

@@ -22,3 +22,9 @@
 - file: fieldkit/core/sync.py
   swap: ['"--detach", "--quiet", target, env=later)', '"--detach", "--quiet", target)']
   why: the keeper waits while git's hook compiles what a process of its own compiles right after
+- file: fieldkit/core/generated.py
+  swap: ["        os.utime(shelf)", "        pass"]
+  why: the files of main are thrown away while every new job needs them (214 s for each job, 2026-12-24)
+- file: fieldkit/core/generated.py
+  swap: ['                Path(f"{x}.oslock").unlink()', '                pass']
+  why: a lock file stays for ever for every commit ever pushed
