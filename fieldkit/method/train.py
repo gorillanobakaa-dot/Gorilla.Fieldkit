@@ -155,14 +155,18 @@ def _snapshot_write(args, out):
             pass                                      # a snapshot that cannot be written only costs the next call
 
 
-REASON = re.compile(r"\bE {3}(\S.*)")          # pytest's own line for what a failed test said
-REASONS = 40
+# pytest's own line for what a failed test said: `E` and three spaces, four more when the assert has a message or a
+# value (`E       AssertionError: ...`). Not its `+  where` lines, and not an `E   ` inside the name of a test.
+REASON = re.compile(r"(?:^|\s)E {3,}(?!\+ +(?:where|and) )(\S.*)")
+REASONS = 120
 
 
 def reasons(log_lines, most=REASONS):
     """-> the distinct `E   ...` lines of a failed log, each once, at most `most`, each cut at 300 characters: what the
     failed tests SAID. The tail of a log holds the names of the failed tests; the file a test blames is in these lines
-    (2026-12-23, batch PR 2731: the reason named the one bad file of 35 members; `batch.named_members` reads it)."""
+    (2026-12-23, batch PR 2731: the reason named the one bad file of 35 members; `batch.named_members` reads it).
+    2026-12-24, batch PR 3123: only three spaces were read, the reason that named the file had seven, and the group
+    was split in halves for what its log said."""
     seen = {}
     for x in log_lines or ():
         m = REASON.search(str(x))
