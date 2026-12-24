@@ -109,6 +109,7 @@ def test_window_with_unsaved_text_is_never_forced(tmp_path):
         assert p.poll() is None and target.read_text() == "old"           # the unsaved window is still alive
     finally:
         p.kill()
+        p.wait()                                                          # else the leak guard sees it still ending
 
 
 @pytest.mark.skipif(not WIN, reason="window close is the Windows path here")
