@@ -1,0 +1,17 @@
+# One memory per scanner version (2026-12-24): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/privacy_memory_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_p147_fast_commit.py
+- file: fieldkit/core/privacy.py
+  swap: ['    return p.with_name(f"{p.stem}-{fp[:16]}{p.suffix}")', '    return p']
+  why: "a scan by another version of the scanner forgets every answer"
+- file: fieldkit/core/privacy.py
+  swap: ['or data.get("fp") != fp or', 'or']
+  why: "the answers of another scanner are taken for this one's"
+- file: fieldkit/core/privacy.py
+  swap: ['read_bytes().replace(b"\r\n", b"\n"))', 'read_bytes())']
+  why: "the same scanner with other line ends starts from nothing"
+- file: fieldkit/core/privacy.py
+  swap: ['    h.update("\0".join(sorted(terms)).encode("utf-8", "replace"))', '    pass']
+  why: "a new private word does not make the scan read the files again"
+- file: fieldkit/core/privacy.py
+  swap: ['reverse=True)[VERSIONS_KEPT:]:', 'reverse=False)[VERSIONS_KEPT:]:']
+  why: "the memory in use is thrown away and the old ones stay"

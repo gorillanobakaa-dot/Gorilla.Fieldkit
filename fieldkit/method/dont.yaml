@@ -204,6 +204,11 @@ rules:
     cost: "2026-12-23: the commit hook parsed all 1,098 test files on every commit to print one list, 2.7-5.5 s of a 31 s commit, 302 commits a day by the jobs alone."
     do: "Keep the answer by the hash of the file's content plus the version of the code that made it; parse only what was never seen. Measured: 2.39 s, then 0.13 s."
     proof: tests/test_testcost_scan_once.py
+  - id: hook.a-memory-shared-by-versions-is-kept-by-version
+    dont: "Keep one memory file for a program that runs in several versions at once, and empty it when the version differs."
+    cost: "2026-12-24: 359 work folders carried 5 versions of the privacy scan; each scan by another one wiped the memory, and a commit of 3 files waited 151 s. Jobs then slept and polled for their own commit, and those waits were refused."
+    do: "Put the version in the file's name, keep the few newest, treat other line ends as the same version. Measured: 141 s, then 2 s. Time the hook twice in a row on an unchanged folder: the second run shows whether it remembers."
+    proof: tests/test_p147_fast_commit.py
   # ---- CI -------------------------------------------------------------------------------------------------------
   - id: ci.test-what-changed
     dont: "Run the whole test suite again after every merge, or run tests whose code did not change."
