@@ -653,6 +653,16 @@ def _cache_linux(a):
     return 3 if problems else 0
 
 
+def _stop_explorer():
+    """End the desktop of this person's own session, by PID, never another account's. -> the PIDs, comma separated."""
+    before = powershell("$me = (Get-Process -Id $PID).SessionId; @(Get-Process explorer -ErrorAction SilentlyContinue | "
+                        "Where-Object SessionId -eq $me | ForEach-Object Id) -join ','").strip()
+    print(f"stopping Explorer (pid {before or 'none'})")
+    if before:
+        fkproc.run(["taskkill", "/F"] + [a for p in before.split(",") for a in ("/PID", p)], capture_output=True)
+    return before
+
+
 def cmd_cache(a):
     if IS_LINUX:
         return _cache_linux(a)
@@ -688,11 +698,7 @@ def cmd_cache(a):
     print("WARNING: Explorer (the desktop, taskbar and File Explorer windows) will restart.")
     print("Your programs keep running and unsaved work is not touched. Ctrl+C now to stop.")
     _countdown(a.countdown)
-    before = powershell("$me = (Get-Process -Id $PID).SessionId; @(Get-Process explorer -ErrorAction SilentlyContinue | "
-                        "Where-Object SessionId -eq $me | ForEach-Object Id) -join ','").strip()
-    print(f"stopping Explorer (pid {before or 'none'})")
-    if before:                                               # this person's desktop, never another account's
-        fkproc.run(["taskkill", "/F"] + [a for p in before.split(",") for a in ("/PID", p)], capture_output=True)
+    before = _stop_explorer()
     time.sleep(2)
     backup.mkdir(parents=True, exist_ok=True)
     moved, locked = [], []
