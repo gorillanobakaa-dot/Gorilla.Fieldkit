@@ -925,3 +925,8 @@ rules:
     cost: "2026-12-24: the train went out with 2 requests while 18 more were waiting. The same round of CI carried all 20 after they were joined by hand."
     do: "At every rebuild read the waiting requests again and take all that are ready."
     proof: "tests/test_batch.py"
+  - id: loop.a-resident-helper-reloads-only-its-start
+    dont: "Let a resident helper prepare for the next call by loading again everything any earlier call has used."
+    cost: "2026-12-24: after one prompt hook, every later tool call paid 100 ms of reloading for modules it never used, and the server passed its 50 MB and started again every 5 to 108 calls."
+    do: "Load again only the list the helper starts with; a rare call pays for its own modules. Measure a mixed run of calls, never one kind."
+    proof: "tests/test_hook_server_lives.py"
