@@ -154,6 +154,14 @@ def test_pictures_maps_assets_by_pixel_size(env):
     assert core.load_state(folder)["picture_method"] == "browser"
 
 
+def test_pictures_are_matched_by_size_not_by_the_order_they_were_pasted(env):
+    gh, folder = env
+    core.file_issue(folder)
+    gh.comment(f'![x]({URL2})\n<img width="1213" height="1079" alt="a" src="{URL1}" />')      # pasted in the other order
+    r = core.pictures(folder, readback=True)
+    assert r["mapped"] == {"menu.png": URL1, "side.png": URL2}
+
+
 def test_add_merges_into_the_body_before_the_closing_words_with_backup(env):
     gh, folder = env
     core.file_issue(folder)
