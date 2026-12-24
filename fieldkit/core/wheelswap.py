@@ -84,6 +84,23 @@ def swap(rows):
         raise
 
 
+def _build(src, stage, old, run):
+    """pip writes the new copy into `stage`, and it is started once. -> (its .dist-info, "") or (None, why not)."""
+    r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "--ignore-installed", "--disable-pip-version-check",
+                         "-q", "--prefix", str(stage), str(src)),
+            capture_output=True, text=True, timeout=900)  # waiter: pip's own build; the old copy goes on working
+    new = next(iter(stage.rglob("fieldkit-*.dist-info")), None)
+    if r.returncode or new is None:
+        return None, "pip could not build the new copy beside the old one"
+    if {s.rpartition("/")[0] for s in _scripts(new)} != {s.rpartition("/")[0] for d in old for s in _scripts(d)}:
+        return None, "this Python keeps its commands elsewhere"
+    r = run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import fieldkit.cli",
+             str(new.parent)], capture_output=True, text=True, timeout=120)  # waiter: one import, no work of its own
+    if r.returncode:
+        return None, "the new copy does not start"
+    return new, ""
+
+
 def install(src, site=None, run=fkproc.run):
     """-> "" when the new copy is in place, else why this way was not taken (the caller then lets pip do it in place)."""
     if site is None:
@@ -95,20 +112,10 @@ def install(src, site=None, run=fkproc.run):
     site, stage = Path(site), Path(site).parent / STAGE
     shutil.rmtree(stage, ignore_errors=True)           # what an update stopped halfway left
     try:
-        r = run(nowindow.pip("install", "--no-deps", "--no-cache-dir", "--ignore-installed", "--disable-pip-version-check",
-                             "-q", "--prefix", str(stage), str(src)),
-                capture_output=True, text=True, timeout=900)  # waiter: pip's own build; the old copy goes on working
-        new = next(iter(stage.rglob("fieldkit-*.dist-info")), None)
-        if r.returncode or new is None:
-            return "pip could not build the new copy beside the old one"
-        if {s.rpartition("/")[0] for s in _scripts(new)} != {s.rpartition("/")[0] for d in old for s in _scripts(d)}:
-            return "this Python keeps its commands elsewhere"
-        r = run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import fieldkit.cli",
-                 str(new.parent)], capture_output=True, text=True, timeout=120)  # waiter: one import, no work of its own
-        if r.returncode:
-            return "the new copy does not start"
-        swap(_pairs(site, old, new, stage))
-        return ""
+        new, why = _build(src, stage, old, run)
+        if new:
+            swap(_pairs(site, old, new, stage))
+        return why
     except OSError as e:
         return f"{type(e).__name__}: {e}"
     finally:

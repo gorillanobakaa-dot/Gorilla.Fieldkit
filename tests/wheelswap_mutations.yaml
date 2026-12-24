@@ -12,8 +12,8 @@
   why: a swap that stops halfway leaves no working copy
 - file: fieldkit/core/wheelswap.py
   swap:
-  - '            return "the new copy does not start"'
-  - '            pass'
+  - '        return None, "the new copy does not start"'
+  - '        pass'
   why: a copy that cannot start takes the place of a working one
 - file: fieldkit/core/wheelswap.py
   swap:

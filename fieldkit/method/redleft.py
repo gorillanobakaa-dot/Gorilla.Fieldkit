@@ -5,7 +5,6 @@
 there, so GitHub merged both; the release check read the CI of the tagged commit, where that proof had not run, said
 OK, and v0.1.192 got its tag with an installer that would have moved the new program aside on Debian.
 """
-import json
 
 from fieldkit import proc as fkproc
 
@@ -45,21 +44,27 @@ def _git(repo, *a):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def _added(repo, commit):
+    """-> (the tag before `commit`, the commits since it, "&created=>=DAY" for GitHub's list)."""
+    old = _git(repo, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", f"{commit}^")
+    if not old:
+        return "the first commit", set((_git(repo, "rev-list", commit) or "").split()), ""
+    day = _git(repo, "log", "-1", "--format=%cs", old)
+    return old, set((_git(repo, "rev-list", f"{old}..{commit}") or "").split()), f"&created=>={day}"
+
+
 def row(repo, commit, slug, run=fkproc.run):
     """-> (ok, say) for a release: among the runs on the commits this release adds, no workflow's newest run is red."""
-    old = _git(repo, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", f"{commit}^")
-    new = _git(repo, "rev-list", f"{old}..{commit}" if old else commit)
-    since = _git(repo, "log", "-1", "--format=%cs", old) if old else ""
-    if not new or not slug:
+    old, mine, since = _added(repo, commit)
+    if not mine or not slug:
         return False, "the commits of this release or its GitHub repository could not be read"
-    query = f"repos/{slug}/actions/runs?status=completed&per_page=100" + (f"&created=>={since}" if since else "")
-    r = run(["gh", "api", "--paginate", query, "--jq", f"[.workflow_runs[] | {FIELDS}]"], capture_output=True, text=True)
+    r = run(["gh", "api", "--paginate", f"repos/{slug}/actions/runs?status=completed&per_page=100{since}", "--jq",
+             f"[.workflow_runs[] | {FIELDS}]"], capture_output=True, text=True)
     if r.returncode:
         return False, f"GitHub's runs could not be read: {(r.stderr or '').strip()[:160]}"
     from ..core.sync import check_runs
-    mine = set(new.split())
     ran = [x for x in check_runs(r.stdout) if x.get("sha") in mine]
     red = newest_red(ran)
     if red:
-        return False, f"red since {old or 'the first commit'} and never green again: {words(red)}"
-    return True, f"no workflow is left red since {old or 'the first commit'} ({len(ran)} runs read)"
+        return False, f"red since {old} and never green again: {words(red)}"
+    return True, f"no workflow is left red since {old} ({len(ran)} runs read)"
