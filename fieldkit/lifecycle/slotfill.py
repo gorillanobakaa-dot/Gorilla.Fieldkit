@@ -986,7 +986,7 @@ def _blocked(p, r, rows, ended, why):
     return False
 
 
-def _last_job_says(p, r, rows, live, done_no_pr, ended):
+def _last_job_says(p, led, r, rows, live, done_no_pr, ended):
     """-> (why the row waits for a change in its text or "", done_no_pr): the last job already gave the answer a new job
     would be paid for."""
     why = "" if live else said_blocked(ended, r["row"])
@@ -994,9 +994,16 @@ def _last_job_says(p, r, rows, live, done_no_pr, ended):
         return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why) else ""), False
     mine = rows.get(r["row"]) or {}
     checked = mine.get("verify") and not mine.get("verify_pending")
-    if done_no_pr and checked and not live and _answered(p, r, rows, ended):
+    if done_no_pr and checked and not live and not _unmerged_request(p, led, r["row"]) and _answered(p, r, rows, ended):
         return WAITS_ANSWERED, done_no_pr
     return "", done_no_pr
+
+
+def _unmerged_request(p, led, row):
+    """True when a job of `row` named a pull request that is not merged: "nothing left to do" was said about that
+    request, not about main. Open: the row waits for the merge (taken_now). Closed: the row is work again."""
+    n = next((n for n in (pr_of_row(t, row) for t in jobs_of_row(led, row)) if n), 0)
+    return bool(n) and pr_state(p, n) != "MERGED"
 
 
 def _answered(p, r, rows, ended):
@@ -1056,7 +1063,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if ltries > mine.get("tries", 0):
             mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
                                                      # remembers starts the keeper state lost
-        waits_for, done_no_pr = _last_job_says(p, r, rows, live, done_no_pr, ended)
+        waits_for, done_no_pr = _last_job_says(p, ctx["led"], r, rows, live, done_no_pr, ended)
         mine = rows.get(r["row"]) or {}
         if waits_for:
             waits[r["row"]] = waits_for
