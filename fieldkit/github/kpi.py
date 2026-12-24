@@ -11,6 +11,7 @@ never to the owner, once per episode. Long horizon: nothing here stops, closes o
     fk kpi                 the table from the last pass (computes one when there is none)
     fk kpi --line          the one sitrep line
     fk kpi --compute       a pass now: read, judge, save, send new alarms
+    fk kpi where           the narrowest place now, from this computer's files (also: compare --at TIME, batch)
 """
 from __future__ import annotations
 
@@ -95,10 +96,11 @@ def read_pending(gh, repos):
 
 
 def read_batches(repo):
-    """-> pull requests in the dispatcher's queue: work that waits although GitHub may show no job for it."""
-    from ..method import dispatch
-    from ..method.train import GH
-    return len(dispatch.load_queue(GH(repo).slug)["prs"])
+    """-> batches the merge train built that no merge followed: work that waits although GitHub may show no job for it."""
+    from ..method import batch
+    rows = batch.read_journal(repo)
+    after = max((i for i, r in enumerate(rows) if r.get("kind") == "merged"), default=-1)
+    return sum(1 for r in rows[after + 1:] if r.get("kind") == "built")
 
 
 def read_main_red(gh, repos, now):
@@ -356,7 +358,7 @@ def idle_cause(live, batches):
         return f"stall at GitHub ({free_to_start} queued jobs that no cap of ours holds)"
     if cap or pending:
         return f"our concurrency ({cap} jobs held by max-parallel, {pending} runs held by a concurrency group)"
-    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the dispatcher queue)"
+    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the merge train, built and not merged)"
 
 
 def judge(facts, cfg, state, now):
@@ -519,14 +521,21 @@ def render(res):
 
 def main(argv=None):
     import argparse
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] and argv[0] in ("where", "compare", "batch"):      # G18.106: local files only, no GitHub call
+        from . import where
+        return where.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
-                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute")
+                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute",
+                                 epilog="From this computer's files, no GitHub call: fk kpi where (the narrowest place "
+                                 "now), fk kpi compare --at TIME (before and after), fk kpi batch (one merge batch step "
+                                 "by step); --hours N is the length of their window")
     ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
     ap.add_argument("--line", action="store_true", help="only the sitrep line")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--traffic", action="store_true", help="GitHub views, visitors, clones, stars, referrers: read, "
                     "save by the day (GitHub keeps 14) and print the line")
-    a = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    a = ap.parse_args(argv)
     if a.traffic:
         from . import traffic
         return traffic.main(["--compute"])
@@ -544,12 +553,8 @@ def main(argv=None):
         lowprio.lower()
         cfg = config()
         res = run(Ports(cfg, os.environ.get("FIELDKIT_KPI_REPO") or "."), cfg)
-        if a.compute:                                     # G16.8: the keeper's pass also copies the traffic days, daily
-            try:
-                from . import traffic
-                if time.time() - (traffic.load().get("at") or 0) >= 86400:
-                    traffic.compute()
-            except Exception:  # noqa: BLE001 - a traffic failure never fails the KPI pass
-                pass
+        if a.compute:
+            from . import traffic
+            traffic.copy_days()                           # G16.8: the keeper's pass also copies the traffic days, daily
     print(json.dumps(res, default=str) if a.json else line(res) if a.line else render(res))
     return 3 if any(r["status"] == "alarm" for r in res["kpis"]) else 0

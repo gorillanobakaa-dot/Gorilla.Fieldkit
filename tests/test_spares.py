@@ -68,6 +68,25 @@ def test_what_a_cut_off_run_left_is_finished_or_removed(place):
     assert marks(root) == [cut, claimed] and (cut.with_suffix("") / "a.txt").is_file()
 
 
+def test_git_failing_once_costs_no_spare_and_failing_always_ends_with_its_words(place, capsys):
+    """2026-12-24, 01:09: one git call failed on a busy Windows runner, nothing said why, and 17 merges waited for it."""
+    repo, root, _git, _commit = place
+    seen = []
+
+    def flaky(bad):
+        def run(cmd, **kw):
+            if "add" in cmd:
+                seen.append(cmd)
+                if len(seen) <= bad:
+                    return subprocess.CompletedProcess(cmd, 128, "", "fatal: Permission denied")
+            return worktrees.fkproc.run(cmd, **kw)
+        return run
+    assert spares.stock(repo, want=1, root=root, run=flaky(1)) == 1 and len(marks(root)) == 1 and len(seen) == 2
+    seen.clear()
+    assert spares.stock(repo, want=2, root=root, run=flaky(99)) == 0 and len(seen) == spares.TRIES, "it ends, never a loop"
+    assert "git worktree ended 128: fatal: Permission denied" in capsys.readouterr().err
+
+
 def test_one_program_makes_spares_at_a_time(place):
     repo, root, _git, _commit = place
     with oslock.held(root / f"{spares.PREFIX}stock.lock", 1):

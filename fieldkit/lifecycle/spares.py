@@ -23,6 +23,7 @@ from .. import proc as fkproc
 from ..core import oslock, procs
 
 PREFIX, READY = "wt-spare-", ".ready"
+TRIES = 2       # git failed once on a busy Windows runner and the next test of the same second passed (2026-12-24, 01:09)
 
 
 def take(main, path, base, root, run=fkproc.run, env=None):
@@ -55,7 +56,7 @@ def wanted():
 def stock(repo, want=None, root=None, run=fkproc.run):
     """-> how many spares were made. One run at a time; a second one ends at once."""
     root = Path(root or worktrees.scratch_root())
-    main, made = worktrees.top(repo, run=run), 0
+    main, made, missed = worktrees.top(repo, run=run), 0, 0
     lock = oslock.FileLock(root / f"{PREFIX}stock.lock")
     if main is None or not lock.take():
         return 0
@@ -63,11 +64,10 @@ def stock(repo, want=None, root=None, run=fkproc.run):
         _tidy(root)
         for d in _unfinished(main, root, run):
             made += _finish(main, d, run, "reset", "--quiet", "--hard", "origin/main")
-        while sum(m.read_text(encoding="utf-8") == str(main) for m in root.glob(f"{PREFIX}*{READY}")) < (want or wanted()):
+        while missed < TRIES and sum(m.read_text(encoding="utf-8") == str(main) for m in root.glob(f"{PREFIX}*{READY}")) < (want or wanted()):
             d = root / f"{PREFIX}{time.time_ns():x}"
-            if not _finish(main, d, run):
-                break
-            made += 1
+            ok = _finish(main, d, run)
+            made, missed = made + ok, missed + (not ok)
     finally:
         lock.release()
     return made
@@ -93,7 +93,9 @@ def _tidy(root):
 def _finish(main, d, run, *how):
     """Fill the folder, compile it, then say it is ready. -> True when it is."""
     where, how = (d, how) if how else (main, ("worktree", "add", "--quiet", "--detach", str(d), "origin/main"))
-    if worktrees._git(where, *how, run=run, env=dict(os.environ, FIELDKIT_COMPILE_LATER="1"))[0]:
+    rc, out = worktrees._git(where, *how, run=run, env=dict(os.environ, FIELDKIT_COMPILE_LATER="1"))
+    if rc:
+        print(f"spare {d.name}: git {how[0]} ended {rc}: {out[:300]}", file=sys.stderr)
         return False
     if (d / "fieldkit" / "compileonce.py").is_file():
         run([sys.executable, "-m", "fieldkit.compileonce", "build", "--root", str(d)], capture_output=True)

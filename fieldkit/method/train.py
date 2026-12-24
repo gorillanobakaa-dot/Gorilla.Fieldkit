@@ -171,6 +171,28 @@ def reasons(log_lines, most=REASONS):
     return [f"E   {t}" for t in list(seen)[:most]]
 
 
+JOB_HEAD, TWO_SYSTEMS = "-- job ", "RED ON TWO SYSTEMS "
+JOB_SYSTEM = re.compile(r"^(?:-- job )?[^\t(]*\((?:[^)\t]*[ ,])?(ubuntu|windows|macos)-")
+
+
+def _job_rows(out):
+    """-> [[job id, job name]] of the pages `gh api --paginate --jq` printed; a bare id has no name."""
+    rows = [i for page in (out or "").splitlines() if page.strip() for i in json.loads(page)]
+    return [i if isinstance(i, list) else [i, ""] for i in rows]
+
+
+def on_two_systems(log_lines):
+    """-> the tests that failed on more than one system in ONE run. That is no accident of a runner: a re-run gives the
+    same answer (2026-12-23, batch PR 2922: 27 members waited 12 minutes for a second red the first log had proven)."""
+    seen, system = {}, ""
+    for x in map(str, log_lines or ()):
+        at = JOB_SYSTEM.match(x)
+        system = at.group(1) if at else "" if x.startswith(JOB_HEAD) else system
+        for t in strikes.failed_tests([x]) if system else ():
+            seen.setdefault(t.replace("\\", "/"), set()).add(system)
+    return sorted(t for t, on in seen.items() if len(on) > 1)
+
+
 class GH:
     FIELDS = "number,title,headRefName,baseRefName,headRefOid,labels,isDraft,updatedAt,state,mergeable"
 
@@ -308,13 +330,14 @@ class GH:
         "unproven" and no culprit could be named. One job's log is small and is read through the API; gh prints
         nothing for a log with colour codes unless --allow-escape-sequences is given."""
         rc, out, _ = self._gh("api", "--paginate", f"repos/{self.slug}/actions/runs/{rid}/jobs?per_page=100&filter=latest",
-                              "--jq", "[.jobs[] | select(.conclusion == \"failure\") | .id]")
-        ids = [i for page in (out or "").splitlines() if page.strip() and rc == 0 for i in json.loads(page)]
-        parts, unread = [], [str(i) for i in ids[self.FAILED_JOBS:]]
-        for job_id in ids[:self.FAILED_JOBS]:
+                              "--jq", "[.jobs[] | select(.conclusion == \"failure\") | [.id, .name]]")
+        ids = _job_rows(out if rc == 0 else "")
+        parts, unread = [], [str(i) for i, _ in ids[self.FAILED_JOBS:]]
+        for job_id, name in ids[:self.FAILED_JOBS]:
             rc2, log, _ = self._gh("api", "--allow-escape-sequences", f"repos/{self.slug}/actions/jobs/{job_id}/logs")
             if rc2 == 0 and log.strip():
-                parts.append(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))      # colour codes would hide the names from \b matches
+                # colour codes would hide the names from \b matches; the job's name says which system spoke (on_two_systems)
+                parts.append(f"{JOB_HEAD}{name}\n" + re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log))
             else:
                 unread.append(str(job_id))
         if parts and unread:              # a slow link or the limit of FAILED_JOBS: say which, never drop them silently
@@ -356,6 +379,7 @@ class GH:
             out_lines.extend(f"FAILED {test_id}" for test_id in sorted(omitted))
             packed = strikes.failed_e2e(log_lines) - strikes.failed_e2e(tail)      # a red script of an e2e pack, by name
             out_lines.extend(f"FAILED-E2E [{check}]" for check in sorted(packed))
+            out_lines.extend(TWO_SYSTEMS + t for t in on_two_systems(log_lines))
             out_lines.extend(reasons(log_lines[:-lines]))                          # what the failed tests said, cut away with the rest
             out_lines.extend(tail)
         return out_lines
@@ -2011,18 +2035,11 @@ def main(argv=None, prog="fieldkit ship"):
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())
-            queued = None
-            if a.merge:                               # G11.31: where the dispatcher is live, only it merges
-                from . import dispatch
-                if dispatch.live(getattr(gh_, "slug", "")):
-                    queued = dispatch.route(a.repo, a.pr)
-            takes = train_takes(gh_, a.pr) if a.merge and queued is None and not a.direct else None      # G18.83
-            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None and takes is None)
+            takes = train_takes(gh_, a.pr) if a.merge and not a.direct else None      # G18.83
+            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and takes is None)
             if takes is not None and r.get("ok") and r.get("state") != "merged":
                 r = dict(r, train=takes, next=takes["next"])
             r["reuse"] = _reuse_line(gh_, r)          # G12.4: ran / reused / minutes saved, said on every verdict
-            if queued is not None:
-                r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
             return 0 if r["ok"] else strikes.PARKED_EXIT if r["state"] == "parked" else 3
