@@ -1176,7 +1176,7 @@ def cmd_release(a):
         return 0
     if a.action in ("init", "prove-local", "checklist"):
         return _release_installer(a)
-    if a.action in ("table", "verify"):
+    if a.action in ("table", "verify", "candidate"):
         return _release_files(a)
     if a.action == "prove":
         ev, path = release.prove(a.spec)
@@ -1216,6 +1216,17 @@ def _release_installer(a):
         return 3
 
 
+def _release_candidate(a, relfiles):
+    from pathlib import Path
+    if not (a.spec and a.repo and a.run_id and a.check and a.out):
+        print("REFUSED: release candidate needs VERSION --repo OWNER/NAME --run-id RUN --check PAGE --out FOLDER")
+        return 2
+    policy = Path(a.dir or ".") / ".github" / "fieldkit-release.yaml"
+    f = relfiles.candidate(a.spec, a.repo, a.run_id, a.check, a.out, policy)
+    print(f"OK  {f}\nNEXT: fieldkit ship gh-release v{a.spec} -- --candidate {f}")
+    return 0
+
+
 def _release_files(a):
     from pathlib import Path
     from .build import relfiles
@@ -1233,6 +1244,8 @@ def _release_files(a):
                 return 0 if not bad else 3
             print(relfiles.table(a.spec, a.dir), end="")
             return 0
+        if a.action == "candidate":
+            return _release_candidate(a, relfiles)
         if not a.repo:
             print("REFUSED: verify needs --repo OWNER/NAME")
             return 2
@@ -2787,13 +2800,14 @@ def build_parser():
     ag.set_defaults(fn=cmd_agent)
 
     rl = sub.add_parser("release", parents=[common], help="build and publish release material")
-    rl.add_argument("action", choices=["check", "prove", "table", "verify", "page", "release-cycle", "release-page", "publish", "version-sync",
+    rl.add_argument("action", choices=["check", "prove", "table", "candidate", "verify", "page", "release-cycle", "release-page", "publish", "version-sync",
                              "init", "prove-local", "checklist"],
-                    help="table: the page's File|Bytes|SHA-256 table measured from SHA256SUMS; verify: download a "
+                    help="table: the page's File|Bytes|SHA-256 table measured from SHA256SUMS; candidate: the release "
+                         "folder made from the installers one GitHub run built and proved; verify: download a "
                          "published tag, check it, run linux-install.yml (fieldkit/build/relfiles.py); page: the "
                          "whole release page from the notes + the measured table (fieldkit/build/relpage.py)")
     rl.add_argument("spec", nargs="?", default="", help="prove-local: the target name; check/prove: release spec YAML (see fieldkit/release.py); table: a SHA256SUMS "
-                                 "file; verify, page: the tag, e.g. v0.1.152")
+                                 "file; verify, page: the tag, e.g. v0.1.152; candidate: the version, no v")
     rl.add_argument("--app", help="init: the program's lowercase name")
     rl.add_argument("--kinds", help="init: comma list of windows,deb,arch,macos (default all)")
     rl.add_argument("--local", action="append", default=[], metavar="KIND=HOST",
@@ -2804,13 +2818,13 @@ def build_parser():
     rl.add_argument("--version", help="prove-local: the product version, no v")
     rl.add_argument("--src", help="page: the repository (holds ReleaseNotes/openings and Changelogs)")
     rl.add_argument("--commit", default="", help="page: the commit every file was built from, for the table line")
-    rl.add_argument("--out", help="page: write the page here (default: print it)")
+    rl.add_argument("--out", help="page: write the page here (default: print it); candidate: a new folder")
     rl.add_argument("--dir", help="table: the folder with the files (default: next to SHA256SUMS); verify: a new "
                                   "empty folder for the downloads (default: state/release-verify/<repo>-<tag>-<time>)")
-    rl.add_argument("--check", metavar="PAGE", help="table: check this page's table instead of printing one")
-    rl.add_argument("--repo", help="verify: OWNER/NAME on GitHub")
+    rl.add_argument("--check", metavar="PAGE", help="table: check this page's table instead of printing one; candidate: the notes page")
+    rl.add_argument("--repo", help="verify, candidate: OWNER/NAME on GitHub")
     rl.add_argument("--no-dispatch", action="store_true", help="verify: do not run the linux-install workflow")
-    rl.add_argument("--run-id", type=int, help="verify: read this workflow run instead of dispatching a new one")
+    rl.add_argument("--run-id", type=int, help="verify: read this workflow run instead of dispatching a new one; candidate: the run with the installers")
     rl.add_argument("--wait", type=float, default=1800, help="verify: seconds to wait for the workflow")
     rl.add_argument("--xz-cap-mib", type=int, default=128,
                     help="verify: most memory unpacking a published .deb/.xz may need (fieldkit xzcheck)")
