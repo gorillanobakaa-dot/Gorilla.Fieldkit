@@ -163,6 +163,8 @@ def test_guard_rewrite_prefixes_one_heavy_statement(win, cmd, fixed):
     "if true; then go test ./...; fi",         # inside a compound command
     "go test ./a && FOO=1 go test ./b",        # a VAR=value prefix in a chain
     "git commit -F - <<'EOF'\nmsg\nEOF",      # a heredoc: the prefix would move its stdin
+    "cat > a <<EOF\n$(date)\nEOF\ngo test ./a",  # the shell reads this text: where it ends is not looked at
+    "cat > a <<'E' && go test ./a\nx\nE",      # the heavy part stands on the line of the here-document
     "go test ./a\\\n && go vet",              # a backslash outside quotes: the split would be a guess
     'go test "./a',                            # an unclosed quote
     "go test ./... # toolrouter-ok: measured on purpose",
@@ -170,6 +172,14 @@ def test_guard_rewrite_prefixes_one_heavy_statement(win, cmd, fixed):
 ])
 def test_guard_rewrite_leaves_what_it_cannot_do_safely(win, cmd):
     assert tr.guard_rewrite(cmd) is None
+
+
+def test_a_heavy_statement_after_a_written_file_is_guarded(win):
+    """2026-12-24: 9 of 16 heavy lines refused in a day wrote a small file first, then ran the heavy program."""
+    note = "cat > a.py <<'E'\nprint('go test; cargo build')\n# it's a note\nE\n"
+    assert tr.guard_rewrite(note + "go test ./a | tail -3") == note + tr.GUARD_PREFIX + "go test ./a | tail -3"
+    two = note + "python - <<'P'\nx = 1\nP\n"
+    assert tr.guard_rewrite(two + "go vet ./b; git log -1") == two + tr.GUARD_PREFIX + "go vet ./b; git log -1"
 
 
 def test_a_windows_path_in_a_chain_keeps_the_rest_of_the_command(win, tmp_path):
