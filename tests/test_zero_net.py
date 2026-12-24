@@ -1133,3 +1133,18 @@ def test_a_station_with_no_session_and_no_process_is_shown_gone_once_then_droppe
 
 def test_findings_exit_3_not_the_bad_usage_code():
     assert net.ALARM == 3 and net.ALARM != 2 and net.NONET != net.ALARM
+
+
+def test_retire_reads_the_last_handover_from_net_yaml_not_the_log(monkeypatch):
+    """G19.33: after a handover the archive check reads NET.yaml; an old net with no record falls back to the log."""
+    from fieldkit.zero import retire
+    opened()
+    net.handover(ZERO, to=TWO, channels=[FakeChannel()], now=T0 + 40)
+    assert net.load_net()["last_handover"][ZERO]["ts"] == T0 + 40
+    with monkeypatch.context() as m:                                    # undo() would also undo the net's own test folder
+        m.setattr(net, "entries", lambda *a, **k: (_ for _ in ()).throw(AssertionError("log was read")))
+        assert retire._last_handover_from(ZERO)["ts"] == T0 + 40
+        assert retire._last_handover_from(TWO) is None
+    old = dict(net.load_net())
+    old.pop("last_handover")                                            # a net written before this record existed
+    assert retire._last_handover_from(ZERO, old)["ts"] == T0 + 40

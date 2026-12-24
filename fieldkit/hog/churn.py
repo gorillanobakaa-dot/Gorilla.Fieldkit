@@ -63,25 +63,30 @@ def probe_call(event, cwd):
             "tool_input": {"command": "echo probe"}, "prompt": "probe", "cwd": str(cwd)}
 
 
-def _watch(pid, seen, stop, every=0.01):
-    """Poll pid's descendants every `every` s until stop is set; seen: {pid: (name, cmdline)} at first sight."""
+def _watch(pid, seen, stop, every=0.05):
+    """Poll pid's descendants every `every` s until stop is set; seen: {pid: (name, cmdline)} at first sight. The
+    children are read only when the set of process ids changed since the last look (one cheap listing otherwise)."""
     import psutil
     try:
         root = psutil.Process(pid)
     except psutil.Error:
         return
+    last = None
     while not stop.is_set():
-        try:
-            kids = root.children(recursive=True)
-        except psutil.Error:
-            kids = []
-        for k in kids:
-            if k.pid in seen:
-                continue
+        now = frozenset(psutil.pids())
+        if now != last:
+            last = now
             try:
-                seen[k.pid] = (k.name(), " ".join(k.cmdline()) or k.name())
+                kids = root.children(recursive=True)
             except psutil.Error:
-                seen[k.pid] = ("?", "?")
+                kids = []
+            for k in kids:
+                if k.pid in seen:
+                    continue
+                try:
+                    seen[k.pid] = (k.name(), " ".join(k.cmdline()) or k.name())
+                except psutil.Error:
+                    seen[k.pid] = ("?", "?")
         time.sleep(every)
 
 

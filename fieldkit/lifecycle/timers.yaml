@@ -303,21 +303,6 @@ timers:
   trigger: liveness probe (signal 0)
   basis: proof
   reason: Signal 0 only asks whether the PID exists; it stops nothing.
-- where: fieldkit/method/dispatch.py:arm_watchdog
-  acts_on: the dispatcher tick
-  trigger: tick wall clock
-  basis: runtime
-  reason: A process ending its own children and itself at its wall clock; counts only while the tick runs.
-- where: fieldkit/method/dispatch.py:main
-  acts_on: the dispatcher tick
-  trigger: tick wall clock
-  basis: runtime
-  reason: 'The tick ends itself at its own wall clock; a second tick never kills a live one (lock: waiter only).'
-- where: fieldkit/method/dispatch.py:end
-  acts_on: the dispatcher tick
-  trigger: tick wall clock
-  basis: runtime
-  reason: 'Same watchdog: the tick stops itself, nobody else''s work.'
 - where: fieldkit/method/mcp_probe.py:close
   acts_on: a process this code started
   trigger: its own timeout or an explicit stop
@@ -462,12 +447,6 @@ timers:
   basis: fixed
   reason: Chose the runs the keeper cancelled; PR 1151 drops queued runs and raises in-progress to 90 min; the run's own job
     timeout-minutes counts only while it runs.
-- where: fieldkit/method/dispatch.py:_lock
-  acts_on: the dispatcher tick lock
-  trigger: a lock older than the tick wall clock
-  basis: waiter
-  reason: 'Was: killed a LIVE tick past its wall and took the lock. Now: only a dead holder (process gone or PID reused) is
-    replaced; a slow live holder is journalled once (lock-held-slow) and left alone.'
 - where: fieldkit/lifecycle/joblease.py:live
   acts_on: a job lease
   trigger: a process here proven gone or reused; silence from another computer is only reported
