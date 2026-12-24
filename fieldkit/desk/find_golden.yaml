@@ -8,6 +8,11 @@ en:
   hog: ["my computer is slow", "what slows down my computer"]
   models-preset: ["lmstudio profile", "lmstudio preset"]   # I-62, owner 2026-12-11
   models-bench: ["lmstudio benchmark"]
+  # 2026-12-24: a local model gave up on four of ten everyday tasks because these words led elsewhere (G14.71)
+  privacy-scan: ["git expose publish", "check git before publish"]
+  sync: ["github in step", "github behind"]
+  inbox: ["owner decisions", "what waits for the owner"]
+  emerge: ["recipe stages", "recipe stages build"]
   sitrep: ["status", "how far", "what is left", "where are we", "how are we doing", "jobs running"]            # E10 test 2, owner 2026-12-11: a status question finds the status
   "command:plan progress": ["progress", "how much is done"]
   keeper-tick: ["ended work folders", "clean up finished job folders"]   # G18.33: the 2026-12-22 search that would have found it

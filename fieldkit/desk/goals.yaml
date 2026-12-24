@@ -1,4 +1,13 @@
 goals:
+  emerge:
+  - see the stages of a recipe before it runs
+  - what would a recipe build
+  - recipe stages
+  inbox:
+  - what waits for the owner
+  - decisions only the owner can make
+  - owner decisions
+  - what do i have to approve
   thermal-monitor:
   - my computer gets too hot
   - keep my laptop cool
@@ -179,6 +188,9 @@ goals:
   - text from a screenshot
   - text din poza
   privacy-scan:
+  - check git before i publish
+  - what could git expose
+  - git
   - check for passwords before publishing
   - is anything personal in here
   - scan a repository for secrets
@@ -326,6 +338,9 @@ goals:
   - every tool
   - lista de unelte
   sync:
+  - is my checkout in step with github
+  - am i behind github
+  - is git up to date
   - are my computers up to date
   - sincronizez calculatoarele
   gorilla-size-free:
