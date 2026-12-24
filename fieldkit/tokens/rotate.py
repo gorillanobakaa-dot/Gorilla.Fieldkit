@@ -778,7 +778,7 @@ def preflight_check(ctx=None, env=None):
 #: front of the owner (2026-10-26 20:2x: the command post's rotation did exactly that; owner: "we really need to fix
 #: these problems once for all")
 EVENT_TURN = re.compile(r"^\s*(<cross-session-message|<task-notification|<side-sessions-event|<ci-monitor-event|"
-                        r"<system-reminder>|\[SYSTEM NOTIFICATION)")
+                        r"<system-reminder>|\[SYSTEM NOTIFICATION|Another Claude session sent a message)")
 
 
 def owner_turn(call):

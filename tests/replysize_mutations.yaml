@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/replysize_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_replysize.py
+- file: fieldkit/autopilot/replysize.py
+  swap:
+  - '    if m["words"] <= WORDS and m["points"] <= POINTS:'
+  - '    if m["words"] <= WORDS:'
+  why: a fifth point is too many
+- file: fieldkit/autopilot/replysize.py
+  swap:
+  - '    prose = FENCE.sub("", str(text or ""))'
+  - '    prose = str(text or "")'
+  why: a command to copy is not counted as prose
+- file: fieldkit/autopilot/replysize.py
+  swap:
+  - 'if owner_turn(call) else ""'
+  - 'if True else ""'
+  why: a turn a program started has no person reading
+- file: fieldkit/autopilot/room.py
+  swap:
+  - '(goal, replysize.note(call, event), rows,'
+  - '(goal, rows,'
+  why: the hook that runs when a person writes carries the line

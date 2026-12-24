@@ -1145,6 +1145,11 @@ rules:
     cost: "2026-12-24: in `fk inbox show` the key a on page 1 only turned the page; a record of 60 pages would have taken 60 keys before the question."
     do: "Page 1 holds the abstract (what, if yes, if not, worst case, undo, advice) and the keys, whatever the length. The rest is for checking."
     proof: "tests/test_inbox_card.py"
+  - id: owner.no-wall-of-text-in-an-answer
+    dont: "Answer a person with everything you know: headings, ten points, every number."
+    cost: "2026-12-24: the answer about the four-things rule itself had 13 points; the owner: 'you just lost them from the very first second'."
+    do: "The result in one line, at most four short points, under 120 words. Offer the rest and give it when asked."
+    proof: "tests/test_replysize.py"
   - id: owner.a-yes-that-ran-nothing-stays-on-the-list
     dont: "Mark an item approved when its command did not run, or refuse it because main moved in other files."
     cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
