@@ -411,6 +411,10 @@ class Ports(HookPorts):
         from ..core import settings
         return gaps.daily(settings.state_root() / "state" / "gaps")
 
+    def half_written(self):
+        from ..core import heldfile, settings
+        return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
+
     # GitHub
     def gh(self):
         if self._gh is None:
@@ -1179,6 +1183,17 @@ def rule_gaps(p, cfg, st, ctx):
     new = fn() if fn else []
     return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
                  "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
+
+
+def rule_half_written(p, cfg, st, ctx):
+    """Once a day the temporary files of programs that died while writing are taken away (core/heldfile.py)."""
+    fn, now = getattr(p, "half_written", None), ctx["now"]
+    if not fn or now - st.get("half_written_at", 0) < 24 * 3600:
+        return []
+    st["half_written_at"] = now
+    n, size = fn()
+    return [_act("half_written", f"half_written:{n}", f"{n} temporary file(s) of ended programs taken away, "
+                 f"{size / 1e6:.0f} MB")] if n else []
 
 
 def rule_master_copy(p, cfg, st, ctx):
@@ -2381,6 +2396,7 @@ RULES = {
     "zero_heartbeat": rule_zero_heartbeat,
     "settings_doctor": rule_settings_doctor,
     "gaps": rule_gaps,
+    "half_written": rule_half_written,
     "tidy": rule_tidy,
     "inbox_clean": rule_inbox_clean,
     "device_pending": rule_device_pending,

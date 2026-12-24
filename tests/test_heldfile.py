@@ -1,10 +1,13 @@
 """A file somebody left open never stops the work (plan row G17.51). Real child processes hold real files; nothing
 of the laptop's own programs is touched."""
+import os
 import subprocess
 import sys
 import textwrap
+from types import SimpleNamespace
 
 import pytest
+import yaml
 
 from fieldkit.core import heldfile
 
@@ -277,3 +280,32 @@ def test_a_read_only_file_is_called_read_only(tmp_path, monkeypatch):
     with pytest.raises(PermissionError, match="read-only"):
         heldfile.replace(tmp, target)
     assert not said and not list(tmp_path.glob("ROADMAP.md.*new")) and not list(tmp_path.glob("ROADMAP.md.bak-*"))
+
+
+def test_the_temporary_files_of_programs_that_are_gone_are_taken_away(tmp_path):
+    """2026-12-24: 93 half-written copies of one list, 1.7 GB, none of them ever read again."""
+    now = 1_000_000.0
+    files = {"gone.11.tmp": 9999, "gone.11.22.tmp": 9999, "reused.12.tmp": 9999, "live.13.tmp": 9999, "young.11.tmp": 60,
+             "nobody.tmp": 9999, "notes.json": 9999}
+    (tmp_path / "deep").mkdir()
+    for name, age in files.items():
+        (tmp_path / "deep" / name).write_text("xx", encoding="utf-8")
+        os.utime(tmp_path / "deep" / name, (now - age, now - age))
+    far = tmp_path / "a" / "b" / "c" / "d"
+    far.mkdir(parents=True)
+    (far / "gone.11.tmp").write_text("xx", encoding="utf-8")
+    os.utime(far / "gone.11.tmp", (0, 0))
+    born = {12: now - 10, 13: now - 20000}.get
+    assert heldfile.sweep_half_written([tmp_path, tmp_path / "none"], now, born) == (3, 6)
+    assert sorted(p.name for p in (tmp_path / "deep").iterdir()) == ["live.13.tmp", "nobody.tmp", "notes.json", "young.11.tmp"]
+    assert (far / "gone.11.tmp").exists()                      # job folders deep down are not walked every day
+
+
+def test_the_keeper_does_it_once_a_day():
+    from fieldkit.lifecycle import keeper
+    port = SimpleNamespace(half_written=lambda: (3, 5_000_000))
+    st = {}
+    assert yaml.safe_load(keeper.DATA.read_text(encoding="utf-8"))["rules"]["half_written"]["enabled"]
+    assert "3 temporary file(s)" in keeper.RULES["half_written"](port, {}, st, {"now": 100_000.0})[0]["what"]
+    assert keeper.RULES["half_written"](port, {}, st, {"now": 100_000.0 + 3600}) == []
+    assert keeper.RULES["half_written"](port, {}, st, {"now": 100_000.0 + 24 * 3600})

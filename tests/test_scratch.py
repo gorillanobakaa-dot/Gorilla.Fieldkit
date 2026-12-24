@@ -277,7 +277,7 @@ def test_preflight_reports_stale_and_unmarked_and_never_stops(root):
 
 def test_preflight_names_scratch_in_its_steps():
     from fieldkit.core import preflight
-    assert "fieldkit.scratch:preflight_check" in preflight.STEPS
+    assert "fieldkit.scratch:kept_check" in preflight.STEPS
 
 
 def test_report_sizes_come_from_fieldkit_size(root, monkeypatch):

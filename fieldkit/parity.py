@@ -305,9 +305,22 @@ def not_comparable(state, base):
             for k, v in sorted((base.get("defender") or {}).items()) if state.get(k) != v]
 
 
+CACHE_KEEP = 100     # answers kept: one checkout needs about ten
+
+
+def keep_newest(cache, known):
+    """Write the cache when this run added an answer to it, the newest CACHE_KEEP of them, newest last. Every answer is
+    keyed by its file's size and time, so an edited file left its old answer behind for good: 1,303 answers, 16 MB,
+    read and written again before every guarded command (2026-12-24)."""
+    if set(cache) != known or len(cache) > CACHE_KEEP:
+        kept = dict(list(cache.items())[-CACHE_KEEP:])
+        (state_dir() / "cache.json").write_text(json.dumps(kept), encoding="utf-8")
+
+
 def manifest(run=_run, home=None, save=True):
     """-> this machine's manifest (stable key order when dumped with canon); its hash in "hash"."""
     cache = _cache()
+    known = set(cache)
     tools = {n: probe_tool(p, a, cache, run) for n, (p, a) in tool_paths().items()}
     m = {"schema": SCHEMA, "machine": {"host": socket.gethostname(), "os": system(), "release": platform.release(),
                                        "arch": platform.machine().lower(), "defender": defender(run)},
@@ -318,7 +331,7 @@ def manifest(run=_run, home=None, save=True):
         try:
             d = state_dir() / "manifests"
             d.mkdir(parents=True, exist_ok=True)
-            (state_dir() / "cache.json").write_text(json.dumps(cache, indent=1, sort_keys=True), encoding="utf-8")
+            keep_newest(cache, known)
             (d / f"{m['hash'][:16]}.json").write_text(json.dumps(m, indent=1, sort_keys=True), encoding="utf-8")
         except OSError:
             pass

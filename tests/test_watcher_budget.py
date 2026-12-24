@@ -82,8 +82,14 @@ def test_scratch_finding_is_cached(monkeypatch):
     n = []
     monkeypatch.setattr(scratch, "preflight_check", lambda *a, **k: n.append(1) or ("ok", ""))
     scratch.hog_findings()
-    scratch.hog_findings()
+    assert scratch.kept_check({"label": "a guarded command"}) == ("ok", "")       # the run guard asks the same answer
     assert len(n) == 1
+    monkeypatch.setattr(scratch, "root", lambda: "another root")                  # an answer about another folder
+    scratch.kept_check()
+    assert len(n) == 2
+    monkeypatch.setattr(scratch.time, "time", lambda t=time.time(): t + scratch.KEPT_S + 60)
+    scratch.kept_check()
+    assert len(n) == 3
 
 
 def test_second_keeper_tick_exits_at_once_while_the_first_lives(capsys):

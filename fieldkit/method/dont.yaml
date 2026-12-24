@@ -104,6 +104,21 @@ rules:
     cost: "A row was held as blocked with the reason sub-verbs: the first word of a sentence that ended in not started (2026-12-23)."
     do: "Read a reason to the next row's word or the end of the line; show it whole where a person decides."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-dead-writer-leaves-no-file
+    dont: "Write NAME.PID.tmp and rename it, and leave the case where the program dies in between to nobody."
+    cost: "2026-12-24: 93 half-written copies of the unread list, 10 to 25 MB each, stood in ~/.fieldkit: 1.7 GB on a disk that may have 32."
+    do: "Name the temporary file with the PID (core/heldfile.py HALF_WRITTEN): the keeper takes it away once a day when that program is proven gone."
+    proof: tests/test_heldfile.py
+  - id: loop.a-cache-forgets
+    dont: "Key a kept answer by its file's size or time and never drop the answers of the old versions."
+    cost: "2026-12-24: the parity cache held 1,303 answers, 16 MB, read and written whole before every guarded command; one checkout needs ten."
+    do: "Write it only when an answer is new, and keep a fixed number of the newest."
+    proof: tests/test_parity.py
+  - id: hook.no-walk-before-every-command
+    dont: "Walk folders or start a program before every command for a warning a person sees once a day."
+    cost: "2026-12-24: the check before every guarded command counted 3,800 scratch folders: 10 s each time, and the line was then held back as said already."
+    do: "Keep the answer of a report-only check for half an hour and let every asker share it; only a check that can stop the command runs fresh."
+    proof: tests/test_watcher_budget.py
   - id: loop.never-wait-on-one
     dont: "Make a round of a loop wait for one job, one reviewer or one answer."
     cost: "The merge keeper waited for one reviewer: no merge for over an hour, until moved by hand (2026-12-22)."

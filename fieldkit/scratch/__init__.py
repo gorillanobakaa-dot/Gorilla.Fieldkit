@@ -396,30 +396,35 @@ def preflight_check(ctx=None, r=None):
     return "warn", "scratch: " + "; ".join(parts)
 
 
-HOG_CACHE_S = 1800
+KEPT_S = 1800
+
+
+def kept_check(ctx=None):
+    """preflight_check's answer, up to KEPT_S old, for the run guard and the hog. It is report-only, and the walk reads
+    one marker per folder: 10 s for 3,800 folders (2026-12-24), before EVERY guarded command, for a line that is
+    shown once a day."""
+    kept = None
+    try:
+        from ..hog.registry import state_dir as _hog_dir
+        kept = _hog_dir() / "scratch-findings.json"
+        c = json.loads(kept.read_text(encoding="utf-8"))
+        if c["root"] == str(root()) and 0 <= time.time() - float(c["at"]) < KEPT_S:
+            return c["said"][0], c["said"][1]
+    except (OSError, ValueError, KeyError, TypeError, IndexError, ImportError):
+        pass
+    said = preflight_check(ctx)
+    if kept is not None:
+        try:
+            kept.write_text(json.dumps({"at": time.time(), "root": str(root()), "said": said}), encoding="utf-8")
+        except OSError:
+            pass
+    return said
 
 
 def hog_findings():
     """Stale scratch jobs as hog findings (reported, no action: the hog never deletes files)."""
-    # The walk reads one marker per folder (1,000+ on the L15, ~2 s CPU every 5 minutes); the line is report-only, so
-    # a result up to HOG_CACHE_S old is the same news.
-    cache = None
-    try:
-        from ..hog.registry import state_dir as _hog_dir
-        cache = _hog_dir() / "scratch-findings.json"
-        c = json.loads(cache.read_text(encoding="utf-8"))
-        if time.time() - float(c["at"]) < HOG_CACHE_S:
-            return c["findings"]
-    except (OSError, ValueError, KeyError, TypeError, ImportError):
-        pass
-    sev, line = preflight_check()
-    found = [] if sev == "ok" else [{"check": "scratch", "severity": "warn", "line": line, "numbers": {}, "action": None}]
-    if cache is not None:
-        try:
-            cache.write_text(json.dumps({"at": time.time(), "findings": found}), encoding="utf-8")
-        except OSError:
-            pass
-    return found
+    sev, line = kept_check()
+    return [] if sev == "ok" else [{"check": "scratch", "severity": "warn", "line": line, "numbers": {}, "action": None}]
 
 
 # ---- Defender exclusion ------------------------------------------------------------------------------------------

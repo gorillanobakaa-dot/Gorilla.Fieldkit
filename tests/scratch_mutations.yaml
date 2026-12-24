@@ -105,3 +105,12 @@
   - '    out += machine.door_lines(m)                       # machine prerequisites: approved here, applied at a start'
   - '    pass'
   why: the approve screen shows every prerequisite
+- file: fieldkit/scratch/__init__.py
+  swap: ['        if c["root"] == str(root()) and 0 <=', '        if 0 <=']
+  why: a kept answer about another scratch folder is given as this one's
+- file: fieldkit/scratch/__init__.py
+  swap: ['time.time() - float(c["at"]) < KEPT_S:', 'time.time() - float(c["at"]):']
+  why: an old answer is given for good and new leftovers are never seen
+- file: fieldkit/scratch/__init__.py
+  swap: ['            return c["said"][0], c["said"][1]', '            pass']
+  why: every guarded command walks every scratch folder (10 s)

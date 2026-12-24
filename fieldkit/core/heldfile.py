@@ -25,6 +25,7 @@ named but not closed, a folder that is some terminal's current folder, a removab
 import errno
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -289,6 +290,36 @@ def replace_quiet(tmp, target):
         Path(str(target) + ".new").unlink(missing_ok=True)
         return "in-place"
     return _park(tmp, target, [])
+
+
+HALF_WRITTEN = re.compile(r"\.(\d+)(?:\.\d+)?\.tmp$")     # NAME.PID.tmp and NAME.PID.THREAD.tmp: how every tool names them
+HALF_OLD_S = 3600
+HALF_DEPTH = 3            # folders below a root that are looked into: the 90,000 files deeper take 72 s to walk
+
+
+def sweep_half_written(roots, now=None, born=None):
+    """Take away the temporary files of programs that died between writing and renaming. -> (files, bytes) taken away.
+    Only a name that carries a PID counts, and only when that program is gone, or its number belongs to a program born
+    after the file was written; the file it was for is whole and stays. 2026-12-24: 93 copies of one list, 1.7 GB."""
+    from . import contain
+    now, born = time.time() if now is None else now, born or contain.ctime
+    n = size = 0
+    for root in roots:
+        for folder, inner, names in os.walk(root):
+            if len(Path(folder).relative_to(root).parts) >= HALF_DEPTH:
+                inner.clear()
+            for m in filter(None, map(HALF_WRITTEN.search, names)):
+                p = Path(folder, m.string)
+                try:
+                    st = p.stat()
+                    b = born(int(m[1]))
+                    if now - st.st_mtime < HALF_OLD_S or (b is not None and b <= st.st_mtime):
+                        continue
+                    p.unlink()
+                    n, size = n + 1, size + st.st_size
+                except OSError:
+                    continue                       # in use or already gone: the next day looks again
+    return n, size
 
 
 def _park(tmp, target, holders):
