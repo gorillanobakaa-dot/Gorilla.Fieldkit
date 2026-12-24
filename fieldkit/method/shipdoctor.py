@@ -16,6 +16,7 @@ No model. Every GitHub call goes through fieldkit.github.engine (gh).
 import argparse
 import calendar
 import fnmatch
+import hashlib
 import json
 import os
 import statistics

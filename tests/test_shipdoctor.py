@@ -1,6 +1,5 @@
 """Plan G11.45, the fast path: GitHub merges, repository settings are data. Each rule can fail
 (tests/shipdoctor_mutations.yaml). No GitHub call: the API, gh and the inbox are fakes."""
-import hashlib
 import json
 from types import SimpleNamespace
 
