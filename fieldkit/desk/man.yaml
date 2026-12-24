@@ -1947,9 +1947,8 @@ pages:
     - args:
       - where
       - --show
-      out: 'where = the ONE narrowest place now (merging, starting jobs, job length) from files here; kpi compare
-        --at TIME = before and after; kpi batch = one batch step by step; kpi seconds = slow keeper rules; kpi rows
-        = DONE rows with no proof (full command: fieldkit kpi where)'
+      out: 'where = the ONE narrowest place now: merging, starting jobs or job length; also kpi compare, batch,
+        seconds, rows (full command: fieldkit kpi where)'
     errors:
     - when: no batch in the journal
       next: fk train
