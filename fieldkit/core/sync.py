@@ -115,8 +115,8 @@ def missing_os(runs, need, slug, path=None):
                                        for x in runs)]
 
 
-def _git(repo, *a, check=True):
-    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+def _git(repo, *a, check=True, env=None):
+    r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True, **({"env": env} if env else {}))
     if check and r.returncode:
         raise RuntimeError(f"git {' '.join(a)}: {(r.stderr or r.stdout).strip()[:200]}")
     return r.stdout.strip()
@@ -363,15 +363,17 @@ def apply(row, ci=None):
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
     old = _git(row["repo"], "rev-parse", "HEAD")
+    # git's hook leaves the compiling and the generated files to warm_background below (351 s of the keeper, 2026-12-24)
+    later = dict(os.environ, FIELDKIT_COMPILE_LATER="1", FIELDKIT_GENERATE_LATER="1")
     if row.get("detached"):
         # asked again now: a branch checked out or a commit made since state() read it stays untouched
         if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(
                 _git(row["repo"], "rev-list", "--count", f"{target}..HEAD")):
             row["why"] += "; refused: the checkout changed while CI was read"
             return row
-        _git(row["repo"], "checkout", "--detach", "--quiet", target)
+        _git(row["repo"], "checkout", "--detach", "--quiet", target, env=later)
     else:
-        _git(row["repo"], "merge", "--ff-only", "--quiet", target)
+        _git(row["repo"], "merge", "--ff-only", "--quiet", target, env=later)
     _journal_take(row["repo"], old, target)
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background

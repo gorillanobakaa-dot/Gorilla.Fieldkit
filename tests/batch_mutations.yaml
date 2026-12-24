@@ -268,8 +268,8 @@
   why: a failed test that names one member's file is that member's red, with no bisect run (2026-12-23, batch PR 2731)
 - file: fieldkit/method/batch.py
   swap:
-  - '            r["ci"] = "red"                            # the failed test names a member''s file: somebody''s, never re-run'
-  - '            pass'
+  - '        return "red", []'
+  - '        pass'
   why: a red that names a member's file is not re-run as nobody's (12 minutes of the whole suite, PR 2731)
 - file: fieldkit/method/batch.py
   swap:
@@ -306,3 +306,13 @@
   - '            if not ok and "TimeoutExpired" not in why:'
   - '            if not ok:'
   why: G18.130 - a busy machine is not the member's fault
+- file: fieldkit/method/batch.py
+  swap:
+  - '    twice = proven_red(repo, log)'
+  - '    twice = []'
+  why: a test red on both systems of one run is searched at once, never re-run (batch PR 2922)
+- file: fieldkit/method/batch.py
+  swap:
+  - 'SAID = re.compile(r"\bFAILED\s|\bE {3,}\S")'
+  - 'SAID = re.compile(r"\bFAILED\s|\bE {3}\S")'
+  why: a file named in an indented list is not read and 32 good members are split (batch PR 3046)

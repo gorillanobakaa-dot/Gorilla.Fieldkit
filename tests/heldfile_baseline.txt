@@ -13,7 +13,6 @@ fieldkit/core/editable.py 2
 fieldkit/core/generated.py 1
 fieldkit/core/installed.py 1
 fieldkit/core/launcher_guard.py 3
-fieldkit/core/liveness.py 1
 fieldkit/core/preflight.py 1
 fieldkit/core/privacy.py 1
 fieldkit/core/relupdate.py 2
@@ -30,9 +29,7 @@ fieldkit/kits/hdmi_harness/fix.py 1
 fieldkit/lifecycle/waiting.py 1
 fieldkit/mandate/mandate.py 1
 fieldkit/method/ciwatch.py 1
-fieldkit/method/dispatch.py 1
 fieldkit/method/powertoys.py 1
-fieldkit/method/shipjob.py 1
 fieldkit/method/train.py 1
 fieldkit/office/create.py 1
 fieldkit/office/scrub.py 2

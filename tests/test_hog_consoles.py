@@ -181,3 +181,28 @@ def test_consoles_main_reports_orphan_shells_json_and_human(monkeypatch, capsys)
     assert rc2 == 0
     assert "orphan shells: 1  stopped: 0" in out
     assert "pid=42  pwsh.exe" in out
+
+
+def test_g19_38_audit_reads_the_table_and_the_windows_once(monkeypatch):
+    """One audit pass: one process-table walk and one window count, not four and two."""
+    import sys
+    import types
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setitem(sys.modules, "psutil", types.SimpleNamespace(Process=lambda pid: None))
+    calls = {"table": 0, "wins": 0}
+
+    def fake_table(fields):
+        calls["table"] += 1
+        return [types.SimpleNamespace(info={"pid": 1, "name": "explorer.exe", "ppid": 0, "cmdline": [],
+                                            "create_time": 1.0})]
+
+    def fake_wins():
+        calls["wins"] += 1
+        return {}
+
+    monkeypatch.setattr(consoles, "table_iter", fake_table)
+    monkeypatch.setattr(consoles, "window_counts", fake_wins)
+    monkeypatch.setattr(consoles, "reported_hosts", lambda pids: {})
+    monkeypatch.setattr(consoles, "_win_session_id", lambda pid: 1)
+    consoles.audit(reap=False)
+    assert calls == {"table": 1, "wins": 1}
