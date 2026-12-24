@@ -581,12 +581,16 @@ def _main_hooks(ns, cfg, lang):
     if ns.json:
         print(json.dumps({"results": res, "over_budget": bad, "budget": budget(cfg)}, indent=1))
         return 1 if bad else 0
+    _hooks_screen(res, bad, cfg, lang)
+    return 1 if bad else 0
+
+
+def _hooks_screen(res, bad, cfg, lang):
     print("\n".join(hooks_lines(res, cfg, lang)))
     print(_t("hooks_fail" if bad else "hooks_pass", lang, why="; ".join(verdict(res, cfg, lang))) if lang != "en" else
           "churn hooks: " + ("FAIL - " + "; ".join(bad) if bad else "PASS (every event inside its budget)"))
     if bad:
         print("NEXT: fieldkit hog churn scan names the call; replace it with an in-process read or a cache")
-    return 1 if bad else 0
 
 
 def _main_trace(ns, lang):
