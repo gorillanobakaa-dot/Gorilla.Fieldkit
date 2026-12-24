@@ -27,6 +27,7 @@ def env(tmp_path, monkeypatch):
     from fieldkit.buildh import task
     monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
     monkeypatch.setattr(review, "ROOT", tmp_path)
+    monkeypatch.delenv("FIELDKIT_PAGES_DIR", raising=False)                # these tests read the pages under ROOT
     monkeypatch.setattr(review, "running_rows", lambda root=None: [])      # never the real task ledger
     monkeypatch.setattr(task, "owner_terminal", lambda: True)
     monkeypatch.setattr(review, "RUNNER", RAN.record)
