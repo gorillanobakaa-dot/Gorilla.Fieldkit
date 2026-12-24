@@ -43,6 +43,14 @@ def merged_tree_already_tested(head="HEAD"):
 BATCH_MERGE = re.compile(r"^Merge pull request #\d+ from [^/\s]+/night/batch-[\w.-]+$")
 
 
+def stop_after(env):
+    """After how many failed tests a shard stops. One for a pull request. A merge batch holds about 30 of them, and a
+    round takes half an hour: 2026-12-24 one batch was red three times, each time for one fault the last round hid."""
+    if env.get("GITHUB_EVENT_NAME") != "pull_request":
+        return []
+    return ["--maxfail=20"] if env.get("GITHUB_HEAD_REF", "").startswith("night/batch-") else ["-x"]
+
+
 def batch_merge_already_proven(head="HEAD", full=None):
     """True when HEAD is the merge commit of a merge-train batch (git's own subject names the night/batch- branch)
     whose tree equals the batch head's tree, and batches run the whole suite (batch.yaml select.full_suite). The train
@@ -533,8 +541,7 @@ def _main(argv):
         workers = os.getenv("FIELDKIT_XDIST") or str(cirunner.workers(fp, ciplan.load_config().get("runner")))
         print(cirunner.describe(fp, workers), flush=True)
         cmd.extend(["-n", workers, "--dist", "loadgroup"])
-        if os.getenv("GITHUB_EVENT_NAME") == "pull_request":
-            cmd.append("-x")
+        cmd.extend(stop_after(os.environ))
         print(f"ci-tests: per-test no-progress limit {limit}s (hang config {hang})", flush=True)
         cmd.extend(cihang.deselect_args(cihang.load_quarantine(), tests))
         cmd.extend(flaky_skips(tests))
