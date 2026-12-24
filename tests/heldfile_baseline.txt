@@ -30,7 +30,6 @@ fieldkit/kits/hdmi_harness/fix.py 1
 fieldkit/lifecycle/waiting.py 1
 fieldkit/mandate/mandate.py 1
 fieldkit/method/ciwatch.py 1
-fieldkit/method/dispatch.py 1
 fieldkit/method/powertoys.py 1
 fieldkit/method/shipjob.py 1
 fieldkit/method/train.py 1
