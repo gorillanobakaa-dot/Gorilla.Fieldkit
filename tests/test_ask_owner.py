@@ -30,4 +30,4 @@ def test_a_conversation_that_handed_over_ends_without_a_word(tmp_path, monkeypat
     path.write_text(json.dumps({"type": "PLANNER_RESPONSE", "content": "Please run `git pull`."}) + "\n", encoding="utf-8")
     monkeypatch.setattr(hooks, "_is_rotated", lambda conv: conv == "gone")
     say = lambda conv: hooks.stop_hook({"conversationId": conv, "transcriptPath": str(path)}, home=tmp_path)  # noqa: E731
-    assert say("gone") == {} and "RUN IT YOURSELF" in say("here")
+    assert say("gone") == {} and "RUN IT YOURSELF" in say("here")["reason"]
