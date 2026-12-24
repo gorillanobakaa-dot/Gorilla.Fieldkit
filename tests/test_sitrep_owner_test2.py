@@ -164,5 +164,6 @@ def test_the_page_is_shown_when_another_tool_writes_a_long_line(monkeypatch):
     f["slots"], f["github"] = SLOTS, {"verdict": FULL}
     text, check = gather.render(f)
     assert check["ok"], check["problems"]
-    assert "IDLE SLOT" in text and "holds the computers" in text
+    said = " ".join(text.split())                             # the screen wraps its lines
+    assert "IDLE SLOT" in said and "holds the computers" in said
 
