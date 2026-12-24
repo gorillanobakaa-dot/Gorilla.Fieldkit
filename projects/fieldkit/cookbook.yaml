@@ -12,6 +12,7 @@ params:
   source_branding: "the branding folder in the project source tree, which lists the required files"
   built_branding: "the branding folder the build will use"
   words: "two or three words of the question, e.g. wifi channel"
+  pr: "the number of the pull request, e.g. 1234"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
 programs:
   python: "Python 3, the one Fieldkit runs on"
@@ -74,6 +75,20 @@ procedures:
          run: "fieldkit lessons dont clock", check: "fieldkit lessons dont clock", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_proc_idle.py]}
       - {id: S2, does: "Add moving=True to that fieldkit.proc.run call, so only standing still ends it, and catch TimeoutExpired so the rest of the work goes on.", say: {es: "Añade moving=True a esa llamada de fieldkit.proc.run, para que solo la pare estar quieta, y captura TimeoutExpired para que siga el resto del trabajo.", it: "Aggiungi moving=True a quella chiamata di fieldkit.proc.run, così la ferma solo lo stare immobile, e cattura TimeoutExpired perché il resto del lavoro continui.", pt: "Adicione moving=True a essa chamada de fieldkit.proc.run, para que só ficar parada a encerre, e capture TimeoutExpired para o resto do trabalho seguir.", ro: "Adaugă moving=True la acel apel fieldkit.proc.run, ca doar statul pe loc să îl oprească, și prinde TimeoutExpired ca restul muncii să meargă mai departe."},
          run: "fieldkit ship preflight", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proc_idle.py]}
+
+  - id: a-lock-that-stays
+    title: "A command says that another one holds the lock: find the holder and repair the lock"
+    steps:
+      - {id: L1, does: "Read the rule for locks: age never decides, only whether the holder still runs.", say: {es: "Lee la regla de los bloqueos: la edad nunca decide, solo si quien lo tiene sigue funcionando.", it: "Leggi la regola dei blocchi: l'età non decide mai, solo se chi lo tiene è ancora in funzione.", pt: "Leia a regra dos bloqueios: a idade nunca decide, só se quem o tem ainda está em execução.", ro: "Citește regula pentru blocaje: vechimea nu decide niciodată, doar dacă cel care îl ține mai rulează."},
+         run: "fieldkit lessons dont holder", check: "fieldkit lessons dont holder", systems: [linux, windows, macos], next: L2, enforced_by: [ci:test_one_holder.py]}
+      - {id: L2, does: "Put core/oslock.FileLock in place of the lock file, so the system lets go when the holder ends, then check the change.", say: {es: "Pon core/oslock.FileLock en lugar del archivo de bloqueo, para que el sistema lo suelte cuando termine quien lo tiene, y comprueba el cambio.", it: "Metti core/oslock.FileLock al posto del file di blocco, così il sistema lo lascia quando finisce chi lo tiene, poi controlla la modifica.", pt: "Ponha core/oslock.FileLock no lugar do arquivo de bloqueio, para que o sistema o solte quando quem o tem terminar, e verifique a mudança.", ro: "Pune core/oslock.FileLock în locul fișierului de blocare, ca sistemul să îl elibereze când se termină cel care îl ține, apoi verifică schimbarea."},
+         run: "fieldkit ship preflight", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_holder.py]}
+
+  - id: take-a-request-back
+    title: "A pull request must not go in yet: take it back from the merge train"
+    steps:
+      - {id: T1, does: "Withdraw it by its own command: a label taken off by hand leaves the declaration, and the train still merges it.", say: {es: "Retírala con su propio comando: una etiqueta quitada a mano deja la declaración, y el tren la une igual.", it: "Ritirala con il suo comando: un'etichetta tolta a mano lascia la dichiarazione, e il treno la unisce lo stesso.", pt: "Retire-o com o comando próprio: uma etiqueta tirada à mão deixa a declaração, e o trem o junta mesmo assim.", ro: "Retrage-o cu comanda lui: o etichetă scoasă de mână lasă declarația, iar trenul îl unește oricum."},
+         run: "fieldkit ship ready {pr} --withdraw", check: "fieldkit ship train --dry-run", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train.py]}
 
   - id: release
     title: "Release Fieldkit"

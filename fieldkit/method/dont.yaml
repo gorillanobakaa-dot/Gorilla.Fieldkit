@@ -1250,3 +1250,18 @@ rules:
     cost: "2026-12-24: the audit found two wifi commands naming two channels for one scan, a project brief that read last year's plan, a short name written twice, and a screenshot command that asked for an answer nobody could give it."
     do: "The second command calls the first one's function. A refusal names an option that exists. With --json every answer is JSON, the refusal too."
     proof: "tests/test_one_answer.py"
+  - id: code.no-answer-is-not-not-started
+    dont: "Start the same session a second way because the first way gave no answer in time."
+    cost: "2026-12-24: the audit found that 30 s without an answer over the cable started the same paid session again over SSH."
+    do: "Say that it may have started and how to look. A second way is only for a start that was refused."
+    proof: "tests/one_holder_mutations.yaml"
+  - id: code.a-lock-belongs-to-its-holder
+    dont: "Take a lock over because it is old, or keep it because some program has the holder's number."
+    cost: "2026-12-24: the audit found a send lock taken after 120 s from a slow sender, and a migration lock that any new program with the same number held for ever."
+    do: "Use core/oslock.FileLock: the system lets go when the holder ends. A lock file that stays holds the PID and its start time, and both are compared."
+    proof: "tests/one_holder_mutations.yaml"
+  - id: ci.take-a-request-back-by-its-door
+    dont: "Take the train label off by hand to keep a pull request out of main."
+    cost: "2026-12-24 17:19: the label was off, the declaration stayed, and the train merged the pull request into main in the middle of a release."
+    do: "`fieldkit ship ready N --withdraw`: it takes the declaration and both labels off."
+    proof: "tests/test_train.py"
