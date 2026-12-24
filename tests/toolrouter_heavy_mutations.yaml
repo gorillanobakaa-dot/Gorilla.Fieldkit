@@ -24,3 +24,13 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or wait_refusal(cmd, cwd)", "    return (unknown_verb_refusal(cmd) or wait_refusal(cmd, cwd)"]
   why: the refusal is wired into the hook's route()
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    command, bodies = _bodies_out(command)'
+  - '    bodies = []'
+  why: a heavy program after a written file gets the guard instead of costing a turn
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    parts = _split_top(command) if "<<" not in command else None'
+  - '    parts = _split_top(command)'
+  why: a here-document the shell itself reads is left alone
