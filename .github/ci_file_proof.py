@@ -129,10 +129,11 @@ def passed_files(report):
     return passing - incomplete
 
 
-def write_receipt(output, report, selected, identity, inputs=None, nodes=None, reused=None):
-    """`nodes` (C5): node ids that passed, from the pytest hook; recorded even when the run was red."""
+def write_receipt(output, report, selected, identity, inputs=None, nodes=None, reused=None, unrun=()):
+    """`nodes` (C5): node ids that passed, from the pytest hook; recorded even when the run was red. `unrun`: planned
+    tests a red run stopped before; their files did not pass, whatever the report says of their other tests."""
     junit = xml.parse(report)
-    matched = sorted(set(selected) & passed_files(junit))
+    matched = sorted((set(selected) & passed_files(junit)) - {n.split("::", 1)[0] for n in unrun})
     timings = {}
     counts = {}
     for case in junit.iter("testcase"):
@@ -227,6 +228,57 @@ def missing_files(files, identity, receipts, inputs=None):
     return [name for name in files if name in remaining]
 
 
+def receipts_of(repo, run_id, attempt, system, env=None):
+    """The proof files one attempt of one run left, or nothing when it left none."""
+    with tempfile.TemporaryDirectory(prefix="fieldkit-ci-evidence-") as folder:
+        try:
+            command("gh", "run", "download", str(run_id), "-R", repo,
+                    "-p", f"test-pass-{system}-*-attempt-{attempt}", "-D", folder, env=env)
+        except subprocess.CalledProcessError:
+            return  # Older successful runs may have no receipts.
+        for path in Path(folder).rglob("proof.json"):
+            proof = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(proof, dict):
+                yield proof
+
+
+def earlier_attempts():
+    """(run id, attempts before this one): a re-run of failed jobs is the same run with a higher attempt."""
+    run_id, attempt = os.getenv("GITHUB_RUN_ID", ""), os.getenv("GITHUB_RUN_ATTEMPT", "")
+    return (run_id, range(1, int(attempt))) if run_id.isdigit() and attempt.isdigit() else ("", range(0))
+
+
+def rerun_plan(files, identity, proofs):
+    """(files to run, tests to skip) on a re-run: what an earlier attempt of THIS run passed on the same files, runner
+    image and packages is not run again; the failed test and those never reached are (G18.131)."""
+    same = [p for p in proofs if p.get("context") == identity]
+    carried = {n for p in same for n in clean_reused(p.get("reused") if isinstance(p.get("reused"), dict) else {})}
+    pending = [name for name in files if name not in carried]
+    nodes = {n for p in same if isinstance(p.get("nodes"), list) for n in p["nodes"] if isinstance(n, str)}
+    return pending, {n for n in nodes if n.split("::", 1)[0] in set(pending)}
+
+
+def reuse_rerun(files, token=""):
+    """`rerun_plan` with the records GitHub keeps; anything unreadable runs every selected test."""
+    try:
+        identity, repo = context(), os.getenv("GITHUB_REPOSITORY", "")
+        run_id, attempts = earlier_attempts()
+        if not (identity and run_id):
+            return files, set(), 0
+        env = dict(os.environ, GH_TOKEN=token) if token else None
+        proofs = [p for n in attempts for p in receipts_of(repo, run_id, n, identity["image"]["RUNNER_OS"], env)]
+        pending, skip = rerun_plan(files, identity, proofs)
+    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+        print("ci-tests: the earlier attempt's record is unreadable; running all selected checks", flush=True)
+        return files, set(), 0
+    LAST.clear()
+    LAST.update({"receipts": len(proofs), "selected": len(files), "files_run": len(pending),
+                 "files_reused": {n: run_id for n in files if n not in pending},
+                 "reason": "" if skip or len(pending) < len(files) else "the earlier attempt left no matching record"})
+    print(f"ci-tests: re-run: {len(skip)} tests passed in an earlier attempt of this run and are not run again", flush=True)
+    return pending, skip, len(files) - len(pending)
+
+
 def receipts(repo, heads, system, token="", red_ok=False):
     env = dict(os.environ, GH_TOKEN=token) if token else None
     for head in heads:
@@ -238,18 +290,10 @@ def receipts(repo, heads, system, token="", red_ok=False):
             run_id, attempt = run["id"], run["run_attempt"]
             if type(run_id) is not int or type(attempt) is not int:
                 continue
-            with tempfile.TemporaryDirectory(prefix="fieldkit-ci-evidence-") as folder:
-                try:
-                    command("gh", "run", "download", str(run_id), "-R", repo,
-                            "-p", f"test-pass-{system}-*-attempt-{attempt}", "-D", folder, env=env)
-                except subprocess.CalledProcessError:
-                    continue  # Older successful runs may have no receipts.
-                for path in Path(folder).rglob("proof.json"):
-                    proof = json.loads(path.read_text(encoding="utf-8"))
-                    if isinstance(proof, dict):
-                        proof["_head"] = head
-                        proof["_run"] = run_id
-                    yield proof
+            for proof in receipts_of(repo, run_id, attempt, system, env):
+                proof["_head"] = head
+                proof["_run"] = run_id
+                yield proof
 
 
 def skippable_nodes(files, identity, receipts, deltas):

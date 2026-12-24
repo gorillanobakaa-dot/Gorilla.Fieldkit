@@ -1,0 +1,10 @@
+# G18.108: each mutation must make tests/test_permscan.py fail
+- file: fieldkit/lifecycle/permscan.py
+  swap: ["    if not (who.get(\"pid\") and jobpid.alive(who, alive)):", "    if True:"]
+  why: a second scan of hundreds of folders would start beside the first
+- file: fieldkit/lifecycle/permscan.py
+  swap: ["        if got.get(\"error\"):", "        if False:"]
+  why: a scan that fails every time would look like nothing found
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if findings is None:                         # its", "    if findings == 0:                         # its"]
+  why: the last findings would be dropped while the scan runs
