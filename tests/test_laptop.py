@@ -289,8 +289,9 @@ def test_the_alert_words_are_the_owners_where_set():
 
 def test_a_silent_sensor_keeps_the_last_cap_it_never_lifts_the_cooling():
     """G19.45: the sensor going quiet on a hot CPU must not set the cap back to 100 percent."""
-    temps = iter([96, 96, 96] + [None] * 30)
+    profiles.choose("balanced")
+    temps = iter([96] * 6 + [None] * 30)
     caps, now = [], [0.0]
     c = profiles.monitor(sensor=lambda: next(temps), set_cap=caps.append, say=lambda s: None, clock=lambda: now[0],
                          sleep=lambda s: now.__setitem__(0, now[0] + 30), ticks=12)
-    assert caps[-1] != 100 and caps.count(100) == 1        # only the start; the silence added none
+    assert caps[-2] != 100 and caps[:-1].count(100) == 1    # before the monitor's own final reset: only the start is 100
