@@ -7,3 +7,4 @@
 - {file: fieldkit/method/shipdoctor.py, swap: ['list(checks or expected_contexts(slug))', 'list(expected_contexts(slug))'], why: "the proven names are the ones required"}
 - {file: fieldkit/method/shipbootstrap.py, swap: ['        engine.ENV = None', '        pass'], why: "ship's gh environment is put back after the doctor step"}
 - {file: fieldkit/method/shipbootstrap.py, swap: ['    engine.ENV = ship_env()', '    pass'], why: "the doctor step uses ship's own gh login"}
+- {file: fieldkit/method/shipdoctor.py, swap: ['if saved.get("key") == key and key', 'if False and key'], why: "an unchanged workflow listing reads no file again"}
