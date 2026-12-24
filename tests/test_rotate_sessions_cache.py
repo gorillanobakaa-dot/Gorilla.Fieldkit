@@ -32,9 +32,11 @@ def test_second_check_inside_a_minute_does_not_walk_the_folders(tmp_path, monkey
 
 def test_a_new_project_folder_ends_the_cache_at_once(tmp_path):
     a, d = _adapter(tmp_path)
+    before = os.stat(tmp_path / "projects").st_mtime_ns
     now = os.path.getmtime(d / "a.jsonl") + 5
     rotate.sessions(1, [a], now)
     n = tmp_path / "projects" / "q"
     n.mkdir()
     (n / "b.jsonl").write_text("{}\n", encoding="utf-8")
+    os.utime(tmp_path / "projects", ns=(before, before))       # both folders in one step of the Windows clock
     assert sorted(p.name for _, p in rotate.sessions(1, [a], now + 1)) == ["a.jsonl", "b.jsonl"]
