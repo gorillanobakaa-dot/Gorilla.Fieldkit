@@ -94,7 +94,15 @@ def opencode_line(first: str, last: str, home: Path | None = None) -> str:
 def cost(where: Path, argv: list[str], run) -> int:
     """`fk relapse cost|models|archive`: every agent's sessions on this machine, one reader (the Rust engine), no model.
     The price table is Fieldkit's own; the files go in the same folder as the relapse ledger."""
-    verb, rest = argv[0], list(argv[1:])
+    verb, rest = argv[0], _options(where, argv[0], list(argv[1:]))
+    rc = run(["relapse", verb, *rest])
+    if verb == "cost" and rc == 0 and "--json" not in rest:
+        _print_opencode(Path(rest[rest.index("--out") + 1]))
+    return rc
+
+
+def _options(where: Path, verb: str, rest: list[str]) -> list[str]:
+    """`rest` with what the person did not say: the price table, the folder, and this week."""
     if "--prices" not in rest:
         rest += ["--prices", str(PRICES)]                    # without the price table every dollar would be a guess
     if verb == "archive" and "--dest" not in rest:
@@ -104,10 +112,7 @@ def cost(where: Path, argv: list[str], run) -> int:
         rest += ["--out", str(where)]
     if verb != "archive" and not {"--week", "--from", "--to"} & set(rest):
         rest.append("--week")                                # a bare `fk relapse cost` is this week, never "since the start"
-    rc = run(["relapse", verb, *rest])
-    if verb == "cost" and rc == 0 and "--json" not in rest:
-        _print_opencode(Path(rest[rest.index("--out") + 1]))
-    return rc
+    return rest
 
 
 def _print_opencode(out: Path) -> None:

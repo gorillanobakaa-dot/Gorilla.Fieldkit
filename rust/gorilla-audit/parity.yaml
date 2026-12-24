@@ -231,6 +231,15 @@ commands:
       flag: show
       proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
       proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+    - id: relapse:fn:relapse._options
+      kind: routine
+      what: fieldkit/desk/relapse.py::_options
+      status: rust
+      wave: 3
+      rust: relapse
+      flag: cost
+      proof: tests/test_session_parity_w3.py::test_the_screen_is_the_same
+      proven_by: tests/test_session_parity_w3.py::test_the_screen_is_the_same
     - id: relapse:fn:relapse._print_opencode
       kind: routine
       what: fieldkit/desk/relapse.py::_print_opencode
