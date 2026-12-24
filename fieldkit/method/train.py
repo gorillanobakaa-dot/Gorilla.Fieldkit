@@ -666,13 +666,12 @@ def predict(repo, head, base="main", gens=None):
     if _ancestor(repo, base_ref, head):
         return "up-to-date", []
     gens = mp.generators(repo) if gens is None else gens
-    special = set(gens) | set(mp.DRIVER_FILES)
     r = _git(repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", base_ref, head)
     if r.returncode not in (0, 1):
         return "conflict", [f"git merge-tree failed: {r.stderr.strip()[:200]}"]
     paths = [x for x in r.stdout.splitlines()[1:] if x.strip()]
     if r.returncode == 1:
-        return ("update-local" if set(paths) <= special else "conflict"), paths
+        return ("update-local" if all(p in gens or mp.driven(p) for p in paths) else "conflict"), paths
     mb = _git(repo, "merge-base", base_ref, head).stdout.strip()
     both = set(_git(repo, "diff", "--name-only", mb, base_ref).stdout.split()) & \
         set(_git(repo, "diff", "--name-only", mb, head).stdout.split())
