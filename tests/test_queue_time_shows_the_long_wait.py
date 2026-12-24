@@ -5,7 +5,6 @@ and one green pull request had been open for three hours. These tests fail when 
 is still waiting goes unsaid, when it raises no alarm, or when a draft (parked on purpose) is named. No network."""
 
 from fieldkit.github import ghnow, kpi
-from fieldkit.method import shipdoctor as sd
 
 NOW = 1_800_000_000.0
 CFG = kpi.config()
