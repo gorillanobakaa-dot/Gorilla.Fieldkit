@@ -486,7 +486,11 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
 
 def published(root, *paths):
     """These files are what was merged or released. A release folder has no git, so nobody's unmerged work lies in it;
-    until 2026-12-24 git was asked there too, failed, and an update never brought the new rules and hooks."""
+    until 2026-12-24 git was asked there too, failed, and an update never brought the new rules and hooks. A wheel whose
+    source folder is gone holds none of them, so nothing is written from it."""
+    from . import relupdate
+    if relupdate.packaged(root):
+        raise RuntimeError("this copy holds no rules, hooks or skills and its source folder is gone: run the installer again")
     return not (Path(root) / ".git").exists() or not _git(root, "diff", "--name-only", "origin/main", "--", *paths)
 
 
