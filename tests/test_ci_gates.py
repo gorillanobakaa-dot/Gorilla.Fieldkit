@@ -162,6 +162,7 @@ def test_a_red_with_no_known_cause_counts_as_a_red_once(tmp_path):
     lessons.record(known, sha="aaa", path=led)
     for _ in range(2):                                     # the same red, read twice, is one red
         assert lessons.record("E   nothing anybody has seen\n", sha="bbb", path=led)["new"] == []
+    assert [s["sha"] for s in lessons.sightings(led)] == ["aaa", "bbb"]       # written down once, not once per read
     lessons.record("", sha="aaa", path=led)                # a red already counted by its cause
     r = lessons.rate(lessons.sightings(led))
     assert (r["reds"], r["repeats"], r["rate"]) == (2, 1, 0.5)
