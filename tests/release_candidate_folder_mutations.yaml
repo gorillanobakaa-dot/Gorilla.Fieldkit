@@ -1,0 +1,9 @@
+- file: fieldkit/build/relfiles.py
+  swap: ['if len(found) != 1:', 'if len(found) > 1:']
+  why: "a file of another version must be refused"
+- file: fieldkit/build/relfiles.py
+  swap: ['if out.exists() and any(out.iterdir()):', 'if False:']
+  why: "an old file must not reach the release"
+- file: fieldkit/build/relfiles.py
+  swap: ['+ table(sums)', '']
+  why: "the page must carry the measured table"

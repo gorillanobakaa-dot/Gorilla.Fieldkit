@@ -20,7 +20,7 @@ Runs in Windows PowerShell 5.1 (the one every Windows 10/11 has):
   powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Target C:\Users\you\Fieldkit
 
 Environment (the same as install.sh): FIELDKIT_ZIP_URL replaces the GitHub address (a file:// zip is
-copied, not downloaded); FIELDKIT_SKIP_PIP=1 skips the PyPI step (tests, no network).
+copied, not downloaded); FIELDKIT_PYTHON names the Python to use; FIELDKIT_SKIP_PIP=1 skips the PyPI step (tests, no network).
 
 .PARAMETER Target
 The folder Fieldkit goes into. Created if missing; refused if it has files or is under OneDrive.
@@ -28,6 +28,9 @@ The folder Fieldkit goes into. Created if missing; refused if it has files or is
 Take GitHub's zip of this branch instead of the newest published version (no ready audit program in it, no sums to compare with).
 .PARAMETER Yes
 Answer yes to every question (only for a run you have already read through).
+.PARAMETER Setup
+For the double-click installer (packaging/windows): yes to every step inside the folder, no to everything outside it.
+-Setup -Rules also adds the rules for AI coding agents: the one thing the installer asks about.
 .PARAMETER Rules
 The AI agent rules are required: a no at step 5b is then exit 3. Without it a no just leaves them out.
 .PARAMETER NoRules
@@ -42,6 +45,7 @@ param(
     [string]$Target = (Join-Path $env:USERPROFILE 'Fieldkit'),
     [string]$Branch = '',
     [switch]$Yes,
+    [switch]$Setup,
     [switch]$Rules,
     [switch]$NoRules,
     [switch]$Wheel
@@ -53,6 +57,7 @@ function Read-Answer([string]$Question) {
     # y/N. Piped input is read too (tests); end of input is no.
     Write-Host "$Question [y/N] " -NoNewline
     if ($Yes) { Write-Host 'y (-Yes)'; return $true }
+    if ($Setup) { Write-Host 'n (-Setup)'; return $false }   # outside the folder: never without the person's own yes
     if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
     else { $line = Read-Host }
     return ($null -ne $line) -and ($line.Trim().ToLower() -in @('y', 'yes'))
@@ -70,7 +75,7 @@ function Read-Step([string]$Question) {
 function Read-Choice {
     # 'y' (also an empty line), 'n' or 'd'
     Write-Host 'Install everything? [Y = yes / n = no / d = ask me step by step] ' -NoNewline
-    if ($Yes) { Write-Host 'y (-Yes)'; return 'y' }
+    if ($Yes -or $Setup) { Write-Host 'y (-Yes)'; return 'y' }
     if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
     else { $line = Read-Host }
     if ($null -eq $line) { return 'n' }
@@ -176,6 +181,7 @@ function Get-PythonCandidates {
     # Full paths only, never PATH: the py launcher, then python.org installs (per user, then for all users).
     # The Microsoft Store alias in WindowsApps is left out: it opens the Store instead of running Python.
     $list = @()
+    if ($env:FIELDKIT_PYTHON) { $list += $env:FIELDKIT_PYTHON }      # the Python the double-click installer brings
     foreach ($py in @("$env:SystemRoot\py.exe", "$env:LOCALAPPDATA\Programs\Python\Launcher\py.exe")) {
         if (Test-Path -LiteralPath $py -PathType Leaf) {
             # A launcher can point at a Python that is gone (an old user's folder): its error is a miss, not a stop.
@@ -286,7 +292,7 @@ if (-not $havePy) {
     Write-Host 'MISSING OR TOO OLD'
     Write-Host "  Python $MinPython or newer was not found. It can be installed next to any Python you have; yours stays."
 }
-if ($env:FIELDKIT_SUMMARY -eq '1' -or -not [Console]::IsInputRedirected -or $Yes) {
+if ($env:FIELDKIT_SUMMARY -eq '1' -or -not [Console]::IsInputRedirected -or $Yes -or $Setup) {
     $choice = Read-Choice
     if ($choice -eq 'n') { Write-Host 'Nothing was changed.'; exit 3 }
     $script:Bulk = ($choice -eq 'y')
@@ -447,17 +453,17 @@ for name in sys.argv[1:]:
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"
     # GitHub repository settings against fieldkit\desk\github-settings.yaml: read only, never stops the install
-    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py')) {
+    if (-not $Setup -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py'))) {
         Push-Location -LiteralPath $Target
         try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
     # Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
-    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\voice\hook.py')) {
+    if (-not $Setup -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\voice\hook.py'))) {
         Push-Location -LiteralPath $Target
         try { & $vpy -m fieldkit voice wire --add; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE; later: fieldkit voice wire --add" } } catch { Write-Host "   (voice alerts not set up: $_)" } finally { Pop-Location }
     }
     # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice (shown, not quiet). Never stops the install.
-    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\github\standing.py')) {
+    if (-not $Setup -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\github\standing.py'))) {
         Push-Location -LiteralPath $Target
         try { & $vpy -m fieldkit github welcome --if-new; if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE; later: fieldkit github welcome" } } catch { Write-Host "   (GitHub settings audit skipped: $_)" } finally { Pop-Location }
     }
@@ -469,7 +475,7 @@ for name in sys.argv[1:]:
         Write-Host ''
         Write-Host "5b. Add the Fieldkit rules to the AI coding agents found under $rulesHome (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode)"
         Write-Host '    One short block of text in each agent''s own rules file, the guard hooks, the skills and the subagent settings. Your text and settings there stay, with a backup first. Nothing is downloaded.'
-        $addRules = Read-Answer '    Add them?'
+        $addRules = ($Setup -and $Rules) -or (Read-Answer '    Add them?')
         if (-not $addRules -and $Rules) { Stop-Install 'at step 5b (your no): agent rules were not installed' }
     } else { $addRules = $false }
     if ($addRules) {
@@ -526,7 +532,7 @@ for name in sys.argv[1:]:
     }
     # Console windows open in Windows Terminal (tabs, Ctrl+click links, readable text). Only while Windows still
     # decides: a choice the user made is kept. Undo: fieldkit default-terminal undo
-    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
+    if (-not $Setup -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
         Push-Location -LiteralPath $Target
         try { $said = & $vpy -m fieldkit.method.default_terminal set wt --if-unset; $wt = $LASTEXITCODE -eq 0 } finally { Pop-Location }
         if ($wt -and "$said" -like 'set to wt*') {
@@ -542,7 +548,10 @@ for name in sys.argv[1:]:
     # The last lines: one plain sentence, the exact command (checked), and the optional PATH offer (E10 fault 3).
     $fk = Join-Path (Split-Path -Parent $vpy) 'fk.exe'
     $fkOk = $false
-    if (Test-Path -LiteralPath $fk) { & $fk --version *> $null; $fkOk = ($LASTEXITCODE -eq 0) }
+    if (Test-Path -LiteralPath $fk) {
+        # one line on the error stream is an exception here (PowerShell 5.1, Stop): it must not end the install
+        try { & $fk --version *> $null; $fkOk = ($LASTEXITCODE -eq 0) } catch { $fkOk = $false }
+    }
     Write-Host ''
     Write-Host 'Fieldkit is ready.'
     if ($fkOk) {

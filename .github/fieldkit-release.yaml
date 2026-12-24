@@ -1,4 +1,8 @@
 schema: 1
 distribution: source
 source_workflow: .github/workflows/release.yml
+installers:            # G17.116: opened with a double click; built and installed for real by .github/workflows/installers.yml
+  - fieldkit-{version}-windows-x86_64-setup.exe
+  - fieldkit_{version}_amd64.deb
+  - fieldkit-{version}-mac-10.13.pkg
 source_archive: true   # P59: the release carries fieldkit-vX.zip + SHA256SUMS-vX.txt, the files `fk update` installs from

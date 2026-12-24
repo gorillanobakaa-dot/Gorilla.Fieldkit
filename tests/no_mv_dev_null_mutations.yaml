@@ -1,0 +1,4 @@
+- file: install.sh
+  swap: ["#!/bin/sh\n", "#!/bin/sh\nmv \"$HOME/old\" /dev/null\n"]
+  count: 1
+  why: "an installer that moves an old file onto /dev/null must be refused"

@@ -181,7 +181,7 @@ def test_the_release_workflow_builds_the_archive_the_updater_downloads():
     c = ru.cfg()
     wf = (REPO / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert c["archive"] == "fieldkit-v{version}.zip" and c["sums"] == "SHA256SUMS-v{version}.txt"
-    assert 'zip="fieldkit-$TAG.zip"' in wf and 'sums="SHA256SUMS-$TAG.txt"' in wf
+    assert 'archive/fieldkit-$TAG.zip"' in wf and 'sums="SHA256SUMS-$TAG.txt"' in wf
     assert "source_archive: true" in (REPO / ".github/fieldkit-release.yaml").read_text(encoding="utf-8")
 
 

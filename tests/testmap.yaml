@@ -155,8 +155,10 @@
 - {glob: "fieldkit/metrics.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/refusals.py", tests: [tests/test_session_parity.py], also: true}
 - {glob: "fieldkit/teach/*.py", tests: [tests/test_session_parity.py, tests/test_teach.py], also: true}
-- {glob: "install.sh", tests: [tests/test_install_published.py], also: true}
-- {glob: "install.ps1", tests: [tests/test_install_published.py], also: true}
+- {glob: "install.sh", tests: [tests/test_install_published.py, tests/test_installers.py], also: true}
+- {glob: "packaging/**", tests: [tests/test_installers.py]}       # installed for real by .github/workflows/installers.yml
+- {glob: ".github/installers/**", tests: [tests/test_installers.py]}
+- {glob: "install.ps1", tests: [tests/test_install_published.py, tests/test_installers.py], also: true}
 - {glob: "tests/test_install_sh.py", tests: [tests/test_install_published.py], also: true}
 - {glob: "tests/test_install_ps1.py", tests: [tests/test_install_published.py], also: true}
 - {glob: "fieldkit/tokens/*.py", tests: [tests/test_session_parity.py], also: true}

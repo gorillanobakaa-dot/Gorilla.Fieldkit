@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="1">
+  <title>Fieldkit</title>
+  <welcome file="welcome.txt" mime-type="text/plain"/>
+  <conclusion file="done.txt" mime-type="text/plain"/>
+  <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+  <volume-check><allowed-os-versions><os-version min="10.13"/></allowed-os-versions></volume-check>
+  <choices-outline><line choice="all"/></choices-outline>
+  <choice id="all"><pkg-ref id="io.github.gorillanobakaa-dot.fieldkit"/></choice>
+  <pkg-ref id="io.github.gorillanobakaa-dot.fieldkit" version="@VERSION@">part.pkg</pkg-ref>
+</installer-gui-script>

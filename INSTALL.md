@@ -9,6 +9,28 @@ This guide covers four things, in order:
 
 ---
 
+## The easy way: a double click
+
+From version 0.12.1 there is one file for each system on the
+[newest release page](https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/releases/latest), under *Assets*:
+
+| Your computer | Download the file that ends in | Then |
+|---|---|---|
+| Windows 10 or 11 | `-windows-x86_64-setup.exe` | double-click it, press Next |
+| Debian, Ubuntu, Mint | `_amd64.deb` | double-click it, or `sudo apt install ./FILE.deb` |
+| Mac with an Intel processor, macOS 10.13 or newer | `-mac-10.13.pkg` | double-click it, press Continue |
+
+It puts a Fieldkit icon on your computer. Double-click the icon to open the menu. You do not need Python, git or any
+other program first. It does not change your AI programs unless you say yes.
+
+**You may see a warning.** The files carry no paid signature, so the system does not know who made them. Windows: press
+*More info*, then *Run anyway*. Mac: close the warning, then right-click the file and choose *Open*. To be sure the file
+is the published one, compare it with the `SHA256SUMS` file on the same page.
+
+The rest of this page is for people who want the folder itself, with git and the tests.
+
+---
+
 ## What it does (Layman Track)
 
 Fieldkit is a folder of tested tools. Installing it means: download the folder, let Python

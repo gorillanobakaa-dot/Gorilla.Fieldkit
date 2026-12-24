@@ -37,6 +37,13 @@ def test_a_source_release_needs_no_package_install_run(tmp_path, monkeypatch):
     assert any("NOT checked" in x and "no .deb or .rpm" in x for x in relfiles.lines(r))
 
 
+def test_fieldkits_own_installers_were_installed_by_the_run_that_made_them(tmp_path, monkeypatch):
+    asked = _github(monkeypatch, ["fieldkit-v1.2.3.zip", "fieldkit_1.2.3_amd64.deb"])
+    r = relfiles.verify("v1.2.3", "o/r", tmp_path / "new")
+    assert r["ok"], r["problems"]
+    assert ["workflow", "run"] not in asked
+
+
 def test_any_other_release_still_needs_its_table_on_the_page(tmp_path, monkeypatch):
     _github(monkeypatch, ["program-v1.2.3.exe"])
     r = relfiles.verify("v1.2.3", "o/r", tmp_path / "new")

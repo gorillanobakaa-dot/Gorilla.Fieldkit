@@ -72,6 +72,41 @@ def table(sums_path, folder=None):
     return "\n".join(rows) + "\n"
 
 
+def _proven_file(got, target, pattern):
+    """The one file of `got` whose name is the target's installer. Raises ValueError."""
+    found = [p for p in sorted(Path(got).rglob("*")) if p.is_file() and re.fullmatch(pattern, p.name)]
+    if len(found) != 1:
+        raise ValueError(f"{target}: {len(found)} file(s) match {pattern}, one is needed")
+    return found[0]
+
+
+def candidate(version, repo, run_id, notes, out, policy, gh="gh"):
+    """The candidate folder of a release whose installers were built AND proven by one GitHub run: the files of that run,
+    never a new build, with SHA256SUMS, page.md (the notes and the measured table) and candidate.yaml. -> its path."""
+    import shutil
+    import yaml
+    from fieldkit.core import settings
+    targets = settings.load_yaml(Path(policy).read_text(encoding="utf-8"))["targets"]
+    out = Path(out)
+    if out.exists() and any(out.iterdir()):
+        raise ValueError(f"{out} is not empty: name a new folder, an old file must not reach the release")
+    got = out / "from-github"
+    names = []
+    for target, row in targets.items():
+        _gh(["run", "download", str(run_id), "-R", repo, "-n", f"installer-{target}", "-D", str(got / target)], gh)
+        f = _proven_file(got / target, target, row["installer"].format(version=re.escape(version)))
+        shutil.move(str(f), out / f.name)
+        names.append(f.name)
+    sums = out / f"SHA256SUMS-v{version}.txt"
+    sums.write_text("".join(f"{sha256(out / n)}  {n}\n" for n in names), encoding="utf-8", newline="\n")
+    page = Path(notes).read_text(encoding="utf-8").rstrip() + "\n\n## Files\n\n" + table(sums)
+    (out / "page.md").write_text(page, encoding="utf-8", newline="\n")
+    plan = {"version": version, "title": f"{repo.split('/')[-1]} {version}", "notes": "page.md", "assets": names,
+            "runs": {t: int(run_id) for t in targets}}
+    (out / "candidate.yaml").write_text(yaml.safe_dump(plan, sort_keys=False), encoding="utf-8", newline="\n")
+    return out / "candidate.yaml"
+
+
 NO_TABLE = "no 'File | Bytes | SHA-256' table found"
 
 
@@ -189,9 +224,9 @@ def check_xz(folder, names, cap_mib=128):
 
 
 def _source_only(tag, sums):
-    """True for a release of Fieldkit's own code: its one zip (release_update.yaml `archive`) and nothing else."""
+    """True for a release of Fieldkit's own code: it holds the zip `fk update` reads (release_update.yaml `archive`)."""
     from ..core import relupdate
-    return list(sums) == [relupdate.cfg()["archive"].format(version=tag.removeprefix("v"))]
+    return relupdate.cfg()["archive"].format(version=tag.removeprefix("v")) in sums
 
 
 def _page_problems(tag, body, d):
@@ -200,12 +235,21 @@ def _page_problems(tag, body, d):
         return []
     page = check_table(body, d["sums"], {r["file"]: r["bytes"] for r in d["rows"]})
     if page == [NO_TABLE] and _source_only(tag, d["sums"]):
-        return []                     # one zip, compared before with its published sum: the page lists no files
+        return []                     # compared before with their published sums: the page names the files in words
     return page
 
 
 def has_packages(assets):
     return any(a["name"].lower().endswith((".deb", ".rpm")) for a in assets)
+
+
+def _no_install_run(tag, assets, sums, run_id):
+    """-> why no run has to install the packages of this release, or "" when one has to."""
+    if run_id:
+        return ""
+    if not has_packages(assets):                      # nothing apt or dnf could install
+        return "this release has no .deb or .rpm"
+    return "the run that made Fieldkit's own files installed them" if _source_only(tag, sums) else ""
 
 
 def _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs):
@@ -240,8 +284,9 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     from . import failure_checks
     out["stored_checks"] = failure_checks.run("release", {"root": folder, "branch": ""})
     out["problems"] += [f"{h['id']}: {f}" for h in out["stored_checks"] for f in h["findings"]]
-    if not has_packages(assets) and not run_id:       # nothing apt or dnf could install (Fieldkit's own zip)
-        out["problems_not_checked"] = f"{workflow} not run (this release has no .deb or .rpm)"
+    why = _no_install_run(tag, assets, d["sums"], run_id)
+    if why:
+        out["problems_not_checked"] = f"{workflow} not run ({why})"
     elif dispatch or run_id:
         out["workflow"], bad = _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs)
         out["problems"] += bad

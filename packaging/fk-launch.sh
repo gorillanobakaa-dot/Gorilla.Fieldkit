@@ -1,0 +1,47 @@
+#!/bin/sh
+# The word `fk` of the .deb and of the Mac package. The package holds a kit (the version's own zip, install.sh, the few
+# Python packages); the first call sets Fieldkit up for this person with that same install.sh, without a download, in
+# ~/.local/share/Fieldkit, and every later call goes straight there. A newer package moves the copy forward the same way.
+set -u
+kit="${FIELDKIT_KIT:-/usr/lib/fieldkit}"
+home="$HOME/.local/share/Fieldkit"
+word="$(basename "$0")"; case "$word" in fk|fieldkit) ;; *) word=fk ;; esac
+kept="state local"                                         # the person's own folders: never deleted, moved to the new copy
+say() { printf '%s\n' "$*" >&2; }
+version_in() { sed -n 's/^__version__ *= *"\([^"]*\)".*/\1/p' "$1" 2>/dev/null | head -1; }
+newer() { awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, x, "."); split(b, y, "."); for (i = 1; i <= n; i++) { if (x[i]+0 > y[i]+0) exit 0; if (x[i]+0 < y[i]+0) exit 1 } exit 1 }'; }
+usable() {
+  [ -x "$home/.venv/bin/fk" ] || return 1
+  [ "$(uname -s)" = Linux ] || return 0
+  real="$(readlink -f "$home/.venv/bin/python")"           # a system that moved to another Python: make the copy again
+  [ -d "$home/.venv/lib/${real##*/}" ]
+}
+set_up() {
+  say "Setting up Fieldkit for you. No download. This takes one to five minutes, once."
+  log="$HOME/.local/share/Fieldkit-setup.log"
+  mkdir -p "$HOME/.local/share"
+  if [ -e "$home.before" ]; then say "STOP: $home.before is left from a setup that broke off. Your files are in it; move it away, then type fk again."; exit 3; fi
+  [ -d "$home" ] && mv "$home" "$home.before"
+  python=""; [ -x "$kit/python/bin/python3" ] && python="$kit/python/bin/python3"
+  if ! FIELDKIT_PYTHON="$python" FIELDKIT_ZIP_URL="file://$(printf '%s' "$kit/fieldkit.zip" | sed 's/ /%20/g')" PIP_NO_INDEX=1 PIP_FIND_LINKS="$kit/wheels" \
+      sh "$kit/install.sh" --setup --no-rules "$home" >"$log" 2>&1 </dev/null; then
+    [ -d "$home" ] && mv "$home" "$home.broken-$(date +%Y%m%d%H%M%S)"
+    [ -d "$home.before" ] && mv "$home.before" "$home"
+    say "Fieldkit could not be set up. Nothing of yours changed. What happened: $log"; tail -5 "$log" >&2
+    exit 3
+  fi
+  if [ -d "$home.before" ]; then
+    for own in $kept; do
+      if [ -d "$home.before/$own" ]; then
+        [ -d "$home/$own" ] && mv "$home/$own" "$home/$own.new"
+        mv "$home.before/$own" "$home/$own" || exit 3      # the old copy stays when a folder of the person cannot move
+        [ -d "$home/$own.new" ] && rm -rf "$home/$own.new"
+      fi
+    done
+    rm -rf "$home.before"
+  fi
+  say "Fieldkit is ready."
+}
+have="$(version_in "$home/fieldkit/__init__.py")"
+if ! usable || newer "$(cat "$kit/VERSION")" "${have:-0}"; then set_up; fi
+exec "$home/.venv/bin/$word" "$@"

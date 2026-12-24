@@ -1,6 +1,12 @@
 id: fieldkit
 name: Fieldkit
 vision: docs/VISION.md
+look:
+  icon_description: fieldkit/icons/examples/worked-example-description.md
+  icon_fallback: fieldkit/icons/examples/gorilla_svg.py
+  colours: ["#0B3FA8", "#1E7BE8", "#9CD0FF"]
+  must: ["transparent background", "subject fills at least 90 percent of the frame", "a Lanczos frame per size"]
+  palettes: {"Gorilla.Fieldkit": ["#0B3FA8", "#1E7BE8", "#9CD0FF"]}   # one product, its own flames (fieldkit/icons/palettes.yaml)
 goal: "A deterministic harness: one command builds a product unattended; models run only on failure, and fixes become scripts."
 purpose: "The deterministic harness: tools, emerge recipes, build harness, agent net (public repo)."
 repos:

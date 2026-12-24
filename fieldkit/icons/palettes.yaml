@@ -8,4 +8,5 @@ Gorilla Unleashed:    {project: firefox, flames: ["#C94312", "#F06E18", "#2F8CFF
 Gorilla OpenCode:     {project: gorilla-opencode, flames: ["#00788C", "#00B8D4", "#7FF4FF"]}   # cyan
 sensors.gorilla:      {recipe: sensors-gorilla, flames: ["#5B1E9A", "#A23CD8", "#FF6EC7"]}     # purple and pink
 Gorilla.Web:          {project: gorilla-web, flames: ["#1B6E3A", "#2FB35A", "#A8F0B4"]}        # green
+Gorilla.Fieldkit:     {project: fieldkit, flames: ["#0B3FA8", "#1E7BE8", "#9CD0FF"]}            # blue
 Gorilla TPFanControl: {project: gorilla-tpfancontrol, flames: ["#8C1A1A", "#E0302A", "#FFD24A"]}  # red and gold

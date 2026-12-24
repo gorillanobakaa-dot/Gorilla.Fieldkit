@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs as the person, after the files are in ~/Applications: the words fk and fieldkit, the icon on the Desktop.
+# An older fk in the same place gets a new ending; nothing is deleted.
+set -u
+bin="$HOME/.local/bin" app="$HOME/Applications/Fieldkit.app"
+mkdir -p "$bin"
+for n in fk fieldkit; do
+  if { [ -e "$bin/$n" ] || [ -L "$bin/$n" ]; } && ! grep -q "Fieldkit.app" "$bin/$n" 2>/dev/null; then
+    mv "$bin/$n" "$bin/$n.replaced-by-@VERSION@" && echo "fieldkit: moved an older copy aside: $bin/$n"
+  fi
+  printf '#!/bin/sh\nFIELDKIT_KIT="$HOME/Applications/Fieldkit.app/Contents/Resources/kit" exec "$HOME/Applications/Fieldkit.app/Contents/Resources/kit/%s" "$@"\n' "$n" > "$bin/$n"
+  chmod 755 "$bin/$n"
+done
+cp "$app/Contents/Resources/fk-uninstall" "$bin/fk-uninstall"; chmod 755 "$bin/fk-uninstall"
+for f in "$HOME/.zprofile" "$HOME/.bash_profile"; do     # zsh, and bash on older Macs
+  grep -q '# added by Fieldkit$' "$f" 2>/dev/null || printf 'export PATH="$HOME/.local/bin:$PATH"   # added by Fieldkit\n' >> "$f"
+done
+if [ -d "$HOME/Desktop" ] && [ ! -e "$HOME/Desktop/Fieldkit" ]; then ln -s "$app" "$HOME/Desktop/Fieldkit"; fi
+exit 0
