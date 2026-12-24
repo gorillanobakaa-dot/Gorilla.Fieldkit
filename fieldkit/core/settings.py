@@ -7,9 +7,11 @@ them on the machine that runs them. ${LOCAL:key} reads fieldkit.local.json
 (or .yaml), a per-machine file that is git-ignored and never published.
 ${LOCAL:key=default} gives the value used when the machine sets no key.
 """
+import functools
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -93,9 +95,20 @@ def state_root(root=None):
         root = rules_root(ROOT)
     root = Path(root)
     try:
+        st = (root / ".git").stat()
+    except OSError:
+        return root                                   # no git at all
+    return root if stat.S_ISDIR(st.st_mode) else _main_checkout(root, st.st_mtime_ns)
+
+
+@functools.lru_cache(maxsize=8)
+def _main_checkout(root, _changed):
+    """The main checkout of a linked worktree. Asked for every state file (about 20,000 times in one keeper round), so
+    the answer is kept until the worktree's .git file changes."""
+    try:
         line = (root / ".git").read_text(encoding="utf-8").strip()
     except OSError:
-        return root                                   # a main checkout (.git is a folder) or no git at all
+        return root
     if not line.startswith("gitdir:"):
         return root
     gitdir = Path(line[len("gitdir:"):].strip())

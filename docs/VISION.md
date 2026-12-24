@@ -58,6 +58,14 @@ What this means for the code:
 - **Disk:** a spinning disk is slow at many small reads and writes. Read and write few, large files; never rescan a
   whole folder tree on every event.
 - **Heat:** a hot laptop slows down, then shuts down. Never keep every core busy for long. Leave room for the fan.
+  - **What happens on their laptop.** The BIOS owns the fan, not Fieldkit. It keeps the fan quiet until 80 to 90 C, spins
+    it up for some seconds, and cannot cool fast enough. Best case, the processor drops to the speed of an old phone.
+    Worst case, the computer switches off in the middle of the person's work.
+  - **So a temperature limit comes too late.** Limit the work itself: a background loop uses at most 1% of the processor
+    on average and rests for as long as its last round cost (`fieldkit/hog/registry.py`, `rest_left`).
+  - **The developer's computer proves nothing.** The L15 has 12 threads, 64 GB and a fan we control. A cost that is hard
+    to see on it can fill a whole core of a 2010 laptop, all day. Measure CPU-seconds per round and count for 2 slow cores.
+  - **The watcher costs less than the work it watches.** If it does not, it is a bug, however useful it is.
 - **Network:** work offline first; send only what is needed, small.
 
 A 64 GB workstation is the developer's machine, not the user's. Something that "works here" has not been tested.

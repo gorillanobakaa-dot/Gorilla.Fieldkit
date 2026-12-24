@@ -597,6 +597,12 @@ def _iso_ts(text) -> float:
 
 
 def live_session_ok(agent: str, since: float, data=None, home=None) -> float:
+    """_live_session_ok, asked once per keeper round: every job start asked it again and walked every transcript."""
+    from . import slotfill
+    return slotfill._once(("live_session", agent, since, str(home)), lambda: _live_session_ok(agent, since, data, home))
+
+
+def _live_session_ok(agent: str, since: float, data=None, home=None) -> float:
     """G14.34: a session on this computer that got a real reply from the account after `since` is proof the account
     works: -> the newest such reply's epoch, 0.0 when none. The places to look are data (models.yaml
     agent_availability.accounts.NAME.live_transcripts, globs under the home folder); an API error the agent wrote

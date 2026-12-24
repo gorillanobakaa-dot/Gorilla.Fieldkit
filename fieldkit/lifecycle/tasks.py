@@ -1117,7 +1117,7 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
     keeper): reading the job list never starts a reviewer (2026-12-22). A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report. A PID another program has now is not this job's (jobpid)."""
-    from . import jobpid
+    from . import jobpid, slotfill
     out = []
     for t in tasks.values():
         if t.get("status") == "started" and t.get("on") == "here" and t.get("pid"):
@@ -1125,6 +1125,10 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                 gone = not jobpid.alive(t, alive)
             except (OSError, ValueError):
                 gone = False
+            if gone and slotfill._once(("died", t["id"]), dict):      # examined earlier in this keeper round: same words
+                t.update(slotfill._once(("died", t["id"]), dict))
+                out.append(t["id"])
+                continue
             if gone:
                 from . import modelauth
                 # a job that finished (exit 0, a done: line) did not die of a lost login, whatever its report says
@@ -1158,6 +1162,7 @@ def settle(tasks, alive=None, merged=None, gate_fn=None):
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
+                slotfill._once(("died", t["id"]), dict).update(status="died", answer=t["answer"])
                 out.append(t["id"])
     return out
 

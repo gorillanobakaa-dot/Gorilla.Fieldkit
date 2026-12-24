@@ -2778,6 +2778,9 @@ def hook_tick(now=None, spawn=None, port=None):
         last = float(st.get("ticked") or 0)
         if last and now - last < DUE_S:
             return ""
+        from ..hog import registry as _hog
+        if _hog.rest_left("keeper tick", now):
+            return ""                                  # resting is not dead: no start, no alarm
         mark = state_dir() / "hook-spawn.json"
         try:
             spawned = float(json.loads(mark.read_text(encoding="utf-8")).get("at") or 0)
@@ -2854,6 +2857,12 @@ def main(argv=None):
               f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
               "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
         return 0
+    if a.scheduled and not a.dry_run:
+        from ..hog import registry as _hog
+        left = _hog.rest_left("keeper tick")
+        if left:                                       # the last round used its share of the processor: the timer looks again
+            print(f"keeper: resting {left} s more, the last round cost more than its share of the processor")
+            return 0
     try:
         r = tick(dry=a.dry_run)
     except Exception as e:  # noqa: BLE001 - the timer run never ends in an error code: the next tick is in 5 minutes
