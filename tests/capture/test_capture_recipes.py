@@ -259,3 +259,17 @@ def test_cli_intent_all_distills_every_group(s, monkeypatch, capsys):
     rc = cli.main(["distill", "recipes", "--intent", "all", "--json"])
     out = json.loads(capsys.readouterr().out)
     assert rc == 0 and built == R.all_intents(s) and out["intents"] == len(built) and out["accepted"] == 1
+
+
+def test_a_named_recipe_is_kept_and_a_refused_draft_is_not_written(tmp_path):
+    """G14.15: a deterministic draft never replaces a recipe a model or person named, and a draft that fails the
+    weak-model check (a git flag that does not exist, an unguarded build) is never written."""
+    from fieldkit.capture import cli
+    step = {"id": "s", "sentence": "Run it.", "check": "Exit code 0.", "command": "fieldkit gh"}
+    rec = {"id": "recipe-x", "intent": "x", "accepted": True, "named_by": "deterministic", "steps": [dict(step)]}
+    named = tmp_path / "x.yaml"
+    named.write_text("id: recipe-x\nnamed_by: sonnet\n", encoding="utf-8")
+    assert "kept the recipe named by sonnet" in cli._held_back(str(named), rec)
+    assert cli._held_back(str(tmp_path / "new.yaml"), rec) == ""
+    bad = dict(rec, steps=[dict(step, command="git " + "add -a")])
+    assert "bad-git-flag" in cli._held_back(str(tmp_path / "new.yaml"), bad)
