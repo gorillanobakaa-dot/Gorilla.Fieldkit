@@ -988,6 +988,16 @@ def _show(a):
           else "\n".join(review_view.impact_page(es[0])))
 
 
+def _list(a):
+    """`fk review --list`: every waiting item, or those of one project or kind."""
+    write_page()
+    if a.json:
+        print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
+        return
+    from .ui import layout
+    layout.show(*review_view.parts(entries(), a.project, a.kind))
+
+
 def _run(a):
     """One parsed command -> the exit code. A refusal is said in the person's language."""
     try:
@@ -999,12 +1009,7 @@ def _run(a):
             from .ui import layout
             print("\n".join(layout.keymap()))
         elif a.list or a.project or a.kind:
-            write_page()
-            if a.json:
-                print(json.dumps(review_view.as_json(entries(), a.project, a.kind), ensure_ascii=False))
-            else:
-                from .ui import layout
-                layout.show(*review_view.parts(entries(), a.project, a.kind))
+            _list(a)
         else:
             review()
         return 0

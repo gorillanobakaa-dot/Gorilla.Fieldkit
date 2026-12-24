@@ -136,9 +136,7 @@ def message(it, here=True, root=None):
             "", HEAD + _w("m_why")]
     out += ["   " + p for p in inbox._paragraphs(it["why"], 60)]
     out += ["", HEAD + _w("m_where"),
-            _w("m_plan") + (it.get("plan") or _w("m_none")),
-            _w("m_files") + (", ".join(map(str, it.get("files") or [])) or _w("m_none")),
-            _w("m_itself", file=f"{n:04d}", num=n)]
+            *_lives(it)]
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     out += ["", HEAD + _w("m_words")]
     out += glossary(text, root)
@@ -149,6 +147,14 @@ def message(it, here=True, root=None):
     if cmd:
         out += ["", HEAD + _w("m_command"), cmd]
     return out + ["", KEYS + (_w("m_keys") if here else f"KEYS:  fk inbox done {n}")]
+
+def _lives(it):
+    """Where the item lives: its plan row, its files and its own record."""
+    from .review import _w
+    n = it["n"]
+    return [_w("m_plan") + (it.get("plan") or _w("m_none")),
+            _w("m_files") + (", ".join(map(str, it.get("files") or [])) or _w("m_none")),
+            _w("m_itself", file=f"{n:04d}", num=n)]
 
 def _kind(kind):
     """What the item's kind means, for a person: the words the inbox list uses too, else the kind as filed."""
