@@ -98,6 +98,20 @@ def tag_protected(st):
     return "deletion" in have and bool(have & {"update", "non_fast_forward"})
 
 
+def _memo(repo, key, ready=None):
+    """The answer kept for one workflow listing (names and blob shas): read it with ready=None, else write it."""
+    f = stamp_file(repo).with_suffix(".mgready")
+    try:
+        if ready is None:
+            saved = json.loads(f.read_text(encoding="utf-8"))
+            return bool(saved["ready"]) if saved.get("key") == key else None
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"key": key, "ready": ready}), encoding="utf-8")
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    return None
+
+
 def merge_group_ready(repo, branch="main", api=None):
     """True when a workflow file on the default branch runs on `merge_group`: only then may the merge queue be on, because
     the queue waits for the required checks to run on its own group (G12.2). One listing call; the file reads are
@@ -107,25 +121,19 @@ def merge_group_ready(repo, branch="main", api=None):
         files = api("GET", f"repos/{repo}/contents/.github/workflows?ref={branch}")
         files = [f for f in files if isinstance(f, dict) and str(f.get("name", "")).endswith((".yml", ".yaml"))] \
             if isinstance(files, list) else []
+        keyed = all(f.get("sha") for f in files)
         key = hashlib.sha256(json.dumps(sorted((f.get("path", ""), f.get("sha", "")) for f in files)).encode()).hexdigest()
-        memo = stamp_file(repo).with_suffix(".mgready")
-        try:
-            saved = json.loads(memo.read_text(encoding="utf-8"))
-            if saved.get("key") == key and key and all(f.get("sha") for f in files):
-                return bool(saved.get("ready"))
-        except (OSError, ValueError, AttributeError):
-            pass
+        kept = _memo(repo, key) if keyed else None
+        if kept is not None:
+            return kept
         ready = False
         for f in files:
             raw = api("GET", f"repos/{repo}/contents/{f['path']}?ref={branch}")
             if "merge_group" in base64.b64decode((raw or {}).get("content", "")).decode("utf-8", "replace"):
                 ready = True
                 break
-        try:
-            memo.parent.mkdir(parents=True, exist_ok=True)
-            memo.write_text(json.dumps({"key": key, "ready": ready}), encoding="utf-8")
-        except OSError:
-            pass
+        if keyed:
+            _memo(repo, key, ready)
         return ready
     except (engine.GhError, KeyError, TypeError, ValueError):
         return False
