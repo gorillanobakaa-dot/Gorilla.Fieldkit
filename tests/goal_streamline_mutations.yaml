@@ -1,0 +1,10 @@
+# G19.7: run: fieldkit mutate --plan tests/goal_streamline_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_goal_streamline_g19_7.py
+- file: fieldkit/autopilot/goal.py
+  swap: ['timeout=VERIFIER_BUDGET["wall_minutes"] * 60 or None)', 'timeout=1800)']
+  why: a verifier judge is never killed by the clock
+- file: fieldkit/autopilot/goal.py
+  swap: ['    if cur and cur.get("pid") != os.getpid() and _holder_alive(cur):', '    if False:']
+  why: a live supervisor keeps the lock whatever its heartbeat age
+- file: fieldkit/autopilot/goal.py
+  swap: ['        if v.get("run_cmd") == c["run"] and v.get("sha") == sha:', '        if False:']
+  why: a PASS on the same command and sha is not run again

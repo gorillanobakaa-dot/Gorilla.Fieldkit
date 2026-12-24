@@ -58,11 +58,10 @@ from ..core.settings import state_root as _state_root
 
 ROOT = Path(__file__).resolve().parents[2]
 GOALS = Path(os.environ.get("FIELDKIT_GOALS") or (_state_root(ROOT) / "state" / "goals"))
-LOCK_STALE = 15 * 60                 # a supervisor whose heartbeat is older than this is dead
 MAX_ROUNDS = 200                     # planner calls per goal before it is called blocked
 IDLE_POLL = 10 * 60                  # how often a waiting goal looks at the inbox again
-PLANNER_BUDGET = {"turns": 80, "wall_minutes": 30, "cost_usd": 3.0}
-VERIFIER_BUDGET = {"turns": 60, "wall_minutes": 30, "cost_usd": 2.0}
+PLANNER_BUDGET = {"turns": 80, "wall_minutes": 0, "cost_usd": 3.0}
+VERIFIER_BUDGET = {"turns": 60, "wall_minutes": 0, "cost_usd": 2.0}
 SIGNALS = ("execute", "done", "blocked", "ask")
 ACTIONS = ("push_branch", "open_pr")
 PROTECTED_BRANCHES = ("main", "master", "windows-port")    # windows-port: Gorilla.Opencode's release branch
@@ -459,7 +458,7 @@ def agent_check(c, goal, claude, cwd):
     from ..method import suitegate
     if suitegate.asks_full_suite(c.get("question")) and not suitegate.full_suite_allowed():
         prompt += "\n\n" + suitegate.CI_NOTE
-    r = claude(prompt, cwd=cwd, max_turns=VERIFIER_BUDGET["turns"], timeout=VERIFIER_BUDGET["wall_minutes"] * 60)
+    r = claude(prompt, cwd=cwd, max_turns=VERIFIER_BUDGET["turns"], timeout=VERIFIER_BUDGET["wall_minutes"] * 60 or None)
     res = r.get("result") if isinstance(r.get("result"), dict) else {}
     text = str(res.get("result", "") or r.get("stdout", ""))
     m = VERDICT.findall(text)
@@ -498,6 +497,28 @@ def verify(gid, goal, st, ids=None, extra=(), claude=None, run=fkproc.run, who="
         fx.__exit__(None, None, None)
 
 
+def _same_pass(gid, c, sha):
+    """The earlier PASS record of command criterion c on the same origin sha, as a verdict that ran nothing; else None.
+    Read from the end of verdicts.jsonl, newest first (B002-09)."""
+    if not sha or not c.get("run"):
+        return None
+    try:
+        lines = (gdir(gid) / "verdicts.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for ln in reversed(lines[-500:]):
+        try:
+            v = json.loads(ln)
+        except ValueError:
+            continue
+        if v.get("run_cmd") == c["run"] and v.get("sha") == sha:
+            if v.get("verdict") == "PASS":
+                return {"verdict": "PASS", "rc": v.get("rc"), "why": f"same command passed on {sha}: not run again",
+                        "evidence": v.get("evidence", ""), "cached": True}
+            return None
+    return None
+
+
 def _verify(gid, goal, st, ids, extra, claude, run, who, fx):
     out = []
     todo = [c for c in goal["criteria"] if ids is None or c["id"] in ids] + list(extra)
@@ -532,10 +553,11 @@ def _verify(gid, goal, st, ids, extra, claude, run, who, fx):
                 event(gid, "verify " + warn)
             cid = c.get("id") or c.get("run", "")[:60]
             _progress(f"verify {cid}")
-            r = _run_check(fx, c, goal, gid, run)
+            r = _same_pass(gid, c, fx.sha) or _run_check(fx, c, goal, gid, run)
         if r["verdict"] != "PASS":
             failed.append(c.get("id") or c.get("run", "")[:60])
-        r.update(id=c.get("id") or c.get("run", "")[:60], at=time.strftime("%Y-%m-%d %H:%M:%S"), who=who)
+        r.update(id=c.get("id") or c.get("run", "")[:60], at=time.strftime("%Y-%m-%d %H:%M:%S"), who=who,
+                 run_cmd=c.get("run"), sha=getattr(fx, "sha", ""))
         if r["verdict"] == "TIMEOUT":
             event(gid, f"criterion {r['id']}: TIMEOUT ({r['why']}); the supervisor goes on")
         with open(gdir(gid) / "verdicts.jsonl", "a", encoding="utf-8") as f:
@@ -651,7 +673,7 @@ def plan(gid, goal, st, claude, say=print):
     pf = rd / "plan.json"
     b = bud.merge(PLANNER_BUDGET, goal.get("planner_budget"))
     r = claude(planner_prompt(gid, goal, st, pf, reg, reg_why), cwd=goal.get("cwd") or str(gdir(gid)),
-               max_turns=b["turns"], timeout=b["wall_minutes"] * 60)
+               max_turns=b["turns"], timeout=b["wall_minutes"] * 60 or None)   # 0 = no clock limit
     res = r.get("result") if isinstance(r.get("result"), dict) else {}
     if res.get("total_cost_usd"):
         st["spend"].append({"t": time.time(), "usd": float(res["total_cost_usd"]), "who": "planner"})
@@ -1256,13 +1278,14 @@ def _holder_alive(cur):
 
 
 def lock(now=time.time):
-    """-> (True, path) or (False, why). One supervisor at a time; a dead, reused-PID or silent one is taken over.
+    """-> (True, path) or (False, why). One supervisor at a time; only a dead or reused-PID holder is taken over
+    (a live one that slept past any heartbeat age is still the holder; goal_peer.check_alarms reports a silent loop).
     Lock = PID + creation time + a heartbeat from its own thread; PROGRESS is the liveness beacon's step deadlines."""
     from ..core import contain
     GOALS.mkdir(parents=True, exist_ok=True)
     p = GOALS / ".supervisor.lock"
     cur = _rj(p)
-    if cur and cur.get("pid") != os.getpid() and _holder_alive(cur) and now() - cur.get("heartbeat", 0) < LOCK_STALE:
+    if cur and cur.get("pid") != os.getpid() and _holder_alive(cur):
         return False, f"another supervisor runs (PID {cur['pid']}, heartbeat {int(now() - cur['heartbeat'])} s ago)"
     _wj(p, {"pid": os.getpid(), "ctime": contain.ctime(os.getpid()), "host": socket.gethostname(), "started": now(),
             "heartbeat": now()})
