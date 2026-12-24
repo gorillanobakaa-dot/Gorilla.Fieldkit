@@ -194,7 +194,7 @@ def test_tree_preflight_catches_each_lesson_and_passes_a_clean_tree(tmp_path):
 
 def test_tree_preflight_skips_checks_for_files_the_tree_lacks(tmp_path):
     assert set(lp.check_tree(tmp_path).values()) == {None}
-    assert lp.main(["tree", str(tmp_path)]) == 0
+    assert lp.main(["tree", str(tmp_path)]) == 2              # nothing was checked: that is not a pass
 
 
 def test_prefs_check_flags_a_wrong_value_and_counts_unset():
