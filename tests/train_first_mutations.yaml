@@ -1,7 +1,7 @@
 # G18.83, a labelled green PR merges with the train: every rule must be CAUGHT.
 #   fieldkit mutate --plan tests/train_first_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_train_first.py
 - file: fieldkit/method/train.py
-  swap: ["    if waited >= limit:\n        return None\n", ""]
+  swap: ["if waited >= limit and not batchwatch.inflight([]):", "if False:"]
   why: a PR that waited the limit green is merged here; the waiter gives up on a train that did not come
 - file: fieldkit/method/train.py
   swap: ["            or str(pr.get(\"headRefName\") or \"\").startswith(\"fix/main-\")):", "            or False):"]
