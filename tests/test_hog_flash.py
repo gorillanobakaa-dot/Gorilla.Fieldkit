@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import pytest
 
@@ -50,9 +51,16 @@ def test_a_copy_whose_job_steps_are_not_hidden_is_named(tmp_path):
 @pytest.mark.opens_window("the proof that the guard of the test run sees one")
 def test_the_guard_of_the_test_run_sees_a_window(windows_opened):
     before = len(windows_opened())
-    raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import time; time.sleep(3)'])"
-    subprocess.run([sys.executable, "-c", raw], creationflags=0x00000008, timeout=60)       # DETACHED_PROCESS
-    assert len(windows_opened()) > before
+    raw = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'input()'])"       # open until its input ends
+    p = subprocess.Popen([sys.executable, "-c", raw], creationflags=0x00000008, stdin=subprocess.PIPE)   # DETACHED_PROCESS
+    try:
+        end = time.monotonic() + 30
+        while time.monotonic() < end and len(windows_opened()) == before:
+            time.sleep(0.1)
+        seen = {pid: flash.chain(pid) for pid in flash.visible().values()}
+    finally:
+        p.communicate(b"\n", timeout=60)
+    assert len(windows_opened()) > before, (p.pid, os.getpid(), seen, [t.name for t in threading.enumerate()])
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():
