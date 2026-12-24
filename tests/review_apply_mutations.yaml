@@ -35,5 +35,5 @@
   swap: ["    return old if r.returncode else \"\"", "    return old"]
   why: a yes is not carried out because main moved in files that have nothing to do with it
 - file: fieldkit/review.py
-  swap: ["    return review_view.dry_problem(e) or old_answer_code()", "    return review_view.dry_problem(e)"]
+  swap: ["    return review_view.dry_problem(e, said) or old_answer_code()", "    return review_view.dry_problem(e, said)"]
   why: a review whose own answer code is old runs the command anyway

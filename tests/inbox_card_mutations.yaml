@@ -52,8 +52,8 @@
   why: the page is printed first and the question comes only after the last page
 - file: fieldkit/inboxmsg.py
   swap:
-  - '        return short(it.get(key) or fallback, 260)        # the abstract; the whole text is in part 3'
-  - '        return " ".join(str(it.get(key) or fallback).split())'
+  - '        return short(it.get(key) or fallback or _w("f_unverified"), 260)        # the abstract; the whole text is in part 3'
+  - '        return " ".join(str(it.get(key) or fallback or _w("f_unverified")).split())'
   why: a long record fills the first screen of the full-screen inbox
 - file: fieldkit/inboxmsg.py
   swap:
