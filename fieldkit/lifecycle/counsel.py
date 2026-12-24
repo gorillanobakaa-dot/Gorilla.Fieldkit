@@ -589,20 +589,26 @@ def per_job(rs=None):
     return list(jobs.values())
 
 
-def lines(rs=None):
+def lines(rs=None, lang="en"):
     """-> one line per path for `fieldkit review` ([] when nothing was asked)."""
     s = summary(rs)
     if not s:
         return []
-    out = ["Stronger models the harness used as a second opinion (information only, nothing for you to decide):"]
-    plain = {"review": "checked a finished job", "tiebreak": "settled a disagreement between a check and a reviewer",
-             "climb": "took over a job a cheaper model could not finish"}
+    from ..review_blocks import tell as _tell
+    out = [_tell("co_head", "Stronger models the harness used as a second opinion (information only, nothing for you to "
+                 "decide):", lang)]
+    plain = {"review": _tell("co_review", "checked a finished job", lang),
+             "tiebreak": _tell("co_tiebreak", "settled a disagreement between a check and a reviewer", lang),
+             "climb": _tell("co_climb", "took over a job a cheaper model could not finish", lang)}
     for p, c in s.items():
         ms = ", ".join(f"{m} {n}" for m, n in sorted(c["models"].items()))
         if p == "advise":
             used = c["advisor_calls"]
-            out.append(f"    {c['calls']} job(s) had a stronger model ({', '.join(sorted(c['models']))}) ready to advise; "
-                       + ("none needed it." if not used else f"the workers asked it {used} time(s)."))
+            asked = (_tell("co_unused", "none needed it.", lang) if not used else
+                     _tell("co_used", "the workers asked it {n} time(s).", lang, n=used))
+            out.append(_tell("co_advise", "    {n} job(s) had a stronger model ({models}) ready to advise; {asked}", lang,
+                             n=c["calls"], models=", ".join(sorted(c["models"])), asked=asked))
         else:
-            out.append(f"    {c['calls']} time(s) a stronger model {plain.get(p, p)} ({ms}).")
+            out.append(_tell("co_path", "    {n} time(s) a stronger model {did} ({models}).", lang, n=c["calls"],
+                             did=plain.get(p, p), models=ms))
     return out

@@ -439,10 +439,28 @@ def _fingerprint(terms, kw):
     h.update("\0".join(sorted(terms)).encode("utf-8", "replace"))
     h.update(repr(sorted(kw.items())).encode("utf-8", "replace"))
     try:
-        h.update(Path(__file__).read_bytes())
+        h.update(Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
     except OSError:
         h.update(b"?")
     return h.hexdigest()
+
+
+# 2026-12-24: one file held the answers of one scanner version, and 359 work folders carried 5 versions: each scan by
+# another version forgot everything, and the next commit of three files paid 151 s. Now each version has its own file.
+VERSIONS_KEPT = 6
+
+
+def _version_path(fp):
+    p = _clean_path()
+    return p.with_name(f"{p.stem}-{fp[:16]}{p.suffix}")
+
+
+def _drop_old_versions():
+    """Only the memories written last stay on the disk; a forgotten one costs its next scan its speed, nothing else."""
+    p = _clean_path()
+    seen = [(s[1], f) for f in p.parent.glob(f"{p.stem}-*{p.suffix}") if (s := _stamp(f))]
+    for _, f in sorted(seen, key=lambda x: x[0], reverse=True)[VERSIONS_KEPT:]:
+        f.unlink(missing_ok=True)
 
 
 # P147 (2026-12-21): the cache was keyed by ABSOLUTE path and replaced by every scan, so each new worktree (every
@@ -461,7 +479,7 @@ def _load_cache(fp):
     """(files, sums): {file: [size, mtime_ns]} and [content keys] proven clean under this fingerprint."""
     import json
     try:
-        data = json.loads(_clean_path().read_text(encoding="utf-8"))
+        data = json.loads(_version_path(fp).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}, []
     if not isinstance(data, dict) or data.get("fp") != fp or not isinstance(data.get("files"), dict):
@@ -479,7 +497,7 @@ def _save_clean(fp, files, sums=()):
     """Write the cache. Content keys are MERGED with what is on disk now (another checkout may have written since),
     so parallel scans of different worktrees add to one another instead of erasing each other."""
     import json
-    p = _clean_path()
+    p = _version_path(fp)
     _, old = _load_cache(fp)
     merged = list(dict.fromkeys(list(old) + list(sums)))[-CLEAN_SUMS_MAX:]
     try:
@@ -487,6 +505,7 @@ def _save_clean(fp, files, sums=()):
         tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps({"fp": fp, "files": files, "sums": merged}), encoding="utf-8")
         os.replace(tmp, p)
+        _drop_old_versions()
     except OSError:
         pass                                          # a cache that cannot be written only costs the next scan its speed
 

@@ -454,19 +454,32 @@ def mark_seen(ids, pol=None):
             policy() if pol is None else pol)
 
 
-def lines(rs):
-    out = [f"{len(rs)} decision(s) the harness made by itself:"]
+def _tag(tag, lang):
+    """The answer of one row, in the person's language; OVERRIDE and TIE-BREAK are the names the undo help uses."""
+    from ..review_blocks import tell as _tell
+    if tag == "ACCEPTED":
+        return _tell("aa_accepted", "ACCEPTED", lang)
+    if tag == "parked":
+        return _tell("aa_parked", "parked", lang)
+    return _tell("aa_refused", "refused", lang) if tag == "refused" else tag
+
+
+def lines(rs, lang="en"):
+    from ..review_blocks import tell as _tell
+    out = [_tell("aa_head", "{n} decision(s) the harness made by itself:", lang, n=len(rs))]
     for r in rs:
         tag = ("OVERRIDE" if r.get("override") and r.get("accepted") else "TIE-BREAK" if r.get("tiebreak") and
                r.get("accepted") else "ACCEPTED" if r.get("accepted") else "parked" if r.get("tiebreak") else "refused")
-        out.append(f"  {r['id']}  {r['at']}  {tag}  {r['kind']}  "
+        out.append(f"  {r['id']}  {r['at']}  {_tag(tag, lang)}  {r['kind']}  "
                    f"{r.get('project') or '-'}  {r['item'][:70]}")
-        out.append(f"      author {r.get('author')}, reviewer {r.get('reviewer') or '-'}: {'; '.join(r.get('why') or [])[:200]}")
+        out.append(_tell("aa_who", "      author {author}, reviewer {reviewer}: {why}", lang, author=r.get("author"),
+                         reviewer=r.get("reviewer") or "-", why="; ".join(r.get("why") or [])[:200]))
         if r.get("tiebreak"):
-            out.append(f"      check said: {'; '.join(r.get('check_said') or [])[:200]}")
-            out.append(f"      reviewer said: {'; '.join(r.get('reviewer_said') or [])[:200]}")
+            out.append(_tell("aa_check", "      check said: {said}", lang, said="; ".join(r.get("check_said") or [])[:200]))
+            out.append(_tell("aa_reviewer", "      reviewer said: {said}", lang,
+                             said="; ".join(r.get("reviewer_said") or [])[:200]))
         if r.get("rewind"):
-            out.append(f"      undo: {r['rewind']}")
+            out.append(_tell("aa_undo", "      undo: {cmd}", lang, cmd=r["rewind"]))
     return out
 
 

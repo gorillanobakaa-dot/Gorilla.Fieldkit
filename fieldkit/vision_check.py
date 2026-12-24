@@ -113,12 +113,14 @@ def check_idea(e, rules=None, root=None, goals=None):
     return scan(item_text(e), rules, root, goals)
 
 
-def warning_lines(hits, color=False):
-    """The red lines an owner sees above an item: the rule, and the goal sentence it breaks."""
+def warning_lines(hits, color=False, lang="en"):
+    """The red lines an owner sees above an item: the rule, and the goal sentence it breaks. The fixed words in the
+    person's language; the rule's own text and the goal's sentence as they are written."""
+    from .review_blocks import tell as _tell
     out = []
     for h in hits:
-        goal = f' Goal: "{h["goal"]}"' if h["goal"] else ""
-        t = f"{PREFIX}: {h['rule']} - {h['why']}{goal}"
+        goal = _tell("vi_goal", ' Goal: "{goal}"', lang, goal=h["goal"]) if h["goal"] else ""
+        t = _tell("vi_prefix", PREFIX, lang) + f": {h['rule']} - {h['why']}{goal}"
         out.append(f"{RED}{t}{OFF}" if color else t)
     return out
 
@@ -161,19 +163,20 @@ def gate(e, root=None):
         return []
 
 
-def report(rows, goals):
-    """The markdown: one line per idea, OK or CONFLICT + goal + fix. Owner decisions are not touched."""
-    bad = [r for r in rows if r["hits"]]
-    out = ["# Vision check of the approved ideas", "",
-           f"Result: {len(bad)} CONFLICT, {len(rows) - len(bad)} OK, of {len(rows)} ideas (goal file: {goals.get('file', '?')}). "
-           "Report only: no owner decision was changed.", ""]
+def report(rows, goals, lang="en"):
+    """The markdown: one line per idea, OK or CONFLICT + goal + fix. Owner decisions are not touched. The fixed words in
+    `lang`; the rules, the goal's sentences and the ideas as they are written."""
+    from .core import uilang
+
+    def w(key, **blanks):
+        return uilang.say(Path(__file__).with_name("vision_words.yaml"), key, lang, **blanks)
+    bad = sum(1 for r in rows if r["hits"])
+    out = [w("title"), "", w("result", bad=bad, ok=len(rows) - bad, n=len(rows), file=goals.get("file", "?")), ""]
     for r in rows:
         if not r["hits"]:
             out.append(f"- {r['id']} OK - {r['title']}")
-            continue
-        for h in r["hits"]:
-            out.append(f"- {r['id']} CONFLICT - {r['title']}\n  - breaks test {h['test']}: {h['goal'] or h['why']}\n"
-                       f"  - because: {h['why']} (matched \"{h['match']}\", rule {h['rule']})\n  - fix, same intent: {h['fix']}")
+        out += [w("conflict", id=r["id"], title=r["title"], test=h["test"], goal=h["goal"] or h["why"], why=h["why"],
+                  match=h["match"], rule=h["rule"], fix=h["fix"]) for h in r["hits"]]
     return "\n".join(out) + "\n"
 
 
@@ -188,6 +191,7 @@ def main(argv=None):
                     help="write the markdown report (default state/reports/vision-check-approved.md)")
     a = ap.parse_args(argv)
     from . import ideas
+    from .core import uilang
     es = ideas.listing(None)
     if a.id:
         es = [e for e in es if e["id"] == a.id]
@@ -206,7 +210,7 @@ def main(argv=None):
     if a.report is not None:
         p = Path(a.report) if a.report else state_root(ROOT) / "state" / "reports" / "vision-check-approved.md"
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(report(rows, goals), encoding="utf-8", newline="\n")
+        p.write_text(report(rows, goals, uilang.pick()), encoding="utf-8", newline="\n")
         print(f"report written: {p}")
     bad = [r for r in rows if r["hits"]]
     if a.json:
@@ -214,7 +218,7 @@ def main(argv=None):
     else:
         for r in rows:
             print(f"{r['id']}  {'CONFLICT' if r['hits'] else 'OK      '}  {r['title']}")
-            for ln in warning_lines(r["hits"], sys.stdout.isatty()):
+            for ln in warning_lines(r["hits"], sys.stdout.isatty(), uilang.screen()):
                 print("   " + ln)
         print(f"{len(bad)} conflict(s) of {len(rows)}\nNEXT: " +
               ("the owner decides in fieldkit review (the warning shows there)" if bad else "nothing to do"))

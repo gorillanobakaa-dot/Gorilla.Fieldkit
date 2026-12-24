@@ -1,0 +1,11 @@
+# GOAL.md in the five languages (G17.50): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/uilang_goal_page_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_uilang_tables.py
+- file: fieldkit/autopilot/goal.py
+  swap: ['    lang = uilang.pick()', '    lang = "en"']
+  why: GOAL.md stays English for a person who chose Romanian
+- file: fieldkit/autopilot/goal.py
+  swap: ['else w("an_exit", code=want.get("exit", 0))', 'else ""']
+  why: GOAL.md does not say which exit code a criterion expects
+- file: fieldkit/autopilot/goal_words.yaml
+  swap: ['  an_exit: "ieșire {code}"', '  an_exit: "exit {code}"']
+  why: a sentence of GOAL.md is English inside the Romanian table

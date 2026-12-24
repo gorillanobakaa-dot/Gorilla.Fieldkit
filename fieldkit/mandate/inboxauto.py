@@ -334,19 +334,20 @@ def approved_unreviewed():
     return sorted(its, key=lambda i: str(i["mandate_approved"].get("at")), reverse=True)
 
 
-def review_lines(limit=20):
+def review_lines(limit=20, lang="en"):
+    from ..review_blocks import tell as _tell
     its = approved_unreviewed()
     if not its:
         return []
-    out = [f"Approved by your mandate while you were away ({len(its)}): each one's class and evidence; Zero does it "
-           "and closes it. Stop any further ones: fieldkit mandate inbox revoke"]
+    out = [_tell("mandate_head", "Approved by your mandate while you were away ({n}): each one's class and evidence; Zero "
+                 "does it and closes it. Stop any further ones: fieldkit mandate inbox revoke", lang, n=len(its))]
     for i in its[:limit]:
         a = i["mandate_approved"]
         out.append(f"  #{i.get('n')} [{i.get('state')}] {i.get('title', '')[:70]}  ({a.get('class')}, {a.get('by')}, "
                    f"{a.get('at')}): {a.get('why', '')[:120]}")
         if a.get("class") in UNDO and i.get("repo") and i.get("snapshot"):
-            out.append(f"      to reverse it: fieldkit github restore NEWEST_FILE --repo {i['repo']}   (the newest file of "
-                       f"state/github/rulesets for it, written when it ran)")
+            out.append(_tell("mandate_reverse", "      to reverse it: fieldkit github restore NEWEST_FILE --repo {repo}   "
+                             "(the newest file of state/github/rulesets for it, written when it ran)", lang, repo=i["repo"]))
     return out
 
 

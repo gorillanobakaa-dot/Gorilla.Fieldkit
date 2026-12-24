@@ -156,36 +156,50 @@ def with_yes(cmd):
             cmd = cmd.rstrip() + " " + flag
     return cmd
 
+#: the reasons in English for logic and journals; a person's language is read from review_words.yaml (d_*)
+DRY = {"d_idea": "an idea never carries a command", "d_nopatch": "git apply without a patch file",
+       "d_missing": "patch file {patch} is missing", "d_noapply": "the patch does not apply",
+       "d_noapply_why": "the patch does not apply: {why}", "d_unbal": "the command has unbalanced quotes",
+       "d_admin": "needs an Administrator window"}
+
 def dry_problem(e, said=False):
     """-> '' when the command looks safe to run, else one plain line why it would fail (no run, no change). English,
-    or the person's language when it is shown (said=True)."""
-    w = lambda key, **b: _w(key, None if said else "en", **b)   # noqa: E731
+    or the person's language when it is shown (said=True); English never opens the words table."""
     cmd = (e.get("command") or "").strip()
     if not cmd:
         return ""
-    if kind_of(e) == "IDEA":
-        return w("d_idea")
-    if re.search(r"(?i)\bgit\s+apply\b", cmd) and "--check" not in cmd:
-        m = re.search(r"git\s+apply\s+(?:-\S+\s+)*(\S+)", cmd)
-        if not m:
-            return w("d_nopatch")
-        patch = Path(m.group(1).strip("'\""))
-        if not patch.is_file():
-            return w("d_missing", patch=patch)
-        from . import proc as fkproc
-        r = fkproc.run(["git", "apply", "--check", str(patch)], capture_output=True, text=True)
-        if r.returncode:
-            first = (r.stderr or r.stdout).strip()
-            return w("d_noapply_why", why=first.splitlines()[0][:120]) if first else w("d_noapply")
+    key, blanks = ("d_idea", {}) if kind_of(e) == "IDEA" else _patch_problem(cmd) or _shell_problem(cmd) or ("", {})
+    if not key:
+        return ""
+    return _w(key, **blanks) if said else DRY[key].format(**blanks)
+
+def _patch_problem(cmd):
+    """-> (key of DRY, its blanks) for a `git apply` that would fail, else None."""
+    if not re.search(r"(?i)\bgit\s+apply\b", cmd) or "--check" in cmd:
+        return None
+    m = re.search(r"git\s+apply\s+(?:-\S+\s+)*(\S+)", cmd)
+    if not m:
+        return "d_nopatch", {}
+    patch = Path(m.group(1).strip("'\""))
+    if not patch.is_file():
+        return "d_missing", {"patch": patch}
+    from . import proc as fkproc
+    r = fkproc.run(["git", "apply", "--check", str(patch)], capture_output=True, text=True)
+    first = (r.stderr or r.stdout).strip() if r.returncode else ""
+    if first:
+        return "d_noapply_why", {"why": first.splitlines()[0][:120]}
+    return ("d_noapply", {}) if r.returncode else None
+
+def _shell_problem(cmd):
+    """-> (key of DRY, its blanks) for unbalanced quotes, or for a command that needs an Administrator window here."""
     try:
-        w = shlex.split(cmd)
+        parts = shlex.split(cmd)
     except ValueError:
-        return w("d_unbal")
-    if w and re.search(r"(?i)\brunas\b|administrator", cmd):
-        import sys
-        if sys.platform == "win32" and not _is_admin():
-            return w("d_admin")
-    return ""
+        return "d_unbal", {}
+    import sys
+    if parts and re.search(r"(?i)\brunas\b|administrator", cmd) and sys.platform == "win32" and not _is_admin():
+        return "d_admin", {}
+    return None
 
 def _is_admin():
     try:

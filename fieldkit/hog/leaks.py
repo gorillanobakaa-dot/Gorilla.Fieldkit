@@ -249,6 +249,32 @@ def _line_words(res, c, lang):
     return s
 
 
+def _tell(key, english, lang, **blanks):
+    from pathlib import Path
+
+    from ..core import uilang
+    return uilang.tell(Path(__file__).with_name("findings_words.yaml"), key, english, lang, **blanks)
+
+
+def screen_lines(res, acted=False, lang="en"):
+    """The screen of `hog leaks`: the summary, each finding and what to do next, in the person's language."""
+    from . import rules
+    k = res["k"]
+    if (k["console_hosts"]["empty"] or any(d["spare"] for d in k["duplicates"].values())) and not acted:
+        nxt = _tell("next_act", "NEXT: fieldkit hog leaks --act stops the empty console hosts and the spare singletons", lang)
+    elif res["findings"]:
+        nxt = _tell("next_starter", "NEXT: orphans and zombies are named, never stopped: find their starter", lang)
+    else:
+        nxt = _tell("next_none", "NEXT: nothing to do", lang)
+    return [line(res, lang), *("  " + rules.said(f) for f in res["findings"]), nxt]
+
+
+def check_line(bad, lang="en"):
+    if bad:
+        return _tell("check_fail", "leaks check: FAIL - {why}", lang, why="; ".join(bad))
+    return _tell("check_pass", "leaks check: PASS", lang)
+
+
 def check_failed(res, cfg=None, lang="en"):
     """`hog leaks --check`: the enforcing check (2026-11-22). -> reasons (empty = pass): any empty console host, the
     host count over leak_console_hosts_warn, any spare singleton (pure)."""

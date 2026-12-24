@@ -11,6 +11,7 @@ search errors.
 import json
 from pathlib import Path
 
+from ..core import uilang
 from . import advert, pack, scoring, sources, store
 from . import profile as prof
 
@@ -32,18 +33,40 @@ def shortlist(p, t, top=8):
     return sorted(rows, key=lambda j: (-(j["score"] or 0), j["key"]))[:top]
 
 
+WORDS = Path(__file__).with_name("run_words.yaml")
+
+
+def _to_do(report, todo, key, **blanks):
+    """One thing only the person can do: English in the report a script reads, its words key for the page."""
+    report["human_actions"].append(uilang.say(WORDS, key, "en", **blanks))
+    todo.append((key, blanks))
+
+
+def _page(report, todo):
+    """report.md: the run for a person, in the language they chose; nothing reads it back (latest.json is the record)."""
+    lang = uilang.pick()
+    md = [uilang.say(WORDS, "title", lang, at=report["at"]), "",
+          uilang.say(WORDS, "counts", lang, searched=report["searched"], seen=report["results_seen"],
+                     new=report["new_jobs"], errors=len(report["errors"])), "",
+          uilang.say(WORDS, "head", lang), "|---|---|---|---|---|"]
+    md += [f"| {j['score']} | [{j['title']}]({j['url']}) | {j['employer']} | {j['salary_min'] or '?'}-"
+           f"{j['salary_max'] or '?'} {j['salary_status']} | {j['cv']} |" for j in report["shortlist"]]
+    md += ["", uilang.say(WORDS, "todo", lang), ""] + [f"- {uilang.say(WORDS, k, lang, **b)}" for k, b in todo]
+    return "\n".join(md) + "\n"
+
+
 def run(p, t, top=8, do_search=True, opener=None, pension=0.0, where=None):
     where = Path(where or store.base())
     report = {"schema": "fieldkit.career.report/1", "at": store.now(), "searched": 0, "results_seen": 0,
               "new_jobs": 0, "errors": [], "human_actions": []}
+    todo = []
     if do_search:
         k = sources.keys()
         usable = [s for s in sources.SOURCES if (s == "reed" and k["reed_key"]) or
                   (s == "adzuna" and k["adzuna_app_id"] and k["adzuna_app_key"])]
         for s in sources.SOURCES:
             if s not in usable:
-                report["human_actions"].append(f"register for a free {s} API key: {sources.REGISTER[s]}, then add it "
-                                               "to fieldkit.local.json (see fieldkit jobs --help)")
+                _to_do(report, todo, "t_key", site=s, url=sources.REGISTER[s])
         for q in p.get("queries") or []:
             for s in usable:
                 report["searched"] += 1
@@ -55,7 +78,7 @@ def run(p, t, top=8, do_search=True, opener=None, pension=0.0, where=None):
                 report["results_seen"] += len(found)
                 report["new_jobs"] += sum(t.upsert(j) for j in found)
         if not p.get("queries"):
-            report["human_actions"].append("the profile has no queries: add queries: [{what, where}] to profile.yaml")
+            _to_do(report, todo, "t_queries")
     report["rescored"] = rescore(p, t)
     sl = shortlist(p, t, top)
     for j in sl:
@@ -74,8 +97,7 @@ def run(p, t, top=8, do_search=True, opener=None, pension=0.0, where=None):
                             "pack_built_now": j["pack_built_now"]} for j in sl]
     for j in report["shortlist"]:
         if j["salary_status"] != "verified":
-            report["human_actions"].append(f"{j['key']}: open the advert, save its text, then "
-                                           f"fieldkit jobs ingest-advert {j['key']} --text-file FILE")
+            _to_do(report, todo, "t_advert", job=j["key"])
     if not do_search or not p.get("queries"):
         code = 0
     elif not report["searched"]:
@@ -88,13 +110,7 @@ def run(p, t, top=8, do_search=True, opener=None, pension=0.0, where=None):
     rd = where / "reports"
     rd.mkdir(parents=True, exist_ok=True)
     (rd / "latest.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    md = [f"# Job hunt {report['at']}", "", f"searched {report['searched']}, seen {report['results_seen']}, "
-          f"new {report['new_jobs']}, errors {len(report['errors'])}", "", "| score | title | employer | pay | cv |",
-          "|---|---|---|---|---|"]
-    md += [f"| {j['score']} | [{j['title']}]({j['url']}) | {j['employer']} | {j['salary_min'] or '?'}-"
-           f"{j['salary_max'] or '?'} {j['salary_status']} | {j['cv']} |" for j in report["shortlist"]]
-    md += ["", "## For the person to do", ""] + [f"- {a}" for a in report["human_actions"]]
-    (rd / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (rd / "report.md").write_text(_page(report, todo), encoding="utf-8")
     report["report_md"] = str(rd / "report.md")
     return report
 

@@ -18,7 +18,9 @@ row file with a new id is added to the plan every reader sees (fk progress, fk n
     ---
     What the row asks for.
 """
+import os
 import re
+import time
 from pathlib import Path
 
 from fieldkit import proc as fkproc
@@ -89,18 +91,44 @@ def private_dir(root=None):
     return state_root(Path(root or ROOT)) / PRIVATE_FOLDER
 
 
-def load(root=None, private=True):
-    """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan.
-    Rows in local/plan/rows (never published) are read too; a public row file of the same id wins."""
-    out = {}
+def files(root=None, private=True):
+    """-> [(path, id, private, size, changed)] of the row files, private ones first. Asks the folder, opens no file."""
+    out = []
     for folder, mine in ((private_dir(root), True), (Path(root or ROOT) / FOLDER, False)) if private \
             else ((Path(root or ROOT) / FOLDER, False),):
-        for p in sorted(folder.glob("*.md")):
-            if ID.match(p.stem):
-                try:
-                    out[p.stem] = dict(parse(p.read_text(encoding="utf-8")), private=mine)
-                except (OSError, RowError, UnicodeError):
-                    continue
+        try:
+            with os.scandir(folder) as found:
+                rows = sorted((e.name, e.path, e.stat()) for e in found if e.name.endswith(".md") and ID.match(e.name[:-3]))
+        except OSError:
+            continue
+        out += [(path, name[:-3], mine, st.st_size, st.st_mtime_ns) for name, path, st in rows]
+    return out
+
+
+def settled(changed, now=None):
+    """True when a file changed at `changed` can be told from its next version by size and time: two writes inside one
+    tick of the clock (Windows, about 16 ms) cannot."""
+    return (now or time.time_ns()) - changed > 100_000_000
+
+
+_READ = {}        # path -> (size, changed, row): one keeper round read the same 850 files four times (2026-12-24)
+
+
+def load(root=None, private=True):
+    """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan.
+    Rows in local/plan/rows (never published) are read too; a public row file of the same id wins.
+    A file is read again in the same process only when its size or its time changed."""
+    out = {}
+    for path, ident, mine, size, changed in files(root, private):
+        kept = _READ.get(path)
+        if not kept or kept[:2] != (size, changed):
+            try:
+                kept = (size, changed, parse(Path(path).read_text(encoding="utf-8")))
+            except (OSError, RowError, UnicodeError):
+                continue
+            if settled(changed):
+                _READ[path] = kept
+        out[ident] = dict(kept[2], private=mine)
     return out
 
 

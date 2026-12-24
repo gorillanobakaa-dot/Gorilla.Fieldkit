@@ -97,3 +97,51 @@
 - file: fieldkit/firefox/words.py
   swap: ['    return en.format(**kw) if lang == "en" else', '    return en.format(**kw) if False else']
   why: a pipe or an English screen of fieldkit firefox reads no table
+- file: fieldkit/core/uilang.py
+  swap: ["    if lang == \"en\":\n        return english", "    if False:\n        return english"]
+  why: an English block of the review opens the words table
+- file: fieldkit/review.py
+  swap: ['    return {} if lang == "en" else {"lang": lang}', '    return {}']
+  why: the blocks other modules write into the review stay English for a person who chose Romanian
+- file: fieldkit/review.py
+  swap: ['        with english():                              # a script', '        with contextlib.nullcontext():               # a script']
+  why: a refusal of fk review --json is translated
+- file: fieldkit/review.py
+  swap: ['raise Refused(_w("no_such", ref=a.show))', 'raise Refused(f"nothing waiting is called {a.show}")']
+  why: a refusal of fk review is English for a person who chose Romanian
+- file: fieldkit/inboxmsg.py
+  swap: ['one("approve_effect", _tr(w["if_approve"]))', 'one("approve_effect", w["if_approve"])']
+  why: the fixed approve sentence of the inbox card stays English
+- file: fieldkit/inboxmsg.py
+  swap: ['HEAD + _w("m_who")', 'HEAD + "4. WHO ASKED AND WHEN"']
+  why: a heading of the inbox card stays English
+- file: fieldkit/hog/__init__.py
+  swap: ['lang = "en" if ns.json else uilang.screen()', 'lang = uilang.screen()']
+  why: fk hog leaks --json --check prints a translated line
+- file: fieldkit/hog/leaks.py
+  swap: ['return _tell("check_pass", "leaks check: PASS", lang)', 'return "leaks check: PASS"']
+  why: the verdict line of fk hog leaks --check stays English
+- file: fieldkit/academic/record.py
+  swap: ['    lang, table = uilang.pick(),', '    lang, table = "en",']
+  why: the readable copy of the marks record stays English
+- file: fieldkit/academic/record.py
+  swap: ['return label if said == key or not said else said', 'return said']
+  why: a fault without words shows its bare key
+- file: fieldkit/career/pipeline.py
+  swap: ['    lang = uilang.pick()', '    lang = "en"']
+  why: the page of a job hunt stays English
+- file: fieldkit/career/pipeline.py
+  swap: ['uilang.say(WORDS, key, "en", **blanks)', 'uilang.say(WORDS, key, uilang.pick(), **blanks)']
+  why: latest.json, which a script reads, is translated
+- file: fieldkit/evidence/render.py
+  swap: ['return "en" if lang == "ro" and', 'return "en" if False and']
+  why: a Romanian PDF is written with letters its font does not have
+- file: fieldkit/evidence/render.py
+  swap: ['    w = _words(lang)', '    w = _words("en")']
+  why: the evidence report stays English
+- file: fieldkit/analytics/classify.py
+  swap: ['    lang = uilang.pick()', '    lang = "en"']
+  why: the summary of what failed on GitHub stays English
+- file: fieldkit/vision_check.py
+  swap: ['"vision_words.yaml"), key, lang,', '"vision_words.yaml"), key, "en",']
+  why: the vision report stays English
