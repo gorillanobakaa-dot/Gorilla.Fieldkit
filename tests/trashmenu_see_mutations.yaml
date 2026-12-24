@@ -10,3 +10,13 @@
   - '    elif verdict != "seen":'
   - '    elif False:'
   why: a menu without the entry must point at the package
+- file: fieldkit/desk/trashmenu.py
+  swap:
+  - '    if "NOTREAD" in out:'
+  - '    if False:'
+  why: a desktop that could not be read gets the advice for another fault
+- file: fieldkit/desk/trashmenu.py
+  swap:
+  - "{ Read-FkBin; exit 0 }"
+  - "{ 'NOICON'; exit 0 }"
+  why: a person with a Recycle Bin on the desktop is told there is none

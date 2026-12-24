@@ -1,5 +1,5 @@
 # G17.57 round 2: every repair must be CAUGHT.
-#   fieldkit mutate --plan tests/cut_texts_round2_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cut_texts_round2.py
+#   fieldkit mutate --plan tests/cut_texts_round2_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cut_texts_round2.py tests/test_slow_lifecycle.py
 - file: fieldkit/lifecycle/counsel.py
   swap: ['outcome="yes" if yes else "no", why=reason, seconds=secs)', 'outcome="yes" if yes else "no", why=reason[:400], seconds=secs)']
   why: the reviewer's whole reasoning reaches the ledger (B020-22)

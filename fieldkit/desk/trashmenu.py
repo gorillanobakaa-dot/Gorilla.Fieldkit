@@ -276,7 +276,42 @@ MENU_WORDS = "Gorilla Trash"
 
 # Opens the first right-click menu of the desktop Recycle Bin icon by UI Automation, prints every menu item name
 # one per line after "ITEM:", then presses Escape. It never invokes an item, so the bin is never emptied.
-SEE_PS = r"""
+#: Asks the desktop itself which icons it shows, by the bin's own number (its name differs per language). Opens nothing.
+#: 2026-12-24: the search by name found no list items at all on a desktop with nine icons, and "no icon" was wrong.
+BIN_PS = r"""
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class FkBinRead {
+  [ComImport, Guid("6d5140c1-7436-11ce-8034-00aa006009fa"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface ISvc { void QueryService(ref Guid s, ref Guid i, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+  [ComImport, Guid("000214E2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IBrowser { void GetWindow(out IntPtr h); void a(); void b(); void c(); void d(); void e(); void f(); void g(); void h(); void i(); void j(); void k();
+    void QueryActiveShellView([MarshalAs(UnmanagedType.IUnknown)] out object v); }
+  [ComImport, Guid("cde725b0-ccc9-4519-917e-325d72fab4ce"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IView { void a(); void b(); void c(); void Item(int n, out IntPtr id); void ItemCount(uint f, out int n); }
+  [DllImport("shell32.dll", PreserveSig = false)] static extern void SHGetNameFromIDList(IntPtr id, uint form, out IntPtr name);
+  public static string Read(object desk) {
+    Guid sid = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837"), iid = typeof(IBrowser).GUID; object b, v;
+    ((ISvc)desk).QueryService(ref sid, ref iid, out b); ((IBrowser)b).QueryActiveShellView(out v);
+    IView view = (IView)v; int n; view.ItemCount(2, out n); bool bin = false;
+    for (int i = 0; i < n; i++) { IntPtr id, s; view.Item(i, out id); SHGetNameFromIDList(id, 0x80028000, out s);
+      if (Marshal.PtrToStringUni(s).IndexOf("645FF040-5081-101B-9F08-00AA002F954E", StringComparison.OrdinalIgnoreCase) >= 0) bin = true;
+      Marshal.FreeCoTaskMem(s); Marshal.FreeCoTaskMem(id); }
+    return "icons=" + n + " bin=" + bin;
+  }
+}
+'@
+function Read-FkBin {
+  try {
+    $h = 0
+    $desk = (New-Object -ComObject Shell.Application).Windows().FindWindowSW([ref]0, [ref]$null, 8, [ref]$h, 1)
+    if ($null -eq $desk) { return 'NOTREAD' }
+    if ([FkBinRead]::Read($desk) -match 'bin=False') { 'NOICON' } else { 'NOTREAD' }
+  } catch { 'NOTREAD' }
+}
+"""
+
+SEE_PS = BIN_PS + r"""
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -293,7 +328,7 @@ $icon = $null
 foreach ($e in $root.FindAll($T::Descendants, $name)) {
   if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') { $icon = $e; break }
 }
-if (-not $icon) { 'NOICON'; exit 0 }
+if (-not $icon) { Read-FkBin; exit 0 }
 $r = $icon.Current.BoundingRectangle
 [FkMouse]::SetCursorPos([int]($r.X + $r.Width/2), [int]($r.Y + $r.Height/2))
 [FkMouse]::mouse_event(0x0008, 0, 0, 0, [UIntPtr]::Zero); [FkMouse]::mouse_event(0x0010, 0, 0, 0, [UIntPtr]::Zero)
@@ -304,7 +339,9 @@ foreach ($m in $root.FindAll($T::Descendants, $mi)) { 'ITEM:' + $m.Current.Name 
 """
 
 def parse_see(out: str) -> tuple[str, list[str]]:
-    """Return (verdict, items): seen, missing, no-icon or no-menu, from the SEE_PS output."""
+    """Return (verdict, items): seen, missing, no-icon, not-read or no-menu, from the SEE_PS output."""
+    if "NOTREAD" in out:
+        return "not-read", []
     if "NOICON" in out:
         return "no-icon", []
     items = [ln[5:].strip() for ln in out.splitlines() if ln.startswith("ITEM:") and ln[5:].strip()]
@@ -324,6 +361,9 @@ def see(run=None) -> int:
               "Personalization > Themes > Desktop icon settings > Recycle Bin (and right-click the desktop > View > "
               "Show desktop icons), then run it again.")
         print("NEXT: fieldkit trashmenu see")
+    elif verdict == "not-read":
+        print("This check could not open the menu by itself. That says nothing about your desktop. "
+              "Look yourself: right-click the Recycle Bin; the first menu should name Gorilla Trash.")
     elif verdict != "seen":
         print("NEXT: fieldkit trashmenu status   (is the package registered and the certificate trusted?)")
     return 0 if verdict == "seen" else 3

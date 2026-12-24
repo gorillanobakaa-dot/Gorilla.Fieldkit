@@ -85,6 +85,9 @@ def test_a_tool_that_only_reads_is_shown_from_its_page_and_one_that_changes_is_n
                 if t.get("safety") != "read-only"}
     explicit = set(findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["start"])   # `looks` says why
     assert not [k for k in shown if k.removeprefix("tool:") in changing - explicit]
+    asks = {t["id"] for t in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]
+            if any(i.get("required") for i in t.get("inputs") or []) or set(t.get("effects") or []) - {"reads-files"}}
+    assert not [k for k in shown if k.removeprefix("tool:") in asks - explicit]     # nothing to type, nothing but files
     assert rows["tool:thermal-monitor"][6]["start"] == ["1"]                  # it changes things: preview, then a yes
 
 

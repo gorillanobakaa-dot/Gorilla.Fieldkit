@@ -105,7 +105,8 @@ def test_when_it_cannot_update_itself_the_person_gets_one_plain_command(monkeypa
     monkeypatch.setattr(audit, "find_binary", lambda: exe)
     monkeypatch.setattr(audit, "binaries", lambda: [exe])
     monkeypatch.setattr(audit, "knows", lambda e, c: False)
-    monkeypatch.setattr(audit, "update_itself", lambda c: None)
-    assert audit.engine(["relapse", "x.md"]) == 1
+    asked = []
+    monkeypatch.setattr(audit, "update_itself", lambda c: asked.append(c))
+    assert audit.engine(["relapse", "x.md"]) == 1 and asked == ["relapse"]
     err = capsys.readouterr().err
     assert "fk installed sync" in err and "emerge" not in err and "target/release" not in err

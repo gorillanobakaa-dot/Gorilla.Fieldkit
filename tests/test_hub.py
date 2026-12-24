@@ -110,6 +110,16 @@ def test_read_moves_the_cursor_and_a_restarted_hub_is_read_from_the_start(hub, m
     assert again["lines"] == ["1 15:00 ZERO: new run"], again
 
 
+def test_after_a_restart_everything_is_asked_for_once_from_the_start(hub, monkeypatch):
+    client.say("one", as_name="alpha")
+    client.read(as_name="alpha")
+    heads, answers = [], iter([{"reset": True, "lines": [], "main": 0, "priv": 0},
+                               {"reset": True, "lines": ["1 all of it"], "main": 1, "priv": 0}])
+    monkeypatch.setattr(client, "request", lambda *a, **k: heads.append(k["params"]) or (200, ""))
+    monkeypatch.setattr(client, "parse_lines", lambda body: next(answers))
+    assert client.read(as_name="alpha")["lines"] == ["1 all of it"] and len(heads) == 2 and heads[0] != heads[1]
+
+
 def test_the_hook_line_is_a_few_bytes_and_says_when_a_comms_check_is_owed():
     got = {"lines": [f"{i} 15:00 alpha: " + "x" * 300 for i in range(9)], "more": 0, "owes": True, "check": "4"}
     text = client.hook_text(got)

@@ -556,8 +556,11 @@ SPIN = "exec('while True: pass')"
 def test_a_lone_silent_spinner_is_stopped_as_busy_no_children(tmp_path, monkeypatch):
     """One process, a core, no output for busy_s: stopped long before the wall deadline, the reason named."""
     monkeypatch.setattr(liveness, "room_line", lambda verb, text: None)
+    told = []
+    monkeypatch.setattr(contain, "_report_stall", lambda label, why, tail: told.append(tail))
     t0 = time.time()
     o = contain.run([PY, "-c", SPIN], label="verify go-test spin", deadline_s=600, busy_s=3)
+    assert os.path.isfile(o.tail_file) and told[-1] == o.tail_file       # the last output is kept, and the ROOM hears it
     assert o.status == "stalled" and o.rc == 124 and "BUSY-NO-CHILDREN" in o.why
     assert time.time() - t0 < 30
 

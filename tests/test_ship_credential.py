@@ -67,6 +67,9 @@ def test_ships_gh_calls_carry_ships_environment(in_run, monkeypatch, tmp_path):
         seen.append((argv[:3], (kw.get("env") or {}).get("GH_CONFIG_DIR")))
         return R()
     monkeypatch.setattr("fieldkit.core.sync._slug", lambda repo: "o/r")
+    # an earlier send that broke off: ship looks first whether the release is already there
+    monkeypatch.setattr("fieldkit.method.shipjournal.guarded",
+                        lambda path, act, key, exists, send: (exists() and "sent", send()))
     (tmp_path / "app.bin").write_bytes(b"x")
     (tmp_path / "page.md").write_text("page\n\n| File | Bytes | SHA-256 |\n|---|---|---|\n", encoding="utf-8")
     ship.gh_release(str(tmp_path), "v1", ["app.bin", "--notes-file", "page.md"],
@@ -74,7 +77,8 @@ def test_ships_gh_calls_carry_ships_environment(in_run, monkeypatch, tmp_path):
     gh = train.GH.__new__(train.GH)
     gh.repo, gh.run, gh.slug = str(tmp_path), fake, "o/r"
     gh.merge(7, "abc")
-    assert seen == [(["gh", "release", "create"], str(tmp_path / "owner-gh")),
+    assert seen == [(["gh", "release", "view"], str(tmp_path / "owner-gh")),
+                    (["gh", "release", "create"], str(tmp_path / "owner-gh")),
                     (["gh", "pr", "merge"], str(tmp_path / "owner-gh"))]
 
 
