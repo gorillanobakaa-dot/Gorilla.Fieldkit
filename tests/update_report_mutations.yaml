@@ -1,0 +1,8 @@
+# fieldkit update: a report changes nothing, --apply says what the hook step did.
+#   fieldkit mutate --plan tests/update_report_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_update.py
+- file: fieldkit/cli.py
+  swap: ['    if not a.apply:                             # a report changes nothing', '    if False:                             # a report changes nothing']
+  why: fk update without --apply would replace programs, hooks and policy files
+- file: fieldkit/cli.py
+  swap: ['    if said and not a.json:', '    if False:']
+  why: --apply would not say that a speech hook was replaced
