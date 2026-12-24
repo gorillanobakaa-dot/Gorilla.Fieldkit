@@ -100,3 +100,19 @@ def test_a_job_budget_of_zero_reads_nothing_new(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_GHNOW_DIR", str(tmp_path / "cache"))
     jobs, finished = ghspeed.read_jobs(None, [dict(run(1, "push", "failure", 0), repo="a/b")], 0)
     assert jobs == {} and finished == 1
+
+
+def test_a_finished_day_is_listed_once_and_today_is_always_listed(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GHNOW_DIR", str(tmp_path))
+    asked = []
+
+    def fake_list(gh, repo, a, pages=10, until=None):
+        asked.append(a)
+        return [{"id": a, "status": "completed"}]
+    monkeypatch.setattr(ghspeed.ghhist, "list_runs", fake_list)
+    now = 10 * ghspeed.DAY + 500
+    days = ghspeed.windows(now - 2 * ghspeed.DAY, now)
+    first, _ = ghspeed.read_runs(None, "o/r", days, now=now)
+    again, _ = ghspeed.read_runs(None, "o/r", days, now=now)
+    assert len(first) == len(again) == 3
+    assert len(asked) == 3 + 1                     # G19.96: the two finished days stay on disk; today is asked again

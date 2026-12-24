@@ -136,7 +136,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
 PR_QUERY = ("query($q:String!,$m:String!,$after:String){"
             "open:search(query:$q,type:ISSUE,first:100,after:$after){issueCount pageInfo{hasNextPage endCursor} "
             "nodes{... on PullRequest{number title isDraft mergeable headRefName repository{nameWithOwner} "
-            "commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}} "
+            "commits(last:1){nodes{commit{committedDate statusCheckRollup{state}}}}}}} "
             "merged:search(query:$m,type:ISSUE,first:1){issueCount}}")
 
 
@@ -159,7 +159,8 @@ def read_prs(gh, scope, since, pages=5):
             items.append({"repo": (n.get("repository") or {}).get("nameWithOwner"), "number": n.get("number"),
                           "title": (n.get("title") or "")[:60], "branch": n.get("headRefName"),
                           "mergeable": n.get("mergeable"), "draft": bool(n.get("isDraft")),
-                          "rollup": (c.get("statusCheckRollup") or {}).get("state")})
+                          "rollup": (c.get("statusCheckRollup") or {}).get("state"),
+                          "pushed": ts(c.get("committedDate"))})
         pi = o.get("pageInfo") or {}
         if not pi.get("hasNextPage"):
             break
@@ -257,7 +258,8 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
         c = by_repo.setdefault(p["repo"], {"open": 0, **{k: 0 for k in PR_STATES}})
         c["open"] += 1
         c[st] += 1
-        items.append({"repo": p["repo"], "number": p["number"], "title": p["title"], "state": st})
+        items.append({"repo": p["repo"], "number": p["number"], "title": p["title"], "state": st,
+                      "draft": bool(p.get("draft")), "pushed": p.get("pushed")})
     red = sorted({k[0] for k, v in red_main.items() if v[1] in ("failure", "timed_out")})
     res = {"owner": owner, "at": iso(now), "read_at": now, "repos_read": len(reads), "repos_filter": scope_repos or [],
            "runners": runners, "per_repo": per_repo,

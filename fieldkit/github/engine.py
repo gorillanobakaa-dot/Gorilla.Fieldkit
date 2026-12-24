@@ -6,6 +6,7 @@ is typed by the person. Text, menu paths and risks live in profiles.yaml / gloss
 """
 import copy
 import fnmatch
+import functools
 import json
 import re
 import shutil
@@ -167,9 +168,10 @@ def read_state(repo):
     st["merged_heads"] = [p["head"]["ref"] for p in closed
                           if p.get("merged_at") and (p.get("head", {}).get("repo") or {}).get("full_name") == repo]
     shas = [default] + [p["head"]["sha"] for p in closed[:5] if p.get("head", {}).get("sha")]
+    runs_of = functools.lru_cache(None)(lambda s: check_runs(_try, repo, s))   # a commit in both lists is read once
     ran, ok = set(), False
     for s in shas:
-        r = check_runs(_try, repo, s)
+        r = runs_of(s)
         if isinstance(r, dict) and "check_runs" in r:
             ok = True
             ran |= {c["name"] for c in r["check_runs"]}
@@ -180,7 +182,7 @@ def read_state(repo):
     pr_shas = [p["head"]["sha"] for p in (prs if isinstance(prs, list) else []) if (p.get("head") or {}).get("sha")]
     counts, sampled, newest = {}, 0, None
     for s in pr_shas[:PR_SAMPLE]:
-        r = check_runs(_try, repo, s)
+        r = runs_of(s)
         if isinstance(r, dict) and "check_runs" in r:
             sampled += 1
             names = {c["name"] for c in r["check_runs"]}

@@ -1,0 +1,6 @@
+# G19.17: each mutation must make tests/test_autopilot_runbook.py fail
+- file: fieldkit/autopilot/runbook.py
+  swap:
+  - "        timeout = 0  # waiter"
+  - "        timeout = 600  # waiter"
+  why: an agent step is killed by the clock again

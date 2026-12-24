@@ -12,8 +12,8 @@
   why: a page missing a row of the table is refused
 - file: fieldkit/gdocs/cli.py
   swap:
-  - '                              _read(a.extra) if a.extra else "", tools=tools)'
-  - '                              _read(a.extra) if a.extra else "")'
+  - "tools_at=lambda lv: RP.tool_table(a.repo, since=ref, level=lv), who=who)"
+  - "tools_at=lambda lv: \"\", who=who)"
   why: the compose command uses the repository's cards
 - file: fieldkit/gdocs/releasepage.py
   swap:

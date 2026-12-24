@@ -1,9 +1,7 @@
 """Lessons-loop G11.23 c and d: one shared CI board per computer; a red main stops the line."""
-import json
-import os
-
 import pytest
 
+from fieldkit.core import oslock
 from fieldkit.method import ciwatch as cw
 
 
@@ -12,14 +10,41 @@ def _dir(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_CIWATCH_DIR", str(tmp_path / "watch"))
 
 
-def test_rollup_states():
-    assert cw.rollup_state([]) == "pending"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"}]) == "green"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"},
-                            {"status": "IN_PROGRESS", "conclusion": ""}]) == "pending"
-    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "FAILURE"},
-                            {"status": "IN_PROGRESS"}]) == "red"
-    assert cw.rollup_state([{"__typename": "StatusContext", "state": "SUCCESS"}]) == "green"
+def test_head_states_trust_only_what_the_runs_say():
+    def row(sha, status, conclusion=None):
+        return {"headSha": sha, "status": status, "conclusion": conclusion}
+    got = cw.head_states([row("a", "completed", "success"), row("a", "in_progress"), row("b", "completed", "failure"),
+                          row("b", "completed", "success"), row("c", "completed", "skipped"), row("d", "completed", "cancelled")])
+    assert got == {"a": "pending", "b": "red", "c": "green", "d": "open"} and cw.head_states(None) == {}
+
+
+def test_the_board_never_asks_for_every_check_of_every_pull_request():
+    """2026-12-23, 93 open: GitHub refused that question every time, so no board was kept and every push asked again."""
+    import json
+    from types import SimpleNamespace
+    asked = []
+
+    def run(cmd, **kw):
+        asked.append(" ".join(cmd))
+        prs = [{"number": 5, "headRefOid": "h", "headRefName": "x"}, {"number": 6, "headRefOid": "old", "headRefName": "y"}]
+        rows = [{"headSha": "h", "status": "queued", "conclusion": None, "workflowName": "tests", "event": "push", "databaseId": 1}]
+        return SimpleNamespace(returncode=0, stdout=json.dumps(prs if cmd[1] == "pr" else rows), stderr="")
+    b = cw.fetch("o/r", run)
+    assert not any("statusCheckRollup" in c for c in asked)
+    assert (b["prs"]["5"]["state"], b["prs"]["6"]["state"]) == ("pending", "open")
+    assert cw.pr_hint(dict(b, fresh=True), 6, "old") == "", "a state that is not known is looked at exactly"
+
+
+def test_the_push_gate_asks_about_main_only_and_uses_a_fresh_board():
+    asked = []
+
+    def ask():
+        asked.append(1)
+        return {"state": "green"}
+    assert cw.main_now("o/r", now=lambda: 1000.0, ask=ask)["main"] == {"state": "green"} and asked == [1]
+    cw.board("o/r", now=lambda: 1000.0, fetcher=lambda s: {"slug": s, "prs": {}, "main": {"state": "red"}})
+    assert cw.main_now("o/r", now=lambda: 1010.0, ask=ask)["main"]["state"] == "red" and asked == [1]
+    assert cw.main_now("o/r", now=lambda: 1000.0 + cw.TTL_S, ask=ask)["main"]["state"] == "green" and asked == [1, 1]
 
 
 def test_main_state_reads_the_newest_commit_only():
@@ -51,35 +76,22 @@ def test_someone_else_polling_means_read_the_old_board_never_a_second_poll(tmp_p
     t = 1000.0
     cw.board("o/r", now=lambda: t, fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
     f = cw._file("o/r")
-    f.with_suffix(".lock").write_text("other", encoding="utf-8")
-    b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
+    with oslock.held(f.with_suffix(".lock"), 1):
+        b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
     assert not b["fresh"] and b["main"]["state"] == "green"
 
 
-@pytest.mark.parametrize("text, age, alive, taken", [
-    ("4242", 0, False, True),                              # the owner is gone: taken at once, whatever the age
-    ("4242", cw.LOCK_STALE_S * 100, True, False),          # a slow live owner keeps an old lock
-    ("", 0, False, False),                                 # no PID yet: the owner may be about to write it
-    ("", cw.LOCK_STALE_S + 5, True, True)])                # no PID for long: a crash; it never blocks polling forever
-def test_a_dead_pollers_lock_is_taken_over(monkeypatch, text, age, alive, taken):
-    from fieldkit.lifecycle import jobpid
-    real = jobpid.lock_left
-    monkeypatch.setattr(jobpid, "lock_left", lambda path, empty_s: real(
-        path, empty_s, pid_alive=lambda pid: alive, create_time=lambda pid, how: None))
+@pytest.mark.parametrize("left", ["4242", ""])
+def test_a_lock_file_left_on_disk_never_stops_the_polling(left):
+    """2026-12-23: Windows kept the file while another program read it, and the board stayed old until its owner ended."""
     f = cw._file("o/r")
     f.parent.mkdir(parents=True)
-    lock = f.with_suffix(".lock")
-    lock.write_text(text, encoding="utf-8")
-    old = os.path.getmtime(lock) - age
-    os.utime(lock, (old, old))
-    b = cw.board("o/r", fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
-    assert b["fresh"] is taken and lock.exists() is not taken
-
-
-def test_the_poll_lock_names_its_owner(tmp_path):
-    lock = tmp_path / "x.lock"
-    assert cw._take_lock(lock) and lock.read_text(encoding="utf-8") == str(os.getpid())
-    assert not cw._take_lock(lock)                         # this process is alive
+    f.with_suffix(".lock").write_text(left, encoding="utf-8")
+    polls = []
+    for t in (1000.0, 1000.0 + cw.TTL_S + 1):              # the second poll proves the first one gave the lock back
+        b = cw.board("o/r", now=lambda t=t: t, fetcher=lambda s: polls.append(1) or {"prs": {}, "main": {"state": "green"}})
+        assert b["fresh"]
+    assert len(polls) == 2
 
 
 def test_github_trouble_keeps_the_old_board_and_never_raises():

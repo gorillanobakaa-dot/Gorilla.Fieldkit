@@ -1,0 +1,6 @@
+# G19.22: each mutation must make tests/test_tokens_read_guard.py fail
+- file: fieldkit/tokens/read_guard.py
+  swap:
+  - "@functools.lru_cache(maxsize=None)\ndef rules():"
+  - "def rules():"
+  why: the YAML is parsed on every call again
