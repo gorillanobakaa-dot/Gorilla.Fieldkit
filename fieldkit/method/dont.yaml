@@ -1215,3 +1215,13 @@ rules:
     cost: "2026-12-24: every step of a background job opened a terminal window over the person's work and took the keyboard while they typed. The exception list said 'only autopilot steps reach it'; background jobs did too."
     do: "Start it with fieldkit.proc. Where a raw start is needed, take its flags from fkproc.windowless_flags. A test that needs a real console starts it with SW_HIDE."
     proof: "tests/test_no_console_spawn.py"
+  - id: ci.an-alarm-test-reaches-the-alarm
+    dont: "Let a test of an alarm pass on any state that is not OK."
+    cost: "2026-12-24: the inbox self-test wanted a missing station and got an ended one, for which no alarm exists. It passed every day and proved nothing."
+    do: "Name the one state the alarm is about, and fail when the test does not reach it. Break the alarm once and see the test go red."
+    proof: "tests/inbox_selftest_mutations.yaml"
+  - id: ci.a-proof-row-sits-with-the-test-that-sees-it
+    dont: "Put a proof row in a list whose tests never run that line, or whose tests all skip on this system."
+    cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
+    do: "Put the row in the list that names the test which goes red, and prove it there."
+    proof: ".github/ci_proofs.py"

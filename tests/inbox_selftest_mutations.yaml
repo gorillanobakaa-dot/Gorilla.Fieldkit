@@ -6,5 +6,12 @@
   - '    if False:'
   why: an agent item of any kind is refused the owner inbox
 - file: fieldkit/zero/net.py
-  swap: ["                    inbox.add(title, why + \" (Zero checks with: fieldkit zero rollcall)\", \"\", kind=\"net\")\n                with _Lock():", "                    inbox.add(title, why + \" (Zero checks with: fieldkit zero rollcall)\", \"\", kind=\"hardline\")\n                with _Lock():"]
+  swap:
+  - |2-
+                        inbox.add(title, why + " (Zero checks with: fieldkit zero rollcall)", "", kind="net")
+                    rec["inbox_lease"] = rec.get("lease_until")
+  - |2-
+                        inbox.add(title, why + " (Zero checks with: fieldkit zero rollcall)", "", kind="hardline",
+                                  explain={"project": "Fieldkit", "plain": "A test.", "approve_effect": "Nothing.", "leave_effect": "Nothing."})
+                    rec["inbox_lease"] = rec.get("lease_until")
   why: the rollcall never files a silent or missing station for the owner
