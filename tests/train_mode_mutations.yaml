@@ -21,6 +21,12 @@
 - file: fieldkit/method/batch.py
   swap: ['if state != "red" and p.get("mergeable") != "CONFLICTING":', 'if False:']
   why: a batch PR that is still running is never closed
+- file: fieldkit/method/batch.py
+  swap: ['return bool(members) and all(gh.pr(n)', 'return bool(members) and any(gh.pr(n)']
+  why: a batch that still carries an open PR is never closed for the merged ones
+- file: fieldkit/method/batch.py
+  swap: ['if _all_merged(repo, gh, p):', 'if False:']
+  why: a batch with nothing left to bring holds the whole train
 - file: fieldkit/method/ship.py
   swap: ['and batch.keeper_runs_train(slug))', 'and False)']
   why: a train repository gets the label, not auto-merge
