@@ -62,6 +62,11 @@
   why: the wait ends when the file is there, long before the command has ended
 - file: fieldkit/autopilot/toolrouter.py
   swap:
+  - '            return dict(OLD_FOLDER_WAIT, example=f''(cd "{tree}" && {typed})'')'
+  - '            return dict(OLD_FOLDER_WAIT)'
+  why: the refusal gives the typed wait back, ready to copy
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
   - '        return rest.strip() or None'
   - '        return None'
   why: a pause before any other look costs a turn again (33 of 343 refusals in a day)

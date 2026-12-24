@@ -18,6 +18,7 @@ from pathlib import Path
 
 
 from ..method.ship import required_contexts
+from fieldkit.core import ghhidden
 from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
@@ -118,6 +119,8 @@ def doctor(repo=None):
     if not add("gh", shutil.which("gh") is not None):
         return res
     if not add("login", _exec(["gh", "auth", "status"])[0] == 0):
+        if ghhidden.gh_hidden():                      # a job's own shell: no login is missing, so none is asked for (P161)
+            res[-1].update(text=data["login"]["hidden"], fix=data["login"]["hidden_fix"])
         return res
     repo = resolve_repo(repo)
     if not add("remote", bool(repo)):

@@ -338,6 +338,9 @@ def test_doctor_names_the_exact_step(monkeypatch):
     monkeypatch.setattr(engine, "_exec", lambda argv, **k: (1, "", "not logged in") if argv[1:2] == ["auth"] else (0, "", ""))
     steps = engine.doctor()
     assert steps[-1]["id"] == "login" and "gh auth login" in steps[-1]["fix"]
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT", "1")         # a job: the login is hidden, not missing
+    steps = engine.doctor()
+    assert not steps[-1]["ok"] and "on purpose" in steps[-1]["text"] and "auth login" not in steps[-1]["fix"]
 
 
 def test_glossary_words_shown_once():

@@ -1005,6 +1005,8 @@ def heredoc_rewrite(command):
 #    was not in it, and those waits started duplicate reviewer and repair sessions on the costly model. A wait runs in
 #    the tree that follows every merge. `python -P` is no answer: it takes the copy in site-packages.
 WAIT = re.compile(_AT + _PY + r"fieldkit\s+(?:ship\s+ci-wait|task\s+watch)\b", re.I | re.M)
+#: the one statement of a wait as it was typed: the refusal gives it back with its own numbers, not with "PR"
+_PY_FK = re.compile(_PY + r"fieldkit\s[^;&|<>()\n]*", re.I)
 OLD_FOLDER_WAIT = {"route": "wait-in-an-older-folder",
                    "use": "run the wait in the Fieldkit tree that follows every merge: `python -m fieldkit` takes the "
                           "code of the folder it stands in, and an older folder lacks merged repairs",
@@ -1047,7 +1049,8 @@ def wait_refusal(command, cwd="", tree=None):
         return None
     for m in WAIT.finditer(command):
         if _older_folder(_folder(command, m.start(), cwd), tree) and not _sent_there(command[:m.start()], tree):
-            return dict(OLD_FOLDER_WAIT, example=OLD_FOLDER_WAIT["example"].replace("FIELDKIT-INSTALLED", tree))
+            typed = _PY_FK.search(command, m.start())[0].strip()
+            return dict(OLD_FOLDER_WAIT, example=f'(cd "{tree}" && {typed})')
     return None
 
 
