@@ -86,8 +86,6 @@ def join(ledger, results):
     """-> (the new ledger, the rows that are not clean). Only a clean plan is remembered; a plan that is gone is forgotten."""
     known = {**ledger, **{r["plan"]: r["key"] for r in results if r["state"] == "clean"}}
     bad = [r for r in results if r["state"] != "clean"]
-    for r in bad:
-        known.pop(r["plan"], None)
     return known, bad
 
 

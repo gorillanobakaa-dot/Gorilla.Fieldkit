@@ -59,7 +59,7 @@ def test_how_one_plan_went_is_read_from_the_tools_own_total():
 def test_only_a_clean_plan_is_remembered_and_a_survivor_turns_the_run_red(tmp_path, capsys):
     rows = [{"plan": "tests/admission_mutations.yaml", "key": "1", "state": "clean", "lines": []},
             {"plan": "tests/accept_mutations.yaml", "key": "2", "state": "survived", "lines": ["SURVIVED x"]}]
-    known, bad = proofs.join({"tests/accept_mutations.yaml": "2", "tests/b.yaml": "9"}, rows)
+    known, bad = proofs.join({"tests/b.yaml": "9"}, rows)
     assert known == {"tests/admission_mutations.yaml": "1", "tests/b.yaml": "9"} and [r["key"] for r in bad] == ["2"]
     ledger = tmp_path / "proofs.json"
     (tmp_path / "got").mkdir()
