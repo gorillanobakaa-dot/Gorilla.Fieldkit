@@ -47,13 +47,13 @@
   why: a flag is passed only when the help prints it whole
 - file: fieldkit/lifecycle/tune.py
   swap:
-  - '    ok = base in ps.lower() or model_key.lower() in ps.lower()'
-  - '    ok = True'
+  - "    ok = any(n in ps.lower() for n in names)"
+  - "    ok = True"
   why: the load is verified with lms ps
 - file: fieldkit/lifecycle/tune.py
   swap:
-  - '    if base in ps0.lower() or model_key.lower() in ps0.lower():'
-  - '    if False:'
+  - "    if any(n in ps0.lower() for n in names):"
+  - "    if False:"
   why: a model lms ps already lists is never loaded a second time
 - file: fieldkit/lifecycle/tune.py
   swap:

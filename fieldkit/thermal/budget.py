@@ -7,7 +7,7 @@ load decides only where no sensor answers.
 
 `task start` (so the keeper's queue, restarts and fix jobs too) asks `gate(label)` before it launches anything. A WAIT
 says so in one plain line and drops nothing: `task start` saves the job in the waiting list (lifecycle/waiting.py)
-and the keeper starts it when this says GO.
+and the keeper starts it when this says GO. Work already running asks `heat_gate`: a measured temperature only.
 Skipped inside pytest and with FIELDKIT_HEAT_BUDGET=0 (a test run must not wait for the weather).
 
 Numbers: budget.yaml. Reading: the governor's lease (fresh), else TPFanControl's status file (Windows), else the kernel's
@@ -167,6 +167,17 @@ def gate(label, **kw):
     if r["verdict"] == GO:
         return ""
     return f"Job {label} waits: {r['why']}. It starts when it cools."
+
+
+def heat_gate(label, **kw):
+    """The same line for work that is already running: it pauses for a measured temperature only. Without a sensor the
+    load stands in for the heat of a START; a running scan that waited for it waited for the other programs to finish,
+    without end (a commit's privacy scan on a busy CI machine, 2026-12-23)."""
+    try:
+        known = temperature(config()["sensor_max_age_s"], tpfan=kw.get("tpfan"), linux=kw.get("linux"))[0] is not None
+    except Exception:  # noqa: BLE001 - a broken reader means GO
+        known = False
+    return gate(label, **kw) if known else ""
 
 
 def report_lines(r):

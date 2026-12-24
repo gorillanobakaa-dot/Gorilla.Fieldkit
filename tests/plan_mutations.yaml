@@ -7,12 +7,8 @@
   why: merges older than the plan are not read
 - file: fieldkit/plan.py
   swap:
-  - '        m = TAIL_PAREN.search(title)
-
-    '
-  - '        m = re.search(r"(.*)", title)
-
-    '
+  - "        m = TAIL_PAREN.search(title) or HEAD_IDS.match(title)"
+  - "        m = re.search(r\"(.*)\", title)"
   why: only the trailing parenthesis names items
 - file: fieldkit/plan.py
   swap:

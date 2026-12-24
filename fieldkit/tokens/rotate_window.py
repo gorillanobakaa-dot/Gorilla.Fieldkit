@@ -4,6 +4,7 @@ The old session is locked (state/rotate/rotated/<id>.json) only after that recor
 is written and the old session goes on (docs/P53-ACTION-PLAN.md, A4.3 and A4.4).
 """
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -43,6 +44,25 @@ def agy_session(home, launch_id, since):
     return None
 
 
+WALK_EVERY = 20        # polls (0.5 s each) between looks into every project folder
+
+
+def first_record_of(root, new, cwd, polls):
+    """The new session's transcript once it holds a byte. Looks in the folder of the working directory (its name is the
+    path with each non-alphanumeric turned into a dash); every project folder only on the first poll and every
+    WALK_EVERY-th, in case Claude named the folder otherwise. `polls` counts the calls."""
+    polls.append(1)
+    here = Path(root) / re.sub(r"[^A-Za-z0-9]", "-", str(cwd)) / f"{new}.jsonl"
+    try:
+        if here.stat().st_size:
+            return here
+    except OSError:
+        pass
+    if (len(polls) - 1) % WALK_EVERY:
+        return None
+    return next((f for f in Path(root).glob(f"*/{new}.jsonl") if f.stat().st_size), None)
+
+
 def start_claude(row, brief, title, popen=None, projects=None, timeout=None, launch=None):
     """Open a named terminal window with a fresh `claude` that reads the brief; lock the old session once the new one
     has its first record. -> the rotation record. Raises RuntimeError or OSError when it did not start."""
@@ -64,8 +84,10 @@ def start_claude(row, brief, title, popen=None, projects=None, timeout=None, lau
     proc = (popen or fkproc.Popen)(launch_argv, **kw)
     root = Path(projects) if projects else sc.ClaudeCode().root
 
+    polls = []
+
     def first_record():
-        return next((f for f in root.glob(f"*/{new}.jsonl") if f.stat().st_size), None)
+        return first_record_of(root, new, cwd, polls)
 
     if wait_for(first_record, timeout) is None:
         code = proc.poll()

@@ -55,10 +55,35 @@ def pct(xs, p):
     return s[min(len(s) - 1, int(round(p * (len(s) - 1))))]
 
 
-def read_runs(gh, repo, days):
-    out, cut = [], 0
+def _day_file(repo, label):
+    return ghcore.state_dir() / "runs" / f"{repo.replace('/', '_')}-{label}.json"
+
+
+def _finished_day(f):
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _keep_finished_day(f, got, b, now):
+    """A UTC day that is over and whose runs all completed never changes: store it (G19.96)."""
+    if b < now - 1 and len(got) < 1000 and all(r.get("status") == "completed" for r in got):
+        try:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps(got), encoding="utf-8")
+        except OSError:
+            pass
+
+
+def read_runs(gh, repo, days, now=None):
+    out, cut, now = [], 0, now or time.time()
     for label, a, b in days:
-        got = ghhist.list_runs(gh, repo, a, pages=10, until=b)
+        f = _day_file(repo, label)
+        got = _finished_day(f)
+        if got is None:
+            got = ghhist.list_runs(gh, repo, a, pages=10, until=b)
+            _keep_finished_day(f, got, b, now)
         cut += len(got) >= 1000
         out += got
     return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say

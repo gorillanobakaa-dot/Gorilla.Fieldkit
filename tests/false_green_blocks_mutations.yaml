@@ -111,4 +111,4 @@
   - '        if False:'
   why: every guard waits 25 s for a governor whose process already ended
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['(not title or not t.get("title") or t["title"] == title)', 'True']
+  swap: ["(not _is_repair(title) or t.get(\"title\") == title)", "True"]

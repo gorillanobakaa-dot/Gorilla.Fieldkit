@@ -1,0 +1,14 @@
+# G18.107: a job folder made ahead. Proof that each check in tests/test_spares.py can fail:
+#   fieldkit mutate --plan tests/spares_mutations.yaml -- python -m pytest -q -x tests/test_spares.py
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['    if not spares.take(main, path, base, root, run=run, env=later):', '    if True:']
+  why: every start writes all files again while the keeper waits
+- file: fieldkit/lifecycle/spares.py
+  swap: ['            if mark.read_text(encoding="utf-8") != str(main):', '            if False:']
+  why: a job gets the folder of another project
+- file: fieldkit/lifecycle/spares.py
+  swap: ['    if main is None or not lock.take():', '    if main is None:']
+  why: every start begins its own copy of all files at the same time
+- file: fieldkit/lifecycle/spares.py
+  swap: ['        _tidy(root)', '        pass']
+  why: a mark without a folder counts as a spare for ever and no new one is made

@@ -5,10 +5,10 @@
   - "    _owner_only()\n    if status not in STATUSES:"
   - "    if status not in STATUSES:"
   why: a model can accept or forget (no terminal guard on set_status)
-- file: fieldkit/ideas.py
+- file: fieldkit/review.py
   swap:
-  - "    _owner_only()\n    ps = listing"
-  - "    ps = listing"
+  - "    \"\"\"The owner's single pass over everything waiting. -> list of results (empty when nothing changed).\"\"\"\n    _owner_only()"
+  - "    \"\"\"The owner's single pass over everything waiting. -> list of results (empty when nothing changed).\"\"\""
   why: a model can run the review
 - file: fieldkit/ideas.py
   swap:
@@ -52,13 +52,13 @@
   why: Enter does not keep the ideas parked
 - file: fieldkit/plan.py
   swap:
-  - "[RLOCIWP]"
-  - "[RLOCIW]"
+  - "ID = re.compile(r\"\\b([RLOCIWPZG]\\d+)\\b\")"
+  - "ID = re.compile(r\"\\b([RLOCIWZG]\\d+)\\b\")"
   why: a P id in the Order table is not read
 - file: fieldkit/plan.py
   swap:
-  - "[RLOCIP]"
-  - "[RLOCI]"
+  - "ROW_ID = re.compile(r\"^\\|\\s*([RLOCIWPZG]\\d+)\\s*\\|\")"
+  - "ROW_ID = re.compile(r\"^\\|\\s*([RLOCIWZG]\\d+)\\s*\\|\")"
   why: a P plan row is not read
 - file: fieldkit/plan.py
   swap:
