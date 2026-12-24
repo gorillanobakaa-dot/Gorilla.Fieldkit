@@ -291,7 +291,10 @@ fn sitrep(o: &A) -> Result<u8, Fail> {
         None => std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0) };
     let dir = o.get("--state").map(PathBuf::from).or_else(|| std::env::var_os("FIELDKIT_KPI_DIR").map(PathBuf::from)).unwrap_or_else(|| PathBuf::from("state").join("kpi"));
     let res = read_text(&dir.join("kpi.json")).and_then(|t| json::parse(&t).ok());
-    let Some(res) = res.filter(truthy) else { println!(); return Ok(0) };
+    let Some(res) = res.filter(truthy) else {
+        eprintln!("kpi: no saved pass in {}; run `fk kpi --compute` first", dir.display());
+        return Ok(1);
+    };
     let age = ((now - res.get("at").num().unwrap_or(0.0)) / 60.0).floor() as i64;
     let tail = if age > 30 { format!(" (read {} min ago)", age) } else { String::new() };
     let blocker = if truthy(res.get("top_blocker")) { numstr(res.get("top_blocker")) } else { "none".to_string() };

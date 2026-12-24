@@ -4374,8 +4374,8 @@ pages:
       - session.export
       - abc123
       - --show
-      out: 'session.export = write one session to a file; --json or --csv for the audit tables (full command: fieldkit
-        session export abc123)'
+      out: 'session.export = write one session to a Markdown file you name with --out; with --json or --csv: the audit
+        tables (full command: fieldkit session export abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where

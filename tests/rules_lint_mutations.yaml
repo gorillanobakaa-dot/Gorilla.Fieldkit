@@ -32,7 +32,7 @@
   why: bottleneck (6) a rule asks for the model's reasoning in the reply
 - file: fieldkit/rules_lint.py
   swap:
-  - '    if sig and not OWN.search(text):'
+  - '    if sig:'
   - '    if False:'
   why: bottleneck (5) counting failures outside the job's control
 - file: fieldkit/rules_lint.py

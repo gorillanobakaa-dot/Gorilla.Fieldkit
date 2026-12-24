@@ -7,46 +7,47 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 | command | rust rows | stays | candidate | no code |
 |---|---|---|---|---|
-| relapse | 35 | 35 | 0 | 0 |
+| relapse | 36 | 36 | 0 | 0 |
 | relapse-verify | 3 | 0 | 0 | 3 |
 | cost | 31 | 18 | 13 | 0 |
-| session-cost | 58 | 58 | 0 | 0 |
-| rotate | 61 | 61 | 0 | 0 |
+| session-cost | 63 | 63 | 0 | 0 |
+| rotate | 62 | 62 | 0 | 0 |
 | agent-sessions | 82 | 82 | 0 | 0 |
 | sessions | 2 | 2 | 0 | 0 |
 | handoff | 68 | 68 | 0 | 0 |
 | harvest | 39 | 39 | 0 | 0 |
 | capture | 19 | 19 | 0 | 0 |
 | roundup | 26 | 26 | 0 | 0 |
-| teach | 12 | 0 | 12 | 0 |
+| teach | 2 | 0 | 0 | 2 |
 | metrics | 15 | 15 | 0 | 0 |
 | refusals | 16 | 16 | 0 | 0 |
 | kpi | 14 | 14 | 0 | 0 |
 | sessions-read | 1 | 0 | 0 | 1 |
 | sessions-where | 1 | 0 | 0 | 1 |
 | id | 1 | 0 | 0 | 1 |
-| all | 484 | 453 | 25 | 6 |
+| all | 481 | 460 | 13 | 8 |
 
 ## relapse
 
-- `fieldkit/desk/relapse.py` is named by 4 card(s), workflow(s) or page(s): `fieldkit/build/signatures/ci-gates.yaml`, `rust/gorilla-audit/src/relapse_w3.rs`, `tests/testmap.yaml`, `tests/worklist_mutations.yaml`
+- `fieldkit/desk/relapse.py` is named by 6 card(s), workflow(s) or page(s): `fieldkit/build/signatures/ci-gates.yaml`, `rust/gorilla-audit/adapters/gorilla-opencode.yaml`, `rust/gorilla-audit/src/relapse_w3.rs`, `tests/session_cost_mutations.yaml`, `tests/testmap.yaml`, `tests/worklist_mutations.yaml`
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
 | `opt:--baseline` | `desk.relapse._rust_args` | - | 0 | stays | keep-python needs it: `relapse._rust_args`; needed by `main`, used in `fieldkit/desk/audit.py` |
-| `opt:--dest` | `desk.relapse._rust_args`, `desk.relapse.cost` | - | 1 | stays | keep-python needs it: `relapse._rust_args`; needed by `main`, used in `fieldkit/desk/audit.py` |
+| `opt:--dest` | `desk.relapse._options`, `desk.relapse._rust_args` | - | 0 | stays | keep-python needs it: `relapse._rust_args`; needed by `main`, used in `fieldkit/desk/audit.py` |
 | `opt:--format` | `desk.relapse._rust_args`, `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | keep-python needs it: `relapse._rust_args`; used outside the command |
-| `opt:--from` | `desk.relapse.cost` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
+| `opt:--from` | `desk.relapse._options` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `opt:--help` | `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | used outside the command |
-| `opt:--json` | `desk.relapse._rust_args`, `desk.relapse.export`, `desk.relapse.main` and 2 more | `fieldkit/desk/audit.py` | 3 | stays | keep-python needs it: `relapse._rust_args`; used outside the command |
+| `opt:--json` | `desk.relapse._rust_args`, `desk.relapse.cost`, `desk.relapse.export` and 3 more | `fieldkit/desk/audit.py` | 3 | stays | keep-python needs it: `relapse._rust_args`; used outside the command |
 | `opt:--ledger` | `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | used outside the command |
 | `opt:--mistakes` | `desk.relapse._rust_args` | - | 0 | stays | keep-python needs it: `relapse._rust_args`; needed by `main`, used in `fieldkit/desk/audit.py` |
-| `opt:--out` | `desk.relapse.cost`, `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | used outside the command |
-| `opt:--prices` | `desk.relapse._rust_args`, `desk.relapse.cost`, `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | keep-python needs it: `relapse._rust_args`; used outside the command |
-| `opt:--to` | `desk.relapse.cost` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
-| `opt:--week` | `desk.relapse.cost` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
+| `opt:--out` | `desk.relapse._options`, `desk.relapse.cost`, `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | used outside the command |
+| `opt:--prices` | `desk.relapse._options`, `desk.relapse._rust_args`, `desk.relapse.main` | `fieldkit/desk/audit.py` | 3 | stays | keep-python needs it: `relapse._rust_args`; used outside the command |
+| `opt:--to` | `desk.relapse._options` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
+| `opt:--week` | `desk.relapse._options` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse._clip` | `desk.relapse._clip` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse._day` | `desk.relapse._day` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
+| `fn:relapse._options` | `desk.relapse._options` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse._rest` | `desk.relapse._rest` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse.cost` | `desk.relapse.cost` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse.export` | `desk.relapse.export` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
@@ -56,7 +57,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:relapse.result` | `desk.relapse.result` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse.screen` | `desk.relapse.screen` | - | 2 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse.todo` | `desk.relapse.todo` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
-| `fn:relapse.week` | `desk.relapse.week` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
+| `fn:relapse.week` | `desk.relapse.week` | - | 2 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse.week_table` | `desk.relapse.week_table` | - | 1 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `fn:relapse.work_lines` | `desk.relapse.work_lines` | - | 0 | stays | needed by `main`, used in `fieldkit/desk/audit.py` |
 | `verb:todo` | `desk.relapse._rust_args`, `desk.relapse.main`, `desk.relapse.screen` | `fieldkit/desk/audit.py` | 3 | stays | keep-python needs it: `relapse._rust_args`; used outside the command |
@@ -80,14 +81,14 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## cost
 
-- `fieldkit/tokens/cost_daily.py` is named by 4 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/meter/daily.rs`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml`
-- `fieldkit/tokens/cost_report.py` is named by 3 card(s), workflow(s) or page(s): `rust/gorilla-audit/src/meter.rs`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml`
+- `fieldkit/tokens/cost_daily.py` is named by 8 card(s), workflow(s) or page(s): `docs/plan/rows/G19.19.md`, `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/meter/daily.rs`, `tests/cost_cable_keep_mutations.yaml`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml` and 2 more
+- `fieldkit/tokens/cost_report.py` is named by 5 card(s), workflow(s) or page(s): `rust/gorilla-audit/src/meter.rs`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml`, `tests/unpriced_parity_mutations.yaml`, `tests/unpriced_upper_bound_mutations.yaml`
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
 | `opt:--bill` | `tokens.cost_report.main` | - | 1 | candidate | only its own command needs it |
 | `opt:--date` | `tokens.cost_daily.main` | - | 4 | candidate | only its own command needs it |
-| `opt:--json` | `tokens.cost_daily.main`, `tokens.cost_daily.measure_day`, `tokens.cost_report.main` and 1 more | `fieldkit/lifecycle/board.py`, `fieldkit/metrics.py` | 5 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
+| `opt:--json` | `tokens.cost_daily.main`, `tokens.cost_daily.measure_day`, `tokens.cost_report.main` and 1 more | `fieldkit/lifecycle/board.py`, `fieldkit/metrics.py` | 6 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
 | `opt:--mine` | `tokens.cost_report.main` | - | 1 | candidate | only its own command needs it |
 | `opt:--peer` | `tokens.cost_daily.main`, `tokens.cost_report.main` | - | 5 | candidate | only its own command needs it |
 | `opt:--since` | `tokens.cost_daily.main`, `tokens.cost_report.main` | - | 5 | candidate | only its own command needs it |
@@ -97,9 +98,9 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:cost_daily._title` | `tokens.cost_daily._title` | - | 0 | stays | keep-python needs it: `cost_daily.answer`; needed by `measure_day`, used in `fieldkit/lifecycle/board.py` |
 | `fn:cost_daily.board_row` | `tokens.cost_daily.board_row` | - | 0 | stays | keep-python needs it: `cost_daily.answer`; needed by `measure_day`, used in `fieldkit/lifecycle/board.py` |
 | `fn:cost_daily.first_prompt` | `tokens.cost_daily.first_prompt` | - | 0 | stays | keep-python needs it: `cost_daily.answer`; needed by `measure_day`, used in `fieldkit/lifecycle/board.py` |
-| `fn:cost_daily.line` | `tokens.cost_daily.line` | - | 2 | stays | keep-python needs it: `cost_daily.answer`; needed by `measure_day`, used in `fieldkit/lifecycle/board.py` |
+| `fn:cost_daily.line` | `tokens.cost_daily.line` | - | 3 | stays | keep-python needs it: `cost_daily.answer`; needed by `measure_day`, used in `fieldkit/lifecycle/board.py` |
 | `fn:cost_daily.main` | `tokens.cost_daily.main` | - | 4 | candidate | only its own command needs it |
-| `fn:cost_daily.measure_day` | `tokens.cost_daily.measure_day` | `fieldkit/lifecycle/board.py` | 1 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
+| `fn:cost_daily.measure_day` | `tokens.cost_daily.measure_day` | `fieldkit/lifecycle/board.py` | 2 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
 | `fn:cost_daily.peer_candidates` | `tokens.cost_daily.peer_candidates` | - | 0 | candidate | only its own command needs it |
 | `fn:cost_daily.peer_numbers` | `tokens.cost_daily.peer_numbers` | - | 2 | candidate | only its own command needs it |
 | `fn:cost_daily.window` | `tokens.cost_daily.window` | - | 0 | stays | keep-python needs it: `cost_daily.answer`; needed by `measure_day`, used in `fieldkit/lifecycle/board.py` |
@@ -109,23 +110,23 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:cost_report.measure` | `tokens.cost_report.measure` | `fieldkit/metrics.py` | 1 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
 | `fn:cost_report.peer_candidates` | `tokens.cost_report.peer_candidates` | `fieldkit/metrics.py` | 0 | stays | used outside the command |
 | `fn:cost_report.peer_days` | `tokens.cost_report.peer_days` | - | 0 | stays | needed by `peer_numbers`, used in `fieldkit/metrics.py` |
-| `fn:cost_report.peer_numbers` | `tokens.cost_report.peer_numbers` | `fieldkit/metrics.py` | 1 | stays | used outside the command |
-| `fn:cost_report.text` | `tokens.cost_report.text` | - | 2 | candidate | only its own command needs it |
+| `fn:cost_report.peer_numbers` | `tokens.cost_report.peer_numbers` | `fieldkit/metrics.py` | 2 | stays | used outside the command |
+| `fn:cost_report.text` | `tokens.cost_report.text` | - | 3 | candidate | only its own command needs it |
 | `verb:daily` | `tokens.cost_daily.answer`, `tokens.cost_daily.main` | `fieldkit/peers/link.py` | 4 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
-| `verb:report` | `tokens.cost_daily.answer`, `tokens.cost_daily.main`, `tokens.cost_report.main` and 1 more | `fieldkit/peers/link.py` | 5 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
-| `verb:session` | `tokens.cost_daily.line`, `tokens.cost_daily.main`, `tokens.cost_daily.measure_day` | `fieldkit/lifecycle/board.py` | 5 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
+| `verb:report` | `tokens.cost_daily.answer`, `tokens.cost_daily.main`, `tokens.cost_report.main` and 1 more | `fieldkit/peers/link.py` | 6 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
+| `verb:session` | `tokens.cost_daily.line`, `tokens.cost_daily.main`, `tokens.cost_daily.measure_day` | `fieldkit/lifecycle/board.py` | 6 | stays | keep-python needs it: `cost_daily.answer`; used outside the command |
 | `output:one line for the owner (text)` | `tokens.cost_daily.main`, `tokens.cost_report.main` | - | 5 | candidate | only its own command needs it |
 | `output:--json one object` | `tokens.cost_daily.main`, `tokens.cost_report.main` | - | 5 | candidate | only its own command needs it |
 
 ## session-cost
 
-- `fieldkit/tokens/session_cost.py` is named by 10 card(s), workflow(s) or page(s): `fieldkit/tokens/surfaces.yaml`, `releases/notes/v0.10.18/developer.md`, `releases/notes/v0.10.18/page.md`, `rust/gorilla-audit/src/meter.rs`, `rust/gorilla-audit/src/meter/antigravity.rs`, `rust/gorilla-audit/src/meter/sources.rs` and 4 more
+- `fieldkit/tokens/session_cost.py` is named by 14 card(s), workflow(s) or page(s): `docs/plan/rows/G19.26.md`, `fieldkit/tokens/surfaces.yaml`, `releases/notes/v0.10.18/developer.md`, `releases/notes/v0.10.18/page.md`, `rust/gorilla-audit/src/meter.rs`, `rust/gorilla-audit/src/meter/antigravity.rs` and 8 more
 - hook: cost guard: brake and idle retire (`fieldkit/lifecycle/costguard.py`, keep-python)
 - hook: autopilot budget and checkpoint (`fieldkit/autopilot/budget.py`, keep-python)
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
-| `opt:--abbrev-ref` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | used outside the command |
+| `opt:--abbrev-ref` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
 | `opt:--assume` | `tokens.session_cost.main`, `tokens.session_cost.report` | `fieldkit/tokens/cost_daily.py` | 2 | stays | used outside the command |
 | `opt:--calls` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
 | `opt:--doctor` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
@@ -138,47 +139,52 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `opt:--source` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
 | `opt:--until` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
 | `opt:--warn-usd` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
-| `fn:session_cost._activity_mtime` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | used outside the command |
-| `fn:session_cost._call` | `tokens.session_cost.Codex`, `tokens.session_cost._call` | `fieldkit/lifecycle/costguard.py` | 2 | stays | used outside the command |
-| `fn:session_cost._con` | `tokens.session_cost.GorillaOpenCode` | - | 2 | stays | needed by `ADAPTERS`, used in `fieldkit/tokens/rotate.py` |
-| `fn:session_cost._get` | `tokens.session_cost._get` | - | 0 | stays | needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
-| `fn:session_cost._git_branch` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | used outside the command |
-| `fn:session_cost._ints` | `tokens.session_cost._ints` | - | 0 | stays | needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
+| `fn:session_cost._activity_mtime` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._call` | `tokens.session_cost.Codex`, `tokens.session_cost._call` | `fieldkit/lifecycle/costguard.py` | 2 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._con` | `tokens.session_cost.GorillaOpenCode` | - | 2 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `ADAPTERS`, used in `fieldkit/tokens/rotate.py` |
+| `fn:session_cost._get` | `tokens.session_cost._get` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
+| `fn:session_cost._git_branch` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._ints` | `tokens.session_cost._ints` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
 | `fn:session_cost._k` | `tokens.session_cost._k` | - | 0 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
-| `fn:session_cost._new_lines` | `tokens.session_cost._new_lines` | - | 0 | stays | needed by `Generic`, used in `fieldkit/lifecycle/costguard.py` |
-| `fn:session_cost._opencode_data` | `tokens.session_cost._opencode_data` | `fieldkit/agentsessions/adapters.py`, `fieldkit/buildh/recorder.py`, `fieldkit/handoff.py` and 1 more | 1 | stays | used outside the command |
-| `fn:session_cost._parse_ts` | `tokens.session_cost._parse_ts` | `fieldkit/tokens/cost_report.py` | 0 | stays | used outside the command |
-| `fn:session_cost._pb` | `tokens.session_cost._pb` | - | 0 | stays | needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
-| `fn:session_cost._read_transcript_calls` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | used outside the command |
-| `fn:session_cost._repo_root` | `tokens.session_cost._repo_root` | - | 0 | stays | needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
-| `fn:session_cost._transcript_for` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | used outside the command |
-| `fn:session_cost._varint` | `tokens.session_cost._varint` | - | 0 | stays | needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
-| `fn:session_cost._zstd_reader` | `tokens.session_cost._zstd_reader` | `fieldkit/harvest/read.py` | 2 | stays | used outside the command |
-| `fn:session_cost.adapters_for` | `tokens.session_cost.adapters_for` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/roundup.py` and 6 more | 1 | stays | used outside the command |
-| `fn:session_cost.canonical_model` | `tokens.session_cost.canonical_model` | `fieldkit/lifecycle/costguard.py`, `fieldkit/tokens/explore_savings.py` | 1 | stays | used outside the command |
+| `fn:session_cost._live_target` | `tokens.session_cost._live_target` | - | 0 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
+| `fn:session_cost._new_lines` | `tokens.session_cost._new_lines` | - | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Generic`, used in `fieldkit/lifecycle/costguard.py` |
+| `fn:session_cost._opencode_data` | `tokens.session_cost._opencode_data` | `fieldkit/agentsessions/adapters.py`, `fieldkit/buildh/recorder.py`, `fieldkit/handoff.py` and 1 more | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._parse_ts` | `tokens.session_cost._parse_ts` | `fieldkit/tokens/cost_report.py` | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._pb` | `tokens.session_cost._pb` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
+| `fn:session_cost._read_transcript_calls` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._repo_root` | `tokens.session_cost._repo_root` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
+| `fn:session_cost._transcript_for` | `tokens.session_cost.Antigravity` | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost._varint` | `tokens.session_cost._varint` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Antigravity`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more |
+| `fn:session_cost._zstd_reader` | `tokens.session_cost._zstd_reader` | `fieldkit/harvest/read.py` | 2 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.adapters_for` | `tokens.session_cost.adapters_for` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/roundup.py` and 6 more | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.canonical_model` | `tokens.session_cost.canonical_model` | `fieldkit/lifecycle/costguard.py`, `fieldkit/tokens/explore_savings.py` | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.cost_words` | `tokens.session_cost.cost_words` | - | 1 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
+| `fn:session_cost.dearest_rate` | `tokens.session_cost.dearest_rate` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `price_call`, used in `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more |
 | `fn:session_cost.doctor` | `tokens.session_cost.doctor` | - | 0 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
-| `fn:session_cost.facts` | `tokens.session_cost.Antigravity`, `tokens.session_cost.Codex`, `tokens.session_cost.Generic` and 1 more | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 4 | stays | used outside the command |
-| `fn:session_cost.files` | `tokens.session_cost.ClaudeCode` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/board.py`, `fieldkit/lifecycle/costguard.py` and 8 more | 8 | stays | used outside the command |
-| `fn:session_cost.in_window` | `tokens.session_cost.in_window` | - | 1 | stays | needed by `measure`, used in `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py` and 2 more |
-| `fn:session_cost.is_file` | `tokens.session_cost._Row` | - | 0 | stays | needed by `ADAPTERS`, used in `fieldkit/tokens/rotate.py` |
+| `fn:session_cost.dollars` | `tokens.session_cost.dollars` | `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/board.py`, `fieldkit/tokens/cost_daily.py` and 1 more | 1 | stays | used outside the command |
+| `fn:session_cost.facts` | `tokens.session_cost.Antigravity`, `tokens.session_cost.Codex`, `tokens.session_cost.Generic` and 1 more | `fieldkit/antigravity/hooks.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/costguard.py` and 2 more | 4 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.files` | `tokens.session_cost.ClaudeCode` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/board.py`, `fieldkit/lifecycle/costguard.py` and 8 more | 9 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.in_window` | `tokens.session_cost.in_window` | - | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `measure`, used in `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py` and 2 more |
+| `fn:session_cost.is_file` | `tokens.session_cost._Row` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `ADAPTERS`, used in `fieldkit/tokens/rotate.py` |
 | `fn:session_cost.live` | `tokens.session_cost.live` | - | 1 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
-| `fn:session_cost.load_prices` | `tokens.session_cost.load_prices` | - | 0 | stays | needed by `prices`, used in `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more |
+| `fn:session_cost.load_prices` | `tokens.session_cost.load_prices` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `prices`, used in `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more |
 | `fn:session_cost.main` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
-| `fn:session_cost.measure` | `tokens.session_cost.measure` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py` and 2 more | 3 | stays | used outside the command |
+| `fn:session_cost.measure` | `tokens.session_cost.measure` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py` and 2 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
 | `fn:session_cost.newest` | `tokens.session_cost.newest` | - | 0 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
-| `fn:session_cost.owns` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 10 | stays | used outside the command |
-| `fn:session_cost.price_call` | `tokens.session_cost.price_call` | `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more | 2 | stays | used outside the command |
-| `fn:session_cost.prices` | `tokens.session_cost.prices` | `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more | 2 | stays | used outside the command |
-| `fn:session_cost.rate` | `tokens.session_cost.rate` | `fieldkit/tokens/explore_savings.py` | 1 | stays | used outside the command |
-| `fn:session_cost.read` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 10 | stays | used outside the command |
+| `fn:session_cost.owns` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 11 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.price_call` | `tokens.session_cost.price_call` | `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more | 3 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.prices` | `tokens.session_cost.prices` | `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more | 2 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.rate` | `tokens.session_cost.rate` | `fieldkit/tokens/explore_savings.py` | 1 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.read` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 11 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
 | `fn:session_cost.report` | `tokens.session_cost.report` | - | 1 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
 | `fn:session_cost.resolve` | `tokens.session_cost.resolve` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/lifecycle/board.py` and 4 more | 3 | stays | used outside the command |
-| `fn:session_cost.sessions` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 10 | stays | used outside the command |
-| `fn:session_cost.stat` | `tokens.session_cost._Row` | - | 0 | stays | needed by `ADAPTERS`, used in `fieldkit/tokens/rotate.py` |
-| `fn:session_cost.stem` | `tokens.session_cost._CodexPath` | - | 0 | stays | needed by `Codex`, used in `fieldkit/lifecycle/costguard.py` |
-| `fn:session_cost.summarize` | `tokens.session_cost.summarize` | - | 1 | stays | needed by `measure`, used in `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py` and 2 more |
-| `fn:session_cost.title` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 10 | stays | used outside the command |
-| `fn:session_cost.touched_since` | `tokens.session_cost.touched_since` | `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py`, `fieldkit/tokens/cost_daily.py` and 1 more | 0 | stays | used outside the command |
+| `fn:session_cost.sessions` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 11 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.stat` | `tokens.session_cost._Row` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `ADAPTERS`, used in `fieldkit/tokens/rotate.py` |
+| `fn:session_cost.stem` | `tokens.session_cost._CodexPath` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `Codex`, used in `fieldkit/lifecycle/costguard.py` |
+| `fn:session_cost.summarize` | `tokens.session_cost.summarize` | - | 2 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `measure`, used in `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py` and 2 more |
+| `fn:session_cost.title` | `tokens.session_cost.Antigravity`, `tokens.session_cost.ClaudeCode`, `tokens.session_cost.Codex` and 3 more | `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 10 more | 11 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.touched_since` | `tokens.session_cost.touched_since` | `fieldkit/lifecycle/aiprocs.py`, `fieldkit/lifecycle/routing.py`, `fieldkit/tokens/cost_daily.py` and 1 more | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; used outside the command |
+| `fn:session_cost.upper_bound` | `tokens.session_cost.upper_bound` | - | 0 | stays | keep-python needs it: `session_cost.unpriced_models_since`; needed by `price_call`, used in `fieldkit/lifecycle/costguard.py`, `fieldkit/lifecycle/subslots.py`, `fieldkit/tokens/explore_savings.py` and 1 more |
 | `fn:session_cost.warning` | `tokens.session_cost.warning` | - | 0 | stays | needed by `main`, used in `fieldkit/tokens/cost_daily.py` |
 | `fn:session_cost.when` | `tokens.session_cost.when` | `fieldkit/tokens/cost_daily.py`, `fieldkit/tokens/cost_report.py` | 2 | stays | used outside the command |
 | `output:one JSON object per session (NDJSON)` | `tokens.session_cost.main` | `fieldkit/tokens/cost_daily.py` | 1 | stays | used outside the command |
@@ -186,9 +192,9 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## rotate
 
-- `fieldkit/tokens/rotate.py` is named by 43 card(s), workflow(s) or page(s): `docs/LONG-HORIZON-TIMERS.md`, `fieldkit/cookbook/enforcement.yaml`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/budget.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/lifecycle/timers.yaml` and 37 more
-- `fieldkit/tokens/rotate_stop.py` is named by 7 card(s), workflow(s) or page(s): `rules/proofs.yaml`, `rust/gorilla-audit/src/rotate_w4.rs`, `rust/gorilla-audit/src/rotate_w4f.rs`, `rust/gorilla-audit/src/rotate_w4m.rs`, `tests/extreme_fable_mutations.yaml`, `tests/rotate_mutations.yaml` and 1 more
-- `fieldkit/tokens/rotate_window.py` is named by 2 card(s), workflow(s) or page(s): `rust/gorilla-audit/src/rotate_w4l.rs`, `tests/rotate_mutations.yaml`
+- `fieldkit/tokens/rotate.py` is named by 50 card(s), workflow(s) or page(s): `docs/LONG-HORIZON-TIMERS.md`, `docs/plan/evidence/G15.5-old-reports.md`, `docs/plan/rows/G18.32.25.md`, `docs/plan/rows/G19.23.md`, `fieldkit/cookbook/enforcement.yaml`, `fieldkit/desk/tools.yaml` and 44 more
+- `fieldkit/tokens/rotate_stop.py` is named by 9 card(s), workflow(s) or page(s): `docs/plan/rows/G18.32.9.md`, `docs/plan/rows/G19.24.md`, `rules/proofs.yaml`, `rust/gorilla-audit/src/rotate_w4.rs`, `rust/gorilla-audit/src/rotate_w4f.rs`, `rust/gorilla-audit/src/rotate_w4m.rs` and 3 more
+- `fieldkit/tokens/rotate_window.py` is named by 4 card(s), workflow(s) or page(s): `docs/plan/rows/G19.25.md`, `rust/gorilla-audit/src/rotate_w4l.rs`, `tests/rotate_mutations.yaml`, `tests/rotate_window_cwd_mutations.yaml`
 - hook: rotate stop hook (Claude Code Stop) (`fieldkit/hookd/server.py`, keep-python)
 - hook: rotate check at session start and per turn (`fieldkit/hookd/client.py`, keep-python)
 - hook: Antigravity PreInvocation / PostInvocation (`fieldkit/antigravity/hooks.py`, keep-python)
@@ -201,23 +207,24 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:rotate._ago_h` | `tokens.rotate._ago_h` | - | 2 | stays | keep-python needs it: `rotate.finished`; needed by `finished`, used in `fieldkit/tokens/budget.py`, `fieldkit/zero/command.py` |
 | `fn:rotate._cell` | `tokens.rotate._cell` | - | 1 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._cumulative_done` | `tokens.rotate._cumulative_done` | - | 2 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
-| `fn:rotate._earlier_learned` | `tokens.rotate._earlier_learned` | - | 2 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
+| `fn:rotate._earlier_learned` | `tokens.rotate._earlier_learned` | - | 3 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._facts` | `tokens.rotate._facts` | - | 1 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
 | `fn:rotate._fmt` | `tokens.rotate._fmt` | - | 0 | stays | keep-python needs it: `rotate_stop._measure_new`; needed by `judged`, used in `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` |
 | `fn:rotate._fresh_meter` | `tokens.rotate._fresh_meter` | - | 2 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
 | `fn:rotate._has_lifecycle_rule` | `tokens.rotate._has_lifecycle_rule` | - | 1 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._inherit_work_for_session` | `tokens.rotate._inherit_work_for_session` | - | 1 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._is_archived` | `tokens.rotate._is_archived` | - | 1 | stays | keep-python needs it: `rotate.check`; needed by `check`, used in `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/tokens/budget.py` |
-| `fn:rotate._latest_work` | `tokens.rotate._latest_work` | - | 1 | stays | keep-python needs it: `rotate.takeover`; needed by `reserve_launch`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
+| `fn:rotate._journal_rows` | `tokens.rotate._journal_rows` | - | 1 | stays | keep-python needs it: `rotate.takeover`; needed by `reserve_launch`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
+| `fn:rotate._latest_work` | `tokens.rotate._latest_work` | - | 2 | stays | keep-python needs it: `rotate.takeover`; needed by `reserve_launch`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._load` | `tokens.rotate._SourceDefaults` | - | 0 | stays | keep-python needs it: `rotate_stop._measure_new`; needed by `config`, used in `fieldkit/autopilot/job.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._load_meter` | `tokens.rotate._load_meter` | - | 1 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
 | `fn:rotate._meter_file` | `tokens.rotate._meter_file` | - | 1 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
-| `fn:rotate._note_drop` | `tokens.rotate._note_drop` | - | 1 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
+| `fn:rotate._note_drop` | `tokens.rotate._note_drop` | - | 2 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
 | `fn:rotate._pr_cache_file` | `tokens.rotate._pr_cache_file` | - | 1 | stays | keep-python needs it: `rotate.pr_state`; needed by `finished`, used in `fieldkit/tokens/budget.py`, `fieldkit/zero/command.py` |
 | `fn:rotate._stem` | `tokens.rotate._stem` | - | 1 | stays | keep-python needs it: `rotate.measure`; needed by `measure`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` and 5 more |
 | `fn:rotate._surface_data` | `tokens.rotate._surface_data` | - | 5 | stays | keep-python needs it: `rotate_stop._measure_new`; needed by `surface`, used in `fieldkit/antigravity/hooks.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._table` | `tokens.rotate._table` | - | 1 | stays | keep-python needs it: `rotate.main` |
-| `fn:rotate._taken_over_ids` | `tokens.rotate._taken_over_ids` | - | 1 | stays | keep-python needs it: `rotate.check`; needed by `archived_ids`, used in `fieldkit/lifecycle/nextorder.py`, `fieldkit/lifecycle/prwake.py` |
+| `fn:rotate._taken_over_ids` | `tokens.rotate._taken_over_ids` | - | 2 | stays | keep-python needs it: `rotate.check`; needed by `archived_ids`, used in `fieldkit/lifecycle/nextorder.py`, `fieldkit/lifecycle/prwake.py` |
 | `fn:rotate._title_from_transcript` | `tokens.rotate._title_from_transcript` | `fieldkit/peers/link_inbox.py`, `fieldkit/tokens/cost_daily.py`, `fieldkit/zero/anchor.py` | 1 | stays | keep-python needs it: `rotate.measure`; used outside the command |
 | `fn:rotate._under` | `tokens.rotate._under` | - | 1 | stays | keep-python needs it: `rotate.check`; needed by `check`, used in `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate._user_text` | `tokens.rotate._user_text` | `fieldkit/lifecycle/board.py` | 1 | stays | keep-python needs it: `rotate.measure`; used outside the command |
@@ -225,22 +232,22 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:rotate._worktree_head` | `tokens.rotate._worktree_head` | - | 1 | stays | keep-python needs it: `rotate.handover`; needed by `handover`, used in `fieldkit/antigravity/session_start.py`, `fieldkit/tokens/budget.py` |
 | `fn:rotate.agent_rule` | `tokens.rotate.agent_rule` | `fieldkit/antigravity/hooks.py`, `fieldkit/antigravity/session_start.py` | 3 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
 | `fn:rotate.archived_ids` | `tokens.rotate.archived_ids` | `fieldkit/lifecycle/nextorder.py`, `fieldkit/lifecycle/prwake.py` | 3 | stays | keep-python needs it: `rotate.check`; used outside the command |
-| `fn:rotate.caller` | `tokens.rotate.caller` | `fieldkit/tokens/budget.py`, `fieldkit/zero/anchor.py` | 1 | stays | keep-python needs it: `rotate.preflight_check`; used outside the command |
+| `fn:rotate.caller` | `tokens.rotate.caller` | `fieldkit/tokens/budget.py`, `fieldkit/zero/anchor.py` | 2 | stays | keep-python needs it: `rotate.preflight_check`; used outside the command |
 | `fn:rotate.can_compact` | `tokens.rotate.can_compact` | `fieldkit/antigravity/hooks.py`, `fieldkit/antigravity/session_start.py` | 2 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
 | `fn:rotate.cfg_for_source` | `tokens.rotate.cfg_for_source` | `fieldkit/antigravity/hooks.py`, `fieldkit/tokens/budget.py` | 4 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
 | `fn:rotate.compact_act` | `tokens.rotate.compact_act` | - | 1 | stays | keep-python needs it: `rotate.preflight_check`; needed by `preflight_check`, used in `fieldkit/core/preflight.py` |
 | `fn:rotate.compact_line` | `tokens.rotate.compact_line` | - | 2 | stays | keep-python needs it: `rotate._zero_lines`; needed by `hook_line`, used in `fieldkit/autopilot/room.py` |
 | `fn:rotate.config` | `tokens.rotate.config` | `fieldkit/autopilot/job.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/tokens/budget.py` | 1 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
-| `fn:rotate.coordination_dir` | `tokens.rotate.coordination_dir` | `fieldkit/lifecycle/board.py`, `fieldkit/lifecycle/sweep.py`, `fieldkit/lifecycle/tasks.py` and 2 more | 1 | stays | keep-python needs it: `rotate.handover`; used outside the command |
+| `fn:rotate.coordination_dir` | `tokens.rotate.coordination_dir` | `fieldkit/lifecycle/board.py`, `fieldkit/lifecycle/permanence.py`, `fieldkit/lifecycle/sweep.py` and 3 more | 1 | stays | keep-python needs it: `rotate.handover`; used outside the command |
 | `fn:rotate.ctx_lines` | `tokens.rotate.ctx_lines` | `fieldkit/antigravity/hooks.py`, `fieldkit/tokens/budget.py` | 4 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
 | `fn:rotate.get` | `tokens.rotate._SourceDefaults` | - | 0 | stays | keep-python needs it: `rotate_stop._measure_new`; needed by `config`, used in `fieldkit/autopilot/job.py`, `fieldkit/lifecycle/antigravity_harness.py`, `fieldkit/tokens/budget.py` |
-| `fn:rotate.judged` | `tokens.rotate.judged` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` | 8 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
+| `fn:rotate.judged` | `tokens.rotate.judged` | `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` | 9 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
 | `fn:rotate.next_step` | `tokens.rotate.next_step` | - | 2 | stays | keep-python needs it: `rotate._hook_line_core`; needed by `hook_line`, used in `fieldkit/autopilot/room.py` |
-| `fn:rotate.owner_turn` | `tokens.rotate.owner_turn` | - | 2 | stays | keep-python needs it: `rotate._hook_line_core`; needed by `hook_line`, used in `fieldkit/autopilot/room.py` |
+| `fn:rotate.owner_turn` | `tokens.rotate.owner_turn` | `fieldkit/autopilot/replysize.py` | 2 | stays | keep-python needs it: `rotate._hook_line_core`; used outside the command |
 | `fn:rotate.rotation_done_line` | `tokens.rotate.rotation_done_line` | - | 2 | stays | keep-python needs it: `rotate._hook_line_core`; needed by `hook_line`, used in `fieldkit/autopilot/room.py` |
 | `fn:rotate.rule_present` | `tokens.rotate.rule_present` | - | 2 | stays | keep-python needs it: `rotate.agents_status` |
 | `fn:rotate.rule_text` | `tokens.rotate.rule_text` | - | 3 | stays | keep-python needs it: `rotate.main`; needed by `install_rule`, used in `fieldkit/rules.py` |
-| `fn:rotate.start_text` | `tokens.rotate.start_text` | `fieldkit/tokens/budget.py` | 2 | stays | keep-python needs it: `rotate.main`; used outside the command |
+| `fn:rotate.start_text` | `tokens.rotate.start_text` | `fieldkit/tokens/budget.py` | 3 | stays | keep-python needs it: `rotate.main`; used outside the command |
 | `fn:rotate.surface` | `tokens.rotate.surface` | `fieldkit/antigravity/hooks.py`, `fieldkit/tokens/budget.py` | 3 | stays | keep-python needs it: `rotate_stop._measure_new`; used outside the command |
 | `fn:rotate.verdict` | `tokens.rotate.verdict` | - | 2 | stays | keep-python needs it: `rotate_stop._measure_new`; needed by `judged`, used in `fieldkit/autopilot/budget.py`, `fieldkit/lifecycle/antigravity_harness.py` |
 | `fn:rotate.warn_line` | `tokens.rotate.warn_line` | - | 2 | stays | keep-python needs it: `rotate._hook_line_core`; needed by `hook_line`, used in `fieldkit/autopilot/room.py` |
@@ -351,7 +358,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## sessions
 
-- `fieldkit/lifecycle/__init__.py` is named by 15 card(s), workflow(s) or page(s): `docs/plan/rows/G14.104.md`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.11.1/page.md`, `rules/proofs.yaml` and 9 more
+- `fieldkit/lifecycle/__init__.py` is named by 18 card(s), workflow(s) or page(s): `docs/plan/rows/G14.104.md`, `docs/plan/rows/G18.115.md`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.11.1/page.md` and 12 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -360,7 +367,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## handoff
 
-- `fieldkit/handoff.py` is named by 9 card(s), workflow(s) or page(s): `docs/HANDOFF.md`, `fieldkit/desk/tools.yaml`, `releases/notes/v0.10.17/developer.md`, `releases/notes/v0.10.17/page.md`, `rust/gorilla-audit/src/handoff_w5b.rs`, `rust/gorilla-audit/src/handoff_w5c.rs` and 3 more
+- `fieldkit/handoff.py` is named by 10 card(s), workflow(s) or page(s): `docs/HANDOFF.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.10.17/developer.md`, `releases/notes/v0.10.17/page.md`, `rust/gorilla-audit/src/handoff_w5b.rs` and 4 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -484,18 +491,18 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## capture
 
-- `fieldkit/capture/cli.py` is named by 4 card(s), workflow(s) or page(s): `fieldkit/capture/mutations.yaml`, `rust/gorilla-audit/src/capture_w5b.rs`, `tests/parity_map_mutations.yaml`, `tests/testmap.yaml`
+- `fieldkit/capture/cli.py` is named by 5 card(s), workflow(s) or page(s): `fieldkit/capture/mutations.yaml`, `rust/gorilla-audit/src/capture_w5b.rs`, `tests/capture/capture_held_back_mutations.yaml`, `tests/parity_map_mutations.yaml`, `tests/testmap.yaml`
 - hook: capture hook (journal before processing) (`fieldkit/capture/hook.py`, keep-python)
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
-| `opt:--closed` | `capture.cli.main` | - | 6 | stays | keep-python needs it: `cli.main` |
-| `opt:--json` | `capture.cli.main` | - | 6 | stays | keep-python needs it: `cli.main` |
-| `opt:--list` | `capture.cli.main` | - | 6 | stays | keep-python needs it: `cli.main` |
-| `opt:--list-apps` | `capture.cli.main` | - | 6 | stays | keep-python needs it: `cli.main` |
-| `opt:--peer` | `capture.cli.cmd_ledger`, `capture.cli.cmd_status`, `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.main` |
-| `opt:--strict` | `capture.cli.cmd_scan`, `capture.cli.main` | - | 6 | stays | keep-python needs it: `cli.cmd_scan`, `cli.main` |
-| `opt:--top` | `capture.cli.main` | - | 6 | stays | keep-python needs it: `cli.main` |
+| `opt:--closed` | `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.main` |
+| `opt:--json` | `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.main` |
+| `opt:--list` | `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.main` |
+| `opt:--list-apps` | `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.main` |
+| `opt:--peer` | `capture.cli.cmd_ledger`, `capture.cli.cmd_status`, `capture.cli.main` | - | 8 | stays | keep-python needs it: `cli.main` |
+| `opt:--strict` | `capture.cli.cmd_scan`, `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.cmd_scan`, `cli.main` |
+| `opt:--top` | `capture.cli.main` | - | 7 | stays | keep-python needs it: `cli.main` |
 | `fn:cli._emit` | `capture.cli._emit` | - | 0 | stays | keep-python needs it: `cli.main` |
 | `fn:cli._not_built` | `capture.cli._not_built` | - | 0 | stays | keep-python needs it: `cli.main` |
 | `fn:cli._sz` | `capture.cli.store_size` | - | 2 | stays | keep-python needs it: `cli.main` |
@@ -511,7 +518,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## roundup
 
-- `fieldkit/lifecycle/roundup.py` is named by 9 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `rules/proofs.yaml`, `rules/rules.yaml`, `rust/gorilla-audit/src/roundup_w5.rs`, `rust/gorilla-audit/src/roundup_w5b.rs`, `tests/cut_texts_round2_mutations.yaml` and 3 more
+- `fieldkit/lifecycle/roundup.py` is named by 11 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml`, `rules/proofs.yaml`, `rules/rules.yaml`, `rust/gorilla-audit/src/roundup_w5.rs`, `rust/gorilla-audit/src/roundup_w5b.rs` and 5 more
 - hook: roundup of open sessions (Zero loop) (`fieldkit/lifecycle/roundup.py`, keep-python)
 
 | row | Python function | callers outside the command | test files | verdict | reason |
@@ -528,7 +535,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:roundup._midnight` | `lifecycle.roundup._midnight` | - | 1 | stays | keep-python needs it: `roundup.allow`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup._msg_text` | `lifecycle.roundup._msg_text` | `fieldkit/lifecycle/brevity.py` | 1 | stays | keep-python needs it: `roundup.gather_others`; used outside the command |
 | `fn:roundup._out_dir` | `lifecycle.roundup._out_dir` | - | 0 | stays | keep-python needs it: `roundup.main`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
-| `fn:roundup._text` | `lifecycle.roundup._text` | - | 0 | stays | keep-python needs it: `roundup.gather`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
+| `fn:roundup._text` | `lifecycle.roundup._text` | - | 0 | stays | keep-python needs it: `roundup._fold_line`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup._when` | `lifecycle.roundup._when` | - | 0 | stays | keep-python needs it: `roundup.main`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup.allow_line` | `lifecycle.roundup.allow_line` | `fieldkit/autopilot/room.py` | 2 | stays | keep-python needs it: `roundup.main`; used outside the command |
 | `fn:roundup.allow_state` | `lifecycle.roundup.allow_state` | - | 1 | stays | keep-python needs it: `roundup.main`; needed by `fanout_refusal`, used in `fieldkit/autopilot/toolrouter.py` |
@@ -536,7 +543,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:roundup.gather_desktop` | `lifecycle.roundup.gather_desktop` | - | 0 | stays | keep-python needs it: `roundup.gather`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup.hidden_section` | `lifecycle.roundup.hidden_section` | - | 1 | stays | keep-python needs it: `roundup.main`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup.last_report_any` | `lifecycle.roundup.last_report_any` | - | 2 | stays | keep-python needs it: `roundup.gather_others`; needed by `gather_others`, used in `fieldkit/lifecycle/brevity.py` |
-| `fn:roundup.read_transcript` | `lifecycle.roundup.read_transcript` | - | 2 | stays | keep-python needs it: `roundup.gather`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
+| `fn:roundup.read_transcript` | `lifecycle.roundup.read_transcript` | - | 3 | stays | keep-python needs it: `roundup.gather`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup.render` | `lifecycle.roundup.render` | - | 2 | stays | keep-python needs it: `roundup.main`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup.retire` | `lifecycle.roundup.retire` | - | 2 | stays | keep-python needs it: `roundup.main`; needed by `main`, used in `fieldkit/lifecycle/__init__.py` |
 | `fn:roundup.send_target` | `lifecycle.roundup.send_target` | - | 1 | stays | keep-python needs it: `roundup.fanout_refusal`; needed by `fanout_refusal`, used in `fieldkit/autopilot/toolrouter.py` |
@@ -545,27 +552,15 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## teach
 
-- `fieldkit/teach/__init__.py` is named by 3 card(s), workflow(s) or page(s): `docs/dual-track/teach/teach_developer.md`, `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/handoff_w5.rs`
-- `fieldkit/teach/propose.py` is named by 1 card(s), workflow(s) or page(s): `rust/gorilla-audit/src/handoff_w5.rs`
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
-| `fn:__init__._text` | `teach._text` | - | 0 | candidate | only its own command needs it |
-| `fn:__init__.calls` | `teach.calls` | - | 2 | candidate | only its own command needs it |
-| `fn:__init__.render` | `teach.render` | - | 2 | candidate | only its own command needs it |
-| `fn:__init__.write` | `teach.write` | - | 1 | candidate | only its own command needs it |
-| `fn:propose._portable` | `teach.propose._portable` | - | 0 | candidate | only its own command needs it |
-| `fn:propose._verify_line` | `teach.propose._verify_line` | - | 0 | candidate | only its own command needs it |
-| `fn:propose.parse` | `teach.propose.parse` | - | 1 | candidate | only its own command needs it |
-| `fn:propose.program` | `teach.propose.program` | - | 1 | candidate | only its own command needs it |
-| `fn:propose.propose` | `teach.propose.propose` | - | 1 | candidate | only its own command needs it |
-| `fn:propose.write` | `teach.propose.write` | - | 2 | candidate | only its own command needs it |
-| `verb:propose` | `teach.propose.write`, `teach.write` | - | 3 | candidate | only its own command needs it |
-| `output:teaching log .md` | `teach.propose.write`, `teach.write` | - | 3 | candidate | only its own command needs it |
+| `verb:propose` | - | - | 0 | no code | no Python code of its own: nothing to remove |
+| `output:teaching log .md` | - | - | 0 | no code | no Python code of its own: nothing to remove |
 
 ## metrics
 
-- `fieldkit/metrics.py` is named by 3 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/counters_w2c.rs`, `tests/testmap.yaml`
+- `fieldkit/metrics.py` is named by 4 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml`, `rust/gorilla-audit/src/counters_w2c.rs`, `tests/testmap.yaml`
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -587,7 +582,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## refusals
 
-- `fieldkit/refusals.py` is named by 8 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `fieldkit/refusals_policy.yaml`, `releases/notes/v0.9.2/developer.md`, `releases/notes/v0.9.2/page.md`, `rust/gorilla-audit/src/counters_w2c.rs`, `tests/refusals_mutations.yaml` and 2 more
+- `fieldkit/refusals.py` is named by 11 card(s), workflow(s) or page(s): `docs/plan/rows/G18.32.22.md`, `docs/plan/rows/G18.32.7.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml`, `fieldkit/refusals_policy.yaml`, `releases/notes/v0.9.2/developer.md` and 5 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -605,29 +600,29 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:refusals.lost` | `refusals.lost` | `fieldkit/overhead.py` | 1 | stays | used outside the command |
 | `fn:refusals.open_count` | `refusals.open_count` | `fieldkit/sitrep/gather.py` | 0 | stays | keep-python needs it: `refusals.main`; used outside the command |
 | `fn:refusals.policy` | `refusals.policy` | - | 0 | stays | keep-python needs it: `refusals.main`; needed by `sync_quiet`, used in `fieldkit/zero/net.py` |
-| `fn:refusals.state` | `refusals.state` | `fieldkit/autopilot/override.py`, `fieldkit/method/honesty.py` | 1 | stays | keep-python needs it: `refusals.unsent`; used outside the command |
+| `fn:refusals.state` | `refusals.state` | `fieldkit/autopilot/override.py`, `fieldkit/method/honesty.py` | 2 | stays | keep-python needs it: `refusals.unsent`; used outside the command |
 | `fn:refusals.summary` | `refusals.summary` | - | 2 | stays | keep-python needs it: `refusals.main`; needed by `open_count`, used in `fieldkit/sitrep/gather.py` |
 
 ## kpi
 
-- `fieldkit/github/kpi.py` is named by 6 card(s), workflow(s) or page(s): `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/counters_w2c.rs`, `tests/false_green_blocks_mutations.yaml`, `tests/kpi_mutations.yaml`, `tests/p54_sitrep_one_step_mutations.yaml`, `tests/testmap.yaml`
+- `fieldkit/github/kpi.py` is named by 12 card(s), workflow(s) or page(s): `docs/plan/rows/G18.120.md`, `docs/plan/rows/G18.60.md`, `docs/plan/rows/G18.85.md`, `docs/plan/rows/G19.97.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml` and 6 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
-| `opt:--json` | `github.kpi.main` | - | 1 | stays | keep-python needs it: `kpi.main` |
-| `opt:--line` | `github.kpi.main` | - | 1 | stays | keep-python needs it: `kpi.main` |
-| `opt:--state` | `github.kpi.main` | - | 1 | stays | keep-python needs it: `kpi.main` |
-| `fn:kpi._err` | `github.kpi._err` | - | 0 | stays | keep-python needs it: `kpi.run` |
-| `fn:kpi.config` | `github.kpi.config` | - | 1 | stays | keep-python needs it: `kpi.run`; needed by `rule_kpi`, used in `fieldkit/lifecycle/keeper.py` |
-| `fn:kpi.home` | `github.kpi.home` | `fieldkit/method/cireuse.py` | 0 | stays | keep-python needs it: `kpi.spawn`; used outside the command |
-| `fn:kpi.idle_cause` | `github.kpi.idle_cause` | - | 0 | stays | keep-python needs it: `kpi.run` |
-| `fn:kpi.judge` | `github.kpi.judge` | - | 0 | stays | keep-python needs it: `kpi.run` |
+| `opt:--json` | `github.kpi.main` | `fieldkit/method/shipdoctor.py` | 2 | stays | keep-python needs it: `kpi.main`; used outside the command |
+| `opt:--line` | `github.kpi.main` | `fieldkit/method/shipdoctor.py` | 2 | stays | keep-python needs it: `kpi.main`; used outside the command |
+| `opt:--state` | `github.kpi.main` | `fieldkit/method/shipdoctor.py` | 2 | stays | keep-python needs it: `kpi.main`; used outside the command |
+| `fn:kpi._err` | `github.kpi._err` | - | 0 | stays | keep-python needs it: `kpi.with_oldest_green`; needed by `main`, used in `fieldkit/method/shipdoctor.py` |
+| `fn:kpi.config` | `github.kpi.config` | - | 2 | stays | keep-python needs it: `kpi.run`; needed by `rule_kpi`, used in `fieldkit/lifecycle/keeper.py` |
+| `fn:kpi.home` | `github.kpi.home` | `fieldkit/github/refusalrate.py`, `fieldkit/method/cireuse.py` | 0 | stays | keep-python needs it: `kpi.spawn`; used outside the command |
+| `fn:kpi.idle_cause` | `github.kpi.idle_cause` | - | 0 | stays | keep-python needs it: `kpi.run`; needed by `main`, used in `fieldkit/method/shipdoctor.py` |
+| `fn:kpi.judge` | `github.kpi.judge` | - | 0 | stays | keep-python needs it: `kpi.run`; needed by `main`, used in `fieldkit/method/shipdoctor.py` |
 | `fn:kpi.line` | `github.kpi.line` | - | 1 | stays | keep-python needs it: `kpi.main`; needed by `saved_line`, used in `fieldkit/github/ghnow.py`, `fieldkit/reports/jobstate.py` |
-| `fn:kpi.render` | `github.kpi.render` | - | 0 | stays | keep-python needs it: `kpi.main` |
+| `fn:kpi.render` | `github.kpi.render` | - | 0 | stays | keep-python needs it: `kpi.main`; needed by `main`, used in `fieldkit/method/shipdoctor.py` |
 | `fn:kpi.saved` | `github.kpi.saved` | `fieldkit/sitrep/gather.py` | 0 | stays | keep-python needs it: `kpi.main`; used outside the command |
 | `fn:kpi.saved_line` | `github.kpi.saved_line` | `fieldkit/github/ghnow.py`, `fieldkit/reports/jobstate.py` | 2 | stays | used outside the command |
-| `fn:kpi.unknown` | `github.kpi.values` | - | 0 | stays | keep-python needs it: `kpi.run` |
-| `fn:kpi.values` | `github.kpi.values` | - | 0 | stays | keep-python needs it: `kpi.run` |
+| `fn:kpi.unknown` | `github.kpi.values` | - | 1 | stays | keep-python needs it: `kpi.run`; needed by `main`, used in `fieldkit/method/shipdoctor.py` |
+| `fn:kpi.values` | `github.kpi.values` | - | 1 | stays | keep-python needs it: `kpi.run`; needed by `main`, used in `fieldkit/method/shipdoctor.py` |
 
 ## sessions-read
 

@@ -1413,6 +1413,8 @@ def _start_with_no_pr(p, t, st, ctx):
     st["done"][key] = ctx["stamp"]
     if jobtruth.superseded(ctx["led"], t):   # G18.113: a later job of the same brief answers for the work now
         return []
+    if str(t.get("again") or "").startswith("job_truth:"):       # it was the second look, and a new job has a new id:
+        return []                                                # one finished row was started again every hour (2026-12-24)
     why = f"job_truth: {t['id']} said done with no PR and no passing acceptance"
     return [_start(p, "job_truth", key, t["brief"], why, ctx, again=why)]
 

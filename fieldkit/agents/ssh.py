@@ -6,6 +6,7 @@ import json
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -96,6 +97,16 @@ def ssh_doctor(platform_name: str | None = None, which=shutil.which) -> dict[str
     }
 
 
+def start_once(run, argv, wait_s=30):
+    """Run the command that starts a session there. No answer in time is not "it did not start": the error says so and no
+    second way is tried, because that would start the session twice (audit 2026-12-24)."""
+    try:
+        return run(argv, capture_output=True, text=True, timeout=wait_s)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"no answer in {wait_s} s: the session may have started there. Look with "
+                           "`fieldkit agent-sessions table` on that computer before you try again") from None
+
+
 def run_ssh_ask(
     host: str,
     to_agent: str,
@@ -121,7 +132,7 @@ def run_ssh_ask(
     argv = ssh_argv(cfg, remote_cmd)
     if dry_run:
         return {"ok": True, "via": "ssh", "host": host, "argv": argv, "dry_run": True}
-    res = run(argv, capture_output=True, text=True, timeout=30)
+    res = start_once(run, argv)
     if res.returncode != 0:
         raise RuntimeError(f"SSH ask failed (exit {res.returncode}): {(res.stderr or res.stdout).strip()}")
     try:

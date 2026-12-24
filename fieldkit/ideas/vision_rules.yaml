@@ -5,7 +5,7 @@
 #
 # Each rule: id, test (1-5: the Nth numbered test of the project's goal file; docs/VISION.md "five tests"),
 # why (plain words), fix (how to keep the owner's intent without the brake), any: [regex, ...] (case-insensitive,
-# a hit when any matches), unless: [regex, ...] (a match here cancels the hit: the sentence is NEGATING the brake).
+# a hit when any matches), unless: [regex, ...] (a match here cancels the hits of the same sentence: it NEGATES the brake).
 # A hit is a WARNING shown to the owner, who still decides. A small model only explains a hit, never decides.
 rules:
   - id: ask-the-owner
@@ -22,7 +22,7 @@ rules:
       - '\b(confirm|approve) (each|every|before)\b'
       - '\bwhich (model|agent|provider)\b.*\b(ask|choose|pick|select)|\b(ask|choose|pick|select)\b.*\bwhich (model|agent|provider)\b'
     unless:
-      - '\b(never|no|without|not|instead of|removes?|replaces?|eliminates?|stops?) (ask|asking|wait|waiting|prompt|prompting|needing|requiring|an? approval|approvals?|human|manual)'
+      - '\b(never|no|without|not|instead of|removes?|replaces?|eliminates?|stops?) (the )?(ask|asking|wait|waiting|prompt|prompting|needing|requiring|an? approval|approvals?|human|manual)'
   - id: wait-on-machine
     test: 1
     why: "Blocks the run on one machine or person being on; one machine off stops everything."

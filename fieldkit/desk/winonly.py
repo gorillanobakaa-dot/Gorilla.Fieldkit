@@ -20,6 +20,7 @@ BASELINE = Path(__file__).with_name("winonly_baseline.yaml")
 WINDOWS_ONLY = frozenset(
     "powershell pwsh wmic taskkill tasklist schtasks netsh reg sc icacls cmd wevtutil powercfg robocopy cscript "
     "wscript mklink attrib fsutil bcdedit dism certutil diskpart msiexec".split())
+NAMED = re.compile(r"\b(?:" + "|".join(sorted(WINDOWS_ONLY)) + r")(?:\.exe)?[\"']", re.I)
 GUARD = re.compile(r"sys\.platform|os\.name|platform\.system|_is_win|IS_WIN|is_windows|_win\b|\bWIN\b|WIN32|win32|"
                    r"_windows\(|on_windows|\bON_WIN|IS_WINDOWS|_IS_WIN|\bwindows_only\b|_linux|linux_")
 
@@ -33,6 +34,14 @@ def _prog(node):
     return None
 
 
+def _tree(src):
+    """The parsed file; an empty one when it names no such program or does not parse, so nothing is found in it."""
+    try:
+        return ast.parse(src if NAMED.search(src) else "")
+    except SyntaxError:
+        return ast.parse("")
+
+
 def sites(root=None):
     """-> {key: 'path:line'} for every unguarded Windows-only call. key = path::function::program (no line, so it survives edits)."""
     root = Path(root or ROOT)
@@ -41,10 +50,7 @@ def sites(root=None):
         if "__pycache__" in p.parts:
             continue
         src = p.read_text(encoding="utf-8", errors="replace")
-        try:
-            tree = ast.parse(src)
-        except SyntaxError:
-            continue
+        tree = _tree(src)
         parents = {c: n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
         lines = src.splitlines()
         rel = p.relative_to(root).as_posix()
@@ -99,3 +105,13 @@ def port_problems(rows=None, cards=None, baseline=None):
            f"implementation instead of listing it" for cid in sorted(now - base)]
     out += [f"{cid}: in winonly_baseline.yaml port_cards but ported or gone - delete the entry" for cid in sorted(base - now)]
     return out
+
+
+def main():
+    found = problems() + port_problems()
+    print("\n".join(found) or "PASS: every Windows-only call has its Linux path beside it")
+    return 3 if found else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

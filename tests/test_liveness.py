@@ -60,13 +60,16 @@ def _hard_kill(pid):
 
 
 def orphan_maker(tmp_path, then="exit"):
-    """A script: start a CPU-spinning grandchild (writes its PID), then exit (its parent dies) or hang."""
+    """A script: start a CPU-spinning grandchild (writes its PID), then exit (its parent dies) or hang.
+    then="still": nothing of the tree moves, the grandchild sleeps too (a tree that uses CPU is at work, not hung)."""
     pidf = tmp_path / "grandchild.pid"
     spin = tmp_path / "spin.py"
     spin.write_text(textwrap.dedent(f"""
         import os, pathlib, time
         pathlib.Path(r"{pidf}").write_text(str(os.getpid()))
         print("spinning", flush=True)
+        if {then == "still"}:
+            raise SystemExit(time.sleep(120))
         end = time.time() + 120      # bounded: a mutant that breaks containment never leaks a spinner for long
         while time.time() < end:
             pass
@@ -78,7 +81,7 @@ def orphan_maker(tmp_path, then="exit"):
         while not pathlib.Path(r"{pidf}").exists():
             time.sleep(0.05)
         print("parent leaves", flush=True)
-        {"time.sleep(90)" if then == "hang" else "sys.exit(0)"}
+        {"time.sleep(90)" if then != "exit" else "sys.exit(0)"}
     """))
     return parent, pidf
 
@@ -193,7 +196,7 @@ def test_the_runner_used_by_pipelines_and_emerge_stops_leftovers(tmp_path):
 
 def test_the_runner_timeout_stops_the_whole_tree(tmp_path):
     from fieldkit.core.proc import Runner
-    parent, pidf = orphan_maker(tmp_path, then="hang")
+    parent, pidf = orphan_maker(tmp_path, then="still")
     r = Runner(tmp_path / "st").run([PY, str(parent)], timeout=SLOW_START)
     gpid = _wait_file(pidf)
     try:
@@ -275,7 +278,7 @@ def test_a_step_without_progress_is_stalled_in_the_check():
 
 # ---- FM-5: the guard (pre-commit) --------------------------------------------------------------------------------
 def test_the_guard_stops_a_hung_command_at_its_deadline(tmp_path):
-    parent, pidf = orphan_maker(tmp_path, then="hang")
+    parent, pidf = orphan_maker(tmp_path, then="still")
     t0 = time.time()
     rc = contain.wait_inherit([PY, str(parent)], "hung suite", 5)
     gpid = _wait_file(pidf)

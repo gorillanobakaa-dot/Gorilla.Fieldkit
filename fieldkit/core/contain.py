@@ -662,8 +662,10 @@ class Container:
 
     # -- run to the end, or to the deadline
     def run(self, cmd, cwd=None, env=None, stdin_text=None, stdout_path=None, merge=False, deadline_s=None,
-            on_tick=None, popen=None, keep_tail=200_000, idle_s=None, busy_s=None, on_busy=None, stdin_path=None):
+            on_tick=None, popen=None, keep_tail=200_000, idle_s=None, busy_s=None, on_busy=None, stdin_path=None,
+            moving=False):
         """Run cmd to completion or its wall deadline. Output to files, never pipes (FM-3). -> Outcome.
+        moving: deadline_s is how long it may make no progress, not how long it may take (_Limit).
         stdin: stdin_text, else the file stdin_path (bytes, P29 core/childrun), else DEVNULL - never a terminal.
         idle_s (FM-9, the silent stall): no PROGRESS for that long (its output did not grow AND its processes used
         less than IDLE_CPU_S of CPU) stops the container: status "stalled", the output tail kept on disk
@@ -699,9 +701,9 @@ class Container:
                     on_tick()
                 status, rc = None, None
                 warned, busy_why, stall_noted = False, "", False
-                prog = _Progress(self, (out_p, err_p), idle_s)
+                prog, limit = _Progress(self, (out_p, err_p), idle_s), _Limit(deadline_s, moving)
                 while True:
-                    left = None if not deadline_s else deadline_s - (time.perf_counter() - t0)
+                    left = limit.left()
                     try:
                         rc = p.wait(timeout=POLL_S if left is None else max(0.0, min(POLL_S, left)))
                         break
@@ -734,7 +736,7 @@ class Container:
                             p.kill()
                         status, rc = "stalled", 124
                         break
-                    if deadline_s and time.perf_counter() - t0 >= deadline_s:
+                    if limit.passed(p.pid):
                         self.kill("deadline")
                         try:
                             p.wait(timeout=10)
@@ -785,6 +787,33 @@ class Container:
                 tmp.rmdir()
             except OSError:
                 pass
+
+
+class _Limit:
+    """When a run is over its time. A plain limit is a wall. With `moving` it is how long the program may make NO progress
+    (its CPU and bytes, fieldkit.proc.progress): a slow build on an old disk is work, not a hang. A program that uses
+    CPU for ever is stopped by `busy_s`, never by this."""
+
+    def __init__(self, seconds, moving=False, look=30.0, clock=time.perf_counter, sample=None):
+        self.seconds, self.moving, self.look, self.clock = seconds, moving, look, clock
+        self.sample, self.seen = sample or fkproc.progress, None
+        self.end = clock() + seconds if seconds else None
+
+    def left(self):
+        return None if self.end is None else self.end - self.clock()
+
+    def passed(self, pid):
+        if self.end is None or self.clock() < self.end:
+            return False
+        if not self.moving:
+            return True
+        now = self.sample(pid)
+        if self.seen is not None and now == self.seen:
+            return True
+        # the first look has nothing to compare with: look again soon, then once per limit
+        self.end = self.clock() + (min(self.look, self.seconds) if self.seen is None else self.seconds)
+        self.seen = now
+        return False
 
 
 class _Progress:
@@ -959,8 +988,8 @@ def main(argv=None):
 
 
 def wait_inherit(cmd, label="", deadline_s=None, on_tick=None):
-    """Run cmd in a container with the caller's console (stdin/stdout/stderr inherited). -> exit code; 124 on the
-    deadline, after the whole tree was stopped."""
+    """Run cmd in a container with the caller's console (stdin/stdout/stderr inherited). -> exit code; 124 when it made
+    no progress for deadline_s, after the whole tree was stopped. A build that still moves is never stopped."""
     from . import liveness
     with Container(label or " ".join(map(str, cmd))[:120], deadline_s, liveness.current()) as c:
         c.open_step(cmd, deadline_s)
@@ -979,7 +1008,7 @@ def wait_inherit(cmd, label="", deadline_s=None, on_tick=None):
         except OSError as e:
             print(f"[fieldkit] could not start {cmd[0]}: {e}", file=sys.stderr)
             return 127
-        t0 = time.perf_counter()
+        limit = _Limit(deadline_s, moving=True)
         while True:
             try:
                 rc = p.wait(timeout=POLL_S)
@@ -988,9 +1017,9 @@ def wait_inherit(cmd, label="", deadline_s=None, on_tick=None):
                 c.track(stale=bool(reap_orphans()))
                 if on_tick:
                     on_tick()
-                if deadline_s and time.perf_counter() >= t0 + deadline_s:
+                if limit.passed(p.pid):
                     killed = c.kill("deadline")
-                    print(f"[fieldkit] TIMEOUT: {label or cmd[0]} passed its wall deadline of {deadline_s:.0f} s; "
+                    print(f"[fieldkit] TIMEOUT: {label or cmd[0]} made no progress for {deadline_s:.0f} s; "
                           f"stopped {len(killed)} process(es) {killed}", file=sys.stderr)
                     try:
                         p.wait(timeout=10)

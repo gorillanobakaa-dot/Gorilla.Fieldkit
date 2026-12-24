@@ -307,6 +307,16 @@ def probe_safety(path):
     return True, "main guard + argparse, no module-level work"
 
 
+def _card_test(cmd, timeout, cwd, env):
+    """-> (passed, the last five lines) of one card's own test. One that stands still fails alone, not the whole check."""
+    try:
+        r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, moving=True,
+                       cwd=cwd, env=env)
+    except subprocess.TimeoutExpired:
+        return False, [f"no progress for {timeout} s"]
+    return r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-5:]
+
+
 def check(run_tests=False, only=None, timeout=300):
     """Report per tool. Runs nothing except the listed tests, and only if asked."""
     out = []
@@ -347,10 +357,7 @@ def check(run_tests=False, only=None, timeout=300):
                 shutil.rmtree(base, ignore_errors=True)
                 base.mkdir(parents=True, exist_ok=True)
                 env["PYTEST_ADDOPTS"] = f'--basetemp="{base}" -p no:cacheprovider'
-            r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=timeout, cwd=p.parent if p.is_file() else p, env=env)
-            row["test_ok"] = r.returncode == 0
-            row["test_tail"] = (r.stdout + r.stderr).strip().splitlines()[-5:]
+            row["test_ok"], row["test_tail"] = _card_test(cmd, timeout, p.parent if p.is_file() else p, env)
             from .cards import record_test          # trust level "tested" needs a pass on THIS file
             record_test(t["id"], t.get("path") if p.is_file() else None, row["test_ok"])
         out.append(row)

@@ -66,3 +66,16 @@ def test_launch_reads_the_probe_lines_and_stops_the_browser(tmp_path):
     r = probe.launch(app, timeout=60)
     assert r["done"] and r["lines"] == ["hello"] and r["seconds"] < 30
     assert probe.processes_in(app) == []                              # the browser this started is stopped
+
+
+def test_a_probe_that_still_reports_goes_on_and_a_silent_one_is_stopped(tmp_path):
+    """The limit counts from the last line, not from the start (audit 2026-12-24)."""
+    app = tmp_path / "gprobe_app_z"
+    app.mkdir()
+    fx = app / "firefox"
+    for end, done in (("echo 'GPROBE-DONE'", True), ("exec sleep 300", False)):
+        fx.write_text(f"#!/bin/sh\nfor i in 1 2 3 4 5 6; do echo \"GPROBE $i\"; sleep 1; done\n{end}\n", encoding="utf-8",
+                      newline="\n")
+        os.chmod(fx, 0o755)
+        r = probe.launch(app, timeout=4)
+        assert r["done"] is done and r["lines"] == list("123456") and r["seconds"] < 60

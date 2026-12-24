@@ -113,12 +113,12 @@ fn ci_of(checks: &str) -> &'static str {
     let c: Vec<&str> = if body.is_empty() { Vec::new() } else { body.split(',').collect() };
     if c.is_empty() {
         "none"
-    } else if c.iter().any(|s| ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED"].contains(s)) {
-        "red"
-    } else if c.iter().any(|s| ["PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED", ""].contains(s)) {
+    } else if c.iter().all(|s| ["SUCCESS", "NEUTRAL", "SKIPPED"].contains(s)) {
+        "green"
+    } else if c.iter().all(|s| ["SUCCESS", "NEUTRAL", "SKIPPED", "PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED", ""].contains(s)) {
         "pending"
     } else {
-        "green"
+        "red" // a word nobody listed is a failure until somebody lists it
     }
 }
 
@@ -427,6 +427,9 @@ mod tests {
         assert_eq!(ci_of("SUCCESS,SUCCESS,"), "green");
         assert_eq!(ci_of("SUCCESS,FAILURE,"), "red");
         assert_eq!(ci_of("SUCCESS,,"), "pending");
+        assert_eq!(ci_of("SUCCESS,SKIPPED,NEUTRAL,"), "green");
+        assert_eq!(ci_of("SUCCESS,STARTUP_FAILURE,"), "red");
+        assert_eq!(ci_of("SUCCESS,,STALE,"), "red");
     }
 
     #[test]

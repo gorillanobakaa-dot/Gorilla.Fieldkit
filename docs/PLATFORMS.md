@@ -63,7 +63,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-61 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 44 native-only.
+59 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 42 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -95,10 +95,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py |
 | `module:fieldkit/kits/agent_sandbox/agent_sandbox.py` | windows | linux | NATIVE-ONLY | CREATE | it writes a Windows Sandbox configuration; Windows Sandbox exists only on Windows | M |  | fieldkit/kits/agent_sandbox/agent_sandbox.py |
 | `module:fieldkit/kits/firefox_scripts/audit_privacy_claims.py` | windows | linux | NATIVE-ONLY | CREATE | finds the Windows Gorilla Unleashed install through its Desktop shortcut (WScript.Shell);… | M |  | fieldkit/kits/firefox_scripts/audit_privacy_claims.py |
-| `module:fieldkit/kits/firefox_scripts/capture_call_log.py` | windows | linux | NATIVE-ONLY | CREATE | reads the Windows process list (tasklist) of the Windows browser build under test; elsewh… | M |  | fieldkit/kits/firefox_scripts/capture_call_log.py |
 | `module:fieldkit/kits/firefox_scripts/capture_chrome.py` | windows | linux | NATIVE-ONLY | CREATE | captures the Windows browser window through PowerShell; Linux screenshots use fieldkit sc… | M |  | fieldkit/kits/firefox_scripts/capture_chrome.py |
 | `module:fieldkit/kits/firefox_scripts/make_decode_profile.py` | windows | linux | NATIVE-ONLY | CREATE | drives the Windows browser build through PowerShell to make a decode profile; elsewhere i… | M |  | fieldkit/kits/firefox_scripts/make_decode_profile.py |
-| `module:fieldkit/kits/firefox_scripts/profile_prefs.py` | windows | linux | NATIVE-ONLY | CREATE | stops and lists the Windows browser process (tasklist, taskkill) before editing prefs; el… | M |  | fieldkit/kits/firefox_scripts/profile_prefs.py |
 | `module:fieldkit/kits/firefox_scripts/verify_address_bar.py` | windows | linux | NATIVE-ONLY | CREATE | checks the Windows browser window through PowerShell UI automation; elsewhere it returns… | M |  | fieldkit/kits/firefox_scripts/verify_address_bar.py |
 | `module:fieldkit/kits/firefox_scripts/verify_builtin_extensi…` | windows | linux | NATIVE-ONLY | CREATE | reads the Windows install and window through PowerShell; elsewhere it returns not-this-pl… | M |  | fieldkit/kits/firefox_scripts/verify_builtin_extension.py |
 | `module:fieldkit/kits/gpnh_bench/transfer-watch-windows.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows netsh interface counters during a transfer benchmark (the file is the Windo… | M |  | fieldkit/kits/gpnh_bench/transfer-watch-windows.py |

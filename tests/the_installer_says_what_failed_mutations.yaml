@@ -1,0 +1,26 @@
+# Each row must make tests/test_the_installer_says_what_failed.py fail:
+#   fieldkit mutate --plan tests/the_installer_says_what_failed_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_the_installer_says_what_failed.py
+- file: install.sh
+  swap: ["fieldkit voice wire --add || say ", "fieldkit voice wire --add || true "]
+  why: "a voice step that failed is said on Linux"
+- file: install.ps1
+  swap: ["fieldkit github welcome --if-new; if ($LASTEXITCODE -ne 0)", "fieldkit github welcome --if-new; if ($false)"]
+  why: "a GitHub step that failed is said on Windows"
+- file: .gitleaks.toml
+  swap: ["condition = \"AND\"", "condition = \"OR\""]
+  why: "a hash outside its own file is looked at"
+- file: fieldkit/rules_lint.py
+  swap: ["    return bool(OWN.search(text[a:b if b >= 0 else len(text)]))", "    return bool(OWN.search(text))"]
+  why: "own in another sentence excuses nothing"
+- file: fieldkit/build/firefox_linux.py
+  swap: ["    if r[\"ok\"] and r[\"mode\"] != \"ported\":", "    if r[\"ok\"]:"]
+  why: "a tree that was not compared is not called compared"
+- file: fieldkit/academic/external_reference_validator.py
+  swap: ["    looked_up = [row for row in verified if row[3] != \"C\"]", "    looked_up = list(verified)"]
+  why: "format only is not verified"
+- file: fieldkit/network/triage.py
+  swap: ["    if now and (now.automatic_metric if", "    if now or (now.automatic_metric if"]
+  why: "a route that did not change is not called applied"
+- file: fieldkit/emerge/recipes/windows-11-tweaks.yaml
+  swap: ["if (-not $t) {", "if ($false) {"]
+  why: "no safety test found is a failure"

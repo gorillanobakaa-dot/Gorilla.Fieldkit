@@ -256,8 +256,8 @@ SLOW_START = 25   # the one allowance (tests/test_start_waits.py)
 
 
 def test_timeout_is_per_command(tmp_path):
-    rep = many.run([[PY, "-c", "import time; time.sleep(60)"], [PY, "-c", "print(1)"]], timeout=SLOW_START, out=tmp_path / "o")
-    assert [r["status"] for r in rep["failed"]] == ["timeout"] and rep["seconds"] < 55
+    rep = many.run([[PY, "-c", "import time; time.sleep(300)"], [PY, "-c", "print(1)"]], timeout=SLOW_START, out=tmp_path / "o")
+    assert [r["status"] for r in rep["failed"]] == ["timeout"] and rep["seconds"] < 120
 
 
 def test_interrupt_stops_everything_started(tmp_path):

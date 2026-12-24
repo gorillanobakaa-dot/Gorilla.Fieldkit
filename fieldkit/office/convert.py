@@ -726,7 +726,8 @@ def _convert_audio(path: Path) -> str:
         whisper_exe = next((p for p in ("whisper-cli", "whisper-cpp") if fkproc.shutil.which(p)), None)
         gguf_bins = sorted(models_root.glob("ggml-*.bin")) if models_root.is_dir() else []
         if whisper_exe and gguf_bins:
-            r = fkproc.run([whisper_exe, "-m", str(gguf_bins[0]), "-f", str(path), "-nt"], capture_output=True, text=True, timeout=300)
+            r = fkproc.run([whisper_exe, "-m", str(gguf_bins[0]), "-f", str(path), "-nt"], capture_output=True, text=True,
+                           timeout=300, moving=True)
             if r.returncode == 0:
                 transcript = (r.stdout or "").strip()
     lines.extend([

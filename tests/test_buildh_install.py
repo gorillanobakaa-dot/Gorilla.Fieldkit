@@ -72,7 +72,7 @@ def test_fresh_install_removes_the_old_directory_first(tmp_path, monkeypatch):
     d = _fake_install(tmp_path / "G")
     (d / "leftover-from-build-2.dll").write_bytes(b"x")
     monkeypatch.setattr(inst, "running", lambda d: [])
-    monkeypatch.setattr(inst.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(inst.fkproc, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
     monkeypatch.setattr(inst.time, "sleep", lambda s: None)
     rc, _ = inst.install(tmp_path / "setup.exe", d, say=lambda m: None)
     assert rc == 0 and not (d / "leftover-from-build-2.dll").exists()

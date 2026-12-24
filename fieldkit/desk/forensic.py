@@ -248,4 +248,4 @@ def main(where: Path, argv: list[str], prices_file: Path) -> int:
     else:
         print(markdown(v))
         print(f"Saved: {where / 'VERIFY.md'}\nSaved: {where / 'MANIFEST.json'}")
-    return 0 if v["verdict"] in ("PASS", "PARTLY") else 3
+    return 0 if v["verdict"] == "PASS" else 3
