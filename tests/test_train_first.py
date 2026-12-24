@@ -152,6 +152,23 @@ def test_the_keeper_merges_a_train_pr_alone_only_after_the_trains_limit(monkeypa
     assert keeper.train_wait_s(_open_pr(["train"])) == 0
 
 
+def test_nothing_goes_in_alone_under_a_batch_in_its_tests(monkeypatch):
+    from fieldkit.lifecycle import keeper
+    from fieldkit.method import batchwatch
+    monkeypatch.delenv("FIELDKIT_TRAIN", raising=False)
+    running = {"number": 9, "headRefName": "night/batch-20261224-0200", "headRefOid": "b1", "mergeable": "MERGEABLE",
+               "title": "batch 20261224-0200", "labels": [], "body": "<!-- fieldkit-batch {} -->"}
+    pr, st, p = _open_pr(["train"]), {"done": {}}, _Ports()
+
+    def tick(now, red=()):
+        ctx = dict(_keeper_ctx(pr, now), prs=[pr, running], ci=lambda sha: ("red" if sha in red else "green", ""))
+        return keeper.rule_clean_merge(p, {"after_min": 10}, st, ctx)
+    assert tick(0.0) == [] and tick(9 * 3600.0) == [] and p.merged == []
+    assert tick(9 * 3600.0 + 1, red=("b1",))[0]["ok"] and p.merged == [7]          # a red batch holds nobody
+    monkeypatch.setattr(batchwatch, "inflight", lambda prs, **k: "batch run pid 5")
+    assert train.train_takes(Gh(ends=(90, 95)), 7, now=NOW, pol=POL)["waited_min"] == 90
+
+
 def test_the_keepers_merge_command_is_the_direct_one(monkeypatch):
     from fieldkit.lifecycle import keeper
     seen = []
@@ -210,6 +227,32 @@ def test_the_real_reader_brings_the_end_time_so_the_waiter_gives_up(monkeypatch)
     assert train.train_takes(_real_gh(Run((50, 47)), monkeypatch), 7, now=NOW, pol=POL) is None
     assert train.train_takes(_real_gh(Run((10, 12)), monkeypatch), 7, now=NOW, pol=POL)["waited_min"] == 10
 
+
+
+def test_a_test_red_on_two_systems_is_named_and_one_system_is_not():
+    """Both shapes of a failed log: `gh run view --log-failed` (job name, tab) and one job's own log under its head."""
+    red = "FAILED tests/t.py::t - x"
+    assert train.on_two_systems([f"shard (ubuntu-latest, 8)\tstep\t{red}", f"shard (windows-latest, 5)\tstep\t{red}"]) == ["tests/t.py::t"]
+    assert train.on_two_systems([f"shard (ubuntu-latest, 8)\tstep\t{red}", f"shard (ubuntu-latest, 5)\tstep\t{red}"]) == []
+    head = [train.JOB_HEAD + "shard (ubuntu-latest, 8)", red, train.JOB_HEAD + "shard (windows-latest, 5)", red]
+    assert train.on_two_systems(head) == ["tests/t.py::t"]
+    assert train.on_two_systems([head[0], red, train.JOB_HEAD + "lint", red]) == [] == train.on_two_systems(None)
+
+
+def test_the_failed_log_says_which_tests_were_red_on_two_systems():
+    logs = {"11": "FAILED tests/t.py::t - x", "12": "FAILED tests/t.py::t - x"}
+
+    def gh(*a, **k):
+        if a[0] == "run":
+            return 1, "", "stream error"
+        if a[1] == "--allow-escape-sequences":
+            return 0, logs[a[2].split("/")[-2]], ""
+        if a[1] == "--paginate":
+            return 0, '[[11, "shard (ubuntu-latest, 1)"], [12, "shard (windows-latest, 1)"]]', ""
+        return 0, '[{"id": 7, "workflow_id": 1, "run_number": 1, "conclusion": "failure"}]', ""
+    g = object.__new__(train.GH)
+    g.slug, g._gh = "o/r", gh
+    assert train.TWO_SYSTEMS + "tests/t.py::t" in g.failed_log("abc")
 
 
 def test_the_failed_log_keeps_what_the_failed_tests_said_once_each():

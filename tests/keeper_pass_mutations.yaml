@@ -1,3 +1,4 @@
+#   fieldkit mutate --plan tests/keeper_pass_mutations.yaml -- python -m pytest -q -x tests/test_ci_wait_main.py tests/test_generated_shelf.py tests/test_keeper_starts_first.py tests/test_lifecycle_keeper.py
 - file: fieldkit/lifecycle/keeper.py
   swap: ["    \"waiting_start\": rule_waiting_start,\n    \"batch_join\": rule_batch_join,\n", "    \"batch_join\": rule_batch_join,\n    \"waiting_start\": rule_waiting_start,\n"]
   why: a free slot waits for the rest of the pass
