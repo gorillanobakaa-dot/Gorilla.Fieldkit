@@ -139,6 +139,16 @@ def _recorded_problems(pid, p):
     return out
 
 
+def _optional_problems(where, s):
+    out = []
+    o, y = s.get("offline"), s.get("say")
+    if "offline" in s and (not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS)):
+        out.append(f"{where}: offline must give {', '.join(OFFLINE_KEYS)}, each one line")
+    if "say" in s and (not isinstance(y, dict) or set(y) != set(SAY_LANGS) or any(not _one_line(y[k]) for k in y)):
+        out.append(f"{where}: say must give {', '.join(SAY_LANGS)} (all four), each one line")
+    return out
+
+
 def _step_problems(where, s, params, programs):
     out = []
     if not isinstance(s, dict):
@@ -153,14 +163,7 @@ def _step_problems(where, s, params, programs):
             out.append(f"{where}: unknown field {k} (a step has only {', '.join(STEP_KEYS + OPTIONAL_STEP_KEYS)})")
     if "enforced_by" in s:
         out += enforcement_problems(where, s["enforced_by"])
-    if "offline" in s:
-        o = s["offline"]
-        if not isinstance(o, dict) or any(not _one_line(o.get(k)) for k in OFFLINE_KEYS) or set(o) - set(OFFLINE_KEYS):
-            out.append(f"{where}: offline must give {', '.join(OFFLINE_KEYS)}, each one line")
-    if "say" in s:
-        y = s["say"]
-        if not isinstance(y, dict) or set(y) != set(SAY_LANGS) or any(not _one_line(y[k]) for k in y):
-            out.append(f"{where}: say must give {', '.join(SAY_LANGS)} (all four), each one line")
+    out += _optional_problems(where, s)
     for k in ("run", "check"):
         if k in s and not _one_line(s[k]):
             out.append(f"{where}: {k} must be one command on one line")

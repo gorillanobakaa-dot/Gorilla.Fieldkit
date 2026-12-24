@@ -197,8 +197,8 @@ def main(argv=None, prog="fieldkit firefox"):
             return 0
         print(f"{concepts.product_name(version)} ({w['task']})")
         for k, s in w["systems"].items():
-            print(f"  {k:8} {s['what']}\n           " + say("device_line", "device {device}, recipe {recipe}, skill {skill}", **{
-                x: s[x] for x in ("device", "recipe", "skill")})
+            print(f"  {k:8} {s['what']}\n           " + say("device_line", "device {device}, recipe {recipe}, skill {skill}", device=s["device"],
+                                                                                     recipe=s["recipe"], skill=s["skill"])
                   + (", " + say("stage", "stage {stage}", stage=s["stage"]) if k == "linux" else ""))
         for r in w["steps"]:
             mark = {True: say("mark_done", "done"), False: say("mark_open", "open"), None: "  ? "}[r["done"]]
