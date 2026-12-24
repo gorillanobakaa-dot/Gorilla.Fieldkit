@@ -1275,3 +1275,8 @@ rules:
     cost: "2026-12-24: the public 0.12.0 was sound, and its own check refused it for a missing package install run it never needs."
     do: "Read the kind of release from its data, check what it ships, and say what was not checked."
     proof: "tests/relfiles_source_release_mutations.yaml"
+  - id: installer.the-package-manager-has-another-path
+    dont: "Let an installer look for old copies only on its own PATH, or call that proven when no old copy was there."
+    cost: "2026-12-24: apt starts an install script without /usr/local/bin on PATH. An old copy there stayed and hid the new Gorilla.Web; Gorilla OpenCode had the same fault, and its proof was green because it never planted an old copy."
+    do: "Name /usr/local/bin and ~/.local/bin in the script. In the proof put an old copy there first, install, and start the program by its name (cookbook step github/old-copy)."
+    proof: "tests/cookbook_shared_mutations.yaml"
