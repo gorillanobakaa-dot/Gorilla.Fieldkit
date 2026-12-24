@@ -432,13 +432,13 @@ def _map(*rows, second=""):
         "  rotate:\n    wave: 4\n    entries:\n" + _row("rotate:a", "gap") + second
 
 
-def _merged(tmp_path, base, ours, theirs):
+def _merged(tmp_path, base, ours, theirs, path="rust/gorilla-audit/parity.yaml"):
     files = []
     for name, text in (("o", base), ("a", ours), ("b", theirs)):
         p = tmp_path / name
         p.write_bytes(text.encode())
         files.append(str(p))
-    rc = md.merge(*files, "rust/gorilla-audit/parity.yaml")
+    rc = md.merge(*files, path)
     return rc, (tmp_path / "a").read_text("utf-8")
 
 
@@ -480,3 +480,35 @@ def test_the_installer_works_when_it_is_run_as_a_file_at_a_terminal(tmp_path, mo
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
     assert alone.install(str(tmp_path))["changed"]
     assert alone._git(tmp_path, "config", "--get", f"merge.{md.DRIVER}.driver").stdout.strip()
+
+
+def _plan(state, notes="Why: it is slow.\n", plan="Make it fast"):
+    return f"---\nstate: {state}\nplan: {plan}\n---\n{notes}"
+
+
+def _plan_merged(tmp_path, *three):
+    return _merged(tmp_path, *three, "docs/plan/rows/G1.1.md")
+
+
+def test_two_jobs_that_write_the_state_of_one_plan_row_merge(tmp_path):
+    """2026-12-24: five of the six pull requests a batch would leave out conflicted in a plan row only."""
+    base, part, done = _plan("OPEN"), _plan("PARTLY: the reader is fast; left: the writer"), _plan("DONE: PR 7, both")
+    for ours, theirs, state in ((part, done, "DONE: PR 7, both"), (done, part, "DONE: PR 7, both"),
+                                (done, _plan("DONE: another proof"), "DONE: PR 7, both"),
+                                (part, _plan("PARTLY: tests"), "PARTLY: the reader is fast; left: the writer; also: tests")):
+        assert _plan_merged(tmp_path, base, ours, theirs) == (0, _plan(state))
+
+
+def test_notes_added_at_the_end_by_both_sides_are_all_kept(tmp_path):
+    n = "Why: it is slow.\n"
+    rc, text = _plan_merged(tmp_path, _plan("OPEN", n), _plan("PARTLY: a", n + "\nMeasured: 3 s\n"), _plan("DONE: b", n + "\nMeasured: 1 s\n"))
+    assert rc == 0 and text == _plan("DONE: b", n + "\nMeasured: 3 s\n\nMeasured: 1 s\n")
+
+
+def test_a_plan_row_nobody_may_guess_stays_a_conflict(tmp_path):
+    op, done = _plan("OPEN"), _plan("DONE: x")
+    for three in ((op, done, _plan("DROPPED: not wanted")), (done, _plan("PARTLY: came back"), _plan("DONE: y")),
+                  (op, done, _plan("PARKED: owner")), (op, _plan("DONE: x", plan="A"), _plan("DONE: y", plan="B")),
+                  (op, _plan("DONE: x", "New words.\n"), _plan("DONE: y", "Other words.\n")), ("", done, _plan("DONE: y"))):
+        rc, text = _plan_merged(tmp_path, *three)
+        assert rc == 1 and "<<<<<<<" in text, three
