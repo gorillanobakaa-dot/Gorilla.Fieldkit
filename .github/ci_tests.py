@@ -481,14 +481,17 @@ def _main(argv):
         return 0
     skip_nodes, reused_files = set(), 0
     evidence_token = os.environ.pop("FIELDKIT_CI_READ_TOKEN", "")
-    if os.getenv("FIELDKIT_REUSE_CI") == "1" and not batch_full():
+    rerun = os.getenv("GITHUB_RUN_ATTEMPT", "1") != "1"          # G18.131: also in a full batch, whose tree is the same
+    if os.getenv("FIELDKIT_REUSE_CI") == "1" and (rerun or not batch_full()):
         import ci_file_proof
 
         selected = tests if tests is not None else sorted({path.as_posix() for root in (Path("tests"), Path("local/tests"))
                                                           for pattern in ("test_*.py", "*_test.py")
                                                           for path in root.rglob(pattern)})
         if selected:
-            if hasattr(ci_file_proof, "reuse_plan"):
+            if rerun and hasattr(ci_file_proof, "reuse_rerun"):
+                pending, skip_nodes, reused_files = ci_file_proof.reuse_rerun(selected, token=evidence_token)
+            elif hasattr(ci_file_proof, "reuse_plan"):
                 pending, skip_nodes, reused_files = ci_file_proof.reuse_plan(
                     selected, token=evidence_token, repair=os.getenv("GITHUB_EVENT_NAME") == "pull_request")
             else:                                     # an older module: file level only
@@ -561,7 +564,7 @@ def _main(argv):
             if status == 0 or passed_nodes:           # C5: a red run still records what passed
                 import ci_file_proof as _cfp
                 write_receipt(Path(proof), report, tests, identity, nodes=passed_nodes,
-                              reused=getattr(_cfp, "LAST", {}).get("files_reused"))
+                              reused=getattr(_cfp, "LAST", {}).get("files_reused"), unrun=record.get("not_run") or ())
             summary(reused_files + len(skip_nodes), ran, len(skip_nodes), proof,
                     durations_of=getattr(sys.modules.get("ci_file_proof"), "LAST", {}).get("files_reused"))
             return planned_rc(status, record)
