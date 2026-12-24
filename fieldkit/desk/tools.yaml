@@ -7603,8 +7603,28 @@ tools:
     linux: e2e-send-linux
     windows: e2e-send-windows
 
+- id: tree
+  title: 'Every harness as one tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode tools can do, with their cookbooks; fk github and fk session open their own'
+  harness: fieldkit
+  doors: {tui_why: "it prints the whole tree at once, for a person and for a model; there is nothing to pick"}
+  entry: [python, -m, fieldkit, tree]
+  path: ${FIELDKIT}/fieldkit/harness/__init__.py
+  inputs:
+  - {name: harness, type: str, required: false, help: "github | session | icons | screens | firefox | kernel | opencode | ..."}
+  - {name: branch, type: str, required: false, help: "one branch of it, or plain words to search for"}
+  - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {0: "printed", 2: "no such harness", 3: "no command fits the words"}
+  platforms: [windows, linux, darwin]
+  cost: quick
+  aliases: [kernel]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_harness_tree.py"]
+  e2e: {linux: e2e-session-linux, windows: e2e-session-windows}
+
 - id: session
-  title: 'One front door for every AI-session tool: fk session list, find, read, export, cost, audit, verify, send, control, rotate, handoff, kpi and the rest; no verb opens a numbered menu'
+  title: 'One front door for every AI-session tool: fk session list, find, read, export, cost, audit, verify, send, control, rotate, handoff, kpi and the rest; no verb shows them as a tree'
   harness: fieldkit
   doors: {tui: "fk session"}
   entry:

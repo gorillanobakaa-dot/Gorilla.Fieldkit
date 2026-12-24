@@ -1,0 +1,20 @@
+# fieldkit tree: each fault must make tests/test_harness_tree.py fail
+#   fieldkit mutate --plan tests/harness_tree_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_harness_tree.py
+- file: fieldkit/harness/trees/github.yaml
+  swap: ['[preflight, preflight-audit, weaken,', '[preflight, weaken,']
+  why: a GitHub command that is in no branch is never found
+- file: fieldkit/harness/__init__.py
+  swap: ['            "by_name": c in by_name}', '            "by_name": False}']
+  why: the door would start a push or a merge under another name, past what reads the command's own name
+- file: fieldkit/harness/__init__.py
+  swap: ['        yield before + (last if end else tee) + text[0]', '        yield before + tee + text[0]']
+  why: the last branch is drawn as if more followed
+- file: fieldkit/harness/__init__.py
+  swap: ['        return "|-- ", "`-- ", "|   "', '        return "├── ", "└── ", "│   "']
+  why: an old console cannot print the tree
+- file: fieldkit/harness/__init__.py
+  swap: ['    return own([words[0], *rest]) if kept else _start(c, rest, run)', '    return _start(c, rest, run)']
+  why: the settings tool would call its own door again and again
+- file: fieldkit/session/cli.py
+  swap: ['    if not argv or argv in [[p["id"]]', '    if argv in [[p["id"]]']
+  why: fk session without a word no longer shows what it can do

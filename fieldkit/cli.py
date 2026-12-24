@@ -2297,7 +2297,7 @@ def build_parser():
     bg.set_defaults(fn=lambda a: __import__("fieldkit.bugreport.cli", fromlist=["main"]).main(a.args))
     ses = sub.add_parser("session", add_help=False,
                          help="one front door for every AI-session tool: list, find, read, export, cost, audit, verify, "
-                              "send, control; no verb opens a menu (fk session)")
+                              "send, control; no verb shows them as a tree (fk session)")
     ses.add_argument("args", nargs=argparse.REMAINDER)
     ses.set_defaults(fn=lambda a: __import__("fieldkit.session.cli", fromlist=["main"]).main(a.args))
     flw = sub.add_parser("flow", add_help=False,
@@ -2586,9 +2586,13 @@ def build_parser():
                              "failures; what cannot be read is listed, never estimated (fieldkit metrics)")
     mt.add_argument("args", nargs=argparse.REMAINDER)
     gh = sub.add_parser("github", add_help=False,
-                        help="guided, verified GitHub setup with profiles: doctor, profiles, explain, plan, apply, "
-                             "check, undo, menu; asks before every change (fieldkit github)")
+                        help="the GitHub harness, one front door: administration, pull requests, tests, merging, loops, "
+                             "releases, settings profiles, limits (fieldkit github)")
     gh.add_argument("args", nargs=argparse.REMAINDER)
+    tr = sub.add_parser("tree", add_help=False,
+                        help="every harness as one tree: GitHub, sessions, icons, screens, Firefox, kernel, OpenCode; its "
+                             "commands and its cookbook at a glance (fk tree, fk tree firefox)")
+    tr.add_argument("args", nargs=argparse.REMAINDER)
     oh = sub.add_parser("overhead", add_help=False,
                         help="how much longer than the bare build script a job took and where the extra time went: "
                              "rework, tests, LLM, waiting for the owner, idle; budget WARN (fieldkit overhead)")
@@ -4317,6 +4321,9 @@ def _main(argv=None):
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
         from . import auditall
         return auditall.main(args[1:])
+    if args[1:] == [] and args[:1] in (["icons"], ["firefox"]):    # no word: what this harness can do
+        from . import harness
+        return harness.door(args[0], [])
     if args[:1] == ["icons"]:                         # IconKit has its own parser: every argument goes to it, --help too
         from .icons import iconkit
         return iconkit.main(args[1:], prog="fieldkit icons")
@@ -4683,9 +4690,13 @@ def _main(argv=None):
     if args[:1] == ["metrics"]:                       # long-horizon proof: how long and how much the harness ran
         from . import metrics
         return metrics.main(args[1:])
-    if args[:1] == ["github"]:                        # guided GitHub setup: profiles, plan, apply with consent, check, undo
+    if args[:1] == ["github"]:                        # the GitHub harness: one front door, with the settings profiles in it
         from . import github
-        return github.main(args[1:])
+        from . import harness
+        return harness.door("github", args[1:], own=github.main)
+    if args[:1] == ["tree"]:                          # every harness as one tree (fieldkit/harness)
+        from . import harness
+        return harness.main(args[1:])
     if args[:1] == ["overhead"]:                      # the job against the bare build script: ratio + where it went
         from . import overhead
         return overhead.main(args[1:])

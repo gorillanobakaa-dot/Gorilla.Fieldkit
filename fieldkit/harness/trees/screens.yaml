@@ -1,0 +1,17 @@
+# The text screen harness: colours, contrast, layout (docs/ui/COOKBOOK.md, fieldkit/ui/palette.yaml).
+title: "The text screen harness: menus and reports a person with dyslexia or ADHD can read"
+door: fk tree screens
+parts:
+- id: colours
+  title: Colours
+  ask: Which colours are there, and can they be read?
+  commands:
+  - {verb: pick, run: theme, does: "choose the colour theme with the arrow keys"}
+  - {verb: list, run: "theme list", does: "every theme"}
+  - {verb: audit, run: "theme audit", does: "check every colour pair (4.5 to 1) and the screen rules"}
+- id: cookbook
+  title: Cookbook
+  ask: How do I build a new screen?
+  commands:
+  - {verb: manual, run: "skills load fieldkit-tui", does: "the rules: one theme, contrast, one action first, a key box, no colour-only focus"}
+  - {verb: new-tool, run: "cookbook next fieldkit new-command", does: "the next step of adding a command a person and a model can find"}
