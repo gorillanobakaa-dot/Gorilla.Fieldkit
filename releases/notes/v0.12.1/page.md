@@ -69,7 +69,7 @@ Nothing new is sent anywhere. There is no account and no tracking. Each file has
 - Debian, Ubuntu or Mint with Python 3.11 or newer (the system adds it), or
 - a Mac with an Intel processor and macOS 10.13 or newer
 
-**Step 1:** Download one file from the list *Assets* on this page. Windows: the file that ends in `setup.exe` (about 59 MB). Debian, Ubuntu and Mint: `.deb` (about 24 MB). Mac: `.pkg` (about 58 MB).
+**Step 1:** Download one file from the list *Assets* on this page. Windows: the file that ends in `setup.exe` (about 71 MB). Debian, Ubuntu and Mint: `.deb` (about 34 MB). Mac: `.pkg` (about 69 MB).
 ✓ The file is in your Downloads folder.
 
 **Step 2:** Double-click it. If Windows warns you, choose **More info**, then **Run anyway**: the file has no paid signature. If a Mac warns you, close the warning, right-click the file and choose **Open**.
@@ -939,9 +939,11 @@ Python 3.11 or newer. Windows: Inno Setup 6. Debian: `dpkg-deb`. macOS: `pkgbuil
 | What | Before | After |
 |------|--------|-------|
 | First start without git | no command tree | command tree built in 3.8 s on the development laptop |
-| Windows setup file | none | about 59 MB, brings Python |
-| Debian package | none | about 24 MB |
-| macOS package | none | about 58 MB, brings Python |
+| Windows setup file | none | about 71 MB, brings Python; 185 MB on the disk, installed in 53 s |
+| Debian package | none | about 34 MB; 130 MB on the disk, first start 13 s |
+| macOS package | none | about 69 MB, brings Python; 300 MB on the disk, first start 49 s |
+
+The times are from the clean GitHub computers that proved this release; an old laptop with a slow disk needs longer.
 
 ### Code changes
 

@@ -28,9 +28,11 @@ Python 3.11 or newer. Windows: Inno Setup 6. Debian: `dpkg-deb`. macOS: `pkgbuil
 | What | Before | After |
 |------|--------|-------|
 | First start without git | no command tree | command tree built in 3.8 s on the development laptop |
-| Windows setup file | none | about 59 MB, brings Python |
-| Debian package | none | about 24 MB |
-| macOS package | none | about 58 MB, brings Python |
+| Windows setup file | none | about 71 MB, brings Python; 185 MB on the disk, installed in 53 s |
+| Debian package | none | about 34 MB; 130 MB on the disk, first start 13 s |
+| macOS package | none | about 69 MB, brings Python; 300 MB on the disk, first start 49 s |
+
+The times are from the clean GitHub computers that proved this release; an old laptop with a slow disk needs longer.
 
 ## Code changes
 

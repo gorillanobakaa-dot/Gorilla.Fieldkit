@@ -51,7 +51,7 @@ Nothing new is sent anywhere. There is no account and no tracking. Each file has
 - Debian, Ubuntu or Mint with Python 3.11 or newer (the system adds it), or
 - a Mac with an Intel processor and macOS 10.13 or newer
 
-**Step 1:** Download one file from the list *Assets* on this page. Windows: the file that ends in `setup.exe` (about 59 MB). Debian, Ubuntu and Mint: `.deb` (about 24 MB). Mac: `.pkg` (about 58 MB).
+**Step 1:** Download one file from the list *Assets* on this page. Windows: the file that ends in `setup.exe` (about 71 MB). Debian, Ubuntu and Mint: `.deb` (about 34 MB). Mac: `.pkg` (about 69 MB).
 ✓ The file is in your Downloads folder.
 
 **Step 2:** Double-click it. If Windows warns you, choose **More info**, then **Run anyway**: the file has no paid signature. If a Mac warns you, close the warning, right-click the file and choose **Open**.
