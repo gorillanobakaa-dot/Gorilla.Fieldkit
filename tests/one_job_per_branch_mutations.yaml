@@ -6,7 +6,7 @@
   swap: ['_branch_in(t["worktree"]) == branch', 'True']
   why: any live job would hold back every repair
 - file: fieldkit/lifecycle/keeper.py
-  swap: [' or gone(pr):', ':']
+  swap: ['        if gone(pr):', '        if False:']
   why: a paid job starts on a conflict that this computer joins by itself
 - file: fieldkit/lifecycle/prwake.py
   swap: ['if code == 0 and head != pr["headRefOid"]:', 'if False:']

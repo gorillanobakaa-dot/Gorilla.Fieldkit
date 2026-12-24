@@ -92,14 +92,14 @@ def _git(repo, *a):
 
 @pytest.fixture
 def repo(tmp_path):
-    """A clone whose main changed line 1 of a file; `real` changed the same line, `apart` changed another file."""
+    """A clone whose main changed line 1 of a file; `fix/real` changed the same line, `fix/apart` changed another file."""
     up, here = tmp_path / "up", tmp_path / "here"
     up.mkdir()
     _git(up, "init", "-q", "-b", "main")
     (up / "a.txt").write_text("one\n", encoding="utf-8")
     _git(up, "add", "-A")
     _git(up, "commit", "-qm", "start")
-    for branch, name in (("real", "a.txt"), ("apart", "b.txt")):
+    for branch, name in (("fix/real", "a.txt"), ("fix/apart", "b.txt")):
         _git(up, "switch", "-q", "-c", branch, "main")
         (up / name).write_text(branch + "\n", encoding="utf-8")
         _git(up, "add", "-A")
@@ -116,7 +116,7 @@ def _pr(up, branch, head=None):
             "mergeStateStatus": "DIRTY", "autoMergeRequest": {"x": 1}}
 
 
-@pytest.mark.parametrize("branch,head,work", [("real", None, True), ("apart", None, False), ("real", "main", False)])
+@pytest.mark.parametrize("branch,head,work", [("fix/real", None, True), ("fix/apart", None, False), ("fix/real", "main", False)])
 def test_a_conflict_that_is_gone_here_starts_no_job_and_wakes_nobody(started, repo, branch, head, work):
     """2026-12-24: 22 pull requests "conflicted" on GitHub, 5 of them joined main here in 0.3 s; each got a paid job."""
     up, here = repo
@@ -133,7 +133,7 @@ def test_one_fetch_answers_every_question_and_a_told_conflict_is_not_asked_again
     up, here = repo
     asked = []
     gone = prwake.joiner(str(here), run=lambda cmd, **kw: asked.append(cmd[3]) or proc.run(cmd, **kw))
-    real, apart = _pr(up, "real"), _pr(up, "apart")
+    real, apart = _pr(up, "fix/real"), _pr(up, "fix/apart")
     assert not gone(real) and gone(apart) and asked.count("fetch") == 1
     told = {f"o/r:conflict:7:{real['headRefOid']}": 1.0}
     assert prwake.conflicts([real], "o/r", 0.0, told, lambda pr: pytest.fail("asked about a conflict already told")) == []

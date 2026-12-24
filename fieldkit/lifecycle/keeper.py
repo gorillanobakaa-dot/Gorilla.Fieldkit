@@ -1619,7 +1619,9 @@ def _conflict_repairs(p, cfg, st, ctx):
     for pr in _open_conflicts(p, ctx["prs"]):
         n, head, branch = pr["number"], pr["headRefOid"], pr["headRefName"]
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch) or gone(pr):
+        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+            continue
+        if gone(pr):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
