@@ -994,7 +994,7 @@ def _last_job_says(p, led, r, rows, live, done_no_pr, ended):
         return (WAITS_BLOCKED if _blocked(p, r, rows, ended, why) else ""), False
     mine = rows.get(r["row"]) or {}
     checked = mine.get("verify") and not mine.get("verify_pending")
-    if done_no_pr and checked and not live and not _unmerged_request(p, led, r["row"]) and _answered(p, r, rows, ended):
+    if done_no_pr and checked and not live and _answered(p, led, r, rows, ended):
         return WAITS_ANSWERED, done_no_pr
     return "", done_no_pr
 
@@ -1006,13 +1006,13 @@ def _unmerged_request(p, led, row):
     return bool(n) and pr_state(p, n) != "MERGED"
 
 
-def _answered(p, r, rows, ended):
+def _answered(p, led, r, rows, ended):
     """True when the verify job of this row ended with nothing to do and the row says the same as then: the next job would
     be paid for the same answer (2026-12-24: five times in a row for one row). Zero is told once: close the row, or
     write into it what is missing. Changed text is new work. A job that says the row is still open answered nothing."""
     from . import batchrows
     said = batchrows.whole(ended[1].get("note") or "").get(r["row"], ("", ""))[0] if ended else "open"
-    if said in ("open", "partly"):
+    if said in ("open", "partly") or _unmerged_request(p, led, r["row"]):
         return False
     mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
     if mine.get("answered_job") != ended[0]:
