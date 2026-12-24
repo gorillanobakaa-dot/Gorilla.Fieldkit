@@ -8,7 +8,8 @@ it_term: plan progress resolution and burndown chart with scope tracking (scope 
 protects_against: Working on the wrong item, and a plan that never finishes because its total keeps growing.
 how_it_works: plan next reads the plan document and shows the current phase and open items; plan progress (fk progress)
   reads past versions from git history to see if open rows grow or shrink. plan master (fk master) keeps the one master
-  plan, with modes board, next-order, queue, pool, gaps and idle (old names stay aliases). No AI model is used.
+  plan, with modes board, next-order, queue, pool, gaps and idle (old names stay aliases),
+  and plan row ID (fk row) shows what already happened to an open row, with the owner's own words about it. No AI model is used.
 limits: It is only as accurate as the plan document is kept. It counts rows, not effort. A renamed row counts as one
   removed and one added, and main is seen only as of the last fetch.
 owner_words:

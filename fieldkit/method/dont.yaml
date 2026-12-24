@@ -1195,6 +1195,11 @@ rules:
     cost: "2026-12-24: five jobs in a row answered 'already fixed on main' for one row; the loop took each answer for no answer, and an idle slot even gave the row its tries back."
     do: "One job may check it. After that the row waits until its text changes, and Zero is told once to close it or to write what is missing."
     proof: tests/test_slotfill.py
+  - id: owner.an-old-row-is-looked-up-before-work
+    dont: "Start work on an old plan row because its state still says open."
+    cost: "2026-12-24: paid work on the Recycle Bin row, which the owner had called working on 2026-12-11; nobody had closed the row, and the owner paid for it again."
+    do: "Run `fk row ID` first. It prints the row's age, the merged commits and the owner's own words. If it looks finished, close it with that evidence or ask once; write no code."
+    proof: tests/test_rowhistory.py
   - id: data.a-new-plan-row-takes-a-free-number
     dont: "Give a new plan row the number after the last one you happened to read."
     cost: "2026-12-24: a new row was written over G17.108, a finished one; the rows went up to 113. Seen before the merge, by luck."
