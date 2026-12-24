@@ -483,7 +483,8 @@ def main(argv=None, prog="fieldkit lessons"):
             print(json.dumps({"rules": [r for r in rules
                                         if all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]}))
         else:
-            print("\n".join(mistakes.dont_lines(words, rules)))
+            from fieldkit.ui import layout
+            layout.say(mistakes.dont_lines(words, rules))
         return 0
     if a.action == "mistake":
         from . import mistakes

@@ -119,6 +119,26 @@ def wrap_body(body, width=MAX_W):
         out += wrap_line(line.rstrip(), width)
     return out
 
+def for_screen(lines, stream=None):
+    """-> LINES for the reader they go to: a person's terminal gets long lines broken at a space, a pipe gets them as they are."""
+    lines = list(lines)
+    return wrap_body(lines, min(MAX_W, width_of() - 1)) if on_screen(stream) else lines
+
+def say(lines, stream=None):
+    """Print LINES for the reader they go to; a letter the terminal cannot show becomes a question mark, never a crash."""
+    import sys
+    stream = stream or sys.stdout
+    enc = getattr(stream, "encoding", None) or "utf-8"
+    for line in for_screen(lines, stream):
+        print(line.encode(enc, "replace").decode(enc), file=stream)
+
+def cut(text, width):
+    """-> TEXT in at most WIDTH characters, cut between two words, with a mark where words are missing."""
+    text = " ".join(str(text).split())
+    if len(text) <= width:
+        return text
+    return (text[:width].rsplit(" ", 1)[0] if " " in text[:width] else text[:width - 1]).rstrip(" ,;:")[:width - 1] + "\u2026"
+
 def keybox(rows):
     """The key box: what to type next, as `command  meaning` pairs. -> lines (a heading, then one row each)."""
     w = max((len(c) for c, _ in rows), default=0)

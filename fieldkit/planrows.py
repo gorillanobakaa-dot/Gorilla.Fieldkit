@@ -341,12 +341,16 @@ def move(base, root=None, run=fkproc.run):
     return [f"{FOLDER}/{i}.md" for _, i, _ in found]
 
 
+def _print_row(text):
+    from .ui import layout
+    layout.say(text.splitlines())
+
+
 def _print_history(ident, root):
     """An old row is never picked up blind (2026-12-24: paid work on a row the owner had called working 13 days before)."""
     from . import rowhistory
-    enc = sys.stdout.encoding or "utf-8"
-    for line in rowhistory.history(ident, root):
-        print(line.encode(enc, "replace").decode(enc))
+    from .ui import layout
+    layout.say(rowhistory.history(ident, root))
 
 
 def cli(verb, rest, a):
@@ -362,7 +366,7 @@ def cli(verb, rest, a):
                 return 0
             p = path_of(rest, root)
             if p.is_file():
-                print(p.read_text(encoding="utf-8"), end="")
+                _print_row(p.read_text(encoding="utf-8"))
                 _print_history(rest, root)
                 return 0
             for rel in PLANS:
