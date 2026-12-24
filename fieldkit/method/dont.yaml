@@ -910,3 +910,18 @@ rules:
     cost: "2026-12-24: the cache of GitHub answers held 7.6 GB in 32,529 files after two weeks, about 0.5 GB more every day; most were questions about finished work that nobody asks again."
     do: "Write the rule for forgetting in the same change as the cache: an answer not asked for in two days goes, looked at once a day."
     proof: "tests/test_analytics.py"
+  - id: tool.measure-memory-from-a-small-program
+    dont: "Read the highest memory of a program you started from a large program of your own."
+    cost: "2026-12-24: on Linux a new process counts the memory of the one that started it. An empty program 'held' 139 MB inside the test runner; one test turned a batch red twice."
+    do: "Start a small program in between and let that one start and measure the target (fieldkit/method/codelimits.py)."
+    proof: "tests/test_codelimits.py"
+  - id: ci.a-red-round-names-every-fault
+    dont: "Repair the first failed test of a batch and push, without reading the rest of the failures."
+    cost: "2026-12-24: each push of a batch is another whole round of CI, 15 to 40 minutes for every request in it."
+    do: "List every failed file of the round first, repair all of them, then push once."
+    proof: "open: the reader of failures is still a session script"
+  - id: loop.a-train-takes-everything-that-is-green
+    dont: "Rebuild a red batch from its old members only."
+    cost: "2026-12-24: the train went out with 2 requests while 18 more were waiting. The same round of CI carried all 20 after they were joined by hand."
+    do: "At every rebuild read the waiting requests again and take all that are ready."
+    proof: "open: a rebuilt batch still keeps only its old members"
