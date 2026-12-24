@@ -3,7 +3,6 @@
 2026-12-23: `fk kpi` said "median 1 min" from green to merged while one pull request in ten had waited over 115 minutes
 and one green pull request had been open for three hours. These tests fail when the slow tail or the pull request that
 is still waiting goes unsaid, when it raises no alarm, or when a draft (parked on purpose) is named. No network."""
-import time
 
 from fieldkit.github import ghnow, kpi
 from fieldkit.method import shipdoctor as sd
@@ -130,80 +129,3 @@ def test_the_snapshot_items_carry_draft_and_commit_time():
     assert res["prs"]["items"] == [
         {"repo": SLUG, "number": 1, "title": "t", "state": "green", "draft": True, "pushed": 123.0},
         {"repo": SLUG, "number": 2, "title": "u", "state": "red", "draft": False, "pushed": 456.0}]
-
-
-# ---- fk ship numbers --------------------------------------------------------------------------------------------------
-T0 = sd._t("2026-12-11T00:00:00Z")
-
-
-def iso(t):
-    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
-
-
-def run_of(i, sha, ago_min, conclusion="success"):
-    return {"id": i, "head_sha": sha, "head_branch": f"b-{sha}", "conclusion": conclusion, "updated_at": iso(T0 - ago_min * 60)}
-
-
-def github(open_prs, by_sha, merged_waits=range(1, 11)):
-    """Ten merged pull requests that waited 1..10 minutes after green; `open_prs`; `by_sha` = runs read one head at a time."""
-    merged = [{"merged_at": iso(T0 - 6000 + w * 60), "updated_at": iso(T0 - 6000 + w * 60), "head": {"sha": f"m{w}", "ref": f"b-m{w}"}}
-              for w in merged_waits]
-    window = [run_of(w, f"m{w}", 100) for w in merged_waits] + [run_of(900, "inwin", 185)]
-    asked = []
-
-    def get(path):
-        asked.append(path)
-        if "head_sha=" in path:
-            return {"workflow_runs": by_sha.get(path.split("head_sha=")[1].split("&")[0], [])}
-        if "/jobs" in path:
-            return {"jobs": []}
-        if "event=pull_request" in path:
-            return {"workflow_runs": window}
-        if "state=closed" in path:
-            return merged
-        if "state=open" in path:
-            return open_prs
-        return {"mergeable_state": "clean"}
-    get.asked = asked
-    return get
-
-
-def open_pr(n, sha, updated_ago_min, draft=False):
-    return {"number": n, "draft": draft, "updated_at": iso(T0 - updated_ago_min * 60), "head": {"sha": sha, "ref": f"b-{sha}"}}
-
-
-OPEN = [open_pr(20, "inwin", 190),                    # green in the recent run list, 185 min ago
-        open_pr(21, "parked", 900, draft=True),       # green for 15 h but a draft: parked on purpose
-        open_pr(22, "mixed", 400),                    # one run passed, one failed: not green
-        open_pr(23, "old", 800),                      # green 300 min ago, its runs left the recent list
-        open_pr(24, "going", 20),                     # a run still going
-        open_pr(25, "norun", 10)]                     # no run at all
-BY_SHA = {"parked": [run_of(1, "parked", 900)], "mixed": [run_of(2, "mixed", 400), run_of(3, "mixed", 390, "failure")],
-          "old": [run_of(4, "old", 310), run_of(5, "old", 300, "skipped")], "going": [run_of(6, "going", 15, None)]}
-
-
-def test_ship_numbers_names_the_oldest_green_pull_request_still_open():
-    n = sd.numbers(SLUG, days=2, get=github(OPEN, BY_SHA), now=T0)
-    assert (n["oldest_green_open_pr"], n["oldest_green_open_min"], n["green_open"], n["green_open_checked"]) == (23, 300, 2, 5)
-    assert (n["green_to_merged_min"], n["green_to_merged_slow_min"]) == (5.5, 9)
-    lines = "\n".join(sd.number_lines(n))
-    assert "minutes, green to merged:  5.5 (median of 10; the slowest 1 in 10 over 9)" in lines
-    assert "oldest green PR still open: #23, green for 300 min (2 green of 5 looked at)" in lines
-
-
-def test_only_the_longest_untouched_are_looked_at_and_a_recent_run_costs_no_read():
-    get = github(OPEN, BY_SHA)
-    n = sd.numbers(SLUG, days=2, get=get, now=T0, open_cap=1)
-    assert (n["oldest_green_open_pr"], n["green_open"], n["green_open_checked"]) == (23, 1, 1)
-    get = github([open_pr(20, "inwin", 190)], BY_SHA)
-    n = sd.numbers(SLUG, days=2, get=get, now=T0)
-    assert (n["oldest_green_open_pr"], n["oldest_green_open_min"]) == (20, 185)
-    assert not [p for p in get.asked if "head_sha=" in p]
-
-
-def test_with_no_green_pull_request_open_the_line_says_none():
-    n = sd.numbers(SLUG, days=2, get=github([open_pr(22, "mixed", 400), open_pr(25, "norun", 10)], BY_SHA), now=T0)
-    assert (n["oldest_green_open_pr"], n["oldest_green_open_min"], n["green_open"]) == (None, None, 0)
-    assert "oldest green PR still open: none (2 looked at)" in "\n".join(sd.number_lines(n))
-    empty = sd.numbers(SLUG, get=lambda p: {} if "actions" in p else [], now=0)
-    assert empty["green_to_merged_slow_min"] is None and "none (0 looked at)" in "\n".join(sd.number_lines(empty))

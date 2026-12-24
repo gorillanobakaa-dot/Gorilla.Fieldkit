@@ -316,6 +316,7 @@ def lookback(owner=None, repos=None, since_s=48 * 3600, gh=None, now=None):
                     "queue": queue_stats(jobs, now),
                     "cancelled_by": NM + " (GitHub's API does not say who cancelled a run)"},
            "main": {k: {"red": v["red"], "since": v["since"],
+                        "red_in": sorted(w for w, x in v["workflows"].items() if x["red"]),
                         "red_to_green_median_s": median(v["red_to_green_s"]) if v["red_to_green_s"] else None,
                         "red_spells": len(v["red_to_green_s"])} for k, v in spells.items()},
            "flaky": {"reruns": len(reruns), "passed_on_rerun": len(flaky),
@@ -366,7 +367,7 @@ def render_lookback(res):
         L.append("  " + r["note"])
     L.append(f"  who cancelled: {r['cancelled_by']}")
     for repo, m in sorted(res["main"].items()):
-        state = "RED" if m["red"] else "green"
+        state = f"RED in {', '.join(m['red_in'])}" if m["red"] else "green"
         since = time.strftime("%d %b %H:%M", time.localtime(m["since"])) if m["since"] else NM
         fix = f", red to green median {human(m['red_to_green_median_s'])} over {m['red_spells']} spells" if m["red_spells"] else ""
         L.append(f"Main of {repo.split('/')[-1]}: {state} since {since}{fix}")

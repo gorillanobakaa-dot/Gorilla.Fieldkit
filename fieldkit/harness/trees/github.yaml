@@ -21,7 +21,6 @@ parts:
   - {verb: seconds, run: "kpi seconds", does: "which rules of the keeper's last round were slow"}
   - {verb: rows, run: "kpi rows", does: "plan rows that say DONE and name no proof"}
   - gh-speed
-  - gh-numbers
   - gh-since
   - gh-findings
 - id: requests

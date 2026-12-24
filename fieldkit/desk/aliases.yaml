@@ -157,7 +157,7 @@ aliases:
   identity:     {run: "ship preflight --only identity", does: "does every commit of this branch carry the owner's noreply email, not a stranger's?"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
-  gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
+  gh-numbers:   {run: "kpi", does: "the old name of fk kpi: merges per day and how long a green change waits"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   train:        {run: "ship batch run", does: "the merge train: send all the finished changes into main together, tested once"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
