@@ -1,0 +1,10 @@
+# The session harness. Each command is a verb of fieldkit/session/core.py ROUTES; its line is read from there.
+# refusals and kpi are about GitHub and the guards: they stand in github.yaml and keep working here as before.
+title: "The session harness: every AI session of every agent"
+door: fk session
+parts:
+- {id: look, title: Find and read, ask: "Which session was it and what did it do?", commands: [list, find, read, review, where, id, hidden]}
+- {id: money, title: Cost, ask: "What did it cost and which model did the work?", commands: [cost, models, metrics]}
+- {id: steer, title: Steer, ask: "How do I reach it or stop it?", commands: [send, control, sessions, rotate, handoff, roundup]}
+- {id: proof, title: Audit, ask: "Did the promised repairs hold?", commands: [audit, verify]}
+- {id: save, title: Keep and learn, ask: "How is it kept and reused?", commands: [keep, export, selection, capture, harvest, teach]}
