@@ -477,6 +477,12 @@ class Ports(HookPorts):
         from ..zero import schedule
         return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
 
+    def rules_follow(self):
+        """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
+        Only a hand-typed `fieldkit sync --apply` did it, so on 2026-12-24 five agents still had old rules."""
+        return detached([sys.executable, "-c", "from fieldkit.core import sync; sync.rules_row(); sync.portable_row()"],
+                        updated_folder(self.repo))
+
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
         rows = []
@@ -486,6 +492,8 @@ class Ports(HookPorts):
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
+        if any(x.get("verdict") == "TAKEN" and Path(x["repo"]) == Path(self.repo) for x in rows):
+            self.rules_follow()
         return rows
 
     def main_state(self):                                # rule main_red

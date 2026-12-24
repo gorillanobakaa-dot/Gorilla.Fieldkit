@@ -1,5 +1,6 @@
 """fieldkit gaps (G11.45): what this computer has that a fresh install would not. Fixture homes only."""
 import json
+import re
 
 from fieldkit import gaps
 
@@ -159,3 +160,31 @@ def test_a_keeper_named_task_is_judged_but_the_keeper_timer_is_not_a_gap(monkeyp
     monkeypatch.setattr(gaps, "_tasks", lambda: ["Fieldkit keeper", "Fieldkit ZeroKeeper old"])
     out = gaps.scan_tasks({})
     assert len(out) == 1 and "ZeroKeeper" in str(out[0])
+
+
+def test_a_lesson_only_in_the_agents_notes_is_a_gap(tmp_path, monkeypatch):
+    """P76: the check for such notes was built and nothing ran it; three notes had no place in the source."""
+    h, mine = _home(tmp_path), tmp_path / "my project"
+    monkeypatch.setattr(gaps, "main_checkout", lambda: mine)
+    notes = h / ".claude" / "projects" / re.sub("[^A-Za-z0-9]", "-", str(mine)) / "memory"
+    assert gaps.scan_memory(h, {}) == []                                  # no notes, or another agent: nothing to say
+    notes.mkdir(parents=True)
+    (notes / "MEMORY.md").write_text("index", encoding="utf-8")
+    (notes / "a.md").write_text("---\nname: brand-new-lesson\n---\n", encoding="utf-8")
+    (notes / "b.md").write_text("---\nname: ask-add-to-git\n---\n", encoding="utf-8")        # it has its line
+    found = [g for g in gaps.scan(h, {}, home_only=True) if g["kind"] == "memory"]
+    assert len(found) == 1 and "brand-new-lesson" in found[0]["what"]
+    assert gaps.scan_memory(h, {"memory": {"brand-new-lesson": "a reason"}}) == []
+
+
+def test_the_rules_follow_when_the_keeper_takes_new_code(tmp_path, monkeypatch):
+    from fieldkit.core import sync
+    from fieldkit.lifecycle import keeper
+    p, went = keeper.Ports(repo=str(tmp_path)), []
+    monkeypatch.setattr(keeper, "detached", lambda argv, cwd, **kw: went.append(argv[-1]))
+    monkeypatch.setattr(sync, "repos", lambda: [tmp_path])
+    for verdict, n in (("OK", 0), ("TAKEN", 1)):
+        monkeypatch.setattr(sync, "state", lambda r, fetch, v=verdict: {"repo": str(r), "verdict": v})
+        p.checkout_rows()
+        assert len(went) == n
+    assert "rules_row" in went[0] and "portable_row" in went[0]
