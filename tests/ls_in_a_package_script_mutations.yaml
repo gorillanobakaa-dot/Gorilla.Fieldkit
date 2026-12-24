@@ -1,0 +1,4 @@
+- file: fieldkit/peers/keepalive/link-rescue-firewall.sh
+  swap: ["set -eu\n", "set -eu\nold=$(ls /home /Users)\n"]
+  count: 1
+  why: "a script that stops at the first failure must not take a list from a bare ls"

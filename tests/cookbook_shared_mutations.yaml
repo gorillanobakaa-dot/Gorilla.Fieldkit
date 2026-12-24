@@ -22,3 +22,7 @@
   swap: ["{id: OLD, uses: github/old-copy,", "{id: OLD, uses: github/main,"]
   count: 1
   why: "a release goes out without the proof that an old copy cannot hide it"
+- file: projects/gorilla-opencode/cookbook.yaml
+  swap: ["uses: github/old-copy, next: SAME}", "uses: github/old-copy, next: R5}"]
+  count: 1
+  why: "a release skips the check that its own packages were the ones installed in the proof"
