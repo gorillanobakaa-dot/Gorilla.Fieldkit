@@ -62,6 +62,7 @@ def _ancestor(repo, commit, release):
 
 
 _MERGED = {}  # (slug, PR number) -> merge commit. Only a MERGED PR is kept: a merged pull request never changes back.
+_LOADED = []  # one entry once the state file was read in this process
 
 
 def _state_file():
@@ -70,8 +71,8 @@ def _state_file():
 
 def _load_merged():
     """The merged PRs seen on an earlier release run, read once per process (one small file, bounded by the list)."""
-    if not _MERGED.get("_loaded"):
-        _MERGED["_loaded"] = True
+    if not _LOADED:
+        _LOADED.append(True)
         try:
             for k, oid in json.loads(_state_file().read_text(encoding="utf-8")).items():
                 slug, _, n = k.rpartition("#")
@@ -83,7 +84,7 @@ def _load_merged():
 def _remember(slug, n, oid):
     _MERGED[(slug, n)] = oid
     try:
-        rows = {f"{s}#{k}": v for (s, k), v in _MERGED.items() if s != "_loaded"}
+        rows = {f"{s}#{k}": v for (s, k), v in _MERGED.items()}
         _state_file().parent.mkdir(parents=True, exist_ok=True)
         _state_file().write_text(json.dumps(rows, indent=1), encoding="utf-8")
     except OSError:
