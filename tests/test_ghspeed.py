@@ -116,3 +116,52 @@ def test_a_finished_day_is_listed_once_and_today_is_always_listed(tmp_path, monk
     again, _ = ghspeed.read_runs(None, "o/r", days, now=now)
     assert len(first) == len(again) == 3
     assert len(asked) == 3 + 1                     # G19.96: the two finished days stay on disk; today is asked again
+
+
+class _Merges:
+    """GitHub's search over `times`: at most 1000 are listed, as on GitHub; counts the questions."""
+    def __init__(self, times):
+        self.times, self.asked = times, 0
+
+    def json(self, *args):
+        self.asked += 1
+        a, b = next(x for x in args if x.startswith("q=")).split("merged:")[1].split("..")
+        hit = [t for t in self.times if ghspeed.ts(a) <= t <= ghspeed.ts(b)]
+        at = int(next((x[6:] for x in args if x.startswith("after=")), 0))
+        nodes = [{"number": t, "createdAt": ghspeed.iso(t), "mergedAt": ghspeed.iso(t)} for t in hit[at:at + 100]]
+        more = at + 100 < min(len(hit), 1000)
+        return {"data": {"search": {"issueCount": len(hit), "nodes": nodes,
+                                    "pageInfo": {"hasNextPage": more, "endCursor": str(at + 100)}}}}, ""
+
+
+def test_a_quiet_repository_is_asked_once_and_a_busy_one_is_read_whole():
+    start = 1_700_000_000
+    quiet = _Merges([])
+    assert ghspeed.read_merged(quiet, "o/r", start, start + 14 * ghspeed.DAY) == ([], 0) and quiet.asked == 1
+    busy = _Merges([start + 400 * i for i in range(2500)])
+    got, cut = ghspeed.read_merged(busy, "o/r", start, start + 14 * ghspeed.DAY)
+    assert cut == 0 and sorted(m["number"] for m in got) == busy.times
+
+
+def test_a_search_that_fails_is_said():
+    class Gone:
+        def json(self, *_a):
+            return None, "no network"
+    assert ghspeed.read_merged(Gone(), "o/r", 0, ghspeed.DAY) == ([], 1)
+
+
+def test_no_new_run_is_begun_after_the_time_is_used(monkeypatch, tmp_path):
+    monkeypatch.setenv("FIELDKIT_GHNOW_DIR", str(tmp_path))
+    asked = []
+    monkeypatch.setattr(ghspeed.ghhist, "jobs_of", lambda _gh, r: asked.append(r["id"]) or [])
+    runs = [dict(run(i, "push", "success", i), repo="a/b") for i in range(1, 5)]
+    (tmp_path / "jobs").mkdir()
+    (tmp_path / "jobs" / f"1-{runs[0]['attempt']}.json").write_text("[]", encoding="utf-8")
+    assert ghspeed.read_jobs(None, runs, 10, seconds=-1) == ({1: []}, 4) and asked == [1]
+    assert set(ghspeed.read_jobs(None, runs, 10)[0]) == {1, 2, 3, 4}
+
+
+def test_a_finished_day_with_more_runs_than_github_lists_is_stored_too(tmp_path):
+    f = tmp_path / "day.json"
+    ghspeed._keep_finished_day(f, [{"status": "completed"}] * 1000, 100, 1000)
+    assert len(ghspeed._finished_day(f)) == 1000
