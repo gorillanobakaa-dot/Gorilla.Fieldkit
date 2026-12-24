@@ -130,6 +130,14 @@ def test_a_row_that_got_a_job_while_the_pass_ran_is_not_started_twice(env, tmp_p
     assert st["slot_waits"]["F4"] == slotfill.WAITS_RUNNING
 
 
+def test_a_row_whose_job_runs_when_the_pass_begins_is_not_even_a_candidate(env, tmp_path):
+    """The last look before a start would catch it too, but only after the row took the place of a free one."""
+    env.led = {"J9": job(tmp_path, "15:16:00", status="started")}
+    st = run(env, {}, dict(env.led))
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+    assert "F4" not in st["slot_waits"], "it was chosen, and only the last look stopped it"
+
+
 def test_a_free_row_still_starts(env):
     run(env, {}, {})
     assert [b.name for b, _ in env.started] == ["row-F4.md"], "nothing holds F4: the oldest open row starts, as before"
