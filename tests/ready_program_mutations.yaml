@@ -7,7 +7,7 @@
   swap: ['    if not program or hashlib.sha256(program).hexdigest() != known.get(name):', '    if not program:']
   why: a program that differs from the release's own list is used
 - file: fieldkit/desk/auditbin.py
-  swap: ['        if 0 <= now() - tried.stat().st_mtime < AGAIN:', '        if False:']
+  swap: ['        if -60 < now() - tried', '        if False and now() - tried']
   why: a computer with no network waits again at each command
 - file: fieldkit/desk/auditbin.py
   swap: ['is_file() and sha256(folder / n) == want)', 'is_file())']
@@ -18,3 +18,8 @@
 - file: fieldkit/desk/audit.py
   swap: ['        return (_bring()[0] or exe) if auditbin.old(exe) else exe', '        return exe']
   why: the program of an old release stays for ever
+- file: fieldkit/desk/auditbin.py
+  swap:
+  - "        if -60 < now()"
+  - "        if 0 <= now()"
+  why: a file dated some ms ahead of the clock (Windows) would send the computer to the network at each command

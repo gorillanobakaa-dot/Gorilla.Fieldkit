@@ -190,7 +190,9 @@ def test_a_computer_without_network_is_not_kept_waiting_at_each_command(tmp_path
     monkeypatch.setenv("FIELDKIT_RELEASES_URL", (tmp_path / "gone.json").as_uri())
     assert auditbin.bring(folder)[0] is None
     monkeypatch.setenv("FIELDKIT_RELEASES_URL", (tmp_path / "feed.json").as_uri())
-    assert "less than an hour ago" in auditbin.bring(folder)[1]
+    wrote = (folder / "tried.txt").stat().st_mtime
+    for seen in (wrote - 0.02, wrote, wrote + 3500):      # Windows dates a new file some ms ahead of the clock
+        assert "less than an hour ago" in auditbin.bring(folder, now=lambda s=seen: s)[1]
     assert auditbin.bring(folder, now=lambda: time.time() + 3700, say=lambda _: None)[0], "an hour later it tries again"
 
 
