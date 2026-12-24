@@ -53,3 +53,11 @@ def test_main_routes_apply_through_the_renamer_and_a_scan_keeps_its_exit_code(tm
     assert size.main(["apply", "P"]) == 4
     assert "undo: fieldkit size undo J" in capfd.readouterr().out
     assert size._run_scan(bat, ["hash", "X"]) == 4
+
+
+def test_main_routes_undo_through_the_renamer(tmp_path, monkeypatch, capfd):
+    """apply, recycle and move are renamed on the way to the bin; undo, copy and trash only by their place in the list."""
+    bat = _launcher(tmp_path, "gorilla-size", "print('again: gorilla-size apply P')\n")
+    monkeypatch.setenv("FIELDKIT_GORILLA_SIZE", str(bat))
+    assert size.main(["undo", "J"]) == 0
+    assert "again: fieldkit size apply P" in capfd.readouterr().out

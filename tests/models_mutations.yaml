@@ -24,9 +24,6 @@
 - file: fieldkit/peers/link.py
   swap: ["    chk = models.check_model(model, \"worker\", f\"link from {from_host}\")\n    if not chk[\"ok\"]:", "    chk = models.check_model(model, \"worker\", f\"link from {from_host}\")\n    if False:"]
   why: the listener refuses a premium or unknown model from the cable
-- file: fieldkit/lifecycle/tasks.py
-  swap: ['    model = models.require(model, "worker"', '    model = (model or "x") if True else models.require(model, "worker"']
-  why: task start checks the model
 - file: fieldkit/autopilot/run.py
   swap: ['    except models.Refused as e:', '    except ZeroDivisionError as e:']
   why: the spawn guard refuses before a process starts

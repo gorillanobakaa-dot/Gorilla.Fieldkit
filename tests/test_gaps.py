@@ -249,3 +249,25 @@ def test_a_row_is_written_in_the_checkout_the_caller_stands_in(tmp_path, monkeyp
     assert str(row.parent) in capsys.readouterr().out
     monkeypatch.chdir(tmp_path)                               # in no checkout: the program's own
     assert gaps.rows_here() == tmp_path / "installed"
+
+
+def test_only_the_looks_of_the_waiting_kinds_run_and_only_a_repaired_gap_is_closed(tmp_path):
+    """Asked just before a job is paid (2026-12-24: six paid jobs for one repaired gap)."""
+    ran = []
+    there, gone = gaps._gap("memory", "still-there", "w", "f"), gaps._gap("memory", "repaired", "w", "f")
+    other, odd = gaps._gap("rules", "not-asked", "w", "f"), "G11.45-unknownkind-x-123456"
+    looks = {"memory": [lambda home, bd: ran.append("memory") or [there]], "rules": [lambda home, bd: ran.append("rules") or []]}
+    (tmp_path / "rows").mkdir()
+    for i in (there["id"], gone["id"], other["id"], odd):
+        (tmp_path / "rows" / f"{i}.md").write_text("x", encoding="utf-8")
+    assert gaps.close_repaired(tmp_path, [there["id"], gone["id"], odd], tmp_path, looks) == [gone["id"]]
+    assert ran == ["memory"]
+    assert {f.stem for f in (tmp_path / "rows").glob("*.md")} == {there["id"], other["id"], odd}
+    assert (tmp_path / "closed" / f"{gone['id']}.md").is_file()
+
+
+def test_every_kind_a_look_can_report_has_its_look():
+    import inspect
+    import re
+    kinds = set(re.findall(r'_gap\("([a-z_]+)"', inspect.getsource(gaps)))
+    assert {k.replace("_", "-") for k in kinds} == set(gaps.LOOKS)
