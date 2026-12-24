@@ -449,16 +449,6 @@ rules:
     cost: "Code from 15:03 ran all day on 2026-12-22; a repair merged at 17:10 was not in it and one finished job got seven reviewer and repair sessions on the costly model."
     do: "Anything that starts by itself or waits runs ONE copy, the tree that follows every merge (Fieldkit-installed). A work folder's code is only what CI tests."
     proof: "open: PR 2438 (timers stand in the updated tree) and the router refusal of a wait typed in an older folder"
-  - id: tool.update-changes-places-in-one-step
-    dont: "Update a running program by removing the old copy first and writing the new one after it."
-    cost: "2026-12-24 19:48: `fieldkit` was 'command not found' for about 20 seconds at every update, and each hook that started then failed; on an old disk it is minutes, and a power cut leaves nothing."
-    do: "Build the new copy in a folder beside the old one, start it once, then change places by renaming, all or none (fieldkit/core/wheelswap.py: 17 ms)."
-    proof: tests/test_wheelswap.py
-  - id: gate.a-red-nobody-waits-for
-    dont: "Read green on the required checks as green."
-    cost: "The install proof of Gorilla OpenCode was red on two merged requests; it was not a required check and did not run on the tagged commit, so v0.1.192 got its tag with a broken Debian installer (2026-12-24, stopped by hand before publishing)."
-    do: "Before a tag, read every workflow that ran on the release's commits: the newest run of each must be green (`fieldkit ship release-ready`, row left-red)."
-    proof: tests/test_redleft.py
   - id: guard.one-program-per-file-is-slow-and-hides-holes
     dont: "Start one git program per file or per commit in a check that runs at every push, or tell a header from a file's own text by its first characters alone."
     cost: "2026-12-24: a push that joined main (187 files) waited 15.4 s for 290 git programs, on a fast laptop. The same check skipped, in older commits, every file with an accent in its name and every line after one that starts with two plus signs."
@@ -469,6 +459,16 @@ rules:
     cost: "2026-12-24: the audit named four imports of the tool router, 2 ms each. A profile of one whole call (76 ms, at every tool call of every session) named others: unchanged code read again 25 ms, every parent process asked for 18 ms, the state folder looked up 19 times 11 ms. Those three repaired: 43 ms."
     do: "Run the hook as the server runs it, three times, profile the last call, and cut from the top of that list. Keep compiled code, never the module; compare the file's time and size before it is used."
     proof: tests/test_hookd_cpu.py
+  - id: tool.update-changes-places-in-one-step
+    dont: "Update a running program by removing the old copy first and writing the new one after it."
+    cost: "2026-12-24 19:48: `fieldkit` was 'command not found' for about 20 seconds at every update, and each hook that started then failed; on an old disk it is minutes, and a power cut leaves nothing."
+    do: "Build the new copy in a folder beside the old one, start it once, then change places by renaming, all or none (fieldkit/core/wheelswap.py: 17 ms)."
+    proof: tests/test_wheelswap.py
+  - id: gate.a-red-nobody-waits-for
+    dont: "Read green on the required checks as green."
+    cost: "The install proof of Gorilla OpenCode was red on two merged requests; it was not a required check and did not run on the tagged commit, so v0.1.192 got its tag with a broken Debian installer (2026-12-24, stopped by hand before publishing)."
+    do: "Before a tag, read every workflow that ran on the release's commits: the newest run of each must be green (`fieldkit ship release-ready`, row left-red)."
+    proof: tests/test_redleft.py
   - id: tool.read-back-what-you-write
     dont: "Write a file in a form of your own and leave the tools that read such files without it."
     cost: "`fieldkit relapse` read both exported sessions of 2026-12-24 as a plain log, found 1 and 2 failures in 9 MB, and nothing said that commands were missing from them."
@@ -755,6 +755,31 @@ rules:
     cost: "2026-12-23: 13 of the day's first 14 merge-train batches were closed unmerged and green PRs waited over 3 h. A red that no member's tests named was closed with advice to re-run it; nobody reads that line at night."
     do: "The program does the next step itself, once, writes down that it did, and only then reports."
     proof: tests/test_batch.py
+  - id: guard.fix-the-form-you-read
+    dont: "Read the printed output of git in a check, and leave its form to the settings of the person."
+    cost: "2026-12-24: with `diff.noprefix` or `color.ui=always` set, the privacy check of a push found no file names, read nothing and said clean. `log.showRoot=false` hid the whole first commit."
+    do: "Name every part of the form on the command line (prefix, colour, external programs), and make text in an unknown form a finding. One test for each setting."
+    proof: tests/test_push_check_reads_all.py
+  - id: code.an-undo-goes-on-past-a-stuck-file
+    dont: "Stop putting files back at the first one that will not move."
+    cost: "2026-12-24: one file held open during a failed update kept every file after it away, so the command would have been gone although its old copy lay beside it. Found by a test, before release."
+    do: "Try every file, then say which one is still out of place."
+    proof: tests/test_wheelswap.py
+  - id: ci.a-proof-list-outside-the-search-never-runs
+    dont: "Look for proof lists in one folder, and take a list that exists for a list that runs."
+    cost: "Two lists in the package folders had never run on GitHub; on their first run no test noticed seven of their faults (2026-12-24)."
+    do: "Find the lists by name in every folder. A list names every test file that sees its faults."
+    proof: tests/test_ci_proofs.py
+  - id: ci.a-test-proves-its-case-was-there
+    dont: "Set up a special case in a test and check only the answer."
+    cost: "The test for a very long last line was green from 2026-12-11 to 2026-12-24 without reading one: the index is saved only now and then, so the check it was about was skipped."
+    do: "First assert that the case is there (the index ends at the long line), then the answer. Plant the fault once and see the test fail."
+    proof: tests/capture/test_hook_heat.py
+  - id: hook.an-early-way-out-asks-the-switch-first
+    dont: "Give a busy computer a short way through a hook that runs before the on/off switch is read."
+    cost: "Nothing would have noticed if such a way had kept a person's calls in a waiting file while recording was off (2026-12-24, a planted fault no test saw)."
+    do: "The switch is the first question of every way, also of the short one, and a test takes the short way with the switch off."
+    proof: tests/capture/test_hook_heat.py
   - id: session.a-parallel-brief-names-no-shared-file
     dont: "Give parallel jobs a brief that names one file path outside their own work folder."
     cost: "2026-12-23: ten trim jobs were told to write ../pr-body.md; all wrote the same file and their PR texts were mixed (the code was right). Nine plan rows had to be rewritten from the merge diffs."
@@ -1290,6 +1315,11 @@ rules:
     cost: "2026-12-24: the rule for unknown commands stopped 22 whole lines in a day, the good commands with the wrong one. Four helper functions and five tests existed only to repair its false alarms."
     do: "Let the program answer, and put the better hint into its answer. Refuse in front only what would do harm or cost much before it fails."
     proof: "tests/test_cmdtree.py"
+  - id: tool.a-window-is-handed-to-another-program
+    dont: "Name the culprit of a console window from the parents of the program that owns the window, and stop there."
+    cost: "2026-12-24: Windows Terminal takes a new console over. The owner is then OpenConsole.exe below a Windows service: the watch blamed Windows, and a test run lost 15 minutes because its guard called its own window somebody else's."
+    do: "Look for the conhost.exe that started just before the OpenConsole: its parent opened the window. Nobody fits: say so, blame no one."
+    proof: tests/test_hog_flash.py
   - id: tool.a-background-program-hides-the-windows-of-its-children
     dont: "Start a program with a plain subprocess call from code that can also run in the background."
     cost: "2026-12-24: every step of a background job opened a terminal window over the person's work and took the keyboard while they typed. The exception list said 'only autopilot steps reach it'; background jobs did too."
@@ -1425,11 +1455,26 @@ rules:
     cost: "2026-12-22 to 24: the install proof of Gorilla OpenCode was red on two requests. It was not a required check, both were merged, the main branch looked green and version 0.1.192 got its tag."
     do: "Run the proof on main as well, so the red stands on the commit that gets the tag, and read every workflow of that commit before tagging."
     proof: "tests/cookbook_shared_mutations.yaml"
+  - id: ci.a-proof-that-never-ran
+    dont: "Write a proof that runs only on the day of a release, and call it done without one run."
+    cost: "2026-12-24: the install proof of Gorilla Firefox was in its repository, and looked for a program name that the Debian package does not hold. No run had shown it, and version 160 was published without an install proof. The first run found that its Debian package does not name a library it needs, so it does not start on a Debian without a desktop; the graphics driver of a desktop brings that library."
+    do: "Run the proof once, before the merge, on the newest published release (gorilla-firefox .github/workflows/installed-release.yml), and again whenever the proof changes."
+    proof: "tests/cookbook_shared_mutations.yaml"
+  - id: message.an-empty-container-is-not-a-desktop
+    dont: "Tell the owner that a published program does not start, when the proof was an empty container."
+    cost: "2026-12-24: the owner read that Gorilla Firefox 160 does not start on a clean Debian, and asked what had broken. Nothing had changed since its release; only a system without a desktop lacks the library."
+    do: "Say in the same sentence which computers are touched and which are not, and check that against the packages a normal desktop brings."
+    proof: "fieldkit/method/dont.yaml"
   - id: gate.main-is-the-first-to-ask
     dont: "Add a gate or change a list that a check compares, when that check runs only on main."
     cost: "2026-12-24: a new gate for every repository was green at the request. The script that compares the list of gates ran only on main and turned it red, and version 0.12.1 waited."
     do: "Give a quick check that only main runs a gate of its own in fieldkit/method/preflight.yaml, awake on the files it compares."
     proof: "fieldkit/method/preflight.yaml"
+  - id: gate.a-check-that-can-never-pass-again
+    dont: "Give a step a check that the next action makes impossible, such as asking whether a tag is free after the tag was pushed."
+    cost: "2026-12-24: version 0.12.1 was tagged, built and proven, and could not be published: the step before the tag was not recorded in time, and its check says no for ever once the tag exists."
+    do: "Let the check read what the step leaves behind (the tag on GitHub), and leave the questions to the command that pushes it."
+    proof: "projects/fieldkit/cookbook.yaml"
   - id: port.a-new-computer-has-no-git
     dont: "Start git, a compiler or any other developer program from code that runs on a user's first start, and take it for granted."
     cost: "2026-12-24: the proof of the double-click installer ran on clean computers. Without git the first start of Fieldkit stopped with an error and had no commands; the public v0.12.0 has the same fault for everyone who installs it from the zip. Every earlier test ran on computers that have git."
