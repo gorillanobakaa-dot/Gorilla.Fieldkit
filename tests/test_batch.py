@@ -1112,3 +1112,11 @@ def test_who_is_named_is_read_only_from_what_failed_tests_said_and_only_for_a_fi
     two = batch.find_culprit(["E   README.md has no title", "FAILED tests/t.py::t"], files, tests_of_=lambda pr: set())
     assert two["state"] == "candidates"                                  # two named: searched as before
 
+
+
+def test_a_failed_test_name_is_read_only_from_a_line_that_starts_with_failed():
+    """G18.117: batch PR 2777 read `tests/t.py::t"]),` from a printed source line; it blames and clears nobody."""
+    from fieldkit.method import strikes
+    log = ['E   assert "FAILED tests/t.py::t"]),', 'shard 4\t2026-12-23T16:20:11Z FAILED tests/a.py::test_x[1] - boom',
+           "FAILED tests/b.py::test_y"]
+    assert strikes.failed_tests(log) == {"tests/a.py::test_x[1]", "tests/b.py::test_y"}
