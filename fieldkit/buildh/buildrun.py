@@ -630,7 +630,10 @@ def cpu_busy_percent(sample=2.0):
         return None
 
 
-def wait_for_idle(say, busy_max=35.0, timeout=600, sleep=time.sleep):
+BUSY_MAX = 35.0          # above this % of processor use a load of our own shows nothing: the sensor cannot rise further
+
+
+def wait_for_idle(say, busy_max=BUSY_MAX, timeout=600, sleep=time.sleep):
     """The proof loads the CPU and expects the sensor to rise; on a machine already busy (02 Oct 11:40: the test
     suite ran beside the gate) it cannot rise and the sensor reads as dead. Wait for the machine first, up to
     `timeout` s. -> busy percent at the end."""
@@ -665,6 +668,16 @@ def _same_boot(a, b):
     """The boot time is the clock minus the uptime: rounding and a clock correction move it by a second or more, and an
     exact comparison then proved the sensor again, every core loaded, in the middle of the same boot."""
     return a == b or (a is not None and b is not None and abs(a - b) <= 60)
+
+
+def _still_proven(prev, fns):
+    """-> True when the saved proof of this boot still holds: the sensor reads, and the proof is under 12 h old or the
+    computer is busy. A busy computer is never asked to rest for a new proof (2026-12-24: each guarded command waited 10
+    minutes for an idle moment that never came, then loaded every core of a laptop already at 76 C, and the proof could
+    not succeed). The proof is renewed by the first guarded command that finds the computer idle."""
+    if not (prev and _same_boot(prev.get("boot"), _boot_time()) and prev.get("name") in fns and fns[prev["name"]]() is not None):
+        return False
+    return time.time() - prev.get("when", 0) < PROOF_REUSE_S or (cpu_busy_percent() or 0) > BUSY_MAX
 
 
 START_MAX_C = 75.0       # a build or a proof never starts above this reading
@@ -711,8 +724,7 @@ def thermal_sensor(say, retry=True, plan_cap=True):
     except Exception:
         prev = None
     fns = dict(sensors.PROVIDERS)
-    reuse = bool(prev and _same_boot(prev.get("boot"), _boot_time()) and time.time() - prev.get("when", 0) < PROOF_REUSE_S
-                 and prev.get("name") in fns and fns[prev["name"]]() is not None)
+    reuse = _still_proven(prev, fns)
     if reuse:
         cool_down(say, proven=True)                        # nothing is loaded: only the owner's pause line holds work back
     else:
