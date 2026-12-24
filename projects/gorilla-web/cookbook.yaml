@@ -3,29 +3,23 @@
 schema: 1
 project: gorilla-web
 params:
-  name: "a short branch name for the change"
   v: "the version being released (no leading v)"
-  candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
 programs:
-  git: "Git; every clone already has it"
   cargo: "the Rust toolchain (rustup.rs); the recipe's toolchain stage checks it"
 procedures:
   - id: change
     title: "Change Gorilla.Web and get it merged"
     steps:
-      - {id: C1, does: "Start a branch from the newest main.", say: {es: "Empieza una rama desde el main más nuevo.", it: "Inizia un ramo dal main più recente.", pt: "Comece uma branch a partir do main mais novo.", ro: "Pornește o ramură din cel mai nou main."}, run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2, enforced_by: [gate:ship-push]}
+      - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
       - {id: C2, does: "Write the change and build it with the locked crates.", say: {es: "Escribe el cambio y compílalo con los crates fijados.", it: "Scrivi la modifica e compilala con i crate bloccati.", pt: "Escreva a mudança e compile com os crates travados.", ro: "Scrie schimbarea și compilează-o cu crate-urile fixate."}, run: "cargo build --release --offline --locked",
          check: "cargo test --offline --locked", systems: [linux, windows], next: C3, enforced_by: [gap:G15.4]}
       - {id: C3, does: "Build it the way a release does: the binaries, the checksums and the telemetry scan.", say: {es: "Compílalo como una versión: los binarios, las sumas y el escaneo de telemetría.", it: "Compilalo come un rilascio: i binari, le somme e la scansione della telemetria.", pt: "Compile como uma versão: os binários, as somas e a varredura de telemetria.", ro: "Compilează ca la o lansare: binarele, sumele și scanarea telemetriei."},
          run: "fieldkit emerge run gorilla-web", check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: C4, enforced_by: [gate:emerge-stages]}
-      - {id: C4, does: "Push the branch; the pull request merges by itself on green CI.", say: {es: "Sube la rama; el pull request se une solo cuando el CI está en verde.", it: "Invia il ramo; la pull request si fonde da sola quando la CI è verde.", pt: "Envie a branch; o pull request se junta sozinho quando o CI está verde.", ro: "Trimite ramura; pull request-ul se îmbină singur când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: C4, uses: github/merge, systems: [linux, windows], next: null}
 
   - id: release
     title: "Release Gorilla.Web"
     steps:
       - {id: R1, does: "Run the release stages, the tests included.", say: {es: "Pasa las etapas de la versión, pruebas incluidas.", it: "Esegui le fasi del rilascio, test inclusi.", pt: "Execute as etapas da versão, testes incluídos.", ro: "Rulează etapele lansării, inclusiv testele."}, run: "fieldkit emerge run gorilla-web --mode release",
          check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
-      - {id: R2, does: "Publish the release through the one release door.", say: {es: "Publica la versión por la única puerta de versiones.", it: "Pubblica il rilascio dall'unica porta dei rilasci.", pt: "Publique a versão pela única porta de versões.", ro: "Publică lansarea prin singura ușă de lansări."}, run: "fieldkit ship gh-release v{v} -- --candidate {candidate}",
-         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: null, enforced_by: [gate:release-door, gate:release-gate]}
+      - {id: R2, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}

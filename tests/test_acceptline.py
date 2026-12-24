@@ -50,8 +50,8 @@ def test_accept_required_failed_acceptance_means_not_done(tmp_path, monkeypatch)
 
 
 def test_accept_required_cookbook_job_start_passes_accept():
-    import yaml
-    d = yaml.safe_load(open("projects/fieldkit/cookbook.yaml", encoding="utf-8"))
+    from fieldkit.cookbook import schema
+    d = schema.load("projects/fieldkit/cookbook.yaml")
     job = next(p for p in d["procedures"] if p["id"] == "job")
     j1 = next(s for s in job["steps"] if s["id"] == "J1")
     assert "--accept" in j1["run"] and "acceptline.py" in j1["does"]

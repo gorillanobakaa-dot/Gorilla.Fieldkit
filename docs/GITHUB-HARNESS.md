@@ -3,7 +3,8 @@
 **Start with `fk github`** (2026-12-24): the whole harness as one tree - administration, pull requests, tests, checks
 before a push, merging, what runs by itself, releases, settings, limits, cookbook. `fk github admin` shows one branch,
 `fk github WORD` runs a command, `fk github why is it red` searches. Data: `fieldkit/harness/trees/github.yaml`; a new
-GitHub command that is not in the tree fails `tests/test_harness_tree.py`. `fk tree` shows every harness.
+GitHub command that is not in the tree fails `tests/test_harness_tree.py`. `fk tree` shows every harness. The product
+harnesses (Firefox, OpenCode, kernel) call the GitHub steps from their cookbooks: `fk github shared` says which.
 
 Release must-include gate (plan item W8): the release commands read the must-include list
 (`state/coordination/RELEASE-MUST-INCLUDE.md`, or `"release": {"must_include": PATH}` in `fieldkit.local.json`).

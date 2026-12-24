@@ -6,36 +6,25 @@ project: fieldkit
 params:
   name: "a short branch name for the change, e.g. cookbook-steps"
   v: "the version being released, e.g. 0.1.174 (no leading v)"
-  candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
-  brief: "the job's brief file, e.g. state/briefs/train-runs-itself.md"
-  accept: "the acceptance command of the job, e.g. python -m pytest tests/test_x.py -q (done only when it exits 0)"
   picture: "the picture of the icon (a plain solid background), from the image model or the user"
   out: "the folder the icon set goes to"
   pictures: "a folder or one file with your own pictures (logo, drawing, photo, old icon), e.g. C:/Users/you/Pictures/mylogo.png"
   source_branding: "the branding folder in the project source tree, which lists the required files"
   built_branding: "the branding folder the build will use"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
-  pr: "the pull request number the job reported, e.g. 2063"
 programs:
-  git: "Git; every clone already has it"
   python: "Python 3, the one Fieldkit runs on"
 procedures:
   - id: change
     title: "Change Fieldkit and get it merged"
     steps:
-      - {id: C1, does: "Start a branch in a new worktree from the newest main.", say: {es: "Empieza una rama en un worktree nuevo desde el main más nuevo.", it: "Inizia un ramo in un worktree nuovo dal main più recente.", pt: "Comece uma branch em um worktree novo a partir do main mais novo.", ro: "Pornește o ramură într-un worktree nou din cel mai nou main."}, run: "git switch -c feat/{name} origin/main",
-         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2, enforced_by: [gate:ship-push]}
+      - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
       - {id: C2, does: "Change the data (YAML) before the code, and add a test that proves each new check can fail.", say: {es: "Cambia primero los datos (YAML) y luego el código, y añade una prueba que demuestre que cada comprobación nueva puede fallar.", it: "Cambia prima i dati (YAML) e poi il codice, e aggiungi un test che provi che ogni nuovo controllo può fallire.", pt: "Mude primeiro os dados (YAML) e depois o código, e adicione um teste que prove que cada verificação nova pode falhar.", ro: "Schimbă întâi datele (YAML), apoi codul, și adaugă un test care arată că fiecare verificare nouă poate eșua."},
          run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows], next: C3, enforced_by: [hook:pre-commit, gate:testcost]}
-      - {id: C3, does: "Check the change is built in: carried, known to the AI, visible, on every system and tested.", say: {es: "Comprueba que el cambio está integrado: incluido, conocido por la IA, visible, en cada sistema y probado.", it: "Controlla che la modifica sia integrata: inclusa, nota all'IA, visibile, su ogni sistema e provata.", pt: "Verifique se a mudança está integrada: incluída, conhecida pela IA, visível, em cada sistema e testada.", ro: "Verifică dacă schimbarea este integrată: inclusă, cunoscută de IA, vizibilă, pe fiecare sistem și testată."},
-         run: "fieldkit integration check --repo . --changed origin/main",
-         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows], next: C4, enforced_by: [gate:integration-check]}
-      - {id: C4, does: "Check nothing personal would be published.", say: {es: "Comprueba que no se publicaría nada personal.", it: "Controlla che non venga pubblicato nulla di personale.", pt: "Verifique que nada pessoal seria publicado.", ro: "Verifică să nu se publice nimic personal."}, run: "fieldkit privacy scan . --git",
-         check: "fieldkit privacy scan . --git", systems: [linux, windows], next: C5, enforced_by: [hook:pre-commit]}
-      - {id: C5, does: "Run the gates a push runs, before pushing.", say: {es: "Pasa las puertas que pasa un push, antes de hacer push.", it: "Passa i controlli di un push, prima di fare push.", pt: "Passe pelas portas que um push passa, antes de fazer push.", ro: "Rulează porțile unui push, înainte de push."}, run: "fieldkit ship preflight",
-         check: "fieldkit ship preflight", systems: [linux, windows], next: C6, enforced_by: [gate:ship-preflight]}
-      - {id: C6, does: "Push the branch; the merge train batches it and it merges on green CI.", say: {es: "Sube la rama; el tren de fusión la agrupa y se une cuando el CI está en verde.", it: "Invia il ramo; il merge train lo raggruppa e si fonde quando la CI è verde.", pt: "Envie a branch; o merge train a agrupa e ela se junta quando o CI está verde.", ro: "Trimite ramura; trenul de îmbinare o grupează și se îmbină când CI-ul e verde."}, run: "fieldkit ship push --auto",
-         check: "fieldkit ship status", systems: [linux, windows], next: null, enforced_by: [gate:ship-push, loop:batch_join]}
+      - {id: C3, uses: github/built-in, systems: [linux, windows], next: C4}
+      - {id: C4, uses: github/privacy, systems: [linux, windows], next: C5}
+      - {id: C5, uses: github/preflight, systems: [linux, windows], next: C6}
+      - {id: C6, uses: github/merge, systems: [linux, windows], next: null}
 
   - id: new-command
     title: "Add a command a person and a model can find"
@@ -50,24 +39,18 @@ procedures:
   - id: job
     title: "Give a job to a worker and see it all the way into main (owner 2026-12-20: start to end, never left unwatched)"
     steps:
-      - {id: J1, does: "Start the job from a brief that has THE REAL QUESTION line and an acceptance command (--accept or an ACCEPT: line); task start refuses a brief without one, and done is recorded only when that command exits 0 (enforced by fieldkit/lifecycle/acceptline.py).", say: {es: "Empieza el trabajo con un informe que tenga la línea THE REAL QUESTION y un comando de aceptación; sin ellos task start lo rechaza, y solo cuenta como hecho si ese comando termina con 0.", it: "Avvia il lavoro con un rapporto che abbia la riga THE REAL QUESTION e un comando di accettazione; senza, task start lo rifiuta, e vale come fatto solo se quel comando esce con 0.", pt: "Comece o trabalho com um briefing que tenha a linha THE REAL QUESTION e um comando de aceitação; sem eles task start recusa, e só conta como feito se esse comando sair com 0.", ro: "Pornește lucrarea cu un brief care are linia THE REAL QUESTION și o comandă de acceptare; fără ele task start refuză, iar lucrarea e gata doar dacă acea comandă iese cu 0."}, run: "fieldkit task start {brief} --agent claude --model sonnet --thinking high --accept \"{accept}\"",
-         check: "fieldkit task status", systems: [linux, windows], next: J2, enforced_by: [gap:G15.4]}
-      - {id: J2, does: "Start a watcher for the job in the background before the turn ends: a headless job never wakes the session by itself.", say: {es: "Antes de acabar el turno, inicia en segundo plano un vigilante del trabajo: un trabajo sin pantalla nunca despierta la sesión solo.", it: "Prima di chiudere il turno, avvia in background un osservatore del lavoro: un lavoro senza schermo non sveglia mai la sessione da solo.", pt: "Antes de terminar o turno, inicie em segundo plano um vigia do trabalho: um trabalho sem tela nunca acorda a sessão sozinho.", ro: "Înainte de sfârșitul turei, pornește în fundal un supraveghetor al lucrării: o lucrare fără ecran nu trezește singură sesiunea."},
-         run: "fieldkit task watch {job}", check: "fieldkit task status", systems: [linux, windows], next: J3, enforced_by: [hook:watchguard]}
-      - {id: J3, does: "When the watcher wakes you, read the report; a job that says done without a pushed PR is not done: start it again with --again.", say: {es: "Cuando el vigilante te despierte, lee el informe; un trabajo que dice hecho sin PR subido no está hecho: vuelve a lanzarlo con --again.", it: "Quando l'osservatore ti sveglia, leggi il rapporto; un lavoro che dice fatto senza PR inviata non è fatto: riavvialo con --again.", pt: "Quando o vigia te acordar, leia o relatório; um trabalho que diz feito sem PR enviado não está feito: inicie de novo com --again.", ro: "Când te trezește supraveghetorul, citește raportul; o lucrare care spune gata fără PR trimis nu e gata: pornește-o din nou cu --again."},
-         run: "fieldkit task status", check: "fieldkit task status", systems: [linux, windows], next: J4, enforced_by: [gap:G15.4]}
-      - {id: J4, does: "Wait for the PR's CI in the background and merge it on green; on red, start the fix job (back to J1), never leave it.", say: {es: "Espera en segundo plano el CI del PR y únelo cuando esté en verde; si está en rojo, lanza el trabajo de arreglo (vuelve a J1), nunca lo dejes.", it: "Aspetta in background la CI della PR e fondila quando è verde; se è rossa, avvia il lavoro di correzione (torna a J1), non lasciarla.", pt: "Espere em segundo plano o CI do PR e junte-o quando estiver verde; se estiver vermelho, inicie o trabalho de correção (volte a J1), nunca o deixe.", ro: "Așteaptă în fundal CI-ul PR-ului și îmbină-l când e verde; dacă e roșu, pornește lucrarea de reparare (înapoi la J1), nu o lăsa."},
-         run: "fieldkit ship ci-wait {pr} --merge", check: "fieldkit ship ci-wait {pr}", systems: [linux, windows], next: J5, enforced_by: [loop:clean_merge]}
-      - {id: J5, does: "Check the CI of the main branch passes after the merge; a failing main branch is fixed first, before any other merge.", say: {es: "Comprueba que el CI de main pasa tras la unión; un main roto se arregla primero, antes de otra unión.", it: "Controlla che la CI di main passi dopo il merge; un main rotto si ripara per primo, prima di ogni altro merge.", pt: "Verifique se o CI do main passa após a junção; um main quebrado se conserta primeiro, antes de outra junção.", ro: "Verifică dacă CI-ul din main trece după îmbinare; un main stricat se repară primul, înainte de altă îmbinare."},
-         run: "fieldkit ship ci-wait --main", check: "fieldkit ship ci-wait --main", systems: [linux, windows], next: J6, enforced_by: [loop:main_red]}
+      - {id: J1, uses: session/start, systems: [linux, windows], next: J2}
+      - {id: J2, uses: session/watch, systems: [linux, windows], next: J3}
+      - {id: J3, uses: session/report, systems: [linux, windows], next: J4}
+      - {id: J4, uses: github/wait, systems: [linux, windows], next: J5}
+      - {id: J5, uses: github/main, systems: [linux, windows], next: J6}
       - {id: J6, does: "Set the plan row and the Zero anchor from the merged commit, then tell the owner in plain words.", say: {es: "Fija la fila del plan y el ancla de Zero desde el commit unido, y cuéntaselo al dueño en palabras sencillas.", it: "Imposta la riga del piano e l'ancora di Zero dal commit unito, poi dillo al proprietario con parole semplici.", pt: "Defina a linha do plano e a âncora do Zero a partir do commit junto, e conte ao dono em palavras simples.", ro: "Setează rândul din plan și ancora lui Zero din commitul îmbinat, apoi spune-i proprietarului în cuvinte simple."},
          run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows], next: null, enforced_by: [gap:G15.4]}
 
   - id: stop-job
     title: "Stop one job and nothing else"
     steps:
-      - {id: S1, does: "Look at the job first: a job that is slow or silent is not dead; stop it only when its work is no longer needed.", say: {es: "Mira primero el trabajo: uno lento o callado no está muerto; páralo solo cuando ya no se necesite su resultado.", it: "Guarda prima il lavoro: uno lento o silenzioso non è morto; fermalo solo quando il suo risultato non serve più.", pt: "Olhe primeiro o trabalho: um lento ou calado não está morto; pare-o só quando o resultado não for mais necessário.", ro: "Uită-te întâi la lucrare: una lentă sau tăcută nu e moartă; oprește-o doar când rezultatul ei nu mai e necesar."},
-         run: "fieldkit task status", check: "fieldkit task status", systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_jobadapters.py]}
+      - {id: S1, uses: session/report, does: "Look at the job first: a job that is slow or silent is not dead; stop it only when its work is no longer needed.", say: {es: "Mira primero el trabajo: uno lento o callado no está muerto; páralo solo cuando ya no se necesite su resultado.", it: "Guarda prima il lavoro: uno lento o silenzioso non è morto; fermalo solo quando il suo risultato non serve più.", pt: "Olhe primeiro o trabalho: um lento ou calado não está morto; pare-o só quando o resultado não for mais necessário.", ro: "Uită-te întâi la lucrare: una lentă sau tăcută nu e moartă; oprește-o doar când rezultatul ei nu mai e necesar."}, systems: [linux, windows, macos], next: S2, enforced_by: [ci:test_jobadapters.py]}
       - {id: S2, does: "Stop it by its job id, never by a program name or a typed process number: the command compares start times, refuses a list that holds the desktop, and writes the list to state/lifecycle/stops.jsonl first.", say: {es: "Páralo por su id de trabajo, nunca por nombre de programa ni por un número de proceso escrito a mano: el comando compara horas de inicio, rechaza una lista con el escritorio y antes anota la lista en state/lifecycle/stops.jsonl.", it: "Fermalo con il suo id di lavoro, mai con il nome di un programma o un numero di processo scritto a mano: il comando confronta gli orari di avvio, rifiuta un elenco che contiene il desktop e prima scrive l'elenco in state/lifecycle/stops.jsonl.", pt: "Pare-o pelo id do trabalho, nunca pelo nome de um programa nem por um número de processo digitado: o comando compara horas de início, recusa uma lista com a área de trabalho e antes grava a lista em state/lifecycle/stops.jsonl.", ro: "Oprește-o după id-ul lucrării, niciodată după numele unui program sau un număr de proces scris de mână: comanda compară orele de pornire, refuză o listă care conține desktopul și mai întâi scrie lista în state/lifecycle/stops.jsonl."},
          run: "fieldkit task stop {job}", check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_jobadapters.py]}
 
@@ -80,8 +63,7 @@ procedures:
       - {id: R2, does: "Check the release page puts the plain-language document first, in full.", say: {es: "Comprueba que la página de la versión pone primero, completo, el documento en lenguaje sencillo.", it: "Controlla che la pagina del rilascio metta per primo, completo, il documento in linguaggio semplice.", pt: "Verifique se a página da versão põe primeiro, completo, o documento em linguagem simples.", ro: "Verifică dacă pagina lansării pune primul, întreg, documentul în limbaj simplu."},
          run: "fieldkit release-page check releases/notes/v{v}.md", check: "fieldkit release-page check releases/notes/v{v}.md",
          systems: [linux, windows], next: R3, enforced_by: [gate:release-gate]}
-      - {id: R3, does: "Publish the release through the one release door.", say: {es: "Publica la versión por la única puerta de versiones.", it: "Pubblica il rilascio dall'unica porta dei rilasci.", pt: "Publique a versão pela única porta de versões.", ro: "Publică lansarea prin singura ușă de lansări."}, run: "fieldkit ship gh-release v{v} -- --candidate {candidate}",
-         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: null, enforced_by: [gate:release-door, gate:release-gate]}
+      - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
   - id: icons
     title: "Make a crisp transparent icon for any project (look -> picture -> transparent -> trim -> Lanczos -> checks)"
