@@ -366,7 +366,7 @@ def sizes(paths):
 def report(r=None, with_size=True, me=None, now=None):
     r = Path(r or root())
     me = me or _safe_me()
-    rows = []
+    rows, hours = [], stale_hours()                # read once: asked per folder it read the settings file 3,800 times
     found = jobs(r)
     sz = sizes([p for p, _m, _w in found]) if with_size else {}
     for p, m, why in found:
@@ -375,7 +375,7 @@ def report(r=None, with_size=True, me=None, now=None):
             rows.append({"job": p.name, "state": "UNMARKED", "why": why, "bytes": b, "files": f})
             continue
         o = m.get("owner") or {}
-        rows.append({"job": m["job"], "state": classify(m, me, now), "kind": m.get("kind"), "keep": m.get("keep"),
+        rows.append({"job": m["job"], "state": classify(m, me, now, hours), "kind": m.get("kind"), "keep": m.get("keep"),
                      "age_h": round(age_h(m, now), 1), "owner": f"{o.get('name')} {o.get('pid')}",
                      "purpose": m.get("purpose", ""), "bytes": b, "files": f})
     return rows
