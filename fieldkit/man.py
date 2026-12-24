@@ -312,6 +312,13 @@ def help_screen(aliases, args=()):
             [{"id": g["id"], "title": g["title"], "line": g["line"], "count": len(g["names"]),
               "examples": [n for n in g["show"] if n in aliases]} for g in groups])
 
+def _card_page(card_id, aliases):
+    """-> the page of the command a tool card stands for, or None."""
+    from . import front
+    got = front.to_type(card_id, aliases=aliases)
+    return page(got[0] or got[1].split()[0], aliases=aliases) if got else None
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["--record"]:
@@ -326,11 +333,7 @@ def main(argv=None):
         else:
             layout.show(title, body, hint)
         return 0
-    text = page(argv[0], aliases=aliases)
-    if text is None:                                   # the name of a tool card: the page of the command it stands for
-        from . import front
-        name, run = front.to_type(argv[0], aliases=aliases) or (None, "")
-        text = page(name or run.split()[0], aliases=aliases) if name or run else None
+    text = page(argv[0], aliases=aliases) or _card_page(argv[0], aliases)
     if text is None:
         print(f"fk man: no command '{argv[0]}'. Copy this:\n  fk help")
         return 2
