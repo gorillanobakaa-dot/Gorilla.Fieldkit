@@ -132,7 +132,6 @@ def logged(log=LOG):
 # -- the automatic list: what a dispatcher batch proved flaky ----------------------------------------------------------
 LIST = "fieldkit/desk/flaky.yaml"
 BATCH_HEADS = ("night/dispatch-", "night/batch-")
-WAIT_DONE_S = 1800      # a red batch waits this long for its other jobs (GitHub re-runs only a finished run)
 SWAP_S = 600            # ... and this long for GitHub to replace the old red check runs after a re-run
 _HEAD = ("# Tests that failed in a dispatcher batch and passed when only the failed jobs ran again (fieldkit/method/flaky.py).\n"
          "# The dispatcher writes this file inside the next batch it builds. CI skips a listed test in batch runs only and\n"
@@ -285,9 +284,8 @@ def judge(repo, gh, b, runs, v, now, rep, dry_run=False):
         ids = _run_ids(failed)
         if v != "red" or not ids:
             return v
-        since = b.setdefault("red_since", now)
         if any(c.get("status", "completed") != "completed" for c in runs):
-            return "pending" if now - since < WAIT_DONE_S else v
+            return "pending"                               # red is judged from finished runs only, never by the clock
         nodes = _failed_nodes(gh, failed)
         answers = [gh.rerun_failed(i) for i in ids]
         if any(isinstance(a, tuple) and a[0] for a in answers):

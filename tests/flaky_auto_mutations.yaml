@@ -7,7 +7,7 @@
   why: a first red batch re-runs its failed jobs
 - file: fieldkit/method/flaky.py
   swap:
-  - "            return \"pending\" if now - since < WAIT_DONE_S else v\n        nodes"
+  - "            return \"pending\"                               # red is judged from finished runs only, never by the clock\n        nodes"
   - "            pass\n        nodes"
   why: the re-run waits for every job
 - file: fieldkit/method/flaky.py

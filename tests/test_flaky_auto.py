@@ -67,7 +67,7 @@ def test_the_rerun_waits_for_every_job_and_a_refused_rerun_stays_red():
     gh, b = GH(), {"pr": 9, "members": [1]}
     running = [check(1, "failure"), check(2, None, "in_progress")]
     assert judge(gh, b, running, "red", 1000) == "pending" and not gh.reruns
-    assert judge(gh, b, running, "red", 1000 + flaky.WAIT_DONE_S + 1) == "red"
+    assert judge(gh, b, running, "red", 1000 + 10 ** 7) == "pending" and not gh.reruns      # no clock turns it red
     assert judge(GH(refuse=True), {"pr": 8, "members": []}, [check(1, "failure")], "red", 1) == "red"
 
 
