@@ -1270,3 +1270,8 @@ rules:
     cost: "2026-12-24: the public 0.12.0 was sound, and its own check refused it for a missing package install run it never needs."
     do: "Read the kind of release from its data, check what it ships, and say what was not checked."
     proof: "tests/relfiles_source_release_mutations.yaml"
+  - id: gate.one-good-word-does-not-clear-the-text
+    dont: "Let one excusing word anywhere in a text cancel a warning about another part of it."
+    cost: "2026-12-24: the vision check dropped its warning when the words 'without approval' stood in any sentence, even when the next one made the run wait for a person."
+    do: "Judge each sentence by itself; an excuse clears only the sentence it stands in."
+    proof: "tests/vision_sentence_mutations.yaml"
