@@ -1030,6 +1030,21 @@ rules:
     cost: "2026-12-24: a lint table in Cargo.toml changed the fingerprint of the search program; its shipped copies no longer matched, and four new builds would have been needed for the same program."
     do: "Put the lint names on the CI command line, as .github/e2e/fieldkit_find.py does. Change the source only for a change of behaviour, together with new builds."
     proof: "open: the reason stands only in the CI script"
+  - id: tool.a-test-stage-says-where-it-runs
+    dont: "Add a recipe stage that runs a test suite with no `tests: ci` or `tests: local` mark."
+    cost: "2026-12-13: 26 recipes had a tests bucket and no mark; each rebuild ran the suite again here after GitHub CI had run it (TESTS ONCE broken)."
+    do: "Mark it. Recipe() refuses an unmarked suite stage (recipe.unmarked_suites); `tests: local` needs `tests_why`."
+    proof: "tests/test_recipe_test_marks.py"
+  - id: tool.a-cleanup-in-a-finally-says-when-it-failed
+    dont: "Report 'unloaded' after a cleanup call whose exit code you never read, or let that call raise inside a `finally`."
+    cost: "2026-10-31: a model stayed loaded in LM Studio after an exam and the report said nothing; the owner ran the unload by hand."
+    do: "Read the exit code and catch the start error; say 'not unloaded' with the one command that frees it."
+    proof: "tests/test_recipe_test_marks.py"
+  - id: tool.a-second-door-when-the-first-program-is-not-signed-in
+    dont: "Make a read-only sweep depend on one program (the gh command) being signed in when the harness has its own token client."
+    cost: "2026-11-09 to 2026-12-24: `ship audit --all` and `ship tags --all` never ran on real GitHub: the repo list failed."
+    do: "Fall back to analytics.ghclient (paced, read-only); say 'cannot read' only when both doors fail."
+    proof: "tests/test_ship_tags.py"
   - id: data.a-help-line-says-one-thing
     dont: "Add each new option of a command to its one-line help."
     cost: "2026-12-24: the help line of `fk where` grew to 227 characters in four small steps and kept a finished request red for hours; the limit is 160."

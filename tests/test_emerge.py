@@ -932,7 +932,7 @@ def test_a_fix_to_a_python_file_is_not_hidden_by_a_stale_pyc(tmp_path):
     write(w / ".gitignore", "__pycache__/\n")
     commit_all(w)
     s = {"name": "pyc", "vars": {"w": str(w)}, "sources": [{"id": "w", "git": "{w}", "track": "tree"}],
-         "stages": [{"id": "test", "run": {"cmd": [PY, "{w}/check.py", "{w}"]}, "inputs": ["{w}/calc.py"],
+         "stages": [{"id": "test", "tests": "ci", "run": {"cmd": [PY, "{w}/check.py", "{w}"]}, "inputs": ["{w}/calc.py"],
                      "outputs": [], "uses": ["inputs"], "needs": []}]}
 
     def same_second():
