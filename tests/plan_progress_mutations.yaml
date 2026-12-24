@@ -33,3 +33,9 @@
 - file: fieldkit/plan_progress.py
   swap: ['if not blobs:', 'if False:']
   why: a commit that only removes files starts a git process for nothing
+- file: fieldkit/plan_progress.py
+  swap: ['_joined(commits, {start, then, len(commits) - 1})', 'commits']
+  why: one line reads every old version of the plan again each hour
+- file: fieldkit/plan_progress.py
+  swap: ['if c[0] <= since and i > start], default=start)', 'if c[0] <= since and i > start][:1], default=start)']
+  why: the line compares with a moment that is not the start of the last 24 hours
