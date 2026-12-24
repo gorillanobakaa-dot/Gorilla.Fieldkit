@@ -1010,6 +1010,11 @@ rules:
     cost: "2026-12-24: three 'survivors' in one night were false: the test that holds the rule stood in a file the command left out. Each cost a second place in a queue of 15-20 minutes per proof."
     do: "Copy the command from the plan's header. When a row survives, first ask which test file covers the broken module; if it is missing from the header, add it there."
     proof: "open: no check"
+  - id: code.one-odd-line-ends-no-run
+    dont: "Let one line that is too long, is not UTF-8 or has an unexpected shape end a program that reads many."
+    cost: "2026-12-24: the search program closed its session at the first long question, and a failed test without a name stopped the reading of every CI log in that run."
+    do: "Cut or replace what cannot be read, count it as bad, and read the next line. Take a start and an end off a text with strip_prefix and strip_suffix, never with positions that may cross."
+    proof: "rust/gorilla-analytics/src/extract.rs"
   - id: code.a-missing-import-is-repaired-where-the-name-is-used
     dont: "Repair 'name X is not defined' from the message alone, one name at a time."
     cost: "2026-12-24: the import went into the test instead of the program, then the program lacked a second one: three red runs of one pull request for two missing lines."
