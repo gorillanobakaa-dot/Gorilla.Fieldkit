@@ -242,7 +242,7 @@ foreach ($r in $records) {
 [void]$idx.AppendLine('```powershell')
 [void]$idx.AppendLine('Get-Content MANIFEST.sha256 | ForEach-Object {')
 [void]$idx.AppendLine('  $h,$f = $_ -split "  ",2')
-[void]$idx.AppendLine('  $a = (-join ([System.Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($f)) | ForEach-Object { $_.ToString('X2') })).ToLower()')
+[void]$idx.AppendLine('  $a = (-join ([System.Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($f)) | ForEach-Object { $_.ToString(''X2'') })).ToLower()')
 [void]$idx.AppendLine('  "{0}  {1}" -f $(if($a -eq $h){"OK  "}else{"FAIL"}), $f')
 [void]$idx.AppendLine('}')
 [void]$idx.AppendLine('```')

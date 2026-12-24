@@ -121,7 +121,11 @@ class Connect:
         self.say(T["tests"])
         res = hwtests.run("quick", cfg, log=log, only={"H01", "H02", "H04", "H05", "H06"})
         report.save("connect_quick", res)
-        s = ccd.tv_signal() or {}
+        s = ccd.tv_signal()
+        if not s:                                     # no picture mode to read: not "connected, None x None"
+            log("no TV signal could be read")
+            self.say(T["fail"], T["fail_sub"], BAD)
+            return False
         self.say(T["ok"], T["ok_sub"].format(w=s.get("w"), h=s.get("h"), hz=round(s.get("hz", 0))), OK)
         return True
 

@@ -920,6 +920,26 @@ rules:
     cost: "2026-12-23: seven lists of 'duplicate' or 'unused' code were read again in the source: most claims were untrue or the code was kept for a reason; three were real."
     do: "Each claim is looked up in the code first. Only a proved one becomes a row, with the file and line that prove it."
     proof: "open: no check asks a finding for its proof"
+  - id: ci.a-hung-program-in-a-test-uses-no-processor
+    dont: "Build the stand-in of a hung program from something that keeps the processor busy."
+    cost: "2026-12-24: two tests called a busy child 'hung'. Since a time limit means time without progress, the limit rightly left it alone and one repair went red on GitHub twice."
+    do: "A hung program in a test is a tree where nothing moves (it waits for input or sleeps); a busy one is a test of its own, and it must survive."
+    proof: tests/test_liveness.py
+  - id: ci.a-test-waits-for-the-event-not-for-half-a-second
+    dont: "Sleep a fixed half second in a test and then read whether the thing happened."
+    cost: "2026-12-24: the repair of a red main waited one more round because a slow Windows machine needed longer than a test's fixed 0.5 s wait."
+    do: "Ask again until the event is there, with a patient end that only a real defect reaches."
+    proof: tests/test_long_horizon.py
+  - id: guard.a-program-seconds-old-may-not-be-readable-yet
+    dont: "Read a program's name or parent once, right after it appeared, and call an empty answer clean."
+    cost: "2026-12-24: the guard that watches tests for real windows missed one whose program had just started; main was red until the repair merged."
+    do: "Look again after a moment while the program is new; what stays unread is named as unread."
+    proof: tests/test_hog_flash.py
+  - id: ci.bookkeeping-is-never-a-red-pull-request
+    dont: "End a run red because a record that only makes the next run faster could not be written."
+    cost: "2026-12-24 18:55: every test of the repair for a red main had passed; the step that stores test times found nothing to store, ended with an error, and the merge stopped."
+    do: "Such a step warns and skips. Only a check of the change itself may turn a pull request red."
+    proof: .github/workflows/tests.yml
   - id: loop.a-lock-file-is-never-read-to-be-deleted
     dont: "Build a lock between processes from a file that the holder deletes and the waiters open."
     cost: "2026-12-23: Windows refused the delete while a waiter read the file; every GitHub call of the computer waited for one process to end, and a push took 6 to 8 minutes instead of 1.5."
