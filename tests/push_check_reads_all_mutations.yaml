@@ -1,0 +1,23 @@
+# The privacy check of a push reads everything with few programs: each fault must make its test file fail
+#   fieldkit mutate --plan tests/push_check_reads_all_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_push_check_reads_all.py
+- file: fieldkit/core/privacy.py
+  swap: ['            if len(data) != size:  ', '            if False:  ']
+  why: an answer of git that ends early reads as a clean file
+- file: fieldkit/core/privacy.py
+  swap: ['            at = end + size + 2', '            at = end + size + 1']
+  why: every file after the first is read from the wrong place
+- file: fieldkit/core/privacy.py
+  swap: ['        if group and held + size > READ_AT_ONCE:', '        if False:']
+  why: all files of a push are held in memory at one time
+- file: fieldkit/core/privacy.py
+  swap: ['            if c not in added:', '            if False:']
+  why: a commit git did not show stops the check with an error, or passes
+- file: fieldkit/core/privacy.py
+  swap: ['if c in told else [not_scanned("the message was not read")]', 'if c in told else []']
+  why: a message that was not read passes
+- file: fieldkit/core/privacy.py
+  swap: ['"-c", "core.quotePath=false", "show"', '"show"']
+  why: a file whose name has an accent is not read in the history
+- file: fieldkit/core/privacy.py
+  swap: ["        elif head and line.startswith(('+++ b/'", "        elif line.startswith(('+++ '"]
+  why: a line of a file that looks like a header hides the lines after it

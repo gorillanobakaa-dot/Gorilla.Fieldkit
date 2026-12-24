@@ -174,10 +174,8 @@ def relevant(prompt, aliases):
 def primer(aliases, every=True):
     """-> the agent map: how to find a command, the groups, every top-level command. At most TOKEN_BUDGET tokens.
     every=False (the session hook): without the list of all commands, 1.4 KB that `fk what WORDS` searches anyway."""
-    from .aliases import commands
     import json
     from . import aliases as A
-    tree = json.loads(A.TREE.read_text(encoding="utf-8"))
     lines = ["FK PRIMER: find a Fieldkit command by asking, never by reading source.",
              "  fk what WORDS = the command for a task in plain words (offline). fk man NAME = its page. fk = the menu.",
              "  fk --all = every short name. fk NAME [values] prints the full command, then runs it; --show only prints it.",
@@ -186,9 +184,8 @@ def primer(aliases, every=True):
         return "\n".join(lines[:2])
     for g in _menu().get("groups", []):
         lines.append(f"FK {g['title'].upper()}: " + "; ".join(f"{n} = {aliases[n]['does'][:48]}" for n in g["names"]))
-    verbs = sorted({c[0] for c in commands(tree)})
-    if every:
-        lines.append("FK ALL COMMANDS (fk man NAME lists its subcommands): " + " ".join(verbs))
+    verbs = sorted({c[0] for c in A.commands(json.loads(A.TREE.read_text(encoding="utf-8")))})
+    lines.append("FK ALL COMMANDS (fk man NAME lists its subcommands): " + " ".join(verbs))
     text = "\n".join(lines)
     return text
 

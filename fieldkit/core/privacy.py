@@ -654,26 +654,72 @@ def push_files(repo, rng):
     return [f for f in r.stdout.decode("utf-8", "replace").split("\0") if f]
 
 
+READ_AT_ONCE = 16 * 1024 * 1024              # bytes of pushed files held at one time: a 2 GB computer checks pushes too
+COMMITS_AT_ONCE = 50
+
+
+def _git_bytes(repo, *args, data=None):
+    """-> what git printed, or None when it failed."""
+    from fieldkit import proc as fkproc
+    r = fkproc.run(["git", "-C", str(repo), *args], capture_output=True, input=data)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _read_groups(sized):
+    """[(name, bytes)] -> lists of names: together at most READ_AT_ONCE, a bigger file alone."""
+    group, held = [], 0
+    for name, size in sized:
+        if group and held + size > READ_AT_ONCE:
+            yield group
+            group, held = [], 0
+        group.append(name)
+        held += size
+    if group:
+        yield group
+
+
+def _blobs(repo, tip, files):
+    """Yield (file, its bytes in commit `tip`, or None when they cannot be read): one git for the sizes and one per
+    READ_AT_ONCE bytes. One git per file took 15 s for a push that joins main (187 files, 2026-12-24)."""
+    asked = [f for f in files if "\n" not in f]              # git is asked by lines: such a name is never matched to an answer
+    said = _git_bytes(repo, "cat-file", "--batch-check=%(objecttype) %(objectsize)",
+                      data="".join(f"{tip}:{f}\n" for f in asked).encode("utf-8", "surrogateescape"))
+    lines = (said or b"").split(b"\n")
+    sized = [(f, int(x.split()[1])) for f, x in zip(asked, lines) if x.startswith(b"blob ")]
+    for f in set(files) - {f for f, _ in sized}:
+        yield f, None
+    for group in _read_groups(sized):
+        out = _git_bytes(repo, "cat-file", "--batch",
+                         data="".join(f"{tip}:{f}\n" for f in group).encode("utf-8", "surrogateescape")) or b""
+        at = 0
+        for f in group:
+            end = out.find(b"\n", at)
+            head = out[at:end].split() if end >= 0 else []
+            size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
+            data = out[end + 1:end + 1 + size] if size >= 0 else b""
+            if len(data) != size:                            # the answer ends early: this file and the rest were not read
+                at = len(out)
+                yield f, None
+                continue
+            at = end + size + 2
+            yield f, data
+
+
 def push_check(repo, rng, terms=None):
     """-> {"files": n, "report": {path: [findings]}, "profile": [paths with browser profile data]}
-    Scans each file AS IT IS IN THE PUSHED COMMIT (git show B:path), not the working copy, so what is checked is
-    exactly what reaches the remote. Profile data is matched on the repository path as well."""
-    import subprocess
-    from fieldkit import proc as fkproc
+    Scans each file AS IT IS IN THE PUSHED COMMIT, not the working copy, so what is checked is exactly what reaches the
+    remote. Profile data is matched on the repository path as well."""
     terms = private_terms() if terms is None else terms
     tip = rng.split("..")[-1] or "HEAD"
     files = push_files(repo, rng)
     report = {}
-    for rel in files:
-        r = fkproc.run(["git", "-C", str(repo), "show", f"{tip}:{rel}"], capture_output=True)
-        if r.returncode != 0:
+    in_tip = lambda p: _git_bytes(repo, "cat-file", "-e", f"{tip}:{p}") is not None
+    for rel, data in _blobs(repo, tip, files):
+        if data is None:
             report[rel] = [not_scanned("not readable from the pushed commit")]
             continue
-        data = r.stdout
         hits = profile_findings(rel, data)
         hits += scan_text(_as_text(data), terms) if len(data) <= LARGE_LIMIT else [not_scanned("over the size limit")]
-        in_tip = lambda p: fkproc.run(["git", "-C", str(repo), "cat-file", "-e", f"{tip}:{p}"],
-                                          capture_output=True).returncode == 0
         hits = drop_upstream_emails(hits, rel, in_tip)
         if hits:
             report[rel] = hits
@@ -682,12 +728,36 @@ def push_check(repo, rng, terms=None):
     return {"files": len(files), "report": report, "profile": profile}
 
 
-def _message_findings(repo, c, terms):
-    """The message of commit `c` is as public as its files. An address in it is a co-author line: the identity guard's work."""
-    from fieldkit import proc as fkproc
-    said = fkproc.run(["git", "-C", str(repo), "show", "-s", "--format=%B", c], capture_output=True)
-    hits = scan_text(said.stdout.decode("utf-8", "replace"), terms, allow_emails=True)
-    return {f"{c[:9]}:commit message": hits} if hits else {}
+def _messages(repo, commits, terms):
+    """Findings in the messages of `commits`, which are as public as the files. An address in one is a co-author line:
+    the identity guard's work."""
+    said = _git_bytes(repo, "show", "-s", "--format=%H%x00%B%x00", *commits)
+    parts = (said or b"").decode("utf-8", "replace").split("\0")
+    told = {parts[i].strip(): parts[i + 1] for i in range(0, len(parts) - 1, 2)}
+    out = {}
+    for c in commits:
+        hits = scan_text(told[c], terms, allow_emails=True) if c in told else [not_scanned("the message was not read")]
+        if hits:
+            out[f"{c[:9]}:commit message"] = hits
+    return out
+
+
+def _added_lines(text):
+    """The text of `git show -p` for some commits -> {commit: {file: [the lines it adds]}}. What a file holds always
+    stands behind a sign, so no line of a file is taken for a header."""
+    out, commit, cur, head = {}, None, None, True
+    for line in text.split("\n"):
+        if line.startswith("commit "):
+            commit, cur = out.setdefault(line[7:].strip(), {}), None
+        elif line.startswith("diff --"):
+            cur, head = None, True
+        elif line.startswith("@@"):
+            head = False
+        elif head and line.startswith(('+++ b/', '+++ "b/')):
+            cur = line[6:].rstrip("\t") if line[4] == "b" else line[7:].rstrip("\t").rstrip('"')
+        elif not head and cur and line.startswith("+"):
+            commit.setdefault(cur, []).append(line[1:])
+    return out
 
 
 def push_history(repo, rng, terms, seen=None):
@@ -695,35 +765,31 @@ def push_history(repo, rng, terms, seen=None):
     line added in one commit and removed in the next is still public. 2026-10-16: a fake user path added and then
     removed in gorilla-size's history passed the old check, which read only the tip. Keys: '<commit>:<path>'.
     Text lines only (git prints 'Binary files differ' for binaries; the tip check reads binaries)."""
-    import subprocess
-    from fieldkit import proc as fkproc
     base, _, tip = rng.partition("..")
     tip = tip or "HEAD"
-    kind = fkproc.run(["git", "-C", str(repo), "cat-file", "-t", base], capture_output=True, text=True).stdout.strip()
-    revs = [tip] if kind == "tree" or not base else [rng]
-    r = fkproc.run(["git", "-C", str(repo), "rev-list", *revs], capture_output=True, text=True)
-    if r.returncode != 0:
+    kind = (_git_bytes(repo, "cat-file", "-t", base) or b"").strip() if base else b"tree"
+    listed = _git_bytes(repo, "rev-list", tip if kind == b"tree" else rng)
+    if listed is None:
         return {f"history {rng}": [not_scanned("the commits of the push could not be listed")]}
     seen_keys = {(p, h["kind"], h.get("excerpt")) for p, hs in (seen or {}).items() for h in hs}
-    out = {}
-    for c in r.stdout.split():
-        d = fkproc.run(["git", "-C", str(repo), "show", "--format=", "--no-renames", "-p", "--unified=0", c],
-                           capture_output=True)
-        added, cur = {}, None
-        for line in d.stdout.decode("utf-8", "replace").splitlines():
-            if line.startswith("+++ "):
-                cur = line[6:] if line.startswith("+++ b/") else None
-            elif cur and line.startswith("+") and not line.startswith("+++"):
-                added.setdefault(cur, []).append(line[1:])
-        out.update(_message_findings(repo, c, terms))
-        exists = lambda p, c=c: fkproc.run(["git", "-C", str(repo), "cat-file", "-e", f"{c}:{p}"],
-                                               capture_output=True).returncode == 0
-        for rel, lines in added.items():
-            hits = profile_findings(rel, b"") + scan_text("\n".join(lines), terms)
-            hits = drop_upstream_emails(hits, rel, exists)
-            hits = [h for h in hits if (rel, h["kind"], h.get("excerpt")) not in seen_keys]
-            if hits:
-                out[f"{c[:9]}:{rel}"] = hits
+    commits, out = listed.decode("ascii", "replace").split(), {}
+    for i in range(0, len(commits), COMMITS_AT_ONCE):
+        part = commits[i:i + COMMITS_AT_ONCE]
+        out.update(_messages(repo, part, terms))
+        said = _git_bytes(repo, "-c", "core.quotePath=false", "show", "--format=commit %H", "--no-renames", "-p",
+                          "--unified=0", *part)
+        added = _added_lines((said or b"").decode("utf-8", "replace"))
+        for c in part:
+            if c not in added:
+                out[f"{c[:9]}:changes"] = [not_scanned("what this commit adds was not read")]
+                continue
+            exists = lambda p, c=c: _git_bytes(repo, "cat-file", "-e", f"{c}:{p}") is not None
+            for rel, lines in added[c].items():
+                hits = profile_findings(rel, b"") + scan_text("\n".join(lines), terms)
+                hits = drop_upstream_emails(hits, rel, exists)
+                hits = [h for h in hits if (rel, h["kind"], h.get("excerpt")) not in seen_keys]
+                if hits:
+                    out[f"{c[:9]}:{rel}"] = hits
     return out
 
 
