@@ -116,13 +116,16 @@ def machine():
     return socket.gethostname()
 
 
+LOCK_WAIT_S = 5                 # a hook gives up here: a tool call is behind it. A program nobody waits for sets more
+
+
 class _Lock:
     """One writer at a time on net.lock (msvcrt on Windows, fcntl elsewhere), as the room does."""
 
     def __enter__(self):
         coord().mkdir(parents=True, exist_ok=True)
         self.f = open(coord() / "net.lock", "a+b")
-        deadline = time.time() + 5
+        deadline = time.time() + LOCK_WAIT_S
         while True:
             try:
                 if os.name == "nt":
