@@ -31,7 +31,8 @@ def test_the_agent_is_told_when_a_person_writes_after_a_wall_of_text(tmp_path):
 
 @pytest.mark.parametrize("answer,prompt,event", [
     (SHORT, "and now?", "UserPromptSubmit"), (WALL, "and now?", "PreToolUse"),
-    (WALL, "<task-notification> done", "UserPromptSubmit"), (WALL, "", "UserPromptSubmit")])
+    (WALL, "<task-notification> done", "UserPromptSubmit"),
+    (WALL, "Another Claude session sent a message:\n<x>", "UserPromptSubmit"), (WALL, "", "UserPromptSubmit")])
 def test_nothing_is_said_to_a_short_answer_or_when_no_person_reads(tmp_path, answer, prompt, event):
     assert replysize.note(_call(tmp_path, answer, prompt), event) == ""
 
