@@ -189,18 +189,9 @@ def _kill_tree(pid):
     """Kill PID and every descendant of it. Callers must have proved PID is ours first."""
     pid = int(pid)
     if psutil is not None:
-        try:
-            root = psutil.Process(pid)
-            kids = root.children(recursive=True)
-        except psutil.Error:
-            root, kids = None, []
-        for p in kids + ([root] if root else []):
-            try:
-                p.kill()
-            except psutil.Error:
-                pass
+        fkproc.kill_tree(pid)
     elif os.name == "nt":
-        fkproc.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        fkproc.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
     if os.name != "nt":
         # the runner starts each child as its own process group (start_new_session), so the
         # group also catches grandchildren whose parent already exited; only if it is that group

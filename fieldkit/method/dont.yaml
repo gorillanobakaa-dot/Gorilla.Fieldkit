@@ -818,8 +818,8 @@ rules:
   - id: loop.a-parent-number-is-not-a-parent
     dont: "Collect the programs of a job by parent number alone and then stop them (own walk over ppid, or a list nobody wrote down first)."
     cost: "2026-12-24: Windows keeps the number of a parent that ended and gives it to a new program. A console window held number 972, once the parent of wininit: a stop of one job would have picked 305 of 370 programs. That morning two stops ran while Explorer, the Claude app and four Windows services closed. The same check had been written for `fieldkit many` two weeks before and was not carried over."
-    do: "A child is never older than its parent: compare the start times. Refuse the whole stop when the list holds the desktop, and write the list to disk before the first signal. A check found in one place is looked for in every place that does the same."
-    proof: tests/test_jobadapters.py
+    do: "A child is never older than its parent: compare the start times. Refuse the whole stop when the list holds the desktop, and write the list to disk before the first signal. A check found in one place is looked for in every place that does the same: fifteen more used `taskkill /T`. Compare each child with its own parent: psutil's children(recursive=True) looks only at the first one. Use fieldkit.proc.tree and kill_tree."
+    proof: tests/test_proc_tree.py
   - id: guard.owner-only-files-stay-out
     dont: "Judge a member of a merge batch by its green checks alone."
     cost: "2026-12-23: a job's change of hardlines.py, a file only the owner may change, passed its own CI and stood among 64 members of a batch; a session saw it by eye and the whole batch was closed and built again."
@@ -1020,11 +1020,21 @@ rules:
     cost: "2026-12-24: a batch repaired by a push was red on two tests of a slow machine; the program re-ran the tests of its first commit, which could merge nothing."
     do: "Read the head from GitHub at the moment of the re-run or merge."
     proof: "tests/test_batch.py"
+  - id: owner.a-new-deletion-is-looked-up-in-the-inbox-first
+    dont: "Write code that deletes by itself before you have read the open questions to the owner about the same files."
+    cost: "2026-12-24: a clean-up of old scratch folders ran from its own branch during the checks of its push. 40 folders were gone for good while the owner still had the question open."
+    do: "Run `fieldkit inbox list` first. An open question about the same files means: no code that deletes them, on any branch, until the owner answers. A branch runs its own code during its push."
+    proof: "open: a person reads the inbox; no program compares a change with the open questions"
   - id: data.no-computer-name-on-github
     dont: "Put the computer's name, or a station name that ends with it, into a comment, a title or a file that GitHub shows."
     cost: "By 2026-12-24 the marker comments of 121 public pull requests carried the name of the owner's computer. Nothing ever read it."
     do: "Write the session number or 'a command line'. The computer's name stays in the local journals."
     proof: "tests/test_train.py"
+  - id: data.every-public-text-is-cleaned
+    dont: "Take a privacy scan of files for a scan of everything public: a comment, a title, a request's text and a commit message are public too."
+    cost: "2026-12-24: every push was scanned, yet 143 public comments carried the computer's name. The scan never saw a comment, and the name was on no list."
+    do: "Send every text for GitHub through fieldkit.proc, which cleans it first. The computer's own name is private without a list."
+    proof: "tests/test_publictext.py"
   - id: loop.a-list-made-before-a-long-wait-is-read-again
     dont: "After a wait of many minutes, go on with the list you made before it."
     cost: "2026-12-24: the train began a new round of 20 minutes for a request that had been merged ten minutes before, while 15 green ones waited."

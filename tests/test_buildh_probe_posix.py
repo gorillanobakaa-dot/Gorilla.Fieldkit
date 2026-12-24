@@ -9,7 +9,7 @@ import pytest
 
 from fieldkit.buildh import probe
 
-pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the POSIX side; Windows stops with taskkill (tested there)")
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the POSIX side; the Windows side is tested there")
 
 
 def _gone(pid, within=10):

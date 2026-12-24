@@ -1,0 +1,31 @@
+# The page lines of long output (fieldkit/pager.py) per language (G17.50). Key letters stay as they are.
+en:
+  foot: "-- page {i}/{n}: Enter next · b back · q stop · or type your answer (a, f, 1,3 a) --"
+  more: "-- page {i} · Enter/Space = next page, b = back, q = stop --"
+  end: "-- THE END: page {i} of {n} · b = back, q = leave --"
+  of_stop: "-- page {i} of {n} · Enter/Space = next page, b = back, q = stop --"
+  of_leave: "-- page {i} of {n} · Enter/Space = next page, b = back, q = leave --"
+es:
+  foot: "-- página {i}/{n}: Intro siguiente · b atrás · q parar · o escribe tu respuesta (a, f, 1,3 a) --"
+  more: "-- página {i} · Intro/Espacio = página siguiente, b = atrás, q = parar --"
+  end: "-- FIN: página {i} de {n} · b = atrás, q = salir --"
+  of_stop: "-- página {i} de {n} · Intro/Espacio = página siguiente, b = atrás, q = parar --"
+  of_leave: "-- página {i} de {n} · Intro/Espacio = página siguiente, b = atrás, q = salir --"
+it:
+  foot: "-- pagina {i}/{n}: Invio avanti · b indietro · q ferma · o scrivi la tua risposta (a, f, 1,3 a) --"
+  more: "-- pagina {i} · Invio/Spazio = pagina successiva, b = indietro, q = ferma --"
+  end: "-- FINE: pagina {i} di {n} · b = indietro, q = esci --"
+  of_stop: "-- pagina {i} di {n} · Invio/Spazio = pagina successiva, b = indietro, q = ferma --"
+  of_leave: "-- pagina {i} di {n} · Invio/Spazio = pagina successiva, b = indietro, q = esci --"
+pt:
+  foot: "-- página {i}/{n}: Enter seguinte · b voltar · q parar · ou escreva a sua resposta (a, f, 1,3 a) --"
+  more: "-- página {i} · Enter/Espaço = página seguinte, b = voltar, q = parar --"
+  end: "-- FIM: página {i} de {n} · b = voltar, q = sair --"
+  of_stop: "-- página {i} de {n} · Enter/Espaço = página seguinte, b = voltar, q = parar --"
+  of_leave: "-- página {i} de {n} · Enter/Espaço = página seguinte, b = voltar, q = sair --"
+ro:
+  foot: "-- pagina {i}/{n}: Enter înainte · b înapoi · q oprește · sau scrie răspunsul (a, f, 1,3 a) --"
+  more: "-- pagina {i} · Enter/Spațiu = pagina următoare, b = înapoi, q = oprește --"
+  end: "-- SFÂRȘIT: pagina {i} din {n} · b = înapoi, q = ieși --"
+  of_stop: "-- pagina {i} din {n} · Enter/Spațiu = pagina următoare, b = înapoi, q = oprește --"
+  of_leave: "-- pagina {i} din {n} · Enter/Spațiu = pagina următoare, b = înapoi, q = ieși --"

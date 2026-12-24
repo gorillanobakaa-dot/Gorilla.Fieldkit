@@ -1343,3 +1343,15 @@ def test_a_pass_reads_the_state_of_every_pull_request_in_one_question():
     finally:
         slotfill.round_end()
     assert slotfill.pr_state(P, 1) == "OPEN" and (lists, alone) == ([1], [9, 1])        # outside a pass: only the one
+
+
+def test_g17_107_a_done_with_no_pr_is_asked_of_main_once_even_when_the_row_cannot_be_written(env, tmp_path, monkeypatch):
+    asked = []
+    real = slotfill.evidence_holds
+    monkeypatch.setattr(slotfill, "evidence_holds", lambda p, ev: asked.append(ev) or real(p, ev))
+    monkeypatch.setattr(slotfill, "_mark_done", lambda *a, **k: False)
+    env.main_says = "yes"
+    _note_job(env, tmp_path, "ROWS: F4=done verified: merge commit abcdef1234 on main")
+    keeper.tick(env, CFG, NOW + 600)
+    keeper.tick(env, CFG, NOW + 900)
+    assert len(asked) == 1

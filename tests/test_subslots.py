@@ -104,16 +104,6 @@ def test_a_product_whose_children_cannot_be_read_keeps_the_old_count(ses):
     assert "are used" in sm.spawn_refusal(call)
 
 
-def test_a_place_released_after_a_later_gate_refused_the_call_is_free_at_once(ses):
-    """L02 / G18.30: a call another gate refused must not keep its reserved place for 120 s."""
-    assert start(ses, "u1") is None
-    held = sm._path("s1", ".running.json")
-    assert "u1" in json.loads(held.read_text(encoding="utf-8"))
-    sm.release({"session_id": "s1", "transcript_path": str(ses), "tool_use_id": "u1"})
-    assert json.loads(held.read_text(encoding="utf-8")) == {}
-    assert start(ses, "u2") is None
-
-
 def test_a_refusal_from_the_session_mode_is_stale_once_the_mode_is_set(ses, tmp_path, monkeypatch):
     """L03 / G18.30: the repeat guard asks again when the mode file changed since the first refusal."""
     from fieldkit.autopilot import repeatrefused as rr

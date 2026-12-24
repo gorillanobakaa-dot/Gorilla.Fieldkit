@@ -130,7 +130,7 @@ def test_an_old_spend_cache_entry_is_read_again(tmp_path, monkeypatch):
     f = tmp_path / "s.jsonl"
     f.write_text("x", encoding="utf-8")
     st = f.stat()
-    stamp = [[str(f), st.st_size, int(st.st_mtime)]]
+    stamp = [[str(f), st.st_size, int(st.st_mtime), st.st_mtime_ns]]    # the stamp the reader makes: only the rule differs
 
     class Ad:
         name = "claude-code"

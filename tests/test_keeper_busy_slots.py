@@ -169,3 +169,18 @@ def test_7_a_simulated_day_zero_asleep_slots_never_empty_more_than_a_tick_and_ev
     repairs = [b for b, _ in env.started if b.name.startswith("fix-pr")]
     assert len(repairs) == reds
     assert empty_ticks <= 1, f"{empty_ticks} ticks left a slot empty with rows open"
+
+
+def test_g17_107_sweep_never_retires_the_deputy_seat_though_it_is_idle(monkeypatch):
+    from fieldkit.zero import net
+    seat, other = "claude:dc765c50@M", "claude:aaaa1111@M"
+    monkeypatch.setattr(net, "load_net", lambda *a, **k: {"2ic": {"station": seat}})
+    monkeypatch.setattr(costguard, "is_zero", lambda s: False)
+    monkeypatch.setattr(costguard, "_read", lambda *a, **k: {})
+    monkeypatch.setattr(costguard, "transcripts", lambda st: {s: "x" for s in st})
+    monkeypatch.setattr(costguard, "measure", lambda *a, **k: {"idle_s": 10 ** 6})
+    monkeypatch.setattr(costguard, "retired", lambda s: None)
+    monkeypatch.setattr(costguard, "retire", lambda *a, **k: None)
+    monkeypatch.setattr(costguard, "start_pending", lambda *a, **k: None)
+    pol = {"wake": {"cache_ttl_s": 60}}
+    assert costguard.sweep(1, {seat: {}, other: {}}, pol) == [other]

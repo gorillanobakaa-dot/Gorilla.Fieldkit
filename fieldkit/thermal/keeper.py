@@ -115,10 +115,10 @@ def _compile_on():
         return False
 
 def _children(pid):
-    import psutil
+    from fieldkit import proc as fkproc
     try:
-        return psutil.Process(int(pid)).children(recursive=True)
-    except (psutil.Error, ValueError):
+        return fkproc.tree(pid)[1:]
+    except ValueError:
         return []
 
 

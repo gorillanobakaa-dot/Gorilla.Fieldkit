@@ -548,3 +548,25 @@ def test_b024_09_resolve_model_walks_the_folder_once_until_it_changes(tmp_path):
         assert len(walks) == 3
     finally:
         tune._gguf_walk = real
+
+
+def test_g17_107_the_stop_hook_scan_never_asks_github_on_a_pushed_feature_branch(tmp_path):
+    """A branch that is pushed and not in main is the one place the scan asks GitHub: the Stop hook must not."""
+    import subprocess
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)  # noqa: E731
+    git("init", "-q", "-b", "main")
+    git("config", "user.email", "a@b.c")
+    git("config", "user.name", "t")
+    (tmp_path / "f").write_text("1", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "one")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("checkout", "-q", "-b", "feat")
+    (tmp_path / "f").write_text("2", encoding="utf-8")
+    git("commit", "-qam", "two")
+    git("update-ref", "refs/remotes/origin/feat", "HEAD")
+    asked = []
+    permanence.scan_worktree(tmp_path, gh=lambda r, b: asked.append(b) or [], blocking_only=True)
+    assert asked == []
+    permanence.scan_worktree(tmp_path, gh=lambda r, b: asked.append(b) or [])
+    assert asked == ["feat"]                               # the same worktree does ask when the caller wants the PRs

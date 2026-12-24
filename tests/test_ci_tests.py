@@ -207,7 +207,7 @@ def test_no_answer_from_testcost_refuses_never_the_whole_suite(monkeypatch):
 def test_a_refused_selection_fails_ci_in_seconds_and_runs_no_pytest(monkeypatch, capsys):
     fake(monkeypatch, {"tests": [], "unmapped": ["fieldkit/x.py"], "docs_only": False})
     called = []
-    monkeypatch.setattr(ci.subprocess, "call", lambda *a, **k: called.append(a) or 0)
+    monkeypatch.setattr(ci, "run_checked", lambda *a, **k: called.append(a) or 0)     # every door to pytest goes through it
     assert ci.main(["ci_tests.py", "origin/main"]) == 1 and not called
     assert "REFUSED - no test was run" in capsys.readouterr().out
 
@@ -228,7 +228,7 @@ def test_only_full_runs_the_whole_suite():
 @pytest.mark.parametrize("tests,code", [([], 0)])
 def test_main_runs_nothing_for_an_empty_selection(monkeypatch, tests, code):
     monkeypatch.setattr(ci, "selection", lambda base, merged=False: (tests, "none"))
-    monkeypatch.setattr(ci.subprocess, "call", lambda cmd: pytest.fail("pytest must not run"))
+    monkeypatch.setattr(ci, "run_checked", lambda *a, **k: pytest.fail("pytest must not run"))
     assert ci.main(["x", "origin/main"]) == code
 
 

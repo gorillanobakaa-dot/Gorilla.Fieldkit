@@ -115,6 +115,21 @@ def _paced(a, kw=None):
     return ghpace
 
 
+def _public(a, kw):
+    """(a, kw) of a `gh` child with nothing private left in the text it publishes (core/publictext.py)."""
+    from fieldkit import ghpace
+    if not a or not ghpace.is_gh(a[0]):
+        return a, kw
+    from fieldkit.core import publictext
+    before = kw.get("input")
+    argv, said = publictext.clean(a[0], before)
+    if said is not before:
+        kw = {**kw, "input": said if kw.get("text") or kw.get("encoding") or kw.get("universal_newlines")
+              or isinstance(said, bytes) else said.encode("utf-8")}
+        kw.pop("stdin", None)
+    return (argv, *a[1:]), kw
+
+
 def _heard(pace, r):
     """GitHub refused this `gh` child for its burst limit: every other caller hears it from the one hold."""
     if pace and r.returncode and r.stderr:
@@ -168,6 +183,7 @@ def _run_while_moving(args, sample=None, look=30.0, **kw):
 
 
 def run(*a, **kw):
+    a, kw = _public(a, kw)
     pace = _paced(a, kw)
     kw = _prepare(_text(kw), a)
     if _slow_git(a, kw):
@@ -190,11 +206,15 @@ def _screenless(kw: dict) -> dict:
 
 
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
+    a, cleaned = _public(a, {})
+    if "input" in cleaned:                                 # nobody here can hand the cleaned text to the child
+        raise ValueError("a `gh` command that publishes a file with something private in it goes through proc.run")
     _paced(a)
     return subprocess.Popen(*a, **_prepare(_text(_screenless(kw)), a))
 
 
 def check_output(*a, **kw):
+    a, kw = _public(a, kw)
     _paced(a, kw)
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
@@ -211,7 +231,10 @@ def _has_console() -> bool:
 
 
 def check_call(*a, **kw):
+    a, kw = _public(a, kw)
     _paced(a, kw)
+    if "input" in kw:                                      # the cleaned text of a file (core/publictext.py)
+        return subprocess.run(*a, **_prepare(kw, a), check=True).returncode
     return subprocess.check_call(*a, **_prepare(kw, a))
 
 
@@ -220,18 +243,34 @@ def call(*a, **kw):
     return subprocess.call(*a, **_prepare(kw, a))
 
 
-def kill_tree(pid) -> int:
-    """Stop exactly this process and its children, by PID (never by name): taskkill /T /F on Windows, psutil
-    elsewhere. -> 0 when the signal was sent (or the process was already gone)."""
-    if sys.platform == "win32":
-        return run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True).returncode
+def tree(pid) -> list:
+    """-> [psutil.Process]: this process and every program below it, a parent before its children; [] when it is gone.
+    Each child is compared with its OWN parent and is never older. Windows gives the number of a parent that ended to a
+    new program, so `taskkill /T` and psutil's children(recursive=True), which looks at the age of the first process
+    only, can both take the desktop for a job's child (2026-12-24: Explorer and the owner's apps closed)."""
     import psutil
     try:
-        root = psutil.Process(int(pid))
-        procs = root.children(recursive=True) + [root]
+        found = [psutil.Process(int(pid))]
     except psutil.Error:
-        return 0
-    for p in procs:
+        return []
+    for p in found:                                    # it grows while it is read: one level after the other
+        try:
+            found += [c for c in p.children() if c not in found]
+        except psutil.Error:
+            pass
+    return found
+
+
+def kill_tree(pid) -> int:
+    """Stop exactly this process and the programs below it (see `tree`), by PID, never by name. -> 0, also when the
+    process was already gone."""
+    try:
+        import psutil
+    except ImportError:                                # no ages to compare: this one process, never a guess at its children
+        if sys.platform == "win32":
+            return run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, text=True).returncode
+        raise
+    for p in reversed(tree(pid)):
         try:
             p.kill()
         except psutil.Error:

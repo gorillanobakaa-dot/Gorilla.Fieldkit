@@ -16,6 +16,7 @@ ALLOWED = {
     ("tests.yml", "durations"): "fallback fetch only when selection handed none on",
     ("tests.yml", "shard-ubuntu-latest"): "FIELDKIT_CI_READ_TOKEN: reuse-CI evidence reads per shard (next to cut: hand them over in the selection artifact)",
     ("tests.yml", "shard-windows-latest"): "same as the Linux shard",
+    ("proofs.yml", "pick"): "the one coverage map fetch of a proof run, handed to its shards as an artifact",
     ("e2e-l15.yml", "snapshot"): "the one read of the open PRs for the ship-batch jobs",
 }
 # own workflow, one run a day, not part of the PR run; the two data packs (G9.7 win-kb, G9.13 lex) are started by hand

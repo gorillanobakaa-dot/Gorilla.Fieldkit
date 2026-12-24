@@ -38,17 +38,32 @@ def screen(wanted=None):
     return pick(wanted) if sys.stdout.isatty() else "en"
 
 
-def say(table, key, lang=None, **blanks):
-    """One word of a screen. `table` is the path of the words table next to the calling module.
-    English where the language or the word is missing."""
+_TABLES = {}
+
+
+def words(table):
+    """The parsed words table, read once per process: kept by path, file time and size (at most 16 tables)."""
     import yaml
     from pathlib import Path
 
     from .settings import load_yaml
+    p = Path(table)
     try:
-        d = load_yaml(Path(table).read_text(encoding="utf-8")) or {}
+        st = p.stat()
+        key = (str(p), st.st_mtime_ns, st.st_size)
+        if key not in _TABLES:
+            if len(_TABLES) >= 16:
+                _TABLES.clear()
+            _TABLES[key] = load_yaml(p.read_text(encoding="utf-8")) or {}
+        return _TABLES[key]
     except (OSError, ValueError, yaml.YAMLError):
-        d = {}
+        return {}
+
+
+def say(table, key, lang=None, **blanks):
+    """One word of a screen. `table` is the path of the words table next to the calling module.
+    English where the language or the word is missing."""
+    d = words(table)
     text = (d.get(lang or screen()) or {}).get(key) or (d.get("en") or {}).get(key) or key
     return text.format(**blanks) if blanks else text
 

@@ -144,6 +144,9 @@ def test_only_base_full_uses_stale_numbers_a_pull_request_base_still_refuses(tmp
     assert err is None and "cover 0%" in b["estimated"]
     b, err = ci.durations_block(str(path), None, "full")
     assert err is None and "cover" in b["estimated"] and "degraded" not in b
+    path.write_text(json.dumps(_complete({"tests/test_ciplan.py": 1.0}, NOW - datetime.timedelta(days=30))), encoding="utf-8")
+    b, err = ci.durations_block(str(path), None, "full")           # a whole-suite run degrades on old numbers, never fails
+    assert err is None and "days old" in b["estimated"]
 
 
 def test_the_selection_carries_the_block_and_refuses_when_stale(tmp_path, monkeypatch):

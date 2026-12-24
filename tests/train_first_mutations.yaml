@@ -44,3 +44,13 @@
 - file: fieldkit/method/train.py
   swap: ['if waited >= limit and not batchwatch.inflight([]):', 'if waited >= limit:']
   why: ci-wait --merge does the same
+- file: fieldkit/method/train.py
+  swap:
+  - '(?:^|\s)E {3,}(?!'
+  - '(?:^|\s)E {3}(?!'
+  why: "a reason indented under its assert would be lost, and the train would search for a member its log names"
+- file: fieldkit/method/train.py
+  swap:
+  - '(?:^|\s)E {3,}(?!'
+  - '\bE {3,}(?!'
+  why: "the name of a test that passed would be read as what a failed test said"

@@ -2,12 +2,17 @@
 
     python .github/ci_proofs.py pick --ledger proofs.json --out picked.json [--most N] [--shards N]     the plans that need a run
     python .github/ci_proofs.py run --picked picked.json --shard 3 --of 12 --out r3.json
+    python .github/ci_proofs.py run --weak FOLDER --shard 1 --of 3 --out rw1.json       the rules still weak, on this system
     python .github/ci_proofs.py join --ledger proofs.json FOLDER                       exit 3 when a rule is held by no test
 
 A plan proves that a test can fail: `fieldkit mutate` breaks one rule and the test has to go red. 407 plans, 3,859 rows: on
 the one heavy slot of the laptop that is days (2026-12-23: 5 of 77 plans in 97 minutes), so nobody ran them all and a test
 that holds nothing stayed hidden. A plan is keyed by its own text, the files it breaks and the tests it runs: the same key
-was proven before and is not run again. A plan that is not clean on Linux keeps no key, so the next run looks again."""
+was proven before and is not run again. A plan that is not clean keeps no key, so the next run looks again.
+
+A rule its own tests do not hold is looked at twice more before it is called weak (the first whole run, 2026-12-24: 213
+rules, for 54 of them only a test file the plan does not name runs the line): with the test files that ran its line (the
+nightly coverage map), then on Windows, where the tests of Windows rules are not skipped."""
 import argparse
 import hashlib
 import json
@@ -15,11 +20,14 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = re.compile(r"tests/(?:\w+/)*test_\w+\.py(?:::\w+)?")
+JUDGED = ("CAUGHT", "SURVIVED", "REFUSED")
+OTHERS_MOST = 20               # the test files of a second look: a line that more files run is a line everybody loads
 TOTAL = re.compile(r"(\d+) caught, (\d+) survived, (\d+) refused")
 
 
@@ -95,7 +103,46 @@ def prove(row, root=ROOT, run=subprocess.run):
     lines = [x.strip()[:300] for x in said.splitlines() if x.startswith(("SURVIVED", "REFUSED"))]
     if state == "red":
         lines = [x.strip()[:300] for x in said.splitlines() if x.strip()][-12:]
-    return {**row, "state": state, "caught": caught, "lines": lines, "seconds": round(time.time() - began)}
+    judged = [x for x in said.splitlines() if x.startswith(JUDGED)]          # one line a rule, in the order of the plan
+    weak = {str(i): x.strip()[:300] for i, x in enumerate(judged) if x.startswith("SURVIVED")}
+    return {**row, "state": state, "caught": caught, "lines": lines, "weak": weak, "seconds": round(time.time() - began)}
+
+
+def rules_of(plan, root=ROOT):
+    """-> the rows of a plan, as data."""
+    import yaml
+    return yaml.safe_load((root / plan).read_text(encoding="utf-8")) or []
+
+
+def others(rule, own, cmap, root=ROOT):
+    """-> the test files that ran the line a rule breaks and that its plan does not name."""
+    path = root / rule["file"]
+    if not cmap or path.suffix != ".py" or not path.is_file():
+        return []
+    from fieldkit.method import covsel
+    old, text = rule["swap"][0], path.read_text(encoding="utf-8")
+    first = text[:text.find(old) + len(old) - len(old.lstrip("\n"))].count("\n") + 1
+    hit = covsel.covering(cmap, rule["file"], [(first, first + old.strip("\n").count("\n"))])
+    hit -= {t.split("::")[0] for t in own}
+    return sorted(t for t in hit if (root / t).is_file())[:OTHERS_MOST]
+
+
+def look_again(row, tests_for, root=ROOT, run=subprocess.run):
+    """-> the row without the weak rules that `tests_for(rule)` hold. A plan with no weak rule left is clean."""
+    left, rules = dict(row.get("weak") or {}), rules_of(row["plan"], root) if row.get("weak") else []
+    for i in list(left):
+        rule = rules[int(i)]
+        tests = tests_for(rule)
+        if not tests:
+            continue
+        with tempfile.TemporaryDirectory(prefix="fk-proof-") as tmp:
+            one = Path(tmp) / "one_mutations.yaml"
+            one.write_text(json.dumps([rule]), encoding="utf-8")             # JSON is YAML
+            if prove({"plan": str(one), "tests": tests}, root, run)["state"] == "clean":
+                del left[i]
+    gone = set((row.get("weak") or {}).values()) - set(left.values())
+    lines = [x for x in row["lines"] if x not in gone]
+    return {**row, "weak": left, "lines": lines, "state": "clean" if row["state"] == "survived" and not lines else row["state"]}
 
 
 def join(ledger, results):
@@ -103,6 +150,14 @@ def join(ledger, results):
     known = {**ledger, **{r["plan"]: r["key"] for r in results if r["state"] == "clean"}}
     bad = [r for r in results if r["state"] != "clean"]
     return known, bad
+
+
+def results_of(folder):
+    """-> one row a plan from the shards' files. A second look (proofs-wN.json, read last) replaces the first."""
+    out = {}
+    for f in sorted(Path(folder).glob("proofs-*.json")):
+        out.update({r["plan"]: r for r in _load(f) or []})
+    return list(out.values())
 
 
 def _load(path):
@@ -126,9 +181,11 @@ def _pick(a):
 
 
 def _run(a):
-    done = []
-    for row in _load(a.picked)[a.shard - 1::a.of]:
-        done.append(prove(row))
+    done, cmap = [], _load(a.covmap) if a.covmap else {}
+    rows = [r for r in results_of(a.weak) if r.get("weak")] if a.weak else _load(a.picked)
+    for row in rows[a.shard - 1::a.of]:
+        done.append(look_again(row, lambda _rule: row["tests"]) if a.weak else
+                    look_again(prove(row), lambda rule: others(rule, row["tests"], cmap)))
         print(f"{done[-1]['state'].upper():9}{row['plan']}  {done[-1].get('seconds', 0)} s", flush=True)
         for x in done[-1]["lines"]:
             print("    " + x, flush=True)
@@ -137,7 +194,7 @@ def _run(a):
 
 
 def _join(a):
-    results = [r for f in sorted(Path(a.folder).glob("proofs-*.json")) for r in (_load(f) or [])]
+    results = results_of(a.folder)
     known, bad = join({k: v for k, v in _load(a.ledger).items() if (ROOT / k).is_file()}, results)
     _write(a.ledger, known)
     print(f"PROOFS {len(results)} run: {len(results) - len(bad)} clean, {len(bad)} not")
@@ -154,7 +211,10 @@ def main(argv=None):
     p.add_argument("--shards", type=int, default=1)
     p.set_defaults(go=_pick)
     r = sub.add_parser("run", help="run one shard of the chosen plans")
-    r.add_argument("--picked", required=True)
+    what = r.add_mutually_exclusive_group(required=True)
+    what.add_argument("--picked", help="the plans of this run")
+    what.add_argument("--weak", metavar="FOLDER", help="the shards' results: only their weak rules, with the plan's own tests")
+    r.add_argument("--covmap", help="the coverage map: a weak rule is tried with the other test files that ran its line")
     r.add_argument("--shard", type=int, default=1)
     r.add_argument("--of", type=int, default=1)
     r.set_defaults(go=_run)

@@ -89,11 +89,11 @@ def _wait_port(port, proc, timeout):
 def _stop_tree(proc):
     """Stop a server and everything it started. with_server.py terminates only the shell it started, so on Windows
     (and with any shell that forks) the real server outlived it - measured 2026-10-26: python -m http.server kept
-    listening after the run. Here: Windows taskkill /T on the process tree, POSIX the process group."""
+    listening after the run. Here: Windows the process tree, POSIX the process group."""
     if proc.poll() is not None:
         return
     if os.name == "nt":
-        fkproc.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+        fkproc.kill_tree(proc.pid)
     else:
         import signal
         try:

@@ -364,21 +364,8 @@ def build_pids(build_dir):
 
 
 def _kill_tree(pid):
-    """Stop exactly this pid and its children (taskkill /T /F on Windows; psutil by pid elsewhere). -> 0 when sent."""
-    if WIN:
-        return fkproc.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True).returncode
-    import psutil
-    try:
-        root = psutil.Process(int(pid))
-        procs = root.children(recursive=True) + [root]
-    except psutil.Error:
-        return 0
-    for p in procs:
-        try:
-            p.kill()
-        except psutil.Error:
-            pass
-    return 0
+    """Stop exactly this pid and its children. -> 0 when sent."""
+    return fkproc.kill_tree(pid)
 
 
 def confirm_exit(rows, wait=30, kill=None, waiter=None):

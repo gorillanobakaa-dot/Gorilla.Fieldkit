@@ -7,8 +7,8 @@
   why: a secret store is never opened
 - file: fieldkit/harvest/discover.py
   swap:
-  - '                    if _is_link(e):'
-  - '                    if False:'
+  - "                    if _is_link(e):\n                        continue\n                    full = f\"{path}/{e.name}\"\n                    if e.is_dir(follow_symlinks=False):"
+  - "                    full = f\"{path}/{e.name}\"\n                    if e.is_dir():"
   why: links are never followed
 - file: fieldkit/harvest/discover.py
   swap:

@@ -34,6 +34,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from fieldkit import proc as fkproc
+
 PORT = 6000
 WAIT = 25
 DEVTOOLS_PREFS = {"devtools.debugger.remote-enabled": True, "devtools.chrome.enabled": True,
@@ -88,7 +90,7 @@ def listening(pid):
     """The LISTEN ports of the process tree of `pid` (psutil), or None when it cannot be read."""
     try:
         import psutil
-        tree = [psutil.Process(pid)] + psutil.Process(pid).children(recursive=True)
+        tree = fkproc.tree(pid)
         ports = set()
         for p in tree:
             for c in p.net_connections(kind="inet"):

@@ -157,11 +157,7 @@ def _profile():
 
 
 def _tree_pids(root_pid):
-    import psutil                                    # it compares start times: a used-again number is no parent
-    try:
-        return {root_pid} | {c.pid for c in psutil.Process(root_pid).children(recursive=True)}
-    except psutil.Error:
-        return {root_pid}
+    return {root_pid} | {p.pid for p in fkproc.tree(root_pid)}
 
 
 def _sockets(pids):
@@ -189,16 +185,12 @@ def _sockets(pids):
 
 
 def _stop_tree(pid):
-    """Stop exactly the process this run started and its children (taskkill /T on Windows; psutil by PID elsewhere)."""
+    """Stop exactly the process this run started and its children (by PID; a clean end first, except on Windows)."""
     if WIN:
-        fkproc.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        fkproc.kill_tree(pid)
         return
     import psutil
-    try:
-        root = psutil.Process(pid)
-        procs = root.children(recursive=True) + [root]
-    except psutil.Error:
-        return
+    procs = fkproc.tree(pid)[::-1]
     for p in procs:
         try:
             p.terminate()
