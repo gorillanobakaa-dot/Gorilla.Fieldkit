@@ -21,5 +21,6 @@ procedures:
     title: "Release Gorilla.Web"
     steps:
       - {id: R1, does: "Run the release stages, the tests included.", say: {es: "Pasa las etapas de la versión, pruebas incluidas.", it: "Esegui le fasi del rilascio, test inclusi.", pt: "Execute as etapas da versão, testes incluídos.", ro: "Rulează etapele lansării, inclusiv testele."}, run: "fieldkit emerge run gorilla-web --mode release",
-         check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: R2, enforced_by: [gate:emerge-stages]}
+         check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: OLD, enforced_by: [gate:emerge-stages]}
+      - {id: OLD, uses: github/old-copy, systems: [linux, windows], next: R2}
       - {id: R2, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}

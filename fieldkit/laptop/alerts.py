@@ -216,8 +216,9 @@ def install_antigravity(apply=False, platform=None, home=None, run=None):
                             encoding="utf-8")
         else:
             q = lambda s: "'" + str(s).replace("'", "''") + "'"
+            path.unlink(missing_ok=True)                   # an old shortcut is no proof of the new one
             run(["powershell", "-NoProfile", "-Command",
                  f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut({q(path)}); $s.TargetPath={q(py)}; "
                  f"$s.Arguments='-m fieldkit laptop alerts watch'; $s.WorkingDirectory={q(settings.ROOT)}; "
                  "$s.WindowStyle=7; $s.Save()"], capture_output=True)
-    return {"autostart": str(path), "written": bool(apply) and path.is_file() if path.suffix == ".desktop" else bool(apply)}
+    return {"autostart": str(path), "written": bool(apply) and path.is_file()}
