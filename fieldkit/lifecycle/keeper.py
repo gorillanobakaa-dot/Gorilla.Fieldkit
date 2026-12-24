@@ -315,6 +315,10 @@ def _pr_text(r):
                      + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in commits])
 
 
+NET_LOCK_WAIT_S = 60            # nobody waits for the keeper: 2026-12-24 it gave up on the net's lock after a hook's 5 s,
+                                # and what it had to tell Zero was said to nobody
+
+
 class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
@@ -429,6 +433,13 @@ class Ports(HookPorts):
         self.train_green = self._train_green(g, rows or [])
         return rows
 
+    def pr_now(self, n):
+        """-> how the pull request stands at this moment (state, head, mergeable), {} when GitHub does not say."""
+        g = self.gh()
+        with contextlib.suppress(Exception):
+            return g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,headRefOid,mergeable") or {}
+        return {}
+
     def _train_green(self, g, rows):
         """-> numbers of open, non-draft PRs that carry the train label and whose list answer shows green CI."""
         from ..method import batch, train
@@ -490,6 +501,12 @@ class Ports(HookPorts):
         from ..zero import schedule
         return schedule.move_timers(self.repo, updated_folder(), scratch=Path(self.repo) / "state" / "coordination")
 
+    def rules_follow(self):
+        """New code is in the main checkout: the rules, hooks and skills of every agent follow in a process of their own.
+        Only a hand-typed `fieldkit sync --apply` did it, so on 2026-12-24 five agents still had old rules."""
+        return detached([sys.executable, "-c", "from fieldkit.core import sync; sync.rules_row(); sync.portable_row()"],
+                        updated_folder(self.repo))
+
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
         from ..core import sync
         rows = []
@@ -499,6 +516,8 @@ class Ports(HookPorts):
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
+        if any(x.get("verdict") == "TAKEN" and Path(x["repo"]) == Path(self.repo) for x in rows):
+            self.rules_follow()
         return rows
 
     def main_state(self):                                # rule main_red
@@ -728,6 +747,16 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def ship_flips(self, files, rows):
+        """Hand the plan changes to a process of their own (flipship): the loop does not wait for the push."""
+        from . import flipship
+        return flipship.start(self.repo, files, rows, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def permanence(self, now=None):
+        """What the scan of the work folders found, read by a process of its own (permscan); None = no new answer yet."""
+        from . import permscan
+        return permscan.findings(self.repo, lambda argv: detached(argv, updated_folder(self.repo)))
+
+    def ship_flips_now(self, files, rows):
         """The rows no open Plan PR names yet go to flip_pr: one pull request from a scratch worktree. -> (ok, plain line)."""
 
         repo = str(self.repo)
@@ -816,6 +845,15 @@ class Ports(HookPorts):
             return {}
         return {r["number"]: r["state"] for r in rows or []}
 
+    def row_requests(self):
+        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
+        A parked one holds no row: nobody works on it."""
+        g = self.gh()
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
+                       "--json", "number,headRefName,files") or []
+        return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
+                for f in r.get("files") or [] if f["path"].startswith("docs/plan/rows/")}
+
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
         same pull request, 149 questions for 31 of them, 158 s of the pass."""
@@ -834,6 +872,8 @@ class Ports(HookPorts):
         zero = pw.zero()
         if not zero:
             raise RuntimeError("no Zero on the net")
+        from ..zero import net
+        net.LOCK_WAIT_S = NET_LOCK_WAIT_S
         pw.send(zero, text)
 
     # the queue
@@ -1117,7 +1157,7 @@ def rule_train_run(p, cfg, st, ctx):
     keys = {f"{pr['number']}:{pr['headRefOid'][:10]}": pr for pr in ready}
     for k in [k for k in first if k not in keys]:
         del first[k]
-    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr)]
+    ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr, ctx)]
     if not ready:
         return []
     if p.train_running():
@@ -1312,7 +1352,7 @@ def rule_job_truth(p, cfg, st, ctx):
             key = f"truth:{pr['url']}:{pr.get('head') or ''}"
             if key in st["done"]:
                 continue
-            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None)):
+            if train_wait_s(next((x for x in ctx.get("prs") or [] if x.get("number") == pr["number"]), None), ctx):
                 continue                                 # G18.83: the merge train's; `ship train` takes it after the limit
             st["done"][key] = ctx["stamp"]
             green = ctx["ci"](pr.get("head") or "")[0] == "green"
@@ -1393,15 +1433,21 @@ def rule_combo_guard(p, cfg, st, ctx):
     return out
 
 
-def train_wait_s(pr):
+def train_wait_s(pr, ctx=None):
     """G18.83: the seconds a pull request that carries the train label is left to the merge train before the keeper
-    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off."""
+    merges it alone (batch.yaml train.direct_after_min, the one number). 0: no label, no key, or the train is off.
+    Without end while a batch is in its tests: 2026-12-24 03:07, four requests went in alone 45 minutes after they were
+    green, clashed with the batch of 33 that carried them, and its half hour of tests began again."""
     if os.environ.get("FIELDKIT_TRAIN") == "off":
         return 0.0
     from ..method import batch
     limit = batch.train_cfg().get("direct_after_min")
     if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr or {}):
         return 0.0
+    from ..method import batchwatch
+    ctx = ctx or {}
+    if batchwatch.inflight(ctx.get("prs") or [], red=lambda sha: ctx["ci"](sha)[0] == "red"):
+        return float("inf")
     return float(limit) * 60
 
 
@@ -1418,7 +1464,7 @@ def rule_clean_merge(p, cfg, st, ctx):
         key = f"clean:{n}:{head}"
         live.add(key)
         first = seen.setdefault(key, ctx["now"])
-        if ctx["now"] - first < max(after, train_wait_s(pr)) or key in st["done"] or ctx["ci"](head)[0] != "green":
+        if ctx["now"] - first < max(after, train_wait_s(pr, ctx)) or key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
         start = getattr(p, "merge_start", None)
         r = start(n) if start else None
@@ -1525,7 +1571,7 @@ def rule_red_fix(p, cfg, st, ctx):
                                             f"{(strikes.escalate_for(branch) or 'a stronger model')} should judge it",
                                     "next": f"fieldkit strikes check {branch}; read `gh pr checks {n}`"})
                 continue
-        if _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if _no_job_needed(p, pr, ctx):
             continue                                     # its own job is at work and sees the red; looked at again next pass
         plan = _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")   # a red PR is plan work: no job row is no reason to wait
         log = p.failed_log(head)
@@ -1577,6 +1623,20 @@ def _job_on_pr(led, n, now, alive=None, branch=""):
                       or (branch and t.get("worktree") and _branch_in(t["worktree"]) == branch))), "")
 
 
+def _moved_on(p, pr, conflict=False):
+    """True when the list this pass began with is old news about this pull request: merged, closed, pushed again, or its
+    conflict is gone. Asked right before a repair job starts, never for a job that does not. 2026-12-24: a pass read the
+    list at 00:25 and at 00:45 started three jobs for conflicts that were repaired at 00:33. No answer: the list counts."""
+    ask = getattr(p, "pr_now", None)
+    now = (ask(pr["number"]) if ask else None) or {}
+    return bool(now) and (now.get("state") != "OPEN" or now.get("headRefOid") != pr["headRefOid"]
+                          or conflict and now.get("mergeable") != "CONFLICTING")
+
+
+def _no_job_needed(p, pr, ctx, conflict=False):
+    return bool(_job_on_pr(ctx["led"], pr["number"], ctx["now"], branch=pr["headRefName"])) or _moved_on(p, pr, conflict)
+
+
 def _conflict_repairs(p, cfg, st, ctx):
     """Keeper item 2 (2026-12-16): a PR that conflicts with main is plan work like a row: a repair job starts from a free
     slot, once per head, and the daily cap of jobs nobody asked for does not apply."""
@@ -1588,7 +1648,7 @@ def _conflict_repairs(p, cfg, st, ctx):
         if pr.get("mergeStateStatus") != "DIRTY" and pr.get("mergeable") != "CONFLICTING":
             continue
         key = f"conflict:{branch}:{head}"
-        if key in st["done"] or _job_on_pr(ctx["led"], n, ctx["now"], branch=branch):
+        if key in st["done"] or _no_job_needed(p, pr, ctx, conflict=True):
             continue
         bp = _brief_dir() / f"conflict-pr{n}-{head[:8]}.md"
         bp.write_text(conflict_brief(pr, _plan_of(ctx["led"], branch) or cfg.get("plan", "G11.44")), encoding="utf-8")
@@ -1863,8 +1923,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
 
 def rule_plan_flip(p, cfg, st, ctx):
-    from . import slotfill
-    return slotfill.rule_plan_flip(p, cfg, st, ctx)
+    from . import flipship, slotfill
+    return flipship.rule(p, cfg, st, ctx, slotfill.rule_plan_flip)
 
 def _brief_rewritten(p, brief, stamp):
     """Is the brief file newer than the stamp of its last start?"""
@@ -2084,6 +2144,12 @@ def rule_approved_stale(p, cfg, st, ctx):
     return out
 
 
+def _permanence_again(st, ctx):
+    """No new scan to read: what the last one found is said again, so no finding is dropped."""
+    ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
+    return []
+
+
 def rule_permanence(p, cfg, st, ctx):
     """UNPUSHED or UNMERGED work older than stale_after_h (fieldkit/lifecycle/permanence.py): said in the room and in
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
@@ -2093,10 +2159,11 @@ def rule_permanence(p, cfg, st, ctx):
     # scans the entries of the last one are said again from the state file, so no finding is dropped.
     last = st.get("permanence_scanned_at")       # none yet: the first pass scans, whatever the clock says
     if last is not None and ctx["now"] - last < float(cfg.get("every_min", 30)) * 60:
-        ctx["wake"].extend(dict(w) for w in st.get("permanence_wake") or [])
-        return []
-    scan = getattr(p, "permanence", None)
-    findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+        return _permanence_again(st, ctx)
+    scan = getattr(p, "permanence", None) or (lambda now: permanence.scan(now=now, keeper=True))
+    findings = scan(now=ctx["now"])
+    if findings is None:                         # its own process is still reading: the last findings are said again
+        return _permanence_again(st, ctx)
     wake = []
     for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
@@ -2508,6 +2575,18 @@ def refill(p, cfg, st, ctx):
 
 
 def between_rules(p, cfg, st, ctx):
+    """One look between two rules, and what the looks of this pass cost: `between` in the state file, next to
+    `slow_walls`. 2026-12-24: a pass took 54 minutes, its slow rules 26; nothing said where the rest went."""
+    t0 = time.monotonic()
+    try:
+        _look_between(p, cfg, st, ctx)
+    finally:
+        looks, spent = ctx.get("between", (0, 0.0))
+        ctx["between"] = (looks + 1, spent + time.monotonic() - t0)
+        st["between"] = {"looks": ctx["between"][0], "seconds": round(ctx["between"][1])}
+
+
+def _look_between(p, cfg, st, ctx):
     """The two things a long pass may not make wait: a free job place, and green PRs with no batch under way
     (2026-12-23: a batch closed at 21:47, the pass lasted until 21:59, 69 green PRs waited for the next one). The PR list
     is read again here: the pass's own list still shows the batch that has closed."""

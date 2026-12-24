@@ -73,6 +73,30 @@ def test_reference_from_release_reads_sizes_and_binary(tmp_path):
     assert ref["binary_sha"] == "a" * 64 and set(ref["icons"]) == {"128x128", "scalable"}
 
 
+def test_the_release_deb_is_downloaded_once_and_kept_while_its_checksum_matches(tmp_path):
+    """G19.73: a tag never changes; the second run reuses the kept .deb, a changed file is downloaded again."""
+    got = []
+
+    def fake_fetch(tag, repo, name, folder, run=None, urlopen=None):
+        got.append(name)
+        folder.mkdir(parents=True)
+        (folder / name).write_bytes(b"deb")
+        (folder / f"SHA256SUMS-{tag}.txt").write_text(f"{'a' * 64}  fakeprod-{tag}-linux-amd64\n")
+        return folder / name, "x"
+
+    def fake_run(cmd, timeout=60):
+        return 0, "", ""
+    keep = tmp_path / "keep"
+    for n in (1, 2):
+        ref = iv.reference_from_release("fakeprod", "v1.2.3", "o/r", tmp_path / f"r{n}", run=fake_run,
+                                        fetch_fn=fake_fetch, cache=keep)
+        assert ref["binary_sha"] == "a" * 64
+    assert got == ["fakeprod_1.2.3_amd64.deb"]
+    (keep / "fakeprod_1.2.3_amd64.deb").write_bytes(b"tampered")
+    iv.reference_from_release("fakeprod", "v1.2.3", "o/r", tmp_path / "r3", run=fake_run, fetch_fn=fake_fetch, cache=keep)
+    assert len(got) == 2
+
+
 def test_other_platform_is_reported_not_passed(monkeypatch, capsys):
     monkeypatch.setattr(sys, "platform", "freebsd14")
     assert iv.main(["verify", "gorilla-opencode", "--json"]) == 0

@@ -33,6 +33,23 @@ def test_each_run_is_classified_with_its_minutes_and_trigger_files():
     assert s["triggers"][0] == ("releases/parity-pin.yaml", 2)
 
 
+def test_a_finished_runs_log_is_read_once_across_audits(tmp_path):
+    """G19.67: the selection line of a finished run never changes, so the second audit downloads no log."""
+    views = []
+
+    def counting(args):
+        if args[:2] == ["run", "view"]:
+            views.append(args[2])
+        return fake_gh(args)
+
+    cache = tmp_path / "ciaudit.json"
+    first = ciaudit.audit("o/r", gh=counting, cache=cache)
+    assert len(views) == 5
+    second = ciaudit.audit("o/r", gh=counting, cache=cache)
+    assert len(views) == 5 and [r["kind"] for r in second] == [r["kind"] for r in first]
+    assert second[2]["files"] == ["a.yaml", "releases/parity-pin.yaml"]
+
+
 def test_over_the_budget_exits_3_and_names_the_trigger(monkeypatch, capsys):
     monkeypatch.setattr(ciaudit, "_gh", lambda args, run=None: fake_gh(args))
     assert ciaudit.main(["--repo", "o/r"]) == 3
