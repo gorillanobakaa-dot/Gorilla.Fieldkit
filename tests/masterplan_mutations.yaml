@@ -105,3 +105,23 @@
   - 'encoding="utf-8"), known=known)'
   - 'encoding="utf-8"))'
   why: every brief reads the 972 row names again (1,451 times in one round of the keeper)
+- file: fieldkit/planrows.py
+  swap:
+  - 'for k in ("done", "dropped", "parked") if'
+  - 'for k in ("done", "dropped") if'
+  why: what the owner set aside comes back as work left (owner 2026-12-24)
+- file: fieldkit/masterplan.py
+  swap:
+  - '"total": len(rows) - k.count("parked"),'
+  - '"total": len(rows),'
+  why: a parked row still stands in the total the owner reads
+- file: fieldkit/plan_progress.py
+  swap:
+  - 'if kind(s) != "parked"}      # set aside'
+  - 'if True}      # set aside'
+  why: the daily count shows the parked rows as left again
+- file: fieldkit/roadmap/core.py
+  swap:
+  - '"left": c["open"], "open"'
+  - '"left": c["open"] + c["parked"], "open"'
+  why: the roadmap counts what the owner set aside as left
