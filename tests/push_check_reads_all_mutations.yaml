@@ -16,8 +16,23 @@
   swap: ['if c in told else [not_scanned("the message was not read")]', 'if c in told else []']
   why: a message that was not read passes
 - file: fieldkit/core/privacy.py
-  swap: ['"-c", "core.quotePath=false", "show"', '"show"']
+  swap: ['SHOW = ["-c", "core.quotePath=false", ', 'SHOW = [']
   why: a file whose name has an accent is not read in the history
 - file: fieldkit/core/privacy.py
-  swap: ["        elif head and line.startswith(('+++ b/'", "        elif line.startswith(('+++ '"]
+  swap: ['        elif part == "head":', '        elif part == "head" or line.startswith("+++ "):']
   why: a line of a file that looks like a header hides the lines after it
+- file: fieldkit/core/privacy.py
+  swap: [', "--src-prefix=a/", "--dst-prefix=b/"]', ']']
+  why: a git set to show no prefix gives a check that read nothing, or refuses every push
+- file: fieldkit/core/privacy.py
+  swap: ['"--no-color", ', '']
+  why: a git set to always colour gives a check that read nothing, or refuses every push
+- file: fieldkit/core/privacy.py
+  swap: ['"-c", "log.showRoot=true", ', '']
+  why: the first commit of a new history is shown without its files and passes
+- file: fieldkit/core/privacy.py
+  swap: ['(part == "commit" and line.strip()) or ', '']
+  why: a coloured answer reads as a commit without files
+- file: fieldkit/core/privacy.py
+  swap: [' or (line.startswith("@@") and cur is None):', ':']
+  why: a patch whose file name was not recognised reads as clean

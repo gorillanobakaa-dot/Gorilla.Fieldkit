@@ -656,6 +656,11 @@ def push_files(repo, rng):
 
 READ_AT_ONCE = 16 * 1024 * 1024              # bytes of pushed files held at one time: a 2 GB computer checks pushes too
 COMMITS_AT_ONCE = 50
+# Every form the person's own git settings could change is said here: `diff.noprefix` or `color.ui=always` made the
+# check pass with nothing read (Zero, 2026-12-24).
+SHOW = ["-c", "core.quotePath=false", "-c", "log.showRoot=true", "-c", "log.showSignature=false", "show",
+        "--format=commit %H", "--no-renames", "-p", "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv",
+        "--submodule=short", "--src-prefix=a/", "--dst-prefix=b/"]
 
 
 def _git_bytes(repo, *args, data=None):
@@ -742,22 +747,33 @@ def _messages(repo, commits, terms):
     return out
 
 
+def _file_named(line, cur):
+    """The file a header line names; '' for a file that is gone; `cur` when the line names none."""
+    if line.startswith(('+++ b/', '+++ "b/')):
+        return line.rstrip("\t").replace('"', "")[6:]
+    return "" if line.startswith("+++ /dev/null") else cur
+
+
 def _added_lines(text):
     """The text of `git show -p` for some commits -> {commit: {file: [the lines it adds]}}. What a file holds always
-    stands behind a sign, so no line of a file is taken for a header."""
-    out, commit, cur, head = {}, None, None, True
+    stands behind a sign, so no line of a file is taken for a header. A commit shown in a form this does not know is
+    left out: the caller reports it as not read."""
+    out, unread, name, cur, part = {}, set(), "", None, "commit"
     for line in text.split("\n"):
         if line.startswith("commit "):
-            commit, cur = out.setdefault(line[7:].strip(), {}), None
+            name, cur, part = line[7:].strip(), None, "commit"
+            out[name] = {}
         elif line.startswith("diff --"):
-            cur, head = None, True
+            cur, part = None, "head"
+        elif (part == "commit" and line.strip()) or (line.startswith("@@") and cur is None):
+            unread.add(name)
         elif line.startswith("@@"):
-            head = False
-        elif head and line.startswith(('+++ b/', '+++ "b/')):
-            cur = line.rstrip("\t").replace('"', "")[6:]
-        elif not head and cur and line.startswith("+"):
-            commit.setdefault(cur, []).append(line[1:])
-    return out
+            part = "body"
+        elif part == "head":
+            cur = _file_named(line, cur)
+        elif cur and line.startswith("+"):
+            out[name].setdefault(cur, []).append(line[1:])
+    return {c: files for c, files in out.items() if c not in unread}
 
 
 def push_history(repo, rng, terms, seen=None):
@@ -776,8 +792,7 @@ def push_history(repo, rng, terms, seen=None):
     for i in range(0, len(commits), COMMITS_AT_ONCE):
         part = commits[i:i + COMMITS_AT_ONCE]
         out.update(_messages(repo, part, terms))
-        said = _git_bytes(repo, "-c", "core.quotePath=false", "show", "--format=commit %H", "--no-renames", "-p",
-                          "--unified=0", *part)
+        said = _git_bytes(repo, *SHOW, *part)
         added = _added_lines((said or b"").decode("utf-8", "replace"))
         for c in part:
             if c not in added:

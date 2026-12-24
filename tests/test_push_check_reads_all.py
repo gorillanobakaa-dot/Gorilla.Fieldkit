@@ -97,3 +97,27 @@ def test_a_new_history_is_read_from_its_first_commit(repo):
     empty = repo.git("hash-object", "-t", "tree", "--stdin", input="")
     r = privacy.push_check(repo.path, f"{empty}..HEAD", terms=[SECRET, "clean"])["report"]
     assert "README.md" in r and any(k.endswith(":a.txt") for k in r) and f"{repo.base[:9]}:README.md" not in r
+
+
+@pytest.mark.parametrize("name, value", [("diff.noprefix", "true"), ("diff.mnemonicPrefix", "true"),
+                                         ("color.ui", "always"), ("color.diff", "always"), ("log.showRoot", "false"),
+                                         ("diff.srcPrefix", "x/"), ("diff.dstPrefix", "y/"), ("diff.submodule", "log")])
+def test_no_git_setting_of_the_person_hides_a_line(repo, name, value):
+    one = repo({"a.txt": f"{SECRET}\n"})
+    repo({"a.txt": "clean\n"})
+    repo.git("config", name, value)
+    assert set(found(repo)) == {f"{one}:a.txt"}
+
+
+def test_the_first_commit_is_read_when_git_is_set_to_hide_it(tmp_path, repo):
+    repo.git("config", "log.showRoot", "false")
+    said = privacy._git_bytes(repo.path, *privacy.SHOW, repo.base).decode()
+    assert privacy._added_lines(said) .keys() == {repo.base}
+    assert [x.strip() for x in privacy._added_lines(said)[repo.base]["README.md"]] == ["clean"]
+
+
+@pytest.mark.parametrize("shown", ["diff --git a b\n--- a\n+++ b\n@@ -0,0 +1 @@\n+x",
+                                   "\x1b[1mdiff --git a/f b/f\x1b[m\n\x1b[1m+++ b/f\x1b[m\n\x1b[32m+x\x1b[m"])
+def test_a_form_nobody_knows_is_not_read_as_clean(shown):
+    gone = "diff --git a/f b/f\n--- a/f\n+++ /dev/null\n@@ -1 +0,0 @@\n-x"
+    assert privacy._added_lines(f"commit 1\n\n{shown}\ncommit 2\n\n{gone}\ncommit 3\n") == {"2": {}, "3": {}}
