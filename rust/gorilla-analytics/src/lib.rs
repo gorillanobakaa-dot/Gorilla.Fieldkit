@@ -162,8 +162,15 @@ pub fn run(lines: &[String], threads: usize) -> (HashMap<String, Cluster>, Vec<(
                                 continue;
                             }
                         };
-                        let job = job_from(&v);
-                        let verdict = extract::classify(&job.excerpt, &job.annotations, &job.failed_steps, &job.job_name);
+                        // A record this program has a fault with is counted as bad; the other thousands still count.
+                        let Ok((job, verdict)) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            let job = job_from(&v);
+                            let verdict = extract::classify(&job.excerpt, &job.annotations, &job.failed_steps, &job.job_name);
+                            (job, verdict)
+                        })) else {
+                            bad += 1;
+                            continue;
+                        };
                         jobs.push((job.repo.clone(), job.job_id.clone(), verdict.key.clone()));
                         let c = Classified { job, verdict };
                         clusters.entry(c.verdict.key.clone()).or_default().add(&c);

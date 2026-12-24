@@ -1235,3 +1235,8 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: code.one-odd-line-ends-no-run
+    dont: "Let one line that is too long, is not UTF-8 or has an unexpected shape end a program that reads many."
+    cost: "2026-12-24: the search program closed its session at the first long question, and a failed test without a name stopped the reading of every CI log in that run."
+    do: "Cut or replace what cannot be read, count it as bad, and read the next line. Take a start and an end off a text with strip_prefix and strip_suffix, never with positions that may cross."
+    proof: "rust/gorilla-analytics/src/extract.rs"

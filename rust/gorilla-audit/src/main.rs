@@ -633,7 +633,19 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 
 // ---------- main ----------
 
+/// The cost commands read their options themselves, so the command goes first: `--json session-cost` is
+/// `session-cost --json`. Only options without a value may stand before it.
+fn cost_command_first(mut args: Vec<String>) -> Vec<String> {
+    let flag = |a: &String| matches!(a.as_str(), "--json" | "--live" | "--calls" | "--doctor" | "--facts" | "--mine");
+    let at = args.iter().take_while(|a| flag(a)).count();
+    if args.get(at).is_some_and(|a| matches!(a.as_str(), "session-cost" | "meter" | "cost-report" | "cost-daily")) {
+        args[..=at].rotate_right(1);
+    }
+    args
+}
+
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    let args = cost_command_first(args);
     // G17.29 wave 1: the old session-cost and cost report options, parsed as the old readers parse them.
     if !args.iter().any(|a| a == "-h" || a == "--help") {
         match args.first().map(String::as_str) {
@@ -1129,7 +1141,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             }
         }
         "install" => help::install_self(rest.first().map(String::as_str) == Some("--dry-run") || rest.first().map(String::as_str) == Some("dry-run")),
-        _ => Err((2, "unreachable".into())),
+        _ => Err((2, format!("write {first} first, then its options: gorilla-audit {first} ..."))),
     }
 }
 
@@ -1317,6 +1329,15 @@ mod tests {
         let inv = Inventory { files: 12, dirs: 3, bytes: 5_000_000, ..Default::default() };
         let line = walk_note(&inv, Path::new("a/b"));
         assert!(line.contains("12 files") && line.contains("5 MB") && line.contains("a/b"), "{line}");
+    }
+
+    #[test]
+    fn a_cost_command_is_found_after_its_options() {
+        let words = |s: &str| s.split(' ').map(str::to_string).collect::<Vec<_>>();
+        assert_eq!(cost_command_first(words("--json --mine cost-report --since 7d")), words("cost-report --json --mine --since 7d"));
+        assert_eq!(cost_command_first(words("--repo meter audit")), words("--repo meter audit"));
+        let e = run(words("--since 7d session-cost")).unwrap_err();
+        assert!(e.0 == 2 && e.1.contains("write session-cost first"), "{}", e.1);
     }
 
     #[test]

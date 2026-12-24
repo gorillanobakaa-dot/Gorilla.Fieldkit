@@ -6,16 +6,15 @@ use std::process::{Command, Stdio};
 
 const MAX_LINE: u64 = 1026;
 
+/// One typed line. A line that is too long is cut, and the search answers it with nothing found; letters that are not
+/// UTF-8 are replaced. Neither one ends the program: the next line is read as usual.
 fn line(input: &mut impl BufRead) -> io::Result<Option<String>> {
-    let mut value = String::new();
-    let count = input.take(MAX_LINE).read_line(&mut value)?;
-    if count as u64 == MAX_LINE && !value.ends_with('\n') {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "That request is too long. Try a shorter one.",
-        ));
+    let mut value = Vec::new();
+    let count = input.by_ref().take(MAX_LINE).read_until(b'\n', &mut value)?;
+    if count as u64 == MAX_LINE && !value.ends_with(b"\n") {
+        input.skip_until(b'\n')?;
     }
-    Ok((count > 0).then(|| value.trim().to_owned()))
+    Ok((count > 0).then(|| String::from_utf8_lossy(&value).trim().to_owned()))
 }
 
 /// The sentence written for people, in the language of the screens or in English.
@@ -587,6 +586,19 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let host = Host { start: Some(&start), read: &read, keep: &keep, run: Some(&run), undo: Some(&undo) };
         guided(&mut index, "", &mut typed.as_bytes(), &mut output, &host).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
+    }
+
+    #[test]
+    fn an_odd_line_does_not_end_the_program() {
+        let mut typed = vec![b'a'; 5000];
+        typed.extend_from_slice(b"\ncool \xff\ncool\n");
+        let mut input = typed.as_slice();
+        let long = line(&mut input).unwrap().unwrap();
+        assert_eq!(long.len() as u64, MAX_LINE, "only the start of a long line is kept");
+        assert!(Index::open(LIST).unwrap().search(&long, None).hits.is_empty());
+        assert_eq!(line(&mut input).unwrap().as_deref(), Some("cool \u{fffd}"));
+        assert_eq!(line(&mut input).unwrap().as_deref(), Some("cool"));
+        assert_eq!(line(&mut input).unwrap(), None);
     }
 
     #[test]
