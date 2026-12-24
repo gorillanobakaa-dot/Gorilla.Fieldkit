@@ -92,7 +92,7 @@ costguard retire:
   title: retire a session and record what is left
 costguard sweep:
   draft: true
-  title: retire sessions whose prompt cache expired
+  title: name the sessions quiet for over an hour and what waking each one costs
 deadend:
   draft: true
   title: 'walk the first-run screens; fails when one ends with no key or command to go on (fieldkit deadend)'

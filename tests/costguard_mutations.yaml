@@ -86,3 +86,6 @@
 - file: fieldkit/lifecycle/costguard.py
   swap: ["        if h in done or not Path(r.get(\"brief\") or \"\").is_file():", "        if True or h in done or not Path(r.get(\"brief\") or \"\").is_file():"]
   why: "a pending note starts when a place is free"
+- file: fieldkit/lifecycle/costguard.py
+  swap: ["            out.append({\"session\": sid, ", "            retire(sid, now=now)\n            out.append({\"session\": sid, "]
+  why: "a session paused for more than an hour is named, never retired by the clock"
