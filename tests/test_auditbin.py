@@ -196,6 +196,16 @@ def test_a_computer_without_network_is_not_kept_waiting_at_each_command(tmp_path
     assert auditbin.bring(folder, now=lambda: time.time() + 3700, say=lambda _: None)[0], "an hour later it tries again"
 
 
+def test_an_older_program_that_runs_right_now_stays_whole(tmp_path, monkeypatch):
+    folder = _release(tmp_path, monkeypatch, version="1.2.3")
+    exe = auditbin.bring(folder, say=lambda _: None)[0]
+    _release(tmp_path, monkeypatch, version="1.3.0", program=b"the newer program")
+    monkeypatch.setattr(auditbin.heldfile, "replace_quiet", lambda tmp, to: "parked")
+    new, why = auditbin.bring(folder, say=lambda _: None)
+    assert new is None and "in use" in why
+    assert auditbin.kept(folder) == exe and exe.read_bytes() == b"the program", "the old one still answers"
+
+
 def test_a_program_from_an_older_release_is_replaced(tmp_path, monkeypatch):
     folder = _release(tmp_path, monkeypatch, version="1.2.3")
     exe = auditbin.bring(folder, say=lambda _: None)[0]

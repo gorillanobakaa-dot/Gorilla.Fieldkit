@@ -21,6 +21,7 @@ from functools import partial
 from pathlib import Path
 
 from fieldkit import proc as fkproc
+from fieldkit.core import heldfile
 from fieldkit.desk import findbin
 
 ROOT = findbin.ROOT
@@ -119,7 +120,8 @@ def _keep(folder: Path, name: str, data: bytes, version: str) -> None:
         part = to.with_name(f"{to.name}.{os.getpid()}.part")
         part.write_bytes(body)
         part.chmod(0o755)
-        os.replace(part, to)
+        if heldfile.replace_quiet(part, to) == "parked":     # it runs right now: the old program and its manifest stay
+            raise OSError(f"{to.name} is in use; the newer one is taken at a later command")
 
 def into_tree(built: Path, root: Path = ROOT, run: str = "") -> str:
     """The programs just built (one folder per system) join the files of this checkout; the git tree that holds all of
