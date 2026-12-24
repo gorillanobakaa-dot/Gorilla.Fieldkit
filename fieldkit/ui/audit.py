@@ -18,7 +18,8 @@ from pathlib import Path
 ESC = "\x1b"
 _SGR = re.compile(ESC + r"\[([0-9;]*)m")
 _WIPE = re.compile(ESC + r"(?:\[[23]J|c|\[H" + ESC + r"\[J|\[H" + ESC + r"\[2J)")
-_ASKS = re.compile(r"NO_COLOR|isatty|enabled\(|TERM|\bcolor\b|\bcolour\b")
+_ASK_NAMES = {"isatty", "enabled", "color", "colour", "no_color"}     # in the code; a comment asks nothing
+_ASK_WORDS = {"NO_COLOR", "TERM"}
 _THEME = ("ui/theme.py",)                      # the one file that may write colour codes
 _RESET = {"", "0", "22", "39", "49"}           # a reset is not a colour choice
 
@@ -46,12 +47,25 @@ def _strings(node):
             yield n
 
 
+def asks(tree):
+    """True when the code looks whether colour is wanted, or takes the answer as an argument."""
+    for n in ast.walk(tree):
+        name = getattr(n, "attr", None) or getattr(n, "id", None) or getattr(n, "arg", None)
+        if name in _ASK_NAMES or (isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value in _ASK_WORDS):
+            return True
+    return False
+
+
+def _unparsed(where, why):
+    return [f"{where}:{why.lineno or 1}: not-checked the file does not parse"]
+
+
 def audit_source(text, where="source", is_theme=False):
     """-> [finding] for one python source text."""
     try:
         tree = ast.parse(text)
-    except SyntaxError:
-        return []
+    except SyntaxError as why:
+        return _unparsed(where, why)
     out, colour = [], False
     consts = {t.id: n.value.value for n in ast.walk(tree) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant)
               and isinstance(n.value.value, str) for t in n.targets if isinstance(t, ast.Name)}
@@ -76,7 +90,7 @@ def audit_source(text, where="source", is_theme=False):
                 hit = "os.system(cls/clear)"
             if hit is not None:
                 out.append(f"{where}:{n.lineno}: clear-loop full-screen wipe inside a loop; repaint in place (home + erase-to-end-of-line)")
-    if colour and not _ASKS.search(text):
+    if colour and not asks(tree):
         out.append(f"{where}:1: no-color writes colour but never checks NO_COLOR, TERM, isatty or theme.enabled()")
     return sorted(set(out))
 
@@ -91,7 +105,8 @@ def audit_tree(root):
             continue
         try:
             text = py.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        except OSError as why:
+            out.append(f"{py.relative_to(root).as_posix()}:1: not-checked {type(why).__name__}")
             continue
         out += audit_source(text, py.relative_to(root).as_posix(), is_theme=rel.endswith(_THEME))
     return out

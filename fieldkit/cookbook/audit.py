@@ -106,14 +106,29 @@ def _copied(books):
             for proj, doc in books.items() for at, n in shared.copies(doc)]
 
 
+def _twice(root, books=None):
+    """Keys written twice in the cookbook files; books handed over as objects have no text to look at."""
+    if books is not None:
+        return []
+    out = []
+    for p in sorted(root.glob("projects/*/cookbook.yaml")):
+        try:
+            found = schema.duplicate_keys(p.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as why:
+            found = [f"not readable ({type(why).__name__})"]
+        out += [f"{p.parent.name}/cookbook.yaml {x}: written twice, the first one is lost" for x in found]
+    return out
+
+
 def audit(root=ROOT, books=None, reg=None, rules=None):
     """-> {"problems": [...], "gaps": [...], "steps": N}. books: {project: cookbook dict} (default every projects/*/)."""
     root = Path(root)
     reg = registry() if reg is None else reg
     rules = keeper_rules(root) if rules is None else rules
+    twice = _twice(root, books)
     if books is None:
         books = {p.parent.name: schema.load(p) for p in sorted((root / "projects").glob("*/cookbook.yaml"))}
-    problems, gaps, n = registry_problems(reg, root) + _copied(books), [], 0
+    problems, gaps, n = registry_problems(reg, root) + _copied(books) + twice, [], 0
     for proj, doc in books.items():
         for p in doc.get("procedures") or []:
             for s in p.get("steps") or []:
