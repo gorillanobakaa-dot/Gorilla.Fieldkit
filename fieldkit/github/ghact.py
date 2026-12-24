@@ -232,7 +232,7 @@ def supersede(run_id, repo, gh=None, act=None, dry=False):
     newer = [r for r in (lst or {}).get("workflow_runs") or []
              if r.get("workflow_id") == wid and r.get("id") != rid and (r.get("created_at") or "") > mine
              and (r.get("status") != "completed" or r.get("conclusion") == "success")]
-    newer.sort(key=lambda r: r.get("created_at") or "")
+    newer.sort(key=lambda r: r.get("created_at") or "", reverse=True)     # newest first: it contains the commit in the usual case, one compare
     for r in newer:
         cmp_, _ = gh.json("api", f"repos/{repo}/compare/{head}...{r.get('head_sha')}")
         if (cmp_ or {}).get("status") in ("ahead", "identical"):

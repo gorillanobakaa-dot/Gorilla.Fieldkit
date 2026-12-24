@@ -705,3 +705,31 @@ def test_an_order_carries_the_session_mode(tmp_path, monkeypatch):
     r = command.task(ZERO, W1, "build the thing", [W(tmp_path, "a")], "PR green", now=T0 + 2, git=nogit, channels=[ch_])
     assert r["order"]["session_mode"]["mode"] == "2" and r["order"]["session_mode"]["cap"] == 6
     assert "--session-mode 2" in json.dumps(r["sent"]) or any("--session-mode 2" in str(e) for e in ch_.sent)
+
+
+def test_the_done_command_is_never_killed_by_the_clock():
+    seen = {}
+
+    def run(cmd, **kw):
+        seen.update(kw)
+        return type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
+    r = command.run_done_cmd({"done_cmd": "true", "area": []}, run=run)
+    assert r["exit"] == 0 and "timeout" not in seen
+
+
+def test_github_is_asked_once_per_interval_for_a_done_station(tmp_path):
+    opened()
+    checked(W1, "cccccccc-1", sit=dict(SIT, state="done"))
+    tasked(tmp_path, W1, ("a",))
+    asked = []
+
+    def fin():
+        asked.append(1)
+        return [], []
+    for t in (10, 20):
+        command.sweep(net.load_net(), T0 + t, channels_for=lambda s: [FakeChannel()], git=nogit,
+                      room_log=_room(tmp_path), finished=fin, board=False)
+    assert len(asked) == 1
+    command.sweep(net.load_net(), T0 + command.GH_RECHECK_S + 30, channels_for=lambda s: [FakeChannel()], git=nogit,
+                  room_log=_room(tmp_path), finished=fin, board=False)
+    assert len(asked) == 2

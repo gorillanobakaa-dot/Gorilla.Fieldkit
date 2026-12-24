@@ -78,13 +78,20 @@ def plan(repo, job, base="main", paths=(), release="", root=None):
             "next": f"commit, then fieldkit ship push --auto; check with fieldkit ship status {job}"}
 
 
+def _fetch_unless_on_base(repo, rec):
+    """Read origin once per status, except when the record already holds a merged or published stage: the merge is on
+    origin/base from that read, and a network fetch of the whole remote proves nothing new (G19.85)."""
+    if rec.get("stage") not in ("merged", "published"):
+        git(repo, "fetch", "--quiet", "--prune", "origin")
+
+
 def status(repo, job, root=None, run=fkproc.run):
     path = record_path(slug_of(repo), job, root)
     if not path.is_file():
         return {"ok": False, "job": job, "state": "no-record", "next": f"fieldkit ship plan {job}"}
     rec = json.loads(path.read_text(encoding="utf-8"))
     branch, base, ev = rec["branch"], rec["base"], dict(rec.get("evidence") or {})
-    git(repo, "fetch", "--quiet", "--prune", "origin")
+    _fetch_unless_on_base(repo, rec)
     head = _rev(repo, f"refs/heads/{branch}") or ev.get("head")
     ahead = git(repo, "rev-list", "--count", f"{rec['base_sha']}..{head}").stdout.strip() if head else ""
     extra, stage, missing, nxt, error = [], "planned", "a commit", "commit the change", ""

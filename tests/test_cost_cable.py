@@ -88,3 +88,14 @@ def test_report_main_uses_the_cable_when_no_peer_file(tmp_path, monkeypatch, cap
     assert cr.main(["--since", "2026-10-27", "--until", "2026-10-28", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["usd_peer"] == 7.5 and out["usd_both"] == 8.5 and out["peer_measured_at"]
+
+
+def test_a_kept_copy_under_an_hour_old_is_used_without_asking_the_link(tmp_path):
+    """G19.19: a copy from minutes ago answers at once; the link is asked only when it is older."""
+    req = {"kind": "daily", "date": DAY.isoformat()}
+    cd.from_cable(req, call=_link(_peer_day()), now=NOW, cache_dir=tmp_path)
+    again = _link(_peer_day(9.0))
+    f, at = cd.from_cable(req, call=again, now=NOW + 600, cache_dir=tmp_path)
+    assert f and at == NOW - 60 and again.seen == []
+    cd.from_cable(req, call=again, now=NOW + 2 * 3600, cache_dir=tmp_path)
+    assert len(again.seen) == 1

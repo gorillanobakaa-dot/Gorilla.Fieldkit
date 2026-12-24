@@ -2,5 +2,5 @@
   swap: ["tune.prepare_for_launch(chosen_model)", "pass"]
   why: the launch no longer tunes a local model first
 - file: fieldkit/lifecycle/tune.py
-  swap: ["ok, log = (do_apply or apply)(key, plan[\"settings\"])", "ok, log = True, []"]
+  swap: ["ok, log = do_apply(key, plan[\"settings\"]) if do_apply else apply(key, plan[\"settings\"], gguf_path=path)", "ok, log = True, []"]
   why: the tuned settings are never applied

@@ -1,7 +1,7 @@
 # Rules fieldkit emerge must hold (owner 2026-10-26: "Be better than Portage"; recipe once, a model only on failure):
 #   fieldkit mutate --plan tests/emerge_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_emerge.py
 - file: fieldkit/emerge/runner.py
-  swap: ['cached = next((h for h, e in rec["hosts"].items() if still_there(e.get("outputs") or [])', 'cached = next((h for h, e in rec["hosts"].items() if True']
+  swap: ["and still_there(outputs) and self._verify_cached(s):", "and True and self._verify_cached(s):"]
   why: a cached key skips only when its recorded outputs are still there with the same bytes
 - file: fieldkit/emerge/runner.py
   swap: ['or sha256_file(p) != o["sha256"]:', ':']
@@ -31,10 +31,10 @@
   swap: ['failed = (sid, x["key"], f"offload to {s[''offload''].get(''device'')}: {res.get(''why'')}", False)', 'failed = (sid, x["key"], f"offload to {s[''offload''].get(''device'')}: {res.get(''why'')}", True)']
   why: a model cannot fix the cable; an offload failure goes to the inbox without a model run
 - file: fieldkit/emerge/runner.py
-  swap: ['            if tier not in tiers:', '            if False:']
+  swap: ["        if tier not in MODES[self.mode]:", "        if False:"]
   why: the leak gate runs once per release and the package checks once on the installed build, not every run
 - file: fieldkit/emerge/runner.py
-  swap: ['elif docs and not s.get("privacy"):', 'elif False:']
+  swap: ["        if docs and not s.get(\"privacy\"):", "        if False:"]
   why: a docs-only change runs only the privacy stages
 - file: fieldkit/emerge/recipe.py
   swap: ['            if got != want:', '            if False:']

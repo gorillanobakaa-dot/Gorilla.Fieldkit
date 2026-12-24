@@ -43,7 +43,7 @@
   swap: ['    if led.get(jid, {}).get("status") in ("sent", "pass"):', '    if False:']
   why: a job already sent or passed is not sent twice
 - file: fieldkit/mandate/jobs.py
-  swap: ['    fields = RESULT_FIELDS + (("artefacts",) if "artefacts" in r else ())', '    fields = RESULT_FIELDS']
+  swap: ["    fields = RESULT_FIELDS + tuple(k for k in (\"artefacts\", \"branch\", \"pushed\") if k in r)", "    fields = RESULT_FIELDS"]
   why: the worker's signature covers the artefacts list
 - file: fieldkit/mandate/jobs.py
   swap: ["    if kind in WORK_KINDS:\n        from .. import orchestrate_work", "    if False:\n        from .. import orchestrate_work"]

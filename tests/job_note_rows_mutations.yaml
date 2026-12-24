@@ -3,7 +3,7 @@
   swap: ['words = int(words or load()["report"]["max_words"])', 'words = 50']
   why: the evidence of a finished row is cut out and the row starts again
 - file: fieldkit/lifecycle/roles.py
-  swap: ['if rows else "")', 'if False else "")']
+  swap: ["if rows else None)", "if False else None)"]
   why: a very long report loses the line that says which rows are done
 - file: fieldkit/lifecycle/roles.py
   swap: ['middle_out(task, int(d["reviewer"]["max_task_words"]))', 'str(task)[:4000]']
