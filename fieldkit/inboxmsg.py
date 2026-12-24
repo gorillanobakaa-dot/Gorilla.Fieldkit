@@ -97,11 +97,12 @@ def first_screen(it, here=True):
     """At most 4 chunks, every line from the item's own fields: what it is, what each key does, what it ties you to,
     Zero's advice (+ pros and cons when there is a trade-off). Missing fields say so; nothing is invented."""
     from .autopilot import inbox
+    from .autopilot.inbox_card import short
     w = inbox.words_for(it)
     def put(head, rows):
         return [HEAD + head, *("   " + r for r in rows if r)]
     def one(key, fallback=NOT_VERIFIED):
-        return " ".join(str(it.get(key) or fallback).split())
+        return short(it.get(key) or fallback, 40, 260)        # the abstract; the whole text is in part 3
     out = pinned(it, here) if here else []
     out += [""] + put("WHAT IT IS", [one("plain", w["what"])])
     out += ["", HEAD + "IF YOU PRESS...",
@@ -117,6 +118,17 @@ def first_screen(it, here=True):
             out += ["", HEAD + head, *("   - " + b.strip() for b in str(it[key]).split(";") if b.strip())]
     return out + [""]
 
+def whole_words(it):
+    """The full text of every first-screen field that was cut there: nothing is lost, it only stands lower."""
+    from .autopilot.inbox_card import short
+    out = []
+    for key in ("plain", "approve_effect", "drop_effect", "leave_effect", "worst_case", "undo", "ties_to", "recommend"):
+        text = " ".join(str(it.get(key) or "").split())
+        if short(text, 40, 260) != text:
+            out += ["", f"   {key.replace('_', ' ')}, whole:", *("   " + p for p in textwrap.wrap(text, 76))]
+    return out
+
+
 def message(it, here=True, root=None):
     from .autopilot import inbox
     key, said = advice(it, here)
@@ -127,7 +139,7 @@ def message(it, here=True, root=None):
         out += [HOW + f"   {k}) {step}"]
     out += ["", HEAD + "THE STORY (who filed it, what it was doing, what it tried, why only you)",
             *("   " + l for l in textwrap.wrap(" ".join(str(it.get("story") or NOT_VERIFIED).split()), 76))]
-    out += ["", HEAD + "3. WHAT IT IS", f"   Item {n}{' [at the laptop]' if inbox.at_laptop(it) else ''}: {it['title']}", "",
+    out += ["", HEAD + "3. WHAT IT IS", f"   Item {n}{' [at the laptop]' if inbox.at_laptop(it) else ''}: {it['title']}", *whole_words(it), "",
             HEAD + "4. WHO ASKED AND WHEN",
             f"   Filed by an agent for you on {it.get('added', 'an unknown date')}; kind: {inbox.KINDS.get(it.get('kind'), it.get('kind'))}.",
             "", HEAD + "5. WHY IT NEEDS YOU"]

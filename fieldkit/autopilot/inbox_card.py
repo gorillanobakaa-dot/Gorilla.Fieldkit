@@ -5,6 +5,8 @@ Why: the old screen was a grey wall (action half-way down, no colour, key bar un
 The new order never changes, so a stranger (an outside auditor, a person with ADHD, a small model) reads any item alike:
 
     ACTION       the key to press and what Zero advises, in colour (first 2 seconds)
+    IN SHORT     the abstract: what, if yes, if not, worst case, undo, advice, and the keys. Always whole on page 1,
+                 so a yes never needs page 2 (owner, 2026-12-24); everything below it is there to check, not to read first
     HOW TO DO IT numbered steps in their own colour, and the command whole on its own line
     ITEM         number and title
     1..9         WHO and WHEN, WHAT, WHERE, WHY IT NEEDS YOU, IF YOU APPROVE / LEAVE / FORGET, WORDS EXPLAINED, LISTED
@@ -94,6 +96,27 @@ def action_line(it, here=True) -> str:
 def key_bar(here=True) -> str:
     return ("KEYS:  a approve  |  f forget  |  d done  |  q back (nothing changes)  |  Up/Down scroll" if here else
             "KEYS:  a approve  |  f forget  |  Enter keep it waiting")
+
+
+def short(text, words=24, chars=150) -> str:
+    """The start of `text`, cut at a word, so the abstract fits page 1 whatever the length of the record."""
+    every = str(text).split()
+    out = " ".join(every[:words])
+    if len(out) > chars:
+        out = out[:chars].rsplit(" ", 1)[0]
+    return out + (" ..." if len(out) < len(" ".join(every)) else "")
+
+
+def in_short(it, what, appr, leave, here=True) -> list:
+    """The abstract and the keys: all a person needs for a yes or a no, on the first page of any record."""
+    from . import inbox
+    silent = "the item does not say"
+    out = [(f"IN SHORT (item {it['n']})", "head")]
+    for label, text in (("WHAT", what), ("IF YOU APPROVE", appr), ("IF YOU LEAVE IT", leave),
+                        ("WORST CASE", it.get("worst_case") or silent), ("CAN IT BE UNDONE", it.get("undo") or silent),
+                        ("ZERO ADVISES", it.get("recommend") or "no advice written yet")):
+        out += [(r, "") for r in inbox._wrap(f"{label}: {short(text)}", "  ", "    ")]
+    return out + [("", ""), (key_bar(here), "keys"), ("You can answer now. The rest is the full record, for checking.", ""), ("", "")]
 
 
 def where_lines(it) -> list:
@@ -193,7 +216,14 @@ def card(it, here=True, root=None) -> list:
     from . import inbox
     from .. import review
     inbox.ask_explain(it)
+    what = review.plain(it.get("plain") or it.get("what") or it["title"], review.plan_titles(root))
+    words = inbox.words_for(it)
+    appr = it.get("approve_effect") or (review.approve_words(it) if hasattr(review, "approve_words") else words["if_approve"])
+    if review.left_to_owner(it):
+        appr = "It stays open, marked APPROVED; nothing is run. `fk inbox done " + str(it["n"]) + "` closes it."
+    leave = it.get("leave_effect") or words["if_leave"]
     out = [(action_line(it, here), "action"), ("", "")]
+    out += in_short(it, what, appr, leave, here)
     out += how_lines(it, here) + [("", "")]
     out += [(f"ITEM {it['n']}" + ("  [at the laptop]" if inbox.at_laptop(it) else ""), "head")]
     out += [(r, "head") for r in inbox._wrap(it["title"])] + [("", "")]
@@ -204,18 +234,13 @@ def card(it, here=True, root=None) -> list:
     asked = it.get("asked_by") or "an agent session (its name was not recorded)"
     out += line("1. WHO ASKED, WHEN:", f"{asked}, on {it.get('added') or 'a date that was not recorded'}"
                 + (f" (asked {it['repeats']} times, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""))
-    what = it.get("plain") or it.get("what") or it["title"]
-    out += line("2. WHAT, IN PLAIN WORDS:", review.plain(what, review.plan_titles(root)))
+    out += line("2. WHAT, IN PLAIN WORDS:", what)
     out += line("3. WHERE IT LIVES:", "; ".join(where_lines(it)))
     out += line(f"4. WHY IT NEEDS YOU ({inbox.KINDS.get(it['kind'], it['kind'])}):", it.get("owner_only_because") or it["why"])
     if it.get("owner_only_because"):
         out += line("   DETAIL:", it["why"])
-    words = inbox.words_for(it)
-    appr = it.get("approve_effect") or (review.approve_words(it) if hasattr(review, "approve_words") else words["if_approve"])
-    if review.left_to_owner(it):
-        appr = "It stays open, marked APPROVED; nothing is run. `fk inbox done " + str(it["n"]) + "` closes it."
     out += line("5. IF YOU APPROVE (a):", appr)
-    out += line("6. IF YOU LEAVE IT (q):", it.get("leave_effect") or words["if_leave"])
+    out += line("6. IF YOU LEAVE IT (q):", leave)
     out += line("7. IF YOU FORGET IT (f):", "It is closed as dismissed. Nothing is run. It is not deleted.")
     ts = terms(it, root)
     out += line("8. WORDS EXPLAINED:", " | ".join(ts) if ts else "none: every word above is everyday English.")

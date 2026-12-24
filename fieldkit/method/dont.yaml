@@ -1055,3 +1055,8 @@ rules:
     cost: "2026-12-24: the owner's one approval command stood still at 'page 1' of `fieldkit ship push`; the push was over and nobody knew a key was awaited."
     do: "pager.in_a_script looks at the shell above at the first page break and prints on. Test an owner script to its last line, not only that its patch fits."
     proof: "tests/test_pager.py"
+  - id: owner.the-abstract-and-the-yes-are-on-page-one
+    dont: "Make a person turn pages before the yes: machine steps first, the meaning later, the question after the last page."
+    cost: "2026-12-24: in `fk inbox show` the key a on page 1 only turned the page; a record of 60 pages would have taken 60 keys before the question."
+    do: "Page 1 holds the abstract (what, if yes, if not, worst case, undo, advice) and the keys, whatever the length. The rest is for checking."
+    proof: "tests/test_inbox_card.py"
