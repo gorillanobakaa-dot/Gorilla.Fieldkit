@@ -164,7 +164,7 @@ def test_shortcuts_of_a_folder_cost_one_powershell_start(monkeypatch, tmp_path):
     calls = []
     rows = [{"name": "A.lnk", "target": "t1", "args": "", "icon": ""}, {"name": "B.lnk", "target": "t2", "args": "", "icon": ""}]
     monkeypatch.setattr(osx.sys, "platform", "win32")
-    monkeypatch.setattr(osx.fkproc, "run", lambda *a, **k: calls.append(a) or type("R", (), {"stdout": json.dumps(rows)})())
+    monkeypatch.setattr(osx.fkproc, "run_idle", lambda *a, **k: calls.append(a) or type("R", (), {"stdout": json.dumps(rows)})())
     osx._LNK_CACHE.clear()
     assert osx.read_lnk(tmp_path / "a.lnk")["target"] == "t1"
     assert osx.read_lnk(tmp_path / "B.lnk")["target"] == "t2"

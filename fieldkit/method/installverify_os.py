@@ -84,8 +84,7 @@ def _read_folder(folder):
           "[ordered]@{name=$_.Name;target=$l.TargetPath;args=$l.Arguments;icon=$l.IconLocation}});"
           "ConvertTo-Json -Compress -InputObject $r")
     try:
-        r = fkproc.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
-                       text=True, timeout=60)
+        r = fkproc.run_idle(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], idle=60)
         rows = json.loads(r.stdout or "[]")
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
