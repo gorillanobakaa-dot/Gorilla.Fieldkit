@@ -476,6 +476,9 @@ def _run_check(fx, c, goal, gid, run):
     cid = c.get("id") or c.get("run", "")[:60]
     if getattr(fx, "failed", ""):
         return {"verdict": "FAIL", "rc": None, "why": f"no fresh tree: {fx.failed}", "evidence": "", "seconds": 0}
+    cached = _same_pass(gid, c, getattr(fx, "sha", ""))
+    if cached:
+        return cached
     r = run_check(fx.remap(c, goal.get("cwd")), goal.get("cwd"), run=run, hist=history(gid, cid))
     if fx.label():
         r["tree"] = fx.label()
@@ -553,7 +556,7 @@ def _verify(gid, goal, st, ids, extra, claude, run, who, fx):
                 event(gid, "verify " + warn)
             cid = c.get("id") or c.get("run", "")[:60]
             _progress(f"verify {cid}")
-            r = _same_pass(gid, c, fx.sha) or _run_check(fx, c, goal, gid, run)
+            r = _run_check(fx, c, goal, gid, run)
         if r["verdict"] != "PASS":
             failed.append(c.get("id") or c.get("run", "")[:60])
         r.update(id=c.get("id") or c.get("run", "")[:60], at=time.strftime("%Y-%m-%d %H:%M:%S"), who=who,
