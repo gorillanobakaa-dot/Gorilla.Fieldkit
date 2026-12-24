@@ -279,9 +279,10 @@ def test_a_report_reads_the_settings_once_however_many_folders(root, monkeypatch
     """2026-12-24: 3,800 folders, each read the settings file again: 47 s of processor at the start of every job."""
     for i in range(5):
         scratch.new(f"j{i}")
-    n = []
+    n, real = [], scratch.jobs
     monkeypatch.setattr(scratch, "stale_hours", lambda: n.append(1) or 24.0)
-    assert len(scratch.report(with_size=False)) == 5 and len(n) == 1
+    monkeypatch.setattr(scratch, "jobs", lambda r: [(p, {**m, "owner": {}}, w) for p, m, w in real(r)])     # owners gone
+    assert [r["state"] for r in scratch.report(with_size=False)] == ["young"] * 5 and len(n) == 1
 
 
 def test_preflight_names_scratch_in_its_steps():
