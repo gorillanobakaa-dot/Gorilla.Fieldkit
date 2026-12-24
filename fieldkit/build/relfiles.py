@@ -194,6 +194,34 @@ def _source_only(tag, sums):
     return list(sums) == [relupdate.cfg()["archive"].format(version=tag.removeprefix("v"))]
 
 
+def _page_problems(tag, body, d):
+    """-> what is wrong with the table of files on the release page."""
+    if not d["sums"]:
+        return []
+    page = check_table(body, d["sums"], {r["file"]: r["bytes"] for r in d["rows"]})
+    if page == [NO_TABLE] and _source_only(tag, d["sums"]):
+        return []                     # one zip, compared before with its published sum: the page lists no files
+    return page
+
+
+def has_packages(assets):
+    return any(a["name"].lower().endswith((".deb", ".rpm")) for a in assets)
+
+
+def _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs):
+    """Install the packages on GitHub's computers, or read the run named. -> (the run, problems)"""
+    if not run_id:
+        since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 5))
+        _gh(["workflow", "run", workflow, "-R", repo, "-f", f"tag={tag}"], gh)
+        run_id = _new_run(repo, workflow, since, gh)
+    w = wait_run(repo, run_id, wait, gh)
+    w["run_id"] = run_id
+    bad = [f"{workflow} job {j}: {w['jobs'].get(j) or 'absent'}" for j in want_jobs if w["jobs"].get(j) != "success"]
+    if w["status"] != "completed":
+        bad.append(f"{workflow} run {run_id} did not finish in {wait} s")
+    return w, bad
+
+
 def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="linux-install.yml", gh="gh",
            want_jobs=("deb-ubuntu", "rpm-fedora"), xz_cap_mib=128):
     folder = Path(folder)
@@ -204,9 +232,7 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     assets = [{"name": a["name"], "size": a.get("size"), "digest": a.get("digest")} for a in view.get("assets", [])]
     _gh(["release", "download", tag, "-R", repo, "-D", str(folder)], gh, timeout=3600)
     d = check_download(folder, assets)
-    page = check_table(view.get("body") or "", d["sums"], {r["file"]: r["bytes"] for r in d["rows"]}) if d["sums"] else []
-    if page == [NO_TABLE] and _source_only(tag, d["sums"]):
-        page = []                     # one zip, compared above with its published sum: the page lists no files
+    page = _page_problems(tag, view.get("body") or "", d)
     xz, xz_bad = check_xz(folder, d["sums"], xz_cap_mib)
     out = {"tag": tag, "repo": repo, "folder": str(folder), "draft": view.get("isDraft"), "files": d["rows"],
            "xz": xz, "xz_cap_mib": xz_cap_mib,
@@ -214,22 +240,11 @@ def verify(tag, repo, folder, dispatch=True, run_id=None, wait=1800, workflow="l
     from . import failure_checks
     out["stored_checks"] = failure_checks.run("release", {"root": folder, "branch": ""})
     out["problems"] += [f"{h['id']}: {f}" for h in out["stored_checks"] for f in h["findings"]]
-    packages = [a["name"] for a in assets if a["name"].lower().endswith((".deb", ".rpm"))]
-    if not packages and not run_id:       # a source release (Fieldkit's own zip): there is nothing apt or dnf could install
+    if not has_packages(assets) and not run_id:       # nothing apt or dnf could install (Fieldkit's own zip)
         out["problems_not_checked"] = f"{workflow} not run (this release has no .deb or .rpm)"
     elif dispatch or run_id:
-        if not run_id:
-            since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 5))
-            _gh(["workflow", "run", workflow, "-R", repo, "-f", f"tag={tag}"], gh)
-            run_id = _new_run(repo, workflow, since, gh)
-        w = wait_run(repo, run_id, wait, gh)
-        w["run_id"] = run_id
-        out["workflow"] = w
-        for j in want_jobs:
-            if w["jobs"].get(j) != "success":
-                out["problems"].append(f"{workflow} job {j}: {w['jobs'].get(j) or 'absent'}")
-        if w["status"] != "completed":
-            out["problems"].append(f"{workflow} run {run_id} did not finish in {wait} s")
+        out["workflow"], bad = _install_run(tag, repo, run_id, wait, workflow, gh, want_jobs)
+        out["problems"] += bad
     else:
         out["problems_not_checked"] = f"{workflow} not run (--no-dispatch)"
     out["ok"] = not out["problems"]

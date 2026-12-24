@@ -1,10 +1,10 @@
 # a release without Linux packages asks for no package install run; one with a package still does (2026-12-24):
 #   fieldkit mutate --plan tests/relfiles_source_release_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_relfiles_source_release.py
 - file: fieldkit/build/relfiles.py
-  swap: ['    if not packages and not run_id:', '    if False:']
+  swap: ['    if not has_packages(assets) and not run_id:', '    if False:']
   why: a source release is refused for a workflow it does not need
 - file: fieldkit/build/relfiles.py
-  swap: ['    if not packages and not run_id:', '    if not run_id:']
+  swap: ['    if not has_packages(assets) and not run_id:', '    if not run_id:']
   why: a release with packages is passed without installing them
 - file: fieldkit/build/relfiles.py
   swap: ['    if page == [NO_TABLE] and _source_only(tag, d["sums"]):', '    if page == [NO_TABLE]:']
