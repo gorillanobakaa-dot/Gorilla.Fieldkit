@@ -143,6 +143,7 @@ pub fn run(lines: &[String], threads: usize) -> (HashMap<String, Cluster>, Vec<(
     let threads = threads.max(1);
     let chunk = (lines.len() + threads - 1) / threads.max(1);
     let parts: Vec<(HashMap<String, Cluster>, Vec<(String, String, String)>, usize)> = std::thread::scope(|s| {
+        #[allow(clippy::needless_collect)] // every thread starts before the first join; without the list they run one by one
         let handles: Vec<_> = lines
             .chunks(chunk.max(1))
             .map(|part| {
