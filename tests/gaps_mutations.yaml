@@ -3,7 +3,7 @@
   swap: ['if _ok("plugin", f.name, bd):', 'if True:']
   why: an own OpenCode plugin or Kiro/Codex hook is never reported
 - file: fieldkit/gaps/__init__.py
-  swap: ['if any(m in cmd for m in mods) or _ok("hook", cmd, bd):', 'if True:']
+  swap: ["if bare.search(cmd) or any(m in cmd for m in mods) or _ok(\"hook\", cmd, bd):", "if True:"]
   why: an own hook on this computer is never reported
 - file: fieldkit/gaps/__init__.py
   swap: ['for n in sorted(have - want) if not _ok("skill", n, bd)]', 'for n in []]']

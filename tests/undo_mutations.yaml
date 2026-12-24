@@ -47,8 +47,8 @@
   why: every change ends with the way back
 - file: fieldkit/desk/undo_marks.yaml
   swap:
-  - '  ship: "a push or a release leaves your computer and others may have it"'
-  - '  ship: ""'
+  - "  ship: a push or a release leaves your computer and others may have it"
+  - "  ship: \"\""
   why: a cannot-be-undone mark states its reason
 - file: fieldkit/method/undo.py
   swap:

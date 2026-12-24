@@ -26,7 +26,7 @@
   swap: ['and len(detail) > 2', '']
   why: blocked with no reason passes
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ['return re.split(r"-(?=[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?(?:-|$))", name[4:-3])', 'return name[4:-3].split("-")']
+  swap: ["return tuple(re.split(r\"-(?=[A-Z]{1,2}\\d+(?:\\.\\d+)*[a-z]?(?:-|$))\", name[4:-3]))", "return tuple(name[4:-3].split(\"-\"))"]
   why: a row with a name after its number is never found in the ledger and its finished work starts again
 - file: fieldkit/lifecycle/__init__.py
   swap: ['a.branch = donegate.no_branch(a.branch)', 'pass']

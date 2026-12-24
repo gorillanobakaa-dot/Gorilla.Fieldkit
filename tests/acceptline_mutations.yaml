@@ -1,8 +1,8 @@
 # G15.4: each mutation must make tests/test_acceptline.py fail
-- file: fieldkit/lifecycle/tasks.py
+- file: fieldkit/lifecycle/brieflint.py
   swap:
-  - "    if need_accept and not accept:"
-  - "    if False and not accept:"
+  - "    if need_accept and not (accept or acceptline.find(text)):"
+  - "    if False and not (accept or acceptline.find(text)):"
   why: a brief with no acceptance command is no longer refused
 - file: fieldkit/lifecycle/tasks.py
   swap:

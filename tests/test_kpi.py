@@ -34,6 +34,7 @@ class Ports:
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KPI_DIR", str(tmp_path))
+    monkeypatch.setenv("FIELDKIT_TRAFFIC_DIR", str(tmp_path / "traffic"))   # never this computer's own numbers
     return tmp_path
 
 
