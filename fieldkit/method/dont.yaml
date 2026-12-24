@@ -1250,3 +1250,13 @@ rules:
     cost: "2026-12-24: 8 of 78 rows broke the code and no test of their list noticed; for 3 of them the right test existed in another file."
     do: "Put the row in the list that names the test which goes red, and prove it there."
     proof: ".github/ci_proofs.py"
+  - id: port.the-installer-brings-what-was-released
+    dont: "Let an installer fetch other files than the release that was tested and published."
+    cost: "2026-12-24: both installers took the zip of the main branch. A new computer never got the ready programs of the release, nothing was compared with a published sum, and the screen promised 4 MB where 20 came."
+    do: "Take the newest published version, compare it with its own SHA256SUMS, and stop when it differs."
+    proof: "tests/install_published_mutations.yaml"
+  - id: data.a-shared-file-is-swapped-in-whole
+    dont: "Write a file that other programs read by emptying it and filling it again."
+    cost: "2026-12-24: one test rewrote the list of commands in place while another read it. The reader found an empty file, and a sound pull request turned red."
+    do: "Write a file beside it and replace the old one in one step (`put` in fieldkit/core/generated.py)."
+    proof: "tests/generated_in_one_step_mutations.yaml"

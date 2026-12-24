@@ -61,7 +61,7 @@ tools:
   path: ${FIELDKIT}/install.ps1
   inputs:
     - {name: target, flag: -Target, type: str, required: false, help: "the folder (default %USERPROFILE%\\Fieldkit); refused if it has files or is under OneDrive"}
-    - {name: branch, flag: -Branch, type: str, required: false, help: "the GitHub branch whose zip is downloaded (main)"}
+    - {name: branch, flag: -Branch, type: str, required: false, help: "take GitHub's zip of this branch instead of the newest published version"}
     - {name: "yes", flag: -Yes, type: bool, required: false, help: "answer yes to every question"}
   effects: [network, writes-files, processes]
   safety: reversible
@@ -1687,7 +1687,7 @@ tools:
   platforms: [linux]
   platforms_why: 'a POSIX sh script for macOS and Linux (run on Linux and on macOS 10.13 on 2026-10-23); Windows gets install.ps1 (the Windows side), and macOS is not a platform word cards use yet'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_install_sh.py"]
-  notes: "2026-10-23: a dropped download resumes where it stopped (curl -C -), stops when a try makes no progress or after 6 tries, starts once from zero when the server cannot resume, and checks the zip before unzipping (one clean re-download if damaged). Born 2026-10-23 on the 2011 MacBook Air (macOS 10.13, 4 GB), cleaned of Homebrew, Xcode and git to save memory: git clone could not work there. Zip 3.7 MB; lean install about 2 MB plus pip's own build tools."
+  notes: "2026-10-23: a dropped download resumes where it stopped (curl -C -), stops when a try makes no progress or after 6 tries, starts once from zero when the server cannot resume, and checks the zip before unzipping (one clean re-download if damaged). Born 2026-10-23 on the 2011 MacBook Air (macOS 10.13, 4 GB), cleaned of Homebrew, Xcode and git to save memory: git clone could not work there. The published zip is 29 MB (2026-12-24, with the ready programs), compared with its SHA256SUMS; lean install about 2 MB plus pip's own build tools."
 
 - id: fk-aliases
   title: "fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs"
