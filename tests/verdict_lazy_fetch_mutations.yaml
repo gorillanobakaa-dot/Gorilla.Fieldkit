@@ -2,3 +2,6 @@
 #   fieldkit mutate --plan tests/verdict_lazy_fetch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mandate_verdict.py
 - file: fieldkit/mandate/verdict.py
   swap: ["    if not on:                                            # fetch only", "    if True:                                            # fetch only"]
+- file: fieldkit/mandate/verdict.py
+  swap: ['"not-run" if ": did not run: " in ev else "fail"', '"fail"']
+  why: a suite that reached its time cap is reported as a red commit

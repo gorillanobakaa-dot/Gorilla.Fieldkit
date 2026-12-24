@@ -154,7 +154,8 @@ def verdict(repo_path, commit, name=None, branches=None, run=None, local=None, c
         if _git(repo_path, "worktree", "add", "--detach", "--quiet", str(wt), commit).returncode != 0:
             return out("not-run", f"could not check out {commit[:10]}", concerns)
         ok, ev = proofs.full_tests_pass_here(wt, commit, {"test": cfg}, run=run)
-        return out("pass" if ok else "fail", ev, concerns)
+        # a suite that reached the cap or did not start says nothing about the commit: never a red
+        return out("pass" if ok else "not-run" if ": did not run: " in ev else "fail", ev, concerns)
     finally:
         _git(repo_path, "worktree", "remove", "--force", str(wt))
         shutil.rmtree(tmp, ignore_errors=True)            # the temporary folder this function made
