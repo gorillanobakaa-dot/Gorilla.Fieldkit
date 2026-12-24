@@ -20,7 +20,8 @@ Two fetch strategies, used together:
    changed. Use this for one-off URLs not covered by a repo above.
 
 Usage:
-    python combined_ms_docs.py                  # fetch all default repos + toc sources
+    python combined_ms_docs.py                  # say what would be fetched and how much; fetches nothing
+    python combined_ms_docs.py --all            # fetch all default repos + toc sources
     python combined_ms_docs.py --repos-only      # only the repo clones
     python combined_ms_docs.py --toc-only        # only the toc/page sources
     python combined_ms_docs.py <url>             # single Learn page or toc.json URL
@@ -315,10 +316,18 @@ def fetch_github_repo(org, repo, force=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Update Microsoft Knowledge offline docs.")
     parser.add_argument("url", nargs="?", help="A single Microsoft Learn page or toc.json URL (ad-hoc mode).")
+    parser.add_argument("--all", action="store_true", help="Fetch everything: up to 1.6 GB.")
     parser.add_argument("--force", action="store_true", help="Ignore staleness checks and refetch everything.")
     parser.add_argument("--repos-only", action="store_true", help="Only run the repo-clone sources.")
     parser.add_argument("--toc-only", action="store_true", help="Only run the toc/page sources.")
     args = parser.parse_args()
+
+    if not (args.url or args.all or args.force or args.repos_only or args.toc_only):     # the word alone downloads nothing
+        print(f"This keeps a copy of Microsoft's help pages on this computer, to read without internet.\n"
+              f"Nothing was downloaded. The full copy is large: up to 1.6 GB, into {DOCS_ROOT}\n"
+              "NEXT: fk ms-docs --all            get everything (it can take a long time)\n"
+              "      fk ms-docs https://...      get one page")
+        raise SystemExit(0)
 
     DOCS_ROOT.mkdir(parents=True, exist_ok=True)
 
