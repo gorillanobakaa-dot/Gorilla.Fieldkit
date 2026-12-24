@@ -43,21 +43,37 @@ def test_the_push_gate_names_the_line_before_ci_does(tmp_path):
     assert cmdtree.signature_gate(ROOT) is None
 
 
-def test_the_push_gate_reads_the_commands_a_plan_row_names(tmp_path):
-    # 2026-12-23: two rows named commands that do not exist; CI found each a run later, one of them on main
-    rows = tmp_path / "docs" / "plan" / "rows"
-    rows.mkdir(parents=True)
-    (rows / "X1.md").write_text("---\nstate: OPEN\nplan: p\n---\nRun `fieldkit cmd check --file F` first.\n", encoding="utf-8")
-    assert cmdtree.plan_rows_gate(tmp_path) is None
-    (rows / "X2.md").write_text("---\nstate: OPEN\nplan: p\n---\nText.\nThen `fieldkit nosuchverbzz place` does it.\n",
-                                encoding="utf-8")
-    said = cmdtree.plan_rows_gate(tmp_path)
-    assert said.startswith("docs/plan/rows/X2.md:6:") and "`nosuchverbzz`" in said
-    assert cmdtree.plan_rows_gate(ROOT) is None                  # the rows of this repository pass their own gate
-    import yaml as _yaml
-    gates = {g["id"]: g for g in _yaml.safe_load((ROOT / "fieldkit" / "method" / "preflight.yaml").read_text(encoding="utf-8"))["gates"]}
-    assert gates["plan-row-commands"]["fn"] == "fieldkit.core.cmdtree:plan_rows_gate"
-    assert gates["plan-row-commands"]["when"] == ["docs/plan/rows/*.md"]
+def test_the_push_gate_reads_the_commands_every_document_names(tmp_path):
+    # 2026-12-23: two plan rows; 2026-12-17..24: 8 of 250 red runs were a document or a printed line, found by CI
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "fieldkit").mkdir()
+    (tmp_path / "docs" / "X1.md").write_text("Run `fieldkit cmd check --file F` first.\n", encoding="utf-8")
+    assert cmdtree.named_commands_gate(tmp_path) is None
+    (tmp_path / "docs" / "X2.md").write_text("Text.\nThen `fieldkit nosuchverbzz place` does it.\n", encoding="utf-8")
+    said = cmdtree.named_commands_gate(tmp_path)
+    assert said.startswith("docs/X2.md:2:") and "`nosuchverbzz`" in said
+    (tmp_path / "docs" / "X2.md").unlink()
+    (tmp_path / "fieldkit" / "a.py").write_text('print("NEXT: fieldkit nosuchverbzz place")\n', encoding="utf-8")
+    assert "fieldkit/a.py:1:" in cmdtree.named_commands_gate(tmp_path)
+
+
+def test_the_push_gate_wakes_on_every_file_the_reader_reads():
+    import fnmatch
+    gates = {g["id"]: g for g in yaml.safe_load((ROOT / "fieldkit" / "method" / "preflight.yaml").read_text(encoding="utf-8"))["gates"]}
+    g = gates["named-commands"]
+    assert g["fn"] == "fieldkit.core.cmdtree:named_commands_gate"
+    files = cmdtree.naming_files(ROOT)
+    assert len(files) > 1000 and "AGENTS.md" in files
+    assert not [f for f in files if not any(fnmatch.fnmatch(f, w) for w in g["when"])]
+
+
+def test_a_folder_that_cannot_be_listed_is_not_a_pass(tmp_path):
+    import pytest
+    (tmp_path / ".git").write_text("gitdir: nowhere\n", encoding="utf-8")       # git refuses this folder
+    with pytest.raises(RuntimeError):
+        cmdtree.naming_files(tmp_path)
 
 
 def test_the_check_can_fail():

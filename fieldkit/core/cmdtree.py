@@ -723,18 +723,32 @@ def signature_gate(root):
             f"command; a reader would type it{more}. Reword the line so a real command follows, or other words do")
 
 
-def plan_row_findings(root=None, t=None):
-    """-> ["docs/plan/rows/ID.md:LINE: what"]: every command a master plan row names that does not exist, read by the
-    reader the CI test uses (`scan_file`). 2026-12-23: two rows named a command nobody could type; each cost a red
-    run in CI, and the first one turned main red for every branch. One reader for the test and for the push gate."""
+NAMING = ("docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md", "fieldkit")
+
+
+def naming_files(root):
+    """-> the paths a reader or a program takes a command from: the documents, the rules, the skills, the cards and the
+    code (its printed next steps). Files not added to git yet count: they are read before the commit that adds them."""
+    import subprocess
+    r = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", *NAMING], cwd=str(root), capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise RuntimeError(f"the files of {root} cannot be listed: {(r.stderr or '').strip()[:200]}")
+    return [f for f in r.stdout.splitlines() if f == "fieldkit/desk/tools.yaml"
+            or f.endswith(".py" if f.startswith("fieldkit/") else (".md", ".yaml", ".yml", ".py"))]
+
+
+def named_command_findings(root=None, t=None):
+    """-> ["FILE:LINE: what"]: every command those files name that does not exist. One reader for the test and for the
+    push gate: 8 of 250 red runs of 2026-12-17..24 were this test, for a check that takes two seconds."""
     root = Path(root) if root else Path(__file__).resolve().parents[2]
-    return [f"docs/plan/rows/{p.name}:{x['line']}: {describe(x)}"
-            for p in sorted((root / "docs" / "plan" / "rows").glob("*.md")) for x in scan_file(p, t=t)]
+    return [f"{f}:{x['line']}: {describe(x)}" for f in naming_files(root) if (root / f).is_file()
+            for x in scan_file(root / f, t=t)]
 
 
-def plan_rows_gate(root):
+def named_commands_gate(root):
     """Preflight gate: -> None (pass) or the first finding, at the push and not one CI run later."""
-    bad = plan_row_findings(root)
+    bad = named_command_findings(root)
     if not bad:
         return None
     more = f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""
