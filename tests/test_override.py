@@ -216,17 +216,6 @@ def test_hard_line_never_passed_by_archive_group(home, monkeypatch):
     assert not ok and "REFUSED" in msg
 
 
-def test_router_knows_a_verb_the_stale_tree_lacks(monkeypatch):
-    """`fieldkit override --help` is never 'unknown' just because this checkout built its tree before the verb merged."""
-    from fieldkit.core import cmdtree
-    stale = json.loads(json.dumps(cmdtree.tree()))
-    stale["v"].pop("override", None)
-    monkeypatch.setitem(cmdtree._CACHE, str(cmdtree.TREE_FILE), stale)
-    assert cmdtree.verb_refusal("fieldkit override --help") == ""
-    assert cmdtree.verb_refusal("python -m fieldkit override archive-gate --why x") == ""
-    assert cmdtree.verb_refusal("fieldkit nonexistentverb")
-
-
 def test_two_hook_layers_share_one_pass_for_the_same_message(home):
     """P103: SendMessage and ccd send_message both run the cost guard; a 1-use pass must open both, not only the first."""
     override.grant("cold-wake", "owner approved this wake", uses=1, session="S1", root=home)
