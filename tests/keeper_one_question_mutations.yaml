@@ -2,3 +2,15 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['return slotfill._once(("pr", str(n)), lambda: self._ask_pr(n))', 'return self._ask_pr(n)']
   why: every row of a job asks GitHub about the same pull request again
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['workflows=[r for r in again if r.get("headSha") == sha]', 'workflows=[]']
+  why: "a request whose tests run again would count as green"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['sum(lists, []) if whole else False', 'sum(lists, [])']
+  why: "a list that failed or was cut would prove that nothing runs"
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})', 'return jobtruth.lookup(t)']
+  why: "two programs for every finished job in every round again"
+- file: fieldkit/lifecycle/jobtruth.py
+  swap: ['== branch and u.startswith(home)]', '== branch]']
+  why: "a branch of the same name in another repository would answer for this one"

@@ -64,6 +64,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -430,7 +431,7 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
-        self._runs_now = None                            # a new list of PRs is a new pass: the runs are asked again
+        self._runs_now = self._unfinished = self._newest = None      # a new list of PRs is a new pass: the rest is asked again
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
                        "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
@@ -464,8 +465,15 @@ class Ports(HookPorts):
     def ci_state(self, sha):
         from ..method import train
         g = self.gh()
-        known = train.rollup_verdict((getattr(self, "_rollups", None) or {}).get(sha), sha, g.slug)
-        return known or g.ci_state(sha)            # the list answer settles red and pending; green asks the two questions
+        lists = getattr(self, "_rollups", None) or {}
+        known = train.rollup_verdict(lists.get(sha), sha, g.slug)
+        if known:                                  # the list answer settles red and pending
+            return known
+        runs = train.rollup_runs(lists.get(sha))   # green only when no run of this commit is under way again
+        again = self.unfinished_runs() if runs and len(lists) > self.FEW else None
+        if again is None:
+            return g.ci_state(sha)                 # not in the list, or few requests: two questions about this one
+        return train.ci_verdict(runs, sha, workflows=[r for r in again if r.get("headSha") == sha], slug=g.slug)
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
@@ -541,10 +549,31 @@ class Ports(HookPorts):
         per waiting PR, 0.8 s each on a quiet line, so 1,000 queued PRs made every pass 13 minutes longer). Kept while
         this object lives, which is one pass (`_tick` makes its own Ports); `prs()` forgets it."""
         if self._runs_now is None:
-            g = self.gh()
-            self._runs_now = g._json("run", "list", "-R", g.slug, "--status", "in_progress", "--limit", str(self.RUNS_MAX),
-                                     "--json", "databaseId,status,createdAt,headSha") or []
+            self._runs_now = self._runs("in_progress")
         return self._runs_now
+
+    def _runs(self, status):
+        g = self.gh()
+        return g._json("run", "list", "-R", g.slug, "--status", status, "--limit", str(self.RUNS_MAX),
+                       "--json", "databaseId,name,status,createdAt,headSha") or []
+
+    FEW = 3                        # up to here two questions about each request are cheaper than the five lists
+    _unfinished = None
+
+    def unfinished_runs(self):
+        """-> every run that has not ended, or None when that is not known for sure (a list failed or was cut). Five
+        questions for all requests together (2026-12-24: 48 programs of one round, two for each green request).
+        In progress is asked last: a run that starts between two questions is in the later list."""
+        with self._asking:
+            if self._unfinished is None:
+                lists = []
+                with contextlib.suppress(Exception):     # a list that fails: each request is asked about alone
+                    for status in ("requested", "waiting", "pending", "queued", "in_progress"):
+                        lists.append(self._runs(status))
+                    self._runs_now = lists[-1]
+                whole = len(lists) == 5 and max(map(len, lists)) < self.RUNS_MAX
+                self._unfinished = sum(lists, []) if whole else False
+            return None if self._unfinished is False else self._unfinished
 
     @staticmethod
     def _run_start(r):
@@ -843,15 +872,29 @@ class Ports(HookPorts):
         (d / name).write_text(text, encoding="utf-8")
         return d / name
 
-    def pr_states(self):
-        """-> {number: OPEN, MERGED or CLOSED} of the newest 1,000 pull requests: one question, 5 s. An older one, or
-        every one when the list cannot be read, is asked alone (pr_merged)."""
+    _asking = threading.Lock()                           # several rules ask from threads: the list is read once
+    _newest = None
+
+    def newest_prs(self):
+        """-> the newest 1,000 pull requests, whatever their state: one question for a whole pass. An older one, or every
+        one when the list cannot be read, is asked alone."""
         g = self.gh()
-        try:
-            rows = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json", "number,state")
-        except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
-            return {}
-        return {r["number"]: r["state"] for r in rows or []}
+        with self._asking:
+            if self._newest is None:
+                try:
+                    self._newest = g._json("pr", "list", "-R", g.slug, "--state", "all", "--limit", "1000", "--json",
+                                           "url,state,number,headRefOid,headRefName") or []
+                except Exception:  # noqa: BLE001 - gh down: each is asked alone, as before
+                    self._newest = []
+            return self._newest
+
+    def pr_states(self):
+        """-> {number: OPEN, MERGED or CLOSED} of `newest_prs`."""
+        return {r["number"]: r["state"] for r in self.newest_prs()}
+
+    def truth_lookup(self, t):                           # rule job_truth
+        from . import jobtruth
+        return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})
 
     def row_requests(self):
         """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).

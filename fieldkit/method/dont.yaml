@@ -1035,3 +1035,8 @@ rules:
     cost: "2026-12-24: the plan had not changed, so the hourly look ran in every round: up to 45 s of processor each, on a loop that runs all day."
     do: "Write the time of the look itself. Then 'once an hour' is true also in a quiet hour."
     proof: "tests/test_watcher_budget.py"
+  - id: code.a-file-made-now-may-look-later-than-now
+    dont: "Compare a file's time with the program's clock and take a negative age for an old or broken file."
+    cost: "2026-12-24: on Windows the program's clock moves in steps of 15 ms and a file's time does not. A pause of 5 minutes was skipped now and then, and a train of 21 requests went red on it."
+    do: "Let the age start at -1 second: a file from this second is new."
+    proof: "tests/test_autopilot_room.py"
