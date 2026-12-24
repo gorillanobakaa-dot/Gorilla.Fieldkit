@@ -88,3 +88,41 @@ def test_the_test_file_of_a_broken_module_runs_too(tmp_path):
     text = "- file: fieldkit/b/core.py\n- file: fieldkit/a.py\n- file: fieldkit/c.py\n"
     assert proofs.with_own_tests(["tests/test_a.py::test_x"], text, tmp_path) == ["tests/test_a.py::test_x", "tests/test_b.py"]
     assert proofs.with_own_tests(["tests/test_a.py", "-k", "one"], text, tmp_path) == ["tests/test_a.py", "-k", "one"]
+
+
+def _weak(tmp_path):
+    root = _repo(tmp_path)
+    (root / "tests" / "test_b.py").write_text("def test_b(): pass\n", encoding="utf-8")
+    line = "SURVIVED a.py: the rule"
+    return root, {"plan": "tests/a_mutations.yaml", "tests": ["tests/test_a.py"], "key": "k"}, line
+
+
+def test_a_rule_that_another_test_file_holds_is_not_weak(tmp_path):
+    root, row, line = _weak(tmp_path)
+    ran = []
+
+    def run(cmd, **kw):
+        ran.append(cmd)
+        text = "CAUGHT   a.py: the rule\n1 caught, 0 survived, 0 refused\n" if "tests/test_b.py" in cmd else \
+            f"{line}\n0 caught, 1 survived, 0 refused\n"
+        return subprocess.CompletedProcess(cmd, 0 if "tests/test_b.py" in cmd else 3, text, "")
+
+    cmap = {"tests": {"tests/test_b.py::test_b": {"a.py": [[1, 1]]}, "tests/test_a.py::test_one": {"a.py": [[1, 1]]},
+                      "tests/test_gone.py::test_x": {"a.py": [[1, 1]]}}}
+    first = proofs.prove(row, root, run)
+    assert first["state"] == "survived" and first["weak"] == {"0": line}
+    rule = proofs.rules_of(row["plan"], root)[0]
+    assert proofs.others(rule, row["tests"], cmap, root) == ["tests/test_b.py"]
+    assert proofs.others(rule, row["tests"], {}, root) == []
+    done = proofs.look_again(first, lambda x: proofs.others(x, row["tests"], cmap, root), root, run)
+    assert done["state"] == "clean" and done["lines"] == [] and len(ran) == 2
+    still = proofs.look_again(first, lambda x: ["tests/test_a.py"], root, run)
+    assert still["state"] == "survived" and still["lines"] == [line] and still["weak"] == {"0": line}
+
+
+def test_the_look_on_windows_replaces_the_first_one(tmp_path):
+    first = {"plan": "tests/a_mutations.yaml", "state": "survived", "lines": ["SURVIVED x"], "weak": {"0": "SURVIVED x"}}
+    (tmp_path / "proofs-7.json").write_text(json.dumps([first]), encoding="utf-8")
+    assert [r["state"] for r in proofs.results_of(tmp_path)] == ["survived"]
+    (tmp_path / "proofs-w1.json").write_text(json.dumps([{**first, "state": "clean", "lines": [], "weak": {}}]), encoding="utf-8")
+    assert [r["state"] for r in proofs.results_of(tmp_path)] == ["clean"]
