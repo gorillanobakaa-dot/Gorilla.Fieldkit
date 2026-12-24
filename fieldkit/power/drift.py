@@ -99,6 +99,12 @@ def verdict(found, settings):
     return p
 
 
+def unread(events, settings):
+    """-> [problem text]: what could not be read. An empty answer is not a computer without drift. Pure."""
+    p = [f"the Windows event log could not be read: {events['error']}"] if events.get("error") else []
+    return p + ([] if "ac" in settings.get("SBUTTONACTION", {}) else ["powercfg did not say what the sleep button does"])
+
+
 def next_step(found, settings, days=7):
     """-> the NEXT text. Pure. --apply only changes the sleep button: a past ibmpmsvc request cannot be undone, so when
     that is all that is left the text says so and when the last such event leaves the window (row 55)."""
@@ -148,7 +154,7 @@ def run(days=7, do_apply=False, as_json=False, out=print, state_dir=None):
         d = Path(state_dir or Path(__file__).resolve().parents[2] / "state" / "power")
         d.mkdir(parents=True, exist_ok=True)
         (d / f"drift-{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(json.dumps(app, indent=1), encoding="utf-8")
-    problems = verdict(found, st)
+    problems = verdict(found, st) + unread(w, st)
     res = {"ok": not problems, "problems": problems, "ibmpmsvc_sleeps": found,
            "settings": {k: dict({"name": SETTINGS[k]}, **{m: ACTION.get(v, v) for m, v in d.items()}) for k, d in st.items()},
            "lenovo_keys": lenovo_keys(), "apply": app}
@@ -167,5 +173,5 @@ def run(days=7, do_apply=False, as_json=False, out=print, state_dir=None):
             out("DRIFT: " + p)
         out("PASS: no ibmpmsvc sleep during work, sleep button off on AC" if not problems
             else f"FAIL: {len(problems)} drift finding(s)")
-        out("NEXT: " + next_step(found, st, days))
+        out("NEXT: " + (next_step(found, st, days) if not unread(w, st) else "run it again as administrator"))
     return 3 if problems else 0

@@ -229,8 +229,11 @@ class Dpkg:
         if not self.ok:
             return []
         r = _run(["dpkg-query", "-W", "-f=${db:Status-Abbrev}\t${Package}\t${Conffiles}\n"])
+        if r is None or r.returncode:
+            raise SystemExit("leftovers: the package list could not be read (dpkg-query), so nothing was checked. "
+                             "Try again when no package is being installed.")
         out, cur = [], None
-        for line in (r.stdout.splitlines() if r else []):
+        for line in r.stdout.splitlines():
             if "\t" in line:
                 st, pkg, rest = (line.split("\t") + ["", ""])[:3]
                 cur = {"package": pkg, "conffiles": []} if st.strip().startswith("rc") else None
@@ -494,7 +497,9 @@ def login_safe(before, desktops=None, sys_autostart=SYS_AUTOSTART, user_autostar
     cur = (os.environ.get("XDG_SESSION_DESKTOP") or os.environ.get("DESKTOP_SESSION") or "").lower()
     if cur and not any((Path(d) / f"{cur}.desktop").exists() for d in session_dirs):
         problems.append(f"the current session file {cur}.desktop is missing")
-    r = _run(["dpkg", "--audit"])
+    r = _run(["dpkg", "--audit"]) if shutil.which("dpkg") else False
+    if r is None:
+        problems.append("dpkg --audit gave no answer, so the package database was not checked")
     if r and r.stdout.strip():
         problems.append("dpkg --audit reports: " + r.stdout.strip().splitlines()[0])
     return problems

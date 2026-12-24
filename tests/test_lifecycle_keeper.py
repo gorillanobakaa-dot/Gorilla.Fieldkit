@@ -901,3 +901,18 @@ def test_the_line_of_a_session_hook_carries_the_keepers_word(monkeypatch):
     monkeypatch.setattr(rotate, "_hook_line_core", lambda call, event, now=None: "the session's own line")
     monkeypatch.setattr(keeper, "hook_tick", lambda now=None: "the timer was dead")
     assert rotate.hook_line({}, "PostToolUse") == "the session's own line\nthe timer was dead"
+
+
+def test_a_cancelled_run_runs_again_and_wakes_no_paid_job(env):
+    """2026-12-24: a run stopped by hand read as red; a paid job was started for a pull request with no fault."""
+    from fieldkit.method import train
+    calls = []
+    env.rerun_failed = lambda sha: (calls.append(sha) or (True, [1], ""))
+    env.pr_list, env.own = [pr(9, "r1", "fix/y", state="UNSTABLE")], {"fix/y": ["r1"]}
+    env.ci = {"r1": ("red", f"{train.CUT} r1: shard")}
+    env.led = {"T-1": ledger_row("T-1", "done", "/b", "/w", branch="fix/y")}
+    keeper.tick(env, CFG, NOW)
+    keeper.tick(env, CFG, NOW + 300)
+    assert calls == ["r1"] and env.started == [] and env.counted == []
+    keeper.tick(env, CFG, NOW + 7200)                                # cut again: the usual path takes it
+    assert calls == ["r1"] and len(env.started) == 1

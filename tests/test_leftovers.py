@@ -224,3 +224,22 @@ def test_no_purge_when_etc_cannot_be_saved(box, tmp_path, monkeypatch):
     manifest, fails = L.apply(rp, tmp_path, user_autostart=d["auto"],
                               sudo=lambda argv: calls.append(argv) or (1 if "tar" in " ".join(argv) else 0))
     assert fails and not any(c[:2] == ["dpkg", "--purge"] for c in calls)
+
+
+def test_an_unreadable_package_list_stops_the_look(monkeypatch):
+    d = L.Dpkg()
+    d.ok = True
+    monkeypatch.setattr(L, "_run", lambda argv, **kw: None)
+    with pytest.raises(SystemExit, match="nothing was checked"):
+        d.removed()
+
+
+def test_login_check_says_when_dpkg_did_not_answer(box, monkeypatch):
+    d, _ = box
+    monkeypatch.delenv("XDG_SESSION_DESKTOP", raising=False)
+    monkeypatch.delenv("DESKTOP_SESSION", raising=False)
+    monkeypatch.setattr(L, "_run", lambda argv, **kw: None)
+    monkeypatch.setattr(L.shutil, "which", lambda n: "/usr/bin/dpkg")
+    assert any("not checked" in p for p in L.login_safe(set(), {"gnome"}, d["xdg"], d["auto"], (d["xs"],)))
+    monkeypatch.setattr(L.shutil, "which", lambda n: None)           # not a Debian system: nothing to ask
+    assert L.login_safe(set(), {"gnome"}, d["xdg"], d["auto"], (d["xs"],)) == []

@@ -36,8 +36,8 @@ def live_table(pid):
         p = psutil.Process(pid)
         return {pid: {"pid": pid, "name": p.name(), "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(p.create_time())),
                       "ctime": p.create_time()}}
-    except psutil.Error:
-        return {}
+    except psutil.NoSuchProcess:
+        return {}                                        # gone; any other error is no proof of that and goes up
 
 
 def stop(pid, ctime):
@@ -68,7 +68,13 @@ def main(argv=None):
             emit(a.json, "FAIL", f"cannot read the process table: {e}", "pass [{pid, name, started}]")
             return 1
     else:
-        table = live_table(a.pid)
+        import psutil
+        try:
+            table = live_table(a.pid)
+        except psutil.Error as e:
+            emit(a.json, "FAIL", f"PID {a.pid} could not be read ({type(e).__name__}): it may still run",
+                 "run this again as administrator (root on Linux)", {"result": "UNKNOWN"})
+            return 3
     verdict, msg = verify_pid_target(table, a.pid, a.name, a.started)
     if verdict == "REFUSED":
         emit(a.json, "FAIL", msg, "do not stop it: the PID was reused by another process", {"result": verdict})

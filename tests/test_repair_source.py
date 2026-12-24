@@ -135,7 +135,7 @@ def test_pwsh_real_parser_findings_are_reported(tmp_path):
     f = _w(tmp_path, "p.ps1", "Write-Host 1\n")
 
     class R:
-        stdout = "3|Missing closing '}'\n"
+        returncode, stderr, stdout = 0, "", "3|Missing closing '}'\n"
     got = ps.real_parse(f, run=lambda *a, **k: R(), which=lambda n: "pwsh")
     assert got == [{"line": 3, "rule": "parser: Missing closing '}'"}]
     assert ps.real_parse(f, which=lambda n: None) is None
@@ -167,3 +167,19 @@ def test_all_actions_have_a_module():
         if name in ("cp1252-stdout-fix", "missing-import-fix", "keep-both", "brace-parity-check", "pwsh-syntax-check",
                     "plan-row-insert"):
             assert callable(importlib.import_module("fieldkit.repair." + mod).main)
+
+
+def test_a_powershell_that_did_not_finish_is_a_finding(tmp_path, monkeypatch, capsys):
+    import subprocess
+    f = _w(tmp_path, "p.ps1", "Write-Host 1\n")
+
+    def stuck(*a, **k):
+        raise subprocess.TimeoutExpired("pwsh", 60)
+
+    def broken(*a, **k):
+        return subprocess.CompletedProcess(a, 1, "", "cannot start")
+    for run in (stuck, broken):
+        got = ps.real_parse(f, run=run, which=lambda n: "pwsh")
+        assert len(got) == 1 and "not checked" in got[0]["rule"]
+    monkeypatch.setattr(ps, "real_parse", lambda f: None)            # no PowerShell here: said, not hidden
+    assert ps.main([str(f)]) == 0 and "did not read them" in capsys.readouterr().out
