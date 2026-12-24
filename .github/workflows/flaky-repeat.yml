@@ -32,5 +32,4 @@ jobs:
       - if: runner.os == 'Windows'
         shell: bash
         run: |
-          python -m pytest -q -p no:cacheprovider tests/test_hog_flash.py || true
-          python -m pytest -q -p no:cacheprovider -n 4 tests/test_hog_flash.py tests/test_hog_consoles.py tests/test_hog.py tests/test_inbox_card.py || true
+          python -m pytest -q -s -p no:cacheprovider tests/test_zz_window_probe.py || true

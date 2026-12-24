@@ -28,14 +28,19 @@ def windows():
     return out
 
 
-hidden = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0)
-for name, args, kw in (("detached, child raw", ["-c", RAW, CHILD], {"creationflags": 8}),
-                       ("new console", ["-c", CHILD], {"creationflags": 16}),
-                       ("new console, hidden", ["-c", CHILD], {"creationflags": 16, "startupinfo": hidden}),
-                       ("no window", ["-c", CHILD], {"creationflags": 0x08000000})):
-    p = subprocess.Popen([sys.executable, *args], stdout=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL, **kw)
-    time.sleep(1.5)
-    tree = [p.pid, *(c.pid for c in psutil.Process(p.pid).children(recursive=True))]
-    hosts = [" ".join(c.cmdline()) for c in psutil.Process(p.pid).children(recursive=True) if "conhost" in c.name().lower()]
-    print(f"== {name}\n  tree {tree}\n  windows {windows()}\n  guard sees {flash.visible()}\n  conhost {hosts}")
-    print("  child:", p.communicate(timeout=30)[0].strip())
+
+
+def look(name, env):
+    """One raw start below a detached program, looked at for 6 s."""
+    p = subprocess.Popen([sys.executable, "-c", RAW, CHILD.replace("sleep(3)", "sleep(6)")], creationflags=8, env=env,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+    out, end = [], time.monotonic() + 5
+    while time.monotonic() < end:
+        now = windows()
+        if not out or now != out[-1][1]:
+            out.append((round(5 - (end - time.monotonic()), 2), now))
+        time.sleep(0.05)
+    kids = psutil.Process(p.pid).children(recursive=True)
+    print(f"== {name}: tree {[p.pid, *(c.pid for c in kids)]}\n  windows {out}\n  guard sees {flash.visible()}")
+    print("  chains", {pid: [r["pid"] for r in flash.chain(pid)] for pid in flash.visible().values()})
+    print("  child:", p.communicate(timeout=60)[0].strip())
