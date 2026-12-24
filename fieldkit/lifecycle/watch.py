@@ -76,8 +76,23 @@ def plan_id(t):
     return str(t.get("plan") or "").strip() or str(t.get("part_of") or "").split(":", 1)[0].strip()
 
 
+WAKE_PR = re.compile(r"Decide what only a model can:\s*[a-z-]+:(\d+):([0-9a-f]{6,40})", re.I)
+
+
+def _wake_pr(t):
+    """-> (pull request, head) a wake job's title names, or None."""
+    m = WAKE_PR.match(str(t.get("title") or ""))
+    return (m.group(1), m.group(2)) if m else None
+
+
 def _followed(t, led):
     """True when a later task of the same brief (same hash, else same title) is started or done."""
+    wk = _wake_pr(t)
+    if wk:                                   # a wake job is judged by its pull request: a later wake job on a NEW head of it follows
+        for o in led.values():
+            ow = _wake_pr(o)
+            if o["id"] != t["id"] and ow and ow[0] == wk[0] and ow[1] != wk[1] and _t(o.get("at")) >= _t(t.get("at")):
+                return True
     pid = "" if WAKE.match(str(t.get("title") or "")) else plan_id(t)
     for o in led.values():
         if o["id"] == t["id"] or o.get("status") in ENDED:

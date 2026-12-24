@@ -88,6 +88,16 @@ def test_wake_jobs_of_one_shared_plan_id_are_judged_alone():
     assert not watch._followed(one, {"1": one, "2": two})
 
 
+def test_wake_job_is_followed_by_a_later_wake_job_on_a_new_head_of_the_same_pull_request():
+    def w(i, key, ago):
+        return {**task(i, "died", ago=ago), "plan": "P9", "hash": i, "title": f"Decide what only a model can: {key}, generated"}
+    old, new = w("1", "batchred:77:abc1234", 30), w("2", "batchred:77:def5678", 5)
+    other = w("3", "batchred:88:abc1234", 5)
+    led = {"1": old, "2": new, "3": other}
+    assert watch._followed(old, led)
+    assert not watch._followed(old, {"1": old, "3": other})
+
+
 def test_act_writes_inbox_pings_once_and_hook_shows_it(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
     led = {"T-1": task("T-1", "blocked", on="vaio", reported=at(40)), "T-2": task("T-2", on="vaio", ago=60)}
