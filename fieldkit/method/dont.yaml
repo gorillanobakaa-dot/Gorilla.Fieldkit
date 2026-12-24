@@ -99,6 +99,21 @@ rules:
     cost: "The proof that a red is the branch's own ran the tests here. From 2026-11-19 to 2026-12-24: 2,084 reds unproven, 0 proven; no automatic repair started, and paid sessions were asked to judge instead, 13 of 22 with no result."
     do: "Search every caller before the switch and give each a new source; a judge that answers 'I do not know' every time for a day is said as a defect. A red is proven from GitHub: one test red on two systems while main is green."
     proof: tests/test_strikes.py
+  - id: loop.a-history-is-read-in-portions
+    dont: "Read a whole log or every version of a file into memory at once; a caller that wants one fact never loads the history."
+    cost: "2026-12-24: one look for the newest seat change took 790 MB (a log of 161 MB), and the plan count took 300 MB inside the keeper, in 19 of 29 rounds. A laptop with 4 GB stands still."
+    do: "Read line by line or in portions and let each go; remember the place reached and read only what is new. Measure the peak, not only the time: the budget of a loop is 80 MB."
+    proof: tests/test_plan_progress.py
+  - id: loop.no-paper-nobody-reads
+    dont: "Let a loop write a draft, report or note at every event while the last one lies unread."
+    cost: "2026-12-24: 587 draft reviews in nine days, none ever filled in; each read the whole plan history and woke Zero once."
+    do: "One open paper at a time: a new event is noted in it, and a new one is written when it was used or a day has passed."
+    proof: tests/test_report_templates.py
+  - id: data.a-swallowed-error-is-shown-once
+    dont: "Catch the error of one source and leave its line out with no word."
+    cost: "The network line failed at every sitrep (a name read as a record) and was missing; nobody saw it until 2026-12-24."
+    do: "One test calls the real source, not a prepared answer; a source that failed is named in the report."
+    proof: tests/test_zero_stations_thinned.py
   - id: loop.a-row-never-reached-is-not-blocked
     dont: "Hold a row because its job wrote 'blocked' for a row it never worked on; charge the row a try for that job."
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
