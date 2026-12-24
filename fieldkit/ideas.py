@@ -390,8 +390,9 @@ def built_note(e):
 
 
 def parse_choice(text, n):
-    """-> ("a"|"p"|"f", None) for all, ("pick", [indexes]) for numbers, or None when the answer is not understood."""
-    t = text.strip().lower()
+    """-> ("a"|"p"|"f", None) for all, ("pick", [indexes]) for numbers, or None when the answer is not understood.
+    A key pressed twice ("aa") is the same key once: a double tap is one answer (owner, 2026-12-24)."""
+    t = re.sub(r"^([apf])\1+$", r"\1", text.strip().lower())
     if t in ("", "p"):
         return ("p", None)
     if t in ("a", "f"):
