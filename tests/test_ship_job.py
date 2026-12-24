@@ -103,3 +103,16 @@ def test_published_needs_a_public_release_holding_the_merge(tmp_path):
     assert draft["state"] == "merged"
     r = shipjob.status(w, "j", root=root, run=run({"tagName": "v1.0.0", "isDraft": False}))
     assert r["ok"] and r["state"] == "published" and not r["missing"]
+
+
+def test_status_fetches_origin_until_the_record_is_merged(tmp_path, monkeypatch):
+    w, root = _repo(tmp_path), tmp_path / "jobs"
+    shipjob.plan(w, "j", paths=["a"], root=root)
+    head = _commit(w, "a")
+    _g(w, "push", "-q", "origin", "feat", "feat:main")
+    fetches = []
+    real = shipjob.git
+    monkeypatch.setattr(shipjob, "git", lambda repo, *a: fetches.append(a) if a[0] == "fetch" else real(repo, *a))
+    run = _gh([_pr(head, "MERGED", head)])
+    assert shipjob.status(w, "j", root=root, run=run)["state"] == "merged" and len(fetches) == 1
+    assert shipjob.status(w, "j", root=root, run=run)["state"] == "merged" and len(fetches) == 1   # no second fetch

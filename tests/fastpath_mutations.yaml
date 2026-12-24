@@ -69,3 +69,6 @@
   - '        for s in sorted(read.get(p, ())):'
   - '        for s in ():'
   why: a change of a Python file an e2e script imports runs that script before the merge
+- file: .github/ci_e2e.py
+  swap: ["if args\\[:1\\] (?:==|in) (", "if args\\[:1\\] (?:==) ("]
+  why: a dispatch line that names several verbs ties each of them to its file (fieldkit trim, 2026-12-23)

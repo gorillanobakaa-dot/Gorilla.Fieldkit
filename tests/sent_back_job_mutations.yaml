@@ -6,5 +6,5 @@
   swap: ['if still_works(task) else rec)', 'if True else rec)']
   why: a job whose process is gone would hold its place for ever
 - file: fieldkit/lifecycle/routing.py
-  swap: ['if t.get("status") == "started" and is_live(t, now, alive):', 'if t.get("status") == "started" and is_live(t, now, alive) and now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S")) < 8100:']
+  swap: ["            if t.get(\"status\") != \"started\" or not is_live(t, now, alive):", "            if t.get(\"status\") != \"started\" or not is_live(t, now, alive) or now - time.mktime(time.strptime(t[\"at\"], \"%Y-%m-%d %H:%M:%S\")) > 8100:"]
   why: a clock gives away the place of a job that works

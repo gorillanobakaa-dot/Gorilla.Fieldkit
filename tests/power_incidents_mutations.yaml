@@ -57,8 +57,8 @@
   why: only the last N days count
 - file: fieldkit/power/drift.py
   swap:
-  - '    if sb is not None and sb != 0:'
-  - '    if False:'
+  - "    if sb is not None and sb != 0:\n        p.append("
+  - "    if False:\n        p.append("
   why: a sleep button that is not off is drift
 - file: fieldkit/power/drift.py
   swap:

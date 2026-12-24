@@ -22,6 +22,7 @@ class Repo:
     def __init__(self, root):
         self.root = Path(root)
         self._text = {}
+        self._data = {}
 
     def text(self, rel):
         if rel not in self._text:
@@ -31,6 +32,15 @@ class Repo:
             except OSError:
                 self._text[rel] = None
         return self._text[rel]
+
+    def data(self, rel):
+        """A YAML file parsed once for the whole check; None when it is missing. Read it, never change it.
+        2026-12-23: the card list (1,700 cards) was parsed again for every card a branch touched, so in a batch each
+        further member took longer to join: 4 s for the 10th, 83 s for the 25th."""
+        if rel not in self._data:
+            text = self.text(rel)
+            self._data[rel] = None if text is None else yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        return self._data[rel]
 
     def exists(self, rel):
         return (self.root / rel).exists()
@@ -99,10 +109,7 @@ def _expand(path):
 
 
 def load_cards(repo, rel):
-    text = repo.text(rel)
-    if text is None:
-        return {}
-    data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+    data = repo.data(rel) or {}
     return {str(c["id"]): c for c in data.get("tools", []) if isinstance(c, dict) and c.get("id")}
 
 
@@ -435,8 +442,7 @@ def undo_gap(repo, card, what):
         return None
     if (card.get("modes") or {}).get("undo"):
         return None
-    text = repo.text("fieldkit/desk/undo_marks.yaml")
-    marks = yaml.safe_load(text) if text else {}
+    marks = repo.data("fieldkit/desk/undo_marks.yaml") or {}
     cid = str(card.get("id"))
     for key in ("cannot_undo", "own_undo", "nothing_to_undo", "writes_new_only"):
         if cid in (marks.get(key) or {}):

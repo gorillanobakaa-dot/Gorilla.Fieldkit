@@ -22,6 +22,7 @@ from fieldkit import proc as fkproc
 from pathlib import Path
 
 PREFIX = "wt-job-"
+REPO = Path(__file__).resolve().parents[2]
 
 
 class Refused(ValueError):
@@ -98,9 +99,11 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
     # G18.107: the checkout hook compiled the whole tree while the keeper waited (3 s a job, 25 s on a busy disk), then
     # warm_background compiled it again. The hook now leaves the compile to that one detached process.
     later = dict(os.environ, FIELDKIT_COMPILE_LATER="1")
-    rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)
-    if rc != 0:
-        raise Refused(f"git worktree add {path} failed: {out[:200]}")
+    from . import spares
+    if not spares.take(main, path, base, root, run=run, env=later):       # one made ahead: 2 s; else all files are written
+        rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)
+        if rc != 0:
+            raise Refused(f"git worktree add {path} failed: {out[:200]}")
     from ..pycache.core import warm_background
     warm_background(path)                    # P9: a job worktree has no bytecode; compile it in the background
     return path, f"own worktree {path} at {base} (detached: the job makes its branch)"

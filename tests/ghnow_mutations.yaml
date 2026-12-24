@@ -7,13 +7,13 @@
   why: queued jobs not counted is a MISS (the whole slowdown was jobs waiting for a runner)
 - file: fieldkit/github/ghnow.py
   swap:
-  - '            elif j["status"] in ("queued", "waiting", "pending", "requested"):'
-  - '            elif False:'
+  - "            elif j[\"status\"] in (\"queued\", \"waiting\", \"pending\", \"requested\", \"in_progress\"):"
+  - "            elif False:"
   why: a queued job must be counted as waiting
 - file: fieldkit/github/ghnow.py
   swap:
-  - '"free": max(0, (lim or 0) - run[o])'
-  - '"free": 0'
+  - "        free = max(0, (lim or 0) - run[o])"
+  - "        free = 0"
   why: free slots are the limit minus busy
 - file: fieldkit/github/ghnow.py
   swap:

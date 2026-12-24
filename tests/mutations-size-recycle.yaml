@@ -1,6 +1,6 @@
 # fieldkit mutate --plan tests/mutations-size-recycle.yaml --cwd . -- python -m pytest -q -p no:cacheprovider tests/test_size_recycle_whole_folder.py
 - file: fieldkit/buildh/installertest.py
-  swap: ['"recycle", str(base), "--whole-folder", "--json"]', '"recycle", str(base), "--json"]']
+  swap: ["str(base), \"--whole-folder\", \"--json\"],\n                    capture_output", "str(base), \"--json\"],\n                    capture_output"]
   why: "installer-test leaves its test folder behind (refused without --whole-folder)"
 - file: fieldkit/desk/adopt.py
   swap: ['"recycle", str(path), "--whole-folder",', '"recycle", str(path),']

@@ -32,8 +32,8 @@
   why: sync hash mismatch
 - file: fieldkit/rules_song.py
   swap:
-  - '        if used + n <= cap:'
-  - '        if True:'
+  - "        if n <= room:"
+  - "        if True:"
   why: hook byte cap
 - file: fieldkit/autopilot/room.py
   swap: ["return full if only_new(call[\"session_id\"] + \".ear\", full) else \"\"", "return full"]
