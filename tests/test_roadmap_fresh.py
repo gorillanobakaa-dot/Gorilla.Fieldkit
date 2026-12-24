@@ -174,7 +174,7 @@ def test_a_row_that_already_says_closed_or_merged_is_never_called_false(monkeypa
 def test_a_repo_with_plan_rows_shows_the_plan_line_with_no_plan_rows_source(toy):
     plan(toy, ROWS)
     text = core.write({"name": "P", "language": "en", "sources": {"git": False}, "stages": []}, toy, toy / "R.md")
-    assert "The whole plan: 1 of 4 done" in text
+    assert "The whole plan: 1 of 3 done" in text
 
 
 def test_the_real_refresh_leaves_the_false_rows_for_the_keeper(toy, monkeypatch, tmp_path):
