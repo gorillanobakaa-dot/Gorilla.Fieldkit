@@ -154,7 +154,7 @@ def _run_job(job_dir, brief, cwd, budget=None, job_id=None, max_continuations=3,
             if not _sleep_until(cp["paused_until"], sleep, now, stop_file, say):
                 continue
         cp.pop("paused_until", None)
-        mode, sid = ck.resume_mode(cp, now(), ck.session_context(cp.get("session_id")))
+        mode, sid = ck.resume_mode(cp, now(), ck.session_context(cp.get("session_id"), cp=cp))
         if mode == "session" and "resume_session_if_fresh" not in _names(_chain(fallback, "budget_exhausted")):
             mode, sid = "checkpoint", None
         if cp.get("fixing") or cp.pop("rotate_next", None):
