@@ -15,6 +15,7 @@ Data in smallbrief.yaml; the same check for every agent and provider. No model i
 import re
 from functools import lru_cache
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 CMD_START = re.compile(r"^\s*(?:fieldkit|fk|git|gh|python|py|pip|npm|cargo|pwsh|powershell|bash|sh)\b", re.I)
 STEP = re.compile(r"^\s*(?:\d+[.)]|[-*]\s+step\b[^:]*:|step\s+\d+[.:)])\s*(.*)$", re.I)
@@ -30,8 +31,7 @@ NO_PUSH = re.compile(r"\b(?:never|do not|don't|must not|may not|cannot)\s+(?:(?:
 
 @lru_cache(maxsize=1)
 def data():
-    import yaml
-    return yaml.safe_load((Path(__file__).with_name("smallbrief.yaml")).read_text(encoding="utf-8")) or {}
+    return load_yaml((Path(__file__).with_name("smallbrief.yaml")).read_text(encoding="utf-8")) or {}
 
 
 def is_small(model):

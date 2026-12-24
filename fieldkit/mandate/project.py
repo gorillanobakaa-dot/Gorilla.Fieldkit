@@ -18,8 +18,8 @@ TASKS.yaml:  tasks: [{id: layout-air, what: "the banner is whole on the Air at 1
 import json
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -48,7 +48,7 @@ def _save(t):
 def init(path):
     """Write every task, all failing. A task already written is kept as it is (never removed, never reset)."""
     from . import jobs
-    spec = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    spec = load_yaml(Path(path).read_text(encoding="utf-8")) or {}
     t, added = _load(), []
     for item in spec.get("tasks") or []:
         tid = str(item.get("id") or "")

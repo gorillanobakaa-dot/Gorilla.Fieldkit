@@ -31,6 +31,7 @@ import sys
 import time
 import urllib.parse
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DEFAULT_ADDR = "127.0.0.1:8099"
 HOOK_TIMEOUT_S = 0.4            # a hook never waits on a net that is not there
@@ -83,8 +84,7 @@ def _agents():
     if _AGENTS:
         return _AGENTS[0]
     try:
-        import yaml
-        table = (yaml.safe_load((Path(__file__).with_name("agents.yaml")).read_text(encoding="utf-8")) or {}).get("agents") or {}
+        table = (load_yaml((Path(__file__).with_name("agents.yaml")).read_text(encoding="utf-8")) or {}).get("agents") or {}
     except Exception:  # noqa: BLE001 - the table is a convenience; --as always works
         return {}
     _AGENTS.append(table)

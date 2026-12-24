@@ -30,6 +30,7 @@ from .. import proc
 from ..core import filecache
 from . import jobcard, protocol
 from .roles import kept
+from fieldkit.core.settings import load_yaml
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
                     r"(?: branch=(?P<branch>\S+))?(?: pr=(?P<pr>\S+))?(?: (?P<note>.*))?")
@@ -1293,6 +1294,7 @@ def _agent_quota(t, read=None):
     last = [ln.strip() for ln in tail.splitlines() if ln.strip()][-1:]
     if last == ["exit 0"]:                       # finished fine: the agent's account works (I-34 proof of life)
         try:
+            from . import models
             models.note_agent_success(t.get("agent") or "claude")
         except Exception:                        # noqa: BLE001 - the note is best effort, never fails a status read
             pass
@@ -1368,7 +1370,7 @@ def _w(key, **blanks):
     import yaml
     from fieldkit.core import uilang
     try:
-        d = yaml.safe_load(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
+        d = load_yaml(Path(__file__).with_name("task_status_words.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         d = {}
     return (d.get(uilang.pick(), {}).get(key) or d.get("en", {}).get(key, key)).format(**blanks)

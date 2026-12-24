@@ -26,14 +26,14 @@ import fnmatch
 import re
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).parent
 
 
 def provider(name):
-    d = yaml.safe_load((HERE / "providers.yaml").read_text(encoding="utf-8"))["providers"]
+    d = load_yaml((HERE / "providers.yaml").read_text(encoding="utf-8"))["providers"]
     if name not in d:
         raise KeyError(f"unknown provider {name!r}: known {sorted(d)}")
     return d[name]

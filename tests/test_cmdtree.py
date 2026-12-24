@@ -239,6 +239,14 @@ def test_yaml_is_read_by_the_fast_reader_with_the_same_answer(monkeypatch):
     assert load_yaml("a: 1") == {"a": 1} and used == [1]
 
 
+def test_no_module_reads_yaml_with_the_slow_reader():
+    """2026-12-24: 195 modules did; one push check spent 7 of its 8 seconds there (G18.19)."""
+    may = {"fieldkit/core/settings.py", "fieldkit/repair/ps_compat_check.py"}   # one names it, one runs alone
+    slow = {f.relative_to(ROOT).as_posix() for f in (ROOT / "fieldkit").rglob("*.py")
+            if "yaml.safe_load(" in f.read_text(encoding="utf-8", errors="replace")}
+    assert slow <= may, "read it with fieldkit.core.settings.load_yaml: " + ", ".join(sorted(slow - may)[:5])
+
+
 def test_a_docstring_is_read_without_the_code_below_it():
     from fieldkit import aliases
     assert aliases._docstring('"""One\n\n    fieldkit a b   does it\n"""\nthis is not python') == "One\n\nfieldkit a b   does it"

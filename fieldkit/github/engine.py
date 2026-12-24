@@ -16,9 +16,9 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from ..method.ship import required_contexts
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 SAMPLE_BRANCH = "feat/example"            # a non-default branch name, to ask "does this rule reach feature branches?"
@@ -36,7 +36,7 @@ class GhError(Exception):
 
 
 def _load(name):
-    return yaml.safe_load((HERE / name).read_text(encoding="utf-8"))
+    return load_yaml((HERE / name).read_text(encoding="utf-8"))
 
 
 def catalogue():

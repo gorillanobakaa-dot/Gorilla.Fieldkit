@@ -24,6 +24,7 @@ import re
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 # yaml is imported where used, never at module level: the room step of every hook imports this module and the
 # parser costs 40 ms (test_the_whole_hook_process_measured_and_loads_no_yaml)
@@ -43,16 +44,14 @@ MAYBE = re.compile(r"/goal|/loop|Stop hook|Goal check-in")
 
 
 def load(path=None):
-    import yaml
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8"))
+    return load_yaml(Path(path or DATA).read_text(encoding="utf-8"))
 
 
 # ---- prices: only from scorecard_cost / prices.json ---------------------------------------------------------------
 def _codex_price(model):
     """-> a price entry from lifecycle/models.yaml (Codex / OpenAI table) for a model prices.json lacks, or None."""
-    import yaml
     try:
-        row = (yaml.safe_load((Path(__file__).resolve().parents[1] / "lifecycle" / "models.yaml").read_text(encoding="utf-8"))
+        row = (load_yaml((Path(__file__).resolve().parents[1] / "lifecycle" / "models.yaml").read_text(encoding="utf-8"))
                .get("codex_models") or {}).get(str(model).lower())
     except (OSError, ValueError):
         return None

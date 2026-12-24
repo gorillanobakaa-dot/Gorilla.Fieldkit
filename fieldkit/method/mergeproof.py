@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 
 from . import emit
+from fieldkit.core.settings import load_yaml
 
 GEN_FILE = "fieldkit/method/generated.yaml"
 DRIVER = "fieldkit/method/mergedriver.py"
@@ -101,11 +102,10 @@ def state_dir(repo):
 # -- generated files ---------------------------------------------------------------------------------------------------
 def generators(tree_dir=None):
     """{path: argv} from the merged tree's generated.yaml (else Fieldkit's own copy); {python} = this interpreter."""
-    import yaml
     p = Path(tree_dir) / GEN_FILE if tree_dir else None
     if p is None or not p.is_file():
         p = Path(__file__).with_name("generated.yaml")
-    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    data = load_yaml(p.read_text(encoding="utf-8")) or {}
     return {k: [str(a).replace("{python}", sys.executable) for a in v] for k, v in (data.get("generated") or {}).items()}
 
 

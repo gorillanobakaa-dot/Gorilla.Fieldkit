@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import yaml
+from fieldkit.core.settings import load_yaml
 
 POLICY_PATH = ".github/fieldkit-release.yaml"
 SLUG = re.compile(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+")
@@ -58,7 +59,7 @@ def policy_at(repo, ref):
     result = git(repo, "cat-file", "blob", blob)
     if result.returncode:
         raise Refused(f"cannot read {POLICY_PATH} in {ref}")
-    return validate_policy(yaml.safe_load(result.stdout))
+    return validate_policy(load_yaml(result.stdout))
 
 
 def effective_policy(repo, ref, slug):
@@ -128,7 +129,7 @@ def validate_policy(data):
 
 def checklist():
     """The one installer checklist (installer_checklist.yaml): kind -> {item id: plain sentence}."""
-    data = yaml.safe_load((Path(__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))
+    data = load_yaml((Path(__file__).with_name("installer_checklist.yaml")).read_text(encoding="utf-8"))
     return {kind: {item["id"]: item["text"] for item in items} for kind, items in data["kinds"].items()}
 
 
@@ -190,7 +191,7 @@ def legacy_blocker(repo, slug, tag, base=None):
 
 
 def read_mapping(path):
-    return mapping(yaml.safe_load(path.read_text(encoding="utf-8")))
+    return mapping(load_yaml(path.read_text(encoding="utf-8")))
 
 
 def mapping(data):

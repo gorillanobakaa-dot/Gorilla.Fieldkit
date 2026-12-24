@@ -13,8 +13,8 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 TABLE = "fieldkit/desk/dependencies.yaml"
 FIELDS = ("for", "publisher", "why_not_stdlib", "features")
@@ -60,7 +60,7 @@ def rust_deps(path: Path) -> list[tuple[str, bool]]:
 
 
 def load_table(text: str) -> dict:
-    return (yaml.safe_load(text) or {}).get("packages") or {}
+    return (load_yaml(text) or {}).get("packages") or {}
 
 
 def check(root: Path, changed: list[str] | None = None) -> list[str]:

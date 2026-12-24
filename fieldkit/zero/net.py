@@ -79,6 +79,7 @@ from . import alive
 from . import channels as ch
 from ..core.settings import state_root as _state_root
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 STATES = ("WORKING", "BLOCKED", "WAITING", "DONE", "IDLE")
@@ -232,7 +233,7 @@ def load_net():
         pass
     import yaml
     try:
-        d = yaml.safe_load(p.read_text(encoding="utf-8"))
+        d = load_yaml(p.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return {"broken": True}
     if not isinstance(d, dict):

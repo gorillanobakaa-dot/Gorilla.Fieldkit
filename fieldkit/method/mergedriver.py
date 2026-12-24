@@ -36,6 +36,7 @@ from fieldkit import proc as fkproc
 import sys
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 DRIVER = "fieldkit-generated"
 # path in the repository -> how it is merged. .gitattributes names the same paths (test_mergedriver checks both).
@@ -371,7 +372,7 @@ def _parses(text, kind):
     except ImportError:
         return True
     try:
-        data = yaml.safe_load(text)
+        data = load_yaml(text)
     except yaml.YAMLError:
         return False
     if kind in SECTIONS:

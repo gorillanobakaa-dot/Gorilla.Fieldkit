@@ -10,8 +10,8 @@ import subprocess
 from fieldkit import proc as fkproc
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 ORDER = ["light", "moderate", "super"]
@@ -138,7 +138,7 @@ PROBES = {"ask_parental_controls": _ask_parental_controls, "tz_auto_off": _tz_au
 
 
 def assumptions():
-    return yaml.safe_load((HERE / "fit.yaml").read_text(encoding="utf-8"))["services"]
+    return load_yaml((HERE / "fit.yaml").read_text(encoding="utf-8"))["services"]
 
 
 def profile_services(profiles_json, profile):
@@ -179,7 +179,7 @@ def unmapped(profiles_json):
     import re
     data = json.loads(Path(profiles_json).read_text(encoding="utf-8-sig"))
     facts = assumptions()
-    general = set(yaml.safe_load((HERE / "fit.yaml").read_text(encoding="utf-8")).get("general") or [])
+    general = set(load_yaml((HERE / "fit.yaml").read_text(encoding="utf-8")).get("general") or [])
     return sorted({s["service"] for p in data["profiles"].values() for s in p["services"]
                    if re.search(r"(?i)this machine|not installed here|no sim|not configured here|here\.|no refs",
                                 s.get("reason", "")) and s["service"] not in facts and s["service"] not in general})

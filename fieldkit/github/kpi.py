@@ -21,6 +21,7 @@ import sys
 import time
 from pathlib import Path
 from ..core import heldfile
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).parent
 QUEUED = ("queued", "waiting", "pending", "requested")
@@ -29,8 +30,7 @@ BLOCKED_QUERY = ("query($q:String!){search(query:$q,type:ISSUE,first:100){nodes{
 
 
 def config():
-    import yaml
-    return yaml.safe_load((HERE / "kpi.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "kpi.yaml").read_text(encoding="utf-8"))
 
 
 def home():

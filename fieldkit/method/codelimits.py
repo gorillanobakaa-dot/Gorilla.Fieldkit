@@ -4,15 +4,15 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 TABLE = Path(__file__).resolve().parents[1] / "desk" / "limits-code.yaml"
 
 
 def cap_for(name: str, table: Path = TABLE, system: str | None = None) -> int | None:
     system = system or ("windows" if sys.platform == "win32" else "linux")
-    data = yaml.safe_load(table.read_text(encoding="utf-8")) or {}
+    data = load_yaml(table.read_text(encoding="utf-8")) or {}
     return ((data.get("binaries") or {}).get(name) or {}).get(system)
 
 

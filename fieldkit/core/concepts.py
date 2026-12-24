@@ -17,6 +17,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 # -- port steps ----------------------------------------------------------------------------------------------------
 #: a step is closed when its work is in the tree (done) or what it would patch is gone upstream (obsolete; `verify`
@@ -139,9 +140,8 @@ _NAMING = None
 def naming():
     global _NAMING
     if _NAMING is None:
-        import yaml
         f = Path(__file__).resolve().parent.parent / "firefox" / "cookbook.yaml"
-        _NAMING = yaml.safe_load(f.read_text(encoding="utf-8"))["naming"]
+        _NAMING = load_yaml(f.read_text(encoding="utf-8"))["naming"]
     return _NAMING
 
 

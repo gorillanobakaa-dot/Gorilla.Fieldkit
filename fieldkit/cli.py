@@ -146,6 +146,7 @@ from pathlib import Path
 
 from . import __version__
 from .core import settings
+from fieldkit.core.settings import load_yaml
 
 PIPE_DIR = Path(__file__).resolve().parent / "build" / "pipelines"
 
@@ -2078,10 +2079,9 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message):
         if not os.environ.get("FIELDKIT_PLAIN_USAGE"):
             return super().error(message)
-        import yaml
         first = (self.prog.split() + [""])[1] if " " in self.prog else ""
         path = Path(__file__).parent / "desk" / "usage_examples.yaml"
-        examples = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get(first) or []
+        examples = (load_yaml(path.read_text(encoding="utf-8")) or {}).get(first) or []
         print("That did not work. Ready examples:", file=sys.stderr)
         for one in examples:
             print(f"{one['say']}  {one['type']}", file=sys.stderr)

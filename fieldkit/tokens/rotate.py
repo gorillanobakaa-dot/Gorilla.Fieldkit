@@ -80,6 +80,7 @@ from pathlib import Path
 from . import brain
 from . import session_cost as sc
 from ..core.settings import state_root as _state_root
+from fieldkit.core.settings import load_yaml
 
 class _LazySqlite:
     """sqlite3 on first use (R7, 2026-12-13: ~3 ms on every PreToolUse hook, which opens no database)."""
@@ -99,8 +100,7 @@ DEFAULTS = {"ctx_warn": 120_000, "ctx_rotate": 150_000, "usd_warn": 40.0, "usd_r
 def _surface_data():
     """surfaces.yaml: agents (compacts, window) and surfaces (how a hand-over happens)."""
     if not _TABLE:
-        import yaml
-        _TABLE.update(yaml.safe_load((Path(__file__).parent / "surfaces.yaml").read_text(encoding="utf-8")))
+        _TABLE.update(load_yaml((Path(__file__).parent / "surfaces.yaml").read_text(encoding="utf-8")))
     return _TABLE
 
 

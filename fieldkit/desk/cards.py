@@ -35,6 +35,7 @@ from pathlib import Path
 import yaml
 
 from ..core import settings
+from fieldkit.core.settings import load_yaml
 
 TEST_RESULTS = settings.state_root() / "state" / "test-results.json"
 LEVELS = ("gathered", "carded", "tested", "verified")
@@ -230,7 +231,7 @@ def domains() -> dict:
     """fieldkit/desk/domains.yaml: the harness of each tool by the job it does (owner, 2026-12-09)."""
     global _DOMAINS
     if _DOMAINS is None:
-        _DOMAINS = (yaml.safe_load(Path(__file__).with_name("domains.yaml").read_text(encoding="utf-8")) or {})["domains"]
+        _DOMAINS = (load_yaml(Path(__file__).with_name("domains.yaml").read_text(encoding="utf-8")) or {})["domains"]
     return _DOMAINS
 
 

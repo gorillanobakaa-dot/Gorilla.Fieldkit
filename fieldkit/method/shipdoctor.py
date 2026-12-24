@@ -24,11 +24,11 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from fieldkit import proc as fkproc
 
 from ..github import engine
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).resolve().parents[1] / "desk" / "github-settings.yaml"
 QUEUE_NA = ("not-available (personal account): GitHub refused it on a repository owned by a user "
@@ -45,7 +45,7 @@ ORDER = ("required_checks", "block_deletion", "block_force_push", "tag_protectio
 
 
 def policy(path=None):
-    return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    return load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {}
 
 
 _ME = []

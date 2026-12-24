@@ -795,3 +795,23 @@ rules:
     cost: "2026-12-23: a job edited ten files on an old base and copied each onto a branch cut from newer main. Git saw no conflict. PR 2915 would have made an unmeasured session read OK again, PR 2901 would have put back a file swap that fails while a reader has the file open; both had been repaired that same day."
     do: "Cut each branch from origin/main first, then edit; or carry the edit as a commit (`git cherry-pick`), which merges line by line."
     proof: "tests/test_takes_back.py"
+  - id: code.no-slow-yaml-reader
+    dont: "Read a settings file with `yaml.safe_load`."
+    cost: "2026-12-24: 195 modules did. It is Python all the way down: 9 times slower than the built-in C reader for the same answer. One check before every push spent 7 of its 8 seconds there."
+    do: "`from fieldkit.core.settings import load_yaml`, then `load_yaml(text)`. A caller that reads the same file often keeps the answer until the file changes."
+    proof: "tests/test_cmdtree.py"
+  - id: code.no-process-wide-switch-left-on
+    dont: "Set a value the whole program shares (a time limit, a folder, an environment word) and put it back only on the good path."
+    cost: "2026-12-24: a cancelled watchdog left its 300 s limit behind. Every CI part that ran five minutes longer failed on whatever test came next, three runs of a batch of 17 pull requests in a row."
+    do: "Pass the value as an argument. If it must be shared, put it back in `finally`, on cancel too."
+    proof: "open: the limit is removed (fieldkit/proc.py); no check looks for the next one"
+  - id: tool.no-removal-on-a-cut-search
+    dont: "Remove a name after a search whose output was cut (`| head`, a page of 30 lines) or that looked for one spelling only."
+    cost: "2026-12-24: the removed time limit was still set by two test files and the removed command still run by one end-to-end check. The search had printed 30 lines of other names. One more CI run and 40 minutes."
+    do: "Count first (`git grep -c`), then read every line; search the bare name, in tests, .github and docs too."
+    proof: "open: a habit; fieldkit.core.cmdtree finds commands named in documents, not names in tests"
+  - id: code.no-word-search-in-a-command-line
+    dont: "Prove in a test that a program was not started by looking for its bare word in the whole command line."
+    cost: "2026-12-24: a test looked for `pytest`; on GitHub the temporary folder is named `pytest-of-runner`, so a good pull request was red."
+    do: "Look for the exact argument (` -m pytest`), or compare the list of arguments."
+    proof: "open: a habit"

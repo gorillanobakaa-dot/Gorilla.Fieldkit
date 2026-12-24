@@ -16,6 +16,7 @@ import sysconfig
 import tempfile
 import time
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -33,8 +34,7 @@ def scratch_dir():
 
 
 def hotpath():
-    import yaml
-    return yaml.safe_load((HERE / "hotpath.yaml").read_text(encoding="utf-8"))
+    return load_yaml((HERE / "hotpath.yaml").read_text(encoding="utf-8"))
 
 
 def repo_of(arg=None):

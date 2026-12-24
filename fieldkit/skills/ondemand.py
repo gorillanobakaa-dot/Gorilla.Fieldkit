@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from . import sets
+from fieldkit.core.settings import load_yaml
 
 #: folders under the home that hold skills, searched by find and load
 HOME_ROOTS = [".claude/skills", ".agents/skills", ".gemini/skills", ".gemini/config/plugins", ".codex/skills",
@@ -31,7 +32,7 @@ def meta(folder):
     try:
         text = (Path(folder) / "SKILL.md").read_text(encoding="utf-8", errors="replace")
         m = re.match(r"﻿?---\r?\n(.*?)\r?\n---", text, re.S)
-        d = yaml.safe_load(m.group(1)) if m else {}
+        d = load_yaml(m.group(1)) if m else {}
         return str(d.get("name") or Path(folder).name), " ".join(str(d.get("description") or "").split())
     except (OSError, yaml.YAMLError, AttributeError):
         return Path(folder).name, ""

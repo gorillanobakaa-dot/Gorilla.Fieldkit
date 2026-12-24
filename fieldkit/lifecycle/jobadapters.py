@@ -14,9 +14,9 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
 
 from ..core import contain
+from fieldkit.core.settings import load_yaml
 
 DATA = Path(__file__).with_name("agent_jobs.yaml")
 SAME_START_S = 1.0          # a PID whose start time differs by more than this is another process (reused PID)
@@ -24,7 +24,7 @@ SAME_START_S = 1.0          # a PID whose start time differs by more than this i
 
 def load(path=None):
     """-> {"defaults": {...}, "agents": {name: {...}}} from agent_jobs.yaml."""
-    d = yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
+    d = load_yaml(Path(path or DATA).read_text(encoding="utf-8")) or {}
     return {"defaults": d.get("defaults") or {}, "agents": d.get("agents") or {}}
 
 
@@ -230,7 +230,7 @@ def check(data=None, names=None):
     if names is None:
         names = set()
         try:
-            c = yaml.safe_load(Path(__file__).with_name("choice.yaml").read_text(encoding="utf-8")) or {}
+            c = load_yaml(Path(__file__).with_name("choice.yaml").read_text(encoding="utf-8")) or {}
             names |= set((c.get("agents") or {}).keys())
         except OSError:
             pass

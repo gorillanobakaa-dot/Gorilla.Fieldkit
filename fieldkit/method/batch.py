@@ -51,6 +51,7 @@ from . import emit
 from . import mergeproof as mp
 from . import strikes
 from . import train
+from fieldkit.core.settings import load_yaml
 
 POLICY = Path(__file__).with_name("batch.yaml")
 JOURNAL = "batch.jsonl"
@@ -58,8 +59,7 @@ MARK = re.compile(r"<!-- fieldkit-batch (\{.*?\}) -->", re.S)
 
 
 def policy(path=None):
-    import yaml
-    return (yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("batch") or {}
+    return (load_yaml(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("batch") or {}
 
 
 def _now():

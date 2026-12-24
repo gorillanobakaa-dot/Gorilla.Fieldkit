@@ -417,7 +417,8 @@ def test_an_adopted_capture_is_found_through_its_reviewed_card(monkeypatch, tmp_
     cdir = tmp_path / "rotate-the-logs"
     cdir.mkdir()
     (cdir / "card.yaml").write_text("- id: rotate-the-logs\n  title: Moves old log files aside\n", encoding="utf-8")
-    cards = findlist.yaml.safe_load(autoadopt._card_text(cdir, "rotate-the-logs"))
+    import yaml
+    cards = yaml.safe_load(autoadopt._card_text(cdir, "rotate-the-logs"))
     real = findlist.read_yaml
 
     def with_the_card(path):

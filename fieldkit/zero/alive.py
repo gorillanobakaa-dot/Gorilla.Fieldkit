@@ -16,13 +16,13 @@ import os
 from pathlib import Path
 
 from ..core import contain
+from fieldkit.core.settings import load_yaml
 
 START_SLACK_S = 120                      # a registry record is written within this long after its process starts
 
 
 def adapters():
-    import yaml
-    return yaml.safe_load((Path(__file__).with_name("hosts.yaml")).read_text(encoding="utf-8")) or {}
+    return load_yaml((Path(__file__).with_name("hosts.yaml")).read_text(encoding="utf-8")) or {}
 
 
 def is_host(name, cmdline, spec):

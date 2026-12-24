@@ -18,8 +18,8 @@ never committed.
 import json
 import re
 from pathlib import Path
+from fieldkit.core.settings import load_yaml
 
-import yaml
 
 HERE = Path(__file__).resolve().parent
 RULES = HERE / "distill.yaml"
@@ -53,7 +53,7 @@ def load_rules(public=None, local=None):
     locals_ = local if isinstance(local, (list, tuple)) else [local]
     for f in [*locals_, public]:
         if f and Path(f).is_file():
-            data = yaml.safe_load(Path(f).read_text(encoding="utf-8")) or {}
+            data = load_yaml(Path(f).read_text(encoding="utf-8")) or {}
             out += data.get("rules") or []
     return out
 
@@ -165,7 +165,7 @@ def main(argv=None, as_json=False, write=False):
         print("cards distill: no local/tools.yaml here; nothing to sort")
         print("NEXT: fieldkit cards adopt")
         return 0
-    data = yaml.safe_load(local_file.read_text(encoding="utf-8")) or {}
+    data = load_yaml(local_file.read_text(encoding="utf-8")) or {}
     local_tools = data.get("tools") if isinstance(data, dict) else data
     expanded = []
     for t in local_tools or []:
