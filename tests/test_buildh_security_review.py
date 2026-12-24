@@ -219,8 +219,7 @@ def test_record_takes_the_kind_as_a_kind_token(monkeypatch):
 
 
 def test_a_thermal_stop_cools_down_and_retries(monkeypatch):
-    from fieldkit import proc
-from fieldkit.buildh import buildrun
+    from fieldkit.buildh import buildrun
     name, fix = buildrun.classify(["[!] THERMAL GOVERNOR: 79.0 C over the cap"])
     assert name == "thermal" and fix is buildrun.fix_thermal_cooldown
     slept = []
