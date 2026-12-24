@@ -245,14 +245,19 @@ def test_the_ear_supervisor_wakes_only_what_the_guard_allows(monkeypatch):
     assert [w["id"] for w in ear_wake.run(send=sent.append)] == ["warm"] and len(sent) == 1
 
 
-def test_the_keeper_retires_idle_sessions():
+def test_the_keeper_starts_waiting_notes_and_never_retires_a_session_on_idle_time(monkeypatch):
     from fieldkit.lifecycle import keeper
+    assert "retire_idle" not in keeper.RULES and "start_pending" in keeper.RULES
 
     class P:
-        def retire_idle(self):
-            return ["claude:abcdef12@H"]
+        def start_pending(self):
+            return ["h1", "h2"]
 
-    assert "abcdef12" in str(keeper.rule_retire_idle(P(), {}, {}, {"now": NOW}))
+    acts = keeper.rule_start_pending(P(), {}, {}, {"now": NOW})
+    assert acts and "2 waiting note" in str(acts)
+    monkeypatch.setattr(cg, "sweep", lambda *a, **k: pytest.fail("the keeper retired sessions on idle time"))
+    monkeypatch.setattr(cg, "start_pending", lambda *a, **k: [])
+    assert keeper.Ports.start_pending(None) == []
 
 
 def test_a_retired_safe_session_archives_without_a_sitrep(monkeypatch):
