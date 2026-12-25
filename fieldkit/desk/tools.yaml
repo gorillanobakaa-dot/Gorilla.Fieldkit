@@ -4585,6 +4585,31 @@ tools:
   skill: skills/fieldkit-hog/SKILL.md
   notes: "Born 2026-12-17: 85 session ears of 570 MB each (46.7 GB) on a 64 GB laptop; the cause was a wake scan reading a 127 MB net log whole. Limits per kind (hook, listener, loop) and the 300 MB total are data in budget.yaml and scale down with RAM. Read-only; fieldkit procs reap stops Fieldkit's own duplicates. Mutations: tests/hog_budget_mutations.yaml."
 
+- id: who-storm
+  title: "Who starts the programs - the count of programs started in a stretch of time, the busiest minute, what each Fieldkit loop paid, the parents that started the most, and the command lines asked again and again; the next step the resource watchdog names in its loop warnings"
+  harness: thermal
+  doors: {tui: null, tui_why: "it reads the start records of a stretch of time and prints one answer line and three short tables; nothing is picked on a screen"}
+  entry: [python, -m, fieldkit, who, storm]
+  path: ${FIELDKIT}/fieldkit/who/storm.py
+  inputs:
+    - {name: minutes, flag: --minutes, type: int, required: false, help: "how many minutes to count (default 10)"}
+    - {name: at, flag: --at, type: str, required: false, help: "where the stretch starts: HH:MM today or YYYY-MM-DD HH:MM; LEAVE EMPTY for the last minutes"}
+    - {name: top, flag: --top, type: int, required: false, help: "rows per table (default 12)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  output: own
+  cost: slow
+  exits: {2: "a time that is not HH:MM or YYYY-MM-DD HH:MM", 3: "no record of program starts on this computer: the line says which one is missing"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_who.py"]
+  e2e: {linux: e2e-who-storm-linux, windows: e2e-who-storm-windows}
+  skill: skills/fieldkit-hog/SKILL.md
+  person:
+    holds: ["the computer is slow or loud", "how many minutes back to look"]
+    twice: "the second run counts the same stretch again and changes nothing"
+  notes: "Born 2026-12-25: 3,764 programs started in the ten minutes after a logon and naming the causes took a model ten one-off probes. Windows reads the Security record of program starts (event 4688, switched on by fieldkit power audit), Linux reads auditd through ausearch; with neither it says which is missing and exits 3. `fieldkit hog check` ends its loop_cost and loop_starts warnings with this command (tests/test_watcher_budget.py). The cookbook procedure computer-slow-after-start uses it as step one. Mutation plans tests/who_mutations.yaml and tests/watcher_budget_mutations.yaml. NOT verified: the Linux reader on a live computer with auditd."
+
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal
