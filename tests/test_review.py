@@ -266,6 +266,8 @@ def test_prose_in_the_command_field_is_not_run(env):
     out = []
     review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert RAN.calls == [] and any("not run" in x for x in out)
+    it = inbox.items("open")[0]                       # the yes is kept, and so is why nothing ran (2026-12-25)
+    assert it["approved"] is True and it["not_run"] == "not runnable"
 
 
 def test_a_refusal_is_broken_between_words_in_a_person_s_window_and_one_line_in_a_pipe(monkeypatch):
@@ -384,3 +386,74 @@ def test_the_next_rows_are_named_wherever_the_plan_keeps_them(env):
     (d / "G7.6.md").write_text("---\nstate: OPEN\nplan: docs/P53-ACTION-PLAN.md\n---\nRelease both programs: the rest is detail.\n",
                                encoding="utf-8")
     assert review.plan_titles(env)["G7.6"] == "Release both programs"
+
+
+# 2026-12-25: the owner said yes to two items and nothing happened. One command was PowerShell (`Start-Process ...`:
+# "not a command a program can run"), the other asked for admin rights by one click and was printed as COPY THIS.
+ADMIN = ("Start-Process -Verb RunAs -FilePath powershell.exe -ArgumentList "
+         "'-NoProfile','-Command','Set-Service -Name X -StartupType Disabled'")
+PS = ["C:/ps/powershell.exe", "-NoProfile", "-Command"]
+
+
+def _windows(monkeypatch):
+    """A Windows laptop with PowerShell, no Administrator window, the person at its own screen (on every CI system)."""
+    from fieldkit import review_view
+    monkeypatch.setattr(review_view, "SYSTEM", "win32")
+    monkeypatch.setattr(review_view, "which", lambda name: "C:/ps/powershell.exe" if name == "powershell" else None)
+    monkeypatch.setattr(review_view, "_is_admin", lambda: False)
+    monkeypatch.setattr(inbox, "system_name", lambda: "windows")
+    for k in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"):
+        monkeypatch.delenv(k, raising=False)
+    return review_view
+
+
+def test_an_approved_powershell_command_goes_to_powershell_and_closes(env, monkeypatch):
+    _windows(monkeypatch)
+    cmd = 'Start-Process "C:\\Tools\\handle64.exe"; Start-Process "C:\\Tools\\autorunsc64.exe"'
+    inbox.add("Open two license windows", "a person presses Agree in each", cmd, kind="hardline", explain=LABELS, platform="windows")
+    review.review(env, ask=_ask("a"), say=lambda _x: None, now=NOW)
+    assert RAN.calls == [[*PS, cmd]]
+    assert not inbox.items("open") and inbox.items("done")[0]["approved"] is True
+
+
+def test_only_a_powershell_command_skips_cmd_exe(env, monkeypatch):
+    view = _windows(monkeypatch)
+    seen = []
+    review._start(lambda cmd, **kw: seen.append((cmd, kw["shell"])), "Set-Service -Name X -StartupType Disabled", {})
+    review._start(lambda cmd, **kw: seen.append((cmd, kw["shell"])), "bash state/owner/x.sh", {})
+    assert seen == [([*PS, "Set-Service -Name X -StartupType Disabled"], False), ("bash state/owner/x.sh", True)]
+    monkeypatch.setattr(view, "which", lambda name: "C:/bin/" + name)        # a program named like one: apt-get, ssh-keygen
+    assert view.powershell("apt-get update") is None
+    monkeypatch.setattr(view, "SYSTEM", "linux")
+    monkeypatch.setattr(view, "which", lambda name: "/usr/bin/pwsh" if name == "pwsh" else None)
+    assert view.powershell("Set-Service -Name X") is None and not review.runnable("Set-Service -Name X")
+
+
+def test_a_command_that_needs_one_click_runs_when_the_person_is_at_the_screen(env, monkeypatch):
+    _windows(monkeypatch)
+    inbox.add("Switch a service off", "Windows asks for admin rights (UAC): one click", ADMIN, kind="hardline", explain=LABELS, platform="windows")
+    it = inbox.items("open")[0]
+    assert review.owner_hand(it) and review.click_here(it) and not review.held(it)
+    review.review(env, ask=_ask("a"), say=lambda _x: None, now=NOW)
+    assert RAN.calls == [[*PS, ADMIN]] and not inbox.items("open")
+
+
+def test_a_one_click_command_is_left_alone_when_nobody_sits_at_the_screen(env, monkeypatch):
+    _windows(monkeypatch)
+    monkeypatch.setenv("SSH_CONNECTION", "10.77.0.2 50022 10.77.0.1 22")
+    inbox.add("Switch a service off", "one click", ADMIN, kind="hardline", explain=LABELS, platform="windows")
+    out = []
+    review.review(env, ask=_ask("a"), say=out.append, now=NOW)
+    it = inbox.items("open")[0]
+    assert RAN.calls == [] and it["approved"] is True and any("COPY THIS" in x for x in out)
+
+
+def test_typing_or_a_hand_at_the_laptop_still_stays_with_the_person(env, monkeypatch):
+    view = _windows(monkeypatch)
+    for title, cmd in (("Another user", "runas /user:Administrator cmd"),
+                       ("Plug the charger in, then switch it off", ADMIN),
+                       ("Sign in", ADMIN + "; gh auth login")):
+        it = {"n": 1, "kind": "hardline", "title": title, "why": "why", "command": cmd}
+        assert review.owner_hand(it) and not review.click_here(it) and review.held(it), title
+    monkeypatch.setattr(view, "SYSTEM", "linux")
+    assert not review.click_here({"n": 1, "kind": "hardline", "title": "t", "why": "w", "command": ADMIN})

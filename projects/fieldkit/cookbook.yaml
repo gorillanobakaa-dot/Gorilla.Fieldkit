@@ -154,6 +154,14 @@ procedures:
       - {id: S2, does: "Keep the function that weighs more facts, let the other command call it, and add a test that compares both answers.", say: {es: "Quédate con la función que tiene en cuenta más datos, haz que el otro comando la llame y añade una prueba que compare las dos respuestas.", it: "Tieni la funzione che considera più dati, fai in modo che l'altro comando la chiami e aggiungi un test che confronti le due risposte.", pt: "Fica com a função que considera mais dados, faz o outro comando chamá-la e junta um teste que compare as duas respostas.", ro: "Păstrează funcția care ține cont de mai multe date, fă cealaltă comandă să o cheme și adaugă un test care compară cele două răspunsuri."},
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_answer.py]}
 
+  - id: said-yes-nothing-happened
+    title: "The person said yes and nothing happened: read what the review did with the yes"
+    steps:
+      - {id: Y1, does: "Read the request: the time of the yes says it was saved, and the line beside it says why the command did not start.", say: {es: "Lee la petición: la hora del sí dice que se guardó, y la línea de al lado dice por qué el comando no arrancó.", it: "Leggi la richiesta: l'ora del sì dice che è stato salvato, e la riga accanto dice perché il comando non è partito.", pt: "Lê o pedido: a hora do sim diz que ficou guardado, e a linha ao lado diz porque o comando não arrancou.", ro: "Citește cererea: ora la care s-a spus da arată că a fost salvat, iar rândul de alături spune de ce comanda nu a pornit."},
+         run: "fieldkit inbox show {n} --json", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: Y2, enforced_by: [ci:test_review.py]}
+      - {id: Y2, does: "Repair the reason in the review, with a test, then say yes again on the same request: the command runs in that step and the request closes.", say: {es: "Repara la causa en la revisión, con una prueba, y di sí otra vez en la misma petición: el comando se ejecuta en ese paso y la petición se cierra.", it: "Ripara la causa nella revisione, con un test, poi di' di nuovo sì sulla stessa richiesta: il comando parte in quel passo e la richiesta si chiude.", pt: "Repara a causa na revisão, com um teste, e diz sim outra vez no mesmo pedido: o comando corre nesse passo e o pedido fecha.", ro: "Repară cauza în revizie, cu un test, apoi spune da din nou la aceeași cerere: comanda rulează în acel pas și cererea se închide."},
+         run: "fieldkit review {n}", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_review.py]}
+
   - id: search-program-changed
     title: "The Rust search program changed: bring the ready programs of all systems from GitHub"
     steps:

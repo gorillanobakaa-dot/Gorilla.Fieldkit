@@ -675,14 +675,18 @@ def items(state="open"):
     return out
 
 
-def keep_approved(n, answer="", needs_terminal=False):
+def keep_approved(n, answer="", needs_terminal=False, not_run=""):
     """The owner said yes: the item stays OPEN, marked approved; only `done` closes it. `needs_terminal`: its command
-    asked questions when it ran, so it stays the owner's (review.owner_hand); else an agent does it."""
+    asked questions when it ran, so it stays the owner's (review.owner_hand); else an agent does it. `not_run`: why the
+    review did not start the command; kept on the item, so `fieldkit inbox show N --json` answers "I said yes and
+    nothing happened" (2026-12-25: a session read `state: open` and told the owner the yes was lost)."""
     for p in sorted(INBOX.glob(f"{int(n):04d}-*.json")):
         it = json.loads(p.read_text(encoding="utf-8"))
         it.update(approved=True, answer=answer, approved_at=time.strftime("%Y-%m-%d %H:%M:%S"))
         if needs_terminal:
             it["needs_terminal"] = True
+        if not_run:
+            it["not_run"] = not_run
         p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
         _refresh()
         return it
@@ -911,15 +915,15 @@ def detail(it, here=False):
         out += _wrap(step, f"  {k}. ", "     ")
     from .. import review
     done_it = _w("closed_cmd" if it.get("command") else "closed_plain")
-    if review.left_to_owner(it):
+    if review.held(it):
         done_it = _w("stays_open", n=it["n"])
     own = str(it.get("if_approve") or "")
-    own = "" if "The review runs nothing" in own or review.left_to_owner(it) else own   # the stored default: a typed `a` does run the command
+    own = "" if "The review runs nothing" in own or review.held(it) else own   # the stored default: a typed `a` does run the command
     out += ["", _w("if_do"), *_wrap(own or done_it),
             "", _w("if_skip"), *_wrap(it.get("if_leave") or _w("leave_default")), ""]
     if here:
         out += [_w("if_forget"), *_wrap(_w("forget_text")), ""]
-    out += how_to_run(it, here, review.left_to_owner(it))
+    out += how_to_run(it, here, review.held(it))
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
     if words:

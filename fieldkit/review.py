@@ -574,6 +574,8 @@ def approve_words(it):
 def runnable(cmd):
     """True when the item's `command` is a command, not prose: its first word is a program on PATH or a file here."""
     import shlex
+    if review_view.powershell(cmd):
+        return True
     try:
         w = shlex.split(cmd, posix=os.name != "nt")
     except ValueError:
@@ -645,6 +647,35 @@ def left_to_owner(it, said=False):
     return "" if needs_words(it) else _said("r_nocmd", said)
 
 
+#: words that say only "Windows asks for admin rights": with a one-click command they keep nothing for the hand
+ELEVATION = re.compile(r"(?i)\bUAC\b|\belevat\w*|\bas admin\w*")
+
+
+def far(env=None):
+    """True when the person is not at this computer's own screen (an SSH session): a Windows prompt would open where
+    nobody sits."""
+    env = os.environ if env is None else env
+    return any(env.get(k) for k in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"))
+
+
+def click_here(it, env=None):
+    """True when all the item's command asks of the person is one click on a Windows prompt (`Start-Process -Verb
+    RunAs`) and the person sits at this screen. 2026-12-25: such a command was printed as COPY THIS; the owner had
+    said yes, saw nothing happen, and the service kept running."""
+    cmd = str(it.get("command") or "")
+    if review_view.system() != "win32" or not review_view.CLICK.search(cmd) or far(env):
+        return False
+    plain = {k: ELEVATION.sub("", str(it[k] or "")) for k in ("title", "why", "what") if k in it}
+    return not owner_hand({**it, **plain, "command": review_view.CLICK.sub("", cmd)})
+
+
+def held(it, said=False):
+    """-> why a yes typed at this terminal must not run the item, or "": `left_to_owner`, minus the one click the
+    person is here to give."""
+    why = left_to_owner(it, said)
+    return "" if why and click_here(it) else why
+
+
 def either_hand(it):
     """G18.24: True when the item has no command, no yes yet and nothing in it says the owner's own hand: either the
     owner did it already (key d) or an agent should (key a). The item cannot tell which, so the screen offers both
@@ -703,6 +734,13 @@ def not_now(e, said=False):
     return review_view.dry_problem(e, said) or old_answer_code()
 
 
+def _start(run, cmd, env):
+    """Run one approved command. A PowerShell command goes to PowerShell, whole, never through cmd.exe."""
+    argv = review_view.powershell(cmd)
+    return run(argv or cmd, shell=not argv, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, env=env,
+               cwd=str(state_root(ROOT)))
+
+
 def run_approved(raw, say=print, run=None):
     """An approval given at the owner's own terminal runs its command right there, in the same step (owner, 2026-11-12:
     "this is yet another example of bottleneck which has to be eliminated"; the review recorded 'a' and ran nothing, so
@@ -729,7 +767,7 @@ def run_approved(raw, say=print, run=None):
         env = dict(os.environ, **approval_env())
         say(_w("running_now", cmd=cmd))
         try:
-            r = run(cmd, shell=True, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, env=env, cwd=str(state_root(ROOT)))
+            r = _start(run, cmd, env)
             row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
@@ -742,7 +780,8 @@ def run_approved(raw, say=print, run=None):
     except OSError:
         pass
     return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"],
-            "ran": row["ran"], "failed": bool(row["ran"] and row["rc"] != 0) or row.get("why") == "review inside review", "tail": row.get("tail", "")}
+            "ran": row["ran"], "failed": bool(row["ran"] and row["rc"] != 0) or row.get("why") == "review inside review", "tail": row.get("tail", ""),
+            "why": row.get("why", "")}
 
 
 def idea_said(r):
@@ -794,7 +833,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             if e["words"] and not typed:
                 say(_w("needs_choice", ref=e["ref"]))
                 continue
-            why = left_to_owner(e["raw"])
+            why = held(e["raw"])
             if why and not owner_hand(e["raw"]):      # no command: the yes is the owner's whole part
                 with _journal("inbox-keep", n):
                     ib.keep_approved(n, answer=typed)
@@ -827,7 +866,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                     ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             else:
                 with _journal("inbox-keep", n):
-                    ib.keep_approved(n, answer=typed, needs_terminal=asks)
+                    ib.keep_approved(n, answer=typed, needs_terminal=asks, not_run=ran.get("why", ""))
                 if asks:
                     say(_w("asks_terminal", ref=e["ref"]))
                     say(f"{_w('copy_not_run')}\n{e['raw']['command']}")
