@@ -81,3 +81,9 @@
 - file: fieldkit/review.py
   swap: ["|Press Enter|real terminal", "|Press Enter"]
   why: a refusal for want of a terminal is shown as failed, not as a command to copy
+- file: fieldkit/cli.py
+  swap: ["    if bare and not (a.json or a.all) and task.owner_terminal():", "    if bare and not (a.json or a.all):"]
+  why: an agent's `fk inbox` opens the owner's answering screen
+- file: fieldkit/cli.py
+  swap: ["    if bare and not (a.json or a.all) and task.owner_terminal():", "    if False:"]
+  why: the owner's `fk inbox` only lists and sends them somewhere else to answer

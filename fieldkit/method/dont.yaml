@@ -1345,6 +1345,11 @@ rules:
     cost: "2026-12-25: request 683 ran `mandate renew`, which refuses without a real terminal. The owner's yes would have ended in 'failed, rc 3' with the request still open; it was caught and withdrawn before he answered."
     do: "Name the command in `review.TYPES_HERE`: at the person's own terminal it runs attached, elsewhere it is shown as COPY THIS."
     proof: "tests/review_apply_mutations.yaml"
+  - id: owner.the-question-is-on-the-first-screen
+    dont: "Put a yes-or-no question after pages of text, or take an Enter left over from reading as the answer."
+    cost: "2026-12-25: the renewal asked `Type yes` after 20 pages of dense text. The owner pressed Enter through them, the last Enter answered the question, and the screen said `not renewed`. Twice."
+    do: "First screen: a line that says it is loading, what the yes adds and removes in short spaced lines, then the question. The full text is behind the word `list`; Enter alone asks again."
+    proof: "tests/mandate_permanent_mutations.yaml"
   - id: owner.an-order-for-fieldkit-stays-in-fieldkit
     dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."
     cost: "2026-12-24: five languages, ordered for Fieldkit, were started inside Gorilla OpenCode and planned for Gorilla Firefox, whose written decision is English only. Three jobs and one merged change nobody had asked for."

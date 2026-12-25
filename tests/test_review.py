@@ -503,3 +503,16 @@ def test_a_typing_command_is_never_started_without_the_person_at_the_terminal(en
     review.review(env, ask=_ask("a"), say=out.append, now=NOW)
     assert seen == [] and any("COPY THIS" in x for x in out)
     assert review.ASKS_TERMINAL.search("REFUSED: renewing needs the owner typing yes at a real terminal")
+
+
+def test_a_bare_inbox_asks_at_the_persons_terminal_and_lists_elsewhere(env, monkeypatch, capsys):
+    from fieldkit import cli
+    from fieldkit.buildh import task
+    opened = []
+    monkeypatch.setattr(review, "main", lambda args: opened.append(args) or 0)
+    cli.main(["inbox"])
+    cli.main(["inbox", "list"])
+    assert opened == [[]]
+    monkeypatch.setattr(task, "owner_terminal", lambda: False)
+    cli.main(["inbox"])
+    assert opened == [[]] and capsys.readouterr().out

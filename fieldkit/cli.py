@@ -1481,6 +1481,18 @@ def cmd_autopilot(a):
     return 0 if r.get("ok", True) else 3
 
 
+def cmd_inbox_door(a):
+    """A bare `fk inbox` at the person's own terminal asks on its first screen; anywhere else it lists (owner
+    2026-12-25: it listed, and told them to go and run something else)."""
+    from .buildh import task
+    bare = a.action is None
+    a.action = a.action or "list"
+    if bare and not (a.json or a.all) and task.owner_terminal():
+        from . import review
+        return review.main([])
+    return cmd_inbox(a)
+
+
 def cmd_inbox(a):
     from .autopilot import inbox
     if a.action == "add":
@@ -2892,7 +2904,7 @@ def build_parser():
     apl.set_defaults(fn=cmd_autopilot)
 
     ib = sub.add_parser("inbox", parents=[common], help="what only the owner may do, for one review")
-    ib.add_argument("action", choices=["list", "show", "add", "done", "ledger", "explain", "self-test"], nargs="?", default="list")
+    ib.add_argument("action", choices=["list", "show", "add", "done", "ledger", "explain", "self-test"], nargs="?")
     ib.add_argument("--kind", default="approval", help="add: only 'hardline' reaches the owner; anything else goes to "
                                                          "the agent ledger (fieldkit inbox ledger)")
     ib.add_argument("rest", nargs="*", help="show/done: N [note]; add: TITLE WHY [COMMAND]")
@@ -2929,7 +2941,7 @@ def build_parser():
                    ("worst-case", "the worst thing that can happen if the owner presses a, and if nothing is done"),
                    ("undo", "can it be undone: yes or no, and how")):
         ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
-    ib.set_defaults(fn=cmd_inbox)
+    ib.set_defaults(fn=cmd_inbox_door)
 
     pb = sub.add_parser("publish", parents=[common],
                         help="push after the privacy checks and a typed yes (releases: ship gh-release)")

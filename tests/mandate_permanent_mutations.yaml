@@ -78,3 +78,15 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ['    return known is None or name in known', '    return name in (known or ())']
   why: a list of covered repositories that cannot be read lets every hand-typed push pass
+- file: fieldkit/mandate/upkeep.py
+  swap: ["        elif said:\n            return said == \"yes\"", "        else:\n            return said == \"yes\""]
+  why: an Enter left over from reading answers the signing question
+- file: fieldkit/mandate/upkeep.py
+  swap: ["    if not sys.stdin.isatty():\n        return False\n    while True:", "    while True:"]
+  why: a piped yes signs a mandate
+- file: fieldkit/mandate/upkeep.py
+  swap: ["    return short if terms < 0 else", "    return short if True else"]
+  why: the first screen hides that a yes accepts license terms
+- file: fieldkit/mandate/upkeep.py
+  swap: ["(\"Your yes REMOVES\", [x for x in old_doors if x not in lines])):", "):"]
+  why: a yes takes a line away without saying so

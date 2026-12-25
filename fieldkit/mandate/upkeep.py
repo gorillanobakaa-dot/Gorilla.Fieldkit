@@ -452,6 +452,59 @@ def door_screen(lines, old_doors):
     return top + [f"  - {'NEW ' if x in fresh else ''}{x}" for x in lines]
 
 
+def _short(line):
+    """One new line in few words: what the yes is for, and the words of any terms it accepts."""
+    short = line.removeprefix("YOUR YES IS NEEDED FOR: ").split(". MACHINE PREREQUISITE")[0]
+    terms = line.find("YOU ACCEPT")
+    return short if terms < 0 else f"{short}. {line[terms:].split(';')[0]}"
+
+
+def first_screen(lines, old_doors, new):
+    """The whole question on one screen (owner 2026-12-25: it stood after 20 pages and an Enter left over from them
+    answered it). What the yes adds and removes, short and spaced; every line is behind the word `list`."""
+    out = ["", f"SIGN AGAIN, until {new}."]
+    if old_doors is None:
+        return out + ["", "Only the end date changes.", ""]
+    for head, these in (("Your yes ADDS", [x for x in lines if x not in old_doors]),
+                        ("Your yes REMOVES", [x for x in old_doors if x not in lines])):
+        these = [x for x in these if not x.startswith("ends:")]
+        if these:
+            out += ["", f"{head} {len(these)} thing(s):"]
+            for i, x in enumerate(these, 1):
+                out += ["", f"  {i}. {_short(x)}"]
+    return out + [""]
+
+
+def asked(new, everything):
+    """True only for the typed word yes, at a real terminal. `list` shows every line and asks again; Enter alone asks
+    again, so a key left over from reading answers nothing."""
+    if not sys.stdin.isatty():
+        return False
+    while True:
+        try:
+            said = input(f"Type yes to sign (list = read everything, q = stop). Sign until {new}? ").strip().lower()
+        except EOFError:
+            return False
+        if said == "list":
+            print("\n".join(everything))
+        elif said:
+            return said == "yes"
+
+
+def everything(M, path, m, new, doors, old_doors, source):
+    """Every line the signature covers, for the word `list`: the approve screen's text."""
+    ok, why = M.verify(path)
+    out = [f"RENEW {m['project']}: now {'in force' if ok else 'not in force'} ({why}); the new period ends {new}."]
+    out.append("Only the date changes. The same doors as before, for every session on every computer that trusts your key:"
+               if source is None else f"The mandate CHANGES to {source}. Doors marked NEW were not in the one you approved "
+               "before; every door, for every session on every computer that trusts your key:")
+    out += door_screen(doors, old_doors)
+    out.append("NOT COVERED: these stay yours, whatever the mandate says (and what enforces each):")
+    out += [f"  - {line}" for line in M.not_covered()]
+    out.append("THREAT MODEL:")
+    return out + [f"  - {line}" for line in M.threat_model(path)]
+
+
 def renew(path, passphrase, confirmed, days=7, today=None, source=None):
     """-> (code, message). The passphrase is checked before the file changes; a failed seal restores the old one."""
     from cryptography.hazmat.primitives import serialization
@@ -520,6 +573,7 @@ def main(action, r, argv):
         if not r:
             print("renew FILE.yaml [--days 7] [--from CHANGED.yaml]")
             return 2
+        print("Loading, please wait. The question comes on this screen.", flush=True)
         path = Path(r[0])
         days = int(args[args.index("--days") + 1]) if "--days" in args else RENEW_DAYS
         source = Path(args[args.index("--from") + 1]) if "--from" in args and args.index("--from") + 1 < len(args) \
@@ -531,22 +585,9 @@ def main(action, r, argv):
         except (OSError, ValueError) as e:
             print(f"REFUSED: {e}")
             return 2
-        ok, why = M.verify(path)
-        print(f"RENEW {m['project']}: now {'in force' if ok else 'not in force'} ({why}); the new period ends {new}.")
-        if source is None:
-            print("Only the date changes. The same doors as before, for every session on every computer that trusts "
-                  "your key:")
-        else:
-            print(f"The mandate CHANGES to {source}. Doors marked NEW were not in the one you approved before; every "
-                  "door, for every session on every computer that trusts your key:")
-        print("\n".join(door_screen(M.doors(m), old_doors)))
-        print("NOT COVERED: these stay yours, whatever the mandate says (and what enforces each):")
-        for line in M.not_covered():
-            print(f"  - {line}")
-        print("THREAT MODEL:")
-        for line in M.threat_model(path):
-            print(f"  - {line}")
-        if not M._typed_yes(f"Renew until {new}? Type yes: "):
+        doors = M.doors(m)
+        print("\n".join(first_screen(doors, old_doors, new)))
+        if not asked(new, everything(M, path, m, new, doors, old_doors, source)):
             print("REFUSED: renewing needs the owner typing yes at a real terminal" if not sys.stdin.isatty()
                   else "not renewed")
             return 3
