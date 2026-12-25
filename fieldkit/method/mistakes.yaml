@@ -178,7 +178,7 @@ entries:
     rule_that_existed: "merge-train card: Zero merges the declared PRs (a text, no timer)"
     why_it_was_skipped: tool-missing
     barriers:
-      in_command: "fieldkit ship train takes a run lock (train.lock, a live pid): a second run ends at once, a dead pid's lock is stale"
+      in_command: "fieldkit ship train takes a run lock (queue.lock, shared with `ship batch run`, a live pid): a second run ends at once, a dead pid's lock is stale"
       hook: "n/a: the keeper timer (every 5 min, plain Python, every agent) is the hook; no model type-in is needed"
       fail_fast: "keeper rule train_run starts one detached `fieldkit ship train` when a fieldkit-ready PR is green and no train runs; never kills a live one"
       ci_test: "tests/test_train_by_itself.py"

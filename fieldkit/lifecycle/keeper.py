@@ -1221,6 +1221,11 @@ def _green_unmerged(cfg, st, ctx, waiting):
     st["green_since"] = {k: v for k, v in seen.items() if k in keys}
 
 
+def _queue_busy(p, ctx):
+    """G19.145: one queue run per round: a train runs, or the batch was just started this round."""
+    return p.train_running() or any(a.get("rule") == "batch_join" and a.get("ok", True) for a in ctx.get("actions", []))
+
+
 def rule_train_run(p, cfg, st, ctx):
     """G12.2 (2026-12-20: ~60 finished PRs sat all night because nothing ever typed `fieldkit ship train`): a PR that
     declared itself final (label fieldkit-ready), not a draft, not parked, with green CI, and no train running -> ONE
@@ -1239,7 +1244,7 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr, ctx)]
     if not ready:
         return []
-    if p.train_running():
+    if _queue_busy(p, ctx):
         return []                                           # said by the run itself; never killed, never doubled
     sig = ",".join(sorted(f"{pr['number']}:{pr['headRefOid'][:10]}" for pr in ready))
     seen = st.setdefault("train_run", {})

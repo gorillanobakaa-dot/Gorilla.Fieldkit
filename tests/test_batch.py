@@ -467,8 +467,10 @@ def test_a_run_that_merged_starts_the_next_and_one_that_merged_nothing_ends_the_
     monkeypatch.setattr(batch, "BatchGH", lambda repo: None)          # the command line asks it after every run
     monkeypatch.setattr(batch, "run", lambda *a, **k: {"ok": True, "state": "merged", "merged": [7]})
     monkeypatch.setattr(batchwatch, "start", start)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)  # the queue lock lives in the clone (G19.145)
     assert batch.main(["run", "--repo", str(tmp_path)]) == 0 and started[1:] == [str(tmp_path)]
     assert batch.main(["run", "--repo", str(tmp_path), "--only", "7"]) == 0 and len(started) == 2
+    assert not batch.train.running(str(tmp_path)), "a finished run leaves the queue free for the next"
 
 
 def _asked(world, monkeypatch, pol):
