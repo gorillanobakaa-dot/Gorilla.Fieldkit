@@ -12,3 +12,6 @@
 - file: plugins/gorilla-fieldkit/plugin.json
   swap: ['"version": "1.0.0"', '"version": "1.0.1"']
   why: one store gets another version than the other
+- file: action.yml
+  swap: ['Sends nothing out.', 'It runs on the runner, sends nothing out, and shows no value.']
+  why: GitHub Marketplace refuses the action only after the release is public

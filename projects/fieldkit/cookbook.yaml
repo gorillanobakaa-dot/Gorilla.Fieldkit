@@ -129,6 +129,12 @@ procedures:
          run: "fieldkit ship push --tag v{v}", check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: R3, enforced_by: [gate:tag-guard, ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
+  - id: github-marketplace
+    title: "Put the Fieldkit action on the GitHub Marketplace"
+    steps:
+      - {id: M1, does: "Before the tag, open the page of a new release on GitHub, choose the branch and tick the Marketplace box: GitHub then shows what it refuses. Close the page without publishing, repair action.yml, and add each limit to the test.", say: {es: "Antes de la etiqueta, abre en GitHub la página de una versión nueva, elige la rama y marca la casilla del Marketplace: GitHub muestra lo que rechaza. Cierra la página sin publicar, arregla action.yml y añade cada límite a la prueba.", it: "Prima del tag, apri su GitHub la pagina di un nuovo rilascio, scegli il ramo e spunta la casella del Marketplace: GitHub mostra che cosa rifiuta. Chiudi la pagina senza pubblicare, ripara action.yml e aggiungi ogni limite al test.", pt: "Antes da etiqueta, abra no GitHub a página de uma versão nova, escolha o ramo e marque a caixa do Marketplace: o GitHub mostra o que recusa. Feche a página sem publicar, conserte action.yml e adicione cada limite ao teste.", ro: "Înainte de etichetă, deschide pe GitHub pagina unei versiuni noi, alege ramura și bifează căsuța Marketplace: GitHub arată ce refuză. Închide pagina fără să publici, repară action.yml și adaugă fiecare limită în test."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_store_packages.py]}
+
   - id: two-answers
     title: "Two commands give two answers to one question: find both and leave one"
     steps:

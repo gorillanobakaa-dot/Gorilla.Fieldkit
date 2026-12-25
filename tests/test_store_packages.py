@@ -83,4 +83,5 @@ def test_a_file_name_cannot_start_a_command():
 def test_the_action_passes_inputs_by_environment():
     a = yaml.safe_load((ROOT / "action.yml").read_text(encoding="utf-8"))
     assert a["runs"]["using"] == "composite" and a["name"] and a["branding"]
+    assert 0 < len(a["description"]) < 125                 # GitHub Marketplace refuses a longer one, after the release
     assert all("${{" not in s["run"] and s["shell"] for s in a["runs"]["steps"])

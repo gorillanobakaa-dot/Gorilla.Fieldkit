@@ -122,7 +122,8 @@ state this in the PyPI description.
   finds keys, passwords, personal paths and email addresses, marks the lines and never shows the values. Other tools
   can join it later. Proof: `.github/workflows/action-proof.yml` on Windows, Linux and Mac.
 - Command after the yes: none. The owner ticks *Publish this Action to the GitHub Marketplace* on the page of a
-  release that holds `action.yml` (v0.12.2 is the first one), and accepts the agreement there.
+  release that holds `action.yml` (v0.12.3 is the first one GitHub accepts: a description must have less than
+  125 characters). The Developer Agreement v2.4 was accepted on 2026-12-25 on the owner's order.
 - Who sees it: programmers who set up GitHub workflows. The listing leads them to the rest of Fieldkit.
 
 ### 7. The plugin stores of Claude, Antigravity and ChatGPT (looked up 2026-12-25)
