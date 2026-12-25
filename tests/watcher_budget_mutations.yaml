@@ -50,3 +50,8 @@
 - file: fieldkit/who/__init__.py
   swap: ['"busy", "storm", "startup"', '"busy", "startup"']
   why: "the warning names a command that is not there"
+- file: fieldkit/hog/rules.py
+  swap:
+  - '    if not boot or not 0 <= facts["t"] - boot <= 1800 or not loop_starts(facts, cfg):'
+  - '    if not boot or not loop_starts(facts, cfg):'
+  why: only a pile within 30 minutes of the start names who startup

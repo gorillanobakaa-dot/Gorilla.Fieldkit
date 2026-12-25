@@ -413,9 +413,17 @@ def limits(rows=None):
     return out
 
 
+def boot_time():
+    try:
+        import psutil
+        return psutil.boot_time()
+    except Exception:
+        return None
+
+
 def gather(cfg, keep=(), with_temp=True, now=None):
     procs, alive, rows = processes(cfg["sample_top"], keep)
-    return {"t": now or time.time(), "host": sys.platform, "ram": ram(), "commit": commit(), "procs": procs,
+    return {"t": now or time.time(), "host": sys.platform, "boot_t": boot_time(), "ram": ram(), "commit": commit(), "procs": procs,
             "alive": alive, "table": [[r["pid"], r["ppid"], r["ctime"], r["name"], r["rss"]] for r in rows],
             "lms": lms(rows, cfg), "ollama": ollama(rows, cfg), "disks": disks(),
             "limits": limits([{k: r[k] for k in ("pid", "name", "handles")} for r in rows]),
