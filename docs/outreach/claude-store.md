@@ -3,8 +3,8 @@
 For a person, and for any model that helps one. Written 2026-12-25 while Fieldkit's own plugin was being submitted.
 The page is https://claude.ai/directory/manage and the form has 6 steps.
 
-**Seen on the real form so far: step 1 (Source) only.** The later steps come from the store's guide. Correct this file
-when they have been seen. The plugin is not submitted yet.
+**Seen on the real form so far: steps 1 to 4.** Correct this file when the others have been seen. The plugin is not
+submitted yet.
 
 ## Before the person opens the form
 
@@ -28,6 +28,22 @@ the store checked. Compare it with the newest commit of main: `git ls-remote ori
 - Another commit: the store checked an old version. The result says nothing about the repair.
 - The right commit and a red **blocking** line: stop. Repair it in the source, merge, press **Re-validate** once.
 - The right commit and only yellow lines: read them. `documentationUrl`, `supportUrl` and `icon` are known and harmless.
+
+## Steps 2, 3 and 4 of the form
+
+- **2, Content:** it shows what people will install. Nothing to fill in. Press **Next**.
+- **3, Listing:** it reads the name, the text and the links from `plugin.json`. Nothing to fill in. Press **Next**. It
+  shows "Not set" for a privacy policy and for terms of service, and still offers **Next**.
+- **4, Data handling:** four questions. The answers for Fieldkit, and why:
+
+| Question | Answer | Why |
+|---|---|---|
+| Does the plugin read or store personal data? | Reads and stores | It reads the files the person asks for, and keeps a record of each run on the person's own computer. |
+| Does any skill send data to another service? | Yes, listed in README | Work on GitHub and a web search send data, when the person asks. |
+| How long does your service retain data? | Not retained | There is no server of ours. |
+| Is it intended for users under 18? | No | |
+
+Take the answer that says more, not the one that looks better, and check that the README says the same.
 
 ## Do and don't
 

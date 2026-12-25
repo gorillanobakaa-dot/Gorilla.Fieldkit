@@ -30,8 +30,12 @@ signed, so Windows or Mac may warn that they do not know the program; each relea
   and what it does with them follows its own privacy rules.
 - Fieldkit 0.12.3 and older keep a log of the calls and answers of `fieldkit mcp`, only on your computer, in the folder
   `state/recorder`. This plugin turns that log off from the next version on. You can delete the folder at any time.
-- Fieldkit keeps a short record of each tool run on your computer, so that a change can be undone.
-- A tool that uses the network runs only when the call says so.
+- Fieldkit keeps a short record of each tool run on your computer, so that a change can be undone. The record can hold
+  names of files and folders. It stays there until you delete it.
+- A tool that uses the network runs only when the call says so. These are the services it can send to:
+  - GitHub, when you ask for work on GitHub: it sends the files and texts you publish.
+  - A search engine or a web page, when you ask to look something up: it sends the words you search for.
+  - The download page of a program, when you ask to install or build it: it asks for the file.
 - A change that cannot be undone is refused here: a person approves it in a terminal.
 
 ## When something goes wrong

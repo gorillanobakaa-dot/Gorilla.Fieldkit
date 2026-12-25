@@ -28,8 +28,12 @@ signed, so Windows or Mac may warn that they do not know the program; each relea
   installed, looks on GitHub for its own new versions.
 - Nobody who made Fieldkit receives anything: there is no server of ours. Your AI agent sees the answers of the tools,
   and what it does with them follows its own privacy rules.
-- Fieldkit keeps a short record of each tool run on your computer, so that a change can be undone.
-- A tool that uses the network runs only when the call says so.
+- Fieldkit keeps a short record of each tool run on your computer, so that a change can be undone. The record can hold
+  names of files and folders. It stays there until you delete it.
+- A tool that uses the network runs only when the call says so. These are the services it can send to:
+  - GitHub, when you ask for work on GitHub: it sends the files and texts you publish.
+  - A search engine or a web page, when you ask to look something up: it sends the words you search for.
+  - The download page of a program, when you ask to install or build it: it asks for the file.
 - A change that cannot be undone is refused here: a person approves it in a terminal.
 
 ## When something goes wrong
