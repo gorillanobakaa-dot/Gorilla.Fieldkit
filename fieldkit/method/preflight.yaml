@@ -119,12 +119,12 @@ gates:
   timeout: 75
 
 - id: cookbook-audit
-  what: every cookbook step is enforced by something that exists (a test file under tests/, a gate, a keeper rule)
+  what: every cookbook step has its shape (one sentence, one command) and is enforced by something that exists (a test file under tests/, a gate, a keeper rule)
   fn: fieldkit.cookbook.audit:gate
   when: ["projects/*/cookbook.yaml", "fieldkit/cookbook/*", "fieldkit/lifecycle/keeper.yaml"]
   reads: ["projects/*/cookbook.yaml", "fieldkit/cookbook/*", "fieldkit/lifecycle/keeper.yaml"]
   fix: "repair the `enforced_by` the finding names in projects/NAME/cookbook.yaml: `ci:FILE` is a path under tests/ (a test in a subfolder is `ci:capture/test_profiles.py`)"
-  source: "PR 3324 (2026-12-25): a step named ci:test_profiles.py for tests/capture/test_profiles.py; one whole CI run on two systems for one path"
+  source: "PR 3324 (2026-12-25): a step named ci:test_profiles.py for tests/capture/test_profiles.py; one whole CI run on two systems for one path; the next run was red for a step of two sentences"
   timeout: 20
 
 - id: dont-list

@@ -150,7 +150,9 @@ def audit(root=ROOT, books=None, reg=None, rules=None):
 def gate(root=ROOT):
     """The push gate (preflight.yaml cookbook-audit): None, or the steps that nothing real enforces. 2026-12-25: a step
     named a test file by a wrong path; the push went through and a CI run of 25 minutes said so (G19.159)."""
-    problems = audit(root)["problems"]
+    shape = [f"{p.parent.name}/cookbook.yaml: {x}" for p in sorted((Path(root) / "projects").glob("*/cookbook.yaml"))
+             for x in schema.problems(schema.load(p))]       # a step of two sentences cost a CI run the same day
+    problems = shape + audit(root)["problems"]
     return "; ".join(problems[:5]) + (f"; and {len(problems) - 5} more" if len(problems) > 5 else "") if problems else None
 
 

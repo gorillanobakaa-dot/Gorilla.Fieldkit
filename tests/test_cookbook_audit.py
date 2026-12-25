@@ -42,6 +42,10 @@ def test_the_push_gate_names_a_step_that_nothing_real_enforces(tmp_path):
     finally:
         audit.audit = real_audit
     assert said.startswith(wrong) and said.endswith("and 2 more")
+    two = real.replace('does: "Run the push check, which', 'does: "Run it. The push check', 1)
+    assert two != real
+    book.write_text(two, encoding="utf-8")
+    assert audit.gate(tmp_path).startswith("demo/cookbook.yaml: new-test-once/N1: does must be one sentence on one line")
 
 
 def test_shipped_cookbooks_are_all_enforced_by_something_real():
