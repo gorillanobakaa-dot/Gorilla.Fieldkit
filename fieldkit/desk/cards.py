@@ -390,14 +390,9 @@ def all_cards(use_cache=True):
     sig = _signature() if use_cache else None
     known = {}
     if use_cache:
-        try:
-            cached = json.loads(CACHE.read_text(encoding="utf-8"))
-            if cached.get("signature") == sig:
-                if not cached.get("partial"):
-                    return cached["cards"]
-                known = {c["id"]: c for c in cached["cards"]}      # a build the waiter cut short: carry on from it
-        except (OSError, ValueError):
-            pass
+        done, known = _cached(sig)
+        if done is not None:
+            return done
     built = []
     try:
         cards = _build_cards(built, known)
@@ -408,6 +403,19 @@ def all_cards(use_cache=True):
     if use_cache:
         _save(sig, cards)
     return cards
+
+
+def _cached(sig):
+    """-> (the whole cache or None, the cards of a build cut short by id)."""
+    try:
+        cached = json.loads(CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, {}
+    if cached.get("signature") != sig:
+        return None, {}
+    if not cached.get("partial"):
+        return cached["cards"], {}
+    return None, {c["id"]: c for c in cached["cards"]}
 
 
 def _save(sig, cards, partial=False):
@@ -438,7 +446,6 @@ def runnable(rel: str) -> bool:
 
 def _build_cards(built=None, known=None):
     from . import registry
-    from .. import gather, harvest
     built = [] if built is None else built
     known = known or {}
     curated = [curated_card(t) for t in registry.load()]
@@ -449,20 +456,27 @@ def _build_cards(built=None, known=None):
     # alone (driver .c files, main.rs) are reached through that card, not counted as tools of their own (owner,
     # 2026-12-09: "where functions are similar, merge them together").
     projects = [Path(p) for p in have if Path(p).is_dir()]
-    drafts = []
-    if gather.TOOLBOX.is_dir():
-        for e in harvest.build(gather.TOOLBOX):
-            if e["is_test"] or not runnable(e["id"]):
-                continue
-            path = gather.TOOLBOX / e["id"]
-            if str(path.resolve()) in have:
-                continue
-            card = known.get(_slug(e['id'])) or draft_card(dict(e, path=str(path)))
-            if not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects):
-                continue
-            drafts.append(card)
-            built.append(card)
+    drafts = _drafts(have, projects, built, known)
     return curated + drafts
+
+
+def _drafts(have, projects, built, known):
+    from .. import gather, harvest
+    drafts = []
+    if not gather.TOOLBOX.is_dir():
+        return drafts
+    for e in harvest.build(gather.TOOLBOX):
+        if e["is_test"] or not runnable(e["id"]):
+            continue
+        path = gather.TOOLBOX / e["id"]
+        if str(path.resolve()) in have:
+            continue
+        card = known.get(e["id"]) or draft_card(dict(e, path=str(path)))
+        if not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects):
+            continue
+        drafts.append(card)
+        built.append(card)
+    return drafts
 
 
 def _slug(rel: str) -> str:

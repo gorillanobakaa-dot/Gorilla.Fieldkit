@@ -79,7 +79,7 @@ def check(sources=(), source_heads=(), head_lines=60, layman=(), developer=(), p
     if not docs and not problems:
         problems.append("no document to check: give --layman, --developer or plain documents")
     ok = not problems and all(not d["findings"] for d in docs.values())
-    return {"ok": ok, "sources": len(texts), "problems": problems, "documents": docs, "plain": [str(p) for p in plain]}
+    return {"ok": ok, "sources": len(texts), "problems": problems, "documents": docs}
 
 
 def compose_line(plain):

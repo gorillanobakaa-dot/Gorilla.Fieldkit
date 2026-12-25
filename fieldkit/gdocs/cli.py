@@ -196,7 +196,7 @@ def _release(a):
     spec["layman"] += [Path(p) for p in a.layman_doc]
     spec["developer"] += [Path(p) for p in a.developer_doc]
     spec["plain"] += [Path(p) for p in a.groups]
-    r = RD.check(**spec)
+    r = RD.check(**spec) | {"plain": [str(p) for p in spec["plain"]]}
     _emit(r, a.json, lambda r: print("\n".join(RD.lines(r))))
     return 0 if r["ok"] else 3
 
