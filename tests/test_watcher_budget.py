@@ -210,10 +210,12 @@ def test_a_daemon_a_loop_starts_is_no_cost_of_the_loop():
     assert registry.children_cost(own())["procs"] == before + 1, "a child the loop waits for is still counted"
 
 
-def test_a_costly_round_names_the_part_whose_programs_cost_it():
+def test_a_costly_round_names_the_part_whose_programs_cost_it(monkeypatch):
     """2026-12-25: 557 CPU-seconds of started programs and no part of the round named (parts held only the loop's own
     seconds). Fails when the row leaves out what each part's programs cost."""
     from fieldkit import proc
+    monkeypatch.setattr(registry, "_PARTS", {})         # a round is a new process: no part of an earlier test's
+    monkeypatch.setattr(registry, "_PART_KIDS", {})     # round is in it (CI: "look" held 5.49 s from another test)
     assert registry.count_children() is True
     registry.mark("before")          # what this test process started before now is not the round's
     registry.mark("look")
