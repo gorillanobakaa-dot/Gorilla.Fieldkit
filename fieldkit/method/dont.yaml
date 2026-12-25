@@ -1530,3 +1530,8 @@ rules:
     cost: "2026-12-25: the program ended between the two questions, and main turned red after a change to one document. The next repair waited, and the keeper prepared to undo a change that was right."
     do: "Read the status once, and take NoSuchProcess as the answer: it is gone (`gone` in tests/test_sweep_reaps.py)."
     proof: "tests/sweep_reaps_mutations.yaml"
+  - id: loop.a-repair-reaches-the-cookbook-too
+    dont: "Close a repair with the source fix and its test alone."
+    cost: "2026-12-24: a fault was fixed in one project and the same fault stayed in the project cookbook and in sibling projects, so the next build met it again."
+    do: "Every repair also adds the project cookbook step, a dont.yaml rule and a check of the sibling projects, and the report says yes or no for each."
+    proof: "projects/fieldkit/cookbook.yaml"
