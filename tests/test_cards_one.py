@@ -1,7 +1,7 @@
 """G19.152-154: one card builds alone; dual-track passes every argument; the roadmap counts like the master plan."""
 from unittest import mock
 
-from fieldkit import cli, masterplan
+from fieldkit import cli, masterplan, planrows
 from fieldkit.desk import cards
 from fieldkit.gdocs import releasedocs
 from fieldkit.roadmap import core
@@ -32,6 +32,6 @@ def test_failed_release_docs_name_the_page_check():
 
 
 def test_roadmap_count_is_the_master_plan_count(tmp_path):
-    want = masterplan.counts(core.planrows.ROOT)["left"]
-    got = core.plan_summary(core.planrows.ROOT, "folder", {})
+    want = masterplan.counts(planrows.ROOT)["left"]
+    got = core.plan_summary(planrows.ROOT, "folder", {})
     assert got["left"] == want
