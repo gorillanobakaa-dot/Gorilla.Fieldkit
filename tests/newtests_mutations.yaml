@@ -11,3 +11,9 @@
 - file: fieldkit/method/newtests.py
   swap: ['        return None                                   # slow is not wrong: CI decides', '        return "too slow"']
   why: a slow computer is refused its push
+- file: fieldkit/method/shippreflight.py
+  swap: ['    return [g for g in gates if g.get("at", at) == at]', '    return list(gates)']
+  why: "the merge queue runs a change's tests in the keeper's hidden window and drops a change that is green in CI"
+- file: fieldkit/method/batch.py
+  swap: ['shippreflight.preflight(work, base, at="batch")', 'shippreflight.preflight(work, base)']
+  why: "the merge queue asks the gates as a push does, new-tests among them"
