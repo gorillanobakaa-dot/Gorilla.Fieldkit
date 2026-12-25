@@ -701,7 +701,7 @@ def check_problem(check, run=None):
         return ""
     import shlex
     try:
-        r = (run or fkproc.run)(shlex.split(str(check), posix=os.name != "nt"), capture_output=True, text=True, timeout=60)
+        r = (run or fkproc.run)(shlex.split(str(check), posix=os.name != "nt"), capture_output=True, text=True, moving=True)
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return f"the check `{check}` could not run ({e})"
     return "" if r.returncode == 0 else f"the check `{check}` answered exit {r.returncode}: {(r.stdout or r.stderr or '').strip()[:200]}"
@@ -718,9 +718,9 @@ def done(n, note="", approved=None, answer="", exit_code=0):
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()
             return it
-        miss = check_problem(it.get("check"))
-        if miss:                                     # G19.138: a window that only opened is not the answer
-            it.update(state="open", failed=f"its check does not pass yet at {time.strftime('%Y-%m-%d %H:%M:%S')}: {miss}",
+        unmet = check_problem(it.get("check"))
+        if unmet:                                     # G19.138: a window that only opened is not the answer
+            it.update(state="open", failed=f"its check does not pass yet at {time.strftime('%Y-%m-%d %H:%M:%S')}: {unmet}",
                       next_step=f"finish what the command opened, then `fk inbox done {int(n)}`")
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()

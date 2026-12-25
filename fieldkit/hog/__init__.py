@@ -110,8 +110,6 @@ def _hook_server_lives():
 def helpers_missing_once(cfg=None):
     """G19.135: say ONCE which helper programs are missing or wait for a license, with the one install line; the next
     run says nothing until the list changes. -> a finding list (severity ok: information, never an alarm)."""
-    if sys.platform != "win32":
-        return []
     from ..who import answers
     res = answers.tools(cfg)
     gone = sorted(r["tool"] for r in res["tools"] if r["state"] != "ready")
@@ -126,6 +124,13 @@ def helpers_missing_once(cfg=None):
     nxt = (res["next"] or ["fieldkit who tools"])[0]
     return [rules._f("helpers_missing", "ok", f"helper programs missing or waiting for a license: {', '.join(gone)}. {nxt}",
                      {"tools": gone})]
+
+
+def _helpers_told():
+    try:                            # G19.135: the missing helper programs, told once
+        return helpers_missing_once()
+    except Exception:  # noqa: BLE001 - one look that fails never hides the others
+        return []
 
 
 def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=None):
@@ -151,10 +156,7 @@ def check(cfg=None, facts=None, hist=None, reg=None, sample=False, watch_pass=No
         except Exception:
             pass
         found += _hook_server_lives()
-        try:                        # G19.135: the missing helper programs, told once
-            found += helpers_missing_once(cfg)
-        except Exception:
-            pass
+        found += _helpers_told()
         try:                        # process leaks (P28): console hosts, duplicate singletons, orphans, zombies
             from . import leaks
             result = registry.mark("leaks", leaks.sweep(act=False, cfg=cfg))

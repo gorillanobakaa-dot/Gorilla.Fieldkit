@@ -1530,7 +1530,7 @@ def cmd_inbox(a):
             it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
-                          covers=a.covers or "", check=getattr(a, "check", "") or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
+                          covers=a.covers or "", check=a.check, repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
                           snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", changed=getattr(a, "changed", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         if it.get("routed") == "refused":                 # P54: the refusal first, then ONE complete example
             print("REFUSED: " + it["why"])
@@ -2913,7 +2913,7 @@ def build_parser():
     ib.add_argument("--what", help="add: what it is, in plain words")
     ib.add_argument("--if-approve", dest="if_approve", help="add: what happens if the owner approves")
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
-    ib.add_argument("--check", help="add: a command that reads the result (a registry value); `inbox done` closes the item only when it exits 0")
+    ib.add_argument("--check", default="", help="add: a command that reads the result (a registry value); `inbox done` closes the item only when it exits 0")
     ib.add_argument("--covers", help="add: the item's class, which a signed mandate's inbox door may approve by itself "
                                      "(rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, "
                                      "parked-row, undo-own-change, github-blocking-check; fieldkit mandate inbox)")
