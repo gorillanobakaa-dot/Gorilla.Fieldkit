@@ -225,7 +225,67 @@ def files_of(adapter, key, platform=None, home=None, env=None):
     return sorted(set(found))
 
 
+def reader_version():
+    """-> a word that changes when the code that reads a transcript changes: a kept result of another one is not trusted."""
+    import hashlib
+    code = b"".join(f.__code__.co_code + repr(f.__code__.co_consts).encode() for f in (read_transcript, usage_line, model_name, when))
+    return hashlib.sha256(code + repr(USAGE_KEYS).encode()).hexdigest()[:16]
+
+
+def open_kept(path=None):
+    """-> the small database of kept transcript reads, or None where it cannot be made (then every log is read, as before).
+    G19.128: a finished session's log never changes, so its result is kept by the log's path, size and time changed."""
+    try:
+        if path is None:
+            from fieldkit.core import settings
+            path = os.environ.get("FIELDKIT_SCORECARD_CACHE") or settings.state_root() / "state" / "scorecard" / "reads.sqlite"
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        c = sqlite3.connect(str(path), timeout=30)
+        c.execute("create table if not exists reads (path text primary key, size integer, mtime integer, version text, "
+                  "meta text, usage blob)")
+        return c
+    except (ImportError, OSError, sqlite3.Error):
+        return None
+
+
+def read_transcript_kept(path, store, version=None):
+    """-> read_transcript(path); a log whose path, size and time changed match its kept result is not opened."""
+    if store is None:
+        return read_transcript(path)
+    version = version or reader_version()
+    try:
+        st = os.stat(path)
+        row = store.execute("select size, mtime, version, meta, usage from reads where path=?", (str(path),)).fetchone()
+        if row and row[:3] == (st.st_size, st.st_mtime_ns, version):
+            m = json.loads(row[3])
+            m.update(models=collections.Counter(m["models"]), efforts=collections.Counter(m["efforts"]),
+                     branches=collections.Counter(m["branches"]), prs={tuple(x) for x in m["prs"]},
+                     at=dt.datetime.fromisoformat(m["at"]) if m["at"] else None, usage_rows=bytes(row[4]))
+            return m
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+        pass
+    s = read_transcript(path)
+    try:
+        m = dict(s, at=s["at"].isoformat() if s["at"] else None, prs=sorted(s["prs"]))
+        usage = m.pop("usage_rows")
+        store.execute("insert or replace into reads values (?,?,?,?,?,?)",
+                      (str(path), st.st_size, st.st_mtime_ns, version, json.dumps(m), usage))
+        store.commit()
+    except (OSError, ValueError, TypeError, sqlite3.Error):
+        pass                                             # a result that cannot be kept is read again next time
+    return s
+
+
 def read_transcripts(files, since):
+    store = open_kept()
+    try:
+        return _read_transcripts(files, since, store)
+    finally:
+        if store is not None:
+            store.close()
+
+
+def _read_transcripts(files, since, store):
     out = []
     for f in files:
         try:
@@ -233,7 +293,7 @@ def read_transcripts(files, since):
                 continue
         except OSError:
             continue
-        s = read_transcript(f)
+        s = read_transcript_kept(f, store)
         if s["at"] and s["at"] >= since:
             out.append(s)
     return out
