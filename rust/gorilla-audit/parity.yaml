@@ -6518,6 +6518,13 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._record
+      kind: routine
+      what: fieldkit/refusals.py::_record
+      status: keep-python
+      wave: 2
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals._rows
       kind: routine
       what: fieldkit/refusals.py::_rows

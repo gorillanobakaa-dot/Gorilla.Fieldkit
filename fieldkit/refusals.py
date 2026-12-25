@@ -586,15 +586,19 @@ def _list_job(a):
     return 0
 
 
+def _record(a):
+    num = record(a.tool, a.text, command=a.command)
+    if num is None:
+        print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
+        return 1
+    print(f"recorded; defect row {num} opened" if num else "recorded")
+    return 0
+
+
 def _act(a):
     """record, sync and close."""
     if a.cmd == "record":
-        num = record(a.tool, a.text, command=a.command)
-        if num is None:
-            print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
-            return 1
-        print(f"recorded; defect row {num} opened" if num else "recorded")
-        return 0
+        return _record(a)
     if a.cmd == "sync":
         added, sent = sync()
         print(f"took {added} rows; sent " + (", ".join(f"{n} to {d}" for d, n in sent.items()) or "nothing (no paired computer)"))

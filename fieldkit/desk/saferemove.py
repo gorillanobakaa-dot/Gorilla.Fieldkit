@@ -184,6 +184,22 @@ def _held_open(p):
     return ""
 
 
+def _unlink_links(p, facts, run):
+    """Windows: git can follow a junction and empty the folder it points to, so each folder link goes first, alone.
+    -> why one could not be removed, or ""."""
+    rc, tracked = _git(p, "ls-files", "-s", run=run)
+    committed = {os.path.normcase(str(p / line.split("\t", 1)[1])) for line in tracked.splitlines()
+                 if line.startswith("120000")}
+    if sys.platform == "win32":                       # git can follow a junction and empty the folder it points to
+        for link in facts["links"]:
+            if os.path.normcase(link) not in committed:
+                try:
+                    os.rmdir(link)                    # removes the link only, never what it points to
+                except OSError as e:
+                    return f"the folder link {link} could not be removed ({e.strerror})"
+    return ""
+
+
 def delete(facts, run=fkproc.run, force=False, kept_at=None):
     """The direct delete of what assess() approved (`kept_at`: where its work was kept)
     -> (True, the line to show) or (False, why; nothing or part left)."""
@@ -195,16 +211,9 @@ def delete(facts, run=fkproc.run, force=False, kept_at=None):
     _keep_captures(p)
     if facts.get("main"):
         _keep_job_reports(p, facts["main"])
-    rc, tracked = _git(p, "ls-files", "-s", run=run)
-    committed = {os.path.normcase(str(p / line.split("\t", 1)[1])) for line in tracked.splitlines()
-                 if line.startswith("120000")}
-    if sys.platform == "win32":                       # git can follow a junction and empty the folder it points to
-        for link in facts["links"]:
-            if os.path.normcase(link) not in committed:
-                try:
-                    os.rmdir(link)                    # removes the link only, never what it points to
-                except OSError as e:
-                    return False, f"the folder link {link} could not be removed ({e.strerror})"
+    bad = _unlink_links(p, facts, run)
+    if bad:
+        return False, bad
     saved, err = save_orphan(facts, run=run)
     if err:
         return False, err
