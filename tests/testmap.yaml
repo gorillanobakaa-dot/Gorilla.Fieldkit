@@ -114,6 +114,7 @@
 - {glob: "fieldkit/desk/flaky.yaml", tests: [tests/test_flaky_auto.py]}
 - {glob: "fieldkit/loop_allow.yaml", tests: [tests/test_loop_gate.py]}
 - {glob: ".gitattributes", tests: [tests/test_mergedriver.py]}
+- {glob: "rules/memory_trace.yaml", tests: [tests/test_mergedriver.py]}
 - {glob: ".gitignore", tests: [tests/test_privacy_scan_checkout.py]}
 - {glob: "docs/dual-track/*/.gitignore", tests: [tests/test_dual_track.py]}
 - {glob: ".gitleaks.toml", tests: [tests/test_privacy_scan_checkout.py]}
