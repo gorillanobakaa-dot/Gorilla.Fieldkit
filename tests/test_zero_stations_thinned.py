@@ -201,7 +201,7 @@ def test_the_station_list_shows_the_living_first_and_counts_the_rest():
     assert "2 silent over 2 days, not proven over: fieldkit zero status --all" in text
     assert "1 session(s) over, not listed: fieldkit zero status --all" in text
     assert HAND not in text and FAR not in text and OLD not in text
-    everything = "\n".join(net.status_lines(r, everything=True))
+    everything = "\n".join(net.status_lines({**r, "everything": True}))
     assert HAND in everything and FAR in everything and OLD in everything
     assert everything.index(NEW) < everything.index(HAND)      # by name alone "codex:hand" would stand after "claude:"
     assert everything.index(NEW) < everything.index(OLD)       # "claude:cccc" sorts before "claude:dddd": the state decides

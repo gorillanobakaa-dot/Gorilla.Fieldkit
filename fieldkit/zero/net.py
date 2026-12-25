@@ -2212,7 +2212,9 @@ def _when(ts):
     return time.strftime("%H:%M", time.localtime(float(ts))) if ts else "never"
 
 
-def status_lines(r, now=None, everything=False):
+def status_lines(r, now=None):
+    """The lines of `fieldkit zero`; r["everything"] (--all) lists the QUIET and ENDED stations too."""
+    everything = r.get("everything", False)
     net = r["net"]
     if not r["established"]:
         return ["ZERO NOT ESTABLISHED: no net is open. Establish it from the coordinating session: fieldkit zero open"
@@ -2420,9 +2422,9 @@ def main(argv=None, prog="fieldkit zero"):
             head = [r["plan"], ""] if r["plan"] else []
             if r["established"] and (r["net"].get("rollcall") or {}):
                 rr = roll(r["net"], time.time())
-                _emit(a, dict(r, roll=rr), head + status_lines(r, everything=a.all) + [""] + roll_lines(rr))
+                _emit(a, dict(r, roll=rr), head + status_lines({**r, "everything": a.all}) + [""] + roll_lines(rr))
             else:
-                _emit(a, r, head + status_lines(r, everything=a.all))
+                _emit(a, r, head + status_lines({**r, "everything": a.all}))
             return r["level"]
         if verb == "open":
             r = open_net(me, a.second, a.interval, a.answer, a.quiet_hours, a.name)
