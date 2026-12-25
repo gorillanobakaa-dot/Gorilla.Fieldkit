@@ -27,6 +27,7 @@ LOG_LINES = {
     "ci-counsel-lint-name": "AssertionError: a new rung-picking function outside lifecycle/counsel.py: ['fieldkit/zero/pace.py: rungs']",
     "ci-hook-room-yaml": "AssertionError: the room step loaded the YAML parser",
     "ci-bench-ram": "AssertionError: ('a small model can be tried on this computer', {'trial': 1}, 3.1)",
+    "ci-flaky-program-ends-between-two-looks": "FAILED tests/test_sweep_reaps.py::test_a_program_the_command_started_is_stopped_by_its_process_id - psutil.NoSuchProcess: process no longer exists (pid=9880)",
     "ci-flaky-who-agent-race": "FAILED tests/test_who.py::test_a_live_fake_server_child_names_the_session_that_called_it",
     "ci-flaky-reused-pid": "FAILED tests/test_checkout_hold.py::test_a_live_hold_names_the_run_a_dead_one_is_stale_and_release_clears_it",
     "ci-e2e-find": "Run python .github/e2e/fieldkit_find.py\nAssertionError: ('my computer gets too hot', 'tool:thermal-monitor', [])",
