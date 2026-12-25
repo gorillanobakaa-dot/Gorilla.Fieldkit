@@ -72,6 +72,8 @@ def windows_lines(start, end, popen=None):
     """The 4688 records of the stretch, one line at a time (the whole stretch is never held in memory)."""
     import base64
     from fieldkit import proc as fkproc
+    if sys.platform != "win32":                       # PowerShell is the Windows path; Linux reads auditd (audit_lines)
+        return
     script = PS_4688.replace("%FROM%", str(int(start))).replace("%TO%", str(int(end)))
     enc = base64.b64encode(script.encode("utf-16-le")).decode()
     p = (popen or fkproc.Popen)(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", enc],
@@ -100,8 +102,11 @@ def audit_lines(start, end, run=None, which=None):
     if not (which or shutil.which)("ausearch"):
         return
     stamp = [time.strftime("%m/%d/%Y %H:%M:%S", time.localtime(t)).split() for t in (start, end)]
-    r = (run or fkproc.run)(["ausearch", "-m", "EXECVE", "--start", *stamp[0], "--end", *stamp[1]],
-                            capture_output=True, text=True, errors="replace", timeout=120)
+    try:                                              # ended only when it stands still, never for being slow
+        r = (run or fkproc.run)(["ausearch", "-m", "EXECVE", "--start", *stamp[0], "--end", *stamp[1]],
+                                capture_output=True, text=True, errors="replace", timeout=120, moving=True)
+    except subprocess.TimeoutExpired:
+        return
     yield from filter(None, map(audit_line, (r.stdout or "").splitlines()))
 
 
