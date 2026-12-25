@@ -1600,3 +1600,8 @@ rules:
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
     do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
     proof: "tests/batch_mutations.yaml"
+  - id: ci.a-repair-is-proved-on-a-clean-machine
+    dont: "Call a Linux reader, a first-install path or a typed first-screen question done because it ran on the laptop where it was written."
+    cost: "2026-12-25: `who storm`, `who startup`, `who tools install` and the first-screen questions were reported NOT verified and sat on no list."
+    do: "Run each as a real program on a clean CI machine (ubuntu, windows without the tools, a pty with typed keys) in tests/test_clean_machine_checks.py; a check CI cannot run is named in its row as left."
+    proof: "tests/test_clean_machine_checks.py"
