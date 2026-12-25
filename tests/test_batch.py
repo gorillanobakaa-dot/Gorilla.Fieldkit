@@ -1228,3 +1228,58 @@ def test_the_next_round_leaves_out_a_member_merged_during_the_last_one(world):
         return inner(n)
     batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
     assert [x["members"] for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"] == [[1]]
+
+
+def test_build_merges_the_head_of_the_moment_not_the_one_collect_read(world):
+    """G19.160 (2026-12-25, PR 3343): a commit pushed after collect was left out and the PR closed as merged."""
+    w, gh = world, world["gh"]
+    w["pr"](1, "feat/a", card="a.txt")
+    old = gh.head("feat/a")
+    d = w["tmp"] / "s1"
+    (d / "late.txt").write_text("late\n", encoding="utf-8")
+    git(d, "add", "-A")
+    git(d, "commit", "-q", "-m", "late")
+    git(d, "push", "-q", "origin", "feat/a")
+    new = git(d, "rev-parse", "HEAD")
+    r = batch.build(str(w["repo"]), [{"pr": 1, "branch": "feat/a", "head": old}], pol=POL, push=w["push"],
+                    work=w["tmp"] / "work")
+    assert r["ok"] and r["members"][0]["head"] == new and r["members"][0]["collected_head"] == old
+    assert "late.txt" in git(w["bare"], "ls-tree", "--name-only", r["head"])
+
+
+def test_a_member_whose_head_moved_after_the_merge_stays_open_with_a_comment():
+    class G:
+        def __init__(self):
+            self.said, self.closed = [], []
+
+        def pr(self, n):
+            return {"state": "MERGED" if n == 9 else "OPEN", "headRefOid": "b" * 40}
+
+        def comment(self, n, body):
+            self.said.append((n, body))
+
+        def close(self, n, c):
+            self.closed.append(n)
+    g = G()
+    assert batch._land(g, 9, "h", [{"pr": 1, "head": "a" * 40}, {"pr": 2, "head": "b" * 40}]) == ""
+    assert g.closed == [2] and [n for n, _ in g.said] == [1] and "bbbbbbbbb" in g.said[0][1]
+
+
+def test_collect_leaves_out_a_pr_whose_job_was_sent_back_whatever_its_label_says(world):
+    world["pr"](1, "feat/a", card="a.txt")
+    world["pr"](2, "feat/b", card="b.txt")
+    got = batch.collect(world["gh"], POL, parked=no_parked, sent_back=lambda: {1: "half done"})
+    assert [m["pr"] for m in got["take"]] == [2]
+    assert "send_back: half done" in got["left"][0]["why"]
+
+
+def test_status_names_a_closed_pr_whose_head_is_not_in_main():
+    class G:
+        def closed_recent(self, day=None):
+            return [{"number": 5, "headRefOid": "c" * 40}, {"number": 6, "headRefOid": "d" * 40}]
+
+        def unmerged(self, head, base="main"):
+            return 1 if head[0] == "c" else 0
+    d = {"last": [], "lost": batch.lost_heads(G())}
+    assert [x for x in batch.status_lines(d) if x.startswith("LOST")] == [
+        "LOST #5: closed, head ccccccccc has 1 commit(s) main lacks"]

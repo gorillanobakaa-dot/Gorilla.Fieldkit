@@ -241,3 +241,18 @@ def test_a_commit_on_no_branch_gets_a_named_branch_before_its_folder_goes(repo):
     assert ok and "kept/" in line
     assert not wt.exists()
     assert git(main, "rev-parse", "kept/wt") == sha
+
+
+def test_an_earlier_kept_branch_is_never_moved(repo):
+    """G19.156: save_orphan used `branch --force`; a second orphan of the same folder name moved the first."""
+    main, wt = repo
+    git(wt, "checkout", "--detach")
+    git(main, "branch", "kept/wt", "HEAD")
+    first = git(main, "rev-parse", "kept/wt")
+    (wt / "x.txt").write_text("x", encoding="utf-8")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-m", "orphan")
+    git(main, "branch", "-D", "job")
+    git(main, "push", "origin", "--delete", "job")
+    name, err = saferemove.save_orphan({"path": str(wt), "main": str(main)})
+    assert not err and name == "kept/wt-2" and git(main, "rev-parse", "kept/wt") == first
