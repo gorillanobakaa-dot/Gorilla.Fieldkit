@@ -1227,7 +1227,20 @@ def _close(t, status, note, pr, source, gate_fn):
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
+    if extra.get("verdict") == "send_back":        # G19.156: the same step that records it holds the pull request
+        hold_pr({"pr": pr, "verdict_why": extra.get("verdict_why")})
     return True
+
+
+def sent_back_prs(led=None):
+    """G19.156: -> {pull request number: why} for every pull request whose owning job's NEWEST verdict is send_back.
+    The label is not read: the job's own next push can set it again."""
+    newest = {}
+    for t in (led if led is not None else ledger()).values():
+        m = re.search(r"/pull/(\d+)\s*$", str(t.get("pr") or ""))
+        if m and t.get("verdict") and str(t.get("reported") or "") >= newest.get(int(m.group(1)), ("",))[0]:
+            newest[int(m.group(1))] = (str(t.get("reported") or ""), t["verdict"], t.get("verdict_why") or "")
+    return {n: why for n, (_, v, why) in newest.items() if v == "send_back"}
 
 
 def _checkpoint_done(t):

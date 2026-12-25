@@ -40,7 +40,6 @@ import json
 import math
 import os
 import re
-import subprocess
 from fieldkit import proc as fkproc
 import sys
 import time
@@ -153,6 +152,17 @@ class BatchGH(train.GH):
             return None
         return int(d["ahead_by"]), [f.get("filename", "") for f in d.get("files") or []]
 
+    def closed_recent(self, day=None):
+        """Pull requests closed in the last day (ISO date `day` = since): [{number, headRefOid}]."""
+        since = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400))
+        return self._json("pr", "list", "-R", self.slug, "--state", "closed", "--limit", "200", "--search",
+                          f"closed:>={since}", "--json", "number,headRefOid") or []
+
+    def unmerged(self, head, base="main"):
+        """Commits of `head` that `base` lacks; -1 when GitHub could not say (never read as zero)."""
+        d = self._json("api", f"repos/{self.slug}/compare/{base}...{head}") or {}
+        return int(d["ahead_by"]) if "ahead_by" in d else -1
+
     def close(self, n, comment):
         rc, _, err = self._gh("pr", "close", str(n), "-R", self.slug, "--comment", comment)
         return rc == 0, err.strip()[-200:]
@@ -214,7 +224,14 @@ def _not_wanted(pr, pol, parked):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
+def _sent_back():
+    if os.environ.get("PYTEST_CURRENT_TEST"):          # a test never reads the real ledger
+        return {}
+    from ..lifecycle import tasks
+    return tasks.sent_back_prs()
+
+
+def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=_sent_back):
     """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub.
     `only` (--only N ...) is applied before any CI read: 2026-12-09 main went red because `build --only 0` still read
     the CI of every open PR and GitHub answered "slow down" (secondary rate limit) to the e2e jobs."""
@@ -227,10 +244,13 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
+    back = sent_back()                                # G19.156: the newest verdict of the owning job, whatever the label says
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked)
+        if not why and pr["number"] in back:
+            why = f"its job's newest verdict is send_back: {back[pr['number']][:120]}"
         leave(pr, why) if why else rest.append(pr)
     need = pol.get("need_checks") or train.NEED_OS
     with ThreadPoolExecutor(READERS) as pool:
@@ -433,13 +453,19 @@ def _join(repo, work, members, base, branch, pol, who, gaps, verify):
     seen = set(gaps(work, base))
     for m in members:
         before = mp.rev(work, "HEAD")
+        if "pr" in m:                                    # G19.160: the head of this moment, not the one collect read
+            built = mp._git(work, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{m['branch']}", check=False)
+            built = built.stdout.strip()
+            if built:
+                m = dict(m, frozen_ref=built, collected_head=m.get("head"), head=built)
         got = merge_member(work, m, pol, who, verify)
         if got["ok"] and (no := _refused_here(work, before, seen, gaps, base)):
             mp._git(work, "reset", "--hard", "--quiet", before)
             got = {"ok": False, "files": [], **no}
         if got["ok"]:
             joined.append(dict(m, regenerated=got["regenerated"]))
-            journal(repo, "joined", pr=m.get("pr"), source=m["branch"], branch=branch, regenerated=got["regenerated"])
+            journal(repo, "joined", pr=m.get("pr"), source=m["branch"], branch=branch, regenerated=got["regenerated"],
+                    head=m.get("head"), collected_head=m.get("collected_head"))
         else:
             identity = {"pr": m["pr"]} if "pr" in m else {"source": m["branch"]}
             extra = {"gaps": got["gaps"]} if got.get("gaps") else {}
@@ -954,8 +980,15 @@ def _land(gh, n, head, members):
         if not done and gh.pr(n).get("state") != "MERGED":
             return said or "no reason given"
     for m in members:                                  # GitHub closes them as merged; a still-open one is closed with a note
-        if gh.pr(m["pr"]).get("state") == "OPEN":
-            gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
+        now = gh.pr(m["pr"])
+        if now.get("state") != "OPEN":
+            continue
+        new = now.get("headRefOid")
+        if new and m.get("head") and new != m["head"]:   # G19.160: a commit came after the build: it is not in main
+            gh.comment(m["pr"], f"Batch PR #{n} merged this request at {m['head'][:9]}, but its head is now {new[:9]}: "
+                                "the commits after the first are not in main. This request stays open for the next batch.")
+            continue
+        gh.close(m["pr"], f"Merged through batch PR #{n} (its commits are in main).")
     return ""
 
 
@@ -1174,16 +1207,28 @@ def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
     journal(repo, "reverted", pr=pr, revert_pr=n, sha=sha)
     return {"ok": True, "state": "revert-opened", "branch": branch, "pr": n, "next": f"revert PR #{n} is open; the train merges it on green"}
 
-def status(repo="."):
+def lost_heads(gh, base="main", day=None):
+    """G19.160: -> [{pr, head, ahead}] closed pull requests of the last day whose head has commits that main lacks."""
+    out = []
+    for pr in gh.closed_recent(day):
+        n = gh.unmerged(pr["headRefOid"], base)
+        if n != 0:                                       # -1 = could not say: listed, never read as clean
+            out.append({"pr": pr["number"], "head": pr["headRefOid"], "ahead": n})
+    return out
+
+
+def status(repo=".", gh=None):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
     from . import batchwatch
     return {"ok": True, "rows": len(rows), "last": last, "left_out": [r for r in rows if r["kind"] == "left-out"][-10:],
-            "run": batchwatch.last_run()}
+            "run": batchwatch.last_run(), "lost": lost_heads(gh) if gh else []}
 
 
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
+    for x in d.get("lost") or []:                          # G19.160: closed, but the head is not in main
+        out.append(f"LOST #{x['pr']}: closed, head {x['head'][:9]} has {x['ahead']} commit(s) main lacks")
     run = d.get("run")
     if run:                                                # G18.90: what the newest started run said, also when it left no row
         out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
@@ -1248,7 +1293,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
         if a.verb == "status":
-            r = status(a.repo)
+            r = status(a.repo, BatchGH(a.repo) if not os.environ.get("PYTEST_CURRENT_TEST") else None)
             emit(r, a.json, status_lines)
             return 0
         gh = BatchGH(a.repo)
