@@ -16,6 +16,7 @@ params:
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
 programs:
   python: "Python 3, the one Fieldkit runs on"
+  claude: "Claude Code, which checks a plugin folder (claude.com/claude-code)"
 procedures:
   - id: change
     title: "Change Fieldkit and get it merged"
@@ -134,6 +135,16 @@ procedures:
     steps:
       - {id: M1, does: "After the merge and before the tag, open the page of a new release on GitHub, tick the Marketplace box, read what GitHub refuses in action.yml of main, and close the page without publishing.", say: {es: "Después de la fusión y antes de la etiqueta, abre en GitHub la página de una versión nueva, marca la casilla del Marketplace, lee lo que GitHub rechaza en action.yml de main y cierra la página sin publicar.", it: "Dopo la fusione e prima del tag, apri su GitHub la pagina di un nuovo rilascio, spunta la casella del Marketplace, leggi che cosa GitHub rifiuta in action.yml di main e chiudi la pagina senza pubblicare.", pt: "Depois da fusão e antes da etiqueta, abra no GitHub a página de uma versão nova, marque a caixa do Marketplace, leia o que o GitHub recusa em action.yml de main e feche a página sem publicar.", ro: "După unire și înainte de etichetă, deschide pe GitHub pagina unei versiuni noi, bifează căsuța Marketplace, citește ce refuză GitHub în action.yml din main și închide pagina fără să publici."},
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_store_packages.py]}
+
+  - id: claude-store
+    title: "Put a plugin in Claude's store (claude.ai/directory/manage)"
+    steps:
+      - {id: C1, does: "Make a folder for this store alone, with no server and no file of another store, and check it.", say: {es: "Haz una carpeta solo para esta tienda, sin servidor y sin archivos de otra tienda, y compruébala.", it: "Crea una cartella solo per questo negozio, senza server e senza file di un altro negozio, e controllala.", pt: "Faça uma pasta só para esta loja, sem servidor e sem arquivos de outra loja, e verifique-a.", ro: "Fă un dosar doar pentru acest magazin, fără server și fără fișiere de la alt magazin, și verifică-l."},
+         run: "claude plugin validate plugins/gorilla-fieldkit --strict", check: "claude plugin validate plugins/gorilla-fieldkit --strict", systems: [linux, windows, macos], next: C2, enforced_by: [ci:test_store_packages.py]}
+      - {id: C2, does: "Merge the folder to main before anybody opens the form, because the form checks main.", say: {es: "Fusiona la carpeta en main antes de que nadie abra el formulario, porque el formulario comprueba main.", it: "Unisci la cartella in main prima che qualcuno apra il modulo, perché il modulo controlla main.", pt: "Junte a pasta em main antes que alguém abra o formulário, porque o formulário verifica main.", ro: "Unește dosarul în main înainte să deschidă cineva formularul, pentru că formularul verifică main."},
+         run: "fieldkit ship push --auto", check: "fieldkit ship status", systems: [linux, windows, macos], next: C3, enforced_by: [ci:test_store_packages.py]}
+      - {id: C3, does: "Guide the person through the form one button at a time with docs/outreach/claude-store.md, and trust a result only when the commit it shows is the one this command prints.", say: {es: "Guía a la persona por el formulario, un botón cada vez, con docs/outreach/claude-store.md, y fíate de un resultado solo si el commit que muestra es el que imprime este comando.", it: "Guida la persona nel modulo, un pulsante alla volta, con docs/outreach/claude-store.md, e fidati di un risultato solo se il commit che mostra è quello stampato da questo comando.", pt: "Guie a pessoa pelo formulário, um botão de cada vez, com docs/outreach/claude-store.md, e confie num resultado só se o commit que mostra for o que este comando imprime.", ro: "Condu persoana prin formular, câte un buton pe rând, cu docs/outreach/claude-store.md, și crede un rezultat doar dacă arată același commit pe care îl scrie această comandă."},
+         run: "git ls-remote origin refs/heads/main", check: "git ls-remote --exit-code origin refs/heads/main", systems: [linux, windows, macos], next: null, enforced_by: [{none: "a person presses the buttons and accepts the terms"}]}
 
   - id: two-answers
     title: "Two commands give two answers to one question: find both and leave one"
