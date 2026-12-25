@@ -255,6 +255,15 @@ def fold_old(rows):
     return live, len(rows) - len(live)
 
 
+def sitrep_text(rows, target, everything):
+    """-> (the lines to print, the rows they count). Sessions silent over a day fold into one counted line."""
+    folded = 0
+    if not everything and target == "all":
+        rows, folded = fold_old(rows)
+    text = [sitrep_line(r) for r in rows]
+    return text + ([f"{folded} more silent over a day, not listed (nothing ended): fk sitrep-of all --all"] if folded else []), rows
+
+
 def short_id(i):
     """Short, still enough to name the session in the next command."""
     head, sep, tail = i.partition(":")
@@ -533,13 +542,8 @@ def main(argv=None):
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 2
-    folded = 0
     if a.action == "sitrep":
-        if not a.all and not a.json and target == "all":
-            rows, folded = fold_old(rows)
-        text = [sitrep_line(r) for r in rows]
-        if folded:
-            text.append(f"{folded} more silent over a day, not listed (nothing ended): fk sitrep-of all --all")
+        text, rows = sitrep_text(rows, target, a.all or a.json)
         nxt = f"fk endex all   ({len(rows)} read from disk, none woken, 0 model tokens)"
     else:
         text = [f"{r['decision']:<8} {r['id']}  {(r['title'] or '')[:34]}  -> {r['do']}" +

@@ -1209,6 +1209,15 @@ def resolve_to(me, to, net, now, stations=None):
     return to, None, ""
 
 
+def _fold_long_silent(stations, leads, now):
+    """-> (the sorted (station, record) pairs the check walks, the ENDED rows of the long silent ones it leaves out)."""
+    quiet = {s for s, r in stations.items() if not is_ended(r, s, leads, now) and long_silent(r, s, leads, now)}
+    rows = [{"station": s, "state": "ENDED", "misses": misses(stations[s], now), "last": stations[s].get("last"),
+             "kind": stations[s].get("kind"), "ear": "", "session": stations[s].get("session"),
+             "host_session": stations[s].get("host_session"), "has_order": False} for s in sorted(quiet)]
+    return [(s, r) for s, r in sorted(stations.items()) if s not in quiet], rows
+
+
 def _tell_unread_zero_notes(net, now, inbox_add=None):
     """A note to Zero unread for longer than one round of the net is ONE inbox line, once per oldest note (a new line
     only when a newer oldest note goes stale). Nothing is retired: the line says so, Zero's seat moves only by proof."""
@@ -1240,9 +1249,12 @@ def _tell_unread_zero_notes(net, now, inbox_add=None):
     return [f"{len(rows)} unread note(s) to Zero -> inbox"]
 
 
-def zero_silence(net, now, stations=None):
-    """"" when Zero's lease holds, else one plain line saying how long Zero has written nothing. Silence moves no seat."""
+def zero_silence(net, now, stations=None, to=""):
+    """"" when the note is not for Zero or Zero's lease holds, else one plain line saying how long Zero has written
+    nothing. Silence moves no seat."""
     zero = zero_of(net)
+    if to.split("@")[0] != "zero" and to != zero:
+        return ""
     rec = (stations if stations is not None else load_stations()["stations"]).get(zero)
     if not zero or (rec and misses(rec, now) == 0):
         return ""
@@ -1288,8 +1300,7 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
         if isinstance(wake_res, dict) and wake_res.get("ok"):
             pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
                                       "detail": f"woke via Zero ({wake_res.get('wake')})"}]
-    silence = zero_silence(net, now, st) if to.split("@")[0] == "zero" or to == zero_of(net) else ""
-    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": silence}
+    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": zero_silence(net, now, st, to)}
 
 
 def _ledger(e, owners):
@@ -1656,15 +1667,15 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     if watchdog.get("action") == "page":
         _page_owner(st, net, watchdog, inbox_add, events)
     leads = {zero_of(net), (net.get("2ic") or {}).get("station")}
-    for s, rec in sorted(st["stations"].items()):
+    rest, folded = _fold_long_silent(st["stations"], leads, now)
+    rows += folded
+    for s, rec in rest:
         state, m = state_of(rec, now), misses(rec, now)
         # A station the hook checked in renews only while its session makes calls: two missed leases mean the
         # session ended or sits idle, which nobody can act on (59 of 83 inbox items, 2026-10-25..27, were these).
         # Zero, the 2IC and stations that check in by hand keep the alarm; a hung headless job is liveness's.
         ended = is_ended(rec, s, leads, now)
-        if not ended and long_silent(rec, s, leads, now):
-            state, ended = "ENDED", True
-        elif ended:
+        if ended:
             state = "ENDED"
             if rec.get("via") != "hook":              # proven gone (no session, no process): shown once, then dropped
                 if rec.get("gone"):
