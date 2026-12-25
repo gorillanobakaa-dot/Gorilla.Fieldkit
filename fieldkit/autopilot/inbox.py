@@ -699,7 +699,11 @@ def check_words(check, nt=os.name == "nt"):
     quotes was never found and every such check said "could not run" (found by the push gate, 2026-12-25)."""
     import shlex
     words = shlex.split(str(check), posix=not nt)
-    return [w[1:-1] if nt and len(w) > 1 and w[0] == w[-1] and w[0] in "\"'" else w for w in words]
+    return [w[1:-1] if nt and in_quotes(w) else w for w in words]
+
+
+def in_quotes(word):
+    return len(word) > 1 and word[0] == word[-1] and word[0] in "\"'"
 
 
 def check_problem(check, run=None):

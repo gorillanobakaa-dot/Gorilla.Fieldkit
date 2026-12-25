@@ -11,5 +11,5 @@
   - '        unmet = ""'
   why: done() must run the check before closing
 - file: fieldkit/autopilot/inbox.py
-  swap: ['    return [w[1:-1] if nt and len(w) > 1 and w[0] == w[-1] and w[0] in "\"\'" else w for w in words]', '    return words']
+  swap: ["w[1:-1] if nt and in_quotes(w) else w", "w"]
   why: "on Windows a check whose program path is in quotes can never run (found by the push gate, 2026-12-25)"
