@@ -14,6 +14,10 @@ batches:
     - {name: "National Autistic Society", country: UK}
     - {name: "Autistica", country: UK}
     - {name: "Autism Society of America", country: US}
+  bipolar:
+    - {name: "Bipolar UK", country: UK}
+    - {name: "Depression and Bipolar Support Alliance", country: US}
+    - {name: "International Bipolar Foundation", country: US}
   digital_inclusion:
     - {name: "Good Things Foundation", country: UK}
     - {name: "Computer Aid International", country: UK}

@@ -1,4 +1,4 @@
-"""G16.10: the outreach list covers the four kinds of group and the draft says the four plain things; no forum or social media."""
+"""G16.10: the outreach list covers the five kinds of group and the draft says the four plain things; no forum or social media."""
 from pathlib import Path
 
 import yaml
@@ -8,7 +8,7 @@ D = Path(__file__).resolve().parent.parent / "docs" / "outreach"
 
 def test_groups_cover_every_kind_and_nothing_is_sent():
     data = yaml.safe_load((D / "GROUPS.yaml").read_text(encoding="utf-8"))
-    assert set(data["batches"]) == {"adhd", "dyslexia", "autism", "digital_inclusion"}
+    assert set(data["batches"]) == {"adhd", "dyslexia", "autism", "bipolar", "digital_inclusion"}
     assert all(data["batches"][k] for k in data["batches"])
     assert data["state"] == "draft"
 
