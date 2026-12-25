@@ -1605,3 +1605,18 @@ rules:
     cost: "2026-12-25: request 435 (accept four Sysinternals licenses) was closed as done on 2026-12-11; the registry showed one of four accepted."
     do: "Name a check on the request (`inbox add --check CMD`, a command that reads the registry value or the service); `inbox done` closes it only when the check exits 0, else it stays open and says what is missing."
     proof: "tests/inbox_check_mutations.yaml"
+  - id: gate.a-wait-that-ends-at-once-is-still-a-wait
+    dont: "Stop a turn for an open pull request because no wait runs, when the wait for it ends at once (green, and the merge train takes it)."
+    cost: "2026-12-25: the end-of-turn check stopped a turn twice in one session for two green train pull requests; each answer was a wait that ended at once."
+    do: "A wait that ends green on a train pull request leaves the handed record the check accepts; a pull request whose CI runs or is red still stops the turn."
+    proof: "tests/test_ci_wake.py"
+  - id: code.a-disabled-timer-is-not-ours-to-switch-on
+    dont: "Write a timer again after an update because it is installed, when a disabled Windows task counts as installed."
+    cost: "2026-12-25: the capture scan and the thermal keeper timers were written only when switched on by a person, so after an update they kept the old start second; the 2026-12-24 capture task came back on after `capture off`."
+    do: "`schedule.follow_update` writes a timer again only when `schedule.enabled` says it is on; a disabled or absent one stays exactly as it is, on every system."
+    proof: "tests/test_own_start.py"
+  - id: code.a-finished-log-is-read-once
+    dont: "Read every agent log of six months again at every weekly run (2.4 GB, 31 CPU-seconds, minutes on a slow disk)."
+    cost: "2026-12-25: the scorecard re-read 2,869 sessions whose logs had not changed."
+    do: "Keep each log's result in state/scorecard/reads.sqlite by path, size and time changed plus the reader's own version; open a log again only when one differs."
+    proof: "tests/test_timers_spread.py"

@@ -240,6 +240,23 @@ def systemd_units(python, root):
     return {f"{UNIT}.service": service, f"{UNIT}.timer": timer}
 
 
+JOB = {"task": TASK, "unit": UNIT, "label": "com.fieldkit.thermal-keeper"}   # the names zero.schedule.enabled reads
+
+
+def steps(python, root, platform=None, home=None, state=None):
+    """The files and commands `install` makes, as zero.schedule steps, so `follow_update` can compare them with the disk
+    (G19.130). [] where there is no keeper (macOS)."""
+    plat = platform or sys.platform
+    if plat == "win32":
+        x = Path(state or (Path(root) / "state" / "thermal")) / "keeper-task.xml"
+        return [("write-utf16", x, task_xml(python, root)), ("run", ["schtasks", "/Create", "/F", "/TN", TASK, "/XML", str(x)])]
+    if plat.startswith("linux"):
+        d = Path(home or Path.home()) / ".config" / "systemd" / "user"
+        return ([("write", d / n, t) for n, t in systemd_units(python, root).items()]
+                + [("run", ["systemctl", "--user", "daemon-reload"]), ("run", ["systemctl", "--user", "enable", "--now", f"{UNIT}.timer"])])
+    return []
+
+
 def install(run=fkproc.run, platform=None, home=None, scratch=None):
     """-> {"ok", ...}. Windows: schtasks /Create /XML (user task). Linux: systemd --user timer, enabled now."""
     from ..core import settings
