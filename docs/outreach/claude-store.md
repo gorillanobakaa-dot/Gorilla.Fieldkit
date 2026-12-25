@@ -3,7 +3,7 @@
 For a person, and for any model that helps one. Written 2026-12-25 while Fieldkit's own plugin was being submitted.
 The page is https://claude.ai/directory/manage and the form has 6 steps.
 
-**Seen on the real form so far: steps 1 to 4.** Correct this file when the others have been seen. The plugin is not
+**Seen on the real form so far: steps 1 to 5.** Correct this file when the others have been seen. The plugin is not
 submitted yet.
 
 ## Before the person opens the form
@@ -32,8 +32,8 @@ the store checked. Compare it with the newest commit of main: `git ls-remote ori
 ## Steps 2, 3 and 4 of the form
 
 - **2, Content:** it shows what people will install. Nothing to fill in. Press **Next**.
-- **3, Listing:** it reads the name, the text and the links from `plugin.json`. Nothing to fill in. Press **Next**. It
-  shows "Not set" for a privacy policy and for terms of service, and still offers **Next**.
+- **3, Listing:** it reads the name, the text and the links from `plugin.json`. Nothing to fill in. Press **Next**. **Stop
+  when the privacy policy says "Not set":** step 5 makes the person confirm that policy. Set `privacyPolicyUrl` first.
 - **4, Data handling:** four questions. The answers for Fieldkit, and why:
 
 | Question | Answer | Why |
@@ -45,6 +45,17 @@ the store checked. Compare it with the newest commit of main: `git ls-remote ori
 
 Take the answer that says more, not the one that looks better, and check that the README says the same.
 
+## Step 5 of the form: Compliance
+
+A contact address and four statements, all the person's own. The model explains them and ticks none:
+
+1. The terms and the policy. In short: the maker answers for claims about the plugin, Anthropic may show its name and
+   logo, may remove it at any time, and may change the terms; the maker must take reports of security problems.
+2. The privacy policy is accurate. There must be one: ours is `docs/PRIVACY.md`.
+3. No stolen passwords, and no code run outside its declared servers. Our plugin holds only text; the agent runs the
+   Fieldkit program that the person installed. The README says so.
+4. Anthropic may write to the address.
+
 ## Do and don't
 
 | Don't | Do | What it cost us |
@@ -53,6 +64,7 @@ Take the answer that says more, not the one that looks better, and check that th
 | Put a local MCP server in the plugin. | Leave it out, unless the maker is a Verified organization. | First refusal. |
 | Share one folder with another store. `mcp_config.json`, which Antigravity needs, is refused by Claude. | One folder for each store. | Second refusal. |
 | Ask the person to validate a branch before the merge. | Merge first, then ask for one press. | Two attempts still showed `main`, with the old error. |
+| Pass "Not set" for the privacy policy because the form offers Next. | Write the page before the form. | Step 5 asked the person to confirm a page that did not exist. |
 | Say "validate again" while the repair is not on main. | Say "press nothing, I will tell you". | The person saw the same error again and again. |
 | Give the person the whole form at once. | One field or one button for each message. | The form is too much for a tired person, or one with ADHD, dyslexia or autism. |
 

@@ -34,6 +34,7 @@ signed, so Windows or Mac may warn that they do not know the program; each relea
   - GitHub, when you ask for work on GitHub: it sends the files and texts you publish.
   - A search engine or a web page, when you ask to look something up: it sends the words you search for.
   - The download page of a program, when you ask to install or build it: it asks for the file.
+- The whole privacy page: https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/blob/main/docs/PRIVACY.md
 - A change that cannot be undone is refused here: a person approves it in a terminal.
 
 ## When something goes wrong
