@@ -4610,6 +4610,30 @@ tools:
     twice: "the second run counts the same stretch again and changes nothing"
   notes: "Born 2026-12-25: 3,764 programs started in the ten minutes after a logon and naming the causes took a model ten one-off probes. Windows reads the Security record of program starts (event 4688, switched on by fieldkit power audit), Linux reads auditd through ausearch; with neither it says which is missing and exits 3. `fieldkit hog check` ends its loop_cost and loop_starts warnings with this command (tests/test_watcher_budget.py). The cookbook procedure computer-slow-after-start uses it as step one. Mutation plans tests/who_mutations.yaml and tests/watcher_budget_mutations.yaml. NOT verified: the Linux reader on a live computer with auditd."
 
+- id: who-startup
+  title: "What starts with the computer - every logon and boot start (Run keys, Startup folders, scheduled tasks and services on Windows, with Sysinternals Autoruns adding the rest when its license is accepted; autostart files, enabled systemd units and @reboot lines on Linux), what is new, changed or gone since the list a person last accepted, and Fieldkit's own entries checked against its own timer rule"
+  harness: thermal
+  doors: {tui: null, tui_why: "it reads the places a program can start from and prints one answer line and short lists; nothing is picked on a screen"}
+  entry: [python, -m, fieldkit, who, startup]
+  path: ${FIELDKIT}/fieldkit/who/startup.py
+  inputs:
+    - {name: all, flag: --all, type: flag, required: false, help: "every entry, not only the first of each kind"}
+    - {name: seen, flag: --seen, type: flag, required: false, help: "remember the list as it is now: what is new stops being new"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files, processes]
+  safety: safe
+  output: own
+  cost: quick
+  exits: {3: "one of Fieldkit's own jobs starts with the computer against its own rule, or the list moved since a person last accepted it"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_who_startup.py"]
+  e2e: {linux: e2e-who-startup-linux, windows: e2e-who-startup-windows}
+  skill: skills/fieldkit-hog/SKILL.md
+  person:
+    holds: ["the computer is slow right after it starts", "whether the list was looked at before"]
+    twice: "the second look says the same; the remembered list moves only with --seen"
+  notes: "Born 2026-12-25: a weekly Fieldkit job kept a logon trigger, started at every logon for days and grew to 1 GB; nobody read the list of what starts with the computer, and Autoruns sat unused. Windows: the Run keys, the Startup folders, one `schtasks /query /xml ONE` and the services set to start by themselves (125 entries in 0.8 s on the owner's laptop); Autoruns (`autorunsc -a l -c -nobanner`) adds the places those miss (14 more there) and is started only when the person accepted its license: Fieldkit never passes -accepteula. The first look remembers the list by itself; later looks never move it. Fieldkit's own rule (zero/schedule.py LONG_MIN: a job for once a day or less never starts at a logon) is checked on Fieldkit's own entries only; other programs are listed, not judged. `schedule.follow_update` runs the same check right after an update wrote the timers again, and `fieldkit who storm` names this command when the stretch is within 30 minutes of the computer's start. It switches nothing off."
+
 - id: hog-consoles
   title: "Console hosts by owner - which program owns each conhost/OpenConsole, exit 1 when a fieldkit process owns one, --reap stops the empty ones by PID; the live half of the no-console-spawn rule (every child process goes through fieldkit.proc)"
   harness: thermal

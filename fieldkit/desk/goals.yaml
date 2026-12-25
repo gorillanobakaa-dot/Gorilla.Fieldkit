@@ -153,6 +153,13 @@ goals:
   - cine vorbeste pe retea
   - ce program foloseste internetul
   - tcpview
+  who-startup:
+  - what starts with the computer
+  - startup programs
+  - programs that start at logon
+  - autoruns
+  - something new starts by itself
+  - ce porneste odata cu calculatorul
   who-storm:
   - the computer is slow after it starts
   - who starts all these programs

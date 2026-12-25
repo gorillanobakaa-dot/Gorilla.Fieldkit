@@ -4,4 +4,4 @@
 - file: fieldkit/autopilot/inbox.py
   swap: ["admin = bool(ADMIN.search(", "admin = not bool(ADMIN.search("]
 - file: fieldkit/autopilot/inbox.py
-  swap: ["    out += how_to_run(it, here, review.left_to_owner(it))", "    out += how_to_run(it, here, '')"]
+  swap: ["    out += how_to_run(it, here, review.held(it))", "    out += how_to_run(it, here, '')"]

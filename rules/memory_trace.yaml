@@ -14,6 +14,7 @@ cleanup-exact-list-only: {where: rules/CORE.md, token: "CLEAN UP", how: rule}
 coordinator-check-before-telling: {where: rules/CORE.md, token: "HONESTY", how: rule}
 cpu-thermal-limits: {where: rules/CORE.md, token: "heat", how: rule}
 design-for-extreme-scale: {where: fieldkit/core/scalecurve.py, token: "scale", how: measured scaling curve}
+diagnosis-method-is-part-of-the-repair: {where: fieldkit/method/dont.yaml, token: "diagnosis-method-ships-with-the-repair", how: don't-list rule}
 dual-use-human-and-model: {where: rules/CORE.md, token: "dual use", how: rule}
 economy-default-model-profiles: {where: rules/CORE.md, token: "Workers on Sonnet", how: rule}
 emergency-repair-all-projects: {where: AGENTS.md, token: "emerge repair", how: rule}

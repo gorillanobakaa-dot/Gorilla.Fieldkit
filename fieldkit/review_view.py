@@ -149,6 +149,30 @@ def prompt_problem(cmd):
             return f"it asks questions; add {flag} (fk review passes the owner's approval on)"
     return ""
 
+SYSTEM = None            # tests name a system here; None = this one (sys.platform)
+which = shutil.which     # tests put a finder here
+#: `Start-Process ... -Verb RunAs`: Windows asks for one click on its own prompt; nothing is typed
+CLICK = re.compile(r"(?i)-Verb\s+RunAs\b")
+#: a PowerShell command by its first word: a Verb-Noun name (Start-Process), `&` or a `$variable`
+POWERSHELL = re.compile(r"^(?:[A-Za-z]+-[A-Za-z]+|&|\$\S+)$")
+
+
+def system():
+    import sys
+    return SYSTEM or sys.platform
+
+
+def powershell(cmd):
+    """-> the program and arguments that run a PowerShell command (Start-Process, Set-Service), or None when `cmd`
+    starts with a program or this is not Windows. The owner's commands are PowerShell there, and cmd.exe, which ran
+    every approved command, cannot run them (2026-12-25: two approved items ran nothing, journal "not runnable")."""
+    first = (cmd or "").split(None, 1)[:1]
+    if system() != "win32" or not first or not POWERSHELL.match(first[0]) or which(first[0]):
+        return None
+    shell = which("powershell") or which("pwsh")
+    return [shell, "-NoProfile", "-Command", cmd] if shell else None
+
+
 def with_yes(cmd):
     """The command as fk review runs it: each known interactive verb gets its --yes form."""
     for pat, flag in INTERACTIVE:
@@ -196,8 +220,8 @@ def _shell_problem(cmd):
         parts = shlex.split(cmd)
     except ValueError:
         return "d_unbal", {}
-    import sys
-    if parts and re.search(r"(?i)\brunas\b|administrator", cmd) and sys.platform == "win32" and not _is_admin():
+    asks = CLICK.sub("", cmd)        # a command that opens the Windows prompt itself needs no Administrator window
+    if parts and re.search(r"(?i)\brunas\b|administrator", asks) and system() == "win32" and not _is_admin():
         return "d_admin", {}
     return None
 

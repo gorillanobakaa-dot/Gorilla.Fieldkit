@@ -64,7 +64,7 @@ dumps_dir: state/dumps
 tools:
   handle:    {exe: [handle64.exe, handle.exe], eula: 'Software\Sysinternals\Handle', answers: locks}
   procdump:  {exe: [procdump64.exe, procdump.exe], eula: 'Software\Sysinternals\ProcDump', answers: crashed}
-  autoruns:  {exe: [autorunsc64.exe, autorunsc.exe], eula: 'Software\Sysinternals\Autoruns', answers: started}
+  autoruns:  {exe: [autorunsc64.exe, autorunsc.exe], eula: 'Software\Sysinternals\Autoruns', answers: startup}
   sysmon:    {exe: [Sysmon64.exe, Sysmon.exe], eula: 'Software\Sysinternals\System Monitor', answers: started}
   tcpvcon:   {exe: [tcpvcon64.exe, tcpvcon.exe], eula: 'Software\Sysinternals\TCPView', answers: talks}
   appcrashview: {exe: [AppCrashView.exe], eula: '', answers: crashed}

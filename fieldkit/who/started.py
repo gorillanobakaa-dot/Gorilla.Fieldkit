@@ -10,7 +10,6 @@ import datetime as dt
 import functools
 import glob
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -210,32 +209,11 @@ def autostart(name) -> list[str]:
     desktop files and crontab (Linux)."""
     n = str(name).lower().removesuffix(".exe")
     hits = []
-    if sys.platform == "win32":
-        import winreg
-        for hive, hname in ((winreg.HKEY_CURRENT_USER, "HKCU"), (winreg.HKEY_LOCAL_MACHINE, "HKLM")):
-            for sub in (r"Software\Microsoft\Windows\CurrentVersion\Run", r"Software\Microsoft\Windows\CurrentVersion\RunOnce"):
-                try:
-                    with winreg.OpenKey(hive, sub) as k:
-                        i = 0
-                        while True:
-                            try:
-                                v, data, _ = winreg.EnumValue(k, i)
-                            except OSError:
-                                break
-                            i += 1
-                            if n in f"{v} {data}".lower():
-                                hits.append(f"{hname}\\{sub}: {v} = {data}")
-                except OSError:
-                    pass
-        for d in (Path(os.environ.get("APPDATA", "")) / r"Microsoft\Windows\Start Menu\Programs\Startup",
-                  Path(os.environ.get("PROGRAMDATA", "")) / r"Microsoft\Windows\Start Menu\Programs\Startup"):
-            hits += [f"Startup folder: {p}" for p in d.glob("*") if n in p.name.lower()] if d.is_dir() else []
-        from fieldkit import proc as fkproc
-        r = fkproc.run(["schtasks", "/query", "/fo", "csv", "/v"], capture_output=True, text=True, timeout=60)
-        for ln in (r.stdout or "").splitlines():
-            if n in ln.lower():
-                cells = ln.split('","')
-                hits.append("scheduled task: " + (cells[1] if len(cells) > 1 else ln[:120]))
+    if sys.platform == "win32":                     # the one list of what starts with the computer (who/startup.py)
+        from . import startup
+        found = startup.run_keys() + startup.startup_folders() + startup.tasks(startup.task_text(), only_start=False)
+        hits = [f"{e['kind']}: {e['name']} = {e['runs']}" for e in found
+                if n in f"{e['name']} {e['runs']}".lower()]
     else:
         dirs = [Path.home() / ".config/autostart", Path.home() / ".config/systemd/user", Path("/etc/systemd/system"),
                 Path("/etc/xdg/autostart")]

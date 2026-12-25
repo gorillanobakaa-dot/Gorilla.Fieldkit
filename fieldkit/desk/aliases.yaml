@@ -105,6 +105,7 @@ aliases:
   locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
   busy:         {run: "who busy", does: "what is using the processor and the disk right now, and whose it is"}
   storm:        {run: "who storm", does: "who started the most programs in the last minutes, and which question was asked again and again"}
+  startup:      {run: "who startup", does: "everything that starts with this computer, and what is new since you last looked"}
   memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
   talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}

@@ -48,5 +48,5 @@
   swap: ["programe pe rulare (limită {b}): fieldkit who storm", "programe pe rulare (limită {b})"]
   why: "a person who reads Romanian gets the warning without its next step"
 - file: fieldkit/who/__init__.py
-  swap: ['"busy", "storm", "crashed"', '"busy", "crashed"']
+  swap: ['"busy", "storm", "startup"', '"busy", "startup"']
   why: "the warning names a command that is not there"
