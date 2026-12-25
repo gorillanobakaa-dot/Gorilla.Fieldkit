@@ -595,19 +595,22 @@ def declare(repo, n, gh, sha, rep):
     return _final(n, gh, rep, f"the train merges exactly {sha[:10]}; any later push withdraws it until you declare again")
 
 
+def _not_final(n, gh, rep, why):
+    """The comment and the labels, both tried; a refusal of either is carried up, never read as done (G19.156)."""
+    said, left = gh.comment(n, marker("not-ready", sha=rep["head"], why=why, by=_who())), gh.leave(n)
+    bad = [err or "refused" for ok, err in (said, left) if not ok]
+    if bad:
+        return dict(rep, ok=False, state="refused", error="; ".join(bad), next="it may still be merged: run it again")
+    return dict(rep, ok=True, state="not-final", why=why, next=f"declare it again when it is final: fieldkit ship ready {n}")
+
+
 def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     pr = gh.pr(n)
     rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
     if pr.get("state", "OPEN") != "OPEN":
         return dict(rep, ok=False, state="not-open", next="only an open PR can be declared")
     if pending is not None or withdraw:
-        why = pending or "withdrawn"
-        said, left = gh.comment(n, marker("not-ready", sha=pr["headRefOid"], why=why, by=_who())), gh.leave(n)
-        bad = [err or "refused" for ok, err in (said, left) if not ok]
-        if bad:
-            return dict(rep, ok=False, state="refused", error="; ".join(bad), next="it may still be merged: run it again")
-        return dict(rep, ok=True, state="not-final", why=why, next="declare it again when it is final: "
-                                                                    f"fieldkit ship ready {n}")
+        return _not_final(n, gh, rep, pending or "withdrawn")
     if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout
         ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
         if not ok:

@@ -981,16 +981,18 @@ def hold_pr(rec, gh=None):
         return f"NOT held: {rec['pr']} is no pull request address (OWNER/NAME is missing)"
     why = "sent back by its reviewer: " + " ".join(str(rec.get("verdict_why") or "the job's claim failed").split())[:160]
     try:
-        from ..method import train
-        gh = gh or _gh_of(at[0])
-        if gh.slug.lower() != at[0]:
-            return f"NOT held: it is in {at[0]}, not in {gh.slug}"
-        r = train.ready(gh.repo, at[1], gh, pending=why)
-        if not r["ok"]:
-            return f"NOT held: {r['state']}: {r.get('error') or r['next']}"
+        return _hold_at(at, why, gh or _gh_of(at[0]))
     except Exception as e:  # noqa: BLE001 - the ledger line is written; a failed hold is said, not hidden
         return f"NOT held: {type(e).__name__}: {e}"
-    return why
+
+
+def _hold_at(at, why, gh):
+    """Hold pull request `at` (repository, number) on GitHub. -> `why`, or "NOT held: ..." with what GitHub said."""
+    from ..method import train
+    if gh.slug.lower() != at[0]:
+        return f"NOT held: it is in {at[0]}, not in {gh.slug}"
+    r = train.ready(gh.repo, at[1], gh, pending=why)
+    return why if r["ok"] else f"NOT held: {r['state']}: {r.get('error') or r['next']}"
 
 
 def not_finished(tid, task, branch, pr, source, note):

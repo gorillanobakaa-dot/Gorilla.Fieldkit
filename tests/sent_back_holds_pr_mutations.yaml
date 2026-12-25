@@ -3,10 +3,10 @@
   swap: ['HELD = ("send_back", "fix_itself")', 'HELD = ("send_back",)']
   why: a job that failed twice is guarded less than one that failed once
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['        if gh.slug.lower() != at[0]:', '        if False:']
+  swap: ['    if gh.slug.lower() != at[0]:', '    if False:']
   why: the pull request with the same number in this repository is held for a job of another one
 - file: fieldkit/lifecycle/tasks.py
-  swap: ["        if not r[\"ok\"]:\n            return f\"NOT held: {r['state']}", "        if False:\n            return f\"NOT held: {r['state']}"]
+  swap: ['return why if r["ok"] else f"NOT held:', 'return why if True else f"NOT held:']
   why: a hold GitHub refused reads as done
 - file: fieldkit/method/batch.py
   swap: ['if at and at[0] == slug.lower() and held is not None:', 'if at and held is not None:']
