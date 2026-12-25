@@ -201,7 +201,7 @@ procedures:
     title: "A repair for Linux, a new computer or a typed question: prove it on a clean CI machine"
     steps:
       - {id: C1, does: "Run the command as a real program in a CI test on the clean machine (ubuntu, windows without the tools, a pty with typed keys); a check CI cannot run is named in its row as left.", say: {es: "Ejecuta el comando como programa real en una prueba de CI en la máquina limpia.", it: "Esegui il comando come programma reale in un test CI sulla macchina pulita.", pt: "Corre o comando como programa real num teste de CI na máquina limpa.", ro: "Rulează comanda ca program real într-un test CI pe mașina curată."},
-         run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_clean_machine_checks.py]}
+         run: "fieldkit testcost plan", check: "fieldkit testcost staged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_clean_machine_checks.py]}
 
   - id: search-program-changed
     title: "The Rust search program changed: bring the ready programs of all systems from GitHub"
