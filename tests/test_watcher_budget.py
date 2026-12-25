@@ -366,3 +366,17 @@ def test_a_worktree_finds_its_main_checkout_with_one_read(tmp_path):
         assert settings.state_root(wt).resolve() == main.resolve()
     assert settings._main_checkout.cache_info().misses == 1
     assert settings.state_root(main) == main               # a main checkout is itself
+
+
+def test_programs_piling_up_after_a_logon_name_who_startup():
+    """G19.136: `fieldkit hog check` names `who startup` itself when a loop starts many programs soon after boot."""
+    from fieldkit import who
+    cfg = hog.config()
+    many = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": 300} for i in range(6)], "t": 10_000.0}
+    assert rules.logon_pile({**many, "boot_t": 9_000.0}, cfg)[0]["line"].endswith(": " + rules.WHO_STARTUP)
+    assert rules.WHO_STARTUP.split()[-1] in who.VERBS
+    assert rules.logon_pile({**many, "boot_t": 1_000.0}, cfg) == []     # long after the start
+    assert rules.logon_pile(many, cfg) == []                            # boot time unknown
+    f = rules.logon_pile({**many, "boot_t": 9_000.0}, cfg)[0]
+    for lang in ("es", "it", "pt", "ro"):
+        assert rules._words(f, lang).endswith(": " + rules.WHO_STARTUP), lang

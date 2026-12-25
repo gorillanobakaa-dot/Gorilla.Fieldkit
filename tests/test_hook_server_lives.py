@@ -402,6 +402,7 @@ def test_a_live_look_of_the_hog_asks_the_hook_server(monkeypatch):
     monkeypatch.setattr(leaks, "sweep", lambda **k: {"findings": []})
     monkeypatch.setattr(ear_wake, "scan", lambda *a, **k: (None, []))
     monkeypatch.setattr(rules, "evaluate", lambda *a, **k: [])
+    monkeypatch.setattr(hog, "_helpers_told", lambda: [])        # G19.135: the helper look is one more look, not this one
     monkeypatch.setattr(rules, "worst", lambda found: "")
     monkeypatch.setattr(rules, "summary", lambda found: "")
     monkeypatch.setattr(hog, "_hook_server_lives", lambda: [{"rule": "hook-server"}])
