@@ -122,7 +122,7 @@ state this in the PyPI description.
   finds keys, passwords, personal paths and email addresses, marks the lines and never shows the values. Other tools
   can join it later. Proof: `.github/workflows/action-proof.yml` on Windows, Linux and Mac.
 - Command after the yes: none. The owner ticks *Publish this Action to the GitHub Marketplace* on the page of a
-  release that holds `action.yml` (v0.12.1 does not), and accepts the agreement there.
+  release that holds `action.yml` (v0.12.2 is the first one), and accepts the agreement there.
 - Who sees it: programmers who set up GitHub workflows. The listing leads them to the rest of Fieldkit.
 
 ### 7. The plugin stores of Claude, Antigravity and ChatGPT (looked up 2026-12-25)
@@ -135,7 +135,7 @@ from every full page: read the official page again before sending.
 | Store | Where | What it asks | Does Fieldkit fit |
 |---|---|---|---|
 | Claude plugin directory | https://claude.com/docs/directory/publish | public repository, `.claude-plugin/plugin.json`, README, licence, a paid Claude plan, a review by people before the first listing | yes, the package is ready; `fieldkit` must be installed first, and a reviewer may ask about that |
-| Antigravity Marketplace | https://antigravity.google/docs/marketplace/ | full `plugin.json`, README, logo, a clean `agy plugin validate`, a partner intake form; the catalogue is chosen by Google | maybe; people can also install it straight from GitHub without the store |
+| Antigravity Marketplace | https://antigravity.google/docs/marketplace/ | full `plugin.json`, README, logo, a clean `agy plugin validate`, an interest form (https://forms.gle/2EX5RFYPoJe1UgxR9, linked at the end of that page); the catalogue is chosen by Google | maybe; people can also install it straight from GitHub without the store |
 | ChatGPT and Codex plugins | developers.openai.com/plugins/deploy/submission | identity check, test cases, a recording, privacy and terms pages; an MCP server must be on the public internet | only as skills: Fieldkit runs on the person's own computer and has no server on the internet |
 
 The accounts, the agreements and the identity check are the owner's own steps.
