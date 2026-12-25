@@ -1,5 +1,7 @@
 """G19.135: `fieldkit hog check` says once which helper programs are missing; the list of tools names the new ones."""
 
+import sys
+
 import pytest
 
 from fieldkit import hog
