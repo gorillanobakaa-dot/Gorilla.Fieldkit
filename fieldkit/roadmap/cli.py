@@ -45,24 +45,31 @@ def job_repo(job):
 
 # ---- init ------------------------------------------------------------------------------------------------------
 
+def _plain_line(k, row):
+    """The row's plain line, never the bare number."""
+    line = row.get("plan") or ""
+    if not line or "/" in line or line.endswith(".md"):
+        line = (row.get("text") or "").strip().split("\n")[0]
+    return (line or k)[:80]
+
+
+def _plan_stages(folder):
+    """The master plan's rows as stages (G19.152): each with its plain line; a dropped or parked row is no stage."""
+    from fieldkit import masterplan
+    rows = {k: r for k, r in masterplan.entries(folder).items() if masterplan.kind(r["state"]) not in ("dropped", "parked")}
+    done = {k: masterplan.kind(r["state"]) == "done" for k, r in rows.items()}
+    stages = []
+    for k in sorted(rows, key=lambda k: (done[k], k))[:12]:
+        stages.append({"id": k, "title": _plain_line(k, rows[k]), "state": "done" if done[k] else "todo"})
+    return stages
+
+
 def guess_stages(folder):
     """-> (stages, where they came from). Asks nothing: plan rows, else a README checklist, else three empty stages."""
     folder = Path(folder)
-    got, _ = core.src_plan_rows(None, folder)
-    if got:
-        rows = got["rows"]
-        order = sorted(rows, key=lambda k: (str(rows[k]).upper().startswith("DONE"), k))[:12]
-        from fieldkit import planrows
-        full = planrows.load(folder)
-
-        def plain(k):                                  # the row's plain line, never the bare number (G19.152)
-            r = full.get(k) or {}
-            line = r.get("plan") or ""
-            if not line or "/" in line or line.endswith(".md"):
-                line = (r.get("text") or "").strip().split("\n")[0]
-            return (line or k)[:80]
-        return [{"id": k, "title": plain(k), "state": "done" if str(rows[k]).upper().startswith("DONE") else "todo"}
-                for k in order], "plan rows"
+    stages = _plan_stages(folder)
+    if stages:
+        return stages, "plan rows"
     for name in ("README.md", "README.txt", "README", "TODO.md", "TODO"):
         try:
             text = (folder / name).read_text(encoding="utf-8", errors="replace")
