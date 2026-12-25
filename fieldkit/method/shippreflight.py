@@ -32,6 +32,8 @@ def load(path=SPEC):
     for g in gates:
         if not g.get("id") or bool(g.get("cmd")) == bool(g.get("fn")) or not g.get("fix"):
             raise ValueError(f"preflight.yaml: gate {g.get('id')!r} needs id, fix and exactly one of cmd/fn")
+        if g.get("at", "push") != "push":
+            raise ValueError(f"preflight.yaml: gate {g['id']!r} has at: {g['at']!r}; the one value is push")
     return gates
 
 
@@ -58,6 +60,13 @@ def changed_files(repo, base="main", run=fkproc.run):
         if r.returncode == 0:
             out.update(x.strip().replace("\\", "/") for x in (r.stdout or "").splitlines() if x.strip())
     return sorted(out)
+
+
+def for_place(gates, at="push"):
+    """-> the gates that run at this place. A gate with `at: push` runs only at a session's own push; the merge queue
+    (at="batch") leaves it out: its members are green in CI at their head, and the queue runs in the keeper's hidden
+    window, where a test that needs a console fails (2026-12-25 22:51: two green changes dropped, plan G19.162)."""
+    return [g for g in gates if g.get("at", at) == at]
 
 
 def wakes(gate, files):
@@ -145,13 +154,13 @@ def worker_limit(cores=None, ram_gb=None, temp_c=None):
 
 
 
-def preflight(repo=".", base="main", everything=False, gates=None, files=None, run=fkproc.run):
+def preflight(repo=".", base="main", everything=False, gates=None, files=None, run=fkproc.run, at="push"):
     """-> {"ok", "ran": [...], "failed": [...], "skipped": [ids], "files": n}"""
     if gates is None:
         spec = spec_for(repo, run)
         gates = (load(spec) if spec else []) + EVERY_REPO
     files = changed_files(repo, base, run) if files is None else files
-    todo = [g for g in gates if everything or wakes(g, files)]
+    todo = [g for g in for_place(gates, at) if everything or wakes(g, files)]
     skipped = [g["id"] for g in gates if g not in todo]
     listed = None
     if not everything and files and any(g.get("changed_arg") for g in todo):

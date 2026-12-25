@@ -139,3 +139,24 @@ def test_the_gate_is_in_the_push_list_with_its_limit():
     gate = next(g for g in shippreflight.load() if g["id"] == "new-tests")
     assert gate["fn"] == "fieldkit.method.newtests:gate" and gate["timeout"] >= newtests.LIMIT_S
     assert sys.modules["fieldkit.method.newtests"].MOST <= 12
+
+
+def test_the_merge_queue_leaves_out_a_gate_that_is_only_for_a_push():
+    """2026-12-25 22:51: the queue ran new-tests in the keeper's hidden window and dropped two changes green in CI."""
+    from fieldkit.method import shippreflight
+    ran = []
+    gates = [{"id": "a", "what": "", "fix": "f", "call": lambda repo, run: ran.append("a")},
+             {"id": "p", "what": "", "fix": "f", "at": "push", "call": lambda repo, run: ran.append("p") or "refused"}]
+    got = shippreflight.preflight(".", gates=gates, files=["x"], at="batch")
+    assert got["ok"] and ran == ["a"] and got["skipped"] == ["p"]
+    got = shippreflight.preflight(".", gates=gates, files=["x"])
+    assert not got["ok"] and [f["id"] for f in got["failed"]] == ["p"]
+
+
+def test_the_shipped_new_tests_gate_is_only_for_a_push_and_the_queue_asks_as_the_batch(monkeypatch):
+    from fieldkit.method import batch, shippreflight
+    row = next(g for g in shippreflight.load() if g["id"] == "new-tests")
+    assert row["at"] == "push"
+    asked = {}
+    monkeypatch.setattr(shippreflight, "preflight", lambda work, base, **kw: asked.update(kw) or {"ok": True})
+    assert batch._gate("w", "main") == (True, "") and asked == {"at": "batch"}
