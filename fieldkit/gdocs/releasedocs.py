@@ -91,4 +91,7 @@ def lines(r):
     out.append("RELEASE DOCS " + ("OK" if r["ok"] else "NOT OK") + (
         "" if r["ok"] else ": every number and web address must be in the sources (or next to 'not measured'); "
                            "fix the document or add the material it comes from"))
+    if not r["ok"]:
+        out.append("NEXT: short release notes are not a group document: write opening.md, then run "
+                   "`fieldkit release-page compose` and `fieldkit release-page check releases/notes/vX/page.md`")
     return out
