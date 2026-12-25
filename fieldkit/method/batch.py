@@ -18,7 +18,9 @@
 THE TRAIN (owner, 2026-12-14): in a repository listed in batch.yaml `train.repos`, `ship push --auto` does not switch
 auto-merge on; it puts the `train` label on the PR. The keeper runs `batch run` as soon as such a PR is green: one PR
 ready goes alone (auto-merge on), several go together. PRs that arrive while a batch is tested wait for the next one.
-    fieldkit ship batch status                 the last batch's journal (JSON with --json)
+    fieldkit ship batch status                 the last batch's journal (JSON with --json), and LOST for each pull request
+                                               closed since yesterday whose head is not in main; what could not be read
+                                               is NOT CHECKED (exit 3)
     fieldkit ship batch before-pr --branches BRANCH ...
                                                combine named local branches before they open PRs. One PR for the
                                                resulting tree, with ordinary CI. Conflicting branches are reported.
@@ -40,6 +42,7 @@ import json
 import math
 import os
 import re
+import subprocess
 from fieldkit import proc as fkproc
 import sys
 import time
@@ -152,16 +155,13 @@ class BatchGH(train.GH):
             return None
         return int(d["ahead_by"]), [f.get("filename", "") for f in d.get("files") or []]
 
-    def closed_recent(self, day=None):
-        """Pull requests closed in the last day (ISO date `day` = since): [{number, headRefOid}]."""
-        since = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400))
-        return self._json("pr", "list", "-R", self.slug, "--state", "closed", "--limit", "200", "--search",
-                          f"closed:>={since}", "--json", "number,headRefOid") or []
+    CLOSED_PAGE = 200                                  # a full answer is a cut one: `lost_heads` says so
 
-    def unmerged(self, head, base="main"):
-        """Commits of `head` that `base` lacks; -1 when GitHub could not say (never read as zero)."""
-        d = self._json("api", f"repos/{self.slug}/compare/{base}...{head}") or {}
-        return int(d["ahead_by"]) if "ahead_by" in d else -1
+    def closed_unmerged(self, day=None):
+        """Pull requests closed since `day` (ISO date; default yesterday) that GitHub did not merge: [{number, headRefOid}]."""
+        since = day or time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400))
+        return self._json("pr", "list", "-R", self.slug, "--state", "closed", "--limit", str(self.CLOSED_PAGE), "--search",
+                          f"closed:>={since} is:unmerged", "--json", "number,headRefOid") or []
 
     def close(self, n, comment):
         rc, _, err = self._gh("pr", "close", str(n), "-R", self.slug, "--comment", comment)
@@ -1201,32 +1201,90 @@ def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
     journal(repo, "reverted", pr=pr, revert_pr=n, sha=sha)
     return {"ok": True, "state": "revert-opened", "branch": branch, "pr": n, "next": f"revert PR #{n} is open; the train merges it on green"}
 
-def lost_heads(gh, base="main", day=None):
-    """G19.160: -> [{pr, head, ahead}] closed pull requests of the last day whose head has commits that main lacks."""
-    out = []
-    for pr in gh.closed_recent(day):
-        n = gh.unmerged(pr["headRefOid"], base)
-        if n != 0:                                       # -1 = could not say: listed, never read as clean
-            out.append({"pr": pr["number"], "head": pr["headRefOid"], "ahead": n})
+def _heads_here(repo, prs):
+    """The heads of `prs` this clone holds; the missing ones are fetched first, all in one question."""
+    heads = [p["headRefOid"] for p in prs]
+
+    def known():
+        return set(mp._git(repo, "rev-list", "--no-walk", "--ignore-missing", *heads).split())
+    here = known()
+    gone = [f"refs/pull/{p['number']}/head" for p in prs if p["headRefOid"] not in here]
+    if not gone:
+        return here
+    mp._git(repo, "fetch", "--quiet", "--no-tags", "origin", *gone, check=False)   # what did not come is NOT CHECKED
+    return known()
+
+
+def _lacking(repo, heads, ref):
+    """-> {head: how many of its commits `ref` lacks}, from one git call for all heads."""
+    if not heads:
+        return {}
+    rows = [x.split() for x in mp._git(repo, "rev-list", "--parents", *heads, "--not", ref).splitlines()]
+    parents = {sha: up for sha, *up in rows}              # only the commits `ref` lacks
+    out = {}
+    for head in heads:
+        seen, todo = set(), [head]
+        while todo:
+            sha = todo.pop()
+            if sha in parents and sha not in seen:
+                seen.add(sha)
+                todo += parents[sha]
+        out[head] = len(seen)
     return out
+
+
+def lost_heads(gh, repo, base="main", day=None):
+    """G19.160: the pull requests closed since `day` without a GitHub merge, whose head has commits `base` lacks.
+    -> {"lost": [{pr, head, ahead}], "not_checked": [{pr, why}]}; `pr` is None when the reason is about the whole list.
+    One list from GitHub and at most five git calls, however long the list is: one compare call for each closed pull
+    request took about 160 s for 200 of them (2026-12-25)."""
+    prs = gh.closed_unmerged(day)
+    if not prs:
+        return {"lost": [], "not_checked": []}
+    ref = f"refs/remotes/origin/{base}"
+    mp._git(repo, "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/{base}:{ref}")   # an old main would name false losses
+    here = _heads_here(repo, prs)
+    ahead = _lacking(repo, sorted(here), ref)
+    unread = [{"pr": p["number"], "why": f"its head {p['headRefOid'][:9]} is not in this clone and could not be fetched"}
+              for p in prs if p["headRefOid"] not in here]
+    if len(prs) >= gh.CLOSED_PAGE:
+        unread.append({"pr": None, "why": f"the list was cut at {len(prs)} closed pull requests; the rest were not looked at"})
+    return {"lost": [{"pr": p["number"], "head": p["headRefOid"], "ahead": ahead[p["headRefOid"]]}
+                     for p in prs if ahead.get(p["headRefOid"])], "not_checked": unread}
+
+
+def _lost_or_why(gh, repo):
+    """`lost_heads`, or the reason it could not answer: the journal on this computer is shown all the same."""
+    try:
+        return lost_heads(gh, repo)
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e:
+        return {"lost": [], "not_checked": [{"pr": None, "why": " ".join(str(e).split()) or type(e).__name__}]}
 
 
 def status(repo=".", gh=None):
     rows = read_journal(repo)
     last = [r for r in rows if r["kind"] in ("built", "ci", "merged", "dropped", "stopped", "gate-refused")][-8:]
     from . import batchwatch
-    return {"ok": True, "rows": len(rows), "last": last, "left_out": [r for r in rows if r["kind"] == "left-out"][-10:],
-            "run": batchwatch.last_run(), "lost": lost_heads(gh) if gh else []}
+    found = _lost_or_why(gh, repo) if gh else {"lost": [], "not_checked": []}
+    return {"ok": not found["not_checked"], "rows": len(rows), "last": last,
+            "left_out": [r for r in rows if r["kind"] == "left-out"][-10:], "run": batchwatch.last_run(), **found}
 
 
 def _status_gh(repo):
-    return None if os.environ.get("PYTEST_CURRENT_TEST") else BatchGH(repo)
+    """None for a repository without a remote: it has no pull requests to ask about."""
+    return BatchGH(repo) if "origin" in mp._git(repo, "remote").split() else None
+
+
+def _lost_lines(d):
+    """G19.160: closed, but the head is not in main. Not read is not clean, and it is no loss either."""
+    return [f"LOST #{x['pr']}: closed, head {x['head'][:9]} has {x['ahead']} commit(s) main lacks"
+            for x in d.get("lost") or []] + [
+            f"NOT CHECKED{'' if x['pr'] is None else ' #' + str(x['pr'])}: {x['why']}" for x in d.get("not_checked") or []]
 
 
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
-    for x in d.get("lost") or []:                          # G19.160: closed, but the head is not in main
-        out.append(f"LOST #{x['pr']}: closed, head {x['head'][:9]} has {x['ahead']} commit(s) main lacks")
+    out += _lost_lines(d)
     run = d.get("run")
     if run:                                                # G18.90: what the newest started run said, also when it left no row
         out.append(f"newest started run: pid {run['pid']}, {'running' if run['alive'] else 'ended'}; its output: {run['log']}")
@@ -1275,6 +1333,12 @@ def _run_alone(a, gh):
     return 0 if r["ok"] else 3
 
 
+def _status(a):
+    r = status(a.repo, _status_gh(a.repo))
+    emit(r, a.json, status_lines)
+    return 0 if r["ok"] else 3
+
+
 def main(argv=None, prog="fieldkit ship batch"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr"])
@@ -1291,9 +1355,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
         if a.verb == "status":
-            r = status(a.repo, _status_gh(a.repo))
-            emit(r, a.json, status_lines)
-            return 0
+            return _status(a)
         gh = BatchGH(a.repo)
         if a.verb == "collect":
             r = dict(collect(gh, None, a.max_n), ok=True)

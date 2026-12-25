@@ -1264,13 +1264,80 @@ def test_a_member_whose_head_moved_after_the_merge_stays_open_with_a_comment():
     assert g.closed == [2] and [n for n, _ in g.said] == [1] and "bbbbbbbbb" in g.said[0][1]
 
 
-def test_status_names_a_closed_pr_whose_head_is_not_in_main():
-    class G:
-        def closed_recent(self, day=None):
-            return [{"number": 5, "headRefOid": "c" * 40}, {"number": 6, "headRefOid": "d" * 40}]
+class ClosedGH:
+    """GitHub's list of closed, unmerged pull requests, as (number, head); `asked` counts the questions."""
+    CLOSED_PAGE = 200
 
-        def unmerged(self, head, base="main"):
-            return 1 if head[0] == "c" else 0
-    d = {"last": [], "lost": batch.lost_heads(G())}
-    assert [x for x in batch.status_lines(d) if x.startswith("LOST")] == [
-        "LOST #5: closed, head ccccccccc has 1 commit(s) main lacks"]
+    def __init__(self, rows):
+        self.rows, self.asked = rows, 0
+
+    def closed_unmerged(self, day=None):
+        self.asked += 1
+        return [{"number": n, "headRefOid": head} for n, head in self.rows]
+
+
+def _closed_heads(bare, n):
+    """`n` commits that main lacks, each only under GitHub's own name refs/pull/N/head: [(N, head)]."""
+    rows = []
+    for i in range(1, n + 1):
+        head = git(bare, "commit-tree", "main^{tree}", "-p", "main", "-m", f"closed {i}")
+        git(bare, "update-ref", f"refs/pull/{i}/head", head)
+        rows.append((i, head))
+    return rows
+
+
+def _found(repo, gh):
+    return [x for x in batch.status_lines(batch.status(repo, gh)) if x.startswith(("LOST", "NOT CHECKED"))]
+
+
+def test_status_names_a_closed_pr_whose_head_is_not_in_main(world):
+    [(n, head)] = _closed_heads(world["bare"], 1)
+    assert mp._git(world["repo"], "cat-file", "-e", head, check=False).returncode, "this clone does not hold it yet"
+    assert _found(world["repo"], ClosedGH([(n, head), (6, world["gh"].head("main"))])) == [
+        f"LOST #1: closed, head {head[:9]} has 1 commit(s) main lacks"]
+
+
+def test_status_asks_the_same_number_of_questions_for_a_long_list(world, monkeypatch):
+    """2026-12-25: one GitHub question for each closed pull request, about 160 s for 200 of them."""
+    rows, calls, real = _closed_heads(world["bare"], 12), [], mp._git
+    monkeypatch.setattr(mp, "_git", lambda *a, **k: calls.append(a) or real(*a, **k))
+
+    def cost(some):
+        calls.clear()
+        gh = ClosedGH(some)
+        assert len(batch.lost_heads(gh, world["repo"])["lost"]) == len(some)
+        return gh.asked, len(calls)
+    assert cost(rows[:1]) == cost(rows[1:]) == (1, 5)
+
+
+def test_status_says_when_the_closed_list_was_cut(world):
+    head = world["gh"].head("main")
+    gh = ClosedGH([(1, head), (2, head)])
+    assert _found(world["repo"], gh) == []
+    gh.CLOSED_PAGE = 2
+    assert _found(world["repo"], gh) == [
+        "NOT CHECKED: the list was cut at 2 closed pull requests; the rest were not looked at"]
+
+
+def test_a_head_nobody_can_read_is_not_checked_and_never_lost(world):
+    d = batch.status(world["repo"], ClosedGH([(7, "e" * 40), (8, world["gh"].head("main"))]))
+    assert d["lost"] == [] and d["ok"] is False
+    assert [x for x in batch.status_lines(d) if x.startswith(("LOST", "NOT"))] == [
+        "NOT CHECKED #7: its head eeeeeeeee is not in this clone and could not be fetched"]
+
+
+def test_status_keeps_the_local_lines_when_github_does_not_answer(world, monkeypatch, capsys):
+    class Down(ClosedGH):
+        def closed_unmerged(self, day=None):
+            raise RuntimeError("gh pr list -R: no network")
+    batch.journal(world["repo"], "merged", pr=9, members=[1])
+    monkeypatch.setattr(batch, "_status_gh", lambda repo: Down([]))
+    assert batch.main(["status", "--repo", str(world["repo"])]) == 3
+    out = capsys.readouterr().out
+    assert out.startswith("merged {") and "\nNOT CHECKED: gh pr list -R: no network\n" in out and "LOST" not in out
+
+
+def test_status_of_a_repository_without_a_remote_asks_nobody(tmp_path, capsys):
+    git(tmp_path, "init", "-q")
+    assert batch.main(["status", "--repo", str(tmp_path)]) == 0
+    assert "NOT CHECKED" not in capsys.readouterr().out
