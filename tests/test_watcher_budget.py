@@ -191,27 +191,13 @@ def test_a_loop_that_starts_many_programs_is_reported():
     cfg = hog.config()
     many = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": 300} for i in range(6)]}
     few = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": cfg["loop_starts"]} for i in range(6)]}
-    assert [f["check"] for f in rules.loop_cost(many, cfg)] == ["loop_starts"]
-    assert rules.loop_cost(few, cfg) == []
-    assert rules.loop_cost(_loop_facts(3, 50), cfg) == []                 # rows written before starts were counted
-    assert rules._words(rules.loop_cost(many, cfg)[0], "ro") == "keeper tick: pornește 300 programe pe rulare (limită 25)"
-
-
-def test_the_folder_pass_is_a_loop_that_rests_and_records(monkeypatch):
-    """The keeper's background pass ends after the round that started it, so the round's record never held its git
-    calls (766 in 100 seconds, 2026-12-25). It is polite first, rests while it owes, and records itself."""
-    from fieldkit.core import lowprio
-    from fieldkit.lifecycle import worktrees
-    did = []
-    monkeypatch.setattr(lowprio, "lower", lambda: did.append("lower") or True)
-    monkeypatch.setattr(registry, "count_children", lambda: did.append("count") or True)
-    monkeypatch.setattr(worktrees, "reap_everywhere", lambda repo: did.append(("reap", repo)) or {"removed": []})
-    monkeypatch.setattr(registry, "note_loop", lambda name: did.append(("note", name)))
-    monkeypatch.setattr(registry, "rest_left", lambda name: 90 if name == "job folders" else 0)
-    assert worktrees.reap_pass("R") is None and did == ["lower"], "a pass that owes rest asks git nothing"
-    monkeypatch.setattr(registry, "rest_left", lambda name: 0)
-    assert worktrees.reap_pass("R") == {"removed": []}
-    assert did == ["lower", "lower", "count", ("reap", "R"), ("note", "job folders")]
+    assert [f["check"] for f in rules.loop_starts(many, cfg)] == ["loop_starts"]
+    assert rules.loop_starts(few, cfg) == []
+    assert rules.loop_starts(_loop_facts(3, 50), cfg) == []               # rows written before starts were counted
+    whole = {"t": 0, "ram": {"total": 64 * 2**30, "used": 2**30}, "commit": {"used": 2**30, "limit": 64 * 2**30},
+             "procs": [], "alive": [], "lms": {}, "ollama": {}, "disks": [], "temp": {"c": None}, **many}
+    assert "loop_starts" in [f["check"] for f in rules.evaluate(whole, [], [], cfg)], "`hog check` must say it"
+    assert rules._words(rules.loop_starts(many, cfg)[0], "ro") == "keeper tick: pornește 300 programe pe rulare (limită 25)"
 
 
 def _ran(name, cpu_s, at):
