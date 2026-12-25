@@ -1227,6 +1227,8 @@ def _close(t, status, note, pr, source, gate_fn):
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
+    if extra.get("verdict") == "send_back":
+        hold_pr({"pr": pr or t.get("pr"), "verdict_why": extra.get("verdict_why")})   # G19.156: this road holds it too
     return True
 
 

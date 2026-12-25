@@ -1623,7 +1623,7 @@ rules:
   - id: loop.a-sent-back-job-holds-its-pr-and-a-failed-job-keeps-its-commit
     dont: "Leave a pull request final after its reviewer sent the job back, or remove a job's folder while its newest commit is on no branch."
     cost: "2026-12-25 19:27: two green declared pull requests (half-done work) waited for the merge queue after send_back; at 19:17 a failed job's commit fda232389 was on no branch and not on GitHub when its folder went."
-    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job."
+    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job. Both roads that record send_back hold it (`tasks._close` too); `batch.collect` leaves a pull request whose job's newest verdict is send_back, whatever its label says; save_orphan never moves an earlier kept/ branch (a second one gets -SHA)."
     proof: "tests/test_sent_back_holds_pr.py"
   - id: data.a-fake-writer-hides-what-the-real-one-overwrites
     dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."

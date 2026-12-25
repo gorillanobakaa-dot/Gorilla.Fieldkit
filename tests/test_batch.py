@@ -1228,3 +1228,21 @@ def test_the_next_round_leaves_out_a_member_merged_during_the_last_one(world):
         return inner(n)
     batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
     assert [x["members"] for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"] == [[1]]
+
+
+def test_collect_leaves_a_pr_whose_job_was_sent_back_whatever_its_label_says(world):
+    """G19.156: the batch took a green declared PR while its reviewer's verdict stood at send_back."""
+    w, gh = world, world["gh"]
+    w["pr"](1, "feat/p1", card="p1.txt")
+    w["pr"](2, "feat/p2", card="p2.txt")
+    c = batch.collect(gh, POL, parked=no_parked, sent_back=lambda: {2: "half done"})
+    assert [m["pr"] for m in c["take"]] == [1]
+    assert [(x["pr"], x["why"]) for x in c["left"]] == [(2, "its job was sent back by the reviewer: half done")]
+
+
+def test_sent_back_prs_reads_the_newest_verdict_of_each_job(monkeypatch):
+    from fieldkit.lifecycle import tasks
+    monkeypatch.setattr(tasks, "ledger", lambda: {
+        "a": {"pr": "https://github.com/o/r/pull/5", "verdict": "send_back", "verdict_why": "missing parts"},
+        "b": {"pr": "https://github.com/o/r/pull/6", "verdict": "pass"}, "c": {"pr": "", "verdict": "send_back"}})
+    assert batch.sent_back_prs() == {5: "missing parts"}

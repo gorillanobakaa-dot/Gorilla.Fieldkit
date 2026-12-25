@@ -41,3 +41,13 @@ def test_refusals_of_one_job_newest_first(tmp_path):
     refusals.record("guard", "other job", root=tmp_path, job="T-20261225-000000-aaaaaa")
     rows = refusals.of_job(job, root=tmp_path)
     assert [r["text"] for r in rows] == ["refused 2", "refused 1", "refused 0"]
+
+
+def test_close_holds_the_pr_when_it_records_a_send_back(monkeypatch):
+    held = []
+    monkeypatch.setattr(tasks, "hold_pr", lambda rec, gh=None: held.append(rec))
+    monkeypatch.setattr(tasks, "_append", lambda rec: None)
+    t = {"id": "T-x", "accept": "true"}
+    tasks._close(t, "done", "n", "https://github.com/o/r/pull/9", "local",
+                 lambda *a: {"kind": "send_back", "why": "half done"})
+    assert held and held[0]["pr"].endswith("/pull/9") and held[0]["verdict_why"] == "half done"

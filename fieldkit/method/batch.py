@@ -214,7 +214,19 @@ def _not_wanted(pr, pol, parked):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
+def sent_back_prs():
+    """G19.156: {pull request number: why} for every job whose newest verdict is send_back, whatever the PR's label says
+    (the job's own next push sets the label again). One read of the ledger."""
+    from fieldkit.lifecycle import tasks
+    out = {}
+    for t in tasks.ledger().values():
+        m = re.search(r"/pull/(\d+)\s*$", str(t.get("pr") or ""))
+        if m and t.get("verdict") == "send_back":
+            out[int(m.group(1))] = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
+    return out
+
+
+def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
     """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub.
     `only` (--only N ...) is applied before any CI read: 2026-12-09 main went red because `build --only 0` still read
     the CI of every open PR and GitHub answered "slow down" (secondary rate limit) to the e2e jobs."""
@@ -227,10 +239,13 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
+    back = sent_back()
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked)
+        if not why and pr["number"] in back:
+            why = f"its job was sent back by the reviewer: {back[pr['number']]}"
         leave(pr, why) if why else rest.append(pr)
     need = pol.get("need_checks") or train.NEED_OS
     with ThreadPoolExecutor(READERS) as pool:
