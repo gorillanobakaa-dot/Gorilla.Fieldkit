@@ -289,3 +289,10 @@ def test_full_local_uuid_matches_a_short_row_id():
 def test_a_record_filed_under_the_local_id_also_allows_the_archive(tmp_path, monkeypatch):
     brevity.write_record("local_x", True, [], [], now=T0 + 60)
     assert refusal(tmp_path, monkeypatch) is None
+
+
+def test_old_silent_sessions_are_folded_into_one_count():
+    rows = [{"state": "working", "age_min": 5000}, {"state": "waiting-on-pr", "age_min": 50000},
+            {"state": "idle", "age_min": 10}]
+    live, n = brevity.fold_old(rows)
+    assert len(live) == 2 and n == 1

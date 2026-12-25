@@ -328,6 +328,13 @@ def is_ended(rec, sid, leads, now):
     return rec.get("via") == "hook" or gone_proof(sid, rec)[0]
 
 
+def long_silent(rec, sid, leads, now):
+    """A station two leases lapsed and not heard for THIN_AFTER_S: shown as ENDED (folded into one counted line) and
+    out of the alarm. Display only: nothing is ended, archived or taken over, and its next check-in lists it again.
+    2026-12-25: 280 such stations stood as MISSING in the comms check."""
+    return sid not in leads and not rec.get("off") and misses(rec, now) >= 2 and now - _heard(rec) >= THIN_AFTER_S
+
+
 def gone_proof(sid, rec):
     """-> (True, why) for a station whose session is unknown and that has no process and no session file on this
     computer. Proof, never time alone (rules/CORE.md LONG HORIZON): the caller already saw its leases lapse."""
@@ -1202,6 +1209,48 @@ def resolve_to(me, to, net, now, stations=None):
     return to, None, ""
 
 
+def _tell_unread_zero_notes(net, now, inbox_add=None):
+    """A note to Zero unread for longer than one round of the net is ONE inbox line, once per oldest note (a new line
+    only when a newer oldest note goes stale). Nothing is retired: the line says so, Zero's seat moves only by proof."""
+    try:
+        from ..peers import unread_ledger as ul
+        rows = [r for r in ul.open_rows() if r["owner"] == ul.ZERO and now - float(r["ts"]) > 60 * float(cfg(net, "interval_min"))]
+    except Exception:  # noqa: BLE001 - a broken ledger never stops the check
+        return []
+    if not rows:
+        return []
+    oldest = rows[0]["id"]
+    with _Lock():
+        cur = load_stations()
+        if cur["meta"].get("zero_unread_told") == oldest:
+            return []
+        cur["meta"]["zero_unread_told"] = oldest
+        save_stations(cur)
+    title = f"net: {len(rows)} note(s) to Zero unread (oldest {int((now - float(rows[0]['ts'])) // 3600)} h)"
+    why = (f"Zero {zero_of(net)} has not read them; senders may think they were told. Each roadblock in them needs "
+           "its own plan row. Nothing is moved on silence alone.")
+    try:
+        if inbox_add:
+            inbox_add(title, why, "")
+        else:
+            from ..autopilot import inbox
+            inbox.add(title, why, "fieldkit zero", kind="net")
+    except Exception as e:  # noqa: BLE001
+        return [f"unread-note line not filed: {e}"]
+    return [f"{len(rows)} unread note(s) to Zero -> inbox"]
+
+
+def zero_silence(net, now, stations=None):
+    """"" when Zero's lease holds, else one plain line saying how long Zero has written nothing. Silence moves no seat."""
+    zero = zero_of(net)
+    rec = (stations if stations is not None else load_stations()["stations"]).get(zero)
+    if not zero or (rec and misses(rec, now) == 0):
+        return ""
+    since = f"{int(max(0, now - _heard(rec)) // 3600)} h" if rec and _heard(rec) else "ever"
+    return (f"NO PROOF OF A LIVE ZERO: {zero} has written nothing for {since}; this note waits unread "
+            "(it is in the ledger; `fieldkit zero` shows who holds the seat)")
+
+
 def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
     now = time.time() if now is None else now
     net = load_net()
@@ -1239,7 +1288,8 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
         if isinstance(wake_res, dict) and wake_res.get("ok"):
             pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
                                       "detail": f"woke via Zero ({wake_res.get('wake')})"}]
-    return {"entry": e, "pushed": pushed, "wake": wake_res}
+    silence = zero_silence(net, now, st) if to.split("@")[0] == "zero" or to == zero_of(net) else ""
+    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": silence}
 
 
 def _ledger(e, owners):
@@ -1612,7 +1662,9 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         # session ended or sits idle, which nobody can act on (59 of 83 inbox items, 2026-10-25..27, were these).
         # Zero, the 2IC and stations that check in by hand keep the alarm; a hung headless job is liveness's.
         ended = is_ended(rec, s, leads, now)
-        if ended:
+        if not ended and long_silent(rec, s, leads, now):
+            state, ended = "ENDED", True
+        elif ended:
             state = "ENDED"
             if rec.get("via") != "hook":              # proven gone (no session, no process): shown once, then dropped
                 if rec.get("gone"):
@@ -1647,6 +1699,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 events.append(f"{s} -> inbox")
             except Exception as e:  # noqa: BLE001
                 events.append(f"{s}: inbox not written ({e})")
+    events += _tell_unread_zero_notes(net, now, inbox_add)
     with _Lock():
         cur = load_stations()
         for s, rec in st["stations"].items():
@@ -2040,7 +2093,7 @@ def status(now=None):
     net = load_net()
     st = load_stations()["stations"]
     leads = leads_of(net)
-    rows = [{"station": s, "state": "ENDED" if is_ended(r, s, leads, now) else shown_state(s, r, zero_of(net), now),
+    rows = [{"station": s, "state": "ENDED" if is_ended(r, s, leads, now) or long_silent(r, s, leads, now) else shown_state(s, r, zero_of(net), now),
              "kind": r.get("kind"), "last": r.get("last"),
              "sitrep": r.get("sitrep"), "name": r.get("name"), "via": r.get("via"), "tag": tag_of(s) or r.get("tag") or ""}
             for s, r in sorted(st.items())]
@@ -2422,7 +2475,7 @@ def main(argv=None, prog="fieldkit zero"):
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")
                          + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
-                  + pushed_lines(r["pushed"]))
+                  + ([r["zero_silence"]] if r.get("zero_silence") else []) + pushed_lines(r["pushed"]))
             return OK
         if verb == "ack":
             if not a.rest:

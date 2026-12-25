@@ -224,3 +224,9 @@ procedures:
          run: "fieldkit icons crisp branding {source_branding} --out {built_branding}", check: "fieldkit icons crisp branding {source_branding} --out {built_branding}",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_icons_look.py]}
 
+
+  - id: silent-zero
+    title: "A note to Zero stays unread, or the lists drown the living in the finished"
+    steps:
+      - {id: Z1, does: "Send the note: the sender reads at once whether Zero has proof of life; look at the roll and fold the long silent.", say: {es: "Envía la nota: quien la envía lee al instante si Zero está vivo; mira la lista y pliega a los silenciosos de hace días.", it: "Invia la nota: chi la manda legge subito se Zero è vivo; guarda l'elenco e raccogli i silenziosi da giorni.", pt: "Envie a nota: quem envia lê logo se o Zero está vivo; veja a lista e dobre os silenciosos há dias.", ro: "Trimite nota: cine o trimite citește pe loc dacă Zero e viu; privește lista și strânge-i pe cei tăcuți de zile."},
+         run: "fieldkit zero send --to zero \"hello\"", check: "fieldkit zero check", systems: [linux, windows], next: null, enforced_by: [ci:test_zero_stations_thinned.py, ci:test_brevity.py]}

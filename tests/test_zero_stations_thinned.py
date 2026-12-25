@@ -154,3 +154,24 @@ def test_a_source_that_failed_is_named_and_github_is_not_said_twice():
     said = gather.not_read(f, lambda key, names: names)
     assert said == [f"{gather.NAMES['net']}, {gather.NAMES['tidy']}"] and gather.not_read({}, None) == []
     assert all("{names}" in p["source_lost"] for p in gather.phrases().values())
+
+
+def test_a_station_silent_for_days_is_folded_and_leaves_the_alarm_but_zero_does_not():
+    now = T0 + 10 * DAY
+    hand = f"claude:99999999@{HOST}"
+    registry(**{hand: (T0, {})})
+    r = net.check(heal=False, now=now, inbox_add=lambda *a: None, board=False)
+    assert {x["station"]: x["state"] for x in r["rows"]}[hand] == "ENDED"
+    assert not any(x["state"] == "MISSING" and x["station"] == hand for x in r["rows"])
+    assert hand in names()                                  # folded, never removed on time alone
+
+
+def test_a_note_to_a_silent_zero_says_so_to_the_sender_and_once_to_the_owner():
+    now = T0 + 20 * 3600
+    registry()
+    told = []
+    r = net.send(f"claude:bbbbbbbb@{HOST}", "roadblock", to="zero", now=now)
+    assert "NO PROOF OF A LIVE ZERO" in r["zero_silence"] and "20 h" in r["zero_silence"]
+    for _ in range(2):
+        net.check(heal=False, now=now + 3600, inbox_add=lambda *a: told.append(a), board=False)
+    assert len([t for t in told if "unread" in t[0]]) == 1  # said once, not at every check
