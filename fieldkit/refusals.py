@@ -74,6 +74,24 @@ def _rows(root):
     return out
 
 
+def of_job(job, root=None, most=20):
+    """G19.156: the refused commands of one job, newest first (at most `most`); the ledger is read line by line."""
+    p, rows = state(root) / LEDGER, []
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                if job in ln:
+                    try:
+                        r = json.loads(ln)
+                    except ValueError:
+                        continue
+                    if r.get("job") == job:
+                        rows.append(r)
+    except OSError:
+        pass
+    return sorted(rows, key=lambda r: r.get("t", ""), reverse=True)[:most]
+
+
 def _open_row(root, key, n, text, tool):
     """Append the one row for `key` to the open-problems table unless it is already there. -> the row number or 0."""
     p = state(root) / PROBLEMS
@@ -561,6 +579,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     lp = sub.add_parser("list", help="every refusal reason and how often it happened")
     lp.add_argument("--json", action="store_true", dest="json_list")
+    lp.add_argument("--job", help="only the refusals of this job id, newest first")
     rp = sub.add_parser("record", help="record one refusal from a script")
     rp.add_argument("tool")
     rp.add_argument("text")
@@ -570,6 +589,16 @@ def main(argv=None):
     cp.add_argument("key")
     cp.add_argument("--test", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "list" and a.job:
+        rows = of_job(a.job)
+        if a.json or a.json_list:
+            print(json.dumps(rows, indent=1))
+            return 0
+        for x in rows:
+            print(f"{x.get('t', '')}  {x.get('tool', '')}: {(x.get('command') or x.get('text') or '')[:150]}")
+        print("" if rows else f"no refusals recorded for {a.job}")
+        print("NEXT: fieldkit refusals list")
+        return 0
     if a.cmd == "list":                   # G17.29 wave 2c: the Rust reader, the Python one when it is not here
         from .desk import rust_w2c
         got = rust_w2c.ask("refusals", ["refusals", "list", "--state", state(None), "--policy", POLICY] + (["--json"] if a.json or a.json_list else []))
