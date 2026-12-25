@@ -1529,7 +1529,7 @@ def cmd_inbox(a):
             it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
-                          covers=a.covers or "", check=a.check, repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
+                          covers=a.covers or "", check=getattr(a, "check", ""), repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
                           snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", changed=getattr(a, "changed", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         if it.get("routed") == "refused":                 # P54: the refusal first, then ONE complete example
             print("REFUSED: " + it["why"])
