@@ -292,7 +292,7 @@ def defaults_section(repo=".") -> str:
 
 
 HEADLINE = "The first AI harness built for neurodivergent people"
-WHO_FOR = ("For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. "
+WHO_FOR = ("For people with ADHD, autism, dyslexia or bipolar disorder, people with no IT background, and people with no money. "
            "Free, offline, made for old laptops.")
 WHO_BLOCK = f"# {HEADLINE}\n\n{WHO_FOR}\n"   # G16.3: Fieldkit's own release page opens with this, before anything else
 

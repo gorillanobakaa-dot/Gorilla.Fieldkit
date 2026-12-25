@@ -1,6 +1,6 @@
 # The first AI harness built for neurodivergent people
 
-For people with ADHD, autism or dyslexia, people with no IT background, and people with no money. Free, offline, made for old laptops.
+For people with ADHD, autism, dyslexia or bipolar disorder, people with no IT background, and people with no money. Free, offline, made for old laptops.
 
 ## What this is
 

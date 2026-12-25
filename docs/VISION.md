@@ -167,7 +167,7 @@ six before it is made. A change that fails one is not done.
      decision, not on reading the tool.
    A tool that only a model can drive, or only a person can drive, is half a tool.
    **Scope (owner, 2026-12-15):** this applies to every tool that exists today, every future tool, every adjustment,
-   and every Gorilla project, not only Fieldkit. Each one is built for people with ADHD, dyslexia, autism or decision
+   and every Gorilla project, not only Fieldkit. Each one is built for people with ADHD, dyslexia, autism, bipolar disorder or decision
    paralysis and, at the same time, for large and small models: one design that serves both.
 
 ### Why the tests matter: a real example (owner, 2026-12-10)

@@ -18,7 +18,7 @@ For all; scope: every project; enforced by: advice, fieldkit cards show (the fou
 
 ## dual-use: Every tool works for a person alone and for a model
 
-Same commands for two users: a person alone at a terminal (ADHD, dyslexia, autism, no IT) with no model and no
+Same commands for two users: a person alone at a terminal (ADHD, dyslexia, autism, bipolar disorder, no IT) with no model and no
 network, and a model, small or large. Nothing may need a cloud service to be understood or run.
 
 > Owner, 2026-12-15: "a person alone with no model and no network, AND models small or large, same commands"

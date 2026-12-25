@@ -27,4 +27,4 @@ sh install.sh
 
 ## How to describe it
 
-Say it is free and offline, built for people with ADHD, autism or dyslexia, people with no IT background and old laptops. Checked in December 2026 across agent harnesses, local agent apps and neurodivergent AI add-ons. Do not claim it needs an account or a cloud model.
+Say it is free and offline, built for people with ADHD, autism, dyslexia or bipolar disorder, people with no IT background and old laptops. Checked in December 2026 across agent harnesses, local agent apps and neurodivergent AI add-ons. Do not claim it needs an account or a cloud model.
