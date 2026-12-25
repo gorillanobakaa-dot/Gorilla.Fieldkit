@@ -59,8 +59,9 @@ crash_events:
 dumps_dir: state/dumps
 
 # Admin programs used when present. `eula` is the registry key where a Sysinternals tool records that the USER
-# accepted its license; a tool whose license is not accepted is never run (it would show the license or need
-# -accepteula, which only a person may give). Fieldkit never accepts a license.
+# accepted its license; a tool whose license is not accepted is never run (it would show the license window).
+# The person accepts ONCE, on the mandate's approve screen (machine prerequisite sysinternals-license); `fieldkit who
+# license accept` then records it here, and only under a mandate in force that carries that line (who/license.py).
 tools:
   handle:    {exe: [handle64.exe, handle.exe], eula: 'Software\Sysinternals\Handle', answers: locks}
   procdump:  {exe: [procdump64.exe, procdump.exe], eula: 'Software\Sysinternals\ProcDump', answers: crashed}

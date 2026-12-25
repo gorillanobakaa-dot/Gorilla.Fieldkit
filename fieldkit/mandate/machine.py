@@ -104,7 +104,19 @@ def _link_rescue_firewall():
     return link_keepalive.rescue_firewall_present()
 
 
-VERIFY = {"longpaths_enabled": _longpaths, "git_longpaths": _git_longpaths, "scratch_exclusion": _scratch_exclusion,
+def _sysinternals_license():
+    # every Sysinternals program of who.yaml has the person's yes (fieldkit/who/license.py); nothing to accept off Windows
+    from ..who import license
+    return license.present()
+
+
+def _sysinternals_installed():
+    # every Sysinternals program of who.yaml is on this computer (fieldkit/who/fetch.py); nothing to install off Windows
+    from ..who import fetch
+    return fetch.present()
+
+
+VERIFY = {"sysinternals_installed": _sysinternals_installed, "sysinternals_license": _sysinternals_license, "longpaths_enabled": _longpaths, "git_longpaths": _git_longpaths, "scratch_exclusion": _scratch_exclusion,
           "link_keepalive": _link_keepalive, "link_rescue_firewall": _link_rescue_firewall,
           "telemetry_firewall_task": _telemetry_firewall_task}
 
@@ -125,7 +137,8 @@ def door_lines(m):
         how = "ELEVATED (one UAC click the first time)" if e.get("admin") else "as you"
         src = f"script {e['script']} sha256 {str(e.get('sha256', '?'))[:16]}..." if e.get("script") else \
             f"command {' '.join(map(str, e.get('command') or []))}"
-        out.append(f"MACHINE PREREQUISITE {e['id']} ({e.get('os', 'any')}, {how}): {e.get('what', '')}; COST: "
+        need = f"YOUR YES IS NEEDED FOR: {e['needed_for']}. " if e.get("needed_for") else ""   # plain, first
+        out.append(f"{need}MACHINE PREREQUISITE {e['id']} ({e.get('os', 'any')}, {how}): {e.get('what', '')}; COST: "
                    f"{e.get('cost', 'none stated')}; {src}; undo: fieldkit mandate prereqs undo {e['id']}")
     return out
 
@@ -350,7 +363,7 @@ def undo(m, ident, run=fkproc.run, elevate_fn=None, say=print):
     cmd = [str(x) for x in (e.get("undo_command") or [])]
     if not cmd:
         return 2, [f"{ident}: no undo_command"]
-    r = run([shutil.which(cmd[0]) or cmd[0]] + cmd[1:], capture_output=True, text=True)
+    r = run(command_argv(cmd), capture_output=True, text=True, cwd=str(_root()))   # python3 = this Python, as apply
     return (0 if r.returncode == 0 else 3), [f"{ident}: undo exit {r.returncode}"]
 
 

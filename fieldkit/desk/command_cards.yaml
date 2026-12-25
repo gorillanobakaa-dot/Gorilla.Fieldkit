@@ -516,6 +516,9 @@ who started:
 who talks:
   draft: true
   title: who talks on the network
+who license:
+  draft: true
+  title: 'the Sysinternals license: what is accepted and by whom; accept only under the mandate line (accept | undo)'
 who tools:
   draft: true
   title: which admin programs are here, and their license state

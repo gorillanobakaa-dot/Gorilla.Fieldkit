@@ -198,8 +198,11 @@ Never hand-write PowerShell or `ps` pipelines for these; each answer comes first
 | Who talks on the network | `fieldkit who talks [PID]` | `fk talkers` |
 | Keep a record of starts for later (event-driven, months, a few MB; `--cost` shows its CPU use) | `fieldkit who record` | `fk who-record` |
 | Which admin programs are here, and is their license accepted | `fieldkit who tools` | `fk who-tools` |
+| The Sysinternals license: accepted or not, and by whom (the mandate or the person) | `fieldkit who license` | `fk who-license` |
 
-A Sysinternals tool runs only after a person accepted its license once; never pass `-accepteula`. File it with
-`fieldkit inbox add ... --kind hardline` instead. `fieldkit exam` refuses to load a local model above 70% RAM or larger
+A Sysinternals tool runs only after a person accepted its license; never pass `-accepteula` and never write the
+registry value yourself. The person accepts ONCE, on the mandate's approve screen (the line `sysinternals-license`);
+`fieldkit mandate start` then runs `fieldkit who license accept`, which refuses without that line. Missing programs
+come the same way: the line `sysinternals-installed` runs `fieldkit who tools install` (winget, Microsoft's package). `fieldkit exam` refuses to load a local model above 70% RAM or larger
 than the free memory, and unloads what it loaded.
 
