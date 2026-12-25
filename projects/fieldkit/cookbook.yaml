@@ -129,6 +129,12 @@ procedures:
          run: "fieldkit ship push --tag v{v}", check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: R3, enforced_by: [gate:tag-guard, ci:test_redleft.py]}
       - {id: R3, uses: github/publish, with: {tag: "v{v}"}, systems: [linux, windows], next: null}
 
+  - id: github-marketplace
+    title: "Put the Fieldkit action on the GitHub Marketplace"
+    steps:
+      - {id: M1, does: "After the merge and before the tag, open the page of a new release on GitHub, tick the Marketplace box, read what GitHub refuses in action.yml of main, and close the page without publishing.", say: {es: "Después de la fusión y antes de la etiqueta, abre en GitHub la página de una versión nueva, marca la casilla del Marketplace, lee lo que GitHub rechaza en action.yml de main y cierra la página sin publicar.", it: "Dopo la fusione e prima del tag, apri su GitHub la pagina di un nuovo rilascio, spunta la casella del Marketplace, leggi che cosa GitHub rifiuta in action.yml di main e chiudi la pagina senza pubblicare.", pt: "Depois da fusão e antes da etiqueta, abra no GitHub a página de uma versão nova, marque a caixa do Marketplace, leia o que o GitHub recusa em action.yml de main e feche a página sem publicar.", ro: "După unire și înainte de etichetă, deschide pe GitHub pagina unei versiuni noi, bifează căsuța Marketplace, citește ce refuză GitHub în action.yml din main și închide pagina fără să publici."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_store_packages.py]}
+
   - id: two-answers
     title: "Two commands give two answers to one question: find both and leave one"
     steps:

@@ -16,7 +16,7 @@ Parts 1 and 2 are the shared core of every Gorilla project.
 
 ## The edge: the first AI harness built for neurodivergent people
 
-No harness from Google, Anthropic or OpenAI is built for people with ADHD, autism, dyslexia or decision paralysis,
+No harness from Google, Anthropic or OpenAI is built for people with ADHD, autism, dyslexia, bipolar disorder or decision paralysis,
 and there are many of them. Fieldkit's edge is how it speaks: reports, review and inbox put the action first, on one
 short screen, use colour and space, keep fixed numbered lines so the same thing is in the same place every time, and
 end with one next step. The measure is four: people in general hold about four things in mind at once (Cowan, 2001;

@@ -671,12 +671,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.2
+      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.3
 ```
 
 A finding makes the check red. It names the file and the line, and hides the secret itself:
 
-![GitHub names the file and the line where the scan found a key, and hides the key itself](docs/img/v0.12.2/action-findings.png)
+![GitHub names the file and the line where the scan found a key, and hides the key itself](docs/img/v0.12.3/action-findings.png)
 
 Email addresses are fine in your project? Add `with:` and `allow-emails: true` under the last line. A real key that was
 public must be replaced, not only deleted.

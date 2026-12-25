@@ -1,5 +1,5 @@
 name: Gorilla Fieldkit privacy scan
-description: Finds passwords, keys, personal paths and email addresses in your files before the world sees them. Runs on the runner; sends nothing out.
+description: Finds passwords, keys, personal paths and emails in your files before others see them. Sends nothing out.
 author: gorillanobakaa-dot
 branding:
   icon: shield
