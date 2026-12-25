@@ -1,8 +1,8 @@
 # G12.2: each mutation must make tests/test_train_by_itself.py fail
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - "    if p.train_running():\n        return []"
-  - "    if False:\n        return []"
+  - "    return p.train_running() or any("
+  - "    return False or any("
   why: a live train is never doubled
 - file: fieldkit/lifecycle/keeper.py
   swap:
