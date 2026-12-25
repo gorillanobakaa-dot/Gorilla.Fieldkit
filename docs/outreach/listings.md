@@ -133,7 +133,8 @@ state this in the PyPI description.
 Two packages are ready: `plugins/gorilla-fieldkit` for Claude (one skill, nothing else: its form refuses every file it
 does not know) and `plugins/antigravity/gorilla-fieldkit` (the same skill, and the local server `fieldkit mcp`). They
 serve the first two stores: `claude plugin validate --strict` and `agy plugin validate --strict` both pass
-(2026-12-25). Sent to Claude's store on 2026-12-25 (state: its security scan runs); not sent to Antigravity. What
+(2026-12-25). Sent to Claude's store on 2026-12-25 (its security scan passed; its policy check wants a person's approval, so an
+appeal is next). Sent to Antigravity's interest form on 2026-12-25; no answer yet. What
 to do and what not to do there: `claude-store.md`. Read from search results, not
 from every full page: read the official page again before sending.
 
