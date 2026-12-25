@@ -1127,7 +1127,7 @@ signatures:
   fix: "flash.chain keeps the program and its parents when the details can not be read; the failure now lists the windows of others"
 
 - id: ci-test-over-its-own-limit
-  pattern: "TEST-LIMIT: \\S+ ran \\d+s, over its limit|ended with no test report \\(timed out or killed\\)"
+  pattern: "TEST-LIMIT: .+ ran \\d+s, over its limit|ended with no test report \\(timed out or killed\\)"
   whole_log: true
   gate: tests/test_cihang.py
   source: "PR 3324 run 51834330157 on 2026-12-25: a Windows test waited for a keyboard, the shard stood 89 minutes, then ci_tests.py crashed on a missing test report"

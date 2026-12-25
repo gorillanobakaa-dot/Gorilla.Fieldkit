@@ -572,6 +572,7 @@ def _main(argv):
             if not report.is_file():                  # G19.158: a timed-out shard wrote no report: no receipt from nothing
                 print(f"ci-tests: shard {shard} ended with no test report (timed out or killed); last: "
                       f"{last_test_line(shard_log(shard)) if shard else 'unknown'}; no receipt written", flush=True)
+                status = status or 1                  # nothing proves that the tests passed
             elif status == 0 or passed_nodes:         # C5: a red run still records what passed
                 import ci_file_proof as _cfp
                 write_receipt(Path(proof), report, tests, identity, nodes=passed_nodes,

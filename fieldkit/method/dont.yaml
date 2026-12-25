@@ -1643,5 +1643,5 @@ rules:
   - id: ci.a-test-has-a-time-limit-of-its-own
     dont: "Leave a test that waits for an answer nobody can give to the wall limit of the shard, and let the CI script crash on the report that was never written."
     cost: "2026-12-25 (PR 3324, run 51834330157): a Windows shard stood 89 minutes on one test, then ci_tests.py ended in FileNotFoundError."
-    do: "One limit per test (hang.test_minutes in .github/ci.yaml); a test over it is named, its programs end, the shard goes on. A shard with no report writes no receipt and ends with one plain line."
+    do: "One limit per test (hang.test_minutes in .github/ci.yaml); a test over it is named and fails, and its worker is ended when it waits inside its own process. Arm the limit in the xdist workers, never in the controller, and leave the CPU of the suite's own helper threads out of the idle watch. A shard with no report writes no receipt and ends with one plain line."
     proof: "tests/test_cihang.py"

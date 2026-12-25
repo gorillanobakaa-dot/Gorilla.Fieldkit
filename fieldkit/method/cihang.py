@@ -25,7 +25,7 @@ DEFAULT_HANG = {"factor": 10, "floor": 120, "cap": 900, "default": 900, "idle": 
 
 def test_limit_seconds(hang=None):
     """-> the wall seconds ONE test may run in CI (G19.158), from `hang: test_minutes` in .github/ci.yaml; this is the
-    only place the number is set. A test that passes it is named and its programs are ended; the shard goes on."""
+    only place the number is set. A test that passes it is named and fails (cistall.py)."""
     return int(float({**DEFAULT_HANG, **(hang or {})}["test_minutes"]) * 60)
 
 

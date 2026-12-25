@@ -14,6 +14,7 @@ params:
   words: "two or three words of the question, e.g. wifi channel"
   pr: "the number of the pull request, e.g. 1234"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
+  run: "the number of the red run or pull request, e.g. 51834330157"
   n: "the number of the request in the inbox, e.g. 682"
 programs:
   python: "Python 3, the one Fieldkit runs on"
@@ -62,9 +63,9 @@ procedures:
     title: "A CI run stood still: name the test that waited"
     steps:
       - {id: W1, does: "Read the red run with fieldkit gh log; the TEST-LIMIT line names the test and the program it waited for.", say: {es: "Lee la ejecución roja con fieldkit gh log; la línea TEST-LIMIT nombra la prueba.", it: "Leggi l'esecuzione rossa con fieldkit gh log; la riga TEST-LIMIT nomina il test.", pt: "Leia a execução vermelha com fieldkit gh log; a linha TEST-LIMIT nomeia o teste.", ro: "Citește rularea roșie cu fieldkit gh log; linia TEST-LIMIT numește testul."},
-         run: "fieldkit gh log RUN", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
+         run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
       - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
-         check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
+         run: "fieldkit ship push --auto", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:
