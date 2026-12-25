@@ -212,6 +212,17 @@ def _other(args, s):
     return bool(args.id and args.id != s.sid or args.name and s.title and args.name.casefold() not in s.title.casefold())
 
 
+def _destination(report, into, count):
+    """The guide's last question: the number found stands above it, the whole report behind the word `list`."""
+    found = json.dumps(report, ensure_ascii=False, indent=2)
+    if into or not count:
+        print(found)
+        return into
+    said = asking.pick("New export directory (press Enter to finish with preview only): ",
+                       [f"Matched sessions: {count}.", "Type list to read them."] + found.split("\n"))
+    return Path(said) if said else None
+
+
 def run(args):
     if args.action == "guide":
         guide(args)
@@ -281,12 +292,9 @@ def run(args):
                   name=args.name, latest=args.latest, depth=args.depth, clip=args.clip, matched=len(matches),
                   coverage=coverage, sessions=[m for _, m in matches[:args.limit]])
     if args.action == "guide":
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        args.into = _destination(report, args.into, len(matches))
         if not matches:
             return 3 if any(i["errors"] or i["unknown_time"] or i["unknown_project"] for i in coverage.values()) else 0
-        if not args.into:
-            destination = asking.read("New export directory (press Enter to finish with preview only): ").strip()
-            args.into = Path(destination) if destination else None
     partial = any(i["errors"] or i["unknown_time"] or i["unknown_project"] for i in coverage.values())
     if args.into and matches:
         args.into.mkdir(mode=0o700, exist_ok=False)

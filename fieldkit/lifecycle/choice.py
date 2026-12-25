@@ -335,12 +335,12 @@ def pick(job_type, rows=None, interactive=None, ask=asking.read, out=print, inbo
     rec = remembered(job_type) if job_type else None
     interactive = _tty() if interactive is None else interactive
     if interactive:
-        out(render(rows))
-        if rec:
-            out(f"  remembered for {job_type}: {rec['agent']} / {rec['provider']} / {rec['model']} / {rec['reasoning']}"
-                " (press Enter to take it)")
+        lines = render(rows).split("\n")
+        if rec:                                  # first, so that it is never cut off
+            lines.insert(0, f"  remembered for {job_type}: {rec['agent']} / {rec['provider']} / {rec['model']} / "
+                            f"{rec['reasoning']} (press Enter to take it)")
         try:
-            ans = ask("  number [reasoning]: ").strip()
+            ans = asking.pick("  number [reasoning]: ", lines, ask=ask, say=out)
         except EOFError:
             ans = ""
         if not ans and rec:

@@ -218,8 +218,10 @@ def welcome(if_new=False, ask=asking.read, out=print, lister=None, auditor=None,
         return 0
     if dec is None:
         if (present or _owner_present)():
-            out(screen(results))
-            ans = ask("Number [1-3] (anything else: ask again next time): ").strip()
+            lines = screen(results).split("\n")
+            top = len(ORDER) + 1                      # the choices and their sentence first: they are never cut off
+            ans = asking.pick("Number [1-3] (anything else: ask again next time): ", lines[-top:] + [""] + lines[:-top],
+                              ask=ask, say=out)
             if not (ans.isdigit() and 1 <= int(ans) <= len(ORDER)):
                 out("Nothing chosen. Nothing changed.")
                 return 0

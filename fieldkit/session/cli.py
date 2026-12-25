@@ -35,19 +35,16 @@ def menu(as_json=False, rows=None, input_fn=asking.read, interactive=None, out=p
         out(json.dumps({"ok": True, "sessions": rows, "actions": [{"verb": v, "does": d} for v, d in ACTIONS]},
                        ensure_ascii=False))
         return 0
-    out("Sessions:")
-    for i, r in enumerate(rows, 1):
-        out(f"  {i}. {r['agent']:<12} {r['updated']:<19} {r['title']}")
-    out("What to do:")
-    for i, (v, d) in enumerate(ACTIONS, 1):
-        out(f"  {i}. {d}  (fk session {v})")
+    sessions = ["Sessions:", *[f"  {i}. {r['agent']:<12} {r['updated']:<19} {r['title']}" for i, r in enumerate(rows, 1)]]
+    actions = ["What to do:", *[f"  {i}. {d}  (fk session {v})" for i, (v, d) in enumerate(ACTIONS, 1)]]
     if interactive is None:
         interactive = theme.enabled() and sys.stdin is not None and sys.stdin.isatty()
     if not interactive:
+        out("\n".join(sessions + actions))
         out("NEXT: fk session read ID")
         return 0
     try:
-        s = int(input_fn("Session number: ")) - 1
+        s = int(asking.pick("Session number: ", actions + sessions, ask=input_fn, say=out)) - 1
         a = int(input_fn("Action number: ")) - 1
         row, verb = rows[s], ACTIONS[a][0]
     except (ValueError, IndexError, EOFError):

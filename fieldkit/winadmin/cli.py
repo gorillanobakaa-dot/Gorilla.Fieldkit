@@ -87,9 +87,8 @@ def main(argv=None, ask=asking.read, run=None):
             print(f"{n}. {it['title']}\n  runs: fieldkit {it['run']}\n  changes the computer: {'yes' if it['changes'] else 'no'}")
             return 0
         return run_item(it, " ".join(a.value), run)
-    print("\n".join(render()))
     try:
-        said = ask("> ").strip()
+        said = asking.pick("> ", render(), ask=ask)
     except EOFError:
         said = ""
     if not said:

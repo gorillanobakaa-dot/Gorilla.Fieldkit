@@ -182,11 +182,9 @@ def run(read=asking.read, out=print, call=None, ui=None):
     lang = lang if lang in LANGS else "en"
     t, labels = ASK[lang], LABELS[lang]
     while True:
-        out("\n" + "=" * 60 + f"\n  {t['title']}\n" + "=" * 60)
-        for key, _ in ITEMS:
-            out(f"  {key:>3}. {labels[key]}")
+        menu = ["", f"  {t['title']}", *[f"  {key:>3}. {labels[key]}" for key, _ in ITEMS]]
         try:
-            choice = read(f"\n{t['pick']}: ").strip()
+            choice = asking.pick(f"\n{t['pick']}: ", menu, ask=read, say=out)
         except EOFError:                       # no person at a keyboard (an agent, a pipe): the menu is for people
             out("the menu needs a person at the keyboard; an agent runs the commands themselves")
             return 2

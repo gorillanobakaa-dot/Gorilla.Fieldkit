@@ -68,6 +68,26 @@ def short(lines, most=MOST):
     return out
 
 
+def pick(prompt, lines, ask=None, say=print):
+    """A menu or a list with its question: at most MOST lines above it, `list` shows all. EOFError is the caller's."""
+    say("\n".join(short(lines)))
+    said = str(read(prompt, ask)).strip()
+    while said.lower() == "list":
+        say("\n".join(str(x) for x in lines))
+        said = str(read(prompt, ask)).strip()
+    return said
+
+
+def printed(function, *args):
+    """What a function prints, as lines, to stand above a question."""
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        function(*args)
+    return out.getvalue().strip().split("\n")
+
+
 def question(prompt, screen=(), full=(), ask=None, say=print, enter=False):
     """Show `screen`, ask, -> the typed text, stripped. `list` shows `full` (else all of `screen`) and asks again.
     Enter alone asks again, unless `enter` (a menu where Enter means leave). q or end of input -> ""."""

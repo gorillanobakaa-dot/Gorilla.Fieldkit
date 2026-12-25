@@ -295,7 +295,6 @@ def menu(cfg):
         ("Status", ["status"]),
     ]
     while True:
-        print()
         for i, (t, _) in enumerate(items, 1):
             print(f"  {i:>2}. {t}")
         print("   0. Exit")

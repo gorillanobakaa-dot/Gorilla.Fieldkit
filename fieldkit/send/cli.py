@@ -38,9 +38,9 @@ def main(argv=None, deliverers=None, rows=None, input_fn=asking.read, stdin=None
         return 0
     target, text = a.target, core.read_text(a.text, a.file, stdin)
     if target is None:                                   # guided: a person with no model
-        _print_list(rows, False)
         try:
-            target = input_fn("Who gets the message? (id, title, agent or computer): ").strip()
+            target = asking.pick("Who gets the message? (id, title, agent or computer): ",
+                                 asking.printed(_print_list, rows, False), ask=input_fn)
             text = text or input_fn("Message: ").strip()
         except EOFError:
             print("NEXT: fk send TARGET \"text\"")

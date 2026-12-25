@@ -221,19 +221,27 @@ def start(record_id: str, code: str = "", ask=asking.read, at_keyboard=person) -
         if how.get("looks"):                                 # with these inputs it only reads (goals.yaml says why)
             card["safety"] = "read-only"
         if card.get("safety") != "read-only" and (card.get("modes") or {}).get("preview"):
+            seen = []
             if how.get("would"):                              # one plain sentence says all of it
                 tell(say[how["would"]] + "".join(f"\n  {v}" for v in inputs.values()))
             else:
                 plan = agent.run(name, inputs, mode="preview", cards=[card])
-                show(plan["output"], say)
+                seen = asking.printed(show, plan["output"], say)
                 if not plan["ok"]:
                     tell(say["failed"])
                     return 1
-            tell("\n" + say["would"])
+            above = ["", say["would"]]
             if __import__("fieldkit.method.undo", fromlist=["x"]).cannot_undo(card["id"]):                  # the warning comes BEFORE the yes
-                tell(say["final"])
+                above.append(say["final"])
+            above += seen
             # A pipe or an AI agent can type too: its yes is not a person's.
-            if not at_keyboard() or ask(fit(say["sure"].replace("{typed}", say["yesword"])) + "\n> ").strip().lower() != say["yesword"]:
+            if not at_keyboard():
+                tell("\n".join(above))
+                sure = False
+            else:
+                sure = asking.pick(fit(say["sure"].replace("{typed}", say["yesword"])) + "\n> ", above, ask=ask,
+                                   say=tell).lower() == say["yesword"]
+            if not sure:
                 tell(say["kept"])
                 return 0
             done = agent.run(name, inputs, approve=True, cards=[card])

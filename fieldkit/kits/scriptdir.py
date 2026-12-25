@@ -37,10 +37,8 @@ def command(path):
 
 def menu(folder, names, read=asking.read):
     """Numbered menu: a person types a number (no names, no model); 0 or empty quits."""
-    for i, n in enumerate(names, 1):
-        print(f"  {i:3}  {n}")
     try:
-        pick = read("Number to run (0 = quit): ").strip()
+        pick = asking.pick("Number to run (0 = quit): ", [f"  {i:3}  {n}" for i, n in enumerate(names, 1)], ask=read)
     except EOFError:
         pick = ""
     if not pick.isdigit() or not 1 <= int(pick) <= len(names):
