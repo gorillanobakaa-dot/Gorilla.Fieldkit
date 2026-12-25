@@ -166,9 +166,8 @@ def rows_at(repo, ref="origin/main"):
 
 def row_class(state):
     """done, dropped, parked or open: the first word of a row's state."""
-    w = re.match(r"\W*([A-Za-z]+)", str(state or ""))
-    w = (w.group(1).upper() if w else "")
-    return {"DONE": "done", "DROPPED": "dropped", "PARKED": "parked"}.get(w, "open")
+    from fieldkit import planrows            # one reader for the roadmap and `fieldkit plan master left` (G19.152)
+    return planrows.kind(str(state or ""))
 
 
 def _closed_today(repo, ref, rows):
@@ -195,7 +194,7 @@ def plan_summary(repo, ref, rows):
     c = {"done": 0, "dropped": 0, "parked": 0, "open": 0}
     for v in rows.values():
         c[row_class(v)] += 1
-    total, today = c["done"] + c["open"], _closed_today(repo, ref, rows) if ref != "folder" else 0
+    total, today = c["done"] + c["open"] + c["dropped"], _closed_today(repo, ref, rows) if ref != "folder" else 0
     return {"total": total, "done": c["done"], "left": c["open"], "open": c["open"], "parked": c["parked"],
             "today": today or 0, **({"today_unread": True} if today is None else {})}
 
@@ -631,7 +630,8 @@ def render(m, lang, now=None, since=None, text=False):
     elif not text:
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
-        label = f"{s.get('id', '')}. {s.get('title', '')}".strip(". ") + (f" ({s['words']})" if s.get("words") else "")
+        label = (f"{s.get('id', '')}. " if s.get("id") != s.get("title") else "") + str(s.get("title", ""))
+        label = label.strip(". ") + (f" ({s['words']})" if s.get("words") else "")
         st = w[s["_state"]] + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
         out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")

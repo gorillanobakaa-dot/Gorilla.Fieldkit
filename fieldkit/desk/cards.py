@@ -402,6 +402,22 @@ def all_cards(use_cache=True):
     return cards
 
 
+def one_card(card_id):
+    """One card by id: from the disk cache when it is current, else a curated card built alone (no other tool's
+    source is read). Only a gathered draft card needs the full build."""
+    try:
+        cached = json.loads(CACHE.read_text(encoding="utf-8"))
+        if cached.get("signature") == _signature():
+            return next((dict(c) for c in cached["cards"] if c["id"] == card_id), None)
+    except (OSError, ValueError):
+        pass
+    from . import registry
+    tool = next((t for t in registry.load() if t["id"] == card_id), None)
+    if tool:
+        return curated_card(tool)
+    return next((dict(c) for c in all_cards() if c["id"] == card_id), None)
+
+
 def runnable(rel: str) -> bool:
     """A file a person can start: not a C header, and of a Rust program only main.rs and src/bin/*.rs (the other files
     are its parts, counted 21 times over before)."""

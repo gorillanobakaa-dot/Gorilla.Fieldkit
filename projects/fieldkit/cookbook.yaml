@@ -224,3 +224,11 @@ procedures:
          run: "fieldkit icons crisp branding {source_branding} --out {built_branding}", check: "fieldkit icons crisp branding {source_branding} --out {built_branding}",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_icons_look.py]}
 
+
+  - id: a-command-prints-nothing
+    title: "A command prints nothing for minutes: print where it stands after 15 seconds, then build only what it shows"
+    steps:
+      - {id: Q1, does: "Run the command under python -X faulthandler with faulthandler.dump_traceback_later(15, exit=True): the stack names the function that works.", say: {es: "Ejecuta el comando con python -X faulthandler y faulthandler.dump_traceback_later(15, exit=True): la pila nombra la función que trabaja.", it: "Esegui il comando con python -X faulthandler e faulthandler.dump_traceback_later(15, exit=True): lo stack nomina la funzione che lavora.", pt: "Execute o comando com python -X faulthandler e faulthandler.dump_traceback_later(15, exit=True): a pilha nomeia a função que trabalha.", ro: "Rulează comanda cu python -X faulthandler și faulthandler.dump_traceback_later(15, exit=True): stiva numește funcția care lucrează."},
+         run: "fieldkit what silent command", check: "fieldkit cards show dual-track --json", systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_repair_20261225.py]}
+      - {id: Q2, does: "Make the command build only what it prints (cards.one_card for one card), and give a wrapper every argument it was typed with.", say: {es: "Haz que el comando construya solo lo que muestra (cards.one_card para una ficha) y que un envoltorio reciba todos los argumentos escritos.", it: "Fai costruire al comando solo ciò che mostra (cards.one_card per una scheda) e fai passare a un wrapper tutti gli argomenti digitati.", pt: "Faça o comando construir só o que mostra (cards.one_card para uma ficha) e passe a um wrapper todos os argumentos digitados.", ro: "Fă comanda să construiască doar ce afișează (cards.one_card pentru o fișă) și dă unui wrapper toate argumentele tastate."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_repair_20261225.py]}

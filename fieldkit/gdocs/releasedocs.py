@@ -91,4 +91,7 @@ def lines(r):
     out.append("RELEASE DOCS " + ("OK" if r["ok"] else "NOT OK") + (
         "" if r["ok"] else ": every number and web address must be in the sources (or next to 'not measured'); "
                            "fix the document or add the material it comes from"))
+    if not r["ok"]:       # G19.153: release notes are not a group document; the right check is named, ready to copy
+        out.append("NEXT: for release notes (not a whole group document): fieldkit release-page compose --opening F "
+                   "--layman F --developer F --out PAGE.md, then fieldkit release-page check PAGE.md")
     return out

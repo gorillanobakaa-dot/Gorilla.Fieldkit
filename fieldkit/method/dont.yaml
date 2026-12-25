@@ -1600,3 +1600,8 @@ rules:
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
     do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
     proof: "tests/batch_mutations.yaml"
+  - id: code.show-one-builds-one
+    dont: "Build every item of a catalogue to print one of them, or let a wrapper command drop the arguments it was typed with."
+    cost: "2026-12-25: `cards show NAME` read the source of every tool and printed nothing for five minutes; `dual-track release-prep --input F` answered 'unrecognized arguments'; the roadmap said 6 left while the plan said 15."
+    do: "A show builds the one item (cards.one_card); a wrapper passes every word to its program; a page counts with the same reader as `fieldkit plan master left` (planrows.kind)."
+    proof: "tests/test_repair_20261225.py"

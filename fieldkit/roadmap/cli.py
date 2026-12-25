@@ -51,9 +51,11 @@ def guess_stages(folder):
     got, _ = core.src_plan_rows(None, folder)
     if got:
         rows = got["rows"]
-        order = sorted(rows, key=lambda k: (str(rows[k]).upper().startswith("DONE"), k))[:12]
-        return [{"id": k, "title": k, "state": "done" if str(rows[k]).upper().startswith("DONE") else "todo"}
-                for k in order], "plan rows"
+        from fieldkit import planrows
+        order = sorted(rows, key=lambda k: (core.row_class(rows[k]) == "done", k))[:12]
+        plain = {k: r["plan"] for k, r in planrows.load(folder).items()}   # the row's own plain line, never the bare id
+        return [{"id": k, "title": plain.get(k) if plain.get(k, planrows.DEFAULT) != planrows.DEFAULT else k,
+                 "state": "done" if core.row_class(rows[k]) == "done" else "todo"} for k in order], "plan rows"
     for name in ("README.md", "README.txt", "README", "TODO.md", "TODO"):
         try:
             text = (folder / name).read_text(encoding="utf-8", errors="replace")
