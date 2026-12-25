@@ -130,8 +130,9 @@ state this in the PyPI description.
 
 ### 7. The plugin stores of Claude, Antigravity and ChatGPT (looked up 2026-12-25)
 
-The package is ready: `plugins/gorilla-fieldkit` (one skill, and the local MCP server started with `fieldkit mcp`). It
-serves the first two stores: `claude plugin validate --strict` and `agy plugin validate --strict` both pass
+Two packages are ready: `plugins/gorilla-fieldkit` for Claude (one skill, nothing else: its form refuses every file it
+does not know) and `plugins/antigravity/gorilla-fieldkit` (the same skill, and the local server `fieldkit mcp`). They
+serve the first two stores: `claude plugin validate --strict` and `agy plugin validate --strict` both pass
 (2026-12-25). The stores' own scans have not run. Read from search results, not
 from every full page: read the official page again before sending.
 

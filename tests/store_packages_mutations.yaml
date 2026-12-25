@@ -9,8 +9,8 @@
 - file: packaging/github-action/scan.py
   swap: ['.replace("\n", "%0A")', '']
   why: a file name in the scanned repository starts a GitHub command
-- file: plugins/gorilla-fieldkit/plugin.json
-  swap: ['"version": "1.2.0"', '"version": "1.0.1"']
+- file: plugins/antigravity/gorilla-fieldkit/plugin.json
+  swap: ['"version": "1.3.0"', '"version": "1.0.1"']
   why: one store gets another version than the other
 - file: action.yml
   swap: ['Sends nothing out.', 'It runs on the runner, sends nothing out, and shows no value.']
