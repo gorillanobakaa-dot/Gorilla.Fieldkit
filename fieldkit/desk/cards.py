@@ -402,6 +402,16 @@ def all_cards(use_cache=True):
     return cards
 
 
+def one_card(card_id):
+    """The card with this id. A curated one is built alone; the full build (every gathered script) runs only when the
+    id is not curated, and its result is cached either way (G19.154)."""
+    from . import registry
+    for t in registry.load():
+        if t["id"] == card_id:
+            return curated_card(t)
+    return next((c for c in all_cards() if c["id"] == card_id), None)
+
+
 def runnable(rel: str) -> bool:
     """A file a person can start: not a C header, and of a Rust program only main.rs and src/bin/*.rs (the other files
     are its parts, counted 21 times over before)."""

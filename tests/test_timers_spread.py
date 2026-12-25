@@ -143,3 +143,27 @@ def test_another_agents_log_is_read_line_by_line_and_a_torn_one_gives_no_tokens(
 
     monkeypatch.setattr(scorecard, "_lines_of", torn)
     assert scorecard_cost.jsonl_run(scorecard, "codex", ADAPTER, str(f))["msgs"] == {}       # no tokens, not a guess
+
+
+def test_a_second_run_opens_no_unchanged_log_and_a_changed_one_or_another_reader_is_read_again(tmp_path, monkeypatch):
+    """G19.128: a finished session's log never changes; its result is kept by path, size and time changed."""
+    f, g = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    transcript(f, 5)
+    transcript(g, 5)
+    monkeypatch.setenv("FIELDKIT_SCORECARD_CACHE", str(tmp_path / "kept" / "reads.sqlite"))
+    opened = []
+    real = scorecard.read_transcript
+    monkeypatch.setattr(scorecard, "read_transcript", lambda p: opened.append(str(p)) or real(p))
+    since = scorecard.dt.datetime(2020, 1, 1, tzinfo=scorecard.dt.timezone.utc)
+    first = scorecard.read_transcripts([str(f), str(g)], since)
+    assert len(opened) == 2
+    second = scorecard.read_transcripts([str(f), str(g)], since)
+    assert len(opened) == 2, "an unchanged log is not opened again"
+    assert [(a["id"], a["at"], a["models"], a["branches"], a["prs"], a["usage_rows"]) for a in second] == \
+           [(a["id"], a["at"], a["models"], a["branches"], a["prs"], a["usage_rows"]) for a in first]
+    transcript(g, 6)                                                       # one log changed: only it is read again
+    scorecard.read_transcripts([str(f), str(g)], since)
+    assert opened[2:] == [str(g)]
+    monkeypatch.setattr(scorecard, "reader_version", lambda: "another reader")   # another version's result is not trusted
+    scorecard.read_transcripts([str(f), str(g)], since)
+    assert len(opened) == 5

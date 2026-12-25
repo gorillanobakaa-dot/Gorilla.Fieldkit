@@ -17,7 +17,11 @@ anyone read it.
                note; past OWNER_AFTER_MIN (60, FIELDKIT_UNREAD_OWNER_MIN): one row in the owner's inbox. Each note
                escalates once per stage.
     retire     an open note whose owner station is PROVEN gone (lease lapsed twice and its process gone or its session
-               archived; never another computer's station, never Zero's role) is closed as `retired`.
+               archived; never another computer's station, never Zero's role or the station that holds the seat) is
+               closed as `retired`.
+    the seat   a note to Zero unread past ZERO_AFTER_MIN is one line for the owner (`escalate_seat`), run by the ear
+               and by the comms check. 2026-12-25: Zero's session was gone, so each note to it was closed as `retired`
+               within minutes and no deadline ever saw it; the ear was down as well.
     expire     owner 2026-12-23: a note still unread STALE_S (a week) after it was written is closed as `expired`,
                whoever owns it. Zero and the owner were told in its first hour; its text stays in the net or cable log.
     gates      the room hook shows a station its unread notes; `fieldkit sitrep check` fails and archive_session /
@@ -268,12 +272,14 @@ def _retire_gone(d, now, proof=None):
     (2026-12-13: 26,528 rows). -> rows retired."""
     from ..zero import net
     stations = net.load_stations()
-    proof = proof or gone_proof
+    proof, zero = proof or gone_proof, current_zero()
     verdict, n = {}, 0
     with net.alive.snapshot():
         for r in d["notes"].values():
             o = r["owner"]
             if r["state"] != OPEN or o == ZERO:
+                continue
+            if to_the_seat(r, zero):                 # a gone Zero is the reason to tell the owner, not to close the note
                 continue
             if o not in verdict:
                 verdict[o] = proof(o, stations, now)
@@ -367,6 +373,20 @@ def owns(row, station, ids=(), zero=None):
         from . import link_inbox
         return link_inbox.matches({"to": o}, list(ids) + [station])
     return False
+
+
+def to_the_seat(r, zero):
+    """Is this row a note written to Zero (the role, or the station that holds the seat), not a broadcast or a frame?"""
+    if r.get("broadcast") or is_chatter(r):
+        return False
+    return r["owner"] == ZERO or bool(zero) and _same(r["owner"], zero)
+
+
+def last_read(station, d=None):
+    """-> when `station` last acked or answered a note (closed rows are kept KEEP_CLOSED_S), or 0."""
+    rows = (d or load(True))["notes"].values()
+    return max((float(r.get("closed_at") or 0) for r in rows
+                if r["state"] in STATES and _same(r.get("closed_by"), station)), default=0)
 
 
 def open_rows(station=None, ids=(), d=None, zero=None):
@@ -465,10 +485,58 @@ def _owner_inbox(title, why, command):
     return True
 
 
+SEAT_TITLE = "Notes to Zero are not being read"       # no count in it: an open item of this title is updated, not doubled
+
+
+def _owner_line(title, why, command):
+    """A line the owner really sees. Since 2026-11-01 only a hardline item reaches the owner; any other kind goes to
+    the agents' ledger, which Zero reads, and here it is Zero who does not read."""
+    from ..autopilot import inbox
+    row = inbox.add(title, why, command, kind="hardline", explain={
+        "project": "Fieldkit", "plain": "The session that leads the others does not read its messages.",
+        "approve_effect": "You have seen it. Nothing is moved or stopped.",
+        "leave_effect": "The messages keep waiting and nothing is lost."})
+    return row.get("routed") != "refused"
+
+
+def _stamp(sent):
+    """Mark the rows of each stage as told. Only after the line was written: a failed one is tried again."""
+    with _Lock(store_path()):
+        d = load()
+        for stage, rs in sent.items():
+            for k in {_key(r["channel"], r["id"], r["owner"]) for r in rs} & set(d["notes"]):
+                if stage not in d["notes"][k]["escalated"]:
+                    d["notes"][k]["escalated"].append(stage)
+        save(d)
+
+
+def escalate_seat(now=None, inbox_add=None):
+    """The notes to Zero unread past ZERO_AFTER_MIN -> ONE line for the owner that covers them all, each note once.
+    -> the rows told. Nothing is moved: silence alone never takes the seat."""
+    now = time.time() if now is None else now
+    zero = current_zero()
+    rows = [r for r in open_rows() if now - r["ts"] >= zero_after_s() and "owner" not in r["escalated"]
+            and to_the_seat(r, zero)]
+    if not rows:
+        return []
+    why = (f"{len(rows)} note(s) to Zero have waited more than {zero_after_s() // 60} min with no ack and no answer "
+           f"(oldest {age_min(rows[0], now)} min, first: {rows[0]['id']} from {rows[0]['from']}). The senders may think "
+           "Zero knows. Read them: fieldkit peers unread list. Who holds the seat: fieldkit zero.")
+    try:
+        if (inbox_add or _owner_line)(SEAT_TITLE, why, "") is False:
+            return []
+    except Exception:  # noqa: BLE001 - not marked, so tried again next round
+        return []
+    _stamp({"owner": rows})
+    return rows
+
+
 def escalate(now=None, notify_zero=None, inbox_add=None):
     """Unread past a deadline -> one note to Zero, then one owner inbox row. -> {"zero": [...], "owner": [...]}.
+    Notes to Zero itself go to the owner through escalate_seat.
     A stage that cannot be delivered is retried next round (the row is not marked)."""
     now = time.time() if now is None else now
+    seat, zero = escalate_seat(now, inbox_add), current_zero()
     notify_zero = notify_zero or _send_zero
     inbox_add = inbox_add or _owner_inbox
     za, oa = zero_after_s(), owner_after_s()
@@ -477,6 +545,7 @@ def escalate(now=None, notify_zero=None, inbox_add=None):
         rows = [r for r in d["notes"].values() if r["state"] == OPEN]
         to_zero = [r for r in rows if now - r["ts"] >= za and "zero" not in r["escalated"]]
         to_owner = [r for r in rows if now - r["ts"] >= oa and "owner" not in r["escalated"]]
+        to_owner = [r for r in to_owner if not to_the_seat(r, zero)]
     sent = {"zero": [], "owner": []}
     if to_zero:
         text = (f"UNREAD {len(to_zero)} note(s) past {za // 60} min, nobody acked or answered: " +
@@ -498,15 +567,8 @@ def escalate(now=None, notify_zero=None, inbox_add=None):
         except Exception:  # noqa: BLE001
             pass
     if sent["zero"] or sent["owner"]:
-        with _Lock(store_path()):
-            d = load()
-            for stage, rs in sent.items():
-                keys = {_key(r["channel"], r["id"], r["owner"]) for r in rs}
-                for k in keys & set(d["notes"]):
-                    if stage not in d["notes"][k]["escalated"]:
-                        d["notes"][k]["escalated"].append(stage)
-            save(d)
-    return sent
+        _stamp(sent)
+    return {**sent, "owner": seat + sent["owner"]}
 
 
 # ---------------------------------------------------------------- gates (hook, sitrep check, archive / stop)

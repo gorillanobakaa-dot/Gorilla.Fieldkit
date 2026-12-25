@@ -138,6 +138,17 @@ def test_a_ci_wait_that_ended_unproven_clears_the_end_check_and_a_new_wait_reope
     assert ci_wake.check([PR], lambda u: "OPEN", alive=lambda p: False)
 
 
+def test_a_green_pr_waiting_for_the_merge_train_passes_but_ci_that_runs_or_is_red_does_not():
+    ci_wake.begin(7, "sess-a", pid=4242)
+    ci_wake.end(7, "sess-a", {"ok": True, "state": "green", "train": {"limit_min": 30}, "head": "abc"})
+    assert ci_wake.check([PR], lambda u: "OPEN", alive=lambda p: False) == []
+    ci_wake.begin(7, "sess-a", pid=4242)                      # a new wait reopens it
+    ci_wake.end(7, "sess-a", {"ok": False, "state": "red", "train": {"limit_min": 30}})
+    assert ci_wake.check([PR], lambda u: "OPEN", alive=lambda p: False)
+    ci_wake.end(9, "sess-a", {"ok": True, "state": "green"})  # green, not for the train: nothing handed over
+    assert ci_wake.check([OTHER], lambda u: "OPEN", alive=lambda p: False)
+
+
 def test_a_process_number_is_not_found_inside_a_longer_one(monkeypatch):
     import subprocess
     import sys
