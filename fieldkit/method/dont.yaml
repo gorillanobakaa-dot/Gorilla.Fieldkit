@@ -1605,6 +1605,21 @@ rules:
     cost: "2026-12-25: three roadblocks went to a silent Zero for 12 hours and nobody knew; 280 MISSING stations and 25 sessions waiting 165 to 873 hours hid the four that worked."
     do: "`zero send` asks for proof of life and says when Zero last read a note; a note to the seat is never closed because Zero is gone, it is one line for the owner (unread_ledger.escalate_seat, run by the ear and by the comms check); stations and sessions silent for days are one counted line, and ENDED is said only on proof."
     proof: "tests/test_unread_ledger.py"
+  - id: code.show-one-builds-one
+    dont: "Build every card to print one (`cards show NAME` called all_cards() first)."
+    cost: "2026-12-25: `cards show dual-track` printed nothing for over 5 minutes; a waiter that gave up stopped it before the cache was written."
+    do: "Build only the named curated card (`cards.one_card`); the full build stays for list and export."
+    proof: "tests/test_cards_one.py"
+  - id: code.a-wrapper-passes-every-argument
+    dont: "Hand a wrapped script's arguments to argparse.REMAINDER and trust it (a leading `--input FILE` is dropped)."
+    cost: "2026-12-25: `fieldkit dual-track release-prep --input FILE` answered unrecognized arguments; the writer ran the script by its path."
+    do: "Hand the rest of the command line to the script untouched, and test it with a leading option."
+    proof: "tests/test_cards_one.py"
+  - id: data.a-count-has-one-reader
+    dont: "Count the plan rows a second way on the roadmap page, or show a stage by its bare row number."
+    cost: "2026-12-25: the page said 6 left, `plan master left` said 15; stages read `E8. E8`."
+    do: "The page calls masterplan.counts and shows each stage by the row's plain line."
+    proof: "tests/test_cards_one.py"
   - id: gate.a-wait-that-ends-at-once-is-still-a-wait
     dont: "Stop a turn for an open pull request because no wait runs, when the wait for it ends at once (green, and the merge train takes it)."
     cost: "2026-12-25: the end-of-turn check stopped a turn twice in one session for two green train pull requests; each answer was a wait that ended at once."
