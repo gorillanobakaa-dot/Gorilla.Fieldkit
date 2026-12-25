@@ -112,6 +112,21 @@ def present(cfg=None, read=None) -> bool:
     return all(r["accepted"] for r in state(cfg, read))
 
 
+def _put(todo, read, write) -> list:
+    """Write the yes for each key; -> the keys that took."""
+    for key in todo:
+        write(key)
+    return [k for k in todo if read(k) is True]                 # the registry read back, not the call's word
+
+
+def _result(todo, done, name) -> dict:
+    if not todo:
+        return {"status": "present", "set": [], "mandate": name, "why": "every program already has its yes"}
+    short = len(todo) - len(done)
+    return {"status": "failed" if short else "accepted", "set": done, "mandate": name,
+            "why": f"{short} value(s) did not take" if short else ""}
+
+
 def accept(cfg=None, mandate=None, read=None, write=None, path=None, now=None) -> dict:
     """Record the yes for every program still without one, ONLY under a mandate in force that carries the line.
     -> {status: accepted|present|failed|refused|not-this-platform, set: [keys], mandate, why}."""
@@ -122,18 +137,13 @@ def accept(cfg=None, mandate=None, read=None, write=None, path=None, now=None) -
         return {"status": "refused", "set": [],
                 "why": f"no mandate in force carries the line {ENTRY}: the license is yours to accept, on the "
                        "mandate's approve screen"}
-    read, write, path = read or _read, write or _write, path or record_path()
+    read, path = read or _read, path or record_path()
     todo = [r["key"] for r in state(cfg, read, path) if not r["accepted"]]
-    if not todo:
-        return {"status": "present", "set": [], "mandate": name, "why": "every program already has its yes"}
-    for key in todo:
-        write(key)
-    done = [k for k in todo if read(k) is True]                 # the registry read back, not the call's word
-    old = recorded(path)
-    _remember({"t": now or time.time(), "mandate": name, "terms": TERMS,
-               "set": sorted(set(old.get("set") or []) | set(done))}, path)
-    return {"status": "accepted" if len(done) == len(todo) else "failed", "set": done, "mandate": name,
-            "why": "" if len(done) == len(todo) else f"{len(todo) - len(done)} value(s) did not take"}
+    done = _put(todo, read, write or _write)
+    if done:
+        mine = set(recorded(path).get("set") or []) | set(done)
+        _remember({"t": now or time.time(), "mandate": name, "terms": TERMS, "set": sorted(mine)}, path)
+    return _result(todo, done, name)
 
 
 def undo(clear=None, path=None) -> dict:
@@ -164,29 +174,29 @@ def say(rows, name) -> list:
     return [head] + out + [f"NEXT: {nxt}"]
 
 
+def _show(as_json, out) -> int:
+    name, rows = covered(), state()
+    lines = [json.dumps({"mandate": name, "programs": rows, "terms": TERMS}, indent=1)] if as_json else say(rows, name)
+    for line in lines:
+        out(line)
+    return 0 if system() != "win32" or all(x["accepted"] for x in rows) else 3
+
+
+def _words(r) -> list:
+    n = len(r.get("set") or r.get("cleared") or [])
+    line = f"LICENSE: {r['status']}" + (f" ({n} program(s))" if n else "") + (f": {r['why']}" if r.get("why") else "")
+    if r["status"] != "refused":
+        return [line]
+    return [line, "NEXT: fieldkit who license   (what is accepted, and what the mandate covers)"]
+
+
 def main(sub="", as_json=False, out=print) -> int:
-    if sub == "accept":
-        r = accept()
-        code = 0 if r["status"] in ("accepted", "present", "not-this-platform") else 3
-    elif sub == "undo":
-        r, code = undo(), 0
-    elif sub:
+    if sub not in ("", "accept", "undo"):
         out("who license [accept|undo]")
         return 2
-    else:
-        name = covered()
-        r = {"mandate": name, "programs": state(), "terms": TERMS}
-        code = 0 if all(x["accepted"] for x in r["programs"]) or system() != "win32" else 3
-        if not as_json:
-            for line in say(r["programs"], name):
-                out(line)
-            return code
-    if as_json:
-        out(json.dumps(r, indent=1))
-    else:
-        out(f"LICENSE: {r['status']}" + (f" ({len(r.get('set') or r.get('cleared') or [])} program(s))"
-                                         if r.get("set") or r.get("cleared") else "")
-            + (f": {r['why']}" if r.get("why") else ""))
-        if r["status"] == "refused":
-            out("NEXT: fieldkit who license   (what is accepted, and what the mandate covers)")
-    return code
+    if not sub:
+        return _show(as_json, out)
+    r = accept() if sub == "accept" else undo()
+    for line in ([json.dumps(r, indent=1)] if as_json else _words(r)):
+        out(line)
+    return 3 if r["status"] in ("refused", "failed") else 0

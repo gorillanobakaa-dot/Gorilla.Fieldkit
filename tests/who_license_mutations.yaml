@@ -13,8 +13,8 @@
   why: any mandate with a prerequisite counts as the person's yes to the license
 - file: fieldkit/who/license.py
   swap:
-  - '    done = [k for k in todo if read(k) is True]                 # the registry read back, not the call''s word'
-  - '    done = list(todo)'
+  - '    return [k for k in todo if read(k) is True]                 # the registry read back, not the call''s word'
+  - '    return list(todo)'
   why: a value that did not take is reported as accepted
 - file: fieldkit/who/license.py
   swap:

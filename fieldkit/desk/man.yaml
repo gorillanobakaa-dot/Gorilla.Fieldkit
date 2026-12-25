@@ -822,7 +822,7 @@ pages:
       out: 'crashed = why a program crashed: crash records and local dumps (full command: fieldkit who crashed)'
     errors:
     - when: no crash record
-      next: fieldkit who crashed NAME --arm (waits for the next crash; ProcDump's license: fk who-license)
+      next: fieldkit who crashed NAME --arm (waits for the next crash; fk who-license shows ProcDump's license)
     see:
     - fk who
     - fk memory
