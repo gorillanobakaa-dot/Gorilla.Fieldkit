@@ -1,0 +1,63 @@
+# Version: 1.0.0 · updated 26-12-25-13-30
+# 2026-12-25: a weekly job at every logon, every timer in the same second, 1 GB of kept records. Every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/timers_spread_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_timers_spread.py
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '    return zlib.crc32(name.encode("utf-8")) % (min(int(every), 60) * 60)'
+  - '    return 0'
+  why: each timer starts at a second of its own
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '    logon = "" if every >= LONG_MIN else ('
+  - '    logon = "" if False else ('
+  why: a weekly job has no logon trigger
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '{"" if every >= LONG_MIN else "OnBootSec=3min" + chr(10)}OnCalendar='
+  - 'OnBootSec=3min{chr(10)}OnCalendar='
+  why: a weekly job is not started by a boot
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '<{"false" if every >= LONG_MIN else "true"}/>'
+  - '<true/>'
+  why: a weekly job is not started when its LaunchAgent loads
+- file: fieldkit/hog/install.py
+  swap:
+  - 'RandomizedDelaySec=60'
+  - 'RandomizedDelaySec=0'
+  why: the Linux timers do not fire in the same second
+- file: fieldkit/thermal/keeper.py
+  swap:
+  - '<StartBoundary>{boundary(TASK, EVERY_MIN)}</StartBoundary>'
+  - '<StartBoundary>2026-01-01T00:00:00</StartBoundary>'
+  why: the thermal keeper starts at its own second
+- file: fieldkit/lifecycle/scorecard.py
+  swap:
+  - '        return now.timestamp() - os.path.getmtime(report) >= (every_min - 12 * 60) * 60'
+  - '        return True'
+  why: the timer's run ends at once while the report is under a week old
+- file: fieldkit/lifecycle/scorecard.py
+  swap:
+  - '            meter.note_loop(LOOP)'
+  - '            pass'
+  why: the scheduled run is counted as a loop
+- file: fieldkit/lifecycle/scorecard.py
+  swap:
+  - '    usage = {k: msg["usage"][k] for k in USAGE_KEYS if k in msg["usage"]}'
+  - '    usage = msg["usage"]'
+  why: only the fields that are read are kept
+- file: fieldkit/lifecycle/scorecard.py
+  swap:
+  - '    pack, packed = zlib.compressobj(1), bytearray()'
+  - '    pack, packed = zlib.compressobj(0), bytearray()'
+  why: the kept records are packed
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap:
+  - '    return messages(sc, run["path"], run.get("usage_rows")) if run.get("path") else {}'
+  - '    return run.update(msgs=messages(sc, run["path"], run.get("usage_rows"))) or run["msgs"]'
+  why: a run's table is not kept
+- file: fieldkit/lifecycle/scorecard_cost.py
+  swap:
+  - '    if torn:                                            # a missing zstandard or a torn file: no tokens, not a guess'
+  - '    if False:'
+  why: a torn log gives no tokens

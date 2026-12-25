@@ -94,14 +94,16 @@ def test_a_named_folder_that_is_gone_is_not_used(tree, tmp_path, monkeypatch):
     assert installed.updated_folder(tmp_path) == tree
 
 
-@pytest.mark.parametrize("on, written", [(True, ["Fieldkit net comms check", "Fieldkit hog watch"]), (False, [])])
+@pytest.mark.parametrize("on, written", [(True, ["Fieldkit net comms check", "Fieldkit hog watch", "Fieldkit scorecard audit"]),
+                                         (False, [])])
 def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path, monkeypatch, on, written):
     monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
     monkeypatch.setattr(hog_install, "plan", lambda **kw: [("write", tmp_path / "hog.txt", str(kw["root"]))])
-    monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / "net.txt", str(kw["root"]))])
-    monkeypatch.setattr(schedule, "scheduled", lambda: (on, ""))
+    monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / ("card.txt" if kw.get("job") else "net.txt"),
+                                                         str(kw["root"]))])
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (on, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (on, ""))
-    for f in ("hog.txt", "net.txt"):
+    for f in ("hog.txt", "net.txt", "card.txt"):        # the weekly scorecard too: its older task had a logon trigger
         (tmp_path / f).write_text("the older folder", encoding="utf-8")
     assert schedule.follow_update() == written
     assert schedule.follow_update() == [], "written once, then level" if on else "never switched on"
