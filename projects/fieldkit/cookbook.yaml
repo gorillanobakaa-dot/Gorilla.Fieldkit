@@ -148,6 +148,12 @@ procedures:
       - {id: V1, does: "Read the end of the train's last run, and when a Python error stands there (it stops every request, not one) repair the line it names, with a test that uses the real journal.", say: {es: "Lee el final de la última ejecución del tren. Un error de Python ahí detiene todas las solicitudes, no una: repara la línea que nombra, con una prueba que use el diario real.", it: "Leggi la fine dell'ultima corsa del treno. Un errore di Python lì ferma tutte le richieste, non una: ripara la riga che nomina, con un test che usa il diario vero.", pt: "Leia o fim da última execução do trem. Um erro de Python ali para todos os pedidos, não um: conserte a linha que ele indica, com um teste que use o diário real.", ro: "Citește finalul ultimei rulări a trenului. O eroare Python acolo oprește toate cererile, nu una: repară linia pe care o numește, cu un test care folosește jurnalul adevărat."},
          run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train_fresh.py]}
 
+  - id: job-could-not-push
+    title: "A job ends with nothing pushed: read what the guard refused it"
+    steps:
+      - {id: J1, does: "List what the guard refused the job, try the refused line against the guard's pattern, and repair the pattern with a test that holds that line word for word.", say: {es: "Lista lo que la guardia rechazó al trabajo, prueba la línea rechazada contra el patrón de la guardia y repara el patrón con una prueba que contenga esa línea palabra por palabra.", it: "Elenca ciò che la guardia ha rifiutato al lavoro, prova la riga rifiutata contro il modello della guardia e ripara il modello con un test che contiene quella riga parola per parola.", pt: "Liste o que a guarda recusou ao trabalho, teste a linha recusada contra o padrão da guarda e conserte o padrão com um teste que contenha essa linha palavra por palavra.", ro: "Listează ce a refuzat paza lucrării, încearcă linia refuzată pe tiparul pazei și repară tiparul cu un test care conține acea linie cuvânt cu cuvânt."},
+         run: "fieldkit refusals list", check: "fieldkit refusals list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_autopilot_hardlines.py]}
+
   - id: release
     title: "Release Fieldkit"
     steps:
