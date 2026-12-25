@@ -1315,6 +1315,11 @@ rules:
     cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
     do: "Check first whether the command can run. If it cannot, say it on the first line and leave the item waiting. Old code means: the files that read the answer changed (review.ANSWERS)."
     proof: "tests/test_review_view.py"
+  - id: owner.a-yes-runs-the-command-in-its-own-shell
+    dont: "Hand every approved command to one shell, leave a command to the owner's hand because it asks for one click, or call a yes lost because the item still reads open."
+    cost: "2026-12-25: the owner said yes to two items. One command began with `Start-Process` (PowerShell): the review's record says 'not runnable' and nothing ran. The other asked for admin rights with `-Verb RunAs`: it was printed as COPY THIS. The owner saw nothing happen, and a session read `state: open` and told him the yes was never saved; it was, with its time."
+    do: "Read the item first: `fieldkit inbox show N --json` (`approved_at` is the yes, `not_run` is why nothing started; state/review-ran.jsonl has every run). A PowerShell command goes to PowerShell (`review_view.powershell`); one click on the Windows prompt is given by the person at the screen (`review.click_here`), never over SSH."
+    proof: "tests/review_apply_mutations.yaml"
   - id: owner.an-order-for-fieldkit-stays-in-fieldkit
     dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."
     cost: "2026-12-24: five languages, ordered for Fieldkit, were started inside Gorilla OpenCode and planned for Gorilla Firefox, whose written decision is English only. Three jobs and one merged change nobody had asked for."

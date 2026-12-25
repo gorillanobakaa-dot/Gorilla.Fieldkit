@@ -42,3 +42,30 @@
   - 'for i, r in masterplan.entries(ideas.docs_root(root)).items()'
   - 'for i, r in {}.items()'
   why: the owner's screen says "(no title)" to every row of docs/plan/rows
+- file: fieldkit/review.py
+  swap: ["    if review_view.powershell(cmd):", "    if False:"]
+  why: a PowerShell command the owner approved is called not a command and nothing runs (2026-12-25)
+- file: fieldkit/review.py
+  swap: ["    return run(argv or cmd, shell=not argv,", "    return run(cmd, shell=True,"]
+  why: an approved PowerShell command is handed to cmd.exe, which cannot run it
+- file: fieldkit/review_view.py
+  swap: ["    if system() != \"win32\" or not first or not POWERSHELL.match(first[0]) or which(first[0]):", "    if not first or not POWERSHELL.match(first[0]) or which(first[0]):"]
+  why: a command is sent to PowerShell on a system that is not Windows
+- file: fieldkit/review_view.py
+  swap: ["or not POWERSHELL.match(first[0]) or which(first[0]):", "or not POWERSHELL.match(first[0]):"]
+  why: a program named like a PowerShell command (apt-get) is sent to PowerShell
+- file: fieldkit/review_view.py
+  swap: ["    asks = CLICK.sub(\"\", cmd) ", "    asks = cmd "]
+  why: a command that opens the Windows admin prompt itself is refused for want of an Administrator window
+- file: fieldkit/review.py
+  swap: ["    return \"\" if why and click_here(it) else why", "    return why"]
+  why: the owner says yes to a one-click command at the laptop and it is printed as COPY THIS, never run
+- file: fieldkit/review.py
+  swap: ["not review_view.CLICK.search(cmd) or far(env):", "not review_view.CLICK.search(cmd):"]
+  why: an admin prompt opens on a screen where nobody sits (the yes came over SSH)
+- file: fieldkit/review.py
+  swap: ["    return not owner_hand({**it, **plain, \"command\": review_view.CLICK.sub(\"\", cmd)})", "    return not owner_hand({**it, \"command\": review_view.CLICK.sub(\"\", cmd)})"]
+  why: an item whose words say UAC is left to the owner's hand although one click is all it needs
+- file: fieldkit/review.py
+  swap: ["    return not owner_hand({**it, **plain, \"command\": review_view.CLICK.sub(\"\", cmd)})", "    return True"]
+  why: a command that also needs typing or a hand at the laptop is run because it has a one-click part
