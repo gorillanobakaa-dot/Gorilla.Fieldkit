@@ -143,7 +143,8 @@ from every full page: read the official page again before sending.
 
 Claude's limits, checked against main on 2026-12-25: repository archive under 50 MiB (18), under 10,000 files and folders
 (6,066), README of at least 40 words, a licence, three example prompts, a title on each MCP tool, and no copy of a
-conversation kept for logging (`FIELDKIT_MCP_LOG=off` in the plugin). The form is filled in by a person: an agent may not
+conversation kept for logging (`FIELDKIT_MCP_LOG=off` in the plugin). Seen in the form itself: a local MCP server is
+accepted only from Verified organizations, so the Claude package carries the skill alone and the agent uses the terminal. The form is filled in by a person: an agent may not
 press buttons on claude.ai.
 
 The accounts, the agreements and the identity check are the owner's own steps.
