@@ -119,6 +119,13 @@ def _put(todo, read, write) -> list:
     return [k for k in todo if read(k) is True]                 # the registry read back, not the call's word
 
 
+def _record(done, name, path, now=None) -> None:
+    """What Fieldkit wrote, under which mandate: undo takes back exactly this, and nothing a person accepted by hand."""
+    if done:
+        mine = set(recorded(path).get("set") or []) | set(done)
+        _remember({"t": now or time.time(), "mandate": name, "terms": TERMS, "set": sorted(mine)}, path)
+
+
 def _result(todo, done, name) -> dict:
     if not todo:
         return {"status": "present", "set": [], "mandate": name, "why": "every program already has its yes"}
@@ -140,9 +147,7 @@ def accept(cfg=None, mandate=None, read=None, write=None, path=None, now=None) -
     read, path = read or _read, path or record_path()
     todo = [r["key"] for r in state(cfg, read, path) if not r["accepted"]]
     done = _put(todo, read, write or _write)
-    if done:
-        mine = set(recorded(path).get("set") or []) | set(done)
-        _remember({"t": now or time.time(), "mandate": name, "terms": TERMS, "set": sorted(mine)}, path)
+    _record(done, name, path, now)
     return _result(todo, done, name)
 
 

@@ -160,7 +160,7 @@ def main(argv=None) -> int:
     rc.add_argument("--cost", action="store_true", help="show the recorder's measured CPU cost and stop")
     sub.add_parser("tools", help="which admin programs are here, and their license state")
     lc = sub.add_parser("license", help="the Sysinternals license: what is accepted, and by whom (your mandate or you)")
-    lc.add_argument("action", nargs="?", default="", choices=("", "accept", "undo"))
+    lc.add_argument("action", nargs="?", default="", help="accept (only under the mandate line) | undo")
     st = sub.add_parser("setup", help="keep more start history: grow the Security log to 1 GB (preview by default)")
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
