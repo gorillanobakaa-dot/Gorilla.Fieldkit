@@ -1585,6 +1585,26 @@ rules:
     cost: "2026-12-25: the gate for one way of asking does not see what a new caller prints above its question (plan G19.143)."
     do: "Give the long text to asking.question as screen and full; it stands behind the word `list`."
     proof: "tests/asking_mutations.yaml"
+  - id: ci.a-question-test-never-waits-for-a-keyboard
+    dont: "Let a test of a question wait without a limit, or list only the top objects of a restore when the person asked for every file."
+    cost: "2026-12-25: the restore test stood still 89 minutes on Windows until CI stopped it; on Linux the list held 1 folder, not its 30 files."
+    do: "Give the test `pytest.mark.timeout(60, method=\"thread\")` and its own reader; the list behind `list` names every file inside a folder object (capped, the cap said)."
+    proof: "tests/asking_mutations.yaml"
+  - id: ci.a-new-test-runs-once-before-it-is-sent
+    dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."
+    cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
+    do: "`fieldkit ship push` runs them (gate new-tests: at most 12 test functions, 60 s, one process, never a file or the suite). To see it before the push: `fk preflight`."
+    proof: "tests/newtests_mutations.yaml"
+  - id: gate.a-check-of-seconds-is-a-push-gate-not-only-a-ci-test
+    dont: "Leave a check that only reads files (a cookbook step's test path, a list's shape, a row's format) as a CI test alone."
+    cost: "2026-12-25: one wrong path in a cookbook step passed the push and cost a 25-minute CI run on two systems; the same day two wrong sums in tests and a don't rule in a missing area each cost a run or a refused push."
+    do: "Give it a row in fieldkit/method/preflight.yaml (`fn: module:gate`), so `fieldkit ship push` refuses in a second with the exact fix. The CI test stays."
+    proof: "tests/test_cookbook_audit.py"
+  - id: code.a-programs-own-stream-is-never-swapped-for-the-console
+    dont: "Replace sys.stdin, sys.stdout or sys.stderr with the console when the stream is an object of the program's own (a redirect, a test's reader, a counter)."
+    cost: "2026-12-25: `capture clean` on Windows swapped a test's typed answer for the real keyboard; CI stood still 89 minutes, three repair rounds missed the cause."
+    do: "Give a console stream only where none exists (None, or a dead handle). Found by running the test body once outside pytest with a time limit: it stood still at once."
+    proof: "tests/capture/test_profiles.py"
   - id: gate.a-stores-limits-come-before-the-release
     dont: "Publish a version for a store after reading only the store's guide, and learn its limits from the form afterwards."
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3. The same night Claude's form refused two merged packages, one reason at a time."
