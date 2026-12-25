@@ -1355,6 +1355,11 @@ rules:
     cost: "2026-12-24: 13 points the owner had put aside five days before were still told to them as work left."
     do: "Use planrows.kind: a PARKED row is not left, not in the total and on no list the owner reads."
     proof: "tests/test_masterplan.py"
+  - id: owner.an-error-found-gets-a-plan-row-the-same-turn
+    dont: "Report an error found on the way as 'told Zero' or 'not repaired' and leave it on no list."
+    cost: "2026-12-25: three roadblocks (the merge queue crash, two runs at once, a mandate ending in three days) were sent to a Zero that had written nothing for 12 hours and stood in no plan; the owner learned it from a report."
+    do: "Write the plan row in the same turn (docs/plan/rows), then repair it or name who does. A note to Zero is extra, never the record."
+    proof: "docs/plan/rows/G19.149.md"
   - id: owner.judge-an-item-before-saying-it-waits
     dont: "Say 'N items wait for you' from the length of the list, without reading each one against today's code."
     cost: "2026-12-24: 15 items stood in the list; 12 were out of date or not worth a question, and one command could not have run at all."
