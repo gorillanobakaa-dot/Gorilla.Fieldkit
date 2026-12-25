@@ -10,7 +10,7 @@
   swap: ["        if now - self._since >= self.idle:", "        if False:"]
   why: "a deadlocked test is never ended"
 - file: fieldkit/method/cistall.py
-  swap: ["    faulthandler.dump_traceback(file=out, all_threads=True)\n", "    pass\n"]
+  swap: ["    faulthandler.dump_traceback(file=out, all_threads=True)\n    out.write(", "    out.write("]
   why: "a hang leaves no stack to diagnose"
 - file: fieldkit/method/cihang.py
   swap: ["        return int(h[\"cap\"])", "        return int(h[\"default\"] // 3)"]
@@ -26,3 +26,21 @@
 - file: fieldkit/method/cistall.py
   swap: ['for line in programs()))', 'for line in ()))']
   why: a test stopped while it waits for a program does not say which program (batch 2885)
+- file: fieldkit/method/cistall.py
+  swap: ["            self.end(node, ran)", "            pass"]
+  why: a test that waits inside its own process holds the shard again (PR 3324)
+- file: fieldkit/method/cistall.py
+  swap: ["limit=0 if is_controller(config) else", "limit="]
+  why: the wall limit of one test ends every xdist worker
+- file: fieldkit/method/cistall.py
+  swap: ['report.outcome, report.longrepr = "failed",', 'report.longrepr =']
+  why: a test that returns after its limit passes
+- file: fieldkit/method/cistall.py
+  swap: ["return cpu_seconds() - guard_seconds()", "return cpu_seconds()"]
+  why: the window guard's own CPU hides a waiting test from the idle watch
+- file: .github/ci_tests.py
+  swap: ["            if not report.is_file():", "            if False:"]
+  why: a shard with no report ends in a crash of the CI script
+- file: fieldkit/method/cistall.py
+  swap: ["            fd = (stream or sys.stderr).fileno()", "            fd = 2"]
+  why: the line that names the waiting test goes to NUL in a Windows xdist worker (PR 3342)
