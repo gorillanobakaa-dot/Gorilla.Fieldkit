@@ -46,7 +46,7 @@
   swap: ["    if review_view.powershell(cmd):", "    if False:"]
   why: a PowerShell command the owner approved is called not a command and nothing runs (2026-12-25)
 - file: fieldkit/review.py
-  swap: ["    return run(argv or cmd, shell=not argv,", "    return run(cmd, shell=True,"]
+  swap: ["    argv = review_view.powershell(cmd)", "    argv = None"]
   why: an approved PowerShell command is handed to cmd.exe, which cannot run it
 - file: fieldkit/review_view.py
   swap: ["    if system() != \"win32\" or not first or not POWERSHELL.match(first[0]) or which(first[0]):", "    if not first or not POWERSHELL.match(first[0]) or which(first[0]):"]
