@@ -16,7 +16,7 @@
   swap: ["                        c.terminate()", "                        pass"]
   why: "6. SIGTERM/SIGHUP end the children first (Linux)"
 - file: fieldkit/proc.py
-  swap: ["            kw = {**kw, \"creationflags\": flags | lowprio.CREATE_BREAKAWAY_FROM_JOB}", "            pass"]
+  swap: ["    kw = {**kw, \"creationflags\": (kw.get(\"creationflags\", 0) or 0) | BREAKAWAY}", "    kw = dict(kw)"]
   why: "6. a daemon leaves the kill-on-close job and outlives the window"
 - file: fieldkit/core/privacy.py
   swap: ["        if stamp is not None and clean.get(key) == stamp:", "        if False:"]

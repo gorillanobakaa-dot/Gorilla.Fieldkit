@@ -317,6 +317,14 @@ def children_cost(own_cpu_s):
     return out
 
 
+def _named_parts():
+    """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
+    programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named)."""
+    own = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
+    kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
+    return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {})}
+
+
 def note_loop(name, started=None):
     """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
     of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
@@ -331,11 +339,7 @@ def note_loop(name, started=None):
         own = round(t.user + t.system, 2)
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
-               "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1)}
-        if _PARTS:
-            row["parts"] = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
-        if any(k and v >= 1 for k, v in _PART_KIDS.items()):      # 2026-12-25: 557 CPU-seconds of children, no part named
-            row["kids_parts"] = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
+               "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
         f = state_dir() / "loops.jsonl"
         lines = f.read_text(encoding="utf-8").splitlines()[-LOOP_KEEP + 1:] if f.is_file() else []
         f.write_text("\n".join(lines + [json.dumps(row)]) + "\n", encoding="utf-8")
