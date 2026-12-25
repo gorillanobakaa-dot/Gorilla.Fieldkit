@@ -1713,16 +1713,31 @@ def running(repo, alive=None):
     return holder(repo, alive).get("pid", 0)
 
 def _take_lock(repo, alive=None, who="train"):
-    """-> True when this process now holds the queue lock; False while another live run holds it."""
-    if running(repo, alive) not in (0, os.getpid()):
-        return False
+    """-> True when this process now holds the queue lock; False while another live run holds it. The look and the write
+    are ONE step under an OS file lock: two starts in the same moment both saw "free" and both wrote (6 of 6 tries,
+    G19.145). The waiter gives up after two seconds; it never touches the other run."""
+    from ..core import oslock
     f = _lock_file(repo)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(f"{os.getpid()} {_started(os.getpid()) or int(time.time())} {who}", encoding="utf-8")
-    return True
+    gate = oslock.FileLock(f.with_name(f.name + ".take"))
+    for _ in range(40):
+        if gate.take():
+            break
+        time.sleep(0.05)
+    else:
+        return False
+    try:
+        if running(repo, alive) not in (0, os.getpid()):
+            return False
+        f.write_text(f"{os.getpid()} {_started(os.getpid()) or int(time.time())} {who}", encoding="utf-8")
+        return True
+    finally:
+        gate.release()
 
 def held_line(h):
-    """One plain line: who holds the queue and since when."""
+    """One plain line: who holds the queue and since when. No holder to read (it ended in this moment): said so."""
+    if not h:
+        return "another run took the merge queue in this same moment: this run ends; it never stops that one"
     return (f"the merge queue is held by `fieldkit ship {h['who']}` (pid {h['pid']}) since "
             f"{time.strftime('%H:%M', time.localtime(h['at']))}: this run ends; it never stops that one")
 
@@ -1779,8 +1794,9 @@ def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3
                 "ff_pending": st.get("ff_pending", []),
                 "next": "nothing was changed; fieldkit ship train merges the ready ones in this order"}
     if not _take_lock(repo):
-        return {"ok": True, "state": "already-running", "pid": running(repo), "order": rows,
-                "next": "another train run is live (its pid is alive): this one ends; it is never stopped on time"}
+        h = holder(repo)
+        return {"ok": True, "state": "already-running", "pid": h.get("pid", 0), "holder": h, "order": rows,
+                "next": held_line(h)}
     try:
         return _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_update, push, sleep)
     finally:

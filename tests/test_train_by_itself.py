@@ -163,3 +163,37 @@ def test_the_keeper_starts_one_queue_run_per_round(tenv):
     ctx = {"actions": [{"rule": "batch_join", "ok": True}], "prs": tenv.pr_list, "ci": lambda h: tenv.ci[h], "now": NOW}
     assert keeper.rule_train_run(tenv, TCFG["rules"]["train_run"], {}, ctx) == []
     assert tenv.trains == 0
+
+
+def _one_start(folder, go, out, done):
+    """One process: wait for the common start, take the queue lock in `folder`, say so; the holder stays alive until
+    every start has answered (a child of the test below)."""
+    from pathlib import Path as _P
+    from fieldkit.method import train as _tr
+    _tr.mp.state_dir = lambda repo: _P(folder)
+    go.wait(60)
+    got = _tr._take_lock(".", who="batch run")
+    out.put(got)
+    if got:
+        done.wait(60)
+
+
+def test_two_starts_in_the_same_moment_take_the_queue_once(tmp_path):
+    """G19.145: the look and the write were two steps, so two processes started together both held the queue (6 of 6).
+    Real processes, no fake: exactly one of four gets it."""
+    import multiprocessing as mpx
+    ctx = mpx.get_context("spawn")
+    out, go, done = ctx.Queue(), ctx.Event(), ctx.Event()
+    ps = [ctx.Process(target=_one_start, args=(str(tmp_path), go, out, done)) for _ in range(4)]
+    for x in ps:
+        x.start()
+    go.set()                                              # all four are up: they start in the same moment
+    got = [out.get(timeout=60) for _ in ps]
+    done.set()
+    for x in ps:
+        x.join(60)
+    assert sorted(got) == [False, False, False, True]
+
+
+def test_the_held_line_never_crashes_when_the_holder_just_ended():
+    assert "same moment" in train.held_line({})
