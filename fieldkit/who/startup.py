@@ -129,9 +129,11 @@ def tasks(text, only_start=True) -> list:
 
 def task_text(run=None) -> str:
     from fieldkit import proc as fkproc
+    if run is None and sys.platform != "win32":        # Linux has no schtasks: its timers are read by linux()
+        return ""
+    ask = ["schtasks", "/query", "/xml", "ONE"]
     try:
-        r = (run or fkproc.run)(["schtasks", "/query", "/xml", "ONE"], capture_output=True, text=True, timeout=120,
-                                moving=True)
+        r = (run or fkproc.run)(ask, capture_output=True, text=True, timeout=120, moving=True)
     except (OSError, ValueError):
         return ""
     return r.stdout or "" if r.returncode == 0 else ""
