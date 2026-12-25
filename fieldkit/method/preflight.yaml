@@ -108,6 +108,15 @@ gates:
   fix: "remove the duplicate line, or write `ID|English|Romanian` in fieldkit/desk/find_plain.txt for each new command"
   source: "PRs 985, 994, 998 (2026-12-09/10): duplicate find_plain line, new command without a sentence"
 
+- id: cookbook-audit
+  what: every cookbook step is enforced by something that exists (a test file under tests/, a gate, a keeper rule)
+  fn: fieldkit.cookbook.audit:gate
+  when: ["projects/*/cookbook.yaml", "fieldkit/cookbook/*", "fieldkit/lifecycle/keeper.yaml"]
+  reads: ["projects/*/cookbook.yaml", "fieldkit/cookbook/*", "fieldkit/lifecycle/keeper.yaml"]
+  fix: "repair the `enforced_by` the finding names in projects/NAME/cookbook.yaml: `ci:FILE` is a path under tests/ (a test in a subfolder is `ci:capture/test_profiles.py`)"
+  source: "PR 3324 (2026-12-25): a step named ci:test_profiles.py for tests/capture/test_profiles.py; one whole CI run on two systems for one path"
+  timeout: 20
+
 - id: dont-list
   what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)
   fn: fieldkit.method.mistakes:dont_gate

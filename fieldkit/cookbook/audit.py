@@ -147,6 +147,13 @@ def audit(root=ROOT, books=None, reg=None, rules=None):
     return {"problems": problems, "gaps": gaps, "steps": n}
 
 
+def gate(root=ROOT):
+    """The push gate (preflight.yaml cookbook-audit): None, or the steps that nothing real enforces. 2026-12-25: a step
+    named a test file by a wrong path; the push went through and a CI run of 25 minutes said so (G19.159)."""
+    problems = audit(root)["problems"]
+    return "; ".join(problems[:5]) + (f"; and {len(problems) - 5} more" if len(problems) > 5 else "") if problems else None
+
+
 def main(as_json=False, root=ROOT):
     import json
     r = audit(root)
