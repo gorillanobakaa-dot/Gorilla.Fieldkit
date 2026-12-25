@@ -39,6 +39,7 @@ USAGE
     python "working scripts/verify_address_bar.py" --install "C:/path/to/dir"
     python "working scripts/verify_address_bar.py" --quiet
 """
+from fieldkit import asking
 from fieldkit import proc as fkproc
 import argparse
 import hashlib
@@ -210,8 +211,7 @@ def main():
     if not args.yes:
         print(BANNER)
         try:
-            if input("  Ready? nothing else touching the keyboard? [y/N]: "
-                     ).strip().lower() not in ("y", "yes"):
+            if not asking.yes("  Ready? nothing else touching the keyboard? [y/n]: ", words=("y", "yes")):
                 print("  aborted - nothing was run")
                 return 2
         except EOFError:

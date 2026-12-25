@@ -2,6 +2,7 @@
 
 Seams for tests: run_gh (the user's own gh), ask_yes (the user's yes), http_status, head_bytes, open_url.
 Nothing here sends data anywhere except the user's own gh session and the image URLs the user's issue already holds."""
+from fieldkit import asking
 import json
 import os
 import re
@@ -54,7 +55,7 @@ def ask_yes(question):
     """The user's own yes. No flag and no environment variable answers for the user."""
     if not (sys.stdin and sys.stdin.isatty()):
         raise Refused("this step is public and needs your own yes at a terminal: run the same command yourself")
-    return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    return asking.yes(f"{question} [y/n] ", words=("y", "yes"))
 
 
 def http_status(url):

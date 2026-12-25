@@ -14,6 +14,7 @@ Every probe (finder, runner, url reader, clock) is a parameter, so a test fakes 
 """
 from __future__ import annotations
 
+from fieldkit import asking
 import datetime
 import json
 import re
@@ -325,7 +326,7 @@ def _tty():
         return False
 
 
-def pick(job_type, rows=None, interactive=None, ask=input, out=print, inbox=None, **kw):
+def pick(job_type, rows=None, interactive=None, ask=asking.read, out=print, inbox=None, **kw):
     """The person picks from the menu; headless uses the owner's recorded choice for the job type, else an inbox item.
 
     -> {"ok": True, agent, provider, model, reasoning, "how"} or {"ok": False, "why", "menu"}."""
@@ -436,7 +437,7 @@ SIGN_IN_TEXT = {
 }
 
 
-def sign_in(ask=input, out=print, finder=None, run=fkproc.run):
+def sign_in(ask=asking.read, out=print, finder=None, run=fkproc.run):
     """Interactive provider sign-in using only the explicitly selected local executable."""
     from ..peers import agentfind
 

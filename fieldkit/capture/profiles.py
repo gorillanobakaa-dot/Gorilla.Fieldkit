@@ -7,6 +7,7 @@ fieldkit.capture.retention.
 """
 from __future__ import annotations
 
+from fieldkit import asking
 import argparse
 from contextlib import contextmanager
 import ctypes
@@ -864,7 +865,7 @@ def wait_to_close_console():
     try:
         if console_input_available():
             print("\nPress Enter to close this administrator window.", file=sys.stderr, flush=True)
-            sys.stdin.readline()
+            asking.read(ask=lambda _: sys.stdin.readline())
     except (KeyboardInterrupt, OSError, ValueError):
         pass
 
@@ -874,8 +875,10 @@ def confirm(args, action: str) -> bool:
         return True
     if not console_input_available():
         raise ValueError("No interactive terminal. Review the plan and use --yes only if you intend to proceed.")
-    print(f"{action} [y/N] ", end="", file=sys.stderr, flush=True)
-    return sys.stdin.readline().strip().casefold() in {"y", "yes"}
+    def typed(prompt):
+        print(prompt, end="", file=sys.stderr, flush=True)
+        return sys.stdin.readline()
+    return asking.yes(f"{action} [y/n] ", words=("y", "yes"), ask=typed)
 
 
 def print_plan(value, stream=None):

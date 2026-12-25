@@ -16,6 +16,9 @@ Options: --repo OWNER/NAME (default: this folder's origin), --checks A,B (the re
 ran), --json. Exit: 0 fine, 1 error or refused, 2 bad usage, 3 findings or changes. No model; every GitHub call goes
 through `gh`, and a token or password is never handled here: `gh auth login` is typed by the person.
 """
+from fieldkit import asking
+import io
+import contextlib
 import argparse
 import json
 import sys
@@ -154,7 +157,7 @@ def cmd_menu(a):
     for i, pid in enumerate(ids, 1):
         print(f"  {i}. {cat[pid]['title']}\n       {cat[pid]['who']}")
     print("  0. Quit")
-    choice = input("Number: ").strip()
+    choice = asking.read("Number: ").strip()
     if not choice.isdigit() or not 0 < int(choice) <= len(ids):
         print("Nothing chosen. Nothing changed.")
         return 0
@@ -166,13 +169,22 @@ def cmd_menu(a):
     if mode == "audit":
         return cmd_check(a)
     print()
-    cmd_explain(a)
-    if input("\nShow what would change in your repository now? [y/N]: ").strip().lower() != "y":
+    if not asking.yes("\nShow what would change in your repository now? [y/n]: ", [cat[pid]["title"], cat[pid]["who"],
+                      "", "Type list to read what this choice means."], _printed(cmd_explain, a), words=("y", "yes")):
         return 0
-    cmd_plan(a)
-    if input("\nGo through the changes one by one (each asked first)? [y/N]: ").strip().lower() != "y":
+    asking.loading()
+    if not asking.yes("\nGo through the changes one by one (each asked first)? [y/n]: ", _printed(cmd_plan, a),
+                      words=("y", "yes")):
         return 0
     return cmd_apply(a)
+
+
+def _printed(cmd, a):
+    """What a command prints, as lines: shown short before a question, whole behind the word `list`."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cmd(a)
+    return out.getvalue().strip().split("\n")
 
 
 def cmd_audit(a):

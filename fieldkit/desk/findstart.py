@@ -5,6 +5,7 @@ The tool runs through agent.run, with its guards. Something that changes files i
 person at a real terminal wrote the word for yes: choosing it, pressing Enter or leaving changes nothing."""
 from __future__ import annotations
 
+from fieldkit import asking
 import os
 import re
 import sys
@@ -180,7 +181,7 @@ def wifi(say: dict, radios=None, links=None) -> int:
     return 0
 
 
-def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
+def start(record_id: str, code: str = "", ask=asking.read, at_keyboard=person) -> int:
     from fieldkit import agent
     warnings.simplefilter("ignore")                         # about our code, not for the person
     name = record_id.removeprefix("tool:")

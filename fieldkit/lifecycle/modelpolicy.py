@@ -31,6 +31,7 @@ granted), only the owner's passphrase makes a seal, and the tool router refuses 
 Light on purpose: the pre-tool hook calls decide(), so json and hashlib only, never yaml; the signature check
 imports `cryptography` only when a premium start is asked for.
 """
+from fieldkit import asking
 import hashlib
 import json
 import os
@@ -567,9 +568,11 @@ def sign(src=None, confirm=None, isatty=None, prove=None, say=print, today=None,
         if not (isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())):
             say("REFUSED: signing the model policy needs the owner at a real terminal")
             return 3
-        say(json.dumps({k: pol[k] for k in ("rungs", "budget", "expires")}, indent=1))
-        say("Workers start on Sonnet; one job climbs only by the rules above, inside the budget. Helpers stay Haiku.")
-        confirm = input("Sign this policy? Type yes: ").strip().lower() == "yes"
+        screen = ["", "SIGN the model policy?", "", "Workers start on Sonnet. Helpers stay Haiku.",
+                  "A job climbs higher only by the policy's rules, inside its budget.", "", f"Ends: {pol['expires']}",
+                  "", "Type list to read the steps and the budget.", ""]
+        full = [json.dumps({k: pol[k] for k in ("rungs", "budget", "expires")}, indent=1)]
+        confirm = asking.yes("Sign this policy? Type yes: ", screen, full, say=say)
     if not confirm:
         say("not signed")
         return 1

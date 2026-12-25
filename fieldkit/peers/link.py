@@ -34,6 +34,7 @@ Doors, and who can act through them (owner's threat model: every channel is a do
     computer's owner inbox and to its link inbox, where its own agents can read it.
   - the key file is named *.key, so the hard lines keep every model from reading or writing it.
 """
+from fieldkit import asking
 import argparse
 import errno
 import hashlib
@@ -762,7 +763,10 @@ def approve(confirm=None, say=print, isatty=None, allow=None, cwd=None, wall_min
         p.write_text(LINK_TEMPLATE, encoding="utf-8")
         say(f"written {p}: edit it, then run approve again")
         return 2
-    say(p.read_text(encoding="utf-8"))
+    text = p.read_text(encoding="utf-8")
+    at_terminal = confirm is None and (isatty if isatty is not None else sys.stdin.isatty())
+    if not at_terminal:
+        say(text)
     d = load_yaml(p.read_text(encoding="utf-8")) or {}
     if d.get("allow_start") and not d.get("cwd"):
         say("PROBLEM: allow_start needs cwd")
@@ -771,7 +775,9 @@ def approve(confirm=None, say=print, isatty=None, allow=None, cwd=None, wall_min
         if not (isatty if isatty is not None else sys.stdin.isatty()):
             say("REFUSED: approving needs the owner typing yes at a real terminal")
             return 3
-        confirm = input("Approve? Type yes: ").strip().lower() == "yes"
+        screen = ["", "LET the other computer do this?", "", *[f"  {k}: {v}" for k, v in (d or {}).items()], "",
+                  "Type list to read the whole file.", ""]
+        confirm = asking.yes("Approve? Type yes: ", screen, [text], say=say)
     if not confirm:
         return 1
     (home() / "link-approval.json").write_text(json.dumps({"sha256": hashlib.sha256(p.read_bytes()).hexdigest(),

@@ -53,13 +53,24 @@ param(
 
 $MinPython = [version]'3.11'
 
+function Read-Typed {
+    # A person's answer: keys typed before the question are thrown away, and Enter alone asks again.
+    try { $Host.UI.RawUI.FlushInputBuffer() } catch { }
+    for ($i = 0; $i -lt 20; $i++) {
+        $line = Read-Host
+        if ($null -eq $line -or $line.Trim()) { return $line }
+        Write-Host 'Type y or n, then Enter: ' -NoNewline
+    }
+    return 'n'
+}
+
 function Read-Answer([string]$Question) {
     # y/N. Piped input is read too (tests); end of input is no.
     Write-Host "$Question [y/N] " -NoNewline
     if ($Yes) { Write-Host 'y (-Yes)'; return $true }
     if ($Setup) { Write-Host 'n (-Setup)'; return $false }   # outside the folder: never without the person's own yes
     if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
-    else { $line = Read-Host }
+    else { $line = Read-Typed }
     return ($null -ne $line) -and ($line.Trim().ToLower() -in @('y', 'yes'))
 }
 
@@ -74,10 +85,10 @@ function Read-Step([string]$Question) {
 
 function Read-Choice {
     # 'y' (also an empty line), 'n' or 'd'
-    Write-Host 'Install everything? [Y = yes / n = no / d = ask me step by step] ' -NoNewline
+    Write-Host 'Install everything? [y = yes / n = no / d = ask me step by step] ' -NoNewline
     if ($Yes -or $Setup) { Write-Host 'y (-Yes)'; return 'y' }
     if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
-    else { $line = Read-Host }
+    else { $line = Read-Typed }
     if ($null -eq $line) { return 'n' }
     switch -Regex ($line.Trim().ToLower()) { '^(y|yes|)$' { return 'y' } '^d' { return 'd' } default { return 'n' } }
 }

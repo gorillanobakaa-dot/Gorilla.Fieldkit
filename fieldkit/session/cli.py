@@ -4,6 +4,7 @@
 Verbs: list, find, read, export, cost, audit, verify, send, control, models, keep, where, id, review, selection, hidden, sessions, rotate, handoff, harvest, capture, roundup, teach, metrics, refusals, kpi. No verb: the tree of all of them. menu: pick a session by number.
 Every old command keeps working; `fieldkit session VERB --help` names it.
 """
+from fieldkit import asking
 import difflib
 import json
 import sys
@@ -27,7 +28,7 @@ def verb_help(verb):
     return f"fieldkit session {verb}: {line}\n  example: {ex}\n  old name: {old} (still works)"
 
 
-def menu(as_json=False, rows=None, input_fn=input, interactive=None, out=print):
+def menu(as_json=False, rows=None, input_fn=asking.read, interactive=None, out=print):
     from fieldkit.ui import theme
     rows = core.sessions() if rows is None else rows
     if as_json:

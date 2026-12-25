@@ -8,6 +8,7 @@
 The rows are data (menu.yaml); every row is an existing fieldkit command, and whether a fix previews
 first is that command's own rule (`show KEY` says what it runs). Exit 0 done, 2 bad input, else the exit of the command that ran.
 """
+from fieldkit import asking
 import argparse
 import sys
 from pathlib import Path
@@ -66,7 +67,7 @@ def run_item(item, value="", run=None):
     return run(argv)
 
 
-def main(argv=None, ask=input, run=None):
+def main(argv=None, ask=asking.read, run=None):
     ap = argparse.ArgumentParser(prog="fieldkit winadmin", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("verb", nargs="?", default="menu", choices=["menu", "list", "run", "show"])

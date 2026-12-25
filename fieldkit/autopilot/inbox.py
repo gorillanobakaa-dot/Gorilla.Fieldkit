@@ -12,6 +12,7 @@ goes on with whatever does not depend on it. The owner reads and acts with:
 publish runs OUTSIDE autopilot (the credential is reachable only there): it shows what would leave this machine,
 runs the privacy checks, and pushes only after the owner types yes at a real terminal.
 """
+from fieldkit import asking
 import json
 import os
 import re
@@ -1035,7 +1036,8 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
             say("REFUSED: a leak gate is running; publishing goes to the network, so it waits until the gate has finished")
             return 3
     plan = publish_plan(repo, release, notes, assets)
-    for l in plan["lines"]:
+    asked_here = confirm is None and not dry_run and sys.stdin.isatty()
+    for l in [] if asked_here and not plan["blockers"] else plan["lines"]:
         say(l)
     for b in plan["blockers"]:
         say(f"  BLOCKER: {b}")
@@ -1043,7 +1045,8 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
         return 3
     chk = run([sys.executable, "-m", "fieldkit", "privacy", "push-check", str(repo), "--range", plan["range"]],
               capture_output=True, text=True)
-    say((chk.stdout or chk.stderr).strip()[-800:])
+    if chk.returncode or not asked_here:
+        say((chk.stdout or chk.stderr).strip()[-800:])
     if chk.returncode != 0:
         say("REFUSED: the privacy check found something (above)")
         return 3
@@ -1054,7 +1057,9 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
         if not sys.stdin.isatty():
             say("REFUSED: publish needs the owner typing yes at a real terminal")
             return 3
-        confirm = input(_final() + "Send this to GitHub? Type yes: ").strip().lower() == "yes"
+        screen = ["", f"SEND branch {plan['branch']} to GitHub?", "", "The privacy check found nothing.", "",
+                  "Type list to read what is sent.", ""]
+        confirm = asking.yes(_final() + "Send this to GitHub? Type yes: ", screen, plan["lines"], say=say)
     if not confirm:
         say("not sent")
         return 1

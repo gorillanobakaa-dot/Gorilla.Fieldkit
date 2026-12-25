@@ -2,6 +2,7 @@
 
 A script is run by its kind: .py with this Python, .ps1 with PowerShell, .sh with bash, .cmd/.bat with cmd (Windows).
 """
+from fieldkit import asking
 import os
 import shutil
 import sys
@@ -34,7 +35,7 @@ def command(path):
         return ["cmd", "/c", path] if sys.platform == "win32" else None
     return None
 
-def menu(folder, names, read=input):
+def menu(folder, names, read=asking.read):
     """Numbered menu: a person types a number (no names, no model); 0 or empty quits."""
     for i, n in enumerate(names, 1):
         print(f"  {i:3}  {n}")

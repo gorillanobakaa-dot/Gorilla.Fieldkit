@@ -1,4 +1,5 @@
 """Deterministic session selection, preview and per-session export."""
+from fieldkit import asking
 import argparse
 import calendar
 import hashlib
@@ -100,25 +101,25 @@ def register(subs):
 def guide(args):
     if not sys.stdin.isatty():
         raise ValueError("guide needs a terminal; use select --help for unattended commands")
-    args.source = args.source or input("Providers (all or comma-separated antigravity, agy, codex, chatgpt, gorilla-opencode): ")
+    args.source = args.source or asking.read("Providers (all or comma-separated antigravity, agy, codex, chatgpt, gorilla-opencode): ")
     if "chatgpt" in providers(args.source) and not args.chatgpt:
-        archive = input("Local ChatGPT export ZIP/JSON (blank records missing coverage): ").strip()
+        archive = asking.read("Local ChatGPT export ZIP/JSON (blank records missing coverage): ").strip()
         args.chatgpt = Path(archive) if archive else None
-    args.project = args.project or input("Project path or name (blank for any): ").strip()
-    args.name = args.name or input("Conversation title contains (blank for any): ").strip()
-    args.id = args.id or input("Exact session ID (blank for any): ").strip()
+    args.project = args.project or asking.read("Project path or name (blank for any): ").strip()
+    args.name = args.name or asking.read("Conversation title contains (blank for any): ").strip()
+    args.id = args.id or asking.read("Exact session ID (blank for any): ").strip()
     if not (args.last or args.since or args.until):
-        period = input("How far back? e.g. 1 minute, 6 days, 10 years, latest, or all: ").strip().lower()
+        period = asking.read("How far back? e.g. 1 minute, 6 days, 10 years, latest, or all: ").strip().lower()
         if period == "latest":
             args.latest = True
         elif period != "all":
             args.last = period
-    depth = input("Depth: index, dialogue, or activity [activity]: ").strip()
+    depth = asking.read("Depth: index, dialogue, or activity [activity]: ").strip()
     args.depth = depth or args.depth
     if args.depth not in ("index", "dialogue", "activity"):
         raise ValueError("unknown export depth")
     if args.last or args.since or args.until:
-        answer = input("Keep whole sessions or only messages in the window? [whole]/clip: ").strip()
+        answer = asking.read("Keep whole sessions or only messages in the window? [whole]/clip: ").strip()
         if answer not in ("", "whole", "clip"):
             raise ValueError("choose whole or clip")
         args.clip = answer == "clip"
@@ -284,7 +285,7 @@ def run(args):
         if not matches:
             return 3 if any(i["errors"] or i["unknown_time"] or i["unknown_project"] for i in coverage.values()) else 0
         if not args.into:
-            destination = input("New export directory (press Enter to finish with preview only): ").strip()
+            destination = asking.read("New export directory (press Enter to finish with preview only): ").strip()
             args.into = Path(destination) if destination else None
     partial = any(i["errors"] or i["unknown_time"] or i["unknown_project"] for i in coverage.values())
     if args.into and matches:

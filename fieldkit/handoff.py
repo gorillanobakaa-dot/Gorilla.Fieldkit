@@ -28,6 +28,7 @@ are asked for (or pass --provider / --thinking).
 """
 from __future__ import annotations
 
+from fieldkit import asking
 import argparse
 import tempfile
 import contextlib
@@ -735,7 +736,7 @@ def prompt_choice(title: str, options: List[str], default_idx: int = 0) -> str:
     for i, o in enumerate(options, 1):
         print(f"  {i}. {o}{' (default)' if i - 1 == default_idx else ''}")
     while True:
-        raw = input(f"Select [1-{len(options)}] (Enter={default_idx + 1}): ").strip()
+        raw = asking.read(f"Select [1-{len(options)}] (Enter={default_idx + 1}): ").strip()
         if not raw:
             return options[default_idx]
         if raw.isdigit() and 1 <= int(raw) <= len(options):
@@ -872,7 +873,7 @@ def approval_hook(args: argparse.Namespace):
         if args.approve:
             card.approved = True
         elif sys.stdin.isatty() and not args.dry_run and not args.json:
-            card.approved = input("Type 'yes' to approve: ").strip().lower() == "yes"
+            card.approved = asking.yes("Type 'yes' to approve: ")
         return card
     return hook
 

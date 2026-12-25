@@ -10,6 +10,7 @@ reading source.
 The groups of the menu are data (fieldkit/desk/menu.yaml); everything else is generated from the short names
 (aliases.py) and the cards, so a new command shows up here without a edit.
 """
+from fieldkit import asking
 import re
 import shlex
 import sys
@@ -251,7 +252,7 @@ def first(listing):
     try:
         number = (spoken.get("say") or {}).get("pick") or "Type {n} for: {row}"          # the same verb as the search screens
         lines = "\n".join(number.replace("{n}", n).replace("{row}", row) for n, row in (("1", say["can"]), ("2", say["names"])))
-        typed = input(f"{say['ask']}\n\n{lines}\n\nFieldkit menu > {say['pick']} ").strip()
+        typed = asking.read(f"{say['ask']}\n\n{lines}\n\nFieldkit menu > {say['pick']} ").strip()
     except (EOFError, KeyboardInterrupt):
         return 0
     if typed == "2":

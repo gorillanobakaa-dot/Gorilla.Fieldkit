@@ -21,6 +21,7 @@ build-verify's record when the task has one, the notes file, the privacy push-ch
 pre-push hook will run, the tag must not exist yet on GitHub (read-only), then a plan file
 state/publish/<tag>.plan.json with all of it. send refuses a plan whose assets changed since prepare.
 """
+from fieldkit import asking
 import hashlib
 import json
 import os
@@ -177,14 +178,16 @@ def send(tag, runner=fkproc.run, popen=fkproc.Popen, say=print, confirm=None, ow
     if changed:
         say(f"REFUSED: asset(s) changed since prepare: {changed}")
         return 3
-    say(f"RELEASE {plan['tag']}: {plan['title']}")
-    say(f"  push {', '.join(plan.get('pushes') or [plan['branch']])} of {plan['repo']} ({plan['ahead']} commit(s), head {plan['head'][:10]}) to {plan['gh_repo']}")
-    for n, a in plan["assets"].items():
-        say(f"  asset {n}  {a['size']:,} bytes  sha256 {a['sha256']}")
+    shown = [f"RELEASE {plan['tag']}: {plan['title']}",
+             f"  push {', '.join(plan.get('pushes') or [plan['branch']])} of {plan['repo']} ({plan['ahead']} commit(s), head {plan['head'][:10]}) to {plan['gh_repo']}"]
+    shown += [f"  asset {n}  {a['size']:,} bytes  sha256 {a['sha256']}" for n, a in plan["assets"].items()]
     if plan.get("supersede"):
-        say(f"  then mark {plan['supersede']} as: {plan['supersede_title']}")
+        shown.append(f"  then mark {plan['supersede']} as: {plan['supersede_title']}")
     if confirm is None:
-        confirm = input(__import__("fieldkit.method.undo", fromlist=["x"]).final_warning("publish") + "\nSend all of this to GitHub? Type yes: ").strip().lower() == "yes"
+        from ..method import undo
+        confirm = asking.yes(undo.final_warning("publish") + "\nSend all of this to GitHub? Type yes: ", shown, say=say)
+    else:
+        say("\n".join(shown))
     if not confirm:
         say("not sent")
         return 1

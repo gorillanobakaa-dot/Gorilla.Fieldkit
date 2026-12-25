@@ -51,7 +51,9 @@ ask() {   # ask "question": 0 = yes
   [ "$YES" = 1 ] && { echo "$1 yes (--yes)"; return 0; }
   [ "$SETUP" = 1 ] && { echo "$1 no (--setup)"; return 1; }   # outside the folder: never without the person's own yes
   printf '%s [y/N] ' "$1"
-  a=""; { read -r a </dev/tty; } 2>/dev/null || read -r a || true   # no keyboard (a script, a test): the answer is no
+  a=""; n=0   # at a keyboard Enter alone asks again (20 times); no keyboard (a script, a test): the answer is no
+  while { read -r a </dev/tty; } 2>/dev/null && [ -z "$a" ] && [ "$n" -lt 20 ]; do n=$((n+1)); printf 'Type y or n, then Enter: '; done
+  [ -n "$a" ] || [ "$n" -gt 0 ] || read -r a || true
   case "$a" in y|Y|yes|YES|da|DA) return 0 ;; *) return 1 ;; esac
 }
 say() { printf '%s\n' "$*"; }
@@ -95,7 +97,9 @@ if [ "$YES" = 1 ] || [ "$SETUP" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( :
   if [ "$YES" = 1 ] || [ "$SETUP" = 1 ]; then A=y; echo "Install everything? [Y = yes / n = no / d = ask me step by step] y (--yes)"
   else
     printf 'Install everything? [Y = yes / n = no / d = ask me step by step] '
-    A=""; { read -r A </dev/tty; } 2>/dev/null || read -r A || true
+    A=""; n=0   # at a keyboard Enter alone asks again (20 times)
+    while { read -r A </dev/tty; } 2>/dev/null && [ -z "$A" ] && [ "$n" -lt 20 ]; do n=$((n+1)); printf 'Type y or n, then Enter: '; done
+    [ -n "$A" ] || { [ "$n" -gt 0 ] && A=n; } || read -r A || true
   fi
   case "$A" in
     ""|y|Y|yes|YES|da|DA) BULK=1 ;;

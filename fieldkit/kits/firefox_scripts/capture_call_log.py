@@ -39,6 +39,7 @@ USAGE
     python "working scripts/capture_call_log.py"
     python "working scripts/capture_call_log.py" --analyze state/call_logs/<stamp>
 """
+from fieldkit import asking
 from fieldkit import proc as fkproc
 import argparse
 import datetime
@@ -90,7 +91,7 @@ BANNER = """
 
 def ask(question):
     try:
-        return input(question).strip().lower() in ("y", "yes")
+        return asking.yes(question.replace("[y/N]", "[y/n]"), words=("y", "yes"))
     except EOFError:
         return False
 

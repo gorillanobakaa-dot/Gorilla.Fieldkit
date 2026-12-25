@@ -4,6 +4,7 @@
 One command to message any open session of any agent. No arguments: it lists who is open and asks, step by step.
 TARGET: a session id or title, an agent (claude, antigravity, codex, opencode, gorilla-opencode) or a device (vaio, macbook, l15).
 """
+from fieldkit import asking
 import argparse
 import json
 import sys
@@ -21,7 +22,7 @@ def _print_list(rows, as_json):
     print(f"total: {len(rows)}\nNEXT: fk send TARGET \"text\"")
 
 
-def main(argv=None, deliverers=None, rows=None, input_fn=input, stdin=None):
+def main(argv=None, deliverers=None, rows=None, input_fn=asking.read, stdin=None):
     ap = argparse.ArgumentParser(prog="fieldkit send", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("target", nargs="?")
     ap.add_argument("text", nargs="?")

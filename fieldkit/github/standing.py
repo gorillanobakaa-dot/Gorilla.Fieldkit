@@ -8,6 +8,7 @@ The saved choice is applied to every existing and every future repository withou
 snapshot `fieldkit github undo` reads. A run with nobody present and no saved choice changes nothing and files ONE
 inbox item (never a block). Secret scanning, push protection, no force-push and no deletion of main are never touched.
 """
+from fieldkit import asking
 import json
 import sys
 import time
@@ -184,7 +185,7 @@ def _file_item(results):
                          leave_effect="The limits stay and merges stay slower."))
 
 
-def welcome(if_new=False, ask=input, out=print, lister=None, auditor=None, applier=None, present=None, item=None):
+def welcome(if_new=False, ask=asking.read, out=print, lister=None, auditor=None, applier=None, present=None, item=None):
     """-> exit code. Audits only repositories not yet audited by this Fieldkit version; changes nothing without a
     saved choice or a person's answer."""
     lister, auditor = lister or audit.list_repos, auditor or audit.audit_repo

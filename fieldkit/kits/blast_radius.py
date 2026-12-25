@@ -1,3 +1,4 @@
+from fieldkit import asking
 import argparse
 import os
 import sys
@@ -68,7 +69,9 @@ def main():
         print("Automated execution blocked. Human override required.")
         sys.stdout.flush()
         try:
-            resp = input(f"Do you want to overwrite {args.original}? Type YES to force: ")
+            resp = asking.question(f"Do you want to overwrite {args.original}? Type YES to force: ")
+            if not resp:
+                raise EOFError
         except EOFError:
             print("\n[!] Non-interactive mode detected. Denying overwrite.")
             sys.exit(1)

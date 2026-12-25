@@ -35,6 +35,7 @@ it) are disjoint from every running job's; a job that declares no touches runs a
 for the FIRST running job to end, verifies it, and re-plans while the others go on. A job left "running" by a
 supervisor that died is resumed from its checkpoint (paused-resumable), never left stuck.
 """
+from fieldkit import asking
 import hashlib
 import json
 import os
@@ -293,7 +294,9 @@ def approve(gid, confirm=None, say=print, isatty=None):
         say(f"PREAPPROVALS.yaml does not parse: {e}")
         return 2
     problems = check_register(reg)
-    say(text)
+    at_terminal = confirm is None and (isatty if isatty is not None else sys.stdin.isatty())
+    if not at_terminal or problems:
+        say(text)
     for pr in problems:
         say(f"  PROBLEM: {pr}")
     if problems:
@@ -304,7 +307,11 @@ def approve(gid, confirm=None, say=print, isatty=None):
             from .. import refusals              # a refusal repeated becomes a defect row (plan R14)
             refusals.record("goal", "approving needs the owner at a real terminal")
             return 3
-        confirm = input(f"Approve every decision above for goal {gid}? Type yes: ").strip().lower() == "yes"
+        rows = [x for v in (reg.values() if isinstance(reg, dict) else [reg]) if isinstance(v, list) for x in v]
+        heads = [" - ".join(str(y) for y in list(x.values())[:2]) if isinstance(x, dict) else str(x) for x in rows]
+        screen = ["", f"APPROVE the decisions of goal {gid}: {len(rows)} of them.", "",
+                  *[f"  {i}. {h}" for i, h in enumerate(heads[:6], 1)], "", "Type list to read every one in full.", ""]
+        confirm = asking.yes(f"Approve every decision of goal {gid}? Type yes: ", screen, [text], say=say)
     if not confirm:
         say("not approved")
         return 1
