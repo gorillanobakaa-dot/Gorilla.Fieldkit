@@ -104,6 +104,16 @@ rules:
     cost: "2026-12-25: the scorecard kept 310,000 usage records as dictionaries for a second step: 900 MB of the 1,053 MB it reached. Packed (the six fields that are read, compressed per session) they take 18 MB, and the whole run reaches 118 MB."
     do: "Keep only the fields the next step reads, packed (`scorecard.usage_rows`), build one session's table at a time, and read a log line by line (`scorecard._lines_of`)."
     proof: "tests/timers_spread_mutations.yaml"
+  - id: tool.a-question-about-the-machine-is-a-who-command
+    dont: "Find what loads the computer with scripts written for the day, or say 'too many programs start' without the count per parent and per question."
+    cost: "2026-12-25: 3,764 programs started in the ten minutes after a logon. Naming the three causes took a model about ten one-off PowerShell probes of the Windows process records, while `fieldkit who` answered who started ONE program and nothing answered who started the most. The probes went to the bin with the session; the next person would have written them again."
+    do: "`fieldkit who storm [--minutes N] [--at HH:MM]` (`fk storm`): the count, the busiest minute, what each Fieldkit loop paid, who started the programs, and the command lines asked again and again with folders and ids taken out. A question about the machine that no `who` verb answers becomes one, with a test, the same day."
+    proof: "tests/who_mutations.yaml"
+  - id: loop.one-round-asks-github-once
+    dont: "Let each part of one round start its own `gh` for a list another part of the same round already read."
+    cost: "2026-12-25: one quiet keeper round started 16 `gh` programs (the token 4 times, the open pull requests 5 times, the workflow runs once per status), and each `gh` on Windows starts `tzutil` twice: 46 to 97 programs and 7 to 68 CPU-seconds per round, every 5 minutes, against a budget of 25 and 5."
+    do: "Read each list once at the start of the round and hand it to the parts that need it; never reuse an answer after the round changed something on GitHub (a merge, a label, a push)."
+    proof: "open: G19.132 (one keeper round reads GitHub once)"
   - id: loop.looking-is-not-acting
     dont: "Let a status, list or --help command start work, spend money or write a tracked file."
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."

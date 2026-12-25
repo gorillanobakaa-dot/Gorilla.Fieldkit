@@ -8,6 +8,9 @@ Fieldkit's own state/).
                                            several names at once show the running ones only
     fieldkit who busy [--top N] [--seconds S] [--name GLOB]
                                            what is using the processor and the disk now, and whose it is
+    fieldkit who storm [--minutes 10] [--at HH:MM]
+                                           who started the most programs in a stretch of time, which Fieldkit loop
+                                           paid for them, and which question was asked again and again
     fieldkit who crashed [NAME] [--days 7] crash records and local dumps;  --arm NAME  waits for the next crash (ProcDump)
     fieldkit who locks PATH                which programs hold PATH open (Restart Manager, then Sysinternals Handle)
     fieldkit who memory                    where the memory went: RAM, the biggest programs, local models loaded
@@ -26,7 +29,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "busy", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
+VERBS = ("started", "busy", "storm", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
 
 
 def _print(res, as_json, human):
@@ -98,6 +101,10 @@ def main(argv=None) -> int:
     b.add_argument("--top", type=int, default=8)
     b.add_argument("--seconds", type=float, default=3.0, help="how long to measure (default 3)")
     b.add_argument("--name", default="", help="only programs matching this pattern (python*, grep)")
+    sm = sub.add_parser("storm", help="who started the most programs in a stretch of time, and which question was asked again")
+    sm.add_argument("--minutes", type=int, default=10, help="how long a stretch (default 10, ending now)")
+    sm.add_argument("--at", default="", help="where the stretch starts: 12:04 (today) or \"2026-12-25 12:04\"")
+    sm.add_argument("--top", type=int, default=12)
     c = sub.add_parser("crashed", help="why a program crashed: crash records and local dumps")
     c.add_argument("name", nargs="?", default="")
     c.add_argument("--days", type=int, default=7)
@@ -116,7 +123,7 @@ def main(argv=None) -> int:
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, b, c, lk, m, t, rc, st):
+    for p in (ap, s, b, sm, c, lk, m, t, rc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
@@ -170,6 +177,15 @@ def main(argv=None) -> int:
         r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
+    if a.verb == "storm":
+        from . import storm
+        try:
+            r = storm.storm(minutes=max(1, a.minutes), at=storm.when(a.at) if a.at else None, top=a.top)
+        except ValueError as e:
+            print(f"ERROR: {e}\nNEXT: fieldkit who storm --at 12:04 --minutes 10")
+            return 2
+        _print(r, a.json, storm.say)
+        return 0 if r["total"] or r["loops"] else 3
     if a.verb == "crashed":
         if a.arm:
             if not a.name:
