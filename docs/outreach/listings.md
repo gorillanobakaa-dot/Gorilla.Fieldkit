@@ -113,6 +113,35 @@ state this in the PyPI description.
 - Cheaper step that fits now: publish our own `.deb` in each GitHub release (via `fieldkit emerge`), and leave
   the Debian archive for later. Nothing is filed.
 
+### 6. GitHub Marketplace (checked 2026-12-25)
+
+- Rule (docs.github.com, "Publish in GitHub Marketplace"): it lists GitHub Actions and apps. An action needs a public
+  repository with one `action.yml` at its root and a name nobody uses; the owner accepts the Marketplace Developer
+  Agreement and has two-factor sign-in on. GitHub does not review it first; it is public at once.
+- Qualifies: not as it is. Fieldkit is a program a person installs, not an action. One of its tools could be
+  offered as a small action (for example the privacy scan, which stops personal data before it is published).
+- Who would see it: developers who set up GitHub workflows, not the people Fieldkit is for. So it comes after the
+  MCP registry, winget and the awesome lists.
+
+### 7. The plugin stores of Claude, Antigravity and ChatGPT (looked up 2026-12-25)
+
+Fieldkit has no plugin package yet. One package (the skills, and the local MCP server started with `fieldkit mcp`)
+can serve the first two stores; each has its own manifest file and its own validator. Read from search results, not
+from every full page: read the official page again before sending.
+
+| Store | Where | What it asks | Does Fieldkit fit |
+|---|---|---|---|
+| Claude plugin directory | https://claude.com/docs/directory/publish | public repository, `.claude-plugin/plugin.json`, README, licence, a paid Claude plan, a review by people before the first listing | yes, after the package |
+| Antigravity Marketplace | https://antigravity.google/docs/marketplace/ | full `plugin.json`, README, logo, a clean `agy plugin validate`, a partner intake form; the catalogue is chosen by Google | maybe; people can also install it straight from GitHub without the store |
+| ChatGPT and Codex plugins | developers.openai.com/plugins/deploy/submission | identity check, test cases, a recording, privacy and terms pages; an MCP server must be on the public internet | only as skills: Fieldkit runs on the person's own computer and has no server on the internet |
+
+The accounts, the agreements and the identity check are the owner's own steps.
+
+### Change since 2026-12-19: winget is now closer
+
+From v0.12.1 each release carries a Windows `setup.exe` with a stable address and its hash in SHA256SUMS, so the
+missing installer of section 3 exists. Left: the three manifest files and one test in Windows Sandbox.
+
 ## Part 2. Curated lists (G16.6)
 
 Stars and last commit read from the GitHub search API on 2026-12-19. No active "awesome" list for neurodiversity
