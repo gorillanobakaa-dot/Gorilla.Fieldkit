@@ -23,7 +23,8 @@ def test_the_two_manifests_say_the_same():
         assert a[k] == b[k], k
     assert a["mcpServers"] == "./mcp_config.json"          # one file for both; a .mcp.json fails agy's strict check
     assert not (P / ".mcp.json").exists()
-    assert load("mcp_config.json") == {"mcpServers": {"fieldkit": {"command": "fieldkit", "args": ["mcp"]}}}
+    assert load("mcp_config.json") == {"mcpServers": {"fieldkit": {"command": "fieldkit", "args": ["mcp"],
+                                                                 "env": {"FIELDKIT_MCP_LOG": "off"}}}}
     assert (P / a["icon"]).is_file() and (P / b["logo"]).is_file() and len(b["suggestedPrompts"]) <= 3
 
 
@@ -34,6 +35,28 @@ def test_the_folder_keeps_the_stores_rules():
     for s in (P / "skills").iterdir():
         head = yaml.safe_load((s / "SKILL.md").read_text(encoding="utf-8").split("---")[1])
         assert head["name"] == s.name and isinstance(head["description"], str)
+
+
+def test_the_plugin_keeps_no_copy_of_the_talk(tmp_path, monkeypatch):
+    """The Claude store's policy (1.E): no conversation data beyond the job, "even for logging purposes"."""
+    import io
+
+    from fieldkit import mcp
+    call = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                       "params": {"name": "describe", "arguments": {"name": "no-such-tool"}}}) + "\n"
+    log = tmp_path / "log.jsonl"
+    monkeypatch.setenv("FIELDKIT_MCP_LOG", "on")
+    mcp.serve(io.StringIO(call), io.StringIO(), log)
+    assert log.is_file()                                   # the log works, so its absence below means something
+    log.unlink()
+    monkeypatch.setenv("FIELDKIT_MCP_LOG", load("mcp_config.json")["mcpServers"]["fieldkit"]["env"]["FIELDKIT_MCP_LOG"])
+    mcp.serve(io.StringIO(call), io.StringIO(), log)
+    assert not log.exists()
+
+
+def test_every_tool_has_a_title_and_a_short_name():
+    from fieldkit import mcp
+    assert all(t["annotations"]["title"] and len(t["name"]) <= 64 for t in [*mcp.TOOLS, mcp.AUDIT_TOOL])
 
 
 def run(folder, tmp_path, **env):
