@@ -1217,6 +1217,21 @@ def lines(d):
     return out or ["nothing"]
 
 
+def _run_alone(a, gh):
+    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0."""
+    if not train._take_lock(a.repo, who="batch run"):
+        h = train.holder(a.repo)
+        emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json, lambda d: [d["next"]])
+        return 0
+    try:
+        r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
+        emit(r, a.json, lines)
+        follow(a.repo, r, a.only)
+    finally:
+        train._drop_lock(a.repo)
+    return 0 if r["ok"] else 3
+
+
 def main(argv=None, prog="fieldkit ship batch"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("verb", choices=["collect", "build", "run", "status", "select", "before-pr"])
@@ -1252,18 +1267,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             r = build(a.repo, c["take"], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
-        if not train._take_lock(a.repo, who="batch run"):
-            h = train.holder(a.repo)
-            emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json,
-                 lambda d: [d["next"]])
-            return 0
-        try:
-            r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
-            emit(r, a.json, lines)
-            follow(a.repo, r, a.only)
-        finally:
-            train._drop_lock(a.repo)
-        return 0 if r["ok"] else 3
+        return _run_alone(a, gh)
     except RuntimeError as e:
         emit({"ok": False, "error": str(e), "next": "nothing was forced"}, a.json, lambda d: [f"error: {d['error']}"])
         return 3

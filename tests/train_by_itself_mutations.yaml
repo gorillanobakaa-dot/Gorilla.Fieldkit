@@ -11,8 +11,8 @@
   why: a red or pending PR never starts the train
 - file: fieldkit/method/train.py
   swap:
-  - "    return pid if (alive or ci_wake.pid_alive)(pid) else 0"
-  - "    return pid"
+  - "    if not (alive or ci_wake.pid_alive)(pid):"
+  - "    if False:"
   why: a lock whose process is gone is stale
 - file: fieldkit/method/train.py
   swap:
