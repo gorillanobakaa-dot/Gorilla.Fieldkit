@@ -50,4 +50,24 @@
   - 'for link in reversed(chain(r, table)):       # outermost first'
   - 'for link in chain(r, table):       # outermost first'
   why: a model server's child is that server's work
-
+# who storm (G19.133)
+- file: fieldkit/who/storm.py
+  swap:
+  - '    s = FOLDER.sub("", s)'
+  - '    s = s'
+  why: the same question about two folders is one question
+- file: fieldkit/who/storm.py
+  swap:
+  - 'others = {p: n for p, n in by.items() if EXE.sub(r"\1", p) != own} or by'
+  - 'others = by'
+  why: a program that starts itself again is not the asker
+- file: fieldkit/who/storm.py
+  swap:
+  - '        if start <= float(r.get("t") or 0) <= end:'
+  - '        if True:'
+  why: a round before the stretch is not part of the answer
+- file: fieldkit/who/storm.py
+  swap:
+  - '    if "starts" in r:'
+  - '    if True:'
+  why: a loop that was never counted did not start 0 programs
