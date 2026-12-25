@@ -569,6 +569,11 @@ rules:
     cost: "A refused merge was recorded as 'the files equal main's'; true, and not the cause. Running the proof on the real commit showed files deleted on main in two minutes (2026-12-22)."
     do: "Run the failing check on the real commit or the real log first; write the cause only after the run shows it, and quote the line."
     proof: "open: no check can see it; fieldkit/build/signatures asks for the run in `source`, nothing asks for the reproduction"
+  - id: code.diagnosis-method-ships-with-the-repair
+    dont: "Fix a fault and keep only the fix; the way the fault was found stays in the session."
+    cost: "2026-12-25: a fault was found by a manual chain of reads; the next session had to find it the same way again."
+    do: "Ship how the fault was found as a `who` verb plus a cookbook procedure with the repair, unasked; the report says tool, cookbook, rule, plan, release: yes or no."
+    proof: "open: nothing checks that a repair brings its diagnosis verb"
   # ---- added 2026-12-22 night: lessons of the repair evening that had no rule yet (plan row G18.33) --------------------
   - id: owner.read-the-answer-of-an-add
     dont: "Take an owner item for filed because the add was called and raised nothing."
