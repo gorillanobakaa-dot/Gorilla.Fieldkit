@@ -40,3 +40,10 @@ def test_no_check_behaves_as_before():
 
 def test_a_check_that_cannot_start_is_not_a_pass():
     assert "could not run" in inbox.check_problem("no-such-program-xyz --a")
+
+
+def test_on_windows_a_quoted_program_path_is_found():
+    """2026-12-25: shlex kept the quotes on Windows, so `"C:\\Program Files\\x.exe" -c "pass"` could never run."""
+    assert inbox.check_words('"C:\\Program Files\\x.exe" -c "pass"', nt=True) == ["C:\\Program Files\\x.exe", "-c", "pass"]
+    assert inbox.check_words("reg query 'HKCU\\A B' /v X", nt=True) == ["reg", "query", "HKCU\\A B", "/v", "X"]
+    assert inbox.check_words('/usr/bin/x -c "a b"', nt=False) == ["/usr/bin/x", "-c", "a b"]

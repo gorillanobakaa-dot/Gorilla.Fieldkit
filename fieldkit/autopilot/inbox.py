@@ -694,14 +694,21 @@ def keep_approved(n, answer="", needs_terminal=False, not_run=""):
     return None
 
 
+def check_words(check, nt=os.name == "nt"):
+    """-> the check as a list of words. On Windows shlex keeps the quotes around a quoted word, so a program path in
+    quotes was never found and every such check said "could not run" (found by the push gate, 2026-12-25)."""
+    import shlex
+    words = shlex.split(str(check), posix=not nt)
+    return [w[1:-1] if nt and len(w) > 1 and w[0] == w[-1] and w[0] in "\"'" else w for w in words]
+
+
 def check_problem(check, run=None):
     """An item may name a CHECK: a command that reads the result (a registry value, a service). '' when it exits 0 or
     there is none; else what is still missing. A check that cannot start is a finding, never a pass (G19.138)."""
     if not str(check or "").strip():
         return ""
-    import shlex
     try:
-        r = (run or fkproc.run)(shlex.split(str(check), posix=os.name != "nt"), capture_output=True, text=True, moving=True)
+        r = (run or fkproc.run)(check_words(check), capture_output=True, text=True, moving=True)
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return f"the check `{check}` could not run ({e})"
     return "" if r.returncode == 0 else f"the check `{check}` answered exit {r.returncode}: {(r.stdout or r.stderr or '').strip()[:200]}"
