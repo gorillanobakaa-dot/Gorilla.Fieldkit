@@ -274,6 +274,7 @@ def test_capture_clean_list_apps(capsys):
     assert sorted(r["id"] for r in rows) == list(ALL_TEN)
 
 
+@pytest.mark.timeout(60)
 def test_restore_with_details_asks_before_the_file_list(tmp_path, monkeypatch):
     """G19.147: the question stands on the first screen; the list is behind `list`."""
     from fieldkit import asking

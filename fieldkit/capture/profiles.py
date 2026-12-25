@@ -870,6 +870,23 @@ def wait_to_close_console():
         pass
 
 
+RESTORE_LINES_MOST = 20000   # a list behind `list` is bounded too; the rest is counted, never walked
+
+
+def restore_lines(present):
+    """Every object of a restore and every file inside a folder object, one line each (shown behind `list`)."""
+    out = []
+    for source, target, amount in present:
+        out.append(f"  {target}  ({human_size(amount)})")
+        if source.is_dir() and not source.is_symlink():
+            for here, _, names in os.walk(source):
+                for name in sorted(names):
+                    if len(out) >= RESTORE_LINES_MOST:
+                        return out + [f"  ... more files inside {target}: not listed"]
+                    out.append(f"    {target / Path(here).relative_to(source) / name}")
+    return out
+
+
 def confirm(args, action: str, screen=(), full=()) -> bool:
     if args.yes:
         return True
@@ -1010,8 +1027,8 @@ def recover(args, profile: str, roots: list[Root], rules: list[Rule], pattern: s
         if args.restore:
             if present:
                 head = f"Restore {len(present)} objects ({human_size(size)}) from {manifest.parent}"
-                full = [head] + [f"  {target}  ({human_size(amount)})" for _, target, amount in present]
-                if not confirm(args, "Restore these files?", [head], full if args.details else ()):
+                full = [head] + restore_lines(present) if args.details else ()
+                if not confirm(args, "Restore these files?", [head], full):
                     return {"mode": "canceled", "restored": 0, "manifest": str(manifest)}
             for source, target, _ in reversed(present):
                 folder_chain(target.parent)
