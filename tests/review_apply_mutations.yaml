@@ -46,7 +46,7 @@
   swap: ["    if review_view.powershell(cmd):", "    if False:"]
   why: a PowerShell command the owner approved is called not a command and nothing runs (2026-12-25)
 - file: fieldkit/review.py
-  swap: ["    return run(argv or cmd, shell=not argv,", "    return run(cmd, shell=True,"]
+  swap: ["    argv = review_view.powershell(cmd)", "    argv = None"]
   why: an approved PowerShell command is handed to cmd.exe, which cannot run it
 - file: fieldkit/review_view.py
   swap: ["    if system() != \"win32\" or not first or not POWERSHELL.match(first[0]) or which(first[0]):", "    if not first or not POWERSHELL.match(first[0]) or which(first[0]):"]
@@ -69,3 +69,15 @@
 - file: fieldkit/review.py
   swap: ["    return not owner_hand({**it, **plain, \"command\": review_view.CLICK.sub(\"\", cmd)})", "    return True"]
   why: a command that also needs typing or a hand at the laptop is run because it has a one-click part
+- file: fieldkit/review.py
+  swap: ["        return not at_terminal(cmd)", "        return False"]
+  why: a command that needs typing is started where nobody can type into it
+- file: fieldkit/review.py
+  swap: ["        return run(argv or cmd, **where)  # waiter", "        return run(argv or cmd, stdin=subprocess.DEVNULL, **where)  # waiter"]
+  why: the mandate renewal gets a closed keyboard and the owner's yes ends in a refusal
+- file: fieldkit/review.py
+  swap: ["and not far(env) and task.owner_terminal()", "and task.owner_terminal()"]
+  why: a passphrase prompt is started for somebody who came over SSH
+- file: fieldkit/review.py
+  swap: ["|Press Enter|real terminal", "|Press Enter"]
+  why: a refusal for want of a terminal is shown as failed, not as a command to copy

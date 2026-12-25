@@ -406,6 +406,11 @@ rules:
     cost: "2026-12-24: 'refusals today' was told as 166 with no earlier number, and it was wrong: the logs held 332. Three months of logs were read in 24 seconds: 89 per 1,000 calls on 15-21 December, 45 to 53 on 22-24 December."
     do: "Count the earlier days, week and month from the logs with the same rule and the same source, and show them side by side. Mark a day that is not over."
     proof: "open: no program can tell a lone number in a report; the reader asks for the days before it"
+  - id: message.say-gorilla-opencode
+    dont: "Write 'OpenCode' alone for the owner's coding agent in a report, brief or text a person reads."
+    cost: "2026-12-24: the owner ordered the full name every time; the bare word names the upstream project, a different program."
+    do: "Write 'Gorilla OpenCode'. The upstream project is named only as upstream."
+    proof: "open: no program yet finds the bare word in reports; `fieldkit sitrep check` is the place to add it"
   - id: code.every-change-says-its-lines
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
@@ -1334,6 +1339,11 @@ rules:
     dont: "Hand every approved command to one shell, leave a command to the owner's hand because it asks for one click, or call a yes lost because the item still reads open."
     cost: "2026-12-25: the owner said yes to two items. One command began with `Start-Process` (PowerShell): the review's record says 'not runnable' and nothing ran. The other asked for admin rights with `-Verb RunAs`: it was printed as COPY THIS. The owner saw nothing happen, and a session read `state: open` and told him the yes was never saved; it was, with its time."
     do: "Read the item first: `fieldkit inbox show N --json` (`approved_at` is the yes, `not_run` is why nothing started; state/review-ran.jsonl has every run). A PowerShell command goes to PowerShell (`review_view.powershell`); one click on the Windows prompt is given by the person at the screen (`review.click_here`), never over SSH."
+    proof: "tests/review_apply_mutations.yaml"
+  - id: owner.a-command-that-asks-for-typing-gets-the-terminal
+    dont: "Start a command that needs the person's typed yes or passphrase with a closed keyboard and captured words."
+    cost: "2026-12-25: request 683 ran `mandate renew`, which refuses without a real terminal. The owner's yes would have ended in 'failed, rc 3' with the request still open; it was caught and withdrawn before he answered."
+    do: "Name the command in `review.TYPES_HERE`: at the person's own terminal it runs attached, elsewhere it is shown as COPY THIS."
     proof: "tests/review_apply_mutations.yaml"
   - id: owner.an-order-for-fieldkit-stays-in-fieldkit
     dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."

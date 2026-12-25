@@ -592,6 +592,23 @@ NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|
                           r"|^\s*(?:fk|fieldkit)\s+review\b")      # G15.31: the review never runs itself (EOFError, nested)
 
 
+#: a command the person types into (a typed yes, a passphrase): it runs attached to their terminal, never captured
+TYPES_HERE = re.compile(r"(?i)\bmandate\s+(renew|approve)\b")
+
+
+def at_terminal(cmd, env=None):
+    """True when the command asks for typing and the person can type here: their own terminal, not over SSH."""
+    from .buildh import task
+    return bool(TYPES_HERE.search(cmd)) and not far(env) and task.owner_terminal()
+
+
+def needs_typing(cmd):
+    """True when `a` must not start the command: it needs typing that cannot reach it from this review."""
+    if TYPES_HERE.search(cmd):
+        return not at_terminal(cmd)
+    return bool(NEEDS_PERSON.search(cmd))
+
+
 def _review_again(cmd):
     from .autopilot import inbox
     return bool(inbox.review_again_problem(cmd))
@@ -633,9 +650,7 @@ def owner_hand(it, said=False):
     other = other_system(it, said)
     if other:
         return other
-    if NEEDS_PERSON.search(cmd):
-        return _said("r_typing", said)
-    return ""
+    return _said("r_typing", said) if needs_typing(cmd) else ""
 
 
 def left_to_owner(it, said=False):
@@ -691,7 +706,7 @@ def with_agents(it):
     return bool(it.get("approved")) and it.get("state", "open") == "open" and not owner_hand(it)
 
 
-ASKS_TERMINAL = re.compile(r"EOFError|\[y/N\]|\(y/n\)|Apply\?|Press Enter", re.I)  # a command that wanted a person
+ASKS_TERMINAL = re.compile(r"EOFError|\[y/N\]|\(y/n\)|Apply\?|Press Enter|real terminal", re.I)  # a command that wanted a person
 APPROVAL = "review-approval.token"
 
 def approval_env():
@@ -737,8 +752,18 @@ def not_now(e, said=False):
 def _start(run, cmd, env):
     """Run one approved command. A PowerShell command goes to PowerShell, whole, never through cmd.exe."""
     argv = review_view.powershell(cmd)
-    return run(argv or cmd, shell=not argv, capture_output=True, text=True, timeout=1800, moving=True, stdin=subprocess.DEVNULL, env=env,
-               cwd=str(state_root(ROOT)))
+    where = {"shell": not argv, "env": env, "cwd": str(state_root(ROOT))}
+    if at_terminal(cmd):
+        return run(argv or cmd, **where)  # waiter: the person is typing their yes and passphrase into it
+    return run(argv or cmd, capture_output=True, text=True, timeout=1800, moving=True, stdin=subprocess.DEVNULL, **where)
+
+
+def _outcome(r, cmd):
+    """What the review keeps of a command that ran. One run at the terminal left no words here: say where they were."""
+    said = {"ran": True, "rc": r.returncode, "tail": ((r.stdout or "") + (r.stderr or "")).strip()[-600:]}
+    if r.returncode and at_terminal(cmd):
+        said["why"] = f"ended with code {r.returncode}; its own words were on the screen"
+    return said
 
 
 def run_approved(raw, say=print, run=None):
@@ -768,7 +793,7 @@ def run_approved(raw, say=print, run=None):
         say(_w("running_now", cmd=cmd))
         try:
             r = _start(run, cmd, env)
-            row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
+            row.update(_outcome(r, cmd))
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
         say(_w("result", rc=row["rc"]) + (f"\n{row['tail']}" if row["tail"] else ""))
