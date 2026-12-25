@@ -79,7 +79,14 @@ def check(sources=(), source_heads=(), head_lines=60, layman=(), developer=(), p
     if not docs and not problems:
         problems.append("no document to check: give --layman, --developer or plain documents")
     ok = not problems and all(not d["findings"] for d in docs.values())
-    return {"ok": ok, "sources": len(texts), "problems": problems, "documents": docs}
+    return {"ok": ok, "sources": len(texts), "problems": problems, "documents": docs, "plain": [str(p) for p in plain]}
+
+
+def compose_line(plain):
+    """ONE command that runs as printed: the release page from the documents beside the first plain text (G19.153)."""
+    d = Path(plain[0]).parent.as_posix() if plain else "."
+    return (f"fieldkit release-page compose --opening {d}/opening.md --layman {d}/layman.md "
+            f"--developer {d}/developer.md --out {d}/page.md")
 
 
 def lines(r):
@@ -92,6 +99,5 @@ def lines(r):
         "" if r["ok"] else ": every number and web address must be in the sources (or next to 'not measured'); "
                            "fix the document or add the material it comes from"))
     if not r["ok"]:
-        out.append("NEXT: short release notes are not a group document: write opening.md, then run "
-                   "`fieldkit release-page compose` and `fieldkit release-page check releases/notes/vX/page.md`")
+        out.append("NEXT: " + compose_line(r.get("plain") or []))
     return out

@@ -48,21 +48,18 @@ def job_repo(job):
 def guess_stages(folder):
     """-> (stages, where they came from). Asks nothing: plan rows, else a README checklist, else three empty stages."""
     folder = Path(folder)
-    got, _ = core.src_plan_rows(None, folder)
-    if got:
-        rows = got["rows"]
-        order = sorted(rows, key=lambda k: (str(rows[k]).upper().startswith("DONE"), k))[:12]
-        from fieldkit import planrows
-        full = planrows.load(folder)
+    from fieldkit import masterplan
+    rows = {k: r for k, r in masterplan.entries(folder).items() if masterplan.kind(r["state"]) not in ("dropped", "parked")}
+    if rows:                                          # the master plan's own reader (G19.152): a dropped row is no stage
+        done = lambda k: masterplan.kind(rows[k]["state"]) == "done"
+        order = sorted(rows, key=lambda k: (done(k), k))[:12]
 
-        def plain(k):                                  # the row's plain line, never the bare number (G19.152)
-            r = full.get(k) or {}
-            line = r.get("plan") or ""
+        def plain(k):                                  # the row's plain line, never the bare number
+            line = rows[k].get("plan") or ""
             if not line or "/" in line or line.endswith(".md"):
-                line = (r.get("text") or "").strip().split("\n")[0]
+                line = (rows[k].get("text") or "").strip().split("\n")[0]
             return (line or k)[:80]
-        return [{"id": k, "title": plain(k), "state": "done" if str(rows[k]).upper().startswith("DONE") else "todo"}
-                for k in order], "plan rows"
+        return [{"id": k, "title": plain(k), "state": "done" if done(k) else "todo"} for k in order], "plan rows"
     for name in ("README.md", "README.txt", "README", "TODO.md", "TODO"):
         try:
             text = (folder / name).read_text(encoding="utf-8", errors="replace")

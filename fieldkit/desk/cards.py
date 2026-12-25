@@ -388,18 +388,31 @@ def all_cards(use_cache=True):
     """Curated cards (tools.yaml) + draft cards for every gathered script not already curated.
     Cached on disk; rebuilt when tools.yaml, a curated tool or a gathered source changes."""
     sig = _signature() if use_cache else None
+    known = {}
     if use_cache:
         try:
             cached = json.loads(CACHE.read_text(encoding="utf-8"))
             if cached.get("signature") == sig:
-                return cached["cards"]
+                if not cached.get("partial"):
+                    return cached["cards"]
+                known = {c["id"]: c for c in cached["cards"]}      # a build the waiter cut short: carry on from it
         except (OSError, ValueError):
             pass
-    cards = _build_cards()
+    built = []
+    try:
+        cards = _build_cards(built, known)
+    except BaseException:                                          # the waiter gave up (G19.154): keep what is built
+        if use_cache and built:
+            _save(sig, built, partial=True)
+        raise
     if use_cache:
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps({"signature": sig, "cards": cards}), encoding="utf-8")
+        _save(sig, cards)
     return cards
+
+
+def _save(sig, cards, partial=False):
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    CACHE.write_text(json.dumps({"signature": sig, "cards": cards, "partial": partial}), encoding="utf-8")
 
 
 def one_card(card_id):
@@ -423,10 +436,13 @@ def runnable(rel: str) -> bool:
     return True
 
 
-def _build_cards():
+def _build_cards(built=None, known=None):
     from . import registry
     from .. import gather, harvest
+    built = [] if built is None else built
+    known = known or {}
     curated = [curated_card(t) for t in registry.load()]
+    built.extend(curated)
     # A card names its file as ${FIELDKIT}/...: expanded, or every adopted script is counted twice (card and draft).
     have = {str(Path(settings.expand(c["path"], strict=False)).resolve()) for c in curated if c.get("path")}
     # A card whose path is a folder is a project (a kernel, a Rust program): the sources in it that cannot be started
@@ -441,10 +457,11 @@ def _build_cards():
             path = gather.TOOLBOX / e["id"]
             if str(path.resolve()) in have:
                 continue
-            card = draft_card(dict(e, path=str(path)))
+            card = known.get(_slug(e['id'])) or draft_card(dict(e, path=str(path)))
             if not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects):
                 continue
             drafts.append(card)
+            built.append(card)
     return curated + drafts
 
 

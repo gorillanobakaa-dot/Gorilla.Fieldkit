@@ -1640,3 +1640,18 @@ rules:
     cost: "2026-12-25: the scorecard re-read 2,869 sessions whose logs had not changed."
     do: "Keep each log's result in state/scorecard/reads.sqlite by path, size and time changed plus the reader's own version; open a log again only when one differs."
     proof: "tests/test_timers_spread.py"
+  - id: code.a-stage-title-comes-from-the-plan-reader
+    dont: "Title the stages of a roadmap by the bare row number, or list a dropped row as to do, by reading the rows with a second reader."
+    cost: "2026-12-25: the page said \"E8. E8\", 0 of 12, while the master plan said 15 left."
+    do: "`roadmap.cli.guess_stages` reads `masterplan.entries`, uses each row's plain line and leaves dropped rows out."
+    proof: "tests/test_roadmap.py"
+  - id: message.one-next-command-with-its-options
+    dont: "Print two commands in a NEXT line, or one whose required options are missing."
+    cost: "2026-12-25: `docs release` named `release-page compose` without --opening/--layman/--developer/--out; it failed as printed."
+    do: "`releasedocs.compose_line` prints ONE command with every required option; a test runs it."
+    proof: "tests/test_gdocs_releasedocs.py"
+  - id: code.a-cut-short-build-keeps-its-work
+    dont: "Let a long build lose everything when the waiter gives up before the cache is written."
+    cost: "2026-12-25: `cards show` printed nothing for minutes; each call started `all_cards()` again from zero."
+    do: "`cards.all_cards` saves the cards built so far (partial) when interrupted and the next call carries on from them."
+    proof: "tests/test_cards_one.py"

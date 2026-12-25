@@ -74,3 +74,14 @@ def test_the_paths_can_be_given_on_the_command_line(rel, capsys):
     doc.write_text("52 attempts.\n", encoding="utf-8")
     assert cli.main(["docs", "release", str(doc), "--source", str(rel / "src" / "PLAN.md")]) == 0
     assert cli.main(["docs", "release", str(doc)]) == 3                                  # no sources: fail closed
+
+
+def test_release_next_line_is_one_command_that_runs_as_printed(tmp_path, capsys):
+    import shlex
+
+    from fieldkit import cli
+    from fieldkit.gdocs import releasedocs as RD
+    line = RD.compose_line([tmp_path / "notes.md"])
+    assert line.count("fieldkit ") == 1
+    cli.main(shlex.split(line)[1:])                     # required options present: never "needs --opening ..."
+    assert "needs --" not in capsys.readouterr().out

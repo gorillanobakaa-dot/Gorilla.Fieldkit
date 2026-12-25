@@ -35,3 +35,24 @@ def test_roadmap_count_is_the_master_plan_count(tmp_path):
     want = masterplan.counts(planrows.ROOT)["left"]
     got = core.plan_summary(planrows.ROOT, "folder", {})
     assert got["left"] == want
+
+
+def test_all_cards_saves_what_it_built_when_the_waiter_gives_up(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(cards, "CACHE", tmp_path / "cards.json")
+    monkeypatch.setattr(cards, "_signature", lambda: "s")
+
+    def slow(built=None, known=None):
+        built.append({"id": "a"})
+        raise KeyboardInterrupt
+    monkeypatch.setattr(cards, "_build_cards", slow)
+    try:
+        cards.all_cards()
+    except KeyboardInterrupt:
+        pass
+    saved = json.loads((tmp_path / "cards.json").read_text())
+    assert saved["partial"] and [c["id"] for c in saved["cards"]] == ["a"]
+    seen = {}
+    monkeypatch.setattr(cards, "_build_cards", lambda built=None, known=None: seen.update(known) or [{"id": "a"}, {"id": "b"}])
+    assert len(cards.all_cards()) == 2 and "a" in seen          # the next call carries on, then saves it whole
+    assert not json.loads((tmp_path / "cards.json").read_text())["partial"]
