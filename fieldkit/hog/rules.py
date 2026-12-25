@@ -302,6 +302,9 @@ def _loop_runs(facts, cfg):
     return [(name, rs[-cfg["loop_runs"]:]) for name, rs in sorted(by.items()) if len(rs[-cfg["loop_runs"]:]) >= 3]
 
 
+WHO_STARTS = "fieldkit who storm"   # the next step of a loop finding: who started the programs, which question was asked again
+
+
 def loop_cost(facts, cfg):
     """Fieldkit's own loops (hog watch, keeper tick) count like any other process: the mean of a loop's last runs over
     loop_cpu_s CPU-seconds or loop_mb MB is reported (2026-12-17: 175 s and 602 MB per run, half a core all day, and
@@ -313,7 +316,7 @@ def loop_cost(facts, cfg):
         mb = sum(r["mb"] for r in rs) / len(rs)
         if cpu > cfg["loop_cpu_s"] or mb > cfg["loop_mb"]:
             out.append(_f("loop_cost", "warn", f"{name}: {cpu:.0f} CPU-s and {mb:.0f} MB per run (budget "
-                          f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB)", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)},
+                          f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB): {WHO_STARTS}", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)},
                           w=("loop_cost", {"name": name, "cpu": f"{cpu:.0f}", "mb": f"{mb:.0f}", "bcpu": cfg["loop_cpu_s"],
                                            "bmb": cfg["loop_mb"]})))
     return out
@@ -328,7 +331,7 @@ def loop_starts(facts, cfg):
         starts = sum(r.get("starts", 0) for r in rs) / len(rs)
         if starts > cfg["loop_starts"]:
             out.append(_f("loop_starts", "warn", f"{name}: starts {starts:.0f} programs per run (budget "
-                          f"{cfg['loop_starts']})", {"name": name, "starts": round(starts)},
+                          f"{cfg['loop_starts']}): {WHO_STARTS}", {"name": name, "starts": round(starts)},
                           w=("loop_starts", {"name": name, "n": f"{starts:.0f}", "b": cfg["loop_starts"]})))
     return out
 

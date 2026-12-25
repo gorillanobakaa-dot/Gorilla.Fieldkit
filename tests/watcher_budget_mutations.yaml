@@ -38,3 +38,15 @@
 - file: fieldkit/hog/probe.py
   swap: ['["pid", "cmdline"] if known is not None else', '["pid", "cmdline"] if True else']
   why: without the kernel's table (Linux, macOS, a refusal) the look has no memory and no time of any program
+- file: fieldkit/hog/rules.py
+  swap: ["): {WHO_STARTS}\", {\"name\": name, \"starts\": round(starts)},", ")\", {\"name\": name, \"starts\": round(starts)},"]
+  why: "the watchdog says a loop starts too many programs and names no command that finds which ones"
+- file: fieldkit/hog/rules.py
+  swap: ["MB): {WHO_STARTS}\", {\"name\": name, \"cpu_s\"", "MB)\", {\"name\": name, \"cpu_s\""]
+  why: "the watchdog says a loop costs too much and names no command that finds what it started"
+- file: fieldkit/hog/findings_words.yaml
+  swap: ["programe pe rulare (limită {b}): fieldkit who storm", "programe pe rulare (limită {b})"]
+  why: "a person who reads Romanian gets the warning without its next step"
+- file: fieldkit/who/__init__.py
+  swap: ['"busy", "storm", "crashed"', '"busy", "crashed"']
+  why: "the warning names a command that is not there"

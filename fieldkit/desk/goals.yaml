@@ -153,7 +153,7 @@ goals:
   - cine vorbeste pe retea
   - ce program foloseste internetul
   - tcpview
-  command:who storm:
+  who-storm:
   - the computer is slow after it starts
   - who starts all these programs
   - hundreds of processes
