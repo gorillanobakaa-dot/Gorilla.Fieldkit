@@ -14,6 +14,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import zlib
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -37,6 +38,23 @@ def _pythonw(python):
     return str(w) if w.is_file() else str(p)
 
 
+LONG_MIN = 24 * 60        # a job that runs once a day or less often is never started by a logon, a boot or a load
+
+
+def offset_s(name, every):
+    """-> the seconds after the round minute at which the timer NAME starts: its own, the same on every computer.
+    2026-12-25: every Fieldkit timer had the start 00:00:00, so the keeper, the resource watch, the thermal keeper and
+    the comms check started in the same second every five minutes, four Python programs of 40-70 MB at once, and the
+    weekly scorecard started two minutes after every logon beside them (0.6 GB, 120 CPU-seconds)."""
+    return zlib.crc32(name.encode("utf-8")) % (min(int(every), 60) * 60)
+
+
+def boundary(name, every):
+    """-> the StartBoundary of a Windows timer: the first of January 2026 plus the timer's own offset."""
+    m, s = divmod(offset_s(name, every), 60)
+    return f"2026-01-01T00:{m:02d}:{s:02d}"
+
+
 def _limit_xml(job):
     """A job's `limit` in minutes (default 5); 0 = no limit. LONG HORIZON (2026-12-14): the keeper pass was stopped
     by Windows at 5 minutes while it started jobs, before it saved them, so the next pass started the same rows again."""
@@ -51,12 +69,14 @@ def _limit_systemd(job):
 
 def task_xml(python, root, user=None, every=EVERY_MIN, job=NET):
     user = user or f"{os.environ.get('USERDOMAIN', '')}\\{os.environ.get('USERNAME', '')}".lstrip("\\")
+    # a weekly job waits for its own time (StartWhenAvailable runs a missed one); a frequent one also starts after a logon
+    logon = "" if every >= LONG_MIN else (f"\n    <LogonTrigger><Enabled>true</Enabled><UserId>{escape(user)}</UserId>"
+                                          f"<Delay>PT{120 + offset_s(job['task'], every) % 240}S</Delay></LogonTrigger>")
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>{escape(job["what"])}. Written by fieldkit net schedule.</Description></RegistrationInfo>
   <Triggers>
-    <TimeTrigger><Enabled>true</Enabled><StartBoundary>2026-01-01T00:00:00</StartBoundary><Repetition><Interval>PT{every}M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>
-    <LogonTrigger><Enabled>true</Enabled><UserId>{escape(user)}</UserId><Delay>PT2M</Delay></LogonTrigger>
+    <TimeTrigger><Enabled>true</Enabled><StartBoundary>{boundary(job["task"], every)}</StartBoundary><Repetition><Interval>PT{every}M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>{logon}
   </Triggers>
   <Principals><Principal id="Author"><UserId>{escape(user)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings>
@@ -87,8 +107,9 @@ TimeoutStartSec={_limit_systemd(job)}
 Description=Run fieldkit net check every {every} minutes
 
 [Timer]
-OnBootSec=3min
-OnCalendar={"weekly" if every >= 7 * 24 * 60 else f"*:0/{every}"}
+{"" if every >= LONG_MIN else "OnBootSec=3min" + chr(10)}OnCalendar={"weekly" if every >= 7 * 24 * 60 else f"*:0/{every}"}
+RandomizedDelaySec={min(int(every), 60) * 12}
+FixedRandomDelay=true
 Persistent=true
 Unit={job['unit']}.service
 
@@ -107,7 +128,7 @@ def launchd_plist(python, root, every=EVERY_MIN, job=NET):
   <key>ProgramArguments</key><array>{args}</array>
   <key>WorkingDirectory</key><string>{escape(str(root))}</string>
   <key>StartInterval</key><integer>{every * 60}</integer>
-  <key>RunAtLoad</key><true/>
+  <key>RunAtLoad</key><{"false" if every >= LONG_MIN else "true"}/>
   <key>Nice</key><integer>10</integer>
   <key>StandardOutPath</key><string>/dev/null</string>
   <key>StandardErrorPath</key><string>/dev/null</string>
@@ -283,11 +304,14 @@ def follow_update(apply_fn=None):
     from ..capture.switch import python_exe
     from ..core import settings
     from ..hog import install as hog
+    from ..lifecycle.scorecard import JOB as card
     py, root = python_exe(), settings.state_root()
+    state = Path(root) / "state" / "coordination"
     out = []
     for name, steps, on in (
-            (NET["task"], plan(python=py, root=root, state=Path(root) / "state" / "coordination"), lambda: scheduled()[0]),
-            (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0])):
+            (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled()[0]),
+            (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0]),
+            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card)[0])):
         if differs(steps) and on():
             rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
             out.append(name + ("" if rc == 0 else " NOT written"))

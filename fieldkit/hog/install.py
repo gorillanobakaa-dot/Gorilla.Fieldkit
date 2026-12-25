@@ -28,12 +28,13 @@ def _pythonw(python):
 
 
 def task_xml(python, root, user=None):
+    from ..zero.schedule import boundary        # each timer starts at a second of its own, never all at :00
     user = user or f"{os.environ.get('USERDOMAIN', '')}\\{os.environ.get('USERNAME', '')}".lstrip("\\")
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>fieldkit hog watch: RAM, idle local models, leaks, orphans, CPU, heat, disk. Written by fieldkit hog install.</Description></RegistrationInfo>
   <Triggers>
-    <TimeTrigger><Enabled>true</Enabled><StartBoundary>2026-01-01T00:00:00</StartBoundary><Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>
+    <TimeTrigger><Enabled>true</Enabled><StartBoundary>{boundary(TASK, 5)}</StartBoundary><Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>
     <LogonTrigger><Enabled>true</Enabled><UserId>{escape(user)}</UserId><Delay>PT1M</Delay></LogonTrigger>
   </Triggers>
   <Principals><Principal id="Author"><UserId>{escape(user)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
@@ -66,6 +67,8 @@ Description=Run fieldkit hog watch every 5 minutes
 [Timer]
 OnBootSec=2min
 OnCalendar=*:0/5
+RandomizedDelaySec=60
+FixedRandomDelay=true
 Persistent=true
 Unit={UNIT}.service
 

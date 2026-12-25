@@ -89,7 +89,7 @@ def messages(sc, path, rows=None):
     out = {}
     sub = Path(path).parent / Path(path).stem / "subagents"
     for f, side in [(path, False)] + [(p, True) for p in sorted(glob.glob(os.path.join(glob.escape(str(sub)), "*.jsonl")))]:
-        for r in (rows if rows is not None and not side else sc.jsonl(f)):        # the main file was read once by the scorecard
+        for r in (sc.usage_rows(rows) if rows is not None and not side else sc.jsonl(f)):   # the main file was read once
             msg = r.get("message")
             if r.get("type") != "assistant" or not isinstance(msg, dict) or not isinstance(msg.get("usage"), dict):
                 continue
@@ -151,17 +151,23 @@ def claude_runs(sc, sessions, desktop):
     return out
 
 
+def log_lines(sc, path, torn):
+    """A log's lines one at a time, never the whole file as one text (2026-12-25: this step took the run from 77 MB to
+    293 MB; line by line it adds 7 MB). A file that cannot be read to its end is named in `torn`."""
+    try:
+        yield from sc._lines_of(path)
+    except Exception:
+        torn.append(path)
+
+
 def jsonl_run(sc, name, adapter, path):
     """One log file of an agent whose adapter names its token fields (`tokens:`) -> a run."""
     want = adapter["tokens"]
     run = {"id": Path(path).stem, "agent": name, "at": None, "task": None, "text": "", "title": "", "cwd": "",
            "branches": set(), "prs": set(), "committed": False, "turns": 0, "path": None, "msgs": {}}
     models, efforts = collections.Counter(), collections.Counter()
-    try:
-        lines = sc._text_of(path).splitlines()
-    except Exception:                                   # a missing zstandard or a torn file: no tokens, not a guess
-        lines = []
-    for line in lines:
+    torn = []
+    for line in log_lines(sc, path, torn):
         try:
             r = json.loads(line)
         except ValueError:
@@ -196,6 +202,8 @@ def jsonl_run(sc, name, adapter, path):
         key = raw(r, want.get("id")) or f"{run['id']}:{len(run['msgs'])}"
         run["msgs"][key] = {"at": str(r.get("timestamp") or ""), "model": model, "tok": tok, "fast": False, "side": False}
         models[sc.model_name(model)] += 1
+    if torn:                                            # a missing zstandard or a torn file: no tokens, not a guess
+        run["msgs"] = {}
     return run | {"model": sc.most(models, sc.UNKNOWN), "effort": sc.most(efforts, "")}
 
 
@@ -217,9 +225,11 @@ def read_runs(sc, cfg, since, platform=None, home=None, env=None):
 
 
 def messages_of(sc, run):
-    if run["msgs"] is None:
-        run["msgs"] = messages(sc, run["path"], run.get("usage_rows")) if run.get("path") else {}
-    return run["msgs"]
+    """-> the run's messages. A Claude run's table is built from its packed records each time and not kept: one run's
+    table in memory at a time, not every run's."""
+    if run["msgs"] is not None:
+        return run["msgs"]
+    return messages(sc, run["path"], run.get("usage_rows")) if run.get("path") else {}
 
 
 # ---- chains: every try of the same work -------------------------------------------------------------------------------

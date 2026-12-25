@@ -22,6 +22,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 from fieldkit.core.settings import load_yaml
 
@@ -121,11 +122,26 @@ def read_ledger(life):
     return out
 
 
+# What scorecard_cost.tokens and .messages read of a usage record. The records are kept packed: 2026-12-25 the weekly run
+# held 310,000 whole records as Python objects, 900 MB of the 1,053 MB it reached; packed they take 18 MB (2,869 sessions).
+USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cache_creation",
+              "speed")
+
+
+def usage_line(r, msg):
+    """-> one assistant record as a line of bytes, with only what the cost step reads."""
+    usage = {k: msg["usage"][k] for k in USAGE_KEYS if k in msg["usage"]}
+    row = {"type": r.get("type"), "timestamp": r.get("timestamp"), "uuid": r.get("uuid"), "isSidechain": r.get("isSidechain"),
+           "message": {"id": msg.get("id"), "model": msg.get("model"), "usage": usage}}
+    return (json.dumps(row) + "\n").encode("utf-8")
+
+
 def read_transcript(path):
     """-> one Claude Code session: its models, efforts, branches, PRs, start time, title and first task id."""
     s = {"id": Path(path).stem, "models": collections.Counter(), "efforts": collections.Counter(),
          "branches": collections.Counter(), "prs": set(), "at": None, "title": "", "text": "", "task": None,
-         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0, "usage_rows": [], "usage_of": str(path)}
+         "cwd": "", "agent": "claude", "path": str(path), "committed": False, "turns": 0, "usage_of": str(path)}
+    pack, packed = zlib.compressobj(1), bytearray()
     for r in jsonl(path):
         t = r.get("type")
         if s["at"] is None and r.get("timestamp"):
@@ -136,9 +152,7 @@ def read_transcript(path):
             s["branches"][b] += 1
         msg = r.get("message") if isinstance(r.get("message"), dict) else {}
         if t == "assistant" and isinstance(msg.get("usage"), dict):      # kept for scorecard_cost.messages: one read, not two
-            s["usage_rows"].append({"type": t, "timestamp": r.get("timestamp"), "uuid": r.get("uuid"),
-                                    "isSidechain": r.get("isSidechain"),
-                                    "message": {"id": msg.get("id"), "model": msg.get("model"), "usage": msg["usage"]}})
+            packed += pack.compress(usage_line(r, msg))
         if t == "assistant" and not r.get("isSidechain"):
             m = model_name(msg.get("model"))
             if m != UNKNOWN:
@@ -168,7 +182,14 @@ def read_transcript(path):
     folder = TASK_ID.search(Path(path).parent.name)     # a job's own worktree (wt-job-<id>) names it for certain,
     if folder:                                          # a message may only mention another job
         s["task"] = folder.group()
+    s["usage_rows"] = bytes(packed + pack.flush())
     return s
+
+
+def usage_rows(packed):
+    """-> the usage records read_transcript kept of one session, in the order it read them."""
+    for line in zlib.decompress(packed).splitlines():
+        yield json.loads(line)
 
 
 def expand(pattern, home, env):
@@ -242,15 +263,6 @@ def dotted(record, path):
 def _session(agent, sid):
     return {"id": sid, "agent": agent, "models": collections.Counter(), "efforts": collections.Counter(),
             "at": None, "title": ""}
-
-
-def _text_of(path):
-    raw = Path(path).read_bytes()
-    if str(path).endswith(".zst"):
-        import io
-        import zstandard
-        raw = zstandard.ZstdDecompressor().stream_reader(io.BytesIO(raw)).read()
-    return raw.decode("utf-8", "replace")
 
 
 def _lines_of(path):
@@ -774,6 +786,34 @@ def export(target):
     return sorted(p.name for p in target.iterdir())
 
 
+WEEK_MIN = 7 * 24 * 60
+JOB = {"task": "Fieldkit scorecard audit", "unit": "fieldkit-scorecard", "label": "com.fieldkit.scorecard",
+       "args": ["-m", "fieldkit", "models", "scorecard", "--scheduled"], "every": WEEK_MIN, "limit": 0,
+       "what": "fieldkit models scorecard: the weekly count of first-try success per model and effort"}
+LOOP = "scorecard"
+
+
+def due(report, now, every_min=WEEK_MIN):
+    """Is the timer's run due? Yes with no report, or one older than the interval less half a day. 2026-12-25: the
+    weekly task also had a logon trigger, so the six-month read (2.4 GB, 0.6 GB of memory) ran after every logon."""
+    try:
+        return now.timestamp() - os.path.getmtime(report) >= (every_min - 12 * 60) * 60
+    except OSError:
+        return True
+
+
+def background():
+    """The timer's run steps aside for the person's work and is counted as a loop. -> the loop registry, or None."""
+    try:
+        from fieldkit.core import lowprio
+        from fieldkit.hog import registry
+    except ImportError:                                 # the standalone copy
+        return None
+    lowprio.lower()
+    registry.count_children()
+    return registry
+
+
 def schedule(apply, remove):
     """The weekly run Zero keeps: the same task / timer / LaunchAgent code as the net check. Dry without --apply."""
     try:
@@ -781,10 +821,7 @@ def schedule(apply, remove):
     except ImportError:
         print("models scorecard: the schedule needs Fieldkit; start scorecard.cmd or scorecard.sh from your own timer")
         return 1
-    job = {"task": "Fieldkit scorecard audit", "unit": "fieldkit-scorecard", "label": "com.fieldkit.scorecard",
-           "args": ["-m", "fieldkit", "models", "scorecard"], "every": 7 * 24 * 60, "limit": 0,
-           "what": "fieldkit models scorecard: the weekly count of first-try success per model and effort"}
-    steps = (zs.remove_plan if remove else zs.plan)(job=job)
+    steps = (zs.remove_plan if remove else zs.plan)(job=JOB)
     if apply:
         return zs.apply(steps)
     for step in steps:
@@ -821,6 +858,8 @@ def main(argv=None):
     ap.add_argument("--schedule", action="store_true", help="show the weekly run; with --apply create it")
     ap.add_argument("--unschedule", action="store_true", help="show how the weekly run is removed; with --apply do it")
     ap.add_argument("--apply", action="store_true", help="really change the schedule (only with --schedule/--unschedule)")
+    ap.add_argument("--scheduled", action="store_true",
+                    help="the weekly timer's run: low priority, and nothing while the last report is under a week old")
     a = ap.parse_args(argv)
     if a.months < 1:
         ap.error("--months must be 1 or more")
@@ -830,47 +869,55 @@ def main(argv=None):
         print("copied: " + ", ".join(export(a.export_standalone)) + f"\nNEXT: run scorecard.cmd or scorecard.sh in "
               f"{a.export_standalone}")
         return 0
-    cfg = config()
     today = dt.datetime.now(dt.timezone.utc)
-    since = today - dt.timedelta(days=round(a.months * 30.44))
     life, reports = fieldkit_places()
     life = Path(a.ledger) if a.ledger else life
     out = Path(a.out) if a.out else reports / "model-scorecard"
+    if not a.scheduled:
+        return run(a, today, life, out)
+    if not due(out / OUT_NAME, today):
+        print(f"models scorecard: the report in {out} is under a week old; nothing to do\nNEXT: fk scorecard (to run it now)")
+        return 0
+    meter = background()
+    try:
+        return run(a, today, life, out)
+    finally:
+        if meter:
+            meter.note_loop(LOOP)
+
+
+def github_data(a, since, out):
+    """-> GitHub's records: asked now and saved, or with --offline the saved ones (None when there are none)."""
     cache = out / "github.json"
     if a.offline:
         try:
-            github = json.loads(cache.read_text(encoding="utf-8"))
+            return json.loads(cache.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             print(f"models scorecard: no saved GitHub data at {cache}\nNEXT: fk scorecard (without --offline)")
-            return 1
+            return None
+    try:
+        github = fetch_github(github_reader(), since)
+        out.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(github), encoding="utf-8")
+        return github
+    except GitHubError as e:
+        return {"errors": [f"GitHub not read: gh missing or not logged in ({e})"]}
+
+
+def say_cost(a, data, errors, answer, where):
+    if a.json:
+        print(json.dumps(data, ensure_ascii=False))
     else:
-        try:
-            github = fetch_github(github_reader(), since)
-            out.mkdir(parents=True, exist_ok=True)
-            cache.write_text(json.dumps(github), encoding="utf-8")
-        except GitHubError as e:
-            github = {"errors": [f"GitHub not read: gh missing or not logged in ({e})"]}
-    sessions, desktop, others, found = read_agents(cfg, since)
-    records = {"tasks": read_ledger(life) if life else {}, "github": github, "desktop": desktop,
-               "sessions": sessions, "others": others, "found": found}
-    cost = cost_module()
-    records["runs"], records["no_tokens"] = cost.read_runs(sys.modules[__name__], cfg, since)
-    data = cost.report(sys.modules[__name__], records, cfg, today, since, out)
-    money = cost.money_lines(data, cfg["cost"], a.lang)
-    answer = money[0].strip("*")
-    if a.cost:
-        errors = github.get("errors") or []
-        if a.json:
-            print(json.dumps(data, ensure_ascii=False))
-        else:
-            print(answer)
-            for kind, route in data["route"].items():
-                print(f"  {kind:<22} {route}")
-            for e in errors:
-                print(f"  NOT READ: {e}")
-            print(f"NEXT: read {out / cfg['cost']['file_md']}")
-        return 3 if errors else 0
-    profile = measure(records, cfg, today, since, out, a.lang, money)
+        print(answer)
+        for kind, route in data["route"].items():
+            print(f"  {kind:<22} {route}")
+        for e in errors:
+            print(f"  NOT READ: {e}")
+        print(f"NEXT: read {where}")
+    return 3 if errors else 0
+
+
+def say_profile(a, profile, answer, where):
     if a.json:
         print(json.dumps(profile, ensure_ascii=False))
         return 0
@@ -884,8 +931,29 @@ def main(argv=None):
     print("Agent logs: " + ", ".join(f"{k} {v}" for k, v in src["agent_logs"].items()))
     for e in src["github_errors"]:
         print(f"  NOT READ: {e}")
-    print(f"NEXT: read {out / cfg['readme']['file']}")
+    print(f"NEXT: read {where}")
     return 3 if src["github_errors"] else 0
+
+
+def run(a, today, life, out):
+    """Read the records, write the files into `out`, print the answer."""
+    cfg = config()
+    since = today - dt.timedelta(days=round(a.months * 30.44))
+    github = github_data(a, since, out)
+    if github is None:
+        return 1
+    sessions, desktop, others, found = read_agents(cfg, since)
+    records = {"tasks": read_ledger(life) if life else {}, "github": github, "desktop": desktop,
+               "sessions": sessions, "others": others, "found": found}
+    cost = cost_module()
+    records["runs"], records["no_tokens"] = cost.read_runs(sys.modules[__name__], cfg, since)
+    data = cost.report(sys.modules[__name__], records, cfg, today, since, out)
+    money = cost.money_lines(data, cfg["cost"], a.lang)
+    answer = money[0].strip("*")
+    if a.cost:
+        return say_cost(a, data, github.get("errors") or [], answer, out / cfg["cost"]["file_md"])
+    profile = measure(records, cfg, today, since, out, a.lang, money)
+    return say_profile(a, profile, answer, out / cfg["readme"]["file"])
 
 
 if __name__ == "__main__":
