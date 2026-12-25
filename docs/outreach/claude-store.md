@@ -3,8 +3,8 @@
 For a person, and for any model that helps one. Written 2026-12-25 while Fieldkit's own plugin was being submitted.
 The page is https://claude.ai/directory/manage and the form has 6 steps.
 
-**Seen on the real form so far: steps 1 to 5.** Correct this file when the others have been seen. The plugin is not
-submitted yet.
+**All 6 steps were seen on the real form.** Fieldkit's plugin was sent on 2026-12-25, and the store's security scan
+started at once. The answer of the store is not known yet: write it here when it comes.
 
 ## Before the person opens the form
 
@@ -55,6 +55,12 @@ A contact address and four statements, all the person's own. The model explains 
 3. No stolen passwords, and no code run outside its declared servers. Our plugin holds only text; the agent runs the
    Fieldkit program that the person installed. The README says so.
 4. Anthropic may write to the address.
+
+## Step 6 of the form: Review and submit
+
+One page shows every answer. The model reads it and compares the commit with main; the person presses
+**Submit for review**. Then the page https://claude.ai/directory/manage shows the plugin and its state. The order is:
+the store's scan, approval, and then one more button for the person, **Publish**. The scan can hold or refuse it.
 
 ## Do and don't
 
