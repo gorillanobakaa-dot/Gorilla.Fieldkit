@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "fieldkit": {
+      "command": "fieldkit",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}
