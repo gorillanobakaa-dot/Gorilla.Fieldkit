@@ -237,6 +237,52 @@ def test_origin_is_asked_once_a_pass_and_no_answer_deletes_nothing(tmp_path):
     r = real_reap(co, root=root, alive=lambda pid: False, run=up)
     assert len(r["removed"]) == 3 and len(asked) == 1                    # 39 s for 63 folders when each one asked
 
+
+def _gitdir(wt):
+    return Path(wt) / (Path(wt) / ".git").read_text(encoding="utf-8").strip()[len("gitdir:"):].strip()
+
+
+def test_a_folder_kept_for_a_local_reason_is_not_asked_about_again_until_its_files_change(tmp_path):
+    """2026-12-25: 42 kept folders (a stash, an unfinished rebase) were asked about in every pass, 9 git calls each:
+    about 300 git processes every ten minutes for answers that could not have changed."""
+    from fieldkit import proc as fkproc
+    co, root, seen = _repo(tmp_path), tmp_path / "scratch", tmp_path / "seen.json"
+    wts = [real_make(co, f"T-{i}-x", root=root)[0] for i in (1, 2, 3)]
+    for i, wt in zip((1, 2, 3), wts):
+        _row(id=f"T-{i}-x", status="done")
+        (_gitdir(wt) / "MERGE_HEAD").write_text(_g(wt, "rev-parse", "HEAD") + "\n")      # a merge nobody finished
+    calls = []
+    def counting(cmd, *a, **k):
+        calls.append(" ".join(map(str, cmd)))
+        return fkproc.run(cmd, *a, **k)
+    def one_pass():
+        del calls[:]
+        r = real_reap(co, root=root, alive=lambda pid: False, run=counting, seen=seen)
+        return r, sum(" status " in c for c in calls), len(calls)
+    r, looks, first = one_pass()
+    assert r["removed"] == [] and looks == 3 and all("not finished" in w for _, w in r["kept"])
+    r, looks, again = one_pass()
+    assert r["removed"] == [] and looks == 0 and again <= 2 < first       # the checkout and the list of folders: no more
+    assert len(r["kept"]) == 3 and all("not finished" in w for _, w in r["kept"])
+    assert not any(" fetch " in c for c in calls)                         # nothing to look at: origin is not asked
+    (_gitdir(wts[0]) / "MERGE_HEAD").unlink()                             # the person ended the merge in one folder
+    r, looks, _n = one_pass()
+    assert looks == 1 and [Path(p).name for p in r["removed"]] == [wts[0].name] and len(r["kept"]) == 2
+    assert sorted(json.loads(seen.read_text(encoding="utf-8"))) == sorted(w.name for w in wts[1:])   # the gone one left
+
+
+def test_a_remembered_answer_is_only_ever_a_reason_to_keep(tmp_path):
+    co, root, seen = _repo(tmp_path), tmp_path / "scratch", tmp_path / "seen.json"
+    wt = real_make(co, "T-1-x", root=root)[0]
+    _row(id="T-1-x", status="done")
+    seen.write_text(json.dumps({wt.name: {"why": "safe to delete", "sig": worktrees._sign(wt)}}), encoding="utf-8")
+    assert worktrees._known(json.loads(seen.read_text(encoding="utf-8")), wt, {"kept": []}) is False   # not a local reason
+    r = real_reap(co, root=root, alive=lambda pid: False, seen=seen)
+    assert [Path(p).name for p in r["removed"]] == [wt.name]              # git was asked, and it said the work is on origin
+    memo = {}
+    worktrees._remember(memo, wt, "commit 123 is not on origin yet (not pushed)")       # origin can change this one
+    assert memo == {}
+
 def _two_projects(tmp_path, monkeypatch, each=1):
     """Two projects with ended, merged jobs whose folders stand in one scratch root -> (checkout 1, root, the folders)."""
     monkeypatch.setattr(worktrees, "reap", real_reap)

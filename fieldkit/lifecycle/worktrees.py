@@ -582,8 +582,75 @@ def reap_pass(repo):
         registry.note_loop(LOOP)
 
 
+# Reasons a folder is kept that only this computer's files can change, never origin. A folder kept for one of them is
+# not asked about again until one of those files changes. 2026-12-25: 42 such folders (24 with a stash, 18 with an
+# unfinished rebase) were asked about in every pass, 9 git calls each, for an answer that could not have changed.
+LOCAL_WHY = ("a stash belongs to it", "a rebase, merge, cherry-pick or bisect is not finished")
+
+
+def _stat(p):
+    try:
+        st = os.stat(p)
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return None
+
+
+def _sign(path):
+    """-> what a local reason about the job folder `path` rests on, read from files with no git call: its HEAD, its
+    index, the marks of an unfinished operation, the stash log of its project. None when its git files cannot be read."""
+    from ..desk import saferemove
+    try:
+        line = (Path(path) / ".git").read_text(encoding="utf-8", errors="replace").strip()
+        if not line.startswith("gitdir:"):
+            return None
+        gitdir = Path(path) / line[len("gitdir:"):].strip()          # an absolute path stays itself
+        head = (gitdir / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return None
+    return [head, _stat(gitdir / "index"), [n for n in saferemove.HALF_DONE if (gitdir / n).exists()],
+            _stat(gitdir.parent.parent / "logs" / "refs" / "stash")]
+
+
+def _known(memo, path, out):
+    """Is the folder kept for a local reason, and are the files that reason rests on as they were? Then it is kept
+    again and git is not asked. The remembered answer is only ever a reason to KEEP: a removal always asks git."""
+    old, sig = memo.get(path.name), _sign(path)
+    if isinstance(old, dict) and sig is not None and old.get("sig") == sig and old.get("why") in LOCAL_WHY:
+        out["kept"].append((str(path), old["why"]))
+        return True
+    memo.pop(path.name, None)
+    return False
+
+
+def _remember(memo, path, why):
+    sig = _sign(path)                                      # read after the look: git status may write the index again
+    if why in LOCAL_WHY and sig is not None and (sig[3] is not None or why != LOCAL_WHY[0]):
+        memo[path.name] = {"why": why, "sig": sig}         # a stash reason needs a stash log to watch
+
+
+def _memo_read(file):
+    try:
+        got = json.loads(Path(file).read_text(encoding="utf-8"))
+        return got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _pass_ends(mark, last, seen, memo, before, root):
+    """Write down where the next pass goes on, and the kept folders it need not ask git about again."""
+    try:
+        if last:
+            mark.write_text(last, encoding="utf-8")
+        memo = {name: v for name, v in memo.items() if (root / name).is_dir()}      # a folder that is gone leaves
+        if memo != before:
+            Path(seen).write_text(json.dumps(memo), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER_ROUND, look=LOOK_PER_ROUND,
-         log=None, mark=None, keep_dest=None, remove_kept=None):
+         log=None, mark=None, keep_dest=None, remove_kept=None, seen=None):
     """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}.
     A folder goes only when its job is over (the process recorded beside it is gone, or the ledger says the job
     ended), no lease or ledger row calls it live, and desk/saferemove.py approves it. Never on age."""
@@ -610,7 +677,9 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
             over.append((path, sha, task, said, pid))
     if not over:
         return out
-    mark = Path(mark or _state_file("reap-next.txt"))
+    mark, seen = Path(mark or _state_file("reap-next.txt")), Path(seen or _state_file("reap-seen.json"))
+    before = _memo_read(seen)
+    memo = dict(before)
     asked, looked, last, ref = None, 0, None, False
     for path, sha, task, said, pid in _from_mark(over, mark):
         if pid:
@@ -621,6 +690,8 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
             if running:                                    # a number another program may hold now: the next pass asks again
                 out["kept"].append((str(path), f"its job (PID {pid}) is running"))
                 continue
+        if _known(memo, path, out):
+            continue
         if looked >= look or len(out["removed"]) >= limit:
             out["kept"].append((str(path), "not looked at in this pass: the next one goes on from here"))
             continue
@@ -656,6 +727,7 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
             facts, why = saferemove.assess(path, run=run, fetch=False, unsaved_ok=True)
         if facts is None:
             out["kept"].append((str(path), why or "not a git worktree"))
+            _remember(memo, path, why)
             continue
         with saferemove.one_at_a_time(str(path)):
             ok, line = saferemove.delete(facts, run=run, force=kept_at is not None, kept_at=kept_at)
@@ -665,9 +737,5 @@ def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER
             _note_removed(facts, sha, task, log, kept_at)
         else:
             out["kept"].append((str(path), line))
-    if last:
-        try:
-            mark.write_text(last, encoding="utf-8")
-        except OSError:
-            pass
+    _pass_ends(mark, last, seen, memo, before, root)
     return out

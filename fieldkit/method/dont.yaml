@@ -94,6 +94,11 @@ rules:
     cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
     do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.ask-again-only-what-can-have-changed
+    dont: "Ask git, the disk or a service the same question in every round when nothing the answer rests on has changed."
+    cost: "2026-12-25: the job-folder pass asked git about 42 kept folders in every pass (a stash, an unfinished rebase), 9 calls each: 403 program starts and 35 CPU-seconds a pass, every ten minutes, for answers that could not have changed."
+    do: "Write the answer down with the files it rests on (`worktrees._sign`: name, time, size), ask again only when one of them differs, and use a remembered answer only on the safe side: to keep, never to delete."
+    proof: "tests/lessons_to_tools_mutations.yaml"
   - id: loop.a-weekly-job-is-not-a-logon-job
     dont: "Give a job that runs once a day or less often a trigger at logon, at boot or at load, or give two timers the same start second."
     cost: "2026-12-25: the weekly scorecard also had a logon trigger. It read six months of logs (2.4 GB) after every logon, with 0.6 GB of memory and 120 CPU-seconds, beside four timers that all started at second 00 of every fifth minute. A laptop with 4 GB and two cores does nothing else for minutes."

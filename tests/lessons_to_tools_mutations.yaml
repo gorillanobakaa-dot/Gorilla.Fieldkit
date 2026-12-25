@@ -211,3 +211,23 @@
   - '        if _git(main, "rev-parse", "--verify", "--quiet", ref, run=run)[0] == 0:'
   - '        if True:'
   why: a project with no default branch is told its commits are not in main, which nobody checked
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '        if _known(memo, path, out):'
+  - '        if False:'
+  why: a folder kept for a local reason is not asked about again while its files are as they were
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '    old, sig = memo.get(path.name), _sign(path)'
+  - '    old, sig = memo.get(path.name), (memo.get(path.name) or {}).get("sig")'
+  why: the files a remembered answer rests on are read again in every pass
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '    if isinstance(old, dict) and sig is not None and old.get("sig") == sig and old.get("why") in LOCAL_WHY:'
+  - '    if isinstance(old, dict) and sig is not None and old.get("sig") == sig:'
+  why: a remembered answer is trusted only for a reason that keeps the folder
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '    if why in LOCAL_WHY and sig is not None and (sig[3] is not None or why != LOCAL_WHY[0]):'
+  - '    if sig is not None:'
+  why: a reason that origin can change is never remembered
