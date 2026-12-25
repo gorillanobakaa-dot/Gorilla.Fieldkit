@@ -142,6 +142,12 @@ procedures:
       - {id: T1, does: "Withdraw it by its own command: a label taken off by hand leaves the declaration, and the train still merges it.", say: {es: "Retírala con su propio comando: una etiqueta quitada a mano deja la declaración, y el tren la une igual.", it: "Ritirala con il suo comando: un'etichetta tolta a mano lascia la dichiarazione, e il treno la unisce lo stesso.", pt: "Retire-o com o comando próprio: uma etiqueta tirada à mão deixa a declaração, e o trem o junta mesmo assim.", ro: "Retrage-o cu comanda lui: o etichetă scoasă de mână lasă declarația, iar trenul îl unește oricum."},
          run: "fieldkit ship ready {pr} --withdraw", check: "fieldkit ship train --dry-run", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train.py]}
 
+  - id: train-stopped
+    title: "Green pull requests wait and nothing lands: read what the merge train said"
+    steps:
+      - {id: V1, does: "Read the end of the train's last run, and when a Python error stands there (it stops every request, not one) repair the line it names, with a test that uses the real journal.", say: {es: "Lee el final de la última ejecución del tren. Un error de Python ahí detiene todas las solicitudes, no una: repara la línea que nombra, con una prueba que use el diario real.", it: "Leggi la fine dell'ultima corsa del treno. Un errore di Python lì ferma tutte le richieste, non una: ripara la riga che nomina, con un test che usa il diario vero.", pt: "Leia o fim da última execução do trem. Um erro de Python ali para todos os pedidos, não um: conserte a linha que ele indica, com um teste que use o diário real.", ro: "Citește finalul ultimei rulări a trenului. O eroare Python acolo oprește toate cererile, nu una: repară linia pe care o numește, cu un test care folosește jurnalul adevărat."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train_fresh.py]}
+
   - id: release
     title: "Release Fieldkit"
     steps:
