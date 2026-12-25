@@ -82,6 +82,14 @@ def _failure(text: str) -> str:
     return "; ".join(named + ([why] if why else [])) or (rows[-1] if rows else "it failed")
 
 
+_SKIPPED = re.compile(r"^(\S+::\S+) SKIPPED(?: \((.*?)\))?", re.M)
+
+
+def skipped(text: str) -> list:
+    """-> `id (reason)` for each test pytest -v reports as skipped on this computer."""
+    return [f"{i} ({(why or 'no reason').strip()[:60]})" for i, why in _SKIPPED.findall(text)]
+
+
 def gate(root, base="main", run=fkproc.run):
     """Preflight gate: None (pass, or nothing this computer can judge) or the test that failed here."""
     import importlib.util
@@ -89,11 +97,13 @@ def gate(root, base="main", run=fkproc.run):
     if not ids or importlib.util.find_spec("pytest") is None:
         return None
     try:
-        r = run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
+        r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMIT_S,
                 stdin=subprocess.DEVNULL)
     except (subprocess.TimeoutExpired, OSError):
         return None                                   # slow is not wrong: CI decides
+    if r.returncode == 0 and (left := skipped(r.stdout or "")):
+        return "NOTE: not checked on this computer, CI decides: " + "; ".join(left[:MOST])
     if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
         return None
     return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"

@@ -19,6 +19,9 @@ _RUNNER_ENV = {"PYTEST_CURRENT_TEST"}
 # multiprocessing starts these once, on first use (a ProcessPoolExecutor, compileall -j), and keeps them until the
 # interpreter exits; the first test in a worker that touches multiprocessing would else be blamed for it.
 _HELPER = re.compile(r"multiprocessing\.(resource_tracker|forkserver)")
+# Modules whose module-level tables a test must put back (G19.159 part 3, 2026-12-25: a test left values in
+# fieldkit.hog.registry._PARTS; it passed alone and failed in CI's order). Add a module here when a test breaks another so.
+STATE_HOLDERS = ("fieldkit.hog.registry",)
 _SIGNALS = [n for n in ("SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP", "SIGUSR1", "SIGALRM") if hasattr(signal, n)]
 
 
@@ -71,8 +74,20 @@ def _handlers():
     return out
 
 
+def _tables():
+    """{module.NAME: a copy} of each module-level list, dict or set of the STATE_HOLDERS already imported."""
+    out = {}
+    for mod in STATE_HOLDERS:
+        m = sys.modules.get(mod)
+        for name, v in list(vars(m).items()) if m else []:
+            if isinstance(v, (list, dict, set)):
+                out[f"{mod}.{name}"] = (v, type(v)(v) if not isinstance(v, dict) else dict(v))
+    return out
+
+
 def snapshot():
     return {
+        "tables": _tables(),
         "threads": set(threading.enumerate()),
         "children": _children(),
         "env": {k: v for k, v in os.environ.items() if k not in _RUNNER_ENV},
@@ -104,6 +119,9 @@ def leaks(before, grace_s=1.0):
             lines.append(f"removed environment variable {k} (use monkeypatch.delenv)")
         elif env[k] != before["env"][k]:
             lines.append(f"changed environment variable {k} (use monkeypatch.setenv)")
+    for name, (live, copy) in before.get("tables", {}).items():
+        if live != copy:
+            lines.append(f"left {name} changed (put it back, or patch it with monkeypatch.setattr)")
     if os.getcwd() != before["cwd"]:
         lines.append(f"changed the current folder to {os.getcwd()} (use monkeypatch.chdir)")
     now = _handlers()

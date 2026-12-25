@@ -102,6 +102,7 @@ def _own_tree(repo):
         return True
 
 
+NOTE = "NOTE: "
 _CHILD = ("import sys; sys.path.insert(0, '.'); import importlib, pathlib; mod, _, name = sys.argv[1].partition(':'); "
           "f = getattr(importlib.import_module(mod), name)(pathlib.Path('.')); print(f or '', end=''); sys.exit(1 if f else 0)")
 
@@ -119,6 +120,8 @@ def _run_fn(gate, repo, run=fkproc.run):
             ok, said = not finding, finding or ""
     except Exception as e:  # noqa: BLE001
         ok, said = False, f"{type(e).__name__}: {e}"
+    if said.startswith(NOTE):                       # a pass that says what it did not check (G19.159 part 6)
+        ok = True
     return ok, str(said)[-1200:], round(time.monotonic() - t0, 1)
 
 
@@ -196,6 +199,8 @@ def lines(rep):
            f"file(s), {len(rep['failed'])} failed, {len(rep['skipped'])} not woken"]
     for r in rep["ran"]:
         out.append(f"  {'ok  ' if r['ok'] else 'FAIL'} {r['id']:<15} {r['secs']:>5} s  {r['what']}")
+        if r["ok"] and r["said"].startswith(NOTE):
+            out.append("         " + r["said"][:300])
         if not r["ok"]:
             for x in [x for x in r["said"].splitlines() if x.strip()][-4:]:
                 out.append(f"         {x[:200]}")

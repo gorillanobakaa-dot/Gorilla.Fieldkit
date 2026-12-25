@@ -89,6 +89,32 @@ def audit(root=".", spec=None):
     return found
 
 
+# A test that touches any of these needs a process, a temp folder or a patched world: not a file check.
+_DOES_MORE = ("tmp_path", "tmpdir", "monkeypatch", "subprocess", "fkproc", "proc.run", "socket", "mock", "capsys", "fixture",
+              "Popen", "threading", "os.environ", "requests", "urllib")
+_READS_REPO = ("__file__", "git ls-files", "read_text(", "safe_load", "load_yaml", "settings.read_file")
+
+
+def file_only_tests(root="."):
+    """-> the CI test files (tests/test_*.py) that only read repository files (no temp folder, patch, process or
+    network, and they open a file of the repository) and that no gate of preflight.yaml names. Each gets a gate in
+    preflight.yaml (`fn: module:gate`, `when:`) or a written reason (G19.159 part 2, 2026-12-25)."""
+    root = Path(root)
+    spec = root / "fieldkit" / "method" / "preflight.yaml"
+    named = spec.read_text(encoding="utf-8", errors="replace") if spec.is_file() else ""
+    out = []
+    for f in sorted((root / "tests").glob("test_*.py")):
+        try:
+            src = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        stem = f.stem[len("test_"):]
+        if (any(w in src for w in _READS_REPO) and not any(w in src for w in _DOES_MORE)
+                and f.name not in named and f"fieldkit.method.{stem}" not in named and f"{stem}:" not in named):
+            out.append(f.name)
+    return out
+
+
 def main(argv=None, prog="fieldkit ship preflight --audit"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
@@ -96,13 +122,17 @@ def main(argv=None, prog="fieldkit ship preflight --audit"):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     found = audit(a.repo)
+    only = file_only_tests(a.repo)
     if a.json:
         import json
-        print(json.dumps({"ok": not found, "findings": found}, indent=1))
+        print(json.dumps({"ok": not found, "findings": found, "tests_without_gate": only}, indent=1))
     else:
         print(f"PREFLIGHT AUDIT {'FAIL' if found else 'PASS'}: {len(found)} gap(s)")
         for f in found:
             print("  GAP " + f)
+        if only:
+            print(f"  {len(only)} CI test file(s) only read repository files and have no push gate (each needs a gate in "
+                  "preflight.yaml or a written reason): " + ", ".join(only[:12]) + (" ..." if len(only) > 12 else ""))
         print("NEXT: " + ("fix each GAP as it says, then run `fk preflight-audit` again" if found else "fk preflight"))
     return 3 if found else 0
 
