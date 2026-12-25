@@ -95,6 +95,16 @@ _DOES_MORE = ("tmp_path", "tmpdir", "monkeypatch", "subprocess", "fkproc", "proc
 _READS_REPO = ("__file__", "git ls-files", "read_text(", "safe_load", "load_yaml", "settings.read_file")
 
 
+def _file_only(f, named):
+    try:
+        src = f.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    stem = f.stem[len("test_"):]
+    return (any(w in src for w in _READS_REPO) and not any(w in src for w in _DOES_MORE)
+            and f.name not in named and f"fieldkit.method.{stem}" not in named and f"{stem}:" not in named)
+
+
 def file_only_tests(root="."):
     """-> the CI test files (tests/test_*.py) that only read repository files (no temp folder, patch, process or
     network, and they open a file of the repository) and that no gate of preflight.yaml names. Each gets a gate in
@@ -102,17 +112,7 @@ def file_only_tests(root="."):
     root = Path(root)
     spec = root / "fieldkit" / "method" / "preflight.yaml"
     named = spec.read_text(encoding="utf-8", errors="replace") if spec.is_file() else ""
-    out = []
-    for f in sorted((root / "tests").glob("test_*.py")):
-        try:
-            src = f.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-        stem = f.stem[len("test_"):]
-        if (any(w in src for w in _READS_REPO) and not any(w in src for w in _DOES_MORE)
-                and f.name not in named and f"fieldkit.method.{stem}" not in named and f"{stem}:" not in named):
-            out.append(f.name)
-    return out
+    return [f.name for f in sorted((root / "tests").glob("test_*.py")) if _file_only(f, named)]
 
 
 def main(argv=None, prog="fieldkit ship preflight --audit"):

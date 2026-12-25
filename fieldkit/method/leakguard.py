@@ -119,9 +119,7 @@ def leaks(before, grace_s=1.0):
             lines.append(f"removed environment variable {k} (use monkeypatch.delenv)")
         elif env[k] != before["env"][k]:
             lines.append(f"changed environment variable {k} (use monkeypatch.setenv)")
-    for name, (live, copy) in before.get("tables", {}).items():
-        if live != copy:
-            lines.append(f"left {name} changed (put it back, or patch it with monkeypatch.setattr)")
+    lines += _tables_left(before)
     if os.getcwd() != before["cwd"]:
         lines.append(f"changed the current folder to {os.getcwd()} (use monkeypatch.chdir)")
     now = _handlers()
@@ -129,6 +127,12 @@ def leaks(before, grace_s=1.0):
         if n in before["signals"] and before["signals"][n] != h:
             lines.append(f"changed the {n} handler (restore it)")
     return lines
+
+
+def _tables_left(before):
+    """-> one line per STATE_HOLDERS table the test left changed."""
+    return [f"left {n} changed (put it back, or patch it with monkeypatch.setattr)"
+            for n, (live, copy) in before.get("tables", {}).items() if live != copy]
 
 
 def report(test, lines):
