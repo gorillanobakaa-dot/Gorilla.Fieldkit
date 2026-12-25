@@ -138,6 +138,7 @@ _os.environ["FIELDKIT_ROTATE_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-rot
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 # 2026-12-24: a test's inbox item replaced the owner's real state/INBOX.md ("vaio does not answer on the cable").
 _os.environ["FIELDKIT_PAGES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-pages-")
+_os.environ["FIELDKIT_SCORECARD_CACHE"] = _os.path.join(_tempfile.mkdtemp(prefix="fieldkit-test-scorecard-"), "reads.sqlite")
 # The same day: 8,300 logs of tools the tests ran lay in the real state/agent/logs.
 _os.environ["FIELDKIT_AGENT_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-agent-")
 _os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
