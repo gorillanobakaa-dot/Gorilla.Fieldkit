@@ -83,6 +83,15 @@ def windows_lines(start, end, popen=None):
         p.wait()
 
 
+def audit_line(ln):
+    """Pure: one EXECVE record of auditd -> the tab-separated line, or None for any other record."""
+    m = re.search(r"msg=audit\((\d+)\.\d+:\d+\)", ln)
+    words = [w.strip('"') for w in re.findall(r"\ba\d+=(\S+)", ln)]
+    if not (m and words and "type=EXECVE" in ln):
+        return None
+    return f"{m.group(1)}\t{words[0]}\t\t{' '.join(words)}"
+
+
 def audit_lines(start, end, run=None, which=None):
     """Linux: the exec records auditd kept, as the same tab-separated lines. Nothing when `ausearch` is absent.
     A record reads `type=EXECVE msg=audit(1494181200.123:4567): argc=3 a0="ls" a1="-l" a2="/tmp"`; it names no parent."""
@@ -93,11 +102,7 @@ def audit_lines(start, end, run=None, which=None):
     stamp = [time.strftime("%m/%d/%Y %H:%M:%S", time.localtime(t)).split() for t in (start, end)]
     r = (run or fkproc.run)(["ausearch", "-m", "EXECVE", "--start", *stamp[0], "--end", *stamp[1]],
                             capture_output=True, text=True, errors="replace", timeout=120)
-    for ln in (r.stdout or "").splitlines():
-        m = re.search(r"msg=audit\((\d+)\.\d+:\d+\)", ln)
-        words = [w.strip('"') for w in re.findall(r"\ba\d+=(\S+)", ln)]
-        if m and words and "type=EXECVE" in ln:
-            yield f"{m.group(1)}\t{words[0]}\t\t{' '.join(words)}"
+    yield from filter(None, map(audit_line, (r.stdout or "").splitlines()))
 
 
 def summarize(events, top=TOP, repeated=REPEATED) -> dict:

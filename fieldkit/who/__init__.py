@@ -88,6 +88,30 @@ def _busy_lines(r):
     print(f"NEXT: fieldkit who started {r['top'][0]['pid']}" if r["top"] else "NEXT: none")
 
 
+def _storm(a) -> int:
+    """who storm: exit 0 answered, 2 a time that is not one, 3 no source had a record."""
+    from . import storm
+    try:
+        r = storm.storm(minutes=max(1, a.minutes), at=storm.when(a.at) if a.at else None, top=a.top)
+    except ValueError as e:
+        print(f"ERROR: {e}\nNEXT: fieldkit who storm --at 12:04 --minutes 10")
+        return 2
+    _print(r, a.json, storm.say)
+    return 0 if r["total"] or r["loops"] else 3
+
+
+def _record(a) -> int:
+    """who record: the recorder itself, or with --cost what it costs."""
+    from . import record
+    if not a.cost:
+        return record.run(seconds=a.seconds)
+    r = record.cost()
+    _print(r, a.json, lambda r: print(f"recorder: {r['cpu_seconds_per_hour']} CPU seconds per hour over "
+                                       f"{r['heartbeats']} heartbeat(s)" if r["heartbeats"] else
+                                       "recorder: no heartbeat yet (it writes one per hour)"))
+    return 0
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] not in VERBS and not argv[0].startswith("-"):
@@ -129,7 +153,7 @@ def main(argv=None) -> int:
     if not a.verb:
         ap.print_help()
         return 2
-    from . import answers, record, started
+    from . import answers, started
 
     if a.verb == "setup":
         from . import setup
@@ -178,14 +202,7 @@ def main(argv=None) -> int:
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
     if a.verb == "storm":
-        from . import storm
-        try:
-            r = storm.storm(minutes=max(1, a.minutes), at=storm.when(a.at) if a.at else None, top=a.top)
-        except ValueError as e:
-            print(f"ERROR: {e}\nNEXT: fieldkit who storm --at 12:04 --minutes 10")
-            return 2
-        _print(r, a.json, storm.say)
-        return 0 if r["total"] or r["loops"] else 3
+        return _storm(a)
     if a.verb == "crashed":
         if a.arm:
             if not a.name:
@@ -250,13 +267,7 @@ def main(argv=None) -> int:
         _print(r, a.json, human)
         return 1 if r.get("error") else 0
     if a.verb == "record":
-        if a.cost:
-            r = record.cost()
-            _print(r, a.json, lambda r: print(f"recorder: {r['cpu_seconds_per_hour']} CPU seconds per hour over "
-                                               f"{r['heartbeats']} heartbeat(s)" if r["heartbeats"] else
-                                               "recorder: no heartbeat yet (it writes one per hour)"))
-            return 0
-        return record.run(seconds=a.seconds)
+        return _record(a)
     if a.verb == "tools":
         r = answers.tools()
 
