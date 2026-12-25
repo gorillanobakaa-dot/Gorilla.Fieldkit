@@ -103,8 +103,39 @@ def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path,
                                                          str(kw["root"]))])
     monkeypatch.setattr(schedule, "scheduled", lambda job=None: (on, ""))
     monkeypatch.setattr(hog_install, "scheduled", lambda: (on, ""))
+    monkeypatch.setattr(schedule, "enabled", lambda job, **kw: False)     # capture and thermal: own test below
     for f in ("hog.txt", "net.txt", "card.txt"):        # the weekly scorecard too: its older task had a logon trigger
         (tmp_path / f).write_text("the older folder", encoding="utf-8")
     monkeypatch.setattr(schedule, "own_startup", lambda: ["CHECK one"])     # the startup list: never the real computer's
     assert schedule.follow_update() == written + (["CHECK one"] if on else []), "checked right after the timers were written"
     assert schedule.follow_update() == [], "written once, then level" if on else "never switched on"
+
+
+@pytest.mark.parametrize("on, written", [(True, ["FieldkitCaptureScan", "Fieldkit thermal keeper"]), (False, [])])
+def test_the_capture_scan_and_the_thermal_keeper_follow_an_update_but_a_disabled_one_stays_disabled(
+        tree, tmp_path, monkeypatch, on, written):
+    """G19.130: a capture task that `capture off` disabled is `scheduled` (installed) but not `enabled`: writing it again
+    would switch it on."""
+    from fieldkit.thermal import keeper
+    monkeypatch.setattr("fieldkit.core.settings.state_root", lambda: tmp_path)
+    monkeypatch.setattr(hog_install, "plan", lambda **kw: [])
+    monkeypatch.setattr(schedule, "scheduled", lambda job=None: (False, ""))
+    monkeypatch.setattr(hog_install, "scheduled", lambda: (False, ""))
+    monkeypatch.setattr(schedule, "own_startup", lambda: [])
+    monkeypatch.setattr(schedule, "plan", lambda **kw: [("write", tmp_path / f"{kw['job']['task']}.txt", "new")] if kw.get("job") else [])
+    monkeypatch.setattr(keeper, "steps", lambda py, root: [("write", tmp_path / "keeper.txt", "new")])
+    monkeypatch.setattr(schedule, "enabled", lambda job, **kw: on)
+    for f in ("FieldkitCaptureScan.txt", "keeper.txt"):
+        (tmp_path / f).write_text("old", encoding="utf-8")
+    assert schedule.follow_update() == written
+    assert all((tmp_path / f).read_text() == ("new" if on else "old") for f in ("FieldkitCaptureScan.txt", "keeper.txt"))
+
+
+def test_enabled_reads_a_disabled_windows_task_as_off():
+    import subprocess
+    def run(out, rc=0):
+        return lambda *a, **k: subprocess.CompletedProcess(a, rc, out, "")
+    job = {"task": "T"}
+    assert schedule.enabled(job, platform="win32", run=run('"T","N/A","Ready"\n'))
+    assert not schedule.enabled(job, platform="win32", run=run('"T","N/A","Disabled"\n'))
+    assert not schedule.enabled(job, platform="win32", run=run("", 1))
