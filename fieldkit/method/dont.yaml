@@ -1680,6 +1680,16 @@ rules:
     cost: "2026-12-25: the scorecard re-read 2,869 sessions whose logs had not changed."
     do: "Keep each log's result in state/scorecard/reads.sqlite by path, size and time changed plus the reader's own version; open a log again only when one differs."
     proof: "tests/test_timers_spread.py"
+  - id: ci.a-test-has-a-time-limit-of-its-own
+    dont: "Leave a test that waits for an answer nobody can give to the wall limit of the shard, and let the CI script crash on the report that was never written."
+    cost: "2026-12-25 (PR 3324, run 51834330157): a Windows shard stood 89 minutes on one test, then ci_tests.py ended in FileNotFoundError."
+    do: "One limit per test (hang.test_minutes in .github/ci.yaml); a test over it is named and fails, and its worker is ended when it waits inside its own process. Arm the limit in the xdist workers, never in the controller, and leave the CPU of the suite's own helper threads out of the idle watch. A shard with no report writes no receipt and ends with one plain line."
+    proof: "tests/test_cihang.py"
+  - id: ci.a-dump-in-a-windows-test-worker-follows-the-kept-stream
+    dont: "Write a line meant for the CI job log to file descriptor 2 inside an xdist worker on Windows, or prove such a line only on a computer that has no xdist."
+    cost: "2026-12-25 (PR 3342, run 51857043536): the line that names a waiting test went to NUL on Windows; the test for it was skipped on the laptop (no xdist) and failed first in CI. Since 2026-12-23 the stall dump of a Windows worker had gone the same way."
+    do: "Take the copy with cistall.real_stderr(): execnet points fd 2 of a Windows worker at NUL and keeps the real stream as sys.stderr. A test that needs xdist says in the report that it was skipped here."
+    proof: "tests/test_cihang.py"
   - id: code.a-stage-title-comes-from-the-plan-reader
     dont: "Title the stages of a roadmap by the bare row number, or list a dropped row as to do, by reading the rows with a second reader."
     cost: "2026-12-25: the page said \"E8. E8\", 0 of 12, while the master plan said 15 left."

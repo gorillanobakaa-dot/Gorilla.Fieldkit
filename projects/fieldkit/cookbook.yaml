@@ -14,6 +14,7 @@ params:
   words: "two or three words of the question, e.g. wifi channel"
   pr: "the number of the pull request, e.g. 1234"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
+  run: "the number of the red run or pull request, e.g. 51834330157"
   n: "the number of the request in the inbox, e.g. 682"
 programs:
   python: "Python 3, the one Fieldkit runs on"
@@ -58,6 +59,13 @@ procedures:
       - {id: S2, does: "Stop it by its job id, never by a program name or a typed process number: the command compares start times, refuses a list that holds the desktop, and writes the list to state/lifecycle/stops.jsonl first.", say: {es: "Páralo por su id de trabajo, nunca por nombre de programa ni por un número de proceso escrito a mano: el comando compara horas de inicio, rechaza una lista con el escritorio y antes anota la lista en state/lifecycle/stops.jsonl.", it: "Fermalo con il suo id di lavoro, mai con il nome di un programma o un numero di processo scritto a mano: il comando confronta gli orari di avvio, rifiuta un elenco che contiene il desktop e prima scrive l'elenco in state/lifecycle/stops.jsonl.", pt: "Pare-o pelo id do trabalho, nunca pelo nome de um programa nem por um número de processo digitado: o comando compara horas de início, recusa uma lista com a área de trabalho e antes grava a lista em state/lifecycle/stops.jsonl.", ro: "Oprește-o după id-ul lucrării, niciodată după numele unui program sau un număr de proces scris de mână: comanda compară orele de pornire, refuză o listă care conține desktopul și mai întâi scrie lista în state/lifecycle/stops.jsonl."},
          run: "fieldkit task stop {job}", check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_jobadapters.py]}
 
+  - id: test-waited-in-ci
+    title: "A CI run stood still: name the test that waited"
+    steps:
+      - {id: W1, does: "Read the red run with fieldkit gh log; the TEST-LIMIT line names the test and the program it waited for.", say: {es: "Lee la ejecución roja con fieldkit gh log; la línea TEST-LIMIT nombra la prueba.", it: "Leggi l'esecuzione rossa con fieldkit gh log; la riga TEST-LIMIT nomina il test.", pt: "Leia a execução vermelha com fieldkit gh log; a linha TEST-LIMIT nomeia o teste.", ro: "Citește rularea roșie cu fieldkit gh log; linia TEST-LIMIT numește testul."},
+         run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
+      - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
+         uses: github/merge, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:
