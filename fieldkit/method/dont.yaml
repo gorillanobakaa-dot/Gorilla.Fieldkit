@@ -1590,6 +1590,11 @@ rules:
     cost: "2026-12-25: the restore test stood still 89 minutes on Windows until CI stopped it; on Linux the list held 1 folder, not its 30 files."
     do: "Give the test `pytest.mark.timeout(60, method=\"thread\")` and its own reader; the list behind `list` names every file inside a folder object (capped, the cap said)."
     proof: "tests/asking_mutations.yaml"
+  - id: gate.a-gate-that-runs-tests-runs-only-at-a-session-s-push
+    dont: "Let the merge queue, the keeper or any hidden loop run a gate that runs tests; or add a push gate without asking where else the gate list is run."
+    cost: "2026-12-25 22:51: the merge queue ran new-tests in the keeper's hidden window; two changes green on Windows and Linux (PR 3342, PR 3332) were dropped and needed a new commit. The gate was 14 minutes old."
+    do: "Mark the gate `at: push` in preflight.yaml; batch._gate asks with at=batch and leaves it out. The queue's members are green in CI at their head: the tests ran there."
+    proof: "tests/test_newtests.py"
   - id: ci.a-new-test-runs-once-before-it-is-sent
     dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."
     cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
