@@ -99,5 +99,5 @@ def lines(r):
         "" if r["ok"] else ": every number and web address must be in the sources (or next to 'not measured'); "
                            "fix the document or add the material it comes from"))
     if not r["ok"]:
-        out.append("NEXT: " + compose_line(r.get("plain") or []))
+        out.append("NEXT: " + compose_line([p for p, d in r["documents"].items() if d["track"] == "plain"]))
     return out
