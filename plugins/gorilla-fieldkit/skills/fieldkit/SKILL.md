@@ -13,7 +13,6 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit) on Windows, Linux 
    the same.
 3. Read its manual before the first use: `fk man NAME`.
 4. Run it. Exit codes: 0 fine, 1 error, 2 wrong use, 3 it found something. The line `NEXT:` names the next step.
-5. For a longer job read a guide: `fieldkit skills find WORDS`, then `fieldkit skills load NAME`.
 
 A change that cannot be undone needs the person's own yes in a terminal. Never answer it for them.
 

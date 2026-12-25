@@ -10,8 +10,11 @@
   swap: ['.replace("\n", "%0A")', '']
   why: a file name in the scanned repository starts a GitHub command
 - file: plugins/gorilla-fieldkit/plugin.json
-  swap: ['"version": "1.0.0"', '"version": "1.0.1"']
+  swap: ['"version": "1.1.0"', '"version": "1.0.1"']
   why: one store gets another version than the other
 - file: action.yml
   swap: ['Sends nothing out.', 'It runs on the runner, sends nothing out, and shows no value.']
   why: GitHub Marketplace refuses the action only after the release is public
+- file: fieldkit/mcp.py
+  swap: ['os.environ.get("FIELDKIT_MCP_LOG") == "off"', 'False']
+  why: the store plugin says it keeps no log and keeps one

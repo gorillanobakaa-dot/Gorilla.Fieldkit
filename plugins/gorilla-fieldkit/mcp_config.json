@@ -4,7 +4,10 @@
       "command": "fieldkit",
       "args": [
         "mcp"
-      ]
+      ],
+      "env": {
+        "FIELDKIT_MCP_LOG": "off"
+      }
     }
   }
 }
