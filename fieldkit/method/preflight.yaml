@@ -14,6 +14,7 @@
 #   fix     the exact command or step that fixes it
 #   source  the runs or PRs that made this gate (a lesson keeps the case that made it)
 #   timeout seconds (default 60)
+#   at      push = only at a session's own push; the merge queue leaves the gate out (absent = both places)
 #   reads   path globs of every file class the CI step this gate mirrors reads; `fk preflight-audit` fails when `when` misses one
 #           (a gate with no `when` always runs and needs none)
 # Add a gate when `fieldkit triage` sees a failure class the 2nd time (the lesson loop, fieldkit/method/lessons.py).
@@ -112,6 +113,7 @@ gates:
 - id: new-tests
   what: the tests this change adds or edits pass once on this computer (only those test functions, at most 12, 60 seconds; never the suite)
   fn: fieldkit.method.newtests:gate
+  at: push
   when: ["tests/*.py"]
   reads: ["tests/*.py"]
   fix: "repair the test the finding names (or the code it tests), commit, push again; a test that cannot run on this computer is not refused: CI decides"
