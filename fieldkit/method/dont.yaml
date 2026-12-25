@@ -1710,3 +1710,8 @@ rules:
     cost: "2026-12-25: `cards show` printed nothing for minutes; each call started `all_cards()` again from zero."
     do: "`cards.all_cards` saves the finished cards every few seconds and when interrupted, in one step; the next call builds only the rest. Test the real loop, never a stand-in for it."
     proof: "tests/test_cards_one.py"
+  - id: ci.a-memory-peak-over-its-limit-is-measured-again
+    dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
+    cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
+    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
+    proof: "tests/old_hw_lifecycle_mutations.yaml"

@@ -75,3 +75,13 @@
   - '                if json.loads(text)["run"] == str(run_id):'
   - '                if False:'
   why: a run is recorded twice
+- file: tests/test_old_hw_lifecycle.py
+  swap:
+  - '    return min(peaks)'
+  - '    return max(peaks)'
+  why: a foreign megabyte in one measure makes the memory test red again (2026-12-25, 272 KB against 240 KB)
+- file: tests/test_old_hw_lifecycle.py
+  swap:
+  - '    while len(peaks) < tries and (not peaks or peaks[-1] >= limit):'
+  - '    while len(peaks) < tries:'
+  why: every memory test is measured three times, also when the first measure is under its limit

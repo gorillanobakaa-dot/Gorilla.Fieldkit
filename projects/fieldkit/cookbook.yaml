@@ -282,6 +282,13 @@ procedures:
          run: "fieldkit ship update", check: "fieldkit ship batch status",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_newtests.py]}
 
+  - id: memory-test-red
+    title: "A memory test is red on a change that did not touch it"
+    steps:
+      - {id: M1, does: "Read the two numbers in the red line: a peak a little over the limit on a change that touched neither the reader nor the test is another thread of the test process, so measure with the helper that measures again and takes the least.", say: {es: "Lee los dos números de la línea roja: un pico apenas por encima del límite, en un cambio que no tocó ni el lector ni la prueba, es otro hilo del proceso de pruebas; mide con el ayudante que repite la medida y toma la menor.", it: "Leggi i due numeri della riga rossa: un picco di poco sopra il limite, in una modifica che non ha toccato né il lettore né il test, è un altro thread del processo di test; misura con l'aiutante che ripete la misura e prende la minore.", pt: "Lê os dois números da linha vermelha: um pico pouco acima do limite, numa alteração que não tocou nem no leitor nem no teste, é outro fio do processo de testes; mede com o ajudante que repete a medida e fica com a menor.", ro: "Citește cele două numere din linia roșie: un vârf cu puțin peste limită, la o schimbare care nu a atins nici cititorul, nici testul, este alt fir al procesului de teste; măsoară cu ajutorul care repetă măsura și ia cea mai mică."},
+         run: "python -m pytest -q tests/test_old_hw_lifecycle.py -k memory_peak", check: "python -m pytest -q tests/test_old_hw_lifecycle.py -k memory_peak",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_old_hw_lifecycle.py]}
+
   - id: first-screen-question
     title: "A command asks its question on the first screen"
     steps:
