@@ -1228,3 +1228,116 @@ def test_the_next_round_leaves_out_a_member_merged_during_the_last_one(world):
         return inner(n)
     batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
     assert [x["members"] for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"] == [[1]]
+
+
+def test_build_merges_the_head_of_the_moment_not_the_one_collect_read(world):
+    """G19.160 (2026-12-25, PR 3343): a commit pushed after collect was left out and the PR closed as merged."""
+    w, gh = world, world["gh"]
+    w["pr"](1, "feat/a", card="a.txt")
+    old = gh.head("feat/a")
+    d = w["tmp"] / "s1"
+    (d / "late.txt").write_text("late\n", encoding="utf-8")
+    git(d, "add", "-A")
+    git(d, "commit", "-q", "-m", "late")
+    git(d, "push", "-q", "origin", "feat/a")
+    new = git(d, "rev-parse", "HEAD")
+    r = batch.build(str(w["repo"]), [{"pr": 1, "branch": "feat/a", "head": old}], pol=POL, push=w["push"])
+    assert r["ok"] and r["members"][0]["head"] == new and r["members"][0]["collected_head"] == old
+    assert "late.txt" in git(w["bare"], "ls-tree", "--name-only", r["head"])
+
+
+def test_a_member_whose_head_moved_after_the_merge_stays_open_with_a_comment():
+    class G:
+        def __init__(self):
+            self.said, self.closed = [], []
+
+        def pr(self, n):
+            return {"state": "MERGED" if n == 9 else "OPEN", "headRefOid": "b" * 40}
+
+        def comment(self, n, body):
+            self.said.append((n, body))
+
+        def close(self, n, c):
+            self.closed.append(n)
+    g = G()
+    assert batch._land(g, 9, "h", [{"pr": 1, "head": "a" * 40}, {"pr": 2, "head": "b" * 40}]) == ""
+    assert g.closed == [2] and [n for n, _ in g.said] == [1] and "bbbbbbbbb" in g.said[0][1]
+
+
+class ClosedGH:
+    """GitHub's list of closed, unmerged pull requests, as (number, head); `asked` counts the questions."""
+    CLOSED_PAGE = 200
+
+    def __init__(self, rows):
+        self.rows, self.asked = rows, 0
+
+    def closed_unmerged(self, day=None):
+        self.asked += 1
+        return [{"number": n, "headRefOid": head} for n, head in self.rows]
+
+
+def _closed_heads(bare, n):
+    """`n` commits that main lacks, each only under GitHub's own name refs/pull/N/head: [(N, head)]."""
+    rows = []
+    for i in range(1, n + 1):
+        head = git(bare, "commit-tree", "main^{tree}", "-p", "main", "-m", f"closed {i}")
+        git(bare, "update-ref", f"refs/pull/{i}/head", head)
+        rows.append((i, head))
+    return rows
+
+
+def _found(repo, gh):
+    return [x for x in batch.status_lines(batch.status(repo, gh)) if x.startswith(("LOST", "NOT CHECKED"))]
+
+
+def test_status_names_a_closed_pr_whose_head_is_not_in_main(world):
+    [(n, head)] = _closed_heads(world["bare"], 1)
+    assert mp._git(world["repo"], "cat-file", "-e", head, check=False).returncode, "this clone does not hold it yet"
+    assert _found(world["repo"], ClosedGH([(n, head), (6, world["gh"].head("main"))])) == [
+        f"LOST #1: closed, head {head[:9]} has 1 commit(s) main lacks"]
+
+
+def test_status_asks_the_same_number_of_questions_for_a_long_list(world, monkeypatch):
+    """2026-12-25: one GitHub question for each closed pull request, about 160 s for 200 of them."""
+    rows, calls, real = _closed_heads(world["bare"], 12), [], mp._git
+    monkeypatch.setattr(mp, "_git", lambda *a, **k: calls.append(a) or real(*a, **k))
+
+    def cost(some):
+        calls.clear()
+        gh = ClosedGH(some)
+        assert len(batch.lost_heads(gh, world["repo"])["lost"]) == len(some)
+        return gh.asked, len(calls)
+    assert cost(rows[:1]) == cost(rows[1:]) == (1, 5)
+
+
+def test_status_says_when_the_closed_list_was_cut(world):
+    head = world["gh"].head("main")
+    gh = ClosedGH([(1, head), (2, head)])
+    assert _found(world["repo"], gh) == []
+    gh.CLOSED_PAGE = 2
+    assert _found(world["repo"], gh) == [
+        "NOT CHECKED: the list was cut at 2 closed pull requests; the rest were not looked at"]
+
+
+def test_a_head_nobody_can_read_is_not_checked_and_never_lost(world):
+    d = batch.status(world["repo"], ClosedGH([(7, "e" * 40), (8, world["gh"].head("main"))]))
+    assert d["lost"] == [] and d["ok"] is False
+    assert [x for x in batch.status_lines(d) if x.startswith(("LOST", "NOT"))] == [
+        "NOT CHECKED #7: its head eeeeeeeee is not in this clone and could not be fetched"]
+
+
+def test_status_keeps_the_local_lines_when_github_does_not_answer(world, monkeypatch, capsys):
+    class Down(ClosedGH):
+        def closed_unmerged(self, day=None):
+            raise RuntimeError("gh pr list -R: no network")
+    batch.journal(world["repo"], "merged", pr=9, members=[1])
+    monkeypatch.setattr(batch, "_status_gh", lambda repo: Down([]))
+    assert batch.main(["status", "--repo", str(world["repo"])]) == 3
+    out = capsys.readouterr().out
+    assert out.startswith("merged {") and "\nNOT CHECKED: gh pr list -R: no network\n" in out and "LOST" not in out
+
+
+def test_status_of_a_repository_without_a_remote_asks_nobody(tmp_path, capsys):
+    git(tmp_path, "init", "-q")
+    assert batch.main(["status", "--repo", str(tmp_path)]) == 0
+    assert "NOT CHECKED" not in capsys.readouterr().out

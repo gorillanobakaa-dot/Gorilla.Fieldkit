@@ -1630,6 +1630,11 @@ rules:
     cost: "2026-12-25 19:27: two green declared pull requests (half-done work) waited for the merge queue after send_back; at 19:17 a failed job's commit fda232389 was on no branch and not on GitHub when its folder went."
     do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job."
     proof: "tests/test_sent_back_holds_pr.py"
+  - id: loop.the-batch-merges-the-newest-head
+    dont: "Close a batch member as merged on the head read when the list was collected."
+    cost: "2026-12-25: batch 3344 closed pull request 3343 as merged without its newest commit b560cbaee (head read 22 s too early)."
+    do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; `ship batch status` lists LOST closed pull requests, and NOT CHECKED for what it could not read."
+    proof: "tests/test_batch.py"
   - id: data.a-fake-writer-hides-what-the-real-one-overwrites
     dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
@@ -1705,3 +1710,8 @@ rules:
     cost: "2026-12-25: `cards show` printed nothing for minutes; each call started `all_cards()` again from zero."
     do: "`cards.all_cards` saves the finished cards every few seconds and when interrupted, in one step; the next call builds only the rest. Test the real loop, never a stand-in for it."
     proof: "tests/test_cards_one.py"
+  - id: ci.a-memory-peak-over-its-limit-is-measured-again
+    dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
+    cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
+    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
+    proof: "tests/old_hw_lifecycle_mutations.yaml"
