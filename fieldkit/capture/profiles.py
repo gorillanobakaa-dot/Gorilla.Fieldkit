@@ -870,7 +870,7 @@ def wait_to_close_console():
         pass
 
 
-def confirm(args, action: str, screen=()) -> bool:
+def confirm(args, action: str, screen=(), full=()) -> bool:
     if args.yes:
         return True
     if not console_input_available():
@@ -878,7 +878,7 @@ def confirm(args, action: str, screen=()) -> bool:
     def typed(prompt):
         print(prompt, end="", file=sys.stderr, flush=True)
         return sys.stdin.readline()
-    return asking.yes(f"{action} [y/n] ", screen, words=("y", "yes"), ask=typed,
+    return asking.yes(f"{action} [y/n] ", screen, full, words=("y", "yes"), ask=typed,
                       say=lambda text: print(text, file=sys.stderr, flush=True))
 
 
@@ -1009,11 +1009,9 @@ def recover(args, profile: str, roots: list[Root], rules: list[Rule], pattern: s
         size = sum(size for _, _, size in present)
         if args.restore:
             if present:
-                print(f"Restore {len(present)} objects ({human_size(size)}) from {manifest.parent}", file=sys.stderr)
-                if args.details:
-                    for _, target, amount in present:
-                        print(f"  {target}  ({human_size(amount)})", file=sys.stderr)
-                if not confirm(args, "Restore these files?"):
+                head = f"Restore {len(present)} objects ({human_size(size)}) from {manifest.parent}"
+                full = [head] + [f"  {target}  ({human_size(amount)})" for _, target, amount in present]
+                if not confirm(args, "Restore these files?", [head], full if args.details else ()):
                     return {"mode": "canceled", "restored": 0, "manifest": str(manifest)}
             for source, target, _ in reversed(present):
                 folder_chain(target.parent)

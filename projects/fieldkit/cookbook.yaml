@@ -224,3 +224,10 @@ procedures:
          run: "fieldkit icons crisp branding {source_branding} --out {built_branding}", check: "fieldkit icons crisp branding {source_branding} --out {built_branding}",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_icons_look.py]}
 
+
+  - id: first-screen-question
+    title: "A command asks its question on the first screen"
+    steps:
+      - {id: Q1, does: "Give the long text to asking.question as full and a short head as screen, then run the command inside asking.counting() in a test: seen.first must be at most asking.MOST.", say: {es: "Pasa el texto largo a asking.question como full y una cabeza corta como screen; ejecuta el comando dentro de asking.counting() en una prueba: seen.first debe ser como máximo asking.MOST.", it: "Passa il testo lungo ad asking.question come full e un'intestazione breve come screen; esegui il comando dentro asking.counting() in un test: seen.first deve essere al massimo asking.MOST.", pt: "Passe o texto longo a asking.question como full e um cabeçalho curto como screen; execute o comando dentro de asking.counting() num teste: seen.first deve ser no máximo asking.MOST.", ro: "Dă textul lung lui asking.question ca full și un cap scurt ca screen; rulează comanda în asking.counting() într-un test: seen.first trebuie să fie cel mult asking.MOST."},
+         run: "python -m pytest -q tests/test_asking.py", check: "python -m pytest -q tests/test_asking.py",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_asking.py]}
