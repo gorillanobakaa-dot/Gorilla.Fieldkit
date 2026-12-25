@@ -20,7 +20,15 @@ from pathlib import Path
 from fieldkit.core.settings import load_yaml
 
 QUARANTINE = ".github/quarantine.yaml"
-DEFAULT_HANG = {"factor": 10, "floor": 120, "cap": 900, "default": 900, "idle": 120}
+DEFAULT_HANG = {"factor": 10, "floor": 120, "cap": 900, "default": 900, "idle": 120, "test_minutes": 20}
+
+
+def test_limit_seconds(hang=None):
+    """-> the wall seconds ONE test may run in CI (G19.158), from `hang: test_minutes` in .github/ci.yaml; this is the
+    only place the number is set. A test that passes it is named and fails (cistall.py)."""
+    return int(float({**DEFAULT_HANG, **(hang or {})}["test_minutes"]) * 60)
+
+
 _NODE = re.compile(r"^(?P<node>[\w./\\-]+\.py::\S+)(?P<rest>.*)$")
 _RESULT = re.compile(r"\b(PASSED|FAILED|SKIPPED|XFAIL|XPASS|ERROR)\b")
 _MARK = re.compile(r"\+{5,} Timeout \+{5,}|Failed: Timeout >|Timeout \(>\d")
