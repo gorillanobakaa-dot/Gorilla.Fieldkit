@@ -41,3 +41,6 @@
 - file: .github/ci_tests.py
   swap: ["            if not report.is_file():", "            if False:"]
   why: a shard with no report ends in a crash of the CI script
+- file: fieldkit/method/cistall.py
+  swap: ["            fd = (stream or sys.stderr).fileno()", "            fd = 2"]
+  why: the line that names the waiting test goes to NUL in a Windows xdist worker (PR 3342)

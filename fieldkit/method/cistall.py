@@ -28,12 +28,25 @@ try:
 except ImportError:                                   # pragma: no cover - psutil is a declared dependency
     psutil = None
 
-# -p plugins are imported before pytest captures fd 2: a copy taken now still reaches the job log. The dump written to
-# the captured stderr was lost with os._exit, so a stalled worker showed only "node down" (main, 2026-12-23).
-try:
-    REAL_STDERR = os.fdopen(os.dup(2), "w", encoding="utf-8", errors="replace")
-except OSError:                                       # pragma: no cover - no stderr at all
-    REAL_STDERR = sys.stderr
+def real_stderr(stream=None, name=os.name):
+    """-> a stream of this program's own that reaches the job log. -p plugins are imported before pytest captures, so a
+    copy taken now is the real one. The dump written to the captured stderr was lost with os._exit, so a stalled worker
+    showed only "node down" (main, 2026-12-23). On Windows an xdist worker has fd 2 pointed at NUL by execnet
+    (gateway_base.init_popen_io), which keeps the real stream as sys.stderr: there the copy is taken of that stream,
+    else the TEST-LIMIT line and the stacks of a Windows worker went nowhere (PR 3342, run 51857043536)."""
+    fd = 2
+    if name == "nt":
+        try:
+            fd = (stream or sys.stderr).fileno()
+        except (AttributeError, OSError, ValueError):
+            fd = 2
+    try:
+        return os.fdopen(os.dup(fd), "w", encoding="utf-8", errors="replace")
+    except OSError:                                   # pragma: no cover - no stderr at all
+        return sys.stderr
+
+
+REAL_STDERR = real_stderr()
 
 CPU_EPSILON = 0.05                                    # seconds of CPU per sample that count as "working"
 GRACE = 30.0                                          # seconds a test over its limit gets to return by itself

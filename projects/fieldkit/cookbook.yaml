@@ -65,7 +65,7 @@ procedures:
       - {id: W1, does: "Read the red run with fieldkit gh log; the TEST-LIMIT line names the test and the program it waited for.", say: {es: "Lee la ejecución roja con fieldkit gh log; la línea TEST-LIMIT nombra la prueba.", it: "Leggi l'esecuzione rossa con fieldkit gh log; la riga TEST-LIMIT nomina il test.", pt: "Leia a execução vermelha com fieldkit gh log; a linha TEST-LIMIT nomeia o teste.", ro: "Citește rularea roșie cu fieldkit gh log; linia TEST-LIMIT numește testul."},
          run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
       - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
-         run: "fieldkit ship push --auto", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
+         uses: github/merge, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:

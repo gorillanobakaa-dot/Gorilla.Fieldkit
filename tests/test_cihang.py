@@ -221,6 +221,29 @@ def test_every_shard_job_uploads_its_log_even_when_cancelled(monkeypatch, tmp_pa
     assert ci.shard_log("3/16").name == "fieldkit-pytest-3.log"                # the name the glob matches
 
 
+def test_in_a_windows_worker_the_dump_follows_the_stream_the_worker_kept(tmp_path):
+    """PR 3342, run 51857043536: execnet points fd 2 of a Windows xdist worker at NUL and keeps the real stream as
+    sys.stderr; a copy of fd 2 wrote the TEST-LIMIT line nowhere, so the waiting test was not named on Windows."""
+    from fieldkit.method import cistall
+    with open(tmp_path / "kept", "w+", encoding="utf-8") as kept:
+        out = cistall.real_stderr(stream=kept, name="nt")
+        assert out.fileno() not in (2, kept.fileno())
+        out.write(cistall.limit_line("tests/test_x.py::test_y", 7) + "\n")
+        out.close()
+        kept.seek(0)
+        assert "TEST-LIMIT: tests/test_x.py::test_y ran 7s" in kept.read()
+    class NoHandle:
+        def fileno(self):
+            raise ValueError("no handle")
+    for name, stream in (("posix", open(tmp_path / "other", "w")), ("nt", NoHandle())):
+        out = cistall.real_stderr(stream=stream, name=name)
+        try:
+            assert os.path.sameopenfile(out.fileno(), 2)        # elsewhere, and with no handle to follow: fd 2
+        finally:
+            out.close()
+            getattr(stream, "close", lambda: None)()
+
+
 def test_the_stall_dump_goes_to_the_real_stderr_not_the_captured_one(tmp_path, capfd):
     """main, 2026-12-23: pytest captured the watchdog's stacks and os._exit lost them; three workers died unexplained."""
     from fieldkit.method import cistall
