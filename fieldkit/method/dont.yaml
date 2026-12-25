@@ -1589,7 +1589,7 @@ rules:
     dont: "Replace sys.stdin, sys.stdout or sys.stderr with the console when the stream is an object of the program's own (a redirect, a test's reader, a counter)."
     cost: "2026-12-25: `capture clean` on Windows swapped a test's typed answer for the real keyboard; CI stood still 89 minutes, three repair rounds missed the cause."
     do: "Give a console stream only where none exists (None, or a dead handle). Found by running the test body once outside pytest with a time limit: it stood still at once."
-    proof: "tests/capture/test_profiles.py::test_a_stream_of_the_programs_own_is_never_swapped_for_the_console"
+    proof: "tests/capture/test_profiles.py"
   - id: gate.a-stores-limits-come-before-the-release
     dont: "Publish a version for a store after reading only the store's guide, and learn its limits from the form afterwards."
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3. The same night Claude's form refused two merged packages, one reason at a time."
