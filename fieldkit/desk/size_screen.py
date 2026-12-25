@@ -3,6 +3,7 @@
 empty leftovers, and recycle with the exact list shown and a yes asked first. Every choice is a plain command
 (`fk space biggest|files|find NAME|types|empty|recycle`), so a pipe, a job or a model gets the same words.
 No network, no model; reads with the size program, acts only through `fieldkit size recycle` (verified, undoable)."""
+from fieldkit import asking
 import json
 from fieldkit import proc as fkproc
 import sys
@@ -138,14 +139,14 @@ def choose(title, rows, hint, multi=False, read_key=None, color=None):
             return None
 
 
-def _wait(w, read=input):
+def _wait(w, read=asking.read):
     try:
         read(w["press"])
     except (EOFError, KeyboardInterrupt):
         pass
 
 
-def recycle_screen(root, w, read=input, read_key=None):
+def recycle_screen(root, w, read=asking.read, read_key=None):
     try:
         rows = _biggest_files(root)
     except SizeError as e:
@@ -158,13 +159,11 @@ def recycle_screen(root, w, read=input, read_key=None):
         print(w["none_marked"])
         return 0
     paths = [rows[i][1] for i in sorted(marks)]
-    print(w["will_send"])
-    print("\n".join("  " + p for p in paths))
     try:
-        said = read(w["sure"]).strip().lower()
-    except (EOFError, KeyboardInterrupt):
-        said = ""
-    if said not in YES:
+        sure = asking.yes(w["sure"], [w["will_send"], *["  " + p for p in paths]], words=YES, ask=read)
+    except KeyboardInterrupt:
+        sure = False
+    if not sure:
         print(w["not_sent"])
         return 0
     r = _size(["recycle", *paths])
@@ -187,7 +186,7 @@ def interactive(root, w, read_key=None):
             recycle_screen(root, w, read_key=read_key)
         elif verb == "find":
             try:
-                part = input(w["ask_name"]).strip()
+                part = asking.read(w["ask_name"]).strip()
             except (EOFError, KeyboardInterrupt):
                 part = ""
             if part:

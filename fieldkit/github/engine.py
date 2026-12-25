@@ -4,6 +4,7 @@ No model anywhere. Every GitHub call goes through `api()` (the one function test
 (git, gh login, privacy scan) goes through `_exec()`. The harness never handles a token or password: `gh auth login`
 is typed by the person. Text, menu paths and risks live in profiles.yaml / glossary.yaml / doctor.yaml.
 """
+from fieldkit import asking
 import copy
 import fnmatch
 import functools
@@ -742,7 +743,7 @@ def _explain_block(sid, repo, g, cur=None, want=None, show_change=True):
     return g.add("\n".join(lines))
 
 
-def apply_profile(profile_id, repo, ask=input, out=print, owner=None, checks=None, folder=None):
+def apply_profile(profile_id, repo, ask=asking.read, out=print, owner=None, checks=None, folder=None):
     """Change the repository to the profile, one setting at a time, each asked first. -> exit code."""
     if owner is None:
         from ..buildh import task
@@ -826,7 +827,7 @@ def apply_profile(profile_id, repo, ask=input, out=print, owner=None, checks=Non
     return 3 if failed else 0
 
 
-def undo(snapshot, ask=input, out=print, owner=None):
+def undo(snapshot, ask=asking.read, out=print, owner=None):
     """Put the repository back to a snapshot, asked once, verified. Never deletes on GitHub: a ruleset made since is disabled."""
     if owner is None:
         from ..buildh import task
@@ -847,11 +848,10 @@ def undo(snapshot, ask=input, out=print, owner=None):
         return 0
     g = Gloss()
     out(g.add(f"Snapshot of {data['time']} (profile {data['profile']}). Putting back:"))
-    for sid in diffs:
-        out(f"  {cat[sid]['title']}: {fmt(cur.get(sid))} -> {fmt(want[sid])}")
-    for r in fresh:
-        out(f"  {_ruleset_label(r)} was made after the snapshot: it will be switched to disabled (never deleted).")
-    if ask("Put these back? [y/N]: ").strip().lower() != "y":
+    changes = [f"  {cat[sid]['title']}: {fmt(cur.get(sid))} -> {fmt(want[sid])}" for sid in diffs]
+    changes += [f"  {_ruleset_label(r)} was made after the snapshot: it will be switched to disabled (never deleted)."
+                for r in fresh]
+    if not asking.yes("Put these back? [y/n]: ", changes, words=("y", "yes"), ask=ask, say=out):
         out("Nothing changed.")
         return 0
     errors = []
@@ -878,14 +878,14 @@ def undo(snapshot, ask=input, out=print, owner=None):
 
 # ---------------------------------------------------------------- first repository
 
-def first_repository(ask=input, out=print, cwd=".", name=None):
+def first_repository(ask=asking.read, out=print, cwd=".", name=None):
     """Make a private repository from a local folder, step by step, each step asked. -> exit code."""
     cwd = str(Path(cwd).resolve())
     fr = doctor_data()["first_repo"]
     name = name or Path(cwd).name
 
-    def yes(q):
-        return ask(f"  {q} [y/N]: ").strip().lower() == "y"
+    def yes(q, screen=()):
+        return asking.yes(f"  {q} [y/n]: ", screen, words=("y", "yes"), ask=ask, say=out)
 
     def git(*a):
         return _exec(["git", "-C", cwd, *a])
@@ -894,9 +894,8 @@ def first_repository(ask=input, out=print, cwd=".", name=None):
     have = gi.read_text(encoding="utf-8", errors="replace").splitlines() if gi.exists() else []
     missing = [p for p in fr["gitignore"] if p not in have]
     if missing:
-        out("A .gitignore keeps secrets and build output out of GitHub. It is missing these lines:\n    "
-            + "\n    ".join(missing))
-        if yes("Add them to .gitignore?"):
+        if yes("Add them to .gitignore?", ["A .gitignore keeps secrets and build output out of GitHub. It is missing these lines:",
+                                           *map("    {}".format, missing)]):
             gi.write_text("\n".join(have + missing) + "\n", encoding="utf-8")
         else:
             out("Stopped: without it a password file could be uploaded.")

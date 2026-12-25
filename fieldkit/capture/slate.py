@@ -10,6 +10,7 @@ Nothing is written to disk except the Recycle Bin move, and the wipe log whose p
 Skipped on a wipe, with the reason printed: items touched in the last hour (a session may be using them),
 git checkouts with uncommitted changes. Everything else goes to the Recycle Bin, so it can be restored.
 """
+from fieldkit import asking
 import json
 import os
 import re
@@ -262,9 +263,10 @@ def cmd(a):
     rows = survey()
     if a.wipe:
         if a.apply and cleanslate.real_terminal() and not a.json:
+            asking.loading()
             preview = wipe(rows, False)
-            print("\n".join(render_wipe(preview, False)[:-1]))
-            if input(f"Type WIPE to move {len(preview['go'])} items to the Recycle Bin: ").strip() != "WIPE":
+            if not asking.yes(f"Type WIPE to move {len(preview['go'])} items to the Recycle Bin: ",
+                              render_wipe(preview, False)[:-1], words=("WIPE",), exact=True):
                 print("not confirmed; nothing moved")
                 return 1
         out = wipe(rows, a.apply)

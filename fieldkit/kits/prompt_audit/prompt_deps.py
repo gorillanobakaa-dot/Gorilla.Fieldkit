@@ -35,6 +35,7 @@ Usage:
     python3 scripts/prompt-audit/prompt_deps.py --install tiktoken
     python3 scripts/prompt-audit/prompt_deps.py --install all --yes
 """
+from fieldkit import asking
 from fieldkit import proc as fkproc
 from fieldkit.core import nowindow
 import argparse
@@ -246,7 +247,7 @@ def ensure(key, assume_yes=False, stream=sys.stdout):
                   file=stream)
             return False
         try:
-            answer = input("  Install it now? [y/N] ").strip().lower()
+            answer = asking.question("  Install it now? [y/n] ").lower()
         except (EOFError, KeyboardInterrupt):
             print(file=stream)
             return False

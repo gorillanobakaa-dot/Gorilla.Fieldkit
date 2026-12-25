@@ -79,10 +79,10 @@
   swap: ['    return known is None or name in known', '    return name in (known or ())']
   why: a list of covered repositories that cannot be read lets every hand-typed push pass
 - file: fieldkit/mandate/upkeep.py
-  swap: ["        elif said:\n            return said == \"yes\"", "        else:\n            return said == \"yes\""]
-  why: an Enter left over from reading answers the signing question
+  swap: ['q = stop). Sign until {new}? ", full=everything)', 'q = stop). Sign until {new}? ")']
+  why: the word list shows nothing before the signing question
 - file: fieldkit/mandate/upkeep.py
-  swap: ["    if not sys.stdin.isatty():\n        return False\n    while True:", "    while True:"]
+  swap: ["    if not sys.stdin.isatty():\n        return False\n    return asking.yes(", "    return asking.yes("]
   why: a piped yes signs a mandate
 - file: fieldkit/mandate/upkeep.py
   swap: ["    return short if terms < 0 else", "    return short if True else"]

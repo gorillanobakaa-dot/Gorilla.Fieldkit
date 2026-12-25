@@ -159,7 +159,7 @@ def _waiting(key) -> str:
         hung.unmark(path)
 
 
-def browse(lines, ask=input, key=read_key, out=None):
+def browse(lines, ask=None, key=read_key, out=None):
     """Page `lines` at a person's terminal before a question. -> None: ask the question now (after the last page);
     "": q, nothing is answered; else the answer the person started typing on any page."""
     out = out or getattr(sys.stdout, "stream", sys.stdout)
@@ -188,7 +188,8 @@ def browse(lines, ask=input, key=read_key, out=None):
         else:
             out.write("your answer: " + k)
             out.flush()
-            return k + ask("")
+            from . import asking
+            return k + asking.read("", ask, keep=True)     # the rest of what they are typing is theirs
 
 
 class Budget:

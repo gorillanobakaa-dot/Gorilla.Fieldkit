@@ -39,6 +39,7 @@ USAGE
     python "working scripts/capture_call_log.py"
     python "working scripts/capture_call_log.py" --analyze state/call_logs/<stamp>
 """
+from fieldkit import asking
 from fieldkit import proc as fkproc
 import argparse
 import datetime
@@ -88,9 +89,9 @@ BANNER = """
 """
 
 
-def ask(question):
+def ask(question, screen=()):
     try:
-        return input(question).strip().lower() in ("y", "yes")
+        return asking.yes(question.replace("[y/N]", "[y/n]"), screen, words=("y", "yes"))
     except EOFError:
         return False
 
@@ -138,12 +139,13 @@ def main():
         print("A call that passes like this proves the PROFILE, not the installer.")
         print('Remove them with: python "working scripts/profile_prefs.py" --unset <name>')
 
-    print(BANNER)
-    if not args.yes:
+    if args.yes:
+        print(BANNER)
+    else:
         if not sys.stdin.isatty():
             print("refusing: this needs a person to make the call - run it in a terminal.")
             return 2
-        if not ask("Start the browser with call logging? [y/N] "):
+        if not ask("Start the browser with call logging? [y/N] ", BANNER.split("\n")):
             print("not started")
             return 1
 

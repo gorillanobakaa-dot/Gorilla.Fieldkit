@@ -12,6 +12,7 @@ goes on with whatever does not depend on it. The owner reads and acts with:
 publish runs OUTSIDE autopilot (the credential is reachable only there): it shows what would leave this machine,
 runs the privacy checks, and pushes only after the owner types yes at a real terminal.
 """
+from fieldkit import asking
 import json
 import os
 import re
@@ -1019,6 +1020,28 @@ def _final():
     return undo.final_warning("publish") + "\n"
 
 
+def _show_plan(plan, asked_here, say):
+    """The whole plan, except when a short question follows: then it stands behind the word `list`."""
+    if plan["blockers"] or not asked_here:
+        for line in plan["lines"]:
+            say(line)
+
+
+def _show_check(chk, asked_here, say):
+    if chk.returncode or not asked_here:
+        say((chk.stdout or chk.stderr).strip()[-800:])
+
+
+def _ask_send(plan, say):
+    """-> the owner's yes (True/False); None when nobody can be asked."""
+    if not sys.stdin.isatty():
+        say("REFUSED: publish needs the owner typing yes at a real terminal")
+        return None
+    screen = ["", f"SEND branch {plan['branch']} to GitHub?", "", "The privacy check found nothing.", "",
+              "Type list to read what is sent.", ""]
+    return asking.yes(_final() + "Send this to GitHub? Type yes: ", screen, plan["lines"], say=say)
+
+
 def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=None, run=fkproc.run, say=print):
     """Push after the privacy checks and the owner's typed yes. -> exit code. It makes no release: releases have
     one entry point (RELEASE_DOOR), which checks CI, the tag and the release window; two doors disagreed."""
@@ -1035,15 +1058,15 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
             say("REFUSED: a leak gate is running; publishing goes to the network, so it waits until the gate has finished")
             return 3
     plan = publish_plan(repo, release, notes, assets)
-    for l in plan["lines"]:
-        say(l)
+    asked_here = confirm is None and not dry_run and sys.stdin.isatty()
+    _show_plan(plan, asked_here, say)
     for b in plan["blockers"]:
         say(f"  BLOCKER: {b}")
     if plan["blockers"]:
         return 3
     chk = run([sys.executable, "-m", "fieldkit", "privacy", "push-check", str(repo), "--range", plan["range"]],
               capture_output=True, text=True)
-    say((chk.stdout or chk.stderr).strip()[-800:])
+    _show_check(chk, asked_here, say)
     if chk.returncode != 0:
         say("REFUSED: the privacy check found something (above)")
         return 3
@@ -1051,10 +1074,9 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
         say("DRY RUN: nothing sent")
         return 0
     if confirm is None:
-        if not sys.stdin.isatty():
-            say("REFUSED: publish needs the owner typing yes at a real terminal")
+        confirm = _ask_send(plan, say)
+        if confirm is None:
             return 3
-        confirm = input(_final() + "Send this to GitHub? Type yes: ").strip().lower() == "yes"
     if not confirm:
         say("not sent")
         return 1

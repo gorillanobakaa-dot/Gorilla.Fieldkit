@@ -26,6 +26,7 @@ Owner, 2026-10-26 ("fa permanent 1,2,3,4"): the one-approval system becomes part
     can never leave the mandate unsealed.
 install-hooks and renew are hard line 4 (hardlines.py): an unattended run never changes a hook or a mandate.
 """
+from fieldkit import asking
 import hashlib
 import json
 import os
@@ -480,15 +481,7 @@ def asked(new, everything):
     again, so a key left over from reading answers nothing."""
     if not sys.stdin.isatty():
         return False
-    while True:
-        try:
-            said = input(f"Type yes to sign (list = read everything, q = stop). Sign until {new}? ").strip().lower()
-        except EOFError:
-            return False
-        if said == "list":
-            print("\n".join(everything))
-        elif said:
-            return said == "yes"
+    return asking.yes(f"Type yes to sign (list = read everything, q = stop). Sign until {new}? ", full=everything)
 
 
 def everything(M, path, m, new, doors, old_doors, source):
@@ -542,7 +535,6 @@ def renew(path, passphrase, confirmed, days=7, today=None, source=None):
 
 def main(action, r, argv):
     """`fieldkit mandate doctor | install-hooks | renew` (mandate.main hands over here)."""
-    import getpass
     from . import mandate as M
     args = list(argv)
     if action == "doctor":
@@ -592,7 +584,7 @@ def main(action, r, argv):
                   else "not renewed")
             return 3
         from ..method import undo
-        phrase = getpass.getpass("Owner key passphrase: ")
+        phrase = asking.secret("Owner key passphrase: ")
         with undo.record("mandate-act", [path, M._seal_path(path)], what=f"{m['project']} (renewed to {new})"):
             code, msg = renew(path, phrase, True, days, source=source)
         print(msg)

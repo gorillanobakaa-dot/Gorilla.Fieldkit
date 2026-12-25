@@ -20,6 +20,7 @@ The journal is append-only, one file per month (state/undo/journal-YYYY-MM.jsonl
 decision is the owner's own act at a real terminal, like `decide`: a model's shell is refused.
 Exit 0 done or nothing to do, 1 refused (changed since, not allowed), 2 bad usage.
 """
+from fieldkit import asking
 import argparse
 import contextlib
 import hashlib
@@ -319,12 +320,12 @@ def main(argv=None, prog="fieldkit undo"):
         print(_w("no_action", what=a.what) + "\n  fk undo")
         return 2
     if pick is None:
-        for i, e in enumerate(rows, 1):
-            print(f"{i:>2}. {e['line']}")
+        listed = [f"{i:>2}. {e['line']}" for i, e in enumerate(rows, 1)]
         if not sys.stdin.isatty():
+            print("\n".join(listed))
             print(_w("next_n"))
             return 0
-        typed = input(_w("type_number")).strip()
+        typed = asking.question(_w("type_number"), listed, enter=True)
         if not typed.isdigit() or not 1 <= int(typed) <= len(rows):
             print(_w("unchanged"))
             return 0
@@ -333,7 +334,7 @@ def main(argv=None, prog="fieldkit undo"):
         if not sys.stdin.isatty():
             print(_w("to_undo", words=pick["words"]) + f"\nNEXT: fk undo {rows.index(pick) + 1} --yes")
             return 0
-        if input(_w("ask", words=pick["words"])).strip().lower() not in ("y", "yes", "da", "s", "si", "sí", "sim"):
+        if not asking.yes(_w("ask", words=pick["words"]), words=("y", "yes", "da", "s", "si", "sí", "sim")):
             print(_w("unchanged"))
             return 0
     try:

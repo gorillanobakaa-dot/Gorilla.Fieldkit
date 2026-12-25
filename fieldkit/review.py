@@ -17,6 +17,7 @@ Forget on an inbox item = done, "dismissed by the owner". An item of kind choice
 words: they ARE the answer. An item's command is never run here. Owner terminal only (task.owner_terminal()).
 state/REVIEW.md is rewritten on every inbox or ideas change.
 """
+from fieldkit import asking
 from . import review_view
 import argparse
 import contextlib
@@ -919,7 +920,7 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
     return res
 
 
-def review(root=None, ask=input, say=print, now=None):
+def review(root=None, ask=asking.read, say=print, now=None):
     """The owner's single pass over everything waiting. -> list of results (empty when nothing changed)."""
     _owner_only()
     es = entries(root)
@@ -927,8 +928,9 @@ def review(root=None, ask=input, say=print, now=None):
     from . import inbox_index
     full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
     why = "" if full or not es else inbox_index.why_not() or _w("cannot_draw")
+    screen = sys.stdout.isatty()                      # a person: titles first, the page behind `list`
     if not full:
-        say("\n".join(paint(render(es, root))))
+        _show_page(es, root, screen, say)
     seen, accepted = accepted_by_harness()
     if seen:                                    # shown to the owner at their terminal: reviewed after the fact
         from .lifecycle import autoaccept
@@ -939,11 +941,26 @@ def review(root=None, ask=input, say=print, now=None):
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
             why = _w("it_failed", kind=type(ex).__name__, why=ex)
             es = entries(root)                        # what was answered before the failure is already recorded
-            say("\n".join(paint(render(es, root))))
+            _show_page(es, root, screen, say)
     if not es:
         return []
+    return _plain_list(es, why, screen, root, ask, say, now)
+
+
+def _show_page(es, root, screen, say):
+    """The whole page at once, except at a person's screen with something to ask."""
+    if not (screen and es):
+        say("\n".join(paint(render(es, root))))
+
+
+def _plain_list(es, why, screen, root, ask, say, now):
+    numbered = {i: e for i, e in enumerate(es, 1)}
     say(_w("plain_list", why=why))
-    return answer({i: e for i, e in enumerate(es, 1)}, _w("review_prompt"), root, ask, say, now)
+    full = ""
+    if screen:
+        full = "\n".join(paint(render(es, root)))
+        say("\n".join(asking.short(titles(numbered))))
+    return answer(numbered, _w("review_prompt"), root, ask, say, now, full)
 
 
 # English; a person at a terminal reads review_words.yaml (not_asked)
@@ -1010,11 +1027,25 @@ def all_of(chosen, kind, say):
     return [e for e in chosen if e not in left]
 
 
-def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
+def titles(numbered):
+    """The first screen of the plain list: one short line per request (owner 2026-12-25: the question first)."""
+    return ["", *[f"{k}. {e['title']}" for k, e in numbered.items()], "", "Type list to read them in full.", ""]
+
+
+def _typed(prompt, ask, say, full):
+    """One answer line; `list` shows the whole page and asks again."""
+    said = asking.read(prompt, ask)
+    while full and said.strip().lower() == "list":
+        say(full)
+        said = asking.read(prompt, ask)
+    return said
+
+
+def answer(numbered, prompt, root=None, ask=asking.read, say=print, now=None, full=""):
     """Ask once, parse, record: the one answer path of `fieldkit review` and `fk inbox`. numbered: {number: entry}."""
     top = max(numbered)
     for _ in range(5):
-        head, words = split_answer(ask(prompt))
+        head, words = split_answer(_typed(prompt, ask, say, full))
         c = ideas.parse_answer(head, top)
         if c and all(i in numbered for i in c[1] or ()):
             break
@@ -1054,7 +1085,7 @@ def _only_print(text, numbered, say):
     return []
 
 
-def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, index=False):
+def answer_inbox(n=None, root=None, ask=asking.read, say=print, text=None, key=None, index=False):
     """After `fk inbox` (all open items) or `fk inbox show N` (that one): the review's question, by item number.
     Without a person at the terminal it never asks. `index`: the full-screen list, when the terminal can draw it."""
     numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
@@ -1068,19 +1099,27 @@ def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, i
     if (index or only) and inbox_index.usable():
         return inbox_index.run(root, say, only=only)
     try:
-        typed = pager.browse(text, ask, key or pager.read_key) if text else None
-        if typed == "":
-            say(_w("kept"))
-            return []
-        first = [typed] if typed else []
-        return answer(numbered, "\n" + _w(prompt), root,
-                      lambda p: first.pop() if first else ask(p), say)
+        return _ask_inbox(numbered, "\n" + _w(prompt), root, ask, say, text, key)
     except (EOFError, KeyboardInterrupt):
         say("\n" + _w("kept"))
         return []
 
 
-def one(ref, root=None, ask=input, say=print):
+def _ask_inbox(numbered, prompt, root, ask, say, text, key):
+    """The question of `fk inbox` in plain lines: titles first at a person's screen, the page behind `list`."""
+    from . import pager
+    if text and sys.stdout.isatty():
+        say("\n".join(asking.short(titles(numbered))))
+        return answer(numbered, prompt, root, ask, say, full="\n".join(text))
+    typed = pager.browse(text, ask, key or pager.read_key) if text else None
+    if typed == "":
+        say(_w("kept"))
+        return []
+    first = [typed] if typed else []
+    return answer(numbered, prompt, root, lambda p: first.pop() if first else ask(p), say)
+
+
+def one(ref, root=None, ask=asking.read, say=print):
     """`fk review 679` or `fk review I-153`: that request alone, one answer, then the end. The list never opens, so a
     key pressed twice has nothing else to approve (owner, 2026-12-24: the command for one request opened all of them)."""
     _owner_only()
@@ -1091,10 +1130,12 @@ def one(ref, root=None, ask=input, say=print):
     from . import inbox_index
     if inbox_index.usable():
         return inbox_index.run(root, say, only=e["ref"])
-    say("\n".join(paint(_item_lines(None, e, {}, root))))
+    page = "\n".join(paint(_item_lines(None, e, {}, root)))
+    screen = sys.stdout.isatty()
+    say("\n".join(asking.short(titles({1: e}))) if screen else page)
     if e["aside"]:
         say(_w("check_first", why=e["aside"]))
-    return answer({1: e}, _w("one_prompt"), root, ask, say)
+    return answer({1: e}, _w("one_prompt"), root, ask, say, full=page if screen else "")
 
 
 def open_page(root=None, run=None, inbox=False):

@@ -1565,6 +1565,16 @@ rules:
     cost: "2026-12-24: the cleaner of texts for GitHub changed the home folder in `-F body=@PATH` to `~`. The file was not found, and the page of Gorilla OpenCode 0.1.194 was refused in the middle of its release; v0.12.0 has the same fault."
     do: "List each option of the program that names a file, `name=@FILE` too; clean what is in the file and leave the path."
     proof: "tests/publictext_mutations.yaml"
+  - id: code.every-question-goes-through-asking
+    dont: "Ask a person something with `input` or `getpass`, or print long text and put the question under it."
+    cost: "2026-12-25: `mandate renew` asked after 20 pages and was answered twice by an Enter left over from them. The owner had given this order before, and only two commands had it."
+    do: "Ask with fieldkit/asking.py (`yes`, `question`, `read`, `secret`): at most a few short lines above the question, the whole text behind `list`. tests/test_asking.py fails on any other way."
+    proof: "tests/asking_mutations.yaml"
+  - id: code.nothing-long-above-a-question
+    dont: "Print more than asking.MOST lines between a command's start and its first question."
+    cost: "2026-12-25: the gate for one way of asking does not see what a new caller prints above its question (plan G19.143)."
+    do: "Give the long text to asking.question as screen and full; it stands behind the word `list`."
+    proof: "tests/asking_mutations.yaml"
   - id: gate.a-stores-limits-come-before-the-release
     dont: "Publish a version for a store after reading only the store's guide, and learn its limits from the form afterwards."
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3. The same night Claude's form refused two merged packages, one reason at a time."
