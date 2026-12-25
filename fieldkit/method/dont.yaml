@@ -114,6 +114,11 @@ rules:
     cost: "2026-12-25: one quiet keeper round started 16 `gh` programs (the token 4 times, the open pull requests 5 times, the workflow runs once per status), and each `gh` on Windows starts `tzutil` twice: 46 to 97 programs and 7 to 68 CPU-seconds per round, every 5 minutes, against a budget of 25 and 5."
     do: "Read each list once at the start of the round and hand it to the parts that need it; never reuse an answer after the round changed something on GitHub (a merge, a label, a push)."
     proof: "open: G19.132 (one keeper round reads GitHub once)"
+  - id: loop.what-starts-with-the-computer-is-read-by-a-tool
+    dont: "Trust that a timer was registered the way the code wrote it, look for a logon start by hand in Task Scheduler, or list a helper program (Autoruns) without ever running it."
+    cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."
+    do: "`fieldkit who startup` reads every logon and boot start (125 entries in 0.8 s; Autoruns adds 14 when its license is accepted), marks what is new since the accepted list, and flags a Fieldkit job for once a day or less that starts at logon. `schedule.follow_update` runs the same check right after it writes the timers again."
+    proof: "tests/who_startup_mutations.yaml"
   - id: tool.a-warning-names-its-next-command
     dont: "Ship a command that finds a cause while the warning that sees the symptom names no command, or leave the new command without a tool card in the harness of that warning."
     cost: "2026-12-25: the resource watchdog had said 'keeper tick: starts 62 programs per run (budget 25)' every five minutes and named nothing to run; `fieldkit who storm` was then shipped with a command card only, in no harness. The owner had to ask where it belongs and whether it would be lost."

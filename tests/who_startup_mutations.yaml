@@ -1,0 +1,47 @@
+# fieldkit who startup (G19.136): every rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/who_startup_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_who_startup.py tests/test_own_start.py
+- file: fieldkit/who/startup.py
+  swap:
+  - '        if (only_start and not when) or "<Enabled>false</Enabled>" in settings:'
+  - '        if (only_start and not when):'
+  why: a task that is switched off is listed as starting with the computer
+- file: fieldkit/who/startup.py
+  swap:
+  - '        if e["mine"] and e["kind"] == "task" and (e["every"] or 0) >= long_min:'
+  - '        if e["kind"] == "task" and (e["every"] or 0) >= long_min:'
+  why: another program's weekly task is judged by Fieldkit's rule
+- file: fieldkit/who/startup.py
+  swap:
+  - '(e["every"] or 0) >= long_min:'
+  - '(e["every"] or 0) >= 0:'
+  why: a five-minute job that starts at logon, as it should, is called a bug
+- file: fieldkit/who/startup.py
+  swap:
+  - '        if name and (row.get("Enabled") or "").strip().lower() == "enabled":'
+  - '        if name:'
+  why: an entry Autoruns shows as switched off is listed as starting
+- file: fieldkit/who/startup.py
+  swap:
+  - '    return found + [e for e in rows if (e["name"].lower(), e["runs"].lower()) not in known], sources + ["Autoruns"], notes'
+  - '    return found + rows, sources + ["Autoruns"], notes'
+  why: an entry read from the Run key is listed a second time from Autoruns
+- file: fieldkit/who/startup.py
+  swap:
+  - '    if (seen or not before) and found:'
+  - '    if found:'
+  why: every look moves the remembered list, so nothing is ever new at the second look
+- file: fieldkit/who/startup.py
+  swap:
+  - '    if (seen or not before) and found:'
+  - '    if (seen or not before):'
+  why: a read that found nothing is remembered, and the next real list is all new
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '    return out + (own_startup() if out else [])'
+  - '    return out + own_startup()'
+  why: the startup list is read at every keeper round, not only after an update wrote timers
+- file: fieldkit/who/storm.py
+  swap:
+  - '    if start <= boot + NEAR_START and end >= boot:'
+  - '    if end >= boot:'
+  why: every stretch, hours after the start, points to the startup list
