@@ -110,3 +110,4 @@ no-second-device-no-parked: {where: fieldkit/method/dont.yaml, token: "no-row-wa
 local-models-on-our-presets: {where: fieldkit/method/dont.yaml, token: "a-local-model-runs-on-our-preset", how: don't-list rule}
 measure-against-history: {where: fieldkit/method/dont.yaml, token: "a-number-stands-next-to-its-past", how: don't-list rule}
 four-things-and-double-tap: {where: rules/CORE.md, token: "max 4 things in mind", how: rule in every agent's file}
+repair-means-cookbook-too: {where: fieldkit/method/dont.yaml, token: "a-repair-reaches-the-cookbook-too", how: don't-list rule}
