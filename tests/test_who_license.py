@@ -96,9 +96,10 @@ def test_the_mandate_shows_the_license_as_one_plain_line():
     line = next(x for x in M.doors(m) if license.ENTRY in x)
     assert line.startswith("YOUR YES IS NEEDED FOR: the Sysinternals programs to work"), "what the yes is for comes first"
     assert "undo: fieldkit mandate prereqs undo sysinternals-license" in line
-    for name in ("Handle", "ProcDump", "Autoruns", "Sysmon", "TCPView"):
+    for name in ("Handle", "ProcDump", "Autoruns", "Sysmon", "TCPView", "PsList", "RAMMap", "VMMap", "Coreinfo", "Procmon"):
         assert name in e["what"], name
-    assert len(license.keys()) == 5, "who.yaml and the mandate line name the same five programs"
+    assert len(license.keys()) == 10, "who.yaml and the mandate line name the same ten programs (owner 2026-12-25, inbox 689)"
+    assert license.unnamed(None, e["what"]) == [], "every program with a license is named in the line the person reads"
 
 
 def test_the_renew_screen_shows_what_the_yes_adds_first():
