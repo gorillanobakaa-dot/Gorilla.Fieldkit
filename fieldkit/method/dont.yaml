@@ -1585,7 +1585,7 @@ rules:
     cost: "2026-12-25: the restore test stood still 89 minutes on Windows until CI stopped it; on Linux the list held 1 folder, not its 30 files."
     do: "Give the test `pytest.mark.timeout(60, method=\"thread\")` and its own reader; the list behind `list` names every file inside a folder object (capped, the cap said)."
     proof: "tests/asking_mutations.yaml"
-  - id: console.a-programs-own-stream-is-never-swapped-for-the-console
+  - id: code.a-programs-own-stream-is-never-swapped-for-the-console
     dont: "Replace sys.stdin, sys.stdout or sys.stderr with the console when the stream is an object of the program's own (a redirect, a test's reader, a counter)."
     cost: "2026-12-25: `capture clean` on Windows swapped a test's typed answer for the real keyboard; CI stood still 89 minutes, three repair rounds missed the cause."
     do: "Give a console stream only where none exists (None, or a dead handle). Found by running the test body once outside pytest with a time limit: it stood still at once."
