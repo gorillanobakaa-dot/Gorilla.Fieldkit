@@ -297,11 +297,26 @@ def differs(steps):
     return False
 
 
+def enabled(job, platform=None, run=fkproc.run, home=None):
+    """True when the timer exists AND is switched on. `scheduled` reads a disabled Windows task as installed (`capture
+    off` disables the task and leaves it); writing that task again would switch it on (G19.130)."""
+    platform = platform or sys.platform
+    if platform == "win32":
+        try:
+            r = run(["schtasks", "/Query", "/TN", job["task"], "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace")
+        except OSError:
+            return False
+        return r.returncode == 0 and "disabled" not in (r.stdout or "").lower()
+    return scheduled(platform, run, home, job)[0]
+
+
 def follow_update(apply_fn=None):
-    """The comms check and the resource watch follow an update as the keeper's own timer does: a timer that is on and was
-    written by an older version is written again (2026-12-22: both still stood in the older working folder). One that the
-    person never switched on, or removed, stays off. -> [the names written again]."""
-    from ..capture.switch import python_exe
+    """The comms check, the resource watch, the scorecard, the capture scan and the thermal keeper follow an update as the
+    keeper's own timer does: a timer that is on and was written by an older version is written again (2026-12-22: both
+    still stood in the older working folder). One that the person never switched on, switched off (disabled) or removed
+    stays exactly as it is (G19.130). -> [the names written again]."""
+    from ..capture.switch import CAPTURE_JOB, python_exe
+    from ..thermal import keeper as thermal
     from ..core import settings
     from ..hog import install as hog
     from ..lifecycle.scorecard import JOB as card
@@ -311,7 +326,9 @@ def follow_update(apply_fn=None):
     for name, steps, on in (
             (NET["task"], plan(python=py, root=root, state=state), lambda: scheduled()[0]),
             (hog.TASK, hog.plan(python=py, root=root), lambda: hog.scheduled()[0]),
-            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card)[0])):
+            (card["task"], plan(python=py, root=root, state=state, job=card), lambda: scheduled(job=card)[0]),
+            (CAPTURE_JOB["task"], plan(python=py, root=root, state=state, job=CAPTURE_JOB), lambda: enabled(CAPTURE_JOB)),
+            (thermal.TASK, thermal.steps(py, root), lambda: enabled(thermal.JOB))):
         if differs(steps) and on():
             rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
             out.append(name + ("" if rc == 0 else " NOT written"))

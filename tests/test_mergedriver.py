@@ -575,3 +575,24 @@ def test_two_new_short_names_in_the_same_place_both_stay(tmp_path):
 def test_the_push_gate_for_row_files_asks_the_row_file_check():
     from fieldkit.method import shippreflight
     assert next(g for g in shippreflight.load() if g["id"] == "row-sets")["fn"] == "fieldkit.method.mergedriver:rowset_gate"
+
+
+def test_two_lessons_that_each_add_a_memory_trace_line_merge(tmp_path):
+    # PR 3308, 2026-12-25: both sides added at the end, the train left it out and nothing else waited
+    def row(name, token="t"):
+        return f'{name}: {{where: a.md, token: "{token}", how: rule}}\n'
+    head = "# memories\n" + row("old") + 'long:\n  where: a.md\n  token: "x"\n'
+    paths = [tmp_path / n for n in ("base", "ours", "theirs")]
+
+    def run(base, ours, theirs):
+        for p, t in zip(paths, (base, ours, theirs)):
+            p.write_bytes(t.encode("utf-8"))
+        return md.merge(*map(str, paths), "rules/memory_trace.yaml"), paths[1].read_text("utf-8")
+
+    code, text = run(head, head + row("mine"), head + row("yours"))
+    assert code == 0 and list(yaml.safe_load(text)) == ["old", "long", "mine", "yours"]
+    assert run(head, head + row("same", "1"), head + row("same", "2"))[0] == 1
+
+
+def test_the_real_memory_trace_is_cut_into_every_entry_it_has():
+    assert md._parses((ROOT / "rules/memory_trace.yaml").read_text("utf-8"), "trace")
