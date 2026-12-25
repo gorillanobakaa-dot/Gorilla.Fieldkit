@@ -129,6 +129,11 @@ rules:
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
     do: "Reading commands only read. Work starts in ONE loop that owns it, once per job, and writes down that it did."
     proof: tests/test_subcommand_help.py
+  - id: loop.a-helper-program-starts-programs-too
+    dont: "Count only the programs your own code starts, or assume a helper (`gh`, a shim, a wrapper) costs one start."
+    cost: "2026-12-25: every `gh` on Windows started `tzutil /g` to learn the time zone, through a shim: 5 reads were 44 programs, 19 of them `tzutil`. A keeper round of 16 reads paid 36 of its 135 programs for a time zone nobody read."
+    do: "Count the helper's own children with `fieldkit who storm` (the line `gh.exe -> tzutil /g`), then give the helper what it asks a program for: `fieldkit/proc.py` sets TZ for every `gh` child on Windows (5 reads: 10 programs, no `tzutil`)."
+    proof: "tests/proc_gh_zone_mutations.yaml"
   - id: loop.a-history-is-read-in-portions
     dont: "Read a whole log or every version of a file into memory at once; a caller that wants one fact never loads the history."
     cost: "2026-12-24: one look for the newest seat change took 790 MB (a log of 161 MB), and the plan count took 300 MB inside the keeper, in 19 of 29 rounds. A laptop with 4 GB stands still."
