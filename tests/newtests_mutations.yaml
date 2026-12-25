@@ -1,0 +1,13 @@
+# fieldkit mutate --plan tests/newtests_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_newtests.py
+- file: fieldkit/method/newtests.py
+  swap: ['    return ids[:MOST]', '    return ids']
+  why: the exception grows past its limit of test functions
+- file: fieldkit/method/newtests.py
+  swap: ['    if r.returncode != 1:', '    if r.returncode == 1:']
+  why: a failed new test no longer refuses the push
+- file: fieldkit/method/newtests.py
+  swap: ['                if any(top <= n <= (node.end_lineno or node.lineno) for n in lines):', '                if True:']
+  why: every test of an edited file runs, not only the edited ones
+- file: fieldkit/method/newtests.py
+  swap: ['        return None                                   # slow is not wrong: CI decides', '        return "too slow"']
+  why: a slow computer is refused its push
