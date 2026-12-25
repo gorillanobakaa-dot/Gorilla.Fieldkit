@@ -737,7 +737,7 @@ def not_now(e, said=False):
 def _start(run, cmd, env):
     """Run one approved command. A PowerShell command goes to PowerShell, whole, never through cmd.exe."""
     argv = review_view.powershell(cmd)
-    return run(argv or cmd, shell=not argv, capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL, env=env,
+    return run(argv or cmd, shell=not argv, capture_output=True, text=True, timeout=1800, moving=True, stdin=subprocess.DEVNULL, env=env,
                cwd=str(state_root(ROOT)))
 
 
