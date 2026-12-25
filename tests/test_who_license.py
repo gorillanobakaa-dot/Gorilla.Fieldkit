@@ -128,3 +128,94 @@ def test_undo_of_a_python_line_runs_with_this_python():
                                     "undo_command": ["python3", "-m", "fieldkit", "who", "license", "undo"]}]}
     code, lines = machine.undo(m, license.ENTRY, run=lambda cmd, **kw: seen.append(cmd) or R())
     assert code == 0 and seen == [[sys.executable, "-m", "fieldkit", "who", "license", "undo"]], seen
+
+
+# ---- who tools install: the programs themselves, under the mandate's other line ---------------------------------------
+def _disk(monkeypatch, *have):
+    """A disk as a set of program names. -> (find, the set)."""
+    from fieldkit.who import fetch
+    monkeypatch.setattr(license, "system", lambda: "win32")
+    disk = set(have)
+    return fetch, (lambda name, cfg=None: {"path": name} if name in disk else None), disk
+
+
+WCFG = dict(CFG, winget={"sysinternals": "Microsoft.Sysinternals.Suite", "powertoys": "Microsoft.PowerToys"})
+
+
+class _Done:
+    returncode = 0
+
+
+def test_install_without_the_mandate_line_starts_nothing(monkeypatch):
+    fetch, find, _disk_ = _disk(monkeypatch, "handle")
+    ran = []
+    r = fetch.install(WCFG, mandate="", find=find, run=lambda *a, **k: ran.append(a), which=lambda n: n)
+    assert r["status"] == "refused" and r["missing"] == ["autoruns"] and ran == []
+    assert fetch.words(r)[-1].startswith("NEXT: fieldkit mandate renew")
+
+
+def test_install_under_the_line_asks_winget_once_and_reads_the_disk_back(monkeypatch):
+    fetch, find, disk = _disk(monkeypatch, "handle")
+    ran = []
+
+    def run(cmd, **kw):
+        ran.append(cmd)
+        disk.add("autoruns")
+        return _Done()
+    r = fetch.install(WCFG, mandate="owner-wide", find=find, run=run, which=lambda n: n)
+    assert r["status"] == "installed" and r["missing"] == [] and len(ran) == 1
+    assert ran[0][:4] == ["winget", "install", "--id", "Microsoft.Sysinternals.Suite"], "Microsoft's package, by its id"
+    again = fetch.install(WCFG, mandate="owner-wide", find=find, run=run, which=lambda n: n)
+    assert again["status"] == "present" and len(ran) == 1, "everything is here: winget is not started again"
+
+
+def test_an_install_that_left_nothing_on_the_disk_is_failed(monkeypatch):
+    fetch, find, _disk_ = _disk(monkeypatch)
+    r = fetch.install(WCFG, mandate="owner-wide", find=find, run=lambda *a, **k: _Done(), which=lambda n: n)
+    assert r["status"] == "failed" and r["missing"] == ["handle", "autoruns"], "exit 0 with no program is not installed"
+
+    def broken(*a, **k):
+        raise OSError("no such program")
+    r = fetch.install(WCFG, mandate="owner-wide", find=find, run=broken, which=lambda n: n)
+    assert r["status"] == "failed" and "did not run" in r["why"]
+
+
+def test_no_winget_is_said_and_nothing_is_tried(monkeypatch):
+    fetch, find, _disk_ = _disk(monkeypatch)
+    ran = []
+    r = fetch.install(WCFG, mandate="owner-wide", find=find, run=lambda *a, **k: ran.append(a), which=lambda n: None)
+    assert r["status"] == "no-winget" and ran == [] and fetch.DOWNLOAD in r["why"]
+
+
+def test_nothing_is_installed_off_windows(monkeypatch):
+    from fieldkit.who import fetch
+    monkeypatch.setattr(license, "system", lambda: "linux")
+    ran = []
+    assert fetch.present(WCFG, lambda n, c=None: None) is True
+    r = fetch.install(WCFG, mandate="owner-wide", find=lambda n, c=None: None, run=lambda *a, **k: ran.append(a))
+    assert r["status"] == "not-this-platform" and ran == []
+
+
+def test_the_tools_answer_names_the_step_for_each_missing_program():
+    from fieldkit.who import answers
+    cfg = answers.config()
+    rows = [{"tool": "handle", "state": "missing"}, {"tool": "sysmon", "state": "license not accepted"},
+            {"tool": "powertoys", "state": "missing"}, {"tool": "appcrashview", "state": "missing"}]
+    nxt = answers.tools_next(rows, cfg, "win32")
+    assert nxt[0].startswith("fieldkit who tools install") and "handle" in nxt[0] and "appcrashview" not in nxt[0]
+    assert "Microsoft.PowerToys" in nxt[1] and nxt[2].startswith("fieldkit who license")
+    assert answers.tools_next([{"tool": "appcrashview", "state": "missing"}], cfg, "win32") == [], \
+        "a program no mandate line covers is not promised by the install"
+    assert answers.tools_next(rows[:1], cfg, "linux") == []
+
+
+def test_the_mandate_shows_the_install_as_its_own_plain_line_before_the_license():
+    m = yaml.safe_load((settings.ROOT / "fieldkit" / "mandate" / "owner-wide.prereqs.yaml").read_text(encoding="utf-8"))
+    ids = [x["id"] for x in machine.entries(m)]
+    assert ids.index("sysinternals-installed") + 1 == ids.index("sysinternals-license"), "install, then the license"
+    e = machine.entries(m)[ids.index("sysinternals-installed")]
+    assert e["os"] == "windows" and e["admin"] is False and e["verify"] == "sysinternals_installed"
+    assert e["command"][-3:] == ["who", "tools", "install"] and "Microsoft.Sysinternals.Suite" in e["what"]
+    assert "Microsoft" in e["cost"] and "sees" in e["cost"], "who learns what is said"
+    line = next(x for x in M.doors(m) if "sysinternals-installed" in x)
+    assert line.startswith("YOUR YES IS NEEDED FOR: the Sysinternals programs to be on this computer")

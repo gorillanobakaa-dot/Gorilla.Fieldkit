@@ -84,6 +84,15 @@ machine_prerequisites:
   # 2026-12-25 (owner: "that mandate click will approve the Sysinternals tools as well"): the one license Fieldkit's
   # look-at-this-computer commands need. YOUR yes on this screen is the acceptance; fieldkit/who/license.py records it
   # for each program and refuses to without this line.
+  - id: sysinternals-installed
+    os: windows
+    admin: false
+    needed_for: "the Sysinternals programs to be on this computer at all (a new computer has none of them)"
+    what: "when Handle, ProcDump, Autoruns, Sysmon or TCPView is missing, Fieldkit asks winget for Microsoft's package Microsoft.Sysinternals.Suite and installs it for you, without a window; when all five are here, nothing is done"
+    cost: "one download from Microsoft (download.sysinternals.com, the whole suite as a zip); Microsoft's package source sees that this computer asked for the package; winget's source terms and the package's license are accepted with it (the next line); no winget on the computer: nothing is tried"
+    command: [python3, -m, fieldkit, who, tools, install]
+    undo_command: [winget, uninstall, --id, Microsoft.Sysinternals.Suite, --exact]
+    verify: sysinternals_installed
   - id: sysinternals-license
     os: windows
     admin: false

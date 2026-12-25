@@ -74,14 +74,23 @@ def tools(cfg=None) -> dict:
         f = find_tool(name, cfg)
         state = "missing" if not f else ("license not accepted" if f["license"] is False else "ready")
         rows.append({"tool": name, "answers": t.get("answers"), "state": state, "path": f["path"] if f else ""})
-    w = cfg.get("winget") or {}
+    return {"tools": rows, "next": tools_next(rows, cfg)}
+
+
+def tools_next(rows, cfg, platform=None) -> list:
+    """What to run for what is missing. A Sysinternals program (it has a license key) comes by the mandate's line;
+    another program is named with its own install line, because no line of the mandate covers it."""
+    gone = [r["tool"] for r in rows if r["state"] == "missing"]
+    licensed = [t for t in gone if cfg["tools"][t].get("eula")]
     nxt = []
-    if any(r["state"] == "missing" for r in rows) and sys.platform == "win32":
-        nxt.append("install (you accept the license yourself): " +
-                   "; ".join(f"winget install --id {i} -e" for i in w.values()))
+    if licensed and (platform or sys.platform) == "win32":
+        nxt.append("fieldkit who tools install   (your one yes on the mandate allows it; it installs "
+                   + ", ".join(licensed) + ")")
+    if "powertoys" in gone:
+        nxt.append(f"by hand, when you want it: winget install --id {(cfg.get('winget') or {}).get('powertoys')} -e")
     if any(r["state"] == "license not accepted" for r in rows):
         nxt.append("fieldkit who license   (your one yes on the mandate accepts the license for every program)")
-    return {"tools": rows, "next": nxt}
+    return nxt
 
 
 # ---------- why it crashed ----------

@@ -202,6 +202,7 @@ Never hand-write PowerShell or `ps` pipelines for these; each answer comes first
 
 A Sysinternals tool runs only after a person accepted its license; never pass `-accepteula` and never write the
 registry value yourself. The person accepts ONCE, on the mandate's approve screen (the line `sysinternals-license`);
-`fieldkit mandate start` then runs `fieldkit who license accept`, which refuses without that line. `fieldkit exam` refuses to load a local model above 70% RAM or larger
+`fieldkit mandate start` then runs `fieldkit who license accept`, which refuses without that line. Missing programs
+come the same way: the line `sysinternals-installed` runs `fieldkit who tools install` (winget, Microsoft's package). `fieldkit exam` refuses to load a local model above 70% RAM or larger
 than the free memory, and unloads what it loaded.
 

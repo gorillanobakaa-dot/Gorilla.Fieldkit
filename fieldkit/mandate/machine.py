@@ -110,7 +110,13 @@ def _sysinternals_license():
     return license.present()
 
 
-VERIFY = {"sysinternals_license": _sysinternals_license, "longpaths_enabled": _longpaths, "git_longpaths": _git_longpaths, "scratch_exclusion": _scratch_exclusion,
+def _sysinternals_installed():
+    # every Sysinternals program of who.yaml is on this computer (fieldkit/who/fetch.py); nothing to install off Windows
+    from ..who import fetch
+    return fetch.present()
+
+
+VERIFY = {"sysinternals_installed": _sysinternals_installed, "sysinternals_license": _sysinternals_license, "longpaths_enabled": _longpaths, "git_longpaths": _git_longpaths, "scratch_exclusion": _scratch_exclusion,
           "link_keepalive": _link_keepalive, "link_rescue_firewall": _link_rescue_firewall,
           "telemetry_firewall_task": _telemetry_firewall_task}
 

@@ -39,15 +39,15 @@ def keys(cfg=None) -> dict:
     return {name: t["eula"] for name, t in tools.items() if t.get("eula")}
 
 
-def covered(in_force=None, load=None) -> str:
-    """The name of a mandate in force that carries the license line; '' when none does (fail closed)."""
+def covered(in_force=None, load=None, entry=ENTRY) -> str:
+    """The name of a mandate in force that carries the line `entry`; '' when none does (fail closed)."""
     from ..mandate import machine, mandate as M
     for p in (in_force or M.in_force)():
         try:
             m = (load or M.load)(p)
         except (OSError, ValueError):
             continue
-        if any(e["id"] == ENTRY for e in machine.entries(m)):
+        if any(e["id"] == entry for e in machine.entries(m)):
             return Path(p).stem
     return ""
 

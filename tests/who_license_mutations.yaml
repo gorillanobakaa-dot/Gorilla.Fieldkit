@@ -8,7 +8,7 @@
   why: the license is accepted with no mandate line behind it
 - file: fieldkit/who/license.py
   swap:
-  - '        if any(e["id"] == ENTRY for e in machine.entries(m)):'
+  - '        if any(e["id"] == entry for e in machine.entries(m)):'
   - '        if machine.entries(m):'
   why: any mandate with a prerequisite counts as the person's yes to the license
 - file: fieldkit/who/license.py
@@ -66,3 +66,33 @@
   - '    if fresh:'
   - '    if False:'
   why: a new line is shown only in the middle of the old ones again
+- file: fieldkit/who/fetch.py
+  swap:
+  - '    name = license.covered(entry=ENTRY) if mandate is None else mandate'
+  - '    name = "any"'
+  why: programs are installed with no mandate line behind it
+- file: fieldkit/who/fetch.py
+  swap:
+  - '    left = missing(cfg, find)                                   # the disk read back, not winget''s word'
+  - '    left = [] if not why else todo'
+  why: winget's exit code is believed and nothing is on the disk
+- file: fieldkit/who/fetch.py
+  swap:
+  - '    if not which("winget"):'
+  - '    if False:'
+  why: a computer without winget gets a crash instead of a plain answer
+- file: fieldkit/who/fetch.py
+  swap:
+  - '        return {"status": "not-this-platform", "missing": [], "why": "the Sysinternals programs are for Windows"}'
+  - '        pass'
+  why: winget is started on Linux
+- file: fieldkit/who/fetch.py
+  swap:
+  - '    if not todo:'
+  - '    if todo is None:'
+  why: winget is started again when every program is already here
+- file: fieldkit/who/answers.py
+  swap:
+  - '    licensed = [t for t in gone if cfg["tools"][t].get("eula")]'
+  - '    licensed = list(gone)'
+  why: the install is promised for a program no mandate line covers
