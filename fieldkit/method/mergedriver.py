@@ -389,21 +389,35 @@ def _parses(text, kind):
         data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError:
         return False
+    return _every_entry_once(data, text, kind)
+
+
+def _every_entry_once(data, text, kind):
+    """A loaded file holds as many entries as were cut out of it, none twice."""
     if kind in SECTIONS:
         return isinstance((data or {}).get(SECTIONS[kind]), dict)
     if kind in SETS:                            # a list of entries, each one cut out once
-        return (isinstance(data, list) and all(isinstance(r, dict) for r in data)
-                and len(data) == len(_cut(text, SETS[kind])[1]))
-    if kind == "parity":                        # a key YAML would silently drop (twice the same command) shows as a lower count
-        cmds = (data or {}).get("commands") or {}
-        ids = [e.get("id") for c in cmds.values() for e in (c or {}).get("entries") or []]
-        return len(ids) == len(set(ids)) and len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])
+        return _set_whole(data, text, kind)
+    if kind == "parity":
+        return _parity_whole(data, text, kind)
     if kind == "trace":                         # one top-level key per memory: a key YAML would drop shows as a lower count
         return isinstance(data, dict) and len(data) == len(blocks(text, STARTS[kind])[1])
     holder, field = LISTS[kind]
     rows = (data or {}).get(holder) or []
     keys = [r.get(field) for r in rows if isinstance(r, dict)]
     return len(keys) == len(set(keys)) == len(blocks(text, STARTS[kind])[1])
+
+
+def _set_whole(data, text, kind):
+    return (isinstance(data, list) and all(isinstance(r, dict) for r in data)
+            and len(data) == len(_cut(text, SETS[kind])[1]))
+
+
+def _parity_whole(data, text, kind):
+    """A key YAML would silently drop (twice the same command) shows as a lower count."""
+    cmds = (data or {}).get("commands") or {}
+    ids = [e.get("id") for c in cmds.values() for e in (c or {}).get("entries") or []]
+    return len(ids) == len(set(ids)) and len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])
 
 
 # -- what git runs -----------------------------------------------------------------------------------------------------
