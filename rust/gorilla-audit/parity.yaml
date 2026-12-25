@@ -4930,6 +4930,13 @@ commands:
       wave: 5
       why: it builds the entry of every script by index_file, which needs Python's parser for .py files; the callers that only RANK or print a
         built index use Rust (`harvest find`, `harvest markdown`)
+    - id: harvest:fn:index.files
+      kind: routine
+      what: fieldkit/harvest/index.py::files
+      status: keep-python
+      wave: 5
+      why: it builds the entry of every script by index_file, which needs Python's parser for .py files; the callers that only RANK or print a
+        built index use Rust (`harvest find`, `harvest markdown`)
     - id: harvest:fn:index.find
       kind: routine
       what: fieldkit/harvest/index.py::find

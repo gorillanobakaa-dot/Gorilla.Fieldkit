@@ -22,6 +22,7 @@ corpus typed in; this is that script, with the paths as arguments or in a manife
 
 Fail closed: a source or document that cannot be read is a finding, never skipped. Exit 3 on any finding.
 """
+import re
 from pathlib import Path
 
 from . import checks
@@ -82,11 +83,32 @@ def check(sources=(), source_heads=(), head_lines=60, layman=(), developer=(), p
     return {"ok": ok, "sources": len(texts), "problems": problems, "documents": docs}
 
 
-def compose_line(plain):
-    """ONE command that runs as printed: the release page from the documents beside the first plain text (G19.153)."""
-    d = Path(plain[0]).parent.as_posix() if plain else "."
-    return (f"fieldkit release-page compose --opening {d}/opening.md --layman {d}/layman.md "
-            f"--developer {d}/developer.md --out {d}/page.md")
+def _q(path):
+    """A path as typed: quoted when a shell would split or change it; the same in PowerShell, cmd and bash."""
+    text = Path(path).as_posix()
+    return text if re.fullmatch(r"[\w./:~+-]+", text) else f'"{text}"'
+
+
+def next_lines(documents):
+    """What to do about a release page (G19.153): the page check by name, then ONE command that runs as printed. The
+    tracks are the files that were given; what was not given is looked for beside them. While a needed file is missing
+    the command is the writing guide, never a compose that would fail."""
+    of = {}
+    for p, d in documents.items():
+        of.setdefault(d["track"], Path(p))
+    first = of.get("layman") or of.get("developer") or of.get("plain")
+    if first is None:
+        return ["A release page is checked with fieldkit release-page check PAGE", "NEXT: fieldkit docs guide"]
+    folder = first.parent
+    need = {"opening": folder / "opening.md", "layman": of.get("layman") or folder / "layman.md",
+            "developer": of.get("developer") or folder / "developer.md"}
+    out = [f"Short release notes? Their check is: fieldkit release-page check {_q(folder / 'page.md')}   (once the page is made)"]
+    gone = [p for p in need.values() if not p.is_file()]
+    if gone:
+        out.append("The page needs these files first; write them in this order: " + ", ".join(_q(p) for p in gone))
+        return out + ["NEXT: fieldkit docs guide"]
+    return out + ["NEXT: fieldkit release-page compose " + " ".join(f"--{k} {_q(p)}" for k, p in need.items())
+                  + f" --out {_q(folder / 'page.md')}"]
 
 
 def lines(r):
@@ -99,5 +121,5 @@ def lines(r):
         "" if r["ok"] else ": every number and web address must be in the sources (or next to 'not measured'); "
                            "fix the document or add the material it comes from"))
     if not r["ok"]:
-        out.append("NEXT: " + compose_line([p for p, d in r["documents"].items() if d["track"] == "plain"]))
+        out += next_lines(r["documents"])
     return out
