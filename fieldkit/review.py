@@ -758,6 +758,14 @@ def _start(run, cmd, env):
     return run(argv or cmd, capture_output=True, text=True, timeout=1800, moving=True, stdin=subprocess.DEVNULL, **where)
 
 
+def _outcome(r, cmd):
+    """What the review keeps of a command that ran. One run at the terminal left no words here: say where they were."""
+    said = {"ran": True, "rc": r.returncode, "tail": ((r.stdout or "") + (r.stderr or "")).strip()[-600:]}
+    if r.returncode and at_terminal(cmd):
+        said["why"] = f"ended with code {r.returncode}; its own words were on the screen"
+    return said
+
+
 def run_approved(raw, say=print, run=None):
     """An approval given at the owner's own terminal runs its command right there, in the same step (owner, 2026-11-12:
     "this is yet another example of bottleneck which has to be eliminated"; the review recorded 'a' and ran nothing, so
@@ -785,9 +793,7 @@ def run_approved(raw, say=print, run=None):
         say(_w("running_now", cmd=cmd))
         try:
             r = _start(run, cmd, env)
-            row.update(ran=True, rc=r.returncode, tail=((r.stdout or "") + (r.stderr or "")).strip()[-600:])
-            if r.returncode and at_terminal(cmd):
-                row["why"] = f"ended with code {r.returncode}; its own words were on the screen"
+            row.update(_outcome(r, cmd))
         except (OSError, subprocess.TimeoutExpired) as x:
             row.update(ran=True, rc=-1, tail=f"{type(x).__name__}: {x}")
         say(_w("result", rc=row["rc"]) + (f"\n{row['tail']}" if row["tail"] else ""))
