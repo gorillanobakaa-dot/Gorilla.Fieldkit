@@ -209,9 +209,8 @@ def main():
         return 2
 
     if not args.yes:
-        print(BANNER)
         try:
-            if not asking.yes("  Ready? nothing else touching the keyboard? [y/n]: ", words=("y", "yes")):
+            if not asking.yes("  Ready? nothing else touching the keyboard? [y/n]: ", BANNER.split("\n"), words=("y", "yes")):
                 print("  aborted - nothing was run")
                 return 2
         except EOFError:
