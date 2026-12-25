@@ -573,6 +573,39 @@ def hook_text(root=None):
     return f"{n} repeated refusals open - fieldkit refusals list" if n else ""
 
 
+def _list_job(a):
+    """list --job ID: one job's refusals, newest first."""
+    rows = of_job(a.job)
+    if a.json or a.json_list:
+        print(json.dumps(rows, indent=1))
+        return 0
+    for x in rows:
+        print(f"{x.get('t', '')}  {x.get('tool', '')}: {(x.get('command') or x.get('text') or '')[:150]}")
+    print("" if rows else f"no refusals recorded for {a.job}")
+    print("NEXT: fieldkit refusals list")
+    return 0
+
+
+def _act(a):
+    """record, sync and close."""
+    if a.cmd == "record":
+        num = record(a.tool, a.text, command=a.command)
+        if num is None:
+            print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
+            return 1
+        print(f"recorded; defect row {num} opened" if num else "recorded")
+        return 0
+    if a.cmd == "sync":
+        added, sent = sync()
+        print(f"took {added} rows; sent " + (", ".join(f"{n} to {d}" for d, n in sent.items()) or "nothing (no paired computer)"))
+        print("NEXT: fieldkit refusals list")
+        return 0
+    if a.cmd == "close":
+        ok, why = close(a.key, a.test)
+        print(("CLOSED  " if ok else "NOT CLOSED  ") + why)
+        return 0 if ok else 3
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit refusals", description=__doc__.split("\n")[0])
     ap.add_argument("--json", action="store_true", help="list: JSON")
@@ -590,37 +623,15 @@ def main(argv=None):
     cp.add_argument("--test", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "list" and a.job:
-        rows = of_job(a.job)
-        if a.json or a.json_list:
-            print(json.dumps(rows, indent=1))
-            return 0
-        for x in rows:
-            print(f"{x.get('t', '')}  {x.get('tool', '')}: {(x.get('command') or x.get('text') or '')[:150]}")
-        print("" if rows else f"no refusals recorded for {a.job}")
-        print("NEXT: fieldkit refusals list")
-        return 0
+        return _list_job(a)
     if a.cmd == "list":                   # G17.29 wave 2c: the Rust reader, the Python one when it is not here
         from .desk import rust_w2c
         got = rust_w2c.ask("refusals", ["refusals", "list", "--state", state(None), "--policy", POLICY] + (["--json"] if a.json or a.json_list else []))
         if got:
             sys.stdout.write(got[1])
             return 0
-    if a.cmd == "record":
-        num = record(a.tool, a.text, command=a.command)
-        if num is None:
-            print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
-            return 1
-        print(f"recorded; defect row {num} opened" if num else "recorded")
-        return 0
-    if a.cmd == "sync":
-        added, sent = sync()
-        print(f"took {added} rows; sent " + (", ".join(f"{n} to {d}" for d, n in sent.items()) or "nothing (no paired computer)"))
-        print("NEXT: fieldkit refusals list")
-        return 0
-    if a.cmd == "close":
-        ok, why = close(a.key, a.test)
-        print(("CLOSED  " if ok else "NOT CLOSED  ") + why)
-        return 0 if ok else 3
+    if a.cmd != "list":
+        return _act(a)
     s = summary()
     if a.json or a.json_list:
         print(json.dumps(s, indent=1))

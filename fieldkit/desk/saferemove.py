@@ -171,17 +171,26 @@ def save_orphan(facts, run=fkproc.run):
     return (name, "") if rc == 0 else ("", f"could not name branch {name} for {head[:10]}: {err[:150]}")
 
 
+def _held_open(p):
+    """-> why a folder cannot go now ("" when it can): on Windows a folder something holds open cannot be renamed."""
+    if sys.platform != "win32":
+        return ""
+    probe = p.with_name(p.name + ".fk-in-use")
+    try:
+        os.rename(p, probe)
+        os.rename(probe, p)
+    except OSError as e:
+        return f"something is using it ({e.strerror}); close it and run this again"
+    return ""
+
+
 def delete(facts, run=fkproc.run, force=False, kept_at=None):
     """The direct delete of what assess() approved (`kept_at`: where its work was kept)
     -> (True, the line to show) or (False, why; nothing or part left)."""
     p = Path(facts["path"])
-    if sys.platform == "win32":                       # a folder something holds open cannot be renamed: ask first
-        probe = p.with_name(p.name + ".fk-in-use")
-        try:
-            os.rename(p, probe)
-            os.rename(probe, p)
-        except OSError as e:
-            return False, f"something is using it ({e.strerror}); close it and run this again"
+    held = _held_open(p)
+    if held:
+        return False, held
     from ..lifecycle.worktrees import _keep_captures, _keep_job_reports
     _keep_captures(p)
     if facts.get("main"):
