@@ -1585,6 +1585,11 @@ rules:
     cost: "2026-12-25: the restore test stood still 89 minutes on Windows until CI stopped it; on Linux the list held 1 folder, not its 30 files."
     do: "Give the test `pytest.mark.timeout(60, method=\"thread\")` and its own reader; the list behind `list` names every file inside a folder object (capped, the cap said)."
     proof: "tests/asking_mutations.yaml"
+  - id: ci.a-new-test-runs-once-before-it-is-sent
+    dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."
+    cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
+    do: "`fieldkit ship push` runs them (gate new-tests: at most 12 test functions, 60 s, one process, never a file or the suite). To see it before the push: `fk preflight`."
+    proof: "tests/newtests_mutations.yaml"
   - id: gate.a-check-of-seconds-is-a-push-gate-not-only-a-ci-test
     dont: "Leave a check that only reads files (a cookbook step's test path, a list's shape, a row's format) as a CI test alone."
     cost: "2026-12-25: one wrong path in a cookbook step passed the push and cost a 25-minute CI run on two systems; the same day two wrong sums in tests and a don't rule in a missing area each cost a run or a refused push."
