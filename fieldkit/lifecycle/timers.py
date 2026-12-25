@@ -176,7 +176,7 @@ def main(argv=None):
             print("NEXT: fieldkit timers   (the inventory); fix the code to act on proof, then add the row")
         return 3 if f else 0
     if verb == "write":
-        DOC.write_text(render(), encoding="utf-8")
+        DOC.write_text(render(), encoding="utf-8", newline="\n")   # git holds LF: CRLF made the page "changed" on Windows
         print(f"wrote {DOC}")
         return 0
     if verb in ("show", "list"):
