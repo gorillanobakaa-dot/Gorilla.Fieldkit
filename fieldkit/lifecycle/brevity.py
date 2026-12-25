@@ -256,12 +256,12 @@ def fold_old(rows):
 
 
 def sitrep_text(rows, target, everything):
-    """-> (the lines to print, the rows they count). Sessions silent over a day fold into one counted line."""
+    """-> the lines to print: who works first, then the youngest. Sessions silent over a day fold into one counted line."""
     folded = 0
     if not everything and target == "all":
         rows, folded = fold_old(rows)
-    text = [sitrep_line(r) for r in rows]
-    return text + ([f"{folded} more silent over a day, not listed (nothing ended): fk sitrep-of all --all"] if folded else []), rows
+    text = [sitrep_line(r) for r in sorted(rows, key=lambda r: (r.get("state") != "working", r["age_min"]))]
+    return text + ([f"{folded} more silent over a day, not listed (nothing ended): fk sitrep-of all --all"] if folded else [])
 
 
 def short_id(i):
@@ -543,7 +543,7 @@ def main(argv=None):
         print(str(e), file=sys.stderr)
         return 2
     if a.action == "sitrep":
-        text, rows = sitrep_text(rows, target, a.all or a.json)
+        text = sitrep_text(rows, target, a.all or a.json)
         nxt = f"fk endex all   ({len(rows)} read from disk, none woken, 0 model tokens)"
     else:
         text = [f"{r['decision']:<8} {r['id']}  {(r['title'] or '')[:34]}  -> {r['do']}" +
