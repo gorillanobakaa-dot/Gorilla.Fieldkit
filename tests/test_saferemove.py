@@ -224,3 +224,20 @@ def test_a_worktree_holding_a_report_the_main_checkout_lacks_is_not_recycled(rep
     (main / "state" / "reports" / "audit.md").write_text("findings", encoding="utf-8")
     rest, code, said = remove(wt)
     assert (rest, code) == (None, 0) and not wt.exists()
+
+
+def test_a_commit_on_no_branch_gets_a_named_branch_before_its_folder_goes(repo):
+    """G19.155: the 2026-12-25 loss: a failed job's commit sat on no branch and not on GitHub."""
+    main, wt = repo
+    git(wt, "checkout", "--detach")
+    (wt / "lost.txt").write_text("only here", encoding="utf-8")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-m", "orphan")
+    sha = git(wt, "rev-parse", "HEAD")
+    facts = {"path": str(wt), "main": str(main), "bytes": 1, "where": "origin", "ref": "x", "links": []}
+    git(main, "branch", "-D", "job")
+    git(main, "push", "origin", "--delete", "job")
+    ok, line = saferemove.delete(facts, force=True)
+    assert ok and "kept/" in line
+    assert not wt.exists()
+    assert git(main, "rev-parse", "kept/wt") == sha

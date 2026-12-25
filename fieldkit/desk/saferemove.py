@@ -154,21 +154,39 @@ def told(f, kept_at=None):
             f"To bring it back: git -C \"{f['main']}\" worktree add \"{f['path']}\" {f['ref']}")
 
 
-def delete(facts, run=fkproc.run, force=False, kept_at=None):
-    """The direct delete of what assess() approved (`kept_at`: where its work was kept)
-    -> (True, the line to show) or (False, why; nothing or part left)."""
+def save_orphan(facts, run=fkproc.run):
+    """G19.155: a commit of the folder that no branch holds (local or on GitHub) gets the local branch kept/<folder>
+    before the folder goes. -> (branch or "", error or ""); an error stops the delete, git's silence is never a yes."""
     p = Path(facts["path"])
-    if sys.platform == "win32":                       # a folder something holds open cannot be renamed: ask first
-        probe = p.with_name(p.name + ".fk-in-use")
-        try:
-            os.rename(p, probe)
-            os.rename(probe, p)
-        except OSError as e:
-            return False, f"something is using it ({e.strerror}); close it and run this again"
-    from ..lifecycle.worktrees import _keep_captures, _keep_job_reports
-    _keep_captures(p)
-    if facts.get("main"):
-        _keep_job_reports(p, facts["main"])
+    rc, head = _git(p, "rev-parse", "HEAD", run=run)
+    if rc != 0:
+        return "", f"could not read HEAD of {p}: {head[:150]}"
+    rc, held = _git(facts["main"], "branch", "--all", "--contains", head, run=run)
+    if rc != 0:
+        return "", f"could not ask which branches hold {head[:10]}: {held[:150]}"
+    if held.strip():
+        return "", ""
+    name = "kept/" + re.sub(r"[^A-Za-z0-9._-]+", "-", p.name).strip("-")
+    rc, err = _git(facts["main"], "branch", "--force", name, head, run=run)
+    return (name, "") if rc == 0 else ("", f"could not name branch {name} for {head[:10]}: {err[:150]}")
+
+
+def _held_open(p):
+    """-> why a folder cannot go now ("" when it can): on Windows a folder something holds open cannot be renamed."""
+    if sys.platform != "win32":
+        return ""
+    probe = p.with_name(p.name + ".fk-in-use")
+    try:
+        os.rename(p, probe)
+        os.rename(probe, p)
+    except OSError as e:
+        return f"something is using it ({e.strerror}); close it and run this again"
+    return ""
+
+
+def _unlink_links(p, facts, run):
+    """Windows: git can follow a junction and empty the folder it points to, so each folder link goes first, alone.
+    -> why one could not be removed, or ""."""
     rc, tracked = _git(p, "ls-files", "-s", run=run)
     committed = {os.path.normcase(str(p / line.split("\t", 1)[1])) for line in tracked.splitlines()
                  if line.startswith("120000")}
@@ -178,13 +196,33 @@ def delete(facts, run=fkproc.run, force=False, kept_at=None):
                 try:
                     os.rmdir(link)                    # removes the link only, never what it points to
                 except OSError as e:
-                    return False, f"the folder link {link} could not be removed ({e.strerror})"
+                    return f"the folder link {link} could not be removed ({e.strerror})"
+    return ""
+
+
+def delete(facts, run=fkproc.run, force=False, kept_at=None):
+    """The direct delete of what assess() approved (`kept_at`: where its work was kept)
+    -> (True, the line to show) or (False, why; nothing or part left)."""
+    p = Path(facts["path"])
+    held = _held_open(p)
+    if held:
+        return False, held
+    from ..lifecycle.worktrees import _keep_captures, _keep_job_reports
+    _keep_captures(p)
+    if facts.get("main"):
+        _keep_job_reports(p, facts["main"])
+    bad = _unlink_links(p, facts, run)
+    if bad:
+        return False, bad
+    saved, err = save_orphan(facts, run=run)
+    if err:
+        return False, err
     rc, why = _git(facts["main"], "worktree", "remove", *(["--force"] if force else []), str(p), run=run, timeout=3600)  # waiter: this pass gives up; the folder stays
     if rc != 0:
         return False, f"git worktree remove refused: {why[:200]}"
     _git(facts["main"], "worktree", "prune", run=run)
     Path(str(p) + ".json").unlink(missing_ok=True)    # the job record lifecycle/worktrees.py keeps beside it
-    return True, told(facts, kept_at)
+    return True, told(facts, kept_at) + (f" Its commit is on no branch of GitHub: kept as local branch {saved}." if saved else "")
 
 
 def shell_pid():

@@ -6398,6 +6398,13 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:opt:--job
+      kind: option
+      what: --job
+      status: keep-python
+      wave: 2
+      why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
+        and the writer stays Python
     - id: refusals:opt:--json
       kind: option
       what: --json
@@ -6426,6 +6433,13 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._act
+      kind: routine
+      what: fieldkit/refusals.py::_act
+      status: keep-python
+      wave: 2
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals._counted
       kind: routine
       what: fieldkit/refusals.py::_counted
@@ -6465,6 +6479,13 @@ commands:
       wave: 2
       why: it is the bridge itself, the Python side that sends the room hook to the Rust verb (refusals hook), keeps the last answer until the
         ledger changes and falls back to the old reader; it goes when the old reader goes
+    - id: refusals:fn:refusals._list_job
+      kind: routine
+      what: fieldkit/refusals.py::_list_job
+      status: keep-python
+      wave: 2
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals._load
       kind: routine
       what: fieldkit/refusals.py::_load
@@ -6497,6 +6518,13 @@ commands:
       wave: 2
       why: it is on the WRITING side (a refusal is recorded, a defect opened or closed, a pass saved or sent to Zero); the Rust verbs only read,
         and the writer stays Python
+    - id: refusals:fn:refusals._record
+      kind: routine
+      what: fieldkit/refusals.py::_record
+      status: keep-python
+      wave: 2
+      why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
+        answer from Rust
     - id: refusals:fn:refusals._rows
       kind: routine
       what: fieldkit/refusals.py::_rows
@@ -6624,6 +6652,15 @@ commands:
       wave: 2
       why: its record, sync and close verbs write rows, ask the other computer over the cable and run a test; the reading verbs (list, hook) already
         answer from Rust
+    - id: refusals:fn:refusals.of_job
+      kind: routine
+      what: fieldkit/refusals.py::of_job
+      status: rust
+      wave: 2
+      rust: refusals list
+      flag: --state
+      proof: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
+      proven_by: tests/test_session_parity_w2c.py::test_the_refusals_list_is_the_same_text
     - id: refusals:fn:refusals.open_count
       kind: routine
       what: fieldkit/refusals.py::open_count
