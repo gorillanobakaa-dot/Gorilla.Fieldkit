@@ -1590,6 +1590,11 @@ rules:
     cost: "2026-12-25: the restore test stood still 89 minutes on Windows until CI stopped it; on Linux the list held 1 folder, not its 30 files."
     do: "Give the test `pytest.mark.timeout(60, method=\"thread\")` and its own reader; the list behind `list` names every file inside a folder object (capped, the cap said)."
     proof: "tests/asking_mutations.yaml"
+  - id: gate.a-gate-that-runs-tests-runs-only-at-a-session-s-push
+    dont: "Let the merge queue, the keeper or any hidden loop run a gate that runs tests; or add a push gate without asking where else the gate list is run."
+    cost: "2026-12-25 22:51: the merge queue ran new-tests in the keeper's hidden window; two changes green on Windows and Linux (PR 3342, PR 3332) were dropped and needed a new commit. The gate was 14 minutes old."
+    do: "Mark the gate `at: push` in preflight.yaml; batch._gate asks with at=batch and leaves it out. The queue's members are green in CI at their head: the tests ran there."
+    proof: "tests/test_newtests.py"
   - id: ci.a-new-test-runs-once-before-it-is-sent
     dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."
     cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
@@ -1635,6 +1640,11 @@ rules:
     cost: "2026-12-25: request 435 (accept four Sysinternals licenses) was closed as done on 2026-12-11; the registry showed one of four accepted."
     do: "Name a check on the request (`inbox add --check CMD`, a command that reads the registry value or the service); `inbox done` closes it only when the check exits 0, else it stays open and says what is missing."
     proof: "tests/inbox_check_mutations.yaml"
+  - id: ci.a-repair-is-proved-on-a-clean-machine
+    dont: "Call a Linux reader, a first-install path or a typed first-screen question done because it ran on the laptop where it was written."
+    cost: "2026-12-25: `who storm`, `who startup`, `who tools install` and the first-screen questions were reported NOT verified and sat on no list."
+    do: "Run each as a real program on a clean CI machine (ubuntu, windows without the tools, a pty with typed keys) in tests/test_clean_machine_checks.py; a check CI cannot run is named in its row as left."
+    proof: "tests/test_clean_machine_checks.py"
   - id: loop.a-note-to-an-empty-seat-is-said
     dont: "Report \"told Zero\" for a note to a seat that has written nothing for hours, and list every ended session as waiting or MISSING."
     cost: "2026-12-25: three roadblocks went to a silent Zero for 12 hours and nobody knew; 280 MISSING stations and 25 sessions waiting 165 to 873 hours hid the four that worked."
@@ -1675,6 +1685,16 @@ rules:
     cost: "2026-12-25: the scorecard re-read 2,869 sessions whose logs had not changed."
     do: "Keep each log's result in state/scorecard/reads.sqlite by path, size and time changed plus the reader's own version; open a log again only when one differs."
     proof: "tests/test_timers_spread.py"
+  - id: ci.a-test-has-a-time-limit-of-its-own
+    dont: "Leave a test that waits for an answer nobody can give to the wall limit of the shard, and let the CI script crash on the report that was never written."
+    cost: "2026-12-25 (PR 3324, run 51834330157): a Windows shard stood 89 minutes on one test, then ci_tests.py ended in FileNotFoundError."
+    do: "One limit per test (hang.test_minutes in .github/ci.yaml); a test over it is named and fails, and its worker is ended when it waits inside its own process. Arm the limit in the xdist workers, never in the controller, and leave the CPU of the suite's own helper threads out of the idle watch. A shard with no report writes no receipt and ends with one plain line."
+    proof: "tests/test_cihang.py"
+  - id: ci.a-dump-in-a-windows-test-worker-follows-the-kept-stream
+    dont: "Write a line meant for the CI job log to file descriptor 2 inside an xdist worker on Windows, or prove such a line only on a computer that has no xdist."
+    cost: "2026-12-25 (PR 3342, run 51857043536): the line that names a waiting test went to NUL on Windows; the test for it was skipped on the laptop (no xdist) and failed first in CI. Since 2026-12-23 the stall dump of a Windows worker had gone the same way."
+    do: "Take the copy with cistall.real_stderr(): execnet points fd 2 of a Windows worker at NUL and keeps the real stream as sys.stderr. A test that needs xdist says in the report that it was skipped here."
+    proof: "tests/test_cihang.py"
   - id: code.a-stage-title-comes-from-the-plan-reader
     dont: "Title the stages of a roadmap by the bare row number, or list a dropped row as to do, by reading the rows with a second reader."
     cost: "2026-12-25: the page said \"E8. E8\", 0 of 12, while the master plan said 15 left."

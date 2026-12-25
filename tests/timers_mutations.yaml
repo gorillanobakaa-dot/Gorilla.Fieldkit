@@ -5,3 +5,6 @@
   - '        f = check() + stale_doc()'
   - '        f = check()'
   why: a stale page passes the check here and turns CI red one full run later
+- file: fieldkit/lifecycle/timers.py
+  swap: ['DOC.write_text(render(), encoding="utf-8", newline="\n")', 'DOC.write_text(render(), encoding="utf-8")']
+  why: "on Windows the page is written with CRLF and git shows it as changed with no changed line"
