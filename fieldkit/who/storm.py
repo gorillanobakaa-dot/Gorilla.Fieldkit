@@ -131,27 +131,37 @@ def asker(text, by) -> dict:
     return {"parent": parent, "shape": text, "count": count}
 
 
-def loops(start, end, path=None) -> list[dict]:
-    """What each Fieldkit loop paid in the stretch (state/hog/loops.jsonl): rounds, the dearest round's CPU seconds
-    and the most programs one round started. Read line by line; a line that is not a record is passed over."""
-    from fieldkit.core import settings
-    p = Path(path) if path else Path(settings.state_root()) / "state" / "hog" / "loops.jsonl"
-    seen = {}
+def loop_records(path):
+    """The records of the loop file, one at a time. A line that is not a record is passed over; no file, no records."""
     try:
-        with open(p, encoding="utf-8", errors="replace") as f:
+        with open(path, encoding="utf-8", errors="replace") as f:
             for ln in f:
                 try:
                     r = json.loads(ln)
                 except ValueError:
                     continue
-                if isinstance(r, dict) and start <= float(r.get("t") or 0) <= end:
-                    one = seen.setdefault(r.get("name") or "?", {"rounds": 0, "cpu_s": 0.0, "starts": None})
-                    one["rounds"] += 1
-                    one["cpu_s"] = max(one["cpu_s"], float(r.get("cpu_s") or 0))
-                    if "starts" in r:                 # a record older than the counting (G19.126) has none: not 0
-                        one["starts"] = max(one["starts"] or 0, int(r.get("procs") or r.get("starts") or 0))
+                if isinstance(r, dict):
+                    yield r
     except OSError:
-        return []
+        return
+
+
+def paid(one, r):
+    """Add one round's record to what its loop paid in the stretch."""
+    one["rounds"] += 1
+    one["cpu_s"] = max(one["cpu_s"], float(r.get("cpu_s") or 0))
+    if "starts" in r:                                 # a record older than the counting (G19.126) has none: not 0
+        one["starts"] = max(one["starts"] or 0, int(r.get("procs") or r.get("starts") or 0))
+
+
+def loops(start, end, path=None) -> list[dict]:
+    """What each Fieldkit loop paid in the stretch (state/hog/loops.jsonl): rounds, the dearest round's CPU seconds
+    and the most programs one round started, theirs included."""
+    from fieldkit.core import settings
+    seen = {}
+    for r in loop_records(Path(path) if path else Path(settings.state_root()) / "state" / "hog" / "loops.jsonl"):
+        if start <= float(r.get("t") or 0) <= end:
+            paid(seen.setdefault(r.get("name") or "?", {"rounds": 0, "cpu_s": 0.0, "starts": None}), r)
     return sorted(({"loop": k, **v} for k, v in seen.items()), key=lambda r: -(r["starts"] or 0))
 
 
@@ -184,24 +194,29 @@ def when(text, now=None) -> float:
     raise ValueError(f"{text!r} is not a time: write 12:04 (today) or 2026-12-25 12:04")
 
 
+def table(out, title, rows):
+    """A title and its rows, or nothing when there are no rows."""
+    if rows:
+        out(title)
+    for x in rows:
+        out("  " + x)
+
+
+def loop_text(x) -> str:
+    n = "not counted" if x["starts"] is None else f"{x['starts']} programs"
+    return f"{x['rounds']:>3} x  {x['cpu_s']:>6.1f} s  {n:>14}  {x['loop']}"
+
+
 def say(r, out=print):
-    """The answer first, then at most four tables, each under its plain question."""
+    """The answer first, then at most three tables, each under its plain question."""
     span = f"{time.strftime('%H:%M', time.localtime(r['start']))} to {time.strftime('%H:%M', time.localtime(r['end']))}"
     out(f"{r['total']} programs started from {span}" + (f"; the busiest minute, {r['peak_at']}, had {r['peak']}"
                                                          if r["total"] else ""))
-    if r["loops"]:
-        out("Which Fieldkit loop paid for them (rounds, CPU seconds of the dearest round, programs in one round):")
-        for x in r["loops"]:
-            n = "not counted" if x["starts"] is None else f"{x['starts']} programs"
-            out(f"  {x['rounds']:>3} x  {x['cpu_s']:>6.1f} s  {n:>14}  {x['loop']}")
-    if r["parents"]:
-        out("Who started them:")
-        for x in r["parents"]:
-            out(f"  {x['count']:>5}  {x['parent']}")
-    if r["repeated"]:
-        out("The same question, asked again and again (its answer is worth keeping):")
-        for x in r["repeated"]:
-            out(f"  {x['count']:>5}  {x['parent']} -> {x['shape']}")
+    table(out, "Which Fieldkit loop paid for them (rounds, CPU seconds of the dearest round, programs in one round):",
+          [loop_text(x) for x in r["loops"]])
+    table(out, "Who started them:", [f"{x['count']:>5}  {x['parent']}" for x in r["parents"]])
+    table(out, "The same question, asked again and again (its answer is worth keeping):",
+          [f"{x['count']:>5}  {x['parent']} -> {x['shape']}" for x in r["repeated"]])
     for m in r["missing"]:
         out(f"  NOTE: {m}")
     first = (r["repeated"] or r["shapes"] or [{}])[0].get("parent")

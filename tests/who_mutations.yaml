@@ -63,11 +63,11 @@
   why: a program that starts itself again is not the asker
 - file: fieldkit/who/storm.py
   swap:
-  - 'if isinstance(r, dict) and start <= float(r.get("t") or 0) <= end:'
-  - 'if isinstance(r, dict):'
+  - '        if start <= float(r.get("t") or 0) <= end:'
+  - '        if True:'
   why: a round before the stretch is not part of the answer
 - file: fieldkit/who/storm.py
   swap:
-  - '                    if "starts" in r:'
-  - '                    if True:'
+  - '    if "starts" in r:'
+  - '    if True:'
   why: a loop that was never counted did not start 0 programs
