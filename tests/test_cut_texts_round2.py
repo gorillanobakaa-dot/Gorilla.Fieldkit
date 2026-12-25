@@ -100,7 +100,7 @@ def test_the_scorecard_reads_a_transcript_once(tmp_path):                       
            "message": {"id": "m1", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 5, "output_tokens": 7}}}
     f.write_text(json.dumps(rec) + "\n", encoding="utf-8")
     s = scorecard.read_transcript(str(f))
-    assert len(s["usage_rows"]) == 1
+    assert len(list(scorecard.usage_rows(s["usage_rows"]))) == 1
     f.unlink()                                                  # a second parse of the file would find nothing
     assert len(scorecard_cost.messages(scorecard, str(f), s["usage_rows"])) == 1
 

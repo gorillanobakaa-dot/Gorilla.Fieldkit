@@ -22,7 +22,7 @@
   swap: ['    if st.get("ok") is True and st.get("why") == "logged in" and', '    if st.get("ok") is True and']
   why: an unknown status is never passed on as a login
 - file: fieldkit/lifecycle/scorecard_cost.py
-  swap: ['(rows if rows is not None and not side else sc.jsonl(f))', 'sc.jsonl(f)']
+  swap: ['(sc.usage_rows(rows) if rows is not None and not side else sc.jsonl(f))', 'sc.jsonl(f)']
   why: the scorecard reads a transcript once (B023-10)
 - file: fieldkit/lifecycle/roundup.py
   swap: ["    facts[\"lines\"] += 1", "    facts[\"lines\"] += 0"]

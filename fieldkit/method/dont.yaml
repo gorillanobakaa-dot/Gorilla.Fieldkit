@@ -94,6 +94,16 @@ rules:
     cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
     do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.a-weekly-job-is-not-a-logon-job
+    dont: "Give a job that runs once a day or less often a trigger at logon, at boot or at load, or give two timers the same start second."
+    cost: "2026-12-25: the weekly scorecard also had a logon trigger. It read six months of logs (2.4 GB) after every logon, with 0.6 GB of memory and 120 CPU-seconds, beside four timers that all started at second 00 of every fifth minute. A laptop with 4 GB and two cores does nothing else for minutes."
+    do: "Let a rare job wait for its own time (`StartWhenAvailable`, `Persistent=true` run a missed one), let its `--scheduled` run end when the last result is young (`scorecard.due`), and take each timer's start from `zero.schedule.boundary`."
+    proof: "tests/timers_spread_mutations.yaml"
+  - id: code.keep-the-fields-not-the-records
+    dont: "Keep every parsed record of a log as Python objects to use it later, or read a whole log as one text."
+    cost: "2026-12-25: the scorecard kept 310,000 usage records as dictionaries for a second step: 900 MB of the 1,053 MB it reached. Packed (the six fields that are read, compressed per session) they take 18 MB, and the whole run reaches 118 MB."
+    do: "Keep only the fields the next step reads, packed (`scorecard.usage_rows`), build one session's table at a time, and read a log line by line (`scorecard._lines_of`)."
+    proof: "tests/timers_spread_mutations.yaml"
   - id: loop.looking-is-not-acting
     dont: "Let a status, list or --help command start work, spend money or write a tracked file."
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
@@ -810,6 +820,11 @@ rules:
     cost: "2026-12-23: `ship numbers` said 0.8 min from green to merged (median of 52) while green PRs waited over 3 h for a batch that never merged."
     do: "Beside every median of finished items, print the oldest item still waiting."
     proof: tests/test_queue_time_shows_the_long_wait.py
+  - id: data.a-wait-is-counted-from-when-the-work-waits
+    dont: "Say how long work has waited by counting from the last thing that was finished."
+    cost: "2026-12-25: the stall alarm said no merge for 474 min and started a paid diagnosis job; the only PR waiting was minutes old, the rest of the time the queue was empty."
+    do: "Start the clock when the waiting work was first seen ready, never before the last finish. An empty queue is no stall."
+    proof: tests/test_flaky_auto.py
   - id: data.a-cut-list-is-not-a-whole
     dont: "Divide what a capped listing returned by the whole period, or let two commands count the same thing."
     cost: "2026-12-24: `ship numbers` read 400 closed requests, divided by 7 days and said 44.7 merges a day; GitHub counted 314 on the last whole day and `fk kpi` was right."
