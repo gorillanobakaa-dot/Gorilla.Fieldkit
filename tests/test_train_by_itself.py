@@ -150,7 +150,7 @@ def test_a_second_queue_run_says_who_holds_it_and_a_dead_holder_is_replaced(tmp_
     monkeypatch.setattr(train, "_started", lambda pid: 1700000000)
     assert batch.main(["run", "--repo", "."]) == 0
     assert "held by `fieldkit ship train` (pid 123)" in capsys.readouterr().out
-    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: False)       # the holder died: replaced
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: p == os.getpid())   # the holder died; this run lives
     monkeypatch.setattr(batch, "run", lambda *a, **k: {"ok": True})
     monkeypatch.setattr(batch, "follow", lambda *a, **k: None)
     assert batch.main(["run", "--repo", "."]) == 0
