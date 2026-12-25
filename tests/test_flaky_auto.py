@@ -129,8 +129,11 @@ def test_a_stall_rings_on_the_merge_trains_journal_once_and_again_only_after_mai
     moved = throughput.last_merge(SLUG, ROWS)
     assert run_rule(p, st, moved + 10 * 60) == []
     assert run_rule(p, st, moved + 50 * 60) == [] and len(p.filed) == 1   # the built batch is older than the merge
-    GREEN.append(9)                                                       # a green labelled PR still waits
-    assert run_rule(p, st, moved + 50 * 60) and len(p.filed) == 2
+    GREEN.append(9)                                                       # a PR turns green hours after the last merge
+    assert run_rule(p, st, moved + 474 * 60) == [] and len(p.filed) == 1  # the empty hours are not its wait
+    assert run_rule(p, st, moved + 518 * 60) == []
+    acts = run_rule(p, st, moved + 520 * 60)
+    assert "no merge for 46 min" in acts[0]["what"] and len(p.filed) == 2
 
 
 def test_a_merged_row_in_the_train_journal_moves_the_clock():
@@ -138,8 +141,11 @@ def test_a_merged_row_in_the_train_journal_moves_the_clock():
     stamp = lambda s: time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(s))
     rows = [{"kind": "built", "at": stamp(t0), "members": [1]}, {"kind": "merged", "at": stamp(t0 + 40 * 60), "pr": 5}]
     assert throughput.stall(SLUG, t0 + 80 * 60, 45, rows, []) is None    # merged 40 min ago, the batch is done
-    found = throughput.stall(SLUG, t0 + 100 * 60, 45, rows, [3])
-    assert found["queue"] == [3] and found["min"] == 60
+    assert throughput.stall(SLUG, t0 + 100 * 60, 45, rows, [3]) is None  # first seen green now
+    found = throughput.stall(SLUG, t0 + 150 * 60, 45, rows, [3])
+    assert found["queue"] == [3] and found["min"] == 50
+    assert throughput.stall(SLUG, t0 + 151 * 60, 45, rows, []) is None   # gone: forgotten
+    assert throughput.stall(SLUG, t0 + 200 * 60, 45, rows, [3]) is None  # green again: a new wait
 
 
 def test_fresh_install_has_an_empty_list_and_a_rule_that_is_on(capsys):
