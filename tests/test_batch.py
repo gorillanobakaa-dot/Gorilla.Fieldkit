@@ -1241,8 +1241,7 @@ def test_build_merges_the_head_of_the_moment_not_the_one_collect_read(world):
     git(d, "commit", "-q", "-m", "late")
     git(d, "push", "-q", "origin", "feat/a")
     new = git(d, "rev-parse", "HEAD")
-    r = batch.build(str(w["repo"]), [{"pr": 1, "branch": "feat/a", "head": old}], pol=POL, push=w["push"],
-                    work=w["tmp"] / "work")
+    r = batch.build(str(w["repo"]), [{"pr": 1, "branch": "feat/a", "head": old}], pol=POL, push=w["push"])
     assert r["ok"] and r["members"][0]["head"] == new and r["members"][0]["collected_head"] == old
     assert "late.txt" in git(w["bare"], "ls-tree", "--name-only", r["head"])
 
