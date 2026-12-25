@@ -584,6 +584,12 @@ def _bar(done, total):
     return "[" + "#" * n + "." * (20 - n) + f"] {done}/{total}"
 
 
+def _stage_label(s):
+    """'ID. Title', or the title alone when it is the id (E8, not 'E8. E8')."""
+    head = f"{s.get('id', '')}. " if s.get("id") != s.get("title") else ""
+    return (head + str(s.get("title", ""))).strip(". ")
+
+
 def render(m, lang, now=None, since=None, text=False):
     """The page as lines: Markdown, or plain text for the terminal (text=True)."""
     cfg, f, w = m["cfg"], m["facts"], words(lang)
@@ -630,8 +636,7 @@ def render(m, lang, now=None, since=None, text=False):
     elif not text:
         out += [f"| {w['stage']} | {w['state']} |", "|---|---|"]
     for s in m["stages"]:
-        label = (f"{s.get('id', '')}. " if s.get("id") != s.get("title") else "") + str(s.get("title", ""))
-        label = label.strip(". ") + (f" ({s['words']})" if s.get("words") else "")
+        label = _stage_label(s) + (f" ({s['words']})" if s.get("words") else "")
         st = w[s["_state"]] + (" " + w["unconfirmed"] if s.get("_unconfirmed") else "")
         out.append(f"  {st:<12} {label}" if text else f"| {label} | {st} |")
     out.append("")

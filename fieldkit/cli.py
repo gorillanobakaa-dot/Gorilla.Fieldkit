@@ -4284,6 +4284,16 @@ LESSON_TOOLS = {
 }
 
 
+def _parse_words(parser, argv):
+    """parse_known_args, except `dual-track SUB ...`: argparse cannot pass a leading --option through REMAINDER, so every
+    word after SUB goes to dual_track.py as typed (G19.153)."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    words = argv[:2]
+    if words[:1] == ["dual-track"] and words[1:] and words[1] in _DUAL_TRACK_SUBCOMMANDS:
+        return argparse.Namespace(cmd="dual-track", dt_action=words[1], args=argv[2:], fn=cmd_dual_track), []
+    return parser.parse_known_args(argv)
+
+
 @pager.limited                                      # one page of output, never --json
 def main(argv=None):
     """The entry point. A file of the package itself that is missing means a broken install: say so in one plain line
@@ -4851,11 +4861,7 @@ def _main(argv=None):
                   "      `fieldkit --help` lists every command.\n"
                   "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
-    argv = list(argv if argv is not None else sys.argv[1:])
-    if argv[:1] == ["dual-track"] and argv[1:2] and argv[1] in _DUAL_TRACK_SUBCOMMANDS:
-        # G19.153: argparse cannot pass a leading --option through REMAINDER; every word goes to dual_track.py as typed
-        return cmd_dual_track(argparse.Namespace(dt_action=argv[1], args=argv[2:]))
-    a, extra = _p.parse_known_args(argv)
+    a, extra = _parse_words(_p, argv)
     kv = [x for x in extra if "=" in x and not x.startswith("-")]
     if len(kv) != len(extra) or (kv and not isinstance(getattr(a, "args", None), list)):
         _p.error("unrecognized arguments: " + " ".join(x for x in extra if x not in kv or not isinstance(getattr(a, "args", None), list)))

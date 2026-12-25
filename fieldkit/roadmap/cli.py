@@ -45,17 +45,21 @@ def job_repo(job):
 
 # ---- init ------------------------------------------------------------------------------------------------------
 
+def _row_stages(folder, rows):
+    """The 12 first stages of the plan rows, each with the row's own plain line, never the bare id."""
+    from fieldkit import planrows
+    plain = {k: r["plan"] for k, r in planrows.load(folder).items() if r["plan"] != planrows.DEFAULT}
+    order = sorted(rows, key=lambda k: (core.row_class(rows[k]) == "done", k))[:12]
+    return [{"id": k, "title": plain.get(k, k), "state": "done" if core.row_class(rows[k]) == "done" else "todo"} for k in order]
+
+
 def guess_stages(folder):
     """-> (stages, where they came from). Asks nothing: plan rows, else a README checklist, else three empty stages."""
     folder = Path(folder)
     got, _ = core.src_plan_rows(None, folder)
     if got:
         rows = got["rows"]
-        from fieldkit import planrows
-        order = sorted(rows, key=lambda k: (core.row_class(rows[k]) == "done", k))[:12]
-        plain = {k: r["plan"] for k, r in planrows.load(folder).items()}   # the row's own plain line, never the bare id
-        return [{"id": k, "title": plain.get(k) if plain.get(k, planrows.DEFAULT) != planrows.DEFAULT else k,
-                 "state": "done" if core.row_class(rows[k]) == "done" else "todo"} for k in order], "plan rows"
+        return _row_stages(folder, rows), "plan rows"
     for name in ("README.md", "README.txt", "README", "TODO.md", "TODO"):
         try:
             text = (folder / name).read_text(encoding="utf-8", errors="replace")
