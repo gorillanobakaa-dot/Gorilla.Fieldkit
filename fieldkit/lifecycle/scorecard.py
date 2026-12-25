@@ -240,7 +240,7 @@ def open_kept(path=None):
             from fieldkit.core import settings
             path = os.environ.get("FIELDKIT_SCORECARD_CACHE") or settings.state_root() / "state" / "scorecard" / "reads.sqlite"
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        c = sqlite3.connect(str(path), timeout=30)
+        c = sqlite3.connect(str(path), timeout=30)   # waiter: another reader holds the file
         c.execute("create table if not exists reads (path text primary key, size integer, mtime integer, version text, "
                   "meta text, usage blob)")
         return c
