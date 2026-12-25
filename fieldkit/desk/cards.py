@@ -487,6 +487,15 @@ def _build_cards(keep=None, known=None):
     return curated + _drafts(have, projects, keep, known)
 
 
+def _draft(path, root, known):
+    """The draft card of one gathered script: the finished one when there is one, None for a test."""
+    from .. import harvest
+    if known and known.get("draft"):
+        return known
+    e = harvest.index_file(path, root)
+    return None if e["is_test"] else draft_card(dict(e, path=str(path)))
+
+
 def _drafts(have, projects, keep, known):
     from .. import gather, harvest
     drafts = []
@@ -496,13 +505,8 @@ def _drafts(have, projects, keep, known):
         rel = path.relative_to(gather.TOOLBOX).as_posix()
         if not runnable(rel) or str(path.resolve()) in have:
             continue
-        card = known.get(rel)
-        if not card or not card.get("draft"):
-            e = harvest.index_file(path, gather.TOOLBOX)
-            if e["is_test"]:
-                continue
-            card = draft_card(dict(e, path=str(path)))
-        if not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects):
+        card = _draft(path, gather.TOOLBOX, known.get(rel))
+        if card is None or (not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects)):
             continue
         drafts.append(card)
         keep(card)

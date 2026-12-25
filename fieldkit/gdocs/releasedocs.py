@@ -89,19 +89,26 @@ def _q(path):
     return text if re.fullmatch(r"[\w./:~+-]+", text) else f'"{text}"'
 
 
-def next_lines(documents):
-    """What to do about a release page (G19.153): the page check by name, then ONE command that runs as printed. The
-    tracks are the files that were given; what was not given is looked for beside them. While a needed file is missing
-    the command is the writing guide, never a compose that would fail."""
+def _page_files(documents):
+    """-> (the folder of the page, {opening, layman, developer: Path}), or (None, {}) when no document was read."""
     of = {}
     for p, d in documents.items():
         of.setdefault(d["track"], Path(p))
     first = of.get("layman") or of.get("developer") or of.get("plain")
     if first is None:
-        return ["A release page is checked with fieldkit release-page check PAGE", "NEXT: fieldkit docs guide"]
+        return None, {}
     folder = first.parent
-    need = {"opening": folder / "opening.md", "layman": of.get("layman") or folder / "layman.md",
-            "developer": of.get("developer") or folder / "developer.md"}
+    return folder, {"opening": folder / "opening.md", "layman": of.get("layman", folder / "layman.md"),
+                    "developer": of.get("developer", folder / "developer.md")}
+
+
+def next_lines(documents):
+    """What to do about a release page (G19.153): the page check by name, then ONE command that runs as printed. The
+    tracks are the files that were given; what was not given is looked for beside them. While a needed file is missing
+    the command is the writing guide, never a compose that would fail."""
+    folder, need = _page_files(documents)
+    if folder is None:
+        return ["A release page is checked with fieldkit release-page check PAGE", "NEXT: fieldkit docs guide"]
     out = [f"Short release notes? Their check is: fieldkit release-page check {_q(folder / 'page.md')}   (once the page is made)"]
     gone = [p for p in need.values() if not p.is_file()]
     if gone:
