@@ -1,3 +1,4 @@
+from fieldkit import asking
 import argparse
 import os
 import sys
@@ -67,11 +68,7 @@ def main():
         print(">>> SAFETY TRIPWIRE CROSSED <<<")
         print("Automated execution blocked. Human override required.")
         sys.stdout.flush()
-        try:
-            resp = input(f"Do you want to overwrite {args.original}? Type YES to force: ")
-        except EOFError:
-            print("\n[!] Non-interactive mode detected. Denying overwrite.")
-            sys.exit(1)
+        resp = asking.question(f"Do you want to overwrite {args.original}? Type YES to force: ")
 
         if resp.strip() != "YES":
             print("[*] Overwrite aborted.")

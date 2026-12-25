@@ -16,6 +16,7 @@ Options: --repo OWNER/NAME (default: this folder's origin), --checks A,B (the re
 ran), --json. Exit: 0 fine, 1 error or refused, 2 bad usage, 3 findings or changes. No model; every GitHub call goes
 through `gh`, and a token or password is never handled here: `gh auth login` is typed by the person.
 """
+from fieldkit import asking
 import argparse
 import json
 import sys
@@ -139,6 +140,15 @@ def cmd_undo(a):
     return engine.undo(snap)
 
 
+def _ask_profile(cat, ids):
+    """The choices on one screen; who each one is for stands behind the word `list`."""
+    menu = ["", "What do you want to do?", *[f"  {i}. {cat[pid]['title']}" for i, pid in enumerate(ids, 1)],
+            "  0. Quit", "", "Type list to read who each one is for."]
+    whole = menu + [f"  {i}. {cat[pid]['title']}: {cat[pid]['who']}" for i, pid in enumerate(ids, 1)]
+    print("\n".join(menu))
+    return asking.question("Number: ", full=whole, enter=True)
+
+
 def cmd_menu(a):
     print("Welcome. Nothing changes on GitHub unless you type y to a question.\n")
     steps = engine.doctor(a.repo)
@@ -150,11 +160,7 @@ def cmd_menu(a):
     if bad and bad[0]["id"] != "remote" and bad[0]["id"] != "admin":
         print("\nFix the step above, then start this again.")
         return 3
-    print("\nWhat do you want to do?")
-    for i, pid in enumerate(ids, 1):
-        print(f"  {i}. {cat[pid]['title']}\n       {cat[pid]['who']}")
-    print("  0. Quit")
-    choice = input("Number: ").strip()
+    choice = _ask_profile(cat, ids)
     if not choice.isdigit() or not 0 < int(choice) <= len(ids):
         print("Nothing chosen. Nothing changed.")
         return 0
@@ -166,11 +172,12 @@ def cmd_menu(a):
     if mode == "audit":
         return cmd_check(a)
     print()
-    cmd_explain(a)
-    if input("\nShow what would change in your repository now? [y/N]: ").strip().lower() != "y":
+    if not asking.yes("\nShow what would change in your repository now? [y/n]: ", [cat[pid]["title"], cat[pid]["who"],
+                      "", "Type list to read what this choice means."], asking.printed(cmd_explain, a), words=("y", "yes")):
         return 0
-    cmd_plan(a)
-    if input("\nGo through the changes one by one (each asked first)? [y/N]: ").strip().lower() != "y":
+    asking.loading()
+    if not asking.yes("\nGo through the changes one by one (each asked first)? [y/n]: ", asking.printed(cmd_plan, a),
+                      words=("y", "yes")):
         return 0
     return cmd_apply(a)
 

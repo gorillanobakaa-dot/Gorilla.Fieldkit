@@ -406,6 +406,11 @@ rules:
     cost: "2026-12-24: 'refusals today' was told as 166 with no earlier number, and it was wrong: the logs held 332. Three months of logs were read in 24 seconds: 89 per 1,000 calls on 15-21 December, 45 to 53 on 22-24 December."
     do: "Count the earlier days, week and month from the logs with the same rule and the same source, and show them side by side. Mark a day that is not over."
     proof: "open: no program can tell a lone number in a report; the reader asks for the days before it"
+  - id: message.say-gorilla-opencode
+    dont: "Write 'OpenCode' alone for the owner's coding agent in a report, brief or text a person reads."
+    cost: "2026-12-24: the owner ordered the full name every time; the bare word names the upstream project, a different program."
+    do: "Write 'Gorilla OpenCode'. The upstream project is named only as upstream."
+    proof: "open: no program yet finds the bare word in reports; `fieldkit sitrep check` is the place to add it"
   - id: code.every-change-says-its-lines
     dont: "Add code without saying how many lines the change adds and removes."
     cost: "2026-12-17 to 2026-12-23: the code grew from 296,085 to 331,889 lines (12 %) in six days while trimming was the order; of 15 trim rows 4 were done. No report carried the count until the owner asked."
@@ -1335,6 +1340,16 @@ rules:
     cost: "2026-12-25: the owner said yes to two items. One command began with `Start-Process` (PowerShell): the review's record says 'not runnable' and nothing ran. The other asked for admin rights with `-Verb RunAs`: it was printed as COPY THIS. The owner saw nothing happen, and a session read `state: open` and told him the yes was never saved; it was, with its time."
     do: "Read the item first: `fieldkit inbox show N --json` (`approved_at` is the yes, `not_run` is why nothing started; state/review-ran.jsonl has every run). A PowerShell command goes to PowerShell (`review_view.powershell`); one click on the Windows prompt is given by the person at the screen (`review.click_here`), never over SSH."
     proof: "tests/review_apply_mutations.yaml"
+  - id: owner.a-command-that-asks-for-typing-gets-the-terminal
+    dont: "Start a command that needs the person's typed yes or passphrase with a closed keyboard and captured words."
+    cost: "2026-12-25: request 683 ran `mandate renew`, which refuses without a real terminal. The owner's yes would have ended in 'failed, rc 3' with the request still open; it was caught and withdrawn before he answered."
+    do: "Name the command in `review.TYPES_HERE`: at the person's own terminal it runs attached, elsewhere it is shown as COPY THIS."
+    proof: "tests/review_apply_mutations.yaml"
+  - id: owner.the-question-is-on-the-first-screen
+    dont: "Put a yes-or-no question after pages of text, or take an Enter left over from reading as the answer."
+    cost: "2026-12-25: the renewal asked `Type yes` after 20 pages of dense text. The owner pressed Enter through them, the last Enter answered the question, and the screen said `not renewed`. Twice."
+    do: "First screen: a line that says it is loading, what the yes adds and removes in short spaced lines, then the question. The full text is behind the word `list`; Enter alone asks again."
+    proof: "tests/mandate_permanent_mutations.yaml"
   - id: owner.an-order-for-fieldkit-stays-in-fieldkit
     dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."
     cost: "2026-12-24: five languages, ordered for Fieldkit, were started inside Gorilla OpenCode and planned for Gorilla Firefox, whose written decision is English only. Three jobs and one merged change nobody had asked for."
@@ -1345,6 +1360,11 @@ rules:
     cost: "2026-12-24: 13 points the owner had put aside five days before were still told to them as work left."
     do: "Use planrows.kind: a PARKED row is not left, not in the total and on no list the owner reads."
     proof: "tests/test_masterplan.py"
+  - id: owner.an-error-found-gets-a-plan-row-the-same-turn
+    dont: "Report an error found on the way as 'told Zero' or 'not repaired' and leave it on no list."
+    cost: "2026-12-25: three roadblocks (the merge queue crash, two runs at once, a mandate ending in three days) were sent to a Zero that had written nothing for 12 hours and stood in no plan; the owner learned it from a report."
+    do: "Write the plan row in the same turn (docs/plan/rows), then repair it or name who does. A note to Zero is extra, never the record."
+    proof: "docs/plan/rows/G19.149.md"
   - id: owner.judge-an-item-before-saying-it-waits
     dont: "Say 'N items wait for you' from the length of the list, without reading each one against today's code."
     cost: "2026-12-24: 15 items stood in the list; 12 were out of date or not worth a question, and one command could not have run at all."
@@ -1550,6 +1570,16 @@ rules:
     cost: "2026-12-24: the cleaner of texts for GitHub changed the home folder in `-F body=@PATH` to `~`. The file was not found, and the page of Gorilla OpenCode 0.1.194 was refused in the middle of its release; v0.12.0 has the same fault."
     do: "List each option of the program that names a file, `name=@FILE` too; clean what is in the file and leave the path."
     proof: "tests/publictext_mutations.yaml"
+  - id: code.every-question-goes-through-asking
+    dont: "Ask a person something with `input` or `getpass`, or print long text and put the question under it."
+    cost: "2026-12-25: `mandate renew` asked after 20 pages and was answered twice by an Enter left over from them. The owner had given this order before, and only two commands had it."
+    do: "Ask with fieldkit/asking.py (`yes`, `question`, `read`, `secret`): at most a few short lines above the question, the whole text behind `list`. tests/test_asking.py fails on any other way."
+    proof: "tests/asking_mutations.yaml"
+  - id: code.nothing-long-above-a-question
+    dont: "Print more than asking.MOST lines between a command's start and its first question."
+    cost: "2026-12-25: the gate for one way of asking does not see what a new caller prints above its question (plan G19.143)."
+    do: "Give the long text to asking.question as screen and full; it stands behind the word `list`."
+    proof: "tests/asking_mutations.yaml"
   - id: gate.a-stores-limits-come-before-the-release
     dont: "Publish a version for a store after reading only the store's guide, and learn its limits from the form afterwards."
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3. The same night Claude's form refused two merged packages, one reason at a time."
@@ -1565,3 +1595,8 @@ rules:
     cost: "2026-12-24: a fault was fixed in one project and the same fault stayed in the project cookbook and in sibling projects, so the next build met it again."
     do: "Every repair also adds the project cookbook step, a dont.yaml rule and a check of the sibling projects, and the report says yes or no for each."
     proof: "projects/fieldkit/cookbook.yaml"
+  - id: data.a-fake-writer-hides-what-the-real-one-overwrites
+    dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."
+    cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
+    do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
+    proof: "tests/batch_mutations.yaml"

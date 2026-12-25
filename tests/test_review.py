@@ -1,4 +1,6 @@
 """fieldkit review (owner 2026-10-31): parked ideas and inbox items in one list, one answer. Fixture stores only."""
+from types import SimpleNamespace
+
 import pytest
 
 from inbox_labels import LABELS  # noqa: E402
@@ -457,3 +459,60 @@ def test_typing_or_a_hand_at_the_laptop_still_stays_with_the_person(env, monkeyp
         assert review.owner_hand(it) and not review.click_here(it) and review.held(it), title
     monkeypatch.setattr(view, "SYSTEM", "linux")
     assert not review.click_here({"n": 1, "kind": "hardline", "title": "t", "why": "w", "command": ADMIN})
+
+
+RENEW = "fieldkit mandate renew owner-wide.yaml --days 46"
+
+
+def _typed(monkeypatch, rc=0):
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append((cmd, kw))
+        return SimpleNamespace(returncode=rc, stdout=None, stderr=None)
+    monkeypatch.setattr(review, "RUNNER", run)
+    for k in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"):
+        monkeypatch.delenv(k, raising=False)
+    inbox.add("Say yes once", "one yes", RENEW, kind="hardline", explain=LABELS)
+    return seen
+
+
+def test_a_command_the_person_types_into_runs_attached_to_their_terminal(env, monkeypatch):
+    seen = _typed(monkeypatch)
+    review.review(env, ask=_ask("a"), say=lambda _x: None, now=NOW)
+    assert [c for c, _ in seen] == [RENEW] and not {"stdin", "capture_output", "timeout"} & set(seen[0][1])
+    assert not inbox.items("open")
+
+
+def test_a_typing_command_that_is_refused_stays_approved_with_its_reason(env, monkeypatch):
+    _typed(monkeypatch, rc=3)
+    review.review(env, ask=_ask("a"), say=lambda _x: None, now=NOW)
+    it = inbox.items("open")[0]
+    assert it["approved"] is True and "code 3" in it["not_run"] and not it.get("needs_terminal")
+
+
+def test_a_typing_command_is_never_started_without_the_person_at_the_terminal(env, monkeypatch):
+    from fieldkit.buildh import task
+    seen = _typed(monkeypatch)
+    it = inbox.items("open")[0]
+    monkeypatch.setattr(task, "owner_terminal", lambda: False)
+    assert review.held(it) and not review.at_terminal(RENEW)
+    monkeypatch.setattr(task, "owner_terminal", lambda: True)
+    monkeypatch.setenv("SSH_CONNECTION", "10.77.0.2 50022 10.77.0.1 22")
+    out = []
+    review.review(env, ask=_ask("a"), say=out.append, now=NOW)
+    assert seen == [] and any("COPY THIS" in x for x in out)
+    assert review.ASKS_TERMINAL.search("REFUSED: renewing needs the owner typing yes at a real terminal")
+
+
+def test_a_bare_inbox_asks_at_the_persons_terminal_and_lists_elsewhere(env, monkeypatch, capsys):
+    from fieldkit import cli
+    from fieldkit.buildh import task
+    opened = []
+    monkeypatch.setattr(review, "main", lambda args: opened.append(args) or 0)
+    cli.main(["inbox"])
+    cli.main(["inbox", "list"])
+    assert opened == [[]]
+    monkeypatch.setattr(task, "owner_terminal", lambda: False)
+    cli.main(["inbox"])
+    assert opened == [[]] and capsys.readouterr().out

@@ -331,3 +331,8 @@
   - '    while queue := still_open(gh, queue, rnd):'
   - '    while queue := still_open(gh, queue, 0):'
   why: a member somebody else merged during the last round is built and tested again
+- file: fieldkit/method/batch.py
+  swap:
+  - 'journal(repo, "company-wait", pr=pr, seen=now)'
+  - 'journal(repo, "company-wait", pr=pr, at=now)'
+  why: the journal writes its own `at`, so the wait's start must have another name or the train crashes

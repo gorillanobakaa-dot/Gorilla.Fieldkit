@@ -1,4 +1,5 @@
 """fk bug.report: one verb per step of reporting a bug or asking for a feature upstream. Each verb prints NEXT:."""
+from fieldkit import asking
 import argparse
 import json
 import os
@@ -63,7 +64,7 @@ def _c(text, code):
     return f"\033[{code}m{text}\033[0m"
 
 def _walk():
-    folder = core.walk(input, print)
+    folder = core.walk(asking.read, print)
     print(f"{_c('DRAFT', 1)}: {folder}/title.txt and {folder}/body.md (open body.md and finish any line that still says TODO)")
     print(f"NEXT: {core.next_step('new', folder)}")
     return 0

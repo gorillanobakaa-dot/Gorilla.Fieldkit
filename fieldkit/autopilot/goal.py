@@ -35,6 +35,7 @@ it) are disjoint from every running job's; a job that declares no touches runs a
 for the FIRST running job to end, verifies it, and re-plans while the others go on. A job left "running" by a
 supervisor that died is resumed from its checkpoint (paused-resumable), never left stuck.
 """
+from fieldkit import asking
 import hashlib
 import json
 import os
@@ -275,6 +276,21 @@ def preapprovals(gid, now=None):
     return reg, f"approved {a.get('at')} by the owner at a terminal (sha256 {a['sha256'][:12]})"
 
 
+def _asked(gid, reg, text, say, isatty):
+    """-> the owner's yes (True/False), one short screen first; None when nobody can be asked."""
+    if not (isatty if isatty is not None else sys.stdin.isatty()):
+        say(text)
+        say("REFUSED: approving needs the owner typing yes at a real terminal")
+        from .. import refusals              # a refusal repeated becomes a defect row (plan R14)
+        refusals.record("goal", "approving needs the owner at a real terminal")
+        return None
+    rows = [x for v in (reg.values() if isinstance(reg, dict) else [reg]) if isinstance(v, list) for x in v]
+    heads = [" - ".join(str(y) for y in list(x.values())[:2]) if isinstance(x, dict) else str(x) for x in rows]
+    screen = ["", f"APPROVE the decisions of goal {gid}: {len(rows)} of them.", "",
+              *[f"  {i}. {h}" for i, h in enumerate(heads[:6], 1)], "", "Type list to read every one in full.", ""]
+    return asking.yes(f"Approve every decision of goal {gid}? Type yes: ", screen, [text], say=say)
+
+
 def approve(gid, confirm=None, say=print, isatty=None):
     """The owner reads the whole register and types yes; the file's sha256 is pinned. Never from autopilot."""
     if os.environ.get("FIELDKIT_AUTOPILOT") == "1":
@@ -293,18 +309,17 @@ def approve(gid, confirm=None, say=print, isatty=None):
         say(f"PREAPPROVALS.yaml does not parse: {e}")
         return 2
     problems = check_register(reg)
-    say(text)
-    for pr in problems:
-        say(f"  PROBLEM: {pr}")
     if problems:
+        say(text)
+        for pr in problems:
+            say(f"  PROBLEM: {pr}")
         return 2
     if confirm is None:
-        if not (isatty if isatty is not None else sys.stdin.isatty()):
-            say("REFUSED: approving needs the owner typing yes at a real terminal")
-            from .. import refusals              # a refusal repeated becomes a defect row (plan R14)
-            refusals.record("goal", "approving needs the owner at a real terminal")
+        confirm = _asked(gid, reg, text, say, isatty)
+        if confirm is None:
             return 3
-        confirm = input(f"Approve every decision above for goal {gid}? Type yes: ").strip().lower() == "yes"
+    else:
+        say(text)
     if not confirm:
         say("not approved")
         return 1

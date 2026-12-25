@@ -233,6 +233,8 @@ def pick(read_key=None, out=None):
                         "Next: fk theme ID     (no terminal here, so no picker)", out)
             return None
         read_key = _term_key
+        from .. import asking
+        asking.flush_typed()                 # a key pressed before the picker stood there chooses nothing
     while True:
         # repaint in place: home, then each row ends with erase-to-end-of-line; never a full-screen clear (cookbook)
         if enabled(out):

@@ -13,6 +13,7 @@ it is reported (exit 3), never added, and its removal is the owner's.
 Exit 0 the repository matches (or could not be read: said, never a stop), 3 differences remain, 2 bad usage.
 No model. Every GitHub call goes through fieldkit.github.engine (gh).
 """
+from fieldkit import asking
 import argparse
 import base64
 import fnmatch
@@ -336,7 +337,7 @@ def review_approved():
         return False
 
 
-def loosen(slug, ask=input, out=print, owner=None, setter=set_one, pol=None, yes=False):
+def loosen(slug, ask=asking.read, out=print, owner=None, setter=set_one, pol=None, yes=False):
     """The owner's door: apply what removes protection, one yes each, at a real terminal only. `yes` (fk review's
     --yes) answers every question with the owner's ONE approve, and only with fk review's token (owner 2026-12-18)."""
     if yes and review_approved():
@@ -357,7 +358,8 @@ def loosen(slug, ask=input, out=print, owner=None, setter=set_one, pol=None, yes
     engine.write_snapshot(st, "fast-path-loosen")
     bad = 0
     for c in loose:
-        if ask(f"{slug}: {c['id']} {engine.fmt(c['current'])} -> {engine.fmt(c['wanted'])}. Apply? [y/N]: ").strip().lower() != "y":
+        if not asking.yes(f"{slug}: {c['id']} {engine.fmt(c['current'])} -> {engine.fmt(c['wanted'])}. Apply? [y/n]: ",
+                          words=("y", "yes"), ask=ask, say=out):
             out("  skipped")
             continue
         why = setter(slug, c["id"], c["wanted"])

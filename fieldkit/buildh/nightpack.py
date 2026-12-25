@@ -23,6 +23,7 @@ Safety: arm needs the owner's terminal (task.owner_terminal) and stores the pack
 changed since it was armed, an AI agent's process tree, or an expired arming, runs each action at most once, disarms at
 the first failure (the scheduled task is removed), and writes and speaks the morning report.
 """
+from fieldkit import asking
 import hashlib
 import json
 import subprocess
@@ -148,19 +149,22 @@ def arm(task_id, hours=12, say=print, confirm=None, owner=None, register=None):
     if not pack:
         say(f"REFUSED: no prepared night pack for {task_id}")
         return 3
-    say(f"NIGHT PACK for {task_id}, prepared {pack['prepared']}, valid {hours} h from now:")
+    shown = []
+    shown.append(f"NIGHT PACK for {task_id}, prepared {pack['prepared']}, valid {hours} h from now:")
     for i, a in enumerate(pack["actions"], 1):
-        say(f"  {i}. {a['kind']} {a.get('tag') or a.get('run')}: {a['condition']}")
+        shown.append(f"  {i}. {a['kind']} {a.get('tag') or a.get('run')}: {a['condition']}")
         if a["kind"] == "release":
             plan = _load(DIR.parent / "publish" / f"{a['tag']}.plan.json", {})
-            say(f"       title: {plan.get('title')} | repo {plan.get('gh_repo')} | push {plan.get('pushes')}")
+            shown.append(f"       title: {plan.get('title')} | repo {plan.get('gh_repo')} | push {plan.get('pushes')}")
             for n, x in (plan.get("assets") or {}).items():
-                say(f"       asset {n} sha256 {x['sha256']}")
+                shown.append(f"       asset {n} sha256 {x['sha256']}")
             if plan.get("supersede"):
-                say(f"       then: {plan['supersede']} -> {plan.get('supersede_title')}")
-    say(f"  never: {pack['never']}")
+                shown.append(f"       then: {plan['supersede']} -> {plan.get('supersede_title')}")
+    shown.append(f"  never: {pack['never']}")
     if confirm is None:
-        confirm = input("Pre-approve all of this for the night? Type yes: ").strip().lower() == "yes"
+        confirm = asking.yes("Pre-approve all of this for the night? Type yes: ", shown, say=say)
+    else:
+        say("\n".join(shown))
     if not confirm:
         say("not armed")
         return 1

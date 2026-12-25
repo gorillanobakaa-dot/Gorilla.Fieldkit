@@ -171,12 +171,38 @@ def test_renew_without_the_typed_yes_does_nothing(home, monkeypatch, capsys):
     assert "real terminal" in capsys.readouterr().out and f.read_bytes() == before
 
 
-def test_the_renew_screen_is_the_approve_screen(home, monkeypatch, capsys):
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+def test_the_question_is_on_the_first_screen_and_list_shows_everything(home, monkeypatch, capsys):
     f = short(home)
-    monkeypatch.setattr(M, "_typed_yes", lambda prompt, isatty=None: False)
+    before = f.read_bytes()
+    monkeypatch.setattr("sys.stdin", Terminal("\n\nq\n"))           # two Enters left over from reading answer nothing
+    assert M.main(["renew", str(f)]) == 3 and f.read_bytes() == before
+    out = capsys.readouterr().out
+    assert "Loading, please wait" in out and "Only the end date changes" in out and "NOT COVERED" not in out
+    assert len(out.splitlines()) < 20
+    monkeypatch.setattr("sys.stdin", Terminal("list\nno\n"))
     M.main(["renew", str(f)])
     out = capsys.readouterr().out
     assert "NOT COVERED" in out and "THREAT MODEL" in out and "branches of Gorilla.Opencode:" in out
+
+
+def test_only_the_word_yes_signs(monkeypatch):
+    for typed, said in (("yes\n", True), (" YES \n", True), ("y\n", False), ("", False)):
+        monkeypatch.setattr("sys.stdin", Terminal(typed))
+        assert U.asked(TODAY, []) is said, typed
+    monkeypatch.setattr("sys.stdin", io.StringIO("yes\n"))
+    assert U.asked(TODAY, []) is False
+
+
+def test_the_first_screen_says_what_is_added_and_removed():
+    new = "YOUR YES IS NEEDED FOR: the tools. MACHINE PREREQUISITE x: YOU ACCEPT the terms; more"
+    out = "\n".join(U.first_screen(["a", new, "ends: 2"], ["a", "b", "ends: 1"], TODAY))
+    assert "ADDS 1" in out and "the tools. YOU ACCEPT the terms" in out and "MACHINE" not in out
+    assert "REMOVES 1" in out and "  1. b" in out and "ends:" not in out
 
 
 # ---- the hooks ---------------------------------------------------------------------------------------------------------

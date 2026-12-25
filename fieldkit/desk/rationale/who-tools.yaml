@@ -1,0 +1,7 @@
+problem: A new computer has none of the Microsoft admin programs that answer who started something or who holds a file.
+without_it: A person had to find the download page, pick the right file and put it in the right folder before any answer was possible.
+analogy: A toolbox that is filled once when you move in, after you agreed to it, so you do not go shopping in the middle of a leak.
+it_term: machine prerequisite installed with winget (Microsoft.Sysinternals.Suite) and verified on disk
+protects_against: Software installed without a yes, and an install that reports success although the program is not there.
+how_it_works: Under the install line of your mandate, Fieldkit asks winget for Microsoft's package only when a program is missing, then looks on the disk to see that it arrived.
+limits: Without that line it refuses. It installs nothing when all programs are there. It needs winget and a network. Windows only.

@@ -19,6 +19,7 @@ One data file: profiles.yaml (modes, roles, tiers, task pairs). Prices come from
 with page URL and date); nothing here types a price. The active mode is a small JSON file (~/.fieldkit/model-profile/
 active.json) so the pre-tool hook and `task start` read it without the YAML parser; without it the default mode applies.
 """
+from fieldkit import asking
 import json
 import os
 import sys
@@ -328,7 +329,7 @@ def use(name, say=print, isatty=None, confirm=None, now=None, ceiling=None, hour
             return 3
     line = None
     if m.get("ceiling") == "required":
-        line = _ask_ceiling(name, d, say, ask or input, ceiling, hours)
+        line = _ask_ceiling(name, d, say, ask or asking.read, ceiling, hours)
         if line is None:
             return 2
     granted = []

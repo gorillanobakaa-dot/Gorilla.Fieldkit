@@ -66,8 +66,8 @@ its own key); FIELDKIT_MANDATE_HOME counts only under pytest; a trusted key must
 conditions and a push's fast-forward are found by the tool (proofs.py), never given by the caller; a stop is
 permanent for the file it stopped.
 """
+from fieldkit import asking
 import fnmatch
-import getpass
 import hashlib
 import json
 import os
@@ -829,10 +829,40 @@ def read_log(path):
 
 
 # ---- command line -----------------------------------------------------------------------------------------------------
-def _typed_yes(prompt, isatty=None):
+def _typed_yes(prompt, isatty=None, screen=(), full=()):
     if not (isatty if isatty is not None else sys.stdin.isatty()):
         return False
-    return input(prompt).strip().lower() == "yes"
+    return asking.yes(prompt, screen, full)
+
+
+def _approve_cli(path):
+    """`mandate approve FILE`: what the yes opens in one short screen, everything behind the word `list`."""
+    try:
+        m = load(path)
+    except (OSError, ValueError) as e:
+        print(f"REFUSED: {e}")
+        return 2
+    from . import upkeep
+    asking.loading()
+    opened = doors(m)
+    full = [f"MANDATE {m['project']}: {m['goal']}".strip(),
+            "It opens these doors, for every session on every computer that trusts your key:",
+            *[f"  - {line}" for line in opened],
+            "NOT COVERED: these stay yours, whatever the mandate says (and what enforces each):",
+            *[f"  - {line}" for line in not_covered()],
+            "THREAT MODEL:", *[f"  - {line}" for line in threat_model(path)]]
+    screen = ["", f"SIGN the mandate of {m['project']}.", "", f"It opens {len(opened)} door(s). The first:"]
+    screen += [x for i, line in enumerate(opened[:4], 1) for x in ("", f"  {i}. {upkeep._short(line)}")]
+    screen += ["", "Type list to read every door, what stays yours, and the risks.", ""]
+    if not sys.stdin.isatty():
+        print("\n".join(full))
+    if not _typed_yes("Approve? Type yes (q = stop): ", screen=screen, full=full):
+        print("REFUSED: approving needs the owner typing yes at a real terminal" if not sys.stdin.isatty()
+              else "not approved")
+        return 3
+    code, msg = approve(path, asking.secret("Owner key passphrase: "), True)
+    print(msg)
+    return code
 
 
 def _job_cli(r, argv):
@@ -900,8 +930,8 @@ def main(argv=None):
         if not sys.stdin.isatty():
             print("REFUSED: the owner makes the key at a real terminal")
             return 3
-        pw = getpass.getpass("Passphrase for the owner signing key (only you know it): ")
-        if pw != getpass.getpass("Again: "):
+        pw = asking.secret("Passphrase for the owner signing key (only you know it): ")
+        if pw != asking.secret("Again: "):
             print("the two passphrases differ: nothing made")
             return 1
         try:
@@ -1062,28 +1092,7 @@ def main(argv=None):
         return 2
     path = Path(r[0])
     if a.action == "approve":
-        try:
-            m = load(path)
-        except (OSError, ValueError) as e:
-            print(f"REFUSED: {e}")
-            return 2
-        print(f"MANDATE {m['project']}: {m['goal']}".strip())
-        print("It opens these doors, for every session on every computer that trusts your key:")
-        for line in doors(m):
-            print(f"  - {line}")
-        print("NOT COVERED: these stay yours, whatever the mandate says (and what enforces each):")
-        for line in not_covered():
-            print(f"  - {line}")
-        print("THREAT MODEL:")
-        for line in threat_model(path):
-            print(f"  - {line}")
-        if not _typed_yes("Approve? Type yes: "):
-            print("REFUSED: approving needs the owner typing yes at a real terminal" if not sys.stdin.isatty()
-                  else "not approved")
-            return 3
-        code, msg = approve(path, getpass.getpass("Owner key passphrase: "), True)
-        print(msg)
-        return code
+        return _approve_cli(path)
     if a.action == "verify":
         ok, why = verify(path)
         print(("IN FORCE  " if ok else "NOT IN FORCE  ") + why)

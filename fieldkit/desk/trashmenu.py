@@ -16,6 +16,7 @@ through the elevate tool, or the installer script).
 """
 from __future__ import annotations
 
+from fieldkit import asking
 import argparse
 import os
 import shutil
@@ -189,7 +190,7 @@ def _batches(paths, limit=24000):
         yield batch
 
 
-def recycle_dir(path, ask=input, run=None, size=None) -> int:
+def recycle_dir(path, ask=asking.read, run=None, size=None) -> int:
     """List what is inside PATH, ask once, then move it to the Recycle Bin (a recycle, never a permanent delete)."""
     d = Path(path)
     why = _unsafe_dir(d) if d.is_dir() else "not a folder"
@@ -202,14 +203,12 @@ def recycle_dir(path, ask=input, run=None, size=None) -> int:
     if not items:
         print("empty already:", d)
         return 0
-    print(f"{len(items)} item(s) in {d} will go to the Recycle Bin:")
-    for it in items[:200]:
-        print("  " + it.name + ("\\" if it.is_dir() else ""))
+    shown = [f"{len(items)} item(s) in {d} will go to the Recycle Bin:"]
+    shown += ["  " + it.name + ("\\" if it.is_dir() else "") for it in items[:200]]
     if len(items) > 200:
-        print(f"  ... and {len(items) - 200} more")
-    for it in kept:
-        print("  " + it.name + " (kept: system file)")
-    if ask("Move all of it to the Recycle Bin? [y/N] ").strip().lower() != "y":
+        shown.append(f"  ... and {len(items) - 200} more")
+    shown += ["  " + it.name + " (kept: system file)" for it in kept]
+    if not asking.yes("Move all of it to the Recycle Bin? [y/n] ", shown, words=("y", "yes"), ask=ask):
         print("cancelled; nothing moved")
         return 4
     if run is None and size is None and (bindir() / "gorilla-size.exe").is_file():

@@ -92,13 +92,13 @@
   why: a release needs green CI on the tag's commit
 - file: fieldkit/mandate/mandate.py
   swap:
-  - '        for line in not_covered():'
-  - '        for line in []:'
+  - '        *[f"  - {line}" for line in not_covered()],'
+  - '        *[],'
   why: the approve screen lists what is NOT covered
 - file: fieldkit/mandate/mandate.py
   swap:
-  - '        for line in threat_model(path):'
-  - '        for line in []:'
+  - '"THREAT MODEL:", *[f"  - {line}" for line in threat_model(path)]]'
+  - '"THREAT MODEL:"]'
   why: the approve screen shows the threat model
 - file: fieldkit/autopilot/hardlines.py
   swap:

@@ -3,6 +3,7 @@
 
 Owner, 2026-12-22: English, Spanish, Italian, Portuguese and Romanian; no dialects and no small languages. English
 unless a person chose another one; a page asks once and keeps the answer."""
+from fieldkit import asking
 import os
 
 LANGUAGES = ("en", "es", "it", "pt", "ro")
@@ -87,7 +88,7 @@ def save(code):
     return p
 
 
-def ask(read=input, say=print):
+def ask(read=asking.read, say=print):
     """One question, once per computer, answered by a person and kept. Enter is English. No model takes part."""
     say("Which language would you like to read?")
     say("")

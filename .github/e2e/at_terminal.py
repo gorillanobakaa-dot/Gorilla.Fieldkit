@@ -1,10 +1,16 @@
 """Run a command at a real terminal, type into it, and return its screen: a console of its own on Windows, a pty elsewhere.
-A pipe hides what a person would see: on 2026-12-07 `fieldkit find` was an empty screen in every Windows terminal."""
+A pipe hides what a person would see: on 2026-12-07 `fieldkit find` was an empty screen in every Windows terminal.
+Each line is typed when its question stands on the screen, as a person types it: Fieldkit throws away keys pressed
+before a question (fieldkit/asking.py)."""
 import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
+
+QUIET = 1.5      # seconds the cursor stands after a prompt before the next line is typed
+LONG = 30        # seconds of silence after which it is typed anyway (a question with no prompt of its own)
 
 
 def _environment():
@@ -13,7 +19,7 @@ def _environment():
 
 
 def screen(args, typed, timeout=180):
-    """`typed` is text with \\n for Enter. It is in the keyboard buffer before the command starts."""
+    """`typed` is text with \\n for Enter, typed one line per question."""
     if sys.platform == "win32":
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "screen.txt"
@@ -23,25 +29,31 @@ def screen(args, typed, timeout=180):
             return out.read_text(encoding="utf-8")
     import pty
     import select
-    import time
     pid, fd = pty.fork()
     if pid == 0:
         os.execvpe(args[0], args, _environment())
-    os.write(fd, typed.encode())
     said, end = b"", time.monotonic() + timeout
+    lines, last = typed.splitlines(True), time.monotonic()
     while time.monotonic() < end:
-        if select.select([fd], [], [], 1)[0]:
+        if lines and _waits(time.monotonic() - last, said != b"" and not said.endswith(b"\n")):
+            os.write(fd, lines.pop(0).encode())
+            last = time.monotonic()
+        if select.select([fd], [], [], 0.2)[0]:
             try:
                 got = os.read(fd, 65536)
             except OSError:                                  # Linux: the other end is closed
                 break
             if not got:
                 break
-            said += got
+            said, last = said + got, time.monotonic()
     else:
         os.kill(pid, 9)
     os.waitpid(pid, 0)
     return said.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def _waits(quiet, at_prompt):
+    return quiet >= (QUIET if at_prompt else LONG)
 
 
 def _windows_console(out, typed, args):
@@ -63,13 +75,27 @@ def _windows_console(out, typed, args):
     k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
                               wintypes.DWORD, wintypes.HANDLE]
     keyboard, display = (k.CreateFileW(name, 0xC0000000, 3, None, 3, 0, None) for name in ("CONIN$", "CONOUT$"))
-    events = [Event(1, Key(down, 1, 0x0D if c == "\n" else 0, 0, "\r" if c == "\n" else c, 0)) for c in typed for down in (1, 0)]
-    done = wintypes.DWORD()
-    if not k.WriteConsoleInputW(wintypes.HANDLE(keyboard), (Event * len(events))(*events), len(events), ctypes.byref(done)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    subprocess.run(args)
-    info = Info()
-    k.GetConsoleScreenBufferInfo(wintypes.HANDLE(display), ctypes.byref(info))
+    done, info = wintypes.DWORD(), Info()
+
+    def type_line(line):
+        events = [Event(1, Key(down, 1, 0x0D if c == "\n" else 0, 0, "\r" if c == "\n" else c, 0)) for c in line for down in (1, 0)]
+        if not k.WriteConsoleInputW(wintypes.HANDLE(keyboard), (Event * len(events))(*events), len(events), ctypes.byref(done)):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+    def cursor():
+        k.GetConsoleScreenBufferInfo(wintypes.HANDLE(display), ctypes.byref(info))
+        return info.cursor.X, info.cursor.Y
+    lines, seen, last = typed.splitlines(True), cursor(), time.monotonic()
+    child = subprocess.Popen(args)
+    while child.poll() is None:
+        now = cursor()
+        if now != seen:
+            seen, last = now, time.monotonic()
+        if lines and _waits(time.monotonic() - last, now[0] > 0):
+            type_line(lines.pop(0))
+            last = time.monotonic()
+        time.sleep(0.2)
+    cursor()
     rows, text = [], ctypes.create_unicode_buffer(info.size.X + 1)
     for y in range(info.cursor.Y + 1):
         k.ReadConsoleOutputCharacterW(wintypes.HANDLE(display), text, info.size.X, wintypes._COORD(0, y), ctypes.byref(done))

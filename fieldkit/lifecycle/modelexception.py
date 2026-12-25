@@ -20,6 +20,7 @@ and the canonical id is printed back. `allow` also records the owner's STANDING 
 helpers on Haiku) for as long as the exception lasts: `route choose` and `task start` read it through standing(), so
 no agent asks the owner again which model to start. The yes at a terminal stays; the duration has no cap.
 """
+from fieldkit import asking
 import json
 import os
 import socket
@@ -133,9 +134,9 @@ def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None
         if not (isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())):
             say("REFUSED: allowing a premium model needs the owner typing yes at a real terminal")
             return 3
-        say(f"Worker sessions may start on {k} {'' if until is None else 'until '}{until_text}.")
-        say("Helpers that read and search stay on Haiku; the session mode does not change.")
-        confirm = input("Allow it? Type yes: ").strip().lower() == "yes"
+        screen = [f"Worker sessions may start on {k} {'' if until is None else 'until '}{until_text}.", "",
+                  "Helpers that read and search stay on Haiku; the session mode does not change.", ""]
+        confirm = asking.yes("Allow it? Type yes: ", screen, say=say)
     if not confirm:
         say("not allowed")
         return 1

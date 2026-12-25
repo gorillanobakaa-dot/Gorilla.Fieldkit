@@ -34,6 +34,7 @@ USAGE
     python "working scripts/webrtc_selftest.py"
     python "working scripts/webrtc_selftest.py" --keep     keep the test profile
 """
+from fieldkit import asking
 from fieldkit import proc as fkproc
 import argparse
 import datetime
@@ -279,7 +280,7 @@ def main():
             print("refusing: no terminal to confirm in. Pass --yes only after the "
                   "user has agreed to the run.")
             return 2
-        if input("Run it? [y/N] ").strip().lower() not in ("y", "yes"):
+        if not asking.yes("Run it? [y/n] ", words=("y", "yes")):
             print("not run")
             return 1
 

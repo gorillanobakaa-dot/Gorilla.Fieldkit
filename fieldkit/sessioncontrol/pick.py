@@ -205,8 +205,16 @@ class Picker:
         return out
 
 
+def _drop_typed(read):
+    """A key pressed before the list stood there chooses nothing."""
+    if read is read_key:
+        from fieldkit import asking
+        asking.flush_typed()
+
+
 def run(rows, load=None, perform=None, read=read_key, write=None, size=None):
     """Show the picker until the person leaves. `perform(verb, rows)` -> a plain line; `load()` -> fresh rows."""
+    _drop_typed(read)
     write = write or (lambda s: (sys.stdout.write(s), sys.stdout.flush()))
     size = size or (lambda: tuple(shutil.get_terminal_size((100, 24))))
     st = Picker(rows)
