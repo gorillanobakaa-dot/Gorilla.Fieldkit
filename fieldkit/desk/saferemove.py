@@ -167,11 +167,7 @@ def save_orphan(facts, run=fkproc.run):
     if held.strip():
         return "", ""
     name = "kept/" + re.sub(r"[^A-Za-z0-9._-]+", "-", p.name).strip("-")
-    base, i = name, 1
-    while _git(facts["main"], "rev-parse", "--verify", "--quiet", f"refs/heads/{name}", run=run)[0] == 0:
-        i += 1                                        # G19.156: an earlier kept branch is never moved
-        name = f"{base}-{i}"
-    rc, err = _git(facts["main"], "branch", name, head, run=run)
+    rc, err = _git(facts["main"], "branch", "--force", name, head, run=run)
     return (name, "") if rc == 0 else ("", f"could not name branch {name} for {head[:10]}: {err[:150]}")
 
 

@@ -224,14 +224,7 @@ def _not_wanted(pr, pol, parked):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def _sent_back():
-    if os.environ.get("PYTEST_CURRENT_TEST"):          # a test never reads the real ledger
-        return {}
-    from ..lifecycle import tasks
-    return tasks.sent_back_prs()
-
-
-def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=_sent_back):
+def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
     """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub.
     `only` (--only N ...) is applied before any CI read: 2026-12-09 main went red because `build --only 0` still read
     the CI of every open PR and GitHub answered "slow down" (secondary rate limit) to the e2e jobs."""
@@ -244,14 +237,10 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
-    back = sent_back()                                # G19.156: the newest verdict of the owning job, whatever the label says
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked)
-        if not why and pr["number"] in back:
-            from ..lifecycle import tasks
-            why = tasks.held_back(back[pr["number"]], pr.get("headRefOid"))
         leave(pr, why) if why else rest.append(pr)
     need = pol.get("need_checks") or train.NEED_OS
     with ThreadPoolExecutor(READERS) as pool:
@@ -448,17 +437,21 @@ def _refused_here(work, before, seen, gaps, base):
     return {"gaps": new, "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"} if new else {}
 
 
+def _newest_head(work, m):
+    """G19.160: a pull request is merged at the head of this moment, not the one collect read; both heads are kept."""
+    if "pr" not in m:
+        return m
+    built = mp._git(work, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{m['branch']}", check=False).stdout.strip()
+    return dict(m, frozen_ref=built, collected_head=m.get("head"), head=built) if built else m
+
+
 def _join(repo, work, members, base, branch, pol, who, gaps, verify):
     """Each member merged into the batch branch in turn. -> (joined, left); every one is a journal row."""
     joined, left = [], []
     seen = set(gaps(work, base))
     for m in members:
         before = mp.rev(work, "HEAD")
-        if "pr" in m:                                    # G19.160: the head of this moment, not the one collect read
-            built = mp._git(work, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{m['branch']}", check=False)
-            built = built.stdout.strip()
-            if built:
-                m = dict(m, frozen_ref=built, collected_head=m.get("head"), head=built)
+        m = _newest_head(work, m)
         got = merge_member(work, m, pol, who, verify)
         if got["ok"] and (no := _refused_here(work, before, seen, gaps, base)):
             mp._git(work, "reset", "--hard", "--quiet", before)
@@ -1226,6 +1219,10 @@ def status(repo=".", gh=None):
             "run": batchwatch.last_run(), "lost": lost_heads(gh) if gh else []}
 
 
+def _status_gh(repo):
+    return None if os.environ.get("PYTEST_CURRENT_TEST") else BatchGH(repo)
+
+
 def status_lines(d):
     out = [f"{x['kind']} {json.dumps({k: v for k, v in x.items() if k != 'kind'})}" for x in d["last"]] or ["no batch yet"]
     for x in d.get("lost") or []:                          # G19.160: closed, but the head is not in main
@@ -1294,7 +1291,7 @@ def main(argv=None, prog="fieldkit ship batch"):
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
         if a.verb == "status":
-            r = status(a.repo, BatchGH(a.repo) if not os.environ.get("PYTEST_CURRENT_TEST") else None)
+            r = status(a.repo, _status_gh(a.repo))
             emit(r, a.json, status_lines)
             return 0
         gh = BatchGH(a.repo)
