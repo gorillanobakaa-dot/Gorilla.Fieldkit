@@ -14,11 +14,16 @@ def test_show_builds_one_card_not_all():
     assert c and c["id"] == "dual-track" and one.call_count == 1
 
 
-def test_dual_track_passes_leading_option():
-    seen = {}
-    with mock.patch.object(cli, "cmd_dual_track", side_effect=lambda a: seen.update(a=a) or 0):
+def test_dual_track_passes_leading_option(tmp_path):
+    from fieldkit import proc
+    tool = tmp_path / "toolbox" / "dual-track-doc-generator" / "dual_track.py"
+    tool.parent.mkdir(parents=True)
+    tool.write_text("")
+    with mock.patch.object(proc, "run") as run, mock.patch("fieldkit.core.settings.expand", return_value=str(tmp_path)):
+        run.return_value.returncode = 0
         assert cli._main(["dual-track", "release-prep", "--input", "F.md"]) == 0
-    assert seen["a"].args == ["--input", "F.md"] and seen["a"].dt_action == "release-prep"
+    sent = run.call_args[0][0]
+    assert sent[-2:] == ["--input", "F.md"] and "--" not in sent
 
 
 def test_failed_release_docs_name_the_page_check():
