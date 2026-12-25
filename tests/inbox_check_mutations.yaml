@@ -7,6 +7,6 @@
   why: a failing check must keep the request open
 - file: fieldkit/autopilot/inbox.py
   swap:
-  - '        miss = check_problem(it.get("check"))'
-  - '        miss = ""'
+  - '        unmet = check_problem(it.get("check"))'
+  - '        unmet = ""'
   why: done() must run the check before closing
