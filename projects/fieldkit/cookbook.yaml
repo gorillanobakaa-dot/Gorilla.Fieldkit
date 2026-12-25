@@ -247,7 +247,7 @@ procedures:
          systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_asking.py]}
       - {id: Q2, does: "A test of a question carries pytest.mark.timeout(60) and replaces sys.stdin and the console check; a list behind `list` names every file of a folder object.", say: {es: "Una prueba de pregunta lleva pytest.mark.timeout(60) y sustituye sys.stdin y la comprobación de consola; la lista tras `list` nombra cada archivo.", it: "Un test di domanda ha pytest.mark.timeout(60) e sostituisce sys.stdin e il controllo della console; l'elenco dopo `list` nomina ogni file.", pt: "Um teste de pergunta leva pytest.mark.timeout(60) e substitui sys.stdin e a verificação do console; a lista após `list` nomeia cada arquivo.", ro: "Un test de întrebare poartă pytest.mark.timeout(60) și înlocuiește sys.stdin și verificarea consolei; lista de după `list` numește fiecare fișier."},
          run: "python -m pytest -q tests/capture/test_profiles.py -k restore_with_details", check: "python -m pytest -q tests/capture/test_profiles.py -k restore_with_details",
-         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_profiles.py]}
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:capture/test_profiles.py]}
 
   - id: silent-zero
     title: "A note to Zero stays unread, or the lists drown the living in the finished"
