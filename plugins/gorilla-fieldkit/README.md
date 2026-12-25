@@ -12,8 +12,10 @@ signed, so Windows or Mac may warn that they do not know the program; each relea
 
 ## What the plugin does
 
-- Starts `fieldkit mcp` on your own computer. It talks to your agent through standard input and output and opens no
-  network port.
+- In Claude the agent runs the `fk` and `fieldkit` commands in the terminal, and Claude asks you first as your settings
+  say. The plugin starts nothing by itself.
+- In Antigravity it also starts `fieldkit mcp` on your own computer. That talks to your agent through standard input and
+  output and opens no network port.
 - Gives the agent one skill, `fieldkit`: find the right tool, read its manual, run it, check the result.
 
 ## Three things to ask
@@ -28,8 +30,8 @@ signed, so Windows or Mac may warn that they do not know the program; each relea
   installed, looks on GitHub for its own new versions.
 - Nobody who made Fieldkit receives anything: there is no server of ours. Your AI agent sees the answers of the tools,
   and what it does with them follows its own privacy rules.
-- Fieldkit 0.12.3 and older keep a log of the plugin's calls and answers, only on your computer, in the folder
-  `state/recorder`. This plugin turns that log off from the next version on. You can delete the folder at any time.
+- Fieldkit 0.12.3 and older keep a log of the calls and answers of `fieldkit mcp`, only on your computer, in the folder
+  `state/recorder`. The Antigravity package turns that log off from the next version on. You can delete the folder at any time.
 - Fieldkit keeps a short record of each tool run on your computer, so that a change can be undone.
 - A tool that uses the network runs only when the call says so.
 - A change that cannot be undone is refused here: a person approves it in a terminal.

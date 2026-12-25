@@ -21,8 +21,8 @@ def test_the_two_manifests_say_the_same():
     a, b = load(".claude-plugin/plugin.json"), load("plugin.json")
     for k in ("name", "displayName", "version", "description", "author", "license", "repository"):
         assert a[k] == b[k], k
-    assert a["mcpServers"] == "./mcp_config.json"          # one file for both; a .mcp.json fails agy's strict check
-    assert not (P / ".mcp.json").exists()
+    assert "mcpServers" not in a                           # Claude's store: a local server only from a Verified maker
+    assert not (P / ".mcp.json").exists()                  # Claude would load it; agy's strict check refuses it
     assert load("mcp_config.json") == {"mcpServers": {"fieldkit": {"command": "fieldkit", "args": ["mcp"],
                                                                  "env": {"FIELDKIT_MCP_LOG": "off"}}}}
     assert (P / a["icon"]).is_file() and (P / b["logo"]).is_file() and len(b["suggestedPrompts"]) <= 3
