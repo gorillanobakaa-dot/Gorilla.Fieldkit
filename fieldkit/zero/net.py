@@ -2222,12 +2222,13 @@ def status_lines(r, now=None):
     z = net.get("zero") or {}
     hidden = () if everything else ("QUIET", "ENDED")
     sec = (net.get("2ic") or {}).get("station") or "none named"
-    n = {k: sum(x["state"] == k for x in r["rows"]) for k in ("UP", "SILENT", "MISSING", "OFF", "ENDED")}
+    n = {k: sum(x["state"] == k for x in r["rows"]) for k in ("UP", "SILENT", "MISSING", "OFF", "QUIET", "ENDED")}
     out = [f"ZERO ESTABLISHED: Zero = {tagged_station(z.get('station'))}{' (' + z['name'] + ')' if z.get('name') else ''}, "
            f"epoch {net.get('epoch')}, 2IC = {sec}" + (f", mirror of {net['mirror_of']}" if net.get("mirror_of") else ""),
            f"  check-in every {cfg(net, 'interval_min')} min (lease {int(ttl_s(net) // 60)} min), roll answers due in "
            f"{cfg(net, 'answer_min')} min" + (f", quiet hours {net['quiet']}" if net.get("quiet") else ""),
-           f"  {len(r['rows'])} station(s): {n['UP']} UP, {n['SILENT']} SILENT, {n['MISSING']} MISSING, {n['OFF']} OFF"
+           f"  {len(r['rows'])} station(s): {n['UP']} UP, {n['SILENT']} SILENT, {n['MISSING']} MISSING, {n['OFF']} OFF, "
+           f"{n['QUIET']} QUIET, {n['ENDED']} ENDED"
            + (", Zero IDLE (alive or not proven dead: the seat stays)" if any(x["state"] == "IDLE" for x in r["rows"])
               else ""),
            "  machines: " + machines_line(r["rows"])]
