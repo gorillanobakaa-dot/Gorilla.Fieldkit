@@ -297,7 +297,9 @@ def cpu_pinned(facts, history, cfg):
 def loop_cost(facts, cfg):
     """Fieldkit's own loops (hog watch, keeper tick) count like any other process: the mean of a loop's last runs over
     loop_cpu_s CPU-seconds or loop_mb MB is reported (2026-12-17: 175 s and 602 MB per run, half a core all day, and
-    the pinned-CPU rule never saw it because each run is a new short process). Report only."""
+    the pinned-CPU rule never saw it because each run is a new short process). cpu_s holds the loop's children too.
+    Over loop_starts programs started per run is reported as well: one start is 100-300 ms on a 2-core laptop, so 25
+    are the whole CPU budget of a run (2026-12-25: 1,194 git calls in the first round after a logon). Report only."""
     by = {}
     for r in (facts.get("loops") or [])[-60:]:
         by.setdefault(r.get("name", "?"), []).append(r)
@@ -313,6 +315,11 @@ def loop_cost(facts, cfg):
                           f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB)", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)},
                           w=("loop_cost", {"name": name, "cpu": f"{cpu:.0f}", "mb": f"{mb:.0f}", "bcpu": cfg["loop_cpu_s"],
                                            "bmb": cfg["loop_mb"]})))
+        starts = sum(r.get("starts", 0) for r in rs) / len(rs)
+        if starts > cfg["loop_starts"]:
+            out.append(_f("loop_starts", "warn", f"{name}: starts {starts:.0f} programs per run (budget "
+                          f"{cfg['loop_starts']})", {"name": name, "starts": round(starts)},
+                          w=("loop_starts", {"name": name, "n": f"{starts:.0f}", "b": cfg["loop_starts"]})))
     return out
 
 

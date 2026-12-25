@@ -17,6 +17,7 @@ import contextlib
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -237,16 +238,87 @@ def mark(part, value=None):
     return value
 
 
+_KIDS = {"job": None}
+
+
+def count_children():
+    """Call once, before a loop starts its first child: from then on what its children cost is known exactly.
+    2026-12-25: one keeper round started 2,400 git processes in five minutes and recorded "6 CPU-s", because a loop
+    counted only its own process; the rest rule (rest_left) rests a loop by its recorded cost, so it never rested.
+    Windows: this process joins a job object of its own, which only counts (no limit, nothing is killed when it
+    closes); the system adds up every process below it, the ones that already ended too. Linux and macOS: the system
+    keeps that sum for a process by itself (os.times). -> True when the count is exact. Never raises."""
+    if sys.platform != "win32":
+        return True
+    if _KIDS["job"]:
+        return True
+    try:
+        import ctypes
+        from ctypes import wintypes as w
+        from ..core import lowprio
+        k = ctypes.windll.kernel32
+        k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = w.HANDLE
+        k.CreateJobObjectW.argtypes = [ctypes.c_void_p, w.LPCWSTR]
+        k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
+        k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+        job = k.CreateJobObjectW(None, None)
+        if not job:
+            return False
+        if lowprio._outer_allows_breakaway():       # never the one job that stops a daemon from leaving (core/lowprio.py)
+            basic, _ = lowprio._limit_structs()
+            info = basic()
+            info.LimitFlags = lowprio.BREAKAWAY_OK
+            k.SetInformationJobObject(job, 2, ctypes.byref(info), ctypes.sizeof(info))
+        if not k.AssignProcessToJobObject(job, k.GetCurrentProcess()):
+            return False
+        _KIDS["job"] = job
+        return True
+    except Exception:  # noqa: BLE001 - a count is a report: the loop runs without it
+        return False
+
+
+def children_cost(own_cpu_s):
+    """-> {"kids_cpu_s": CPU seconds of every process this one started and that ended or still runs below it,
+    "starts": children started through fieldkit.proc, "procs": (Windows, counted) every process below this one, the
+    children of children too}. `own_cpu_s` is this process's own CPU time: a Windows job counts it in. Never raises."""
+    out = {"kids_cpu_s": 0.0, "starts": 0}
+    try:
+        from .. import proc
+        out["starts"] = int(proc.started)
+        if sys.platform != "win32":
+            t = os.times()
+            out["kids_cpu_s"] = round(t.children_user + t.children_system, 2)
+        elif _KIDS["job"]:
+            import ctypes
+            from ctypes import wintypes as w
+
+            class Counted(ctypes.Structure):       # JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
+                _fields_ = [(n, ctypes.c_longlong) for n in ("user", "kernel", "period_user", "period_kernel")] + \
+                           [(n, w.DWORD) for n in ("faults", "procs", "active", "ended")]
+            k, c = ctypes.windll.kernel32, Counted()
+            k.QueryInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD, ctypes.c_void_p]
+            if k.QueryInformationJobObject(_KIDS["job"], 1, ctypes.byref(c), ctypes.sizeof(c), None):
+                out["kids_cpu_s"] = round(max(0.0, (c.user + c.kernel) / 1e7 - float(own_cpu_s)), 2)
+                out["procs"] = max(0, int(c.procs) - 1)
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 def note_loop(name, started=None):
-    """A Fieldkit loop (hog watch, keeper tick) records what ONE run cost: CPU seconds and peak MB of this process.
-    `hog check` reads them (rules.loop_cost) so the loops are counted like any other process. Never raises."""
+    """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
+    of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
+    peak MB of this process. `hog check` reads them (rules.loop_cost) and rest_left rests the loop by them, so a loop
+    that hands its work to 2,000 children pays for them. Never raises."""
     try:
         import time
         import psutil
         p = psutil.Process()
         t = p.cpu_times()
         mi = p.memory_info()
-        row = {"t": time.time(), "name": name, "cpu_s": round(t.user + t.system, 2),
+        own = round(t.user + t.system, 2)
+        kids = children_cost(own)
+        row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
                "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1)}
         if _PARTS:
             row["parts"] = {k: v for k, v in _PARTS.items() if k and v >= 0.1}

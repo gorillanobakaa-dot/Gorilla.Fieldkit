@@ -345,8 +345,8 @@ def test_the_keepers_pass_is_the_one_for_every_project_and_asks_no_status_stamp(
     seen = []
     monkeypatch.setattr(keeper.fkproc, "Popen", lambda argv, **kw: seen.append(argv) or type("P", (), {"pid": 5})())
     assert keeper.Ports(repo=tmp_path).folders_clean() == 5
-    assert "worktrees.reap_everywhere(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
-    assert "lowprio.lower(); worktrees.reap_everywhere" in seen[0][2], "the pass is polite before it deletes"
+    assert "worktrees.reap_pass(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
+    # polite before it deletes, and a loop that pays for itself: tests/test_watcher_budget.py (the folder pass)
     assert seen[0][-1] == str(tmp_path)
     assert worktrees.LOOK_BG >= worktrees.REAP_BG and worktrees.REAP_BG * 144 >= 2 * 2000   # a pass deletes only what it looked at
 

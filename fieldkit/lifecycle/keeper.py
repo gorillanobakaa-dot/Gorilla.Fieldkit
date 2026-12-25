@@ -508,9 +508,10 @@ class Ports(HookPorts):
         """Remove the folders of finished jobs, of every project, in a process of its own: git looks into each, and the
         round never waits. Its own beat (the rule's every_min) and its own lock: the ten-minute stamp of a status read
         is not asked, or a person who reads the job list makes this pass leave with nothing done. Below-normal priority,
-        git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable."""
-        argv = [sys.executable, "-c", "import sys; from fieldkit.core import lowprio; from fieldkit.lifecycle import worktrees; "
-                                      "lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])", str(self.repo)]
+        git children too: deleting 32 folders of 5,000 files must not make a 5400 rpm laptop unusable. The pass is a
+        loop of its own (worktrees.reap_pass): it records what it and its git children cost and rests that long."""
+        argv = [sys.executable, "-c", "import sys; from fieldkit.lifecycle import worktrees; "
+                                      "worktrees.reap_pass(sys.argv[1])", str(self.repo)]
         return detached(argv, updated_folder(self.repo))
 
     def timers_failing(self):                            # rule timer_failed
@@ -3073,6 +3074,7 @@ def main(argv=None):
         if left:                                       # the last round used its share of the processor: the timer looks again
             print(f"keeper: resting {left} s more, the last round cost more than its share of the processor")
             return 0
+        _hog.count_children()                          # the round pays for the git and gh it starts, not only for itself
     try:
         r = tick(dry=a.dry_run)
     except Exception as e:  # noqa: BLE001 - the timer run never ends in an error code: the next tick is in 5 minutes

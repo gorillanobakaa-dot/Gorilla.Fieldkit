@@ -550,6 +550,7 @@ def main(argv=None, prog="fieldkit hog"):
             if left:                                   # the last look used its share of the processor
                 print(f"hog watch: resting {left} s more, the last look cost more than its share of the processor")
                 return 0
+            registry_.count_children()                 # the look pays for every program it starts
             probe.share(True)                          # one process-table scan for the whole pass
         facts, found = check(cfg, sample=True, watch_pass=watch_pass)
         done = act(cfg, facts, found, dry=getattr(ns, "dry_run", False))

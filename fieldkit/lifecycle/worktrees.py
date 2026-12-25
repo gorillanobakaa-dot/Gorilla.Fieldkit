@@ -561,6 +561,27 @@ def reap_everywhere(repo, root=None, limit=REAP_BG, look=LOOK_BG, last=None, loc
     return out
 
 
+LOOP = "job folders"      # the name of the keeper's background pass in state/hog/loops.jsonl
+
+
+def reap_pass(repo):
+    """The keeper's background pass as a loop that pays for itself: below-normal priority, then reap_everywhere(), and
+    what the pass AND its git children cost is recorded; the next pass rests that long (hog/registry.rest_left).
+    2026-12-25: the pass started 766 git processes in 100 seconds after a logon and about 240 at every later round,
+    and nothing counted them, because the round that starts it ends before it does. -> reap_everywhere()'s result, or
+    None while it rests."""
+    from ..core import lowprio
+    from ..hog import registry
+    lowprio.lower()
+    if registry.rest_left(LOOP):
+        return None
+    registry.count_children()
+    try:
+        return reap_everywhere(repo)
+    finally:
+        registry.note_loop(LOOP)
+
+
 def reap(repo, run=fkproc.run, root=None, alive=None, state=None, limit=REAP_PER_ROUND, look=LOOK_PER_ROUND,
          log=None, mark=None, keep_dest=None, remove_kept=None):
     """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}.

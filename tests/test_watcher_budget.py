@@ -167,6 +167,53 @@ def test_an_unchanged_plan_is_read_once_an_hour_not_every_round():
     assert len(reads) == 1
 
 
+BURN = "import time\ns = time.process_time()\nwhile time.process_time() - s < 0.4: pass"
+
+
+def test_a_loop_pays_for_the_programs_it_starts():
+    """2026-12-25: one keeper round started 2,400 git processes in five minutes and recorded 6 CPU-seconds, because a
+    loop counted only its own process. Fails when the children's CPU time or their number is left out again."""
+    from fieldkit import proc
+    assert registry.count_children() is True
+    before = registry.children_cost(sum(psutil.Process().cpu_times()[:2]))
+    for _ in range(2):
+        assert proc.run([sys.executable, "-c", BURN]).returncode == 0
+    registry.note_loop("keeper tick")
+    row = registry.loops()[-1]
+    assert row["starts"] == before["starts"] + 2
+    assert row["kids_cpu_s"] >= before["kids_cpu_s"] + 0.6, "two children worked 0.4 s each: the loop must say so"
+    assert row["cpu_s"] == round(row["own_cpu_s"] + row["kids_cpu_s"], 2), "the rest rule reads cpu_s: it holds both"
+    if os.name == "nt":
+        assert row["procs"] >= 2
+
+
+def test_a_loop_that_starts_many_programs_is_reported():
+    cfg = hog.config()
+    many = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": 300} for i in range(6)]}
+    few = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": cfg["loop_starts"]} for i in range(6)]}
+    assert [f["check"] for f in rules.loop_cost(many, cfg)] == ["loop_starts"]
+    assert rules.loop_cost(few, cfg) == []
+    assert rules.loop_cost(_loop_facts(3, 50), cfg) == []                 # rows written before starts were counted
+    assert rules._words(rules.loop_cost(many, cfg)[0], "ro") == "keeper tick: pornește 300 programe pe rulare (limită 25)"
+
+
+def test_the_folder_pass_is_a_loop_that_rests_and_records(monkeypatch):
+    """The keeper's background pass ends after the round that started it, so the round's record never held its git
+    calls (766 in 100 seconds, 2026-12-25). It is polite first, rests while it owes, and records itself."""
+    from fieldkit.core import lowprio
+    from fieldkit.lifecycle import worktrees
+    did = []
+    monkeypatch.setattr(lowprio, "lower", lambda: did.append("lower") or True)
+    monkeypatch.setattr(registry, "count_children", lambda: did.append("count") or True)
+    monkeypatch.setattr(worktrees, "reap_everywhere", lambda repo: did.append(("reap", repo)) or {"removed": []})
+    monkeypatch.setattr(registry, "note_loop", lambda name: did.append(("note", name)))
+    monkeypatch.setattr(registry, "rest_left", lambda name: 90 if name == "job folders" else 0)
+    assert worktrees.reap_pass("R") is None and did == ["lower"], "a pass that owes rest asks git nothing"
+    monkeypatch.setattr(registry, "rest_left", lambda name: 0)
+    assert worktrees.reap_pass("R") == {"removed": []}
+    assert did == ["lower", "lower", "count", ("reap", "R"), ("note", "job folders")]
+
+
 def _ran(name, cpu_s, at):
     (registry.state_dir() / "loops.jsonl").write_text(json.dumps({"t": at, "name": name, "cpu_s": cpu_s, "mb": 1}) + "\n",
                                                       encoding="utf-8")
