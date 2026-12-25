@@ -138,6 +138,7 @@ groups:
       - accept.py
       - admission.py
       - aliases.py
+      - asking.py
       - audit_requests.py
       - auditall.py
       - buildh/__init__.py

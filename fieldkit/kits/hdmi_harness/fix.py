@@ -1,6 +1,7 @@
 """Repair engine: get the TV on screen in the configured topology and the best
 profile, verify it, and recover from a stuck GPU driver - with rate limits."""
 
+from fieldkit import asking
 import json
 import os
 import time
@@ -159,6 +160,7 @@ def confirm_picture(seconds):
     import msvcrt
     print(f"\n  >>> Do you see a clear picture on the TV? Press Y to keep, N to revert "
           f"(auto-revert in {seconds}s)")
+    asking.flush_typed()                  # a key pressed before the question must not keep or revert
     end = time.time() + seconds
     while time.time() < end:
         if msvcrt.kbhit():

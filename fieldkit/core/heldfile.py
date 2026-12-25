@@ -22,6 +22,7 @@ user's programs; only a window, never the process. Covered holders: readers/edit
 the file with no window (parked), a running exe on Linux (ETXTBSY, parked). NOT covered: an Office ~$ lock file is
 named but not closed, a folder that is some terminal's current folder, a removable drive that cannot be ejected.
 """
+from fieldkit import asking
 import errno
 import json
 import os
@@ -383,7 +384,7 @@ def main(argv=None):
         if not sys.stdin.isatty():
             print("ERROR: --force needs a person at a terminal\nNEXT: run it by hand, or leave it parked")
             return 2
-        if input("This closes the holder without saving; its unsaved text is lost. Type yes: ").strip() != "yes":
+        if not asking.yes("This closes the holder without saving; its unsaved text is lost. Type yes: ", exact=True):
             return 2
     out = free(ns.path, ns.reopen, ns.force)
     print(f"VERDICT: {out}\nNEXT: " + ("a copy is in NAME.new; save and close the other program" if out == "parked"

@@ -9,6 +9,7 @@ same command an AI would run, so the output is exactly that command's own. The l
 
 From the academic harness this generalises (harness.py menu and Harness.bat, 2026-10-10).
 """
+from fieldkit import asking
 import json
 import os
 import shlex
@@ -173,7 +174,7 @@ def argv_for(item, answers):
     return [answers.get(w, w) for w in item[1]]
 
 
-def run(read=input, out=print, call=None, ui=None):
+def run(read=asking.read, out=print, call=None, ui=None):
     from .cli import main as academic
     call = call or (lambda argv: academic(argv))
     p = prof.load() or {}
@@ -181,11 +182,9 @@ def run(read=input, out=print, call=None, ui=None):
     lang = lang if lang in LANGS else "en"
     t, labels = ASK[lang], LABELS[lang]
     while True:
-        out("\n" + "=" * 60 + f"\n  {t['title']}\n" + "=" * 60)
-        for key, _ in ITEMS:
-            out(f"  {key:>3}. {labels[key]}")
+        menu = ["", f"  {t['title']}", *[f"  {key:>3}. {labels[key]}" for key, _ in ITEMS]]
         try:
-            choice = read(f"\n{t['pick']}: ").strip()
+            choice = asking.pick(f"\n{t['pick']}: ", menu, ask=read, say=out)
         except EOFError:                       # no person at a keyboard (an agent, a pipe): the menu is for people
             out("the menu needs a person at the keyboard; an agent runs the commands themselves")
             return 2

@@ -174,12 +174,12 @@ goals:
   - event log 1 GB
   - marește jurnalul security
   - istoric pornire programe
-  command:who license:
+  who-license:
   - sysinternals license
   - accept the license
   - license window
   - licența sysinternals
-  command:who tools:
+  who-tools:
   - admin tools
   - sysinternals
   - powertoys

@@ -17,6 +17,7 @@
 Runs elevated by default (UAC). --no-elevate to stay unelevated.
 """
 
+from fieldkit import asking
 import argparse
 import os
 import sys
@@ -294,11 +295,10 @@ def menu(cfg):
         ("Status", ["status"]),
     ]
     while True:
-        print()
         for i, (t, _) in enumerate(items, 1):
             print(f"  {i:>2}. {t}")
         print("   0. Exit")
-        ch = input("\nChoose: ").strip()
+        ch = asking.read("\nChoose: ").strip()
         if ch in ("0", "", "q"):
             return 0
         if ch.isdigit() and 1 <= int(ch) <= len(items):
@@ -385,5 +385,5 @@ def main(argv=None):
     except KeyboardInterrupt:
         rc = 130
     if a.pause:
-        input("\nPress ENTER to close...")
+        asking.read("\nPress ENTER to close...")
     return rc

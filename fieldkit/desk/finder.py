@@ -3,6 +3,7 @@
 tool when told to (findstart.py); for a script or a model it only finds. Searching FILES is `fieldkit size find`."""
 from __future__ import annotations
 
+from fieldkit import asking
 import hashlib
 import json
 import os
@@ -441,7 +442,7 @@ def command_words(typed: str) -> list[str]:
     return words
 
 
-def run_command(typed: str, ask=input, run=None) -> int:
+def run_command(typed: str, ask=asking.read, run=None) -> int:
     """A command typed into the menu runs, after one "Run this? [Y/n]". NOT_A_COMMAND (4): it is no command, and the
     caller searches for the words. Never runs what is not a real command, and never without the yes."""
     from fieldkit import aliases

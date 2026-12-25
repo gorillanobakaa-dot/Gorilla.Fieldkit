@@ -17,6 +17,7 @@ Fail closed: no key, no way to ask, a wrong passphrase, an untrusted key -> refu
     prove(action) -> {"ok", "key", "sig", "at", "why"}
     owner_or_proof(action, force, terminal_why) -> (ok, how): a real terminal as before, or --force with the proof
 """
+from fieldkit import asking
 import getpass
 import os
 import shutil
@@ -45,7 +46,7 @@ def _tty_read(prompt):
             import msvcrt  # noqa: F401  - a console exists
             if not sys.stdin or not sys.stdin.isatty():
                 return None
-            return getpass.getpass(prompt)
+            return asking.secret(prompt)
         except Exception:                                    # noqa: BLE001
             return None
     try:
@@ -54,7 +55,7 @@ def _tty_read(prompt):
         return None
     os.close(fd)
     try:
-        return getpass.getpass(prompt)                      # getpass reads /dev/tty itself, echo off
+        return asking.secret(prompt)                      # getpass reads /dev/tty itself, echo off
     except (EOFError, OSError, getpass.GetPassWarning):
         return None
 

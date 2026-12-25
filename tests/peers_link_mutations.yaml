@@ -10,7 +10,7 @@
   swap: ['        raise ValueError("the pairing file''s key does not match its fingerprint: damaged or altered")', '        pass']
   why: a pairing file whose key does not match its fingerprint is refused
 - file: fieldkit/peers/link.py
-  swap: ['        if not hmac.compare_digest(want, str(req.get("mac"))):', '        if False:']
+  swap: ['        if not hmac.compare_digest(want, str(req.get("mac"))):', '    if confirm is None:']
   why: an altered or wrongly keyed request is refused
 - file: fieldkit/peers/link.py
   swap: ['        if abs(self.now() - int(req.get("ts", 0))) > SKEW:', '        if False:']
@@ -31,7 +31,7 @@
   swap: ['    if json.loads(a.read_text(encoding="utf-8")).get("sha256") != hashlib.sha256(p.read_bytes()).hexdigest():', '    if False:']
   why: link.yaml changed after its approval is void
 - file: fieldkit/peers/link.py
-  swap: ['        if not (isatty if isatty is not None else sys.stdin.isatty()):', '        if False:']
+  swap: ['    if confirm is None and (isatty if isatty is not None else sys.stdin.isatty()):', '    if confirm is None:']
   why: approving needs a real terminal
 - file: fieldkit/peers/link.py
   swap: ['    if os.environ.get("FIELDKIT_AUTOPILOT") == "1":', '    if False:']

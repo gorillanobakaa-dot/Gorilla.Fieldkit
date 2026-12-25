@@ -28,8 +28,16 @@ def test_lone_pr_waits_for_company_then_goes(monkeypatch):
     monkeypatch.setattr(batch, "read_journal", lambda repo: [])
     monkeypatch.setattr(batch, "journal", lambda *a, **k: None)
     assert batch.company_wait(".", 7, {"company_min": 10}, now=1000) == 10
-    seen = [{"kind": "company-wait", "pr": 7, "at": 1000}]
+    seen = [{"kind": "company-wait", "pr": 7, "seen": 1000}]
     monkeypatch.setattr(batch, "read_journal", lambda repo: seen)
+    assert batch.company_wait(".", 7, {"company_min": 10}, now=1000 + 300) == 5
+    assert batch.company_wait(".", 7, {"company_min": 10}, now=1000 + 601) == 0
+
+
+def test_company_wait_reads_back_what_the_real_journal_wrote(tmp_path, monkeypatch):
+    monkeypatch.setattr(batch.mp, "state_dir", lambda repo: tmp_path)
+    batch.journal(".", "company-wait", pr=7)                  # a row from before the repair: a date in words only
+    assert batch.company_wait(".", 7, {"company_min": 10}, now=1000) == 10
     assert batch.company_wait(".", 7, {"company_min": 10}, now=1000 + 300) == 5
     assert batch.company_wait(".", 7, {"company_min": 10}, now=1000 + 601) == 0
 

@@ -7,6 +7,7 @@ fieldkit.capture.retention.
 """
 from __future__ import annotations
 
+from fieldkit import asking
 import argparse
 from contextlib import contextmanager
 import ctypes
@@ -864,18 +865,32 @@ def wait_to_close_console():
     try:
         if console_input_available():
             print("\nPress Enter to close this administrator window.", file=sys.stderr, flush=True)
-            sys.stdin.readline()
+            asking.read(ask=lambda _: sys.stdin.readline())
     except (KeyboardInterrupt, OSError, ValueError):
         pass
 
 
-def confirm(args, action: str) -> bool:
+def confirm(args, action: str, screen=()) -> bool:
     if args.yes:
         return True
     if not console_input_available():
         raise ValueError("No interactive terminal. Review the plan and use --yes only if you intend to proceed.")
-    print(f"{action} [y/N] ", end="", file=sys.stderr, flush=True)
-    return sys.stdin.readline().strip().casefold() in {"y", "yes"}
+    def typed(prompt):
+        print(prompt, end="", file=sys.stderr, flush=True)
+        return sys.stdin.readline()
+    return asking.yes(f"{action} [y/n] ", screen, words=("y", "yes"), ask=typed,
+                      say=lambda text: print(text, file=sys.stderr, flush=True))
+
+
+def shown_or_above(args, value, path, stream):
+    """The summary of a move: printed, or, when a person is about to be asked, the lines above that question."""
+    if args.yes or not console_input_available():
+        compact(args, value, path, stream)
+        return ()
+    import io
+    out = io.StringIO()
+    compact(args, value, path, out)
+    return out.getvalue().strip().split("\n")
 
 
 def print_plan(value, stream=None):
@@ -1733,10 +1748,10 @@ def main(profile_name: str, argv=None, *, recycle_fn=None) -> int:
                 compact(args, value, path)
                 return 3 if errors else 0
             status_stream = sys.stderr if args.json else sys.stdout
-            compact(args, value, path, status_stream)
+            above = shown_or_above(args, value, path, status_stream)
             try:
                 prompt = "Send these objects to the platform trash?" if args.clean_slate else "Move these objects into local quarantine?"
-                if not confirm(args, prompt):
+                if not confirm(args, prompt, above):
                     value.update(mode="canceled", moved=0)
                 else:
                     receipts = quarantine(profile, batches, pattern)

@@ -20,6 +20,7 @@ refuses an AI agent's shell even when it has a pty). Accepting assigns the next 
 its row of the master plan (docs/plan/rows/PNNN.md, OPEN) and a small brief for `fieldkit task start` naming it (P144). The store is
 never created by a read: `list`, `brief` and the hook on a missing store say so or stay silent.
 """
+from fieldkit import asking
 import argparse
 import json
 import re
@@ -417,7 +418,7 @@ def parse_answer(text, n):
     return parse_choice(t, n)
 
 
-def review(root=None, ask=input, say=print, now=None):
+def review(root=None, ask=asking.read, say=print, now=None):
     """The owner's walk: the one review of everything that waits (parked ideas and inbox items), see review.py."""
     from . import review as _r
     try:

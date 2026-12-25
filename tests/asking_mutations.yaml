@@ -1,0 +1,16 @@
+# fieldkit mutate --plan tests/asking_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_asking.py
+- file: fieldkit/asking.py
+  swap: ['        elif said or enter:', '        elif True:']
+  why: Enter alone answers the question
+- file: fieldkit/asking.py
+  swap: ["        flush_typed()\n    return (ask", "        pass\n    return (ask"]
+  why: a key pressed before the question answers it
+- file: fieldkit/asking.py
+  swap: ['    if len(lines) > most:', '    if False:']
+  why: lines are cut without saying that there are more
+- file: fieldkit/asking.py
+  swap: ['        if said.lower() == "list":', '        if False:']
+  why: the whole text cannot be read
+- file: fieldkit/asking.py
+  swap: ['    pager.fresh_page()                   # no page break between a person and a question', '    pass']
+  why: a page break stands between a person and a question

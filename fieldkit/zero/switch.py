@@ -6,6 +6,7 @@ machine that already has a Zero (an open net, or a transcript listed in rules/pe
 so a new install starts without a seat it never asked for. Off silences only the check-in and the Zero hints; guards,
 hard lines and `fieldkit inbox add` do not depend on it. Never raises."""
 
+from fieldkit import asking
 import json
 import os
 import sys
@@ -146,7 +147,7 @@ def at_screen():
     return os.environ.get("FIELDKIT_AUTOPILOT") != "1" and not any(os.environ.get(k) for k in NO_PERSON_ENV)
 
 
-def offer(ask=input):
+def offer(ask=asking.read):
     """At the guided first run only, once: ask the plain line. No answer (or anything but y) = OFF. -> True when asked.
     With no person at a screen it asks nothing, reads nothing and records nothing: Zero stays off, the offer waits."""
     d = _read()

@@ -62,6 +62,8 @@ cannot_undo:
   peers-try: "it copies one file to /tmp on the other computer and opens new windows; nothing that existed is changed"
   pid-guarded-stop: a stopped program loses what it had only in memory
 own_undo:
+  who-license: fieldkit who license undo takes back only the acceptances Fieldkit recorded
+  who-tools: fieldkit mandate prereqs undo sysinternals-installed removes the programs with winget
   build-harness: "journaled: fk undo puts the harness task state back, and its own step checkpoints return a working copy to an earlier step; owner decisions stay the owner's"
   fan-installer: "the packaging folder holds its own uninstall scripts (pre_uninstall, post_uninstall) that put the fan driver back"
   voice-hook: "a change of the agent's hook settings is recorded for `fk undo`; `fk quiet` turns the alerts off and `fk speak` on again"
