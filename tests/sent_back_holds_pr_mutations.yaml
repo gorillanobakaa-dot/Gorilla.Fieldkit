@@ -1,0 +1,8 @@
+# The way out of a send_back hold: each check removed once; tests/test_sent_back_holds_pr.py must catch it.
+#   python -m fieldkit mutate --plan tests/sent_back_holds_pr_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sent_back_holds_pr.py
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    if str(head or "") == verdict["head"]:', '    if True:']
+  why: "a change sent back once waits for ever, also after a repair (Zero, 2026-12-25)"
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    if not verdict.get("head"):', '    if False:']
+  why: "a verdict whose commit was not read frees the request: nothing proves that the work changed"

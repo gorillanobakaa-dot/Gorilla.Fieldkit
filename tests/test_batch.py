@@ -1268,9 +1268,14 @@ def test_a_member_whose_head_moved_after_the_merge_stays_open_with_a_comment():
 def test_collect_leaves_out_a_pr_whose_job_was_sent_back_whatever_its_label_says(world):
     world["pr"](1, "feat/a", card="a.txt")
     world["pr"](2, "feat/b", card="b.txt")
-    got = batch.collect(world["gh"], POL, parked=no_parked, sent_back=lambda: {1: "half done"})
+    judged = {m["pr"]: m["head"] for m in batch.collect(world["gh"], POL, parked=no_parked, sent_back=dict)["take"]}
+    back = {1: {"why": "half done", "head": judged[1]}}
+    got = batch.collect(world["gh"], POL, parked=no_parked, sent_back=lambda: back)
     assert [m["pr"] for m in got["take"]] == [2]
-    assert "send_back: half done" in got["left"][0]["why"]
+    assert "send_back and no commit came since: half done" in got["left"][0]["why"]
+    back[1]["head"] = "0" * 40                           # the verdict judged an earlier commit: a repair came since
+    got = batch.collect(world["gh"], POL, parked=no_parked, sent_back=lambda: back)
+    assert sorted(m["pr"] for m in got["take"]) == [1, 2]
 
 
 def test_status_names_a_closed_pr_whose_head_is_not_in_main():

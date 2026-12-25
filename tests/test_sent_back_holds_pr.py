@@ -48,7 +48,27 @@ def test_the_newest_verdict_of_the_owning_job_decides():
                  "reported": "2026-12-25 21:00:00"},
            "b": {"pr": "https://github.com/o/r/pull/8", "verdict": "send_back", "reported": "2026-12-25 20:00:00"},
            "c": {"pr": "https://github.com/o/r/pull/8", "verdict": "pass", "reported": "2026-12-25 21:00:00"}}
-    assert tasks.sent_back_prs(led) == {7: "x"}
+    assert tasks.sent_back_prs(led) == {7: {"why": "x", "head": ""}}
+
+
+def test_a_commit_after_the_verdict_frees_the_request_and_an_unread_head_holds_it():
+    """Zero, 2026-12-25: without a way out a change sent back once waited for ever, also after a repair by hand."""
+    judged = {"why": "half done", "head": "aaa111"}
+    assert "no commit came since: half done" in tasks.held_back(judged, "aaa111")
+    assert tasks.held_back(judged, "bbb222") == ""
+    assert "was not read" in tasks.held_back({"why": "half done", "head": ""}, "bbb222")
+    assert tasks.held_back(None, "bbb222") == ""
+
+
+def test_close_records_the_commit_the_verdict_judged(monkeypatch):
+    wrote = []
+    monkeypatch.setattr(tasks, "hold_pr", lambda rec, gh=None: rec.update(verdict_head="aaa111"))
+    monkeypatch.setattr(tasks, "_append", wrote.append)
+    monkeypatch.setattr(tasks, "stored", lambda tid, note: {"note": note})
+    t = {"id": "T-1", "accept": "x"}
+    tasks._close(t, "done", "n", "https://github.com/o/r/pull/9", "s", lambda *a: {"kind": "send_back", "why": "no"})
+    assert t["verdict_head"] == "aaa111" and wrote[0]["verdict_head"] == "aaa111"
+    assert tasks.sent_back_prs({"T-1": t}) == {9: {"why": "no", "head": "aaa111"}}
 
 
 def test_close_holds_the_pr_when_it_records_a_send_back(monkeypatch):

@@ -1628,7 +1628,7 @@ rules:
   - id: loop.the-batch-merges-the-newest-head-and-the-newest-verdict
     dont: "Close a batch member as merged on the head read when the list was collected, or let the queue read only a label while the owning job's newest verdict is send_back."
     cost: "2026-12-25: batch 3344 closed pull request 3343 as merged without its newest commit b560cbaee (head read 22 s too early); pull request 3338 merged in the same batch with its verdict send_back."
-    do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; collect leaves out a pull request whose job's newest verdict is send_back (tasks.sent_back_prs); `ship batch status` lists LOST closed pull requests; saferemove.save_orphan never moves an earlier kept/ branch."
+    do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; collect leaves out a pull request whose job's newest verdict is send_back, until a commit comes after the one the verdict judged (tasks.sent_back_prs, tasks.held_back); `ship batch status` lists LOST closed pull requests; saferemove.save_orphan never moves an earlier kept/ branch."
     proof: "tests/test_batch.py"
   - id: data.a-fake-writer-hides-what-the-real-one-overwrites
     dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."

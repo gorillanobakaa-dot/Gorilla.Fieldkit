@@ -250,7 +250,8 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked)
         if not why and pr["number"] in back:
-            why = f"its job's newest verdict is send_back: {back[pr['number']][:120]}"
+            from ..lifecycle import tasks
+            why = tasks.held_back(back[pr["number"]], pr.get("headRefOid"))
         leave(pr, why) if why else rest.append(pr)
     need = pol.get("need_checks") or train.NEED_OS
     with ThreadPoolExecutor(READERS) as pool:

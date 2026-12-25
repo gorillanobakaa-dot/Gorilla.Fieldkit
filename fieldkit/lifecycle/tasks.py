@@ -943,7 +943,7 @@ def hold_pr(rec, gh=None):
     try:
         from ..method import train
         gh = gh or train.GH(Path(__file__).resolve().parents[2])
-        train.ready(gh.repo, int(m.group(1)), gh, pending=why)
+        rec["verdict_head"] = (train.ready(gh.repo, int(m.group(1)), gh, pending=why) or {}).get("head") or ""
     except Exception as e:  # noqa: BLE001 - the ledger line is written; a failed hold is said, not hidden
         return f"NOT held: {type(e).__name__}: {e}"
     return why
@@ -1223,24 +1223,43 @@ def _close(t, status, note, pr, source, gate_fn):
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
+    if extra.get("verdict") == "send_back":        # G19.156: the same step that records it holds the pull request
+        held = {"pr": pr, "verdict_why": extra.get("verdict_why")}
+        hold_pr(held)
+        if held.get("verdict_head"):               # the commit the verdict judged: a later one frees the request
+            extra["verdict_head"] = held["verdict_head"]
     kept = stored(t["id"], note)
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
-    if extra.get("verdict") == "send_back":        # G19.156: the same step that records it holds the pull request
-        hold_pr({"pr": pr, "verdict_why": extra.get("verdict_why")})
     return True
 
 
 def sent_back_prs(led=None):
-    """G19.156: -> {pull request number: why} for every pull request whose owning job's NEWEST verdict is send_back.
-    The label is not read: the job's own next push can set it again."""
+    """G19.156: -> {pull request number: {why, head}} for every pull request whose owning job's NEWEST verdict is
+    send_back. The label is not read: the job's own next push can set it again. `head` is the commit the verdict judged
+    ("" when it was not read): `held_back` frees the request once a later commit is its head, else a repair by hand
+    would wait for ever."""
     newest = {}
     for t in (led if led is not None else ledger()).values():
         m = re.search(r"/pull/(\d+)\s*$", str(t.get("pr") or ""))
         if m and t.get("verdict") and str(t.get("reported") or "") >= newest.get(int(m.group(1)), ("",))[0]:
-            newest[int(m.group(1))] = (str(t.get("reported") or ""), t["verdict"], t.get("verdict_why") or "")
-    return {n: why for n, (_, v, why) in newest.items() if v == "send_back"}
+            newest[int(m.group(1))] = (str(t.get("reported") or ""), t["verdict"], t.get("verdict_why") or "",
+                                       str(t.get("verdict_head") or ""))
+    return {n: {"why": why, "head": head} for n, (_, v, why, head) in newest.items() if v == "send_back"}
+
+
+def held_back(verdict, head):
+    """-> one line why the merge queue leaves this pull request (its newest verdict is send_back), or "" when a commit
+    came after the one the verdict judged. A head that was not read holds: nothing proves that the work changed."""
+    if not verdict:
+        return ""
+    why = " ".join(str(verdict.get("why") or "").split())[:120]
+    if not verdict.get("head"):
+        return f"its job's newest verdict is send_back (the commit it judged was not read; a new verdict frees it): {why}"
+    if str(head or "") == verdict["head"]:
+        return f"its job's newest verdict is send_back and no commit came since: {why}"
+    return ""
 
 
 def _checkpoint_done(t):
