@@ -1318,8 +1318,17 @@ def cmd_cards(a):
                               + "".join(f"\n  {n}" for n in d["missing"] + d["stale"])
                               + ("\nNEXT: fieldkit cards commands --write" if d["missing"] or d["stale"] else "")))
         return 3 if missing or stale else 0
-    all_c = cards.all_cards()
     results = cards.test_results()
+    if a.action == "show":
+        c = cards.one_card(a.id)                        # G19.154: one card is built alone, never every tool
+        if not c:
+            raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
+        c["trust"], c["trust_blockers"] = cards.trust(c, results)
+        from .desk import card_debt
+        c["example"] = card_debt.example(c)
+        _emit(c, a.json)
+        return 0
+    all_c = cards.all_cards()
     if a.action == "export":
         # 2026-10-19: Gorilla OpenCode embeds this so it can match a person's request against Fieldkit's tools in
         # milliseconds, with no server start, and put the fitting names in front of a small model (Gemma answered
@@ -1330,16 +1339,6 @@ def cmd_cards(a):
             print(f"wrote {a.id}: {len(out['tools'])} tool(s) from Fieldkit {out['fieldkit_commit']}")
         else:
             print(json.dumps(out, indent=1, ensure_ascii=False))
-        return 0
-    if a.action == "show":
-        hit = [c for c in all_c if c["id"] == a.id]
-        if not hit:
-            raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
-        c = dict(hit[0])
-        c["trust"], c["trust_blockers"] = cards.trust(c, results)
-        from .desk import card_debt
-        c["example"] = card_debt.example(c)
-        _emit(c, a.json)
         return 0
     rows = []
     for c in all_c:
@@ -4852,6 +4851,9 @@ def _main(argv=None):
                   "      `fieldkit --help` lists every command.\n"
                   "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
+    if args[:1] == ["dual-track"] and args[1:2] and args[1] in _DUAL_TRACK_SUBCOMMANDS:
+        # argparse.REMAINDER drops a leading option (--input FILE): hand the rest on untouched (G19.153)
+        return cmd_dual_track(argparse.Namespace(dt_action=args[1], args=list(args[2:]), json=False))
     a, extra = _p.parse_known_args(argv)
     kv = [x for x in extra if "=" in x and not x.startswith("-")]
     if len(kv) != len(extra) or (kv and not isinstance(getattr(a, "args", None), list)):
