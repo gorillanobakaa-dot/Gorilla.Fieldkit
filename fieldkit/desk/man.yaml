@@ -822,7 +822,7 @@ pages:
       out: 'crashed = why a program crashed: crash records and local dumps (full command: fieldkit who crashed)'
     errors:
     - when: no crash record
-      next: fieldkit who crashed NAME --arm (waits for the next crash; ProcDump license accepted by a person)
+      next: fieldkit who crashed NAME --arm (waits for the next crash; fk who-license shows ProcDump's license)
     see:
     - fk who
     - fk memory
@@ -870,6 +870,23 @@ pages:
     see:
     - fk who
     - fk busy
+    - fk startup
+  startup:
+    folder: any folder; it reads what starts with this computer and writes only its own remembered list
+    examples:
+    - args:
+      - startup
+      - --show
+      out: 'startup = everything that starts with this computer, and what is new since you last looked
+        (full command: fieldkit who startup)'
+    errors:
+    - when: it says something is new, changed or gone
+      next: fk startup --all (read the entries), then fk startup --seen when the list is as you want it
+    - when: it says Autoruns is not used
+      next: fk who-tools (what is missing; fieldkit who tools install and fk who-license work under your mandate); tasks, services, Run keys and Startup folders are read without it
+    see:
+    - fk storm
+    - fk who
   retry:
     folder: the Fieldkit checkout; it writes the keeper state (state/keeper/keeper.json)
     examples:
@@ -922,7 +939,7 @@ pages:
     - when: 'NAME: not running now'
       next: the history below it; fieldkit who record so the next start is on record
     - when: license not accepted
-      next: fieldkit who tools; a person opens that Sysinternals tool once and accepts its license
+      next: fieldkit who license (your one yes on the mandate accepts the license for every Sysinternals program)
     - when: 'NEEDS-ADMIN: Linux gives start events only to root'
       next: sudo fieldkit who record
     see:
@@ -1525,7 +1542,7 @@ pages:
       out: 'explorer-dump = save the proof when Windows Explorer next crashes (full command: fieldkit win11 explorer-dump)'
     errors:
     - when: the Sysinternals license is not accepted yet
-      next: the owner runs the one line the refusal shows
+      next: fieldkit who license (your one yes on the mandate accepts it)
     see:
     - fk rm
   rm:

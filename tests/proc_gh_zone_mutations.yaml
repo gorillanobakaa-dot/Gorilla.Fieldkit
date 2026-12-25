@@ -1,0 +1,14 @@
+# A `gh` child on Windows is told its time zone (2026-12-25): each swap must make tests/test_proc_gh_zone.py fail.
+#   python -m fieldkit mutate --plan tests/proc_gh_zone_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_proc_gh_zone.py
+- file: fieldkit/proc.py
+  swap: ["    kw = _zoned(kw, args)\n", ""]
+  why: "the step exists and no start passes it: every gh starts tzutil again"
+- file: fieldkit/proc.py
+  swap: ['    return kw if env.get("TZ") else {**kw, "env": {**env, "TZ": GH_ZONE}}', '    return {**kw, "env": {**env, "TZ": GH_ZONE}}']
+  why: "a time zone the person or the caller chose is replaced"
+- file: fieldkit/proc.py
+  swap: ['!= "win32" or not args or not ghpace.is_gh(args[0]):', '!= "win32" or not args:']
+  why: "git and every other program get a time zone they never asked for (commit dates would move)"
+- file: fieldkit/proc.py
+  swap: ['    if (platform or sys.platform) != "win32" or not args', '    if not args']
+  why: "systems that start nothing for the time zone get the setting too"

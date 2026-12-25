@@ -119,11 +119,31 @@ rules:
     cost: "2026-12-25: one quiet keeper round started 16 `gh` programs (the token 4 times, the open pull requests 5 times, the workflow runs once per status), and each `gh` on Windows starts `tzutil` twice: 46 to 97 programs and 7 to 68 CPU-seconds per round, every 5 minutes, against a budget of 25 and 5."
     do: "Read each list once at the start of the round and hand it to the parts that need it; never reuse an answer after the round changed something on GitHub (a merge, a label, a push)."
     proof: "open: G19.132 (one keeper round reads GitHub once)"
+  - id: loop.what-starts-with-the-computer-is-read-by-a-tool
+    dont: "Trust that a timer was registered the way the code wrote it, look for a logon start by hand in Task Scheduler, or list a helper program (Autoruns) without ever running it."
+    cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."
+    do: "`fieldkit who startup` reads every logon and boot start (125 entries in 0.8 s; Autoruns adds 14 when its license is accepted), marks what is new since the accepted list, and flags a Fieldkit job for once a day or less that starts at logon. `schedule.follow_update` runs the same check right after it writes the timers again."
+    proof: "tests/who_startup_mutations.yaml"
+  - id: owner.a-license-is-one-labelled-line-of-the-mandate
+    dont: "Leave a helper program unusable because 'only a person may accept its license', ask for one yes per program, or have a program write the acceptance with no line the person read and signed."
+    cost: "2026-12-25: Fieldkit named five Sysinternals programs and refused to run any until the owner had opened each one and clicked its license window; two requests for that yes did not run, Autoruns sat unused while a weekly job started at every logon for days, and the owner said the mandate was made for exactly this: one screen, a few plainly labelled lines, one yes."
+    do: "A license a tool needs is ONE machine prerequisite of the mandate (`sysinternals-license` in fieldkit/mandate/owner-wide.prereqs.yaml) that says first what the yes is needed for, then what is accepted and what it costs. `fieldkit who license accept` records the yes for each program and refuses without a mandate in force that carries the line; `fieldkit who license` says who accepted what; undo takes back only what Fieldkit recorded. A new license is a new line there, never a new prompt. The programs themselves come the same way: the line `sysinternals-installed` runs `fieldkit who tools install` (winget, Microsoft's package), which refuses without its line and reads the disk back."
+    proof: "tests/who_license_mutations.yaml"
+  - id: tool.a-warning-names-its-next-command
+    dont: "Ship a command that finds a cause while the warning that sees the symptom names no command, or leave the new command without a tool card in the harness of that warning."
+    cost: "2026-12-25: the resource watchdog had said 'keeper tick: starts 62 programs per run (budget 25)' every five minutes and named nothing to run; `fieldkit who storm` was then shipped with a command card only, in no harness. The owner had to ask where it belongs and whether it would be lost."
+    do: "The warning ends with the command (`fieldkit hog check`: loop_cost and loop_starts end with `fieldkit who storm`, in every language); the command has a tool card in the warning's harness, with its end-to-end job; a test fails when the words or the verb go."
+    proof: "tests/watcher_budget_mutations.yaml"
   - id: loop.looking-is-not-acting
     dont: "Let a status, list or --help command start work, spend money or write a tracked file."
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
     do: "Reading commands only read. Work starts in ONE loop that owns it, once per job, and writes down that it did."
     proof: tests/test_subcommand_help.py
+  - id: loop.a-helper-program-starts-programs-too
+    dont: "Count only the programs your own code starts, or assume a helper (`gh`, a shim, a wrapper) costs one start."
+    cost: "2026-12-25: every `gh` on Windows started `tzutil /g` to learn the time zone, through a shim: 5 reads were 44 programs, 19 of them `tzutil`. A keeper round of 16 reads paid 36 of its 135 programs for a time zone nobody read."
+    do: "Count the helper's own children with `fieldkit who storm` (the line `gh.exe -> tzutil /g`), then give the helper what it asks a program for: `fieldkit/proc.py` sets TZ for every `gh` child on Windows (5 reads: 10 programs, no `tzutil`)."
+    proof: "tests/proc_gh_zone_mutations.yaml"
   - id: loop.a-history-is-read-in-portions
     dont: "Read a whole log or every version of a file into memory at once; a caller that wants one fact never loads the history."
     cost: "2026-12-24: one look for the newest seat change took 790 MB (a log of 161 MB), and the plan count took 300 MB inside the keeper, in 19 of 29 rounds. A laptop with 4 GB stands still."
@@ -569,6 +589,11 @@ rules:
     cost: "A refused merge was recorded as 'the files equal main's'; true, and not the cause. Running the proof on the real commit showed files deleted on main in two minutes (2026-12-22)."
     do: "Run the failing check on the real commit or the real log first; write the cause only after the run shows it, and quote the line."
     proof: "open: no check can see it; fieldkit/build/signatures asks for the run in `source`, nothing asks for the reproduction"
+  - id: code.diagnosis-method-ships-with-the-repair
+    dont: "Fix a fault and keep only the fix; the way the fault was found stays in the session."
+    cost: "2026-12-25: a fault was found by a manual chain of reads; the next session had to find it the same way again."
+    do: "Ship how the fault was found as a `who` verb plus a cookbook procedure with the repair, unasked; the report says tool, cookbook, rule, plan, release: yes or no."
+    proof: "open: nothing checks that a repair brings its diagnosis verb"
   # ---- added 2026-12-22 night: lessons of the repair evening that had no rule yet (plan row G18.33) --------------------
   - id: owner.read-the-answer-of-an-add
     dont: "Take an owner item for filed because the add was called and raised nothing."
@@ -1305,6 +1330,11 @@ rules:
     cost: "2026-12-24: the owner pressed a; the installed copy was a few commits behind, nothing ran, the item left the list as approved, and the owner believed it was signed."
     do: "Check first whether the command can run. If it cannot, say it on the first line and leave the item waiting. Old code means: the files that read the answer changed (review.ANSWERS)."
     proof: "tests/test_review_view.py"
+  - id: owner.a-yes-runs-the-command-in-its-own-shell
+    dont: "Hand every approved command to one shell, leave a command to the owner's hand because it asks for one click, or call a yes lost because the item still reads open."
+    cost: "2026-12-25: the owner said yes to two items. One command began with `Start-Process` (PowerShell): the review's record says 'not runnable' and nothing ran. The other asked for admin rights with `-Verb RunAs`: it was printed as COPY THIS. The owner saw nothing happen, and a session read `state: open` and told him the yes was never saved; it was, with its time."
+    do: "Read the item first: `fieldkit inbox show N --json` (`approved_at` is the yes, `not_run` is why nothing started; state/review-ran.jsonl has every run). A PowerShell command goes to PowerShell (`review_view.powershell`); one click on the Windows prompt is given by the person at the screen (`review.click_here`), never over SSH."
+    proof: "tests/review_apply_mutations.yaml"
   - id: owner.an-order-for-fieldkit-stays-in-fieldkit
     dont: "Carry an order about Fieldkit over to the products it builds (the browser, the coding agent, the kernel), or take a short yes as approval for a decision it would overturn."
     cost: "2026-12-24: five languages, ordered for Fieldkit, were started inside Gorilla OpenCode and planned for Gorilla Firefox, whose written decision is English only. Three jobs and one merged change nobody had asked for."
@@ -1530,3 +1560,8 @@ rules:
     cost: "2026-12-25: the program ended between the two questions, and main turned red after a change to one document. The next repair waited, and the keeper prepared to undo a change that was right."
     do: "Read the status once, and take NoSuchProcess as the answer: it is gone (`gone` in tests/test_sweep_reaps.py)."
     proof: "tests/sweep_reaps_mutations.yaml"
+  - id: loop.a-repair-reaches-the-cookbook-too
+    dont: "Close a repair with the source fix and its test alone."
+    cost: "2026-12-24: a fault was fixed in one project and the same fault stayed in the project cookbook and in sibling projects, so the next build met it again."
+    do: "Every repair also adds the project cookbook step, a dont.yaml rule and a check of the sibling projects, and the report says yes or no for each."
+    proof: "projects/fieldkit/cookbook.yaml"

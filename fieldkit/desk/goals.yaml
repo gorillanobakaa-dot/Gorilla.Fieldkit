@@ -153,7 +153,14 @@ goals:
   - cine vorbeste pe retea
   - ce program foloseste internetul
   - tcpview
-  command:who storm:
+  who-startup:
+  - what starts with the computer
+  - startup programs
+  - programs that start at logon
+  - autoruns
+  - something new starts by itself
+  - ce porneste odata cu calculatorul
+  who-storm:
   - the computer is slow after it starts
   - who starts all these programs
   - hundreds of processes
@@ -167,6 +174,11 @@ goals:
   - event log 1 GB
   - marește jurnalul security
   - istoric pornire programe
+  command:who license:
+  - sysinternals license
+  - accept the license
+  - license window
+  - licența sysinternals
   command:who tools:
   - admin tools
   - sysinternals

@@ -7,7 +7,7 @@ Windows Error Reporting is off here (telemetry cut) and stays off, so there is n
 (`sysinternals_dir` in fieldkit.local.json) watches instead: nothing is sent anywhere. The dump holds Explorer's
 memory (file names, window titles), so it stays in the git-ignored state/ folder. It runs until a crash; stop it with
 Ctrl+C, not from Task Manager (ending a debugger can end what it watches). The Sysinternals license is the owner's to
-accept: until then nothing is started.
+accept, once, on the mandate's approve screen (`fieldkit who license`): until then nothing is started.
 """
 import sys
 from pathlib import Path
@@ -49,8 +49,8 @@ def run(print_only=False, out=print, platform=sys.platform, accepted=eula_accept
         out(" ".join(f'"{a}"' if " " in a else a for a in argv))
         return 0
     if not accepted():
-        out("REFUSED: the Sysinternals license is not accepted yet, and only the owner may accept it. "
-            f'Once, at a terminal: "{exe}" -accepteula -?')
+        out("REFUSED: the Sysinternals license is not accepted yet. Your one yes on the mandate accepts it "
+            "(the line sysinternals-license).\nNEXT: fieldkit who license")
         return 3
     folder.mkdir(parents=True, exist_ok=True)
     out(f"waiting for Explorer to crash; the dump goes to {folder} (Ctrl+C stops watching)")

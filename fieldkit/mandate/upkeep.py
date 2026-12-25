@@ -440,6 +440,18 @@ def renewed_text(path, days, today=None, source=None):
     return out, new
 
 
+def door_screen(lines, old_doors):
+    """The doors as the renew screen shows them. What this yes ADDS comes first, as its own short list (owner
+    2026-12-25: a person reads the top of a screen, and one new line was lost in the middle of a hundred old ones);
+    then every door as before, the new ones marked NEW. old_doors None: only the date changes, nothing is new."""
+    fresh = [x for x in lines if old_doors is not None and x not in old_doors and not x.startswith("ends:")]
+    top = []
+    if fresh:
+        top = [f"YOUR YES ADDS {len(fresh)} NEW line(s). Read these first:"] + [f"  + {x}" for x in fresh] + \
+              ["EVERY door, old and new (the new ones marked NEW):"]
+    return top + [f"  - {'NEW ' if x in fresh else ''}{x}" for x in lines]
+
+
 def renew(path, passphrase, confirmed, days=7, today=None, source=None):
     """-> (code, message). The passphrase is checked before the file changes; a failed seal restores the old one."""
     from cryptography.hazmat.primitives import serialization
@@ -527,9 +539,7 @@ def main(action, r, argv):
         else:
             print(f"The mandate CHANGES to {source}. Doors marked NEW were not in the one you approved before; every "
                   "door, for every session on every computer that trusts your key:")
-        for line in M.doors(m):
-            fresh = old_doors is not None and line not in old_doors and not line.startswith("ends:")
-            print(f"  - {'NEW ' if fresh else ''}{line}")
+        print("\n".join(door_screen(M.doors(m), old_doors)))
         print("NOT COVERED: these stay yours, whatever the mandate says (and what enforces each):")
         for line in M.not_covered():
             print(f"  - {line}")
