@@ -242,11 +242,10 @@ def mark(part, value=None):
     return value
 
 
+#: "job" is set in a loop whose children are counted. A daemon it starts (the merge queue run, a watcher) is no cost
+#: of the loop: fieldkit.proc reads this and lets it leave the count. 2026-12-25: a keeper round recorded 562
+#: CPU-seconds, 557 of them by programs it started, rested the full hour, and so did the next one (G19.157).
 _KIDS = {"job": None}
-#: Set in a loop whose children are counted. A daemon it starts (a job worker, a watcher) is no cost of the loop: it
-#: leaves the count (fieldkit.proc). 2026-12-25: a keeper round that started two model jobs recorded 562 CPU-seconds,
-#: 557 of them the jobs', rested the full hour, and so did the next one (G19.157).
-COUNTED = "FIELDKIT_COUNTED"
 
 
 def count_children():
@@ -259,7 +258,6 @@ def count_children():
     if sys.platform != "win32":
         return True
     if _KIDS["job"]:
-        os.environ[COUNTED] = "1"
         return True
     try:
         import ctypes
@@ -283,7 +281,6 @@ def count_children():
         if not k.AssignProcessToJobObject(job, k.GetCurrentProcess()):
             return False
         _KIDS["job"] = job
-        os.environ[COUNTED] = "1"                   # `task start` below us starts the worker: it must know too
         return True
     except Exception:  # noqa: BLE001 - a count is a report: the loop runs without it
         return False

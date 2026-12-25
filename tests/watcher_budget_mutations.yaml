@@ -51,10 +51,7 @@
   swap: ['"busy", "storm", "startup"', '"busy", "startup"']
   why: "the warning names a command that is not there"
 - file: fieldkit/proc.py
-  swap: ["    return {**kw, \"env\": {k: v for k, v in env.items() if k != COUNTED}} if counted else kw", "    return kw"]
-  why: "G19.157: a daemon that left the count does not tell its own children they are counted"
-- file: fieldkit/proc.py
-  swap: ["    counted = bool(env.get(COUNTED))", "    counted = False"]
+  swap: ["    if not (low or counted):\n        return kw", "    if not low:\n        return kw"]
   why: "G19.157: a daemon a counted loop starts leaves the count, so its work is not on the loop's bill"
 - file: fieldkit/hog/registry.py
   swap: ["    kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}", "    kids = {}"]

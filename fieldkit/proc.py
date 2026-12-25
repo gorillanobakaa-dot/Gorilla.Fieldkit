@@ -91,21 +91,23 @@ def _zoned(kw: dict, args=(), platform=None) -> dict:
     return kw if env.get("TZ") else {**kw, "env": {**env, "TZ": GH_ZONE}}
 
 
-COUNTED = "FIELDKIT_COUNTED"          # fieldkit/hog/registry.py sets it in a loop whose children are counted
 BREAKAWAY = 0x01000000                # CREATE_BREAKAWAY_FROM_JOB
 
 
-def _leaves(kw: dict, low: bool) -> dict:
+def _counted() -> bool:
+    """True in a loop that counts what its children cost (fieldkit/hog/registry.py count_children, Windows)."""
+    reg = sys.modules.get("fieldkit.hog.registry")
+    return bool(reg and reg._KIDS.get("job"))
+
+
+def _leaves(kw: dict, low: bool, counted: bool) -> dict:
     """kw of a daemon or a person's window (Windows). It must outlive us, so it leaves our kill-on-close job
-    (core/lowprio.py); and it is no cost of the loop that started it, so it leaves that loop's count too and its own
-    children are not told they are counted. 2026-12-25: a keeper round paid for the two model jobs it started (557 of
-    562 CPU-seconds) and rested an hour after each such round (G19.157)."""
-    env = kw.get("env") if kw.get("env") is not None else os.environ
-    counted = bool(env.get(COUNTED))
+    (core/lowprio.py); and it is no cost of the loop that started it, so it leaves that loop's count too.
+    2026-12-25: a keeper round paid for the merge queue run it started (557 of 562 CPU-seconds were its programs')
+    and rested an hour after each such round (G19.157)."""
     if not (low or counted):
         return kw
-    kw = {**kw, "creationflags": (kw.get("creationflags", 0) or 0) | BREAKAWAY}
-    return {**kw, "env": {k: v for k, v in env.items() if k != COUNTED}} if counted else kw
+    return {**kw, "creationflags": (kw.get("creationflags", 0) or 0) | BREAKAWAY}
 
 
 def _prepare(kw: dict, args=()) -> dict:
@@ -118,7 +120,7 @@ def _prepare(kw: dict, args=()) -> dict:
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
         from fieldkit.core import lowprio
-        return _leaves(kw, lowprio.active())
+        return _leaves(kw, lowprio.active(), _counted())
     shared = _shared_console()
     out, err = kw.get("stdout"), kw.get("stderr")
     captured = kw.get("capture_output") or (out is not None and err is not None)

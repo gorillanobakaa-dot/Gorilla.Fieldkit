@@ -192,16 +192,14 @@ def test_a_daemon_a_loop_starts_is_no_cost_of_the_loop():
     them the programs', and rested the full hour; the next such round did the same. A daemon leaves the count; a child
     the loop waits for stays in it. Fails when a daemon is billed to the loop again."""
     from fieldkit import proc
-    kw = {"creationflags": proc.BACKGROUND, "env": {"A": "1", registry.COUNTED: "1"}}
-    out = proc._leaves(kw, low=False)
-    assert out["creationflags"] & proc.BREAKAWAY and registry.COUNTED not in out["env"] and out["env"]["A"] == "1"
-    assert proc._leaves({"creationflags": proc.BACKGROUND, "env": {"A": "1"}}, low=False)["creationflags"] == proc.BACKGROUND
-    low = proc._leaves({"creationflags": proc.BACKGROUND, "env": {"A": "1"}}, low=True)
-    assert low["creationflags"] & proc.BREAKAWAY and low["env"] == {"A": "1"}, "the kill-on-close job is left as before"
-    assert proc.COUNTED == registry.COUNTED
+    kw = {"creationflags": proc.BACKGROUND, "env": {"A": "1"}}
+    assert proc._leaves(kw, low=False, counted=True) == {"creationflags": proc.BACKGROUND | proc.BREAKAWAY, "env": {"A": "1"}}
+    assert proc._leaves(kw, low=False, counted=False) == kw, "nothing to leave: the start is unchanged"
+    assert proc._leaves(kw, low=True, counted=False)["creationflags"] & proc.BREAKAWAY, "the kill-on-close job is left as before"
     if os.name != "nt":
+        assert proc._counted() is False
         return                      # elsewhere the system counts only a child the loop waited for: a daemon never was
-    assert registry.count_children() is True and os.environ.get(registry.COUNTED) == "1"
+    assert registry.count_children() is True and proc._counted() is True
     own = lambda: sum(psutil.Process().cpu_times()[:2])  # noqa: E731
     before = registry.children_cost(own())["procs"]
     nul = __import__("subprocess").DEVNULL
@@ -217,13 +215,14 @@ def test_a_costly_round_names_the_part_whose_programs_cost_it():
     seconds). Fails when the row leaves out what each part's programs cost."""
     from fieldkit import proc
     assert registry.count_children() is True
+    registry.mark("before")          # what this test process started before now is not the round's
     registry.mark("look")
     for _ in range(3):
         assert proc.run([sys.executable, "-c", BURN]).returncode == 0
     registry.mark("job_start")
     registry.note_loop("keeper tick")
     parts = registry.loops()[-1].get("kids_parts") or {}
-    assert parts.get("job_start", 0) >= 1.0 and parts.get("look", 0) < parts["job_start"], parts
+    assert parts.get("job_start", 0) >= 1.0 and "look" not in parts, parts
 
 
 def test_a_resting_loop_says_so_and_why():
