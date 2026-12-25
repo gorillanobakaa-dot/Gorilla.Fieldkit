@@ -52,10 +52,10 @@ def gate(root="."):
     """The push gate (preflight.yaml license-line): None, or the programs with a license the line does not name.
     2026-12-25: a job added five programs with a license to who.yaml; `who tools install` and `who license accept` run
     under the person's one yes, so the yes would have covered programs the signed line does not show."""
-    import yaml
+    from ..core.settings import load_yaml
     root = Path(root)
-    cfg = yaml.safe_load((root / "fieldkit" / "who" / "who.yaml").read_text(encoding="utf-8")) or {}
-    pre = yaml.safe_load((root / "fieldkit" / "mandate" / "owner-wide.prereqs.yaml").read_text(encoding="utf-8")) or {}
+    cfg = load_yaml((root / "fieldkit" / "who" / "who.yaml").read_text(encoding="utf-8")) or {}
+    pre = load_yaml((root / "fieldkit" / "mandate" / "owner-wide.prereqs.yaml").read_text(encoding="utf-8")) or {}
     line = next((e for e in pre.get("machine_prerequisites") or [] if isinstance(e, dict) and e.get("id") == ENTRY), None)
     if line is None:
         return f"the mandate has no line {ENTRY}, and who.yaml has programs with a license" if keys(cfg) else None
