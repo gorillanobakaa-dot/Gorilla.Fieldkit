@@ -300,3 +300,12 @@ def test_g17_107_a_held_page_that_may_not_be_cut_shorter_leaves_none_of_the_old_
     core.write(CFG, toy, out)
     monkeypatch.undo()
     assert "# ROADMAP: Toy" in out.read_text(encoding="utf-8") and "old page" not in out.read_text(encoding="utf-8")
+
+
+def test_stages_read_the_master_plan_titles_and_skip_dropped(tmp_path):
+    rows = tmp_path / "docs" / "plan" / "rows"
+    rows.mkdir(parents=True)
+    (rows / "E8.md").write_text("---\nstate: OPEN\nplan: the page names each stage\n---\nbody\n")
+    (rows / "E9.md").write_text("---\nstate: DROPPED (not needed)\nplan: gone row\n---\nbody\n")
+    stages, _ = cli.guess_stages(tmp_path)
+    assert [(s["id"], s["title"]) for s in stages] == [("E8", "the page names each stage")]

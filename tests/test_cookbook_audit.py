@@ -21,6 +21,33 @@ def run(books, **kw):
     return audit.audit(books=books, **kw)
 
 
+def test_the_push_gate_names_a_step_that_nothing_real_enforces(tmp_path):
+    """2026-12-25: `ci:test_profiles.py` for tests/capture/test_profiles.py passed the push and cost a CI run."""
+    assert audit.gate() is None
+    book = tmp_path / "projects" / "demo" / "cookbook.yaml"
+    book.parent.mkdir(parents=True)
+    (tmp_path / "tests" / "capture").mkdir(parents=True)
+    (tmp_path / "tests" / "capture" / "test_profiles.py").write_text("", encoding="utf-8")
+    real = (audit.ROOT / "projects" / "fieldkit" / "cookbook.yaml").read_text(encoding="utf-8")
+    assert real.count("ci:capture/test_profiles.py") == 1
+    book.write_text(real, encoding="utf-8")
+    wrong = "demo/first-screen-question/Q2: ci:test_profiles.py: tests/test_profiles.py does not exist"
+    assert wrong not in audit.audit(tmp_path)["problems"]
+    book.write_text(real.replace("ci:capture/test_profiles.py", "ci:test_profiles.py"), encoding="utf-8")
+    assert wrong in audit.audit(tmp_path)["problems"]
+    monkey = {"problems": [wrong] + [f"p{i}" for i in range(6)]}
+    real_audit, audit.audit = audit.audit, lambda root: monkey
+    try:
+        said = audit.gate(tmp_path)
+    finally:
+        audit.audit = real_audit
+    assert said.startswith(wrong) and said.endswith("and 2 more")
+    two = real.replace('does: "Run the push check, which', 'does: "Run it. The push check', 1)
+    assert two != real
+    book.write_text(two, encoding="utf-8")
+    assert audit.gate(tmp_path).startswith("demo/cookbook.yaml: new-test-once/N1: does must be one sentence on one line")
+
+
 def test_shipped_cookbooks_are_all_enforced_by_something_real():
     r = audit.audit()
     assert r["problems"] == [] and r["steps"] > 50

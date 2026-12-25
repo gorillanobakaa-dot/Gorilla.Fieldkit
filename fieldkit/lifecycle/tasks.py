@@ -930,6 +930,23 @@ def sent_back(rec, task):
     so the job keeps its place and its pull request until that process ends (settle() then judges it again). Written
     as failed while it worked, it was counted as a free place and a second job started on the same work (2026-12-22)."""
     _append(dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else rec)
+    hold_pr(rec)
+
+
+def hold_pr(rec, gh=None):
+    """G19.156: the reviewer sent the job back, so its pull request is not final: the same step as `fieldkit ship ready
+    PR --pending TEXT`, so the merge queue leaves it. -> one line (why) or "" when there is no pull request to hold."""
+    m = re.search(r"(\d+)\s*$", str(rec.get("pr") or ""))
+    if not m or (gh is None and os.environ.get("PYTEST_CURRENT_TEST")):   # a test never calls the real GitHub
+        return ""
+    why = "sent back by its reviewer: " + " ".join(str(rec.get("verdict_why") or "the job's claim failed").split())[:160]
+    try:
+        from ..method import train
+        gh = gh or train.GH(Path(__file__).resolve().parents[2])
+        train.ready(gh.repo, int(m.group(1)), gh, pending=why)
+    except Exception as e:  # noqa: BLE001 - the ledger line is written; a failed hold is said, not hidden
+        return f"NOT held: {type(e).__name__}: {e}"
+    return why
 
 
 def not_finished(tid, task, branch, pr, source, note):

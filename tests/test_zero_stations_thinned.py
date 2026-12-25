@@ -4,6 +4,7 @@ comms check moves a station that ended over two days ago to an archive; nothing 
 again gets its own record back. Windows and Linux alike (no system call)."""
 import pytest
 
+from fieldkit.peers import unread_ledger
 from fieldkit.zero import channels as ch
 from fieldkit.zero import net
 
@@ -154,3 +155,96 @@ def test_a_source_that_failed_is_named_and_github_is_not_said_twice():
     said = gather.not_read(f, lambda key, names: names)
     assert said == [f"{gather.NAMES['net']}, {gather.NAMES['tidy']}"] and gather.not_read({}, None) == []
     assert all("{names}" in p["source_lost"] for p in gather.phrases().values())
+
+
+HAND, FAR = f"codex:hand@{HOST}", "gemini:far@HOSTB"
+
+
+def quiet_net(now):
+    """A hand station with a known session and one on another computer, both silent for ten days, neither proven over;
+    one the hook checked in (proven over); Zero and NEW alive."""
+    registry(**{HAND: (T0, {"session": "known-session"}), FAR: (T0, {}), OLD: (now - DAY, {"via": "hook"}),
+                NEW: (now, {"via": "hook"}), ZERO: (now, {"via": "hook"}), GEM: (now, {"via": "hook"})})
+
+
+def test_a_station_silent_for_days_is_quiet_never_ended_and_keeps_its_one_alarm():
+    now, box = T0 + 10 * DAY, []
+    quiet_net(now)
+    for t in (now, now + 60):
+        r = net.check(heal=False, now=t, inbox_add=lambda *a: box.append(a), board=False)
+    states = {x["station"]: x["state"] for x in r["rows"]}
+    assert states[HAND] == states[FAR] == "QUIET" and states[OLD] == "ENDED" and states[NEW] == "UP"
+    assert r["level"] == net.WARN and not r["unanswered"]      # neither lost nor an alarm at every check
+    assert len(box) == 1 and "2 station(s) MISSING" in box[0][0]      # one line for both, once
+    assert HAND in box[0][1] and FAR in box[0][1]
+    assert {HAND, FAR} <= names()                              # folded, never removed on time alone
+    assert "; 2 QUIET" in net.board_row(r["net"], r["rows"], now)
+
+
+def test_the_quiet_alarm_is_tried_again_when_the_inbox_write_failed():
+    now, box = T0 + 10 * DAY, []
+    quiet_net(now)
+
+    def broken(*a):
+        raise OSError("disk full")
+    net.check(heal=False, now=now, inbox_add=broken, board=False)
+    net.check(heal=False, now=now + 60, inbox_add=lambda *a: box.append(a), board=False)
+    assert len(box) == 1
+
+
+def test_the_station_list_shows_the_living_first_and_counts_the_rest():
+    now = T0 + 10 * DAY
+    quiet_net(now)
+    r = net.status(now=now)
+    assert r["level"] == net.WARN
+    text = "\n".join(net.status_lines(r))
+    assert "2 silent over 2 days, not proven over: fieldkit zero status --all" in text
+    assert "1 session(s) over, not listed: fieldkit zero status --all" in text
+    assert HAND not in text and FAR not in text and OLD not in text
+    everything = "\n".join(net.status_lines({**r, "everything": True}))
+    assert HAND in everything and FAR in everything and OLD in everything
+    assert everything.index(NEW) < everything.index(HAND)      # by name alone "codex:hand" would stand after "claude:"
+    assert everything.index(NEW) < everything.index(OLD)       # "claude:cccc" sorts before "claude:dddd": the state decides
+
+
+def test_a_roll_call_counts_the_quiet_stations_in_one_line():
+    now = T0 + 10 * DAY
+    quiet_net(now)
+    r = net.roll(net.load_net(), now)
+    assert {x["station"]: x["status"] for x in r["rows"]}[HAND] == "QUIET"
+    assert net.roll_level(r["rows"]) == net.WARN and not r["unanswered"]
+    out = "\n".join(net.roll_lines({**r, "rollcall": {"id": "R-1"}}))
+    assert "2 silent over 2 days" in out and HAND not in out
+
+
+def to_zero(now, text="roadblock"):
+    return net.send(f"claude:bbbbbbbb@{HOST}", text, to="zero", now=now)
+
+
+def test_a_note_to_a_silent_zero_says_so_to_the_sender_and_once_to_the_owner():
+    now = T0 + 20 * 3600
+    registry()
+    told = []
+    r = to_zero(now)
+    assert "NO PROOF OF A LIVE ZERO" in r["zero_silence"] and "20 h" in r["zero_silence"]
+    assert "read no note in the last 2 days" in r["zero_silence"]
+    for t in (now + 60, now + 3600, now + 7200):
+        net.check(heal=False, now=t, inbox_add=lambda *a: told.append(a), board=False)
+    assert len([t for t in told if t[0] == unread_ledger.SEAT_TITLE]) == 1  # said once, not at every check
+
+
+def test_an_idle_zero_that_is_proven_alive_is_not_called_unproven(monkeypatch):
+    now = T0 + 20 * 3600
+    registry()
+    unread_ledger.register("net", "M-old", ZERO, "claude:x@HOSTA", "x", ts=now - 7300, now=now - 7300)
+    unread_ledger.mark("M-old", "acked", by=ZERO, now=now - 7200)
+    monkeypatch.setattr(net.alive, "proof", lambda *a: (False, "its process is running"))
+    said = to_zero(now)["zero_silence"]
+    assert said.startswith("Zero is alive but has written nothing for 20 h") and "NO PROOF" not in said
+    assert "it last read a note 2 h ago" in said
+
+
+def test_a_zero_that_holds_its_lease_or_another_addressee_adds_no_line():
+    registry(**{NEW: (T0, {"via": "hook"})})
+    assert to_zero(T0 + 60)["zero_silence"] == ""
+    assert net.send(ZERO, "x", to=NEW, now=T0 + 90)["zero_silence"] == ""

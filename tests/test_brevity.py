@@ -289,3 +289,29 @@ def test_full_local_uuid_matches_a_short_row_id():
 def test_a_record_filed_under_the_local_id_also_allows_the_archive(tmp_path, monkeypatch):
     brevity.write_record("local_x", True, [], [], now=T0 + 60)
     assert refusal(tmp_path, monkeypatch) is None
+
+
+def test_old_silent_sessions_are_folded_into_one_count():
+    rows = [{"state": "working", "age_min": 5000}, {"state": "waiting-on-pr", "age_min": 50000},
+            {"state": "idle", "age_min": 10}]
+    live, n = brevity.fold_old(rows)
+    assert len(live) == 2 and n == 1
+
+
+def _row(i, state, age_min):
+    return {"id": f"local_{i}", "title": i, "state": state, "age_min": age_min}
+
+
+def test_the_session_list_shows_who_works_first_and_counts_the_silent(monkeypatch, capsys):
+    rows = [_row("idle", "idle", 10), _row("ancient", "waiting-on-pr", 50000), _row("young", "idle", 5),
+            _row("busy", "working", 5000)]
+    text = brevity.sitrep_text(rows, "all", False)
+    assert [next(n for n in ("busy", "young", "idle ", "1 more silent") if n in x) for x in text] == \
+        ["busy", "young", "idle ", "1 more silent"]
+    assert "fk sitrep-of all --all" in text[-1] and not any("ancient" in x for x in text)
+    every = brevity.sitrep_text(rows, "all", True)
+    assert len(every) == 4 and "busy" in every[0] and "ancient" in every[-1]
+    monkeypatch.setattr(brevity, "sitrep", lambda target: rows)
+    monkeypatch.setattr(brevity, "hold_text", lambda: "")
+    brevity.main(["sitrep", "all"])
+    assert "(4 read from disk" in capsys.readouterr().out      # endex all acts on the folded ones too

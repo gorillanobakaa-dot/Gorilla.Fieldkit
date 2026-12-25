@@ -272,3 +272,37 @@ def test_capture_clean_list_apps(capsys):
     assert rc == 0
     rows = json.loads(capsys.readouterr().out)
     assert sorted(r["id"] for r in rows) == list(ALL_TEN)
+
+
+@pytest.mark.timeout(60, method="thread")       # no signal handler: the leak guard counts a changed SIGALRM
+def test_restore_with_details_asks_before_the_file_list(tmp_path, monkeypatch):
+    """G19.147: the question stands on the first screen; the list is behind `list`."""
+    from fieldkit import asking
+    monkeypatch.setattr(P, "processes", lambda pattern: [])
+    native = tmp_path / "qwen-profile"
+    (native / "logs").mkdir(parents=True)
+    for i in range(30):
+        (native / "logs" / f"f{i}.log").write_text("x", encoding="utf-8")
+    common = ["--skip-appdata", "--root", f"native={native}", "--root", f"runtime={tmp_path / 'absent-rt'}"]
+    rep = tmp_path / "apply.json"
+    assert P.main("qwen", ["--apply", "--yes", *common, "--report", str(rep)]) == 0
+    manifest = json.loads(rep.read_text(encoding="utf-8"))["manifests"][0]
+    monkeypatch.setattr(P, "console_input_available", lambda: True)
+    answers = iter(["list", "n"])
+    monkeypatch.setattr(P.sys, "stdin", type("S", (), {"readline": lambda self: next(answers) + "\n"})())
+    with asking.counting() as seen:
+        P.main("qwen", ["--restore", manifest, "--details", *common, "--report", str(tmp_path / "r.json")])
+    assert seen.first is not None and seen.first <= asking.MOST
+    assert seen.lines - seen.first >= 30            # every one of the 30 files, behind `list`
+
+
+def test_a_stream_of_the_programs_own_is_never_swapped_for_the_console(monkeypatch):
+    """2026-12-25: on Windows a test's typed answer and its counted screen were swapped for the real console, and
+    CI stood still for 89 minutes at a keyboard nobody sat at. A missing stream is still given one."""
+    import io
+    typed, shown = io.StringIO("n\n"), io.StringIO()
+    monkeypatch.setattr(P.sys, "stdin", typed)
+    monkeypatch.setattr(P.sys, "stdout", shown)
+    monkeypatch.setattr(P.sys, "stderr", shown)
+    P.restore_windows_console_streams()
+    assert P.sys.stdin is typed and P.sys.stdout is shown and P.sys.stderr is shown

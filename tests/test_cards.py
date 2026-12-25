@@ -98,7 +98,7 @@ def test_readiness_counts_and_docs_block(tmp_path, monkeypatch):
 def test_cards_cache_is_used_and_invalidated(tmp_path, monkeypatch):
     monkeypatch.setattr(cards, "CACHE", tmp_path / "cache.json")
     calls = []
-    monkeypatch.setattr(cards, "_build_cards", lambda: calls.append(1) or [{"id": "x"}])
+    monkeypatch.setattr(cards, "_build_cards", lambda keep=None, known=None: calls.append(1) or [{"id": "x"}])
     sig = ["s1"]
     monkeypatch.setattr(cards, "_signature", lambda: sig[0])
     assert cards.all_cards() == [{"id": "x"}] and cards.all_cards() == [{"id": "x"}]
