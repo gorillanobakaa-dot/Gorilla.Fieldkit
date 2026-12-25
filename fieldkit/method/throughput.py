@@ -1,4 +1,4 @@
-# Version: 2.0.0 · updated 26-12-23
+# Version: 2.1.0 · updated 26-12-25
 """The throughput alarm: main had no merge for too long while the merge train has work.
 
 2026-12-11: from 01:15 five batches went red, one merge in hours, and nothing rang. 2026-12-23: 15 batches built, 1
@@ -48,17 +48,29 @@ def built_after(rows, merged):
     return [(at, m) for at, m in built if at > merged]
 
 
+def green_since(slug, now, green):
+    """-> {pull request number: epoch of the first pass that saw it green}. One that is no longer green is forgotten."""
+    path = home(slug) / "greenseen.json"
+    old = _read(path, {}) or {}
+    seen = {str(int(n)): old.get(str(int(n)), now) for n in green}
+    if seen != old:
+        _write(path, seen)
+    return seen
+
+
 def stall(slug, now, after_min=45, rows=(), green=()):
     """-> None, or {"id", "min", "queue"}. `rows` = the train journal, `green` = numbers of green pull requests that
     carry the train label. Work waits when a batch was built after the last merge or a green labelled PR is open.
-    The clock starts at the last merge, or at the first batch built after it. The id names one stall: it changes only
-    when main moves."""
+    The clock starts when work first waited: the first batch built after the last merge, or the first pass that saw a
+    queued PR green, never before that merge. An empty queue is no stall, however long ago main moved (2026-12-25:
+    "474 min" for a PR opened minutes before). The id names one stall: it changes only when main moves."""
     merged = last_merge(slug, rows) or 0
     built = built_after(rows, merged)
-    queue = sorted({int(n) for n in green} | {int(n) for _, m in built for n in m})
+    seen = green_since(slug, now, green)
+    queue = sorted({int(n) for n in seen} | {int(n) for _, m in built for n in m})
     if not queue:
         return None
-    since = max(merged, min([at for at, _ in built], default=merged))
+    since = max(merged, min([at for at, _ in built] + list(seen.values())))
     if now - since < float(after_min) * 60:
         return None
     return {"id": str(int(merged)), "min": int((now - since) // 60), "queue": queue}

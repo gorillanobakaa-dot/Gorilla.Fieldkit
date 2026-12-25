@@ -810,6 +810,11 @@ rules:
     cost: "2026-12-23: `ship numbers` said 0.8 min from green to merged (median of 52) while green PRs waited over 3 h for a batch that never merged."
     do: "Beside every median of finished items, print the oldest item still waiting."
     proof: tests/test_queue_time_shows_the_long_wait.py
+  - id: data.a-wait-is-counted-from-when-the-work-waits
+    dont: "Say how long work has waited by counting from the last thing that was finished."
+    cost: "2026-12-25: the stall alarm said no merge for 474 min and started a paid diagnosis job; the only PR waiting was minutes old, the rest of the time the queue was empty."
+    do: "Start the clock when the waiting work was first seen ready, never before the last finish. An empty queue is no stall."
+    proof: tests/test_flaky_auto.py
   - id: data.a-cut-list-is-not-a-whole
     dont: "Divide what a capped listing returned by the whole period, or let two commands count the same thing."
     cost: "2026-12-24: `ship numbers` read 400 closed requests, divided by 7 days and said 44.7 merges a day; GitHub counted 314 on the last whole day and `fk kpi` was right."

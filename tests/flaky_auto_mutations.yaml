@@ -35,3 +35,8 @@
   - '    return [(at, m) for at, m in built if at > merged]'
   - '    return built'
   why: a batch built before the last merge is not waiting
+- file: fieldkit/method/throughput.py
+  swap:
+  - '    since = max(merged, min([at for at, _ in built] + list(seen.values())))'
+  - '    since = max(merged, min([at for at, _ in built], default=merged))'
+  why: hours with an empty queue are not a stall
