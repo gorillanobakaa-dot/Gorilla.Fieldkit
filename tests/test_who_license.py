@@ -101,6 +101,17 @@ def test_the_mandate_shows_the_license_as_one_plain_line():
     assert len(license.keys()) == 5, "who.yaml and the mandate line name the same five programs"
 
 
+def test_the_renew_screen_shows_what_the_yes_adds_first():
+    from fieldkit.mandate import upkeep
+    old = ["push feat/*", "ends: 2027-01-01"]
+    new = ["push feat/*", "YOUR YES IS NEEDED FOR: x. MACHINE PREREQUISITE sysinternals-license", "ends: 2027-02-09"]
+    s = upkeep.door_screen(new, old)
+    assert s[0] == "YOUR YES ADDS 1 NEW line(s). Read these first:" and s[1] == "  + " + new[1]
+    assert s[3:] == ["  - push feat/*", "  - NEW " + new[1], "  - ends: 2027-02-09"], "every door still shown; a date is not new"
+    assert upkeep.door_screen(new, None) == ["  - " + x for x in new], "only the date changes: nothing is called new"
+    assert upkeep.door_screen(old, old) == ["  - " + x for x in old]
+
+
 def test_a_line_without_needed_for_reads_as_before():
     m = {"machine_prerequisites": [{"id": "x", "os": "any", "admin": False, "what": "w", "cost": "c",
                                     "command": ["git", "--version"]}]}

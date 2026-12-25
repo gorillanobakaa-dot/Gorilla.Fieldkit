@@ -51,3 +51,18 @@
   - '    nxt = "fieldkit mandate prereqs apply   (your mandate already covers it)" if name else \'
   - '    nxt = "fieldkit mandate prereqs apply   (your mandate already covers it)" if not name else \'
   why: a person whose mandate lacks the line is sent to apply, which does nothing
+- file: fieldkit/mandate/upkeep.py
+  swap:
+  - "    return top + [f\"  - {'NEW ' if x in fresh else ''}{x}\" for x in lines]"
+  - "    return top + [f\"  - {'NEW ' if x in fresh else ''}{x}\" for x in lines if x not in fresh]"
+  why: the full list of doors leaves out the new ones
+- file: fieldkit/mandate/upkeep.py
+  swap:
+  - '    fresh = [x for x in lines if old_doors is not None and x not in old_doors and not x.startswith("ends:")]'
+  - '    fresh = [x for x in lines if old_doors is not None and x not in old_doors]'
+  why: the new end date is counted as a new door
+- file: fieldkit/mandate/upkeep.py
+  swap:
+  - '    if fresh:'
+  - '    if False:'
+  why: a new line is shown only in the middle of the old ones again
