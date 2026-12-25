@@ -12,15 +12,23 @@ STARTER = ("import subprocess, sys; "
            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)']); print(p.pid)")
 
 
+def gone(pid):
+    """One look, not two: the program may end between "is it there" and "what does it do"."""
+    try:
+        return psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return True
+
+
 def test_a_program_the_command_started_is_stopped_by_its_process_id(monkeypatch):
     monkeypatch.setattr(tp, "argv_for", lambda command: [sys.executable, "-c", STARTER])
     code, out = tp.run_fresh("fk hub-start", idle=30)
     pid = int(out.split()[-1])
     for _ in range(50):
-        if not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE:
+        if gone(pid):
             break
         time.sleep(0.1)
-    assert not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE, "left running"
+    assert gone(pid), "left running"
 
 
 def test_reap_leaves_a_program_without_the_mark_alone():

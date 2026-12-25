@@ -201,6 +201,15 @@ def test_the_wall_budget_kills_a_stuck_run_and_the_job_resumes(tmp_path, monkeyp
     assert len(calls(p)) == 2
 
 
+def gone(pid):
+    """One look, not two: the program may end between "is it there" and "what does it do"."""
+    import psutil
+    try:
+        return psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return True
+
+
 def test_the_wall_budget_kills_the_whole_process_tree(tmp_path, monkeypatch):
     import psutil
     pidf = tmp_path / "child.pid"
@@ -211,7 +220,7 @@ def test_the_wall_budget_kills_the_whole_process_tree(tmp_path, monkeypatch):
     assert time.time() - t0 < 25                               # the grandchild did not hold the run hostage
     pid = int(pidf.read_text())
     try:
-        assert not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+        assert gone(pid)
     finally:
         if psutil.pid_exists(pid):
             psutil.Process(pid).kill()                         # never leave a test's process behind
