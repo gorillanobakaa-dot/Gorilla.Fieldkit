@@ -23,6 +23,8 @@ def test_the_two_manifests_say_the_same():
     a, b = load(".claude-plugin/plugin.json"), load("plugin.json", AGY)
     for k in ("name", "displayName", "version", "description", "author", "license", "repository"):
         assert a[k] == b[k], k
+    page = a["privacyPolicyUrl"].partition("/blob/main/")[2]    # the store's form makes the person confirm this page
+    assert page and (ROOT / page).is_file()
     assert "mcpServers" not in a                           # Claude's store: a local server only from a Verified maker
     names = {f.relative_to(P).as_posix() for f in P.rglob("*") if f.is_file()}   # its form refuses any other file
     assert names == {".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "skills/fieldkit/SKILL.md"}

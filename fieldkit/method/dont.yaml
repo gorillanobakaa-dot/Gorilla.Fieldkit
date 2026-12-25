@@ -1488,7 +1488,7 @@ rules:
   - id: gate.a-stores-limits-come-before-the-release
     dont: "Publish a version for a store after reading only the store's guide, and learn its limits from the form afterwards."
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3. The same night Claude's form refused two merged packages, one reason at a time."
-    do: "Open the store's form with the finished files before the tag (the page of a new release shows GitHub's check and publishes nothing), and write each limit into a test. Claude's form kept checking main when a branch was given: merge first, and trust its result only when the commit it shows is main's newest (docs/outreach/claude-store.md)."
+    do: "Open the store's form with the finished files before the tag (the page of a new release shows GitHub's check and publishes nothing), and write each limit into a test. Claude's form kept checking main when a branch was given: merge first, and trust its result only when the commit it shows is main's newest (docs/outreach/claude-store.md). Write the privacy page first: the form makes the person confirm it."
     proof: "tests/store_packages_mutations.yaml"
   - id: ci.one-look-at-a-program-that-ends
     dont: "Ask first if a program exists (`pid_exists`) and then read its status, in a test or in code."

@@ -21,3 +21,6 @@
 - file: plugins/gorilla-fieldkit/.claude-plugin/plugin.json
   swap: ['  "license"', '  "mcpServers": "./mcp_config.json", "license"']
   why: the Claude store refuses a plugin that starts a program on the person's computer
+- file: plugins/gorilla-fieldkit/.claude-plugin/plugin.json
+  swap: ['docs/PRIVACY.md', 'docs/NO-SUCH-PAGE.md']
+  why: the person confirms in the store's form a privacy page that does not exist

@@ -21,5 +21,6 @@
   ],
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/blob/main/INSTALL.md",
+  "privacyPolicyUrl": "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/blob/main/docs/PRIVACY.md",
   "supportUrl": "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/issues"
 }
