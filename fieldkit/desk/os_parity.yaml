@@ -1,5 +1,7 @@
 rows:
   # publish batch 1 (G11.36)
+  who-license: {status: NATIVE-ONLY, reason: "Sysinternals license terms and programs exist for Windows only"}
+  who-tools: {status: NATIVE-ONLY, reason: "installs Microsoft Sysinternals, which exists for Windows only"}
   agent-sandbox: {status: NATIVE-ONLY, reason: "it builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}
   # ---- Windows-only cards: what Linux gets -----------------------------------------------------------------------
   winadmin: {status: NATIVE-ONLY, reason: "starts Windows administration commands; list and show read the same data on Linux"}

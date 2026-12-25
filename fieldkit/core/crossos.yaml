@@ -16,6 +16,8 @@
 #   port: true on a `none` row = it COULD exist on the other system and has not been written yet (docs/PLATFORMS.md
 #             lists them); it is not an excuse, it is the to-do list.
 commands:
+  who license: {route: none, why: "Sysinternals license terms and programs exist for Windows only"}
+  who tools: {route: none, why: "installs Microsoft Sysinternals, which exists for Windows only"}
   kit black-gorilla-theme: {route: none, why: "writes GTK stylesheets: there is no GTK desktop to style on Windows"}
   kit elevate: {route: none, why: "drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed"}
   kit agent-sandbox: {route: none, why: "builds a Windows Sandbox configuration; Windows Sandbox exists only on Windows"}

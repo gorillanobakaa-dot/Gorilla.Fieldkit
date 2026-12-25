@@ -1,0 +1,7 @@
+problem: A free admin program stops at its own license window the first time it runs. Five programs mean five windows that a person has to find, read and click.
+without_it: The programs that say who holds a file or what starts with the computer stayed unused, or a person was asked to open each one and click Agree.
+analogy: One signature on the school trip form that lists the museum, the bus and the lunch, instead of a new form at each door. What you sign says each of them by name.
+it_term: license acceptance recorded under a signed mandate line (Sysinternals EulaAccepted registry values)
+protects_against: Five separate license clicks, and a program that accepts terms for a person who never said yes.
+how_it_works: The mandate has one plainly labelled line for this license. Your one yes on it lets Fieldkit record the acceptance for each program. Without that line Fieldkit refuses and writes nothing.
+limits: It accepts only the Sysinternals terms named on that line. Undo takes back only what Fieldkit recorded, never a yes you clicked yourself. Windows only.
