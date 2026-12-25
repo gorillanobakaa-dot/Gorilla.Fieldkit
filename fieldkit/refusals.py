@@ -89,7 +89,7 @@ def of_job(job, root=None, most=20):
                         rows.append(r)
     except OSError:
         pass
-    return sorted(rows, key=lambda r: r.get("t", ""), reverse=True)[:most]
+    return sorted(rows[::-1], key=lambda r: r.get("t", ""), reverse=True)[:most]   # append order breaks same-second ties
 
 
 def _open_row(root, key, n, text, tool):
