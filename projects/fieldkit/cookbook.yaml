@@ -189,6 +189,12 @@ procedures:
       - {id: S2, does: "Keep the function that weighs more facts, let the other command call it, and add a test that compares both answers.", say: {es: "Quédate con la función que tiene en cuenta más datos, haz que el otro comando la llame y añade una prueba que compare las dos respuestas.", it: "Tieni la funzione che considera più dati, fai in modo che l'altro comando la chiami e aggiungi un test che confronti le due risposte.", pt: "Fica com a função que considera mais dados, faz o outro comando chamá-la e junta um teste que compare as duas respostas.", ro: "Păstrează funcția care ține cont de mai multe date, fă cealaltă comandă să o cheme și adaugă un test care compară cele două răspunsuri."},
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_one_answer.py]}
 
+  - id: question-after-pages
+    title: "A command prints pages before it asks: put the question on the first screen"
+    steps:
+      - {id: Q1, does: "Give the long text to asking.question as screen and full (it stands behind the word list), then run the command under asking.watch in a test: its late list must be empty.", say: {es: "Pasa el texto largo a asking.question como screen y full (queda tras la palabra list); ejecuta el comando bajo asking.watch en una prueba: su lista late debe estar vacía.", it: "Passa il testo lungo ad asking.question come screen e full (sta dietro la parola list); esegui il comando sotto asking.watch in un test: la lista late deve essere vuota.", pt: "Passe o texto longo a asking.question como screen e full (fica atrás da palavra list); execute o comando sob asking.watch num teste: a lista late deve estar vazia.", ro: "Dă textul lung lui asking.question ca screen și full (stă în spatele cuvântului list); rulează comanda sub asking.watch într-un test: lista late trebuie să fie goală."},
+         run: "fieldkit rules show asking", check: "fieldkit rules show asking",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_asking.py]}
   - id: said-yes-nothing-happened
     title: "The person said yes and nothing happened: read what the review did with the yes"
     steps:

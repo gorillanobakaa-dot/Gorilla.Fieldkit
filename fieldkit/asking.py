@@ -37,10 +37,49 @@ def loading(say=print):
         sys.stdout.flush()
 
 
+class _Counting:
+    """Stands in for stdout/stderr under `watch`: counts the lines printed since the last question."""
+    def __init__(self, inner, watcher):
+        self.inner, self.watcher = inner, watcher
+
+    def write(self, text):
+        self.watcher.lines += str(text).count("\n")
+        return self.inner.write(text)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
+class watch:
+    """`with asking.watch() as w:` run a command; `w.late` lists each question asked after more than MOST lines."""
+    active = None
+
+    def __init__(self):
+        self.lines, self.late, self.saved = 0, [], None
+
+    def __enter__(self):
+        self.saved = (sys.stdout, sys.stderr, watch.active)
+        sys.stdout, sys.stderr, watch.active = _Counting(sys.stdout, self), _Counting(sys.stderr, self), self
+        return self
+
+    def __exit__(self, *_):
+        sys.stdout, sys.stderr, watch.active = self.saved
+
+
+def _counted(prompt):
+    """Under `watch`: note a question asked after more than MOST lines (plus the `type list` line), then count anew."""
+    w = watch.active
+    if w is not None:
+        if w.lines > MOST + 1:
+            w.late.append((str(prompt), w.lines))
+        w.lines = 0
+
+
 def read(prompt="", ask=None, keep=False):
     """One typed line. `ask`: what reads it (tests); the default is `input`, looked up now. `keep`: the person is
     already typing the answer (the pager), so nothing is thrown away."""
     from . import pager
+    _counted(prompt)
     pager.fresh_page()                   # no page break between a person and a question
     if not keep:
         flush_typed()
@@ -51,6 +90,7 @@ def secret(prompt, ask=None):
     """A passphrase. Enter alone asks again; -> "" when nothing was typed."""
     import getpass
     for _ in range(EMPTY):
+        _counted(prompt)
         flush_typed()
         said = (ask or getpass.getpass)(prompt)
         if said:

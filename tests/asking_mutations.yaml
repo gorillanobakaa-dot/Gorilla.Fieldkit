@@ -14,3 +14,6 @@
 - file: fieldkit/asking.py
   swap: ['    pager.fresh_page()                   # no page break between a person and a question', '    pass']
   why: a page break stands between a person and a question
+- file: fieldkit/asking.py
+  swap: ['        if w.lines > MOST + 1:', '        if False:']
+  why: a question after pages of text goes unseen at run time

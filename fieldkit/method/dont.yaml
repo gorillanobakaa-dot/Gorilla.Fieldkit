@@ -1578,8 +1578,8 @@ rules:
   - id: code.nothing-long-above-a-question
     dont: "Print more than asking.MOST lines between a command's start and its first question."
     cost: "2026-12-25: the gate for one way of asking does not see what a new caller prints above its question (plan G19.143)."
-    do: "Give the long text to asking.question as screen and full; it stands behind the word `list`."
-    proof: "tests/asking_mutations.yaml"
+    do: "Give the long text to asking.question as screen and full; it stands behind the word `list`. `asking.watch` counts the lines printed before each question at run time; tests/test_asking.py runs the profile restore (`--details` too) under it."
+    proof: "tests/test_asking.py"
   - id: gate.a-stores-limits-come-before-the-release
     dont: "Publish a version for a store after reading only the store's guide, and learn its limits from the form afterwards."
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3. The same night Claude's form refused two merged packages, one reason at a time."
