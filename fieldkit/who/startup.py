@@ -258,7 +258,8 @@ def remember(entries, path, now=None) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"t": now or time.time(), "entries": {key(e): e["runs"] for e in entries}}, indent=0),
                    encoding="utf-8")
-    os.replace(tmp, path)
+    from ..core import heldfile
+    heldfile.replace_quiet(tmp, path)      # a list somebody has open never stops the look
 
 
 def compare(entries, before) -> dict:
