@@ -55,3 +55,9 @@
   - '        if state == "none" and clock() - start >= NO_CI_GRACE_S:'
   - '        if state == "none" and clock() - start >= max_wait_s:'
   why: a head with no CI run stops after the grace, not the whole budget
+# G19.131 (2026-12-25): fieldkit mutate --plan tests/ci_wait_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_wake.py
+- file: fieldkit/method/ci_wake.py
+  swap:
+  - '    if state == "UNPROVEN" or (result.get("ok") and result.get("train")):'
+  - '    if state == "UNPROVEN":'
+  why: a green wait on a train PR hands it over, so the end-of-turn check does not stop the turn again
