@@ -36,7 +36,8 @@ PROTOCOL = "2024-11-05"
 
 AUDIT_TOOL = {"name": "clean_slate_audit", "description": "Read-only audit of configured scratch folders.",
               "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-              "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}}
+              "annotations": {"title": "Audit the scratch folders", "readOnlyHint": True, "destructiveHint": False,
+                              "openWorldHint": False}}
 
 TOOLS = [
     # 2026-10-19, Gemma 4 E2B through Gorilla OpenCode: asked about the TV, an Office file and the cooling profile,
@@ -122,7 +123,8 @@ TOOLS = [
 # that hand out or check work are NOT marked; fail closed: a tool missing here is treated as one that changes things.
 READ_ONLY = {"discover", "describe", "readiness", "build_harness_status", "build_harness_briefs"}
 for _t in TOOLS:
-    _t["annotations"] = {"readOnlyHint": _t["name"] in READ_ONLY, "destructiveHint": _t["name"] not in READ_ONLY,
+    _t["annotations"] = {"title": _t["name"].replace("_", " ").capitalize(),
+                         "readOnlyHint": _t["name"] in READ_ONLY, "destructiveHint": _t["name"] not in READ_ONLY,
                          "openWorldHint": _t["name"] == "run"}
 
 RECORDER = None       # set by serve(): state/recorder/mcp-<date>.jsonl
@@ -310,6 +312,8 @@ def serve(stdin=None, stdout=None, recorder=None):
     # write into the real evidence (2026-09-30: test calls appeared in a live run's log).
     RECORDER = recorder or (Path(os.environ["FIELDKIT_RECORDER"]) if os.environ.get("FIELDKIT_RECORDER") else
                             settings.state_root() / "state" / "recorder" / f"mcp-{time.strftime('%Y%m%d')}.jsonl")
+    if os.environ.get("FIELDKIT_MCP_LOG") == "off":        # the store plugin sets it: no copy of a talk is kept
+        RECORDER = None
     stdin, stdout = stdin or sys.stdin, stdout or sys.stdout
     for line in stdin:
         line = line.strip()

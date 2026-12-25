@@ -1490,3 +1490,8 @@ rules:
     cost: "2026-12-25: Fieldkit 0.12.2 was released to bring the GitHub action to the Marketplace. The form then refused it: a description must have less than 125 characters, and the guide does not say so. One line cost a whole new version, 0.12.3."
     do: "Open the store's form with the finished files before the tag (the page of a new release shows GitHub's check and publishes nothing), and write each limit into a test."
     proof: "tests/store_packages_mutations.yaml"
+  - id: ci.one-look-at-a-program-that-ends
+    dont: "Ask first if a program exists (`pid_exists`) and then read its status, in a test or in code."
+    cost: "2026-12-25: the program ended between the two questions, and main turned red after a change to one document. The next repair waited, and the keeper prepared to undo a change that was right."
+    do: "Read the status once, and take NoSuchProcess as the answer: it is gone (`gone` in tests/test_sweep_reaps.py)."
+    proof: "tests/sweep_reaps_mutations.yaml"

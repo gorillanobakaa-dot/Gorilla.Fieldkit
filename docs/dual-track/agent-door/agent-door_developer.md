@@ -35,6 +35,7 @@ Not available in the source material. The source states design rules ("Approval 
 | `card input field allow_dash` | `bool (tools.yaml)` | `false` | Lets values of that input start with `-`. | Not set on any card in `fieldkit/desk/tools.yaml` at the time of writing. `flag`-type inputs are exempt from the dash check because they carry a bool. |
 | `FIELDKIT_MCP_TOOLS` | `string (comma list)` | `unset (all nine tools)` | Restricts `tools/list` and `tools/call` to the named tools. | Used to give a harness worker only what a job needs. |
 | `FIELDKIT_RECORDER` | `string (path)` | ``state/recorder/mcp-<YYYYMMDD>.jsonl`` | Redirects the MCP flight recorder. | The test suite sets it so tests never write into real evidence. |
+| `FIELDKIT_MCP_LOG` | `off` | unset (the log is kept) | Keeps no MCP flight record. | The plugin for the agent stores sets it. |
 | `agent.run / agent.undo timeout` | `int` | `600` | Seconds before a started process is killed with its child processes and exit 124: the tool (run or preview), every verify `command`, and the card `undo` command. | Not exposed on the CLI or over MCP. |
 
 ## API Surface
