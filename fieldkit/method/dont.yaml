@@ -1575,3 +1575,8 @@ rules:
     cost: "2026-12-24: a fault was fixed in one project and the same fault stayed in the project cookbook and in sibling projects, so the next build met it again."
     do: "Every repair also adds the project cookbook step, a dont.yaml rule and a check of the sibling projects, and the report says yes or no for each."
     proof: "projects/fieldkit/cookbook.yaml"
+  - id: data.a-fake-writer-hides-what-the-real-one-overwrites
+    dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."
+    cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
+    do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
+    proof: "tests/batch_mutations.yaml"

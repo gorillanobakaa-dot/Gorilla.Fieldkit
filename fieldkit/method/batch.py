@@ -191,9 +191,11 @@ def company_wait(repo, pr, pol=None, now=None):
     import time as _t
     now = now or _t.time()
     need = float((pol or {}).get("company_min", 10)) * 60
-    first = [x.get("at", now) for x in read_journal(repo) if x.get("kind") == "company-wait" and x.get("pr") == pr]
+    # "seen", not "at": journal() writes its own `at`, a date in words, and the sum below stopped the whole train (G12.1)
+    first = [x["seen"] for x in read_journal(repo)
+             if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
     if not first:
-        journal(repo, "company-wait", pr=pr, at=now)
+        journal(repo, "company-wait", pr=pr, seen=now)
         return math.ceil(need / 60)
     return max(0, math.ceil((need - (now - min(first))) / 60))
 
