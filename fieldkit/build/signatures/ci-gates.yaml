@@ -1125,3 +1125,11 @@ signatures:
   source: "run 51640211301 (main red on 67b943803, 2026-12-24 18:13): shard (windows-latest, 4)"
   cause: "The guard asks who opened a window the moment it appears. The details of a program that is just being born can not be read yet; the bare OSError of psutil emptied the whole list of parents, and the window counted as somebody else's."
   fix: "flash.chain keeps the program and its parents when the details can not be read; the failure now lists the windows of others"
+
+- id: ci-test-over-its-own-limit
+  pattern: "TEST-LIMIT: \\S+ ran \\d+s, over its limit|ended with no test report \\(timed out or killed\\)"
+  whole_log: true
+  gate: tests/test_cihang.py
+  source: "PR 3324 run 51834330157 on 2026-12-25: a Windows test waited for a keyboard, the shard stood 89 minutes, then ci_tests.py crashed on a missing test report"
+  cause: A test waited for something nobody could give (a keyboard answer) and passed its own wall limit.
+  fix: "Read the TEST-LIMIT line: it names the test and the program it waited for. Make that test pass its answer in (no input, no prompt), or mock the asking. Limit: hang.test_minutes in .github/ci.yaml."

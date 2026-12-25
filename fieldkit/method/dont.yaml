@@ -1640,3 +1640,8 @@ rules:
     cost: "2026-12-25: the scorecard re-read 2,869 sessions whose logs had not changed."
     do: "Keep each log's result in state/scorecard/reads.sqlite by path, size and time changed plus the reader's own version; open a log again only when one differs."
     proof: "tests/test_timers_spread.py"
+  - id: ci.a-test-has-a-time-limit-of-its-own
+    dont: "Leave a test that waits for an answer nobody can give to the wall limit of the shard, and let the CI script crash on the report that was never written."
+    cost: "2026-12-25 (PR 3324, run 51834330157): a Windows shard stood 89 minutes on one test, then ci_tests.py ended in FileNotFoundError."
+    do: "One limit per test (hang.test_minutes in .github/ci.yaml); a test over it is named, its programs end, the shard goes on. A shard with no report writes no receipt and ends with one plain line."
+    proof: "tests/test_cihang.py"

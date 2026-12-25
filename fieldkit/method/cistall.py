@@ -82,13 +82,31 @@ def _kill(nodeid, idle, out=None, leave=os._exit):
     leave(70)
 
 
+def _over_limit(nodeid, seconds, out=None, programs_of=programs):
+    """G19.158: one test passed its own wall limit. Name it in one line and end the programs it started (a test that
+    waits for a keyboard waits on one); the test then fails by itself and the other tests of the shard still run."""
+    out = out or REAL_STDERR
+    out.write(f"TEST-LIMIT: {nodeid} ran {seconds:.0f}s, over its limit: its programs are ended\n")
+    for line in programs_of():
+        out.write(f"TEST-LIMIT: waiting program {line}\n")
+    out.flush()
+    if psutil:
+        for child in psutil.Process().children(recursive=True):
+            try:
+                child.kill()
+            except psutil.Error:
+                pass
+
+
 class Watchdog:
     """Testable core: `tick()` is one sample. `clock`, `cpu`, `kill` and `own` are injected by the tests.
     `own` is the CPU of the thread that ticks: reading the process tree costs CPU itself, and on Windows a dozen reads
     passed CPU_EPSILON, so a sleeping test counted as working (2026-12-22: a shard slept for an hour)."""
 
-    def __init__(self, idle, clock=time.monotonic, cpu=cpu_seconds, kill=_kill, own=time.thread_time):
+    def __init__(self, idle, clock=time.monotonic, cpu=cpu_seconds, kill=_kill, own=time.thread_time, limit=0,
+                 over=None):
         self.idle, self.clock, self.cpu, self.kill, self.own = float(idle), clock, cpu, kill, own
+        self.limit, self.over, self._began, self._over_node = float(limit), over or _over_limit, None, None
         self._mine = 0.0
         self.node = None
         self._cpu = None
@@ -96,6 +114,7 @@ class Watchdog:
 
     def start_test(self, node):
         self.node, self._cpu, self._since = node, self.cpu() - self._mine, self.clock()
+        self._began, self._over_node = self._since, None
 
     def end_test(self):
         self.node = None
@@ -108,6 +127,9 @@ class Watchdog:
         self._mine += self.own() - began             # our own reading is never the test's progress
         # abs: the total covers living children only, so it falls when one ends. A test that runs many short programs
         # never passed its first peak again and was killed while working (PR 2259: every fk name run in turn).
+        if self.limit and now - self._began >= self.limit and self._over_node != self.node:
+            self._over_node = self.node           # once per test: its programs end, the test fails, the shard goes on
+            self.over(self.node, now - self._began)
         if abs(used - self._cpu) > CPU_EPSILON:
             self._cpu, self._since = used, now
             return False
@@ -121,6 +143,8 @@ _dog = None
 
 
 def pytest_addoption(parser):
+    parser.addoption("--stall-max", type=float, default=float(os.environ.get("FIELDKIT_STALL_MAX", 0)),
+                     help="end the programs of a test that runs longer than this many seconds (0 = off)")
     parser.addoption("--stall-idle", type=float, default=float(os.environ.get("FIELDKIT_STALL_IDLE", 0)),
                      help="kill a test that uses no CPU for this many seconds (0 = off)")
 
@@ -130,7 +154,7 @@ def pytest_configure(config):
     idle = config.getoption("--stall-idle")
     if not idle or _dog is not None:
         return
-    _dog = Watchdog(idle)
+    _dog = Watchdog(idle, limit=config.getoption("--stall-max"))
     poll = float(os.environ.get("FIELDKIT_STALL_POLL") or max(1.0, min(5.0, idle / 4)))
 
     def loop():

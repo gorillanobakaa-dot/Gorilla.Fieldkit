@@ -533,7 +533,8 @@ def _main(argv):
         limit = cihang.timeout_for(hang_weights, hang)
         # thread method: the only one that works on Windows; it ends the process, and run_checked re-runs the shard once
         # W3: a test is ended only when it shows no progress (no CPU time) for `limit` s, never for being slow
-        cmd.extend(["-vv", "-p", "fieldkit.method.cistall", f"--stall-idle={limit}"])   # its dump: only when stuck
+        cmd.extend(["-vv", "-p", "fieldkit.method.cistall", f"--stall-idle={limit}",
+                    f"--stall-max={cihang.test_limit_seconds(hang)}"])   # its dump: only when stuck
         # C7: the runner has several cores; `serial` tests share one xdist group (tests/conftest.py)
         from fieldkit.method import cirunner
 
@@ -568,7 +569,10 @@ def _main(argv):
                 ran = len(passed_nodes) + len(record.get("failed", []))
             except (OSError, ValueError, AttributeError):
                 pass
-            if status == 0 or passed_nodes:           # C5: a red run still records what passed
+            if not report.is_file():                  # G19.158: a timed-out shard wrote no report: no receipt from nothing
+                print(f"ci-tests: shard {shard} ended with no test report (timed out or killed); last: "
+                      f"{last_test_line(shard_log(shard)) if shard else 'unknown'}; no receipt written", flush=True)
+            elif status == 0 or passed_nodes:         # C5: a red run still records what passed
                 import ci_file_proof as _cfp
                 write_receipt(Path(proof), report, tests, identity, nodes=passed_nodes,
                               reused=getattr(_cfp, "LAST", {}).get("files_reused"), unrun=record.get("not_run") or ())

@@ -247,3 +247,46 @@ def test_a_stalled_test_names_the_program_it_waits_for(tmp_path):
         p.stdin.close()
         p.wait()
     assert any(f"program {p.pid} " in line and "the-one-that-waits" in line for line in said), said
+
+def test_one_limit_per_test_in_minutes_from_one_place():
+    assert cihang.test_limit_seconds() == 1200
+    assert cihang.test_limit_seconds({"test_minutes": 2}) == 120
+    assert "test_minutes" in (ROOT / ".github" / "ci.yaml").read_text(encoding="utf-8")
+
+
+def test_a_test_over_its_wall_limit_is_named_and_the_others_go_on():
+    from fieldkit.method import cistall
+    t, over, killed = [0.0], [], []
+    d = cistall.Watchdog(10_000, clock=lambda: t[0], cpu=lambda: t[0], kill=lambda n, s: killed.append(n),
+                         own=lambda: 0.0, limit=60, over=lambda n, s: over.append((n, int(s))))
+    d.start_test("t.py::waits")
+    t[0] = 59
+    assert not d.tick() and not over                    # the case: still under the limit
+    t[0] = 61
+    d.tick(); t[0] = 70; d.tick()
+    assert over == [("t.py::waits", 61)] and not killed  # named once; the process is not ended
+    d.end_test(); d.start_test("t.py::next")
+    assert d.node == "t.py::next" and d._over_node is None
+
+
+def test_over_limit_line_names_the_test(capsys):
+    import io
+    from fieldkit.method import cistall
+    out = io.StringIO()
+    cistall._over_limit("t.py::waits", 75, out=out, programs_of=lambda: [])
+    assert "TEST-LIMIT: t.py::waits ran 75s, over its limit" in out.getvalue()
+
+
+def test_the_signature_names_a_test_over_its_limit():
+    from fieldkit.core.settings import load_yaml
+    import re
+    sigs = load_yaml((ROOT / "fieldkit" / "build" / "signatures" / "ci-gates.yaml").read_text(encoding="utf-8"))
+    sig = next(s for s in sigs["signatures"] if s["id"] == "ci-test-over-its-own-limit")
+    assert re.search(sig["pattern"], "TEST-LIMIT: tests/a.py::t ran 1200s, over its limit: its programs are ended")
+    assert re.search(sig["pattern"], "ci-tests: shard 2/4 ended with no test report (timed out or killed); last: x")
+
+
+def test_ci_tests_writes_no_receipt_without_a_report():
+    text = (ROOT / ".github" / "ci_tests.py").read_text(encoding="utf-8")
+    assert "if not report.is_file():" in text and text.index("if not report.is_file():") < text.index("write_receipt(Path(proof)")
+

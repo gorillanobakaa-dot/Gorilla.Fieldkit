@@ -30,6 +30,7 @@ hang:                        # C6/W3: a test is ended only after NO PROGRESS (no
   cap: 900
   default: 900               # no duration data = the cap, not a short guess
   idle: 120                  # the least no-progress window, seconds
+  test_minutes: 20           # G19.158: wall limit of ONE test (the one place); over it, its programs end and the test fails
 selection_gate: union        # C4.4: import (tests that import a changed file) | coverage (tests that ran a changed line,
                              # from the nightly map) | union (both: it only ADDS tests). union since 2026-12-23 (G18.76):
                              # the import rule alone let a repair redden main for 2 h 10 min, and `fieldkit ciaudit replay`
