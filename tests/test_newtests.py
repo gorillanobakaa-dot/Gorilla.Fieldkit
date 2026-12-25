@@ -128,7 +128,8 @@ def test_a_real_failing_test_is_caught_in_a_real_repository(tmp_path):
     assert newtests.chosen(tmp_path) == ["tests/test_sum.py::test_sum"]
     finding = newtests.gate(tmp_path)
     assert finding and "test_sum" in finding and "test_kept" not in finding, finding
-    test.write_text(test.read_text(encoding="utf-8").replace("2 == 1", "2 == 2"), encoding="utf-8")
+    # another length: a same-size edit in the same second would be read from the old compiled test (seen once here)
+    test.write_text(test.read_text(encoding="utf-8").replace("2 == 1", "1 + 1 == 2"), encoding="utf-8")
     git("commit", "-q", "--no-verify", "-am", "the right sum")
     assert newtests.gate(tmp_path) is None
 
