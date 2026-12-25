@@ -9,7 +9,7 @@ PIPE = {"capture/audit.py"}          # reads a line of JSON from another program
 
 
 def bypasses(source):
-    """-> the lines that ask a person past the helper: `input` or `getpass.getpass` used, or a line read from stdin."""
+    """-> the lines that ask a person past the helper: `input` or `getpass.getpass` used."""
     tree, found = ast.parse(source), []
     for scope in ast.walk(tree):
         if isinstance(scope, ast.Name) and scope.id == "input" and isinstance(scope.ctx, ast.Load):

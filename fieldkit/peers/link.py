@@ -717,6 +717,18 @@ def render_link_yaml(values):
     return "\n".join(out) + "\n"
 
 
+def _owner_says(text, d, confirm, isatty, say):
+    """-> the owner's yes for link.yaml (True/False), a short screen first; None when nobody can be asked."""
+    if confirm is None and (isatty if isatty is not None else sys.stdin.isatty()):
+        screen = ["", "LET the other computer do this?", "", *[f"  {k}: {v}" for k, v in d.items()], "",
+                  "Type list to read the whole file.", ""]
+        return asking.yes("Approve? Type yes: ", screen, [text], say=say)
+    say(text)
+    if confirm is None:
+        say("REFUSED: approving needs the owner typing yes at a real terminal")
+    return confirm
+
+
 def approve(confirm=None, say=print, isatty=None, allow=None, cwd=None, wall_minutes=None, accept_folders=None):
     """approve: show link.yaml, one typed yes pins it. With allow/cwd/wall/accept_folders it first writes them into
     link.yaml, so the whole thing is ONE command (owner, 2026-10-22: six steps were too many)."""
@@ -763,21 +775,13 @@ def approve(confirm=None, say=print, isatty=None, allow=None, cwd=None, wall_min
         p.write_text(LINK_TEMPLATE, encoding="utf-8")
         say(f"written {p}: edit it, then run approve again")
         return 2
-    text = p.read_text(encoding="utf-8")
-    at_terminal = confirm is None and (isatty if isatty is not None else sys.stdin.isatty())
-    if not at_terminal:
-        say(text)
     d = load_yaml(p.read_text(encoding="utf-8")) or {}
     if d.get("allow_start") and not d.get("cwd"):
         say("PROBLEM: allow_start needs cwd")
         return 2
+    confirm = _owner_says(p.read_text(encoding="utf-8"), d, confirm, isatty, say)
     if confirm is None:
-        if not (isatty if isatty is not None else sys.stdin.isatty()):
-            say("REFUSED: approving needs the owner typing yes at a real terminal")
-            return 3
-        screen = ["", "LET the other computer do this?", "", *[f"  {k}: {v}" for k, v in (d or {}).items()], "",
-                  "Type list to read the whole file.", ""]
-        confirm = asking.yes("Approve? Type yes: ", screen, [text], say=say)
+        return 3
     if not confirm:
         return 1
     (home() / "link-approval.json").write_text(json.dumps({"sha256": hashlib.sha256(p.read_bytes()).hexdigest(),

@@ -9,7 +9,7 @@
   swap: ['    if len(lines) > most:', '    if False:']
   why: lines are cut without saying that there are more
 - file: fieldkit/asking.py
-  swap: ['        if said.lower() == "list" and (full or screen):', '        if False:']
+  swap: ['        if said.lower() == "list":', '        if False:']
   why: the whole text cannot be read
 - file: fieldkit/asking.py
   swap: ['    pager.fresh_page()                   # no page break between a person and a question', '    pass']

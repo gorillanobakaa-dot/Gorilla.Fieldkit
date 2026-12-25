@@ -929,8 +929,8 @@ def review(root=None, ask=asking.read, say=print, now=None):
     full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
     why = "" if full or not es else inbox_index.why_not() or _w("cannot_draw")
     screen = sys.stdout.isatty()                      # a person: titles first, the page behind `list`
-    if not full and not (screen and es):
-        say("\n".join(paint(render(es, root))))
+    if not full:
+        _show_page(es, root, screen, say)
     seen, accepted = accepted_by_harness()
     if seen:                                    # shown to the owner at their terminal: reviewed after the fact
         from .lifecycle import autoaccept
@@ -941,16 +941,26 @@ def review(root=None, ask=asking.read, say=print, now=None):
         except Exception as ex:  # noqa: BLE001  the review always shows something (2026-12-14)
             why = _w("it_failed", kind=type(ex).__name__, why=ex)
             es = entries(root)                        # what was answered before the failure is already recorded
-            if not (screen and es):
-                say("\n".join(paint(render(es, root))))
+            _show_page(es, root, screen, say)
     if not es:
         return []
+    return _plain_list(es, why, screen, root, ask, say, now)
+
+
+def _show_page(es, root, screen, say):
+    """The whole page at once, except at a person's screen with something to ask."""
+    if not (screen and es):
+        say("\n".join(paint(render(es, root))))
+
+
+def _plain_list(es, why, screen, root, ask, say, now):
     numbered = {i: e for i, e in enumerate(es, 1)}
     say(_w("plain_list", why=why))
+    full = ""
     if screen:
+        full = "\n".join(paint(render(es, root)))
         say("\n".join(asking.short(titles(numbered))))
-    return answer(numbered, _w("review_prompt"), root, ask, say, now,
-                  "\n".join(paint(render(es, root))) if screen else "")
+    return answer(numbered, _w("review_prompt"), root, ask, say, now, full)
 
 
 # English; a person at a terminal reads review_words.yaml (not_asked)
@@ -1022,16 +1032,20 @@ def titles(numbered):
     return ["", *[f"{k}. {e['title']}" for k, e in numbered.items()], "", "Type list to read them in full.", ""]
 
 
+def _typed(prompt, ask, say, full):
+    """One answer line; `list` shows the whole page and asks again."""
+    said = asking.read(prompt, ask)
+    while full and said.strip().lower() == "list":
+        say(full)
+        said = asking.read(prompt, ask)
+    return said
+
+
 def answer(numbered, prompt, root=None, ask=asking.read, say=print, now=None, full=""):
     """Ask once, parse, record: the one answer path of `fieldkit review` and `fk inbox`. numbered: {number: entry}."""
     top = max(numbered)
-    tries = 0
-    while tries < 5:
-        head, words = split_answer(asking.read(prompt, ask))
-        if full and head.strip().lower() == "list":
-            say(full)
-            continue
-        tries += 1
+    for _ in range(5):
+        head, words = split_answer(_typed(prompt, ask, say, full))
         c = ideas.parse_answer(head, top)
         if c and all(i in numbered for i in c[1] or ()):
             break
@@ -1085,19 +1099,24 @@ def answer_inbox(n=None, root=None, ask=asking.read, say=print, text=None, key=N
     if (index or only) and inbox_index.usable():
         return inbox_index.run(root, say, only=only)
     try:
-        if text and sys.stdout.isatty():
-            say("\n".join(asking.short(titles(numbered))))
-            return answer(numbered, "\n" + _w(prompt), root, ask, say, full="\n".join(text))
-        typed = pager.browse(text, ask, key or pager.read_key) if text else None
-        if typed == "":
-            say(_w("kept"))
-            return []
-        first = [typed] if typed else []
-        return answer(numbered, "\n" + _w(prompt), root,
-                      lambda p: first.pop() if first else ask(p), say)
+        return _ask_inbox(numbered, "\n" + _w(prompt), root, ask, say, text, key)
     except (EOFError, KeyboardInterrupt):
         say("\n" + _w("kept"))
         return []
+
+
+def _ask_inbox(numbered, prompt, root, ask, say, text, key):
+    """The question of `fk inbox` in plain lines: titles first at a person's screen, the page behind `list`."""
+    from . import pager
+    if text and sys.stdout.isatty():
+        say("\n".join(asking.short(titles(numbered))))
+        return answer(numbered, prompt, root, ask, say, full="\n".join(text))
+    typed = pager.browse(text, ask, key or pager.read_key) if text else None
+    if typed == "":
+        say(_w("kept"))
+        return []
+    first = [typed] if typed else []
+    return answer(numbered, prompt, root, lambda p: first.pop() if first else ask(p), say)
 
 
 def one(ref, root=None, ask=asking.read, say=print):

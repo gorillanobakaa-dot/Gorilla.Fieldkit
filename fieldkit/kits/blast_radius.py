@@ -68,13 +68,7 @@ def main():
         print(">>> SAFETY TRIPWIRE CROSSED <<<")
         print("Automated execution blocked. Human override required.")
         sys.stdout.flush()
-        try:
-            resp = asking.question(f"Do you want to overwrite {args.original}? Type YES to force: ")
-            if not resp:
-                raise EOFError
-        except EOFError:
-            print("\n[!] Non-interactive mode detected. Denying overwrite.")
-            sys.exit(1)
+        resp = asking.question(f"Do you want to overwrite {args.original}? Type YES to force: ")
 
         if resp.strip() != "YES":
             print("[*] Overwrite aborted.")

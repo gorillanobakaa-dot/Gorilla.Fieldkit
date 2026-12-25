@@ -103,7 +103,7 @@
   swap: ['    if a.get("sha256") != _sha(p):', '    if False:']
   why: a register changed after its approval is void
 - file: fieldkit/autopilot/goal.py
-  swap: ['        if not (isatty if isatty is not None else sys.stdin.isatty()):', '        if False:']
+  swap: ['    if not (isatty if isatty is not None else sys.stdin.isatty()):', '    if False:']
   why: approving needs a real terminal
 - file: fieldkit/autopilot/goal.py
   swap: ["    if os.environ.get(\"FIELDKIT_AUTOPILOT\") == \"1\":\n        say(\"REFUSED: pre-approvals", "    if False:\n        say(\"REFUSED: pre-approvals"]

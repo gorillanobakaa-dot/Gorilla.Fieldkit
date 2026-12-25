@@ -73,20 +73,15 @@ def question(prompt, screen=(), full=(), ask=None, say=print, enter=False):
     Enter alone asks again, unless `enter` (a menu where Enter means leave). q or end of input -> ""."""
     if screen:
         say("\n".join(short(screen)))
-    empty = 0
-    while empty < EMPTY:
+    for _ in range(EMPTY):
         try:
             said = str(read(prompt, ask)).strip()
         except EOFError:
-            return ""
-        if said.lower() == "list" and (full or screen):
-            say("\n".join(str(x) for x in (full or screen)))
-        elif said.lower() == "q":
-            return ""
+            break
+        if said.lower() == "list":
+            say("\n".join(str(x) for x in full or screen))
         elif said or enter:
-            return said
-        else:
-            empty += 1
+            return "" if said.lower() == "q" else said
     return ""
 
 
