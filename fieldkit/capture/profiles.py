@@ -870,7 +870,24 @@ def wait_to_close_console():
         pass
 
 
-def confirm(args, action: str, screen=()) -> bool:
+RESTORE_LINES_MOST = 20000   # a list behind `list` is bounded too; the rest is counted, never walked
+
+
+def restore_lines(present):
+    """Every object of a restore and every file inside a folder object, one line each (shown behind `list`)."""
+    out = []
+    for source, target, amount in present:
+        out.append(f"  {target}  ({human_size(amount)})")
+        if source.is_dir() and not source.is_symlink():
+            for here, _, names in os.walk(source):
+                for name in sorted(names):
+                    if len(out) >= RESTORE_LINES_MOST:
+                        return out + [f"  ... more files inside {target}: not listed"]
+                    out.append(f"    {target / Path(here).relative_to(source) / name}")
+    return out
+
+
+def confirm(args, action: str, screen=(), full=()) -> bool:
     if args.yes:
         return True
     if not console_input_available():
@@ -878,7 +895,7 @@ def confirm(args, action: str, screen=()) -> bool:
     def typed(prompt):
         print(prompt, end="", file=sys.stderr, flush=True)
         return sys.stdin.readline()
-    return asking.yes(f"{action} [y/n] ", screen, words=("y", "yes"), ask=typed,
+    return asking.yes(f"{action} [y/n] ", screen, full, words=("y", "yes"), ask=typed,
                       say=lambda text: print(text, file=sys.stderr, flush=True))
 
 
@@ -1009,11 +1026,9 @@ def recover(args, profile: str, roots: list[Root], rules: list[Rule], pattern: s
         size = sum(size for _, _, size in present)
         if args.restore:
             if present:
-                print(f"Restore {len(present)} objects ({human_size(size)}) from {manifest.parent}", file=sys.stderr)
-                if args.details:
-                    for _, target, amount in present:
-                        print(f"  {target}  ({human_size(amount)})", file=sys.stderr)
-                if not confirm(args, "Restore these files?"):
+                head = f"Restore {len(present)} objects ({human_size(size)}) from {manifest.parent}"
+                full = [head] + restore_lines(present) if args.details else ()
+                if not confirm(args, "Restore these files?", [head], full):
                     return {"mode": "canceled", "restored": 0, "manifest": str(manifest)}
             for source, target, _ in reversed(present):
                 folder_chain(target.parent)
@@ -1528,9 +1543,18 @@ def restore_windows_console_streams():
     kernel.AttachConsole.restype = wintypes.BOOL
 
     def handle_type(stream):
+        """0 = no stream here (a windowless start); None = a stream of this program's own (a redirect, a test):
+        that one is somebody's choice and is never swapped for the console (2026-12-25: a test's typed answer was
+        swapped for the real keyboard and CI stood still for 89 minutes, G19.147)."""
+        if stream is None:
+            return 0
         try:
-            return kernel.GetFileType(msvcrt.get_osfhandle(stream.fileno())) if stream else 0
+            number = stream.fileno()
         except (AttributeError, OSError, ValueError):
+            return None
+        try:
+            return kernel.GetFileType(msvcrt.get_osfhandle(number))
+        except (OSError, ValueError):
             return 0
 
     detached = not kernel.GetConsoleCP()

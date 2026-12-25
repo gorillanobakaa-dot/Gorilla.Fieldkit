@@ -328,6 +328,34 @@ def is_ended(rec, sid, leads, now):
     return rec.get("via") == "hook" or gone_proof(sid, rec)[0]
 
 
+def long_silent(rec, sid, leads, now):
+    """A station two leases lapsed, not heard for THIN_AFTER_S and NOT proven over (is_ended): shown as QUIET, one
+    counted line. Never called ended: time alone proves nothing, and its next check-in lists it again.
+    2026-12-25: 280 such stations stood one by one as MISSING in the comms check."""
+    return (sid not in leads and not rec.get("off") and misses(rec, now) >= 2 and now - _heard(rec) >= THIN_AFTER_S
+            and not is_ended(rec, sid, leads, now))
+
+
+QUIET_HOW = "fieldkit zero status --all"          # lists the stations the counted lines fold
+SHOWN_ORDER = {"UP": 0, "IDLE": 0, "SILENT": 1, "MISSING": 2, "OFF": 3, "QUIET": 4, "ENDED": 5}
+
+
+def live_first(rows):
+    """The rows as a person reads them: who is alive first. The order inside one state stays."""
+    return sorted(rows, key=lambda x: SHOWN_ORDER.get(x["state"], 3))
+
+
+def folded_lines(rows, everything=False):
+    """-> one counted line for the QUIET stations and one for the ENDED ones, each with the command that lists them;
+    nothing when `everything` is listed already. A row of the roll call carries its word as `status`."""
+    if everything:
+        return []
+    words = [x.get("state") or x.get("status") for x in rows]
+    n = {k: words.count(k) for k in ("QUIET", "ENDED")}
+    return (([f"  QUIET    {n['QUIET']} silent over {THIN_AFTER_S // 86400} days, not proven over: {QUIET_HOW}"] if n["QUIET"] else [])
+            + ([f"  ENDED    {n['ENDED']} session(s) over, not listed: {QUIET_HOW}"] if n["ENDED"] else []))
+
+
 def gone_proof(sid, rec):
     """-> (True, why) for a station whose session is unknown and that has no process and no session file on this
     computer. Proof, never time alone (rules/CORE.md LONG HORIZON): the caller already saw its leases lapse."""
@@ -1202,6 +1230,81 @@ def resolve_to(me, to, net, now, stations=None):
     return to, None, ""
 
 
+def _roster_state(s, r, leads, zero, now):
+    if is_ended(r, s, leads, now):
+        return "ENDED"
+    return "QUIET" if long_silent(r, s, leads, now) else shown_state(s, r, zero, now)
+
+
+def _file_quiet(due, inbox_add, events):
+    """The MISSING alarm of every QUIET station that never had one for this lease, joined into one item: 280 stations
+    are one line, and none loses its alarm. A failed write is tried again at the next check."""
+    if not due:
+        return
+    title = f"net: {len(due)} station(s) MISSING for over {THIN_AFTER_S // 86400} days, not proven over"
+    why = (", ".join(s for s, _ in due[:10]) + (f" and {len(due) - 10} more" if len(due) > 10 else "")
+           + f". Nothing is ended on silence alone. All of them: {QUIET_HOW}")
+    try:
+        if inbox_add:
+            inbox_add(title, why, "")
+        else:
+            from ..autopilot import inbox
+            inbox.add(title, why, "", kind="net")
+    except Exception as e:  # noqa: BLE001 - said, and tried again at the next check
+        events.append(f"{len(due)} quiet station(s): inbox not written ({e})")
+        return
+    for _, rec in due:
+        rec["inbox_lease"] = rec.get("lease_until")
+    events.append(f"{len(due)} quiet station(s) -> inbox, one line")
+
+
+def _tell_seat_notes(now, inbox_add):
+    """The unread notes to Zero become the owner's one line. The ear does this too; on 2026-12-25 it was down for
+    16 hours. -> the events."""
+    try:
+        from ..peers import unread_ledger
+        told = unread_ledger.escalate_seat(now, inbox_add)
+    except Exception as e:  # noqa: BLE001 - a broken ledger never stops the check
+        return [f"unread notes to Zero not looked at: {e}"]
+    return [f"{len(told)} unread note(s) to Zero -> the owner"] if told else []
+
+
+def _age(seconds):
+    m = int(max(0, seconds) // 60)
+    return f"{m} min" if m < 120 else f"{m // 60} h"
+
+
+def _last_read(zero, now):
+    """-> when Zero last acked or answered a note, in words. The ledger keeps a closed row two days."""
+    try:
+        from ..peers import unread_ledger
+        at = unread_ledger.last_read(zero)
+    except Exception:  # noqa: BLE001 - a broken ledger never stops a send
+        return "when it last read a note is not known"
+    return f"it last read a note {_age(now - at)} ago" if at else "it read no note in the last 2 days"
+
+
+def zero_silence(net, now, stations=None, to=""):
+    """"" when the note is not for Zero or Zero's lease holds, else one plain line: is there proof that Zero lives, how
+    long it wrote nothing, when it last read a note. Silence moves no seat."""
+    zero = zero_of(net)
+    if not zero or (to.split("@")[0] != "zero" and to != zero):
+        return ""
+    rec = (stations if stations is not None else load_stations()["stations"]).get(zero)
+    return _silence_line(zero, rec or {}, now)
+
+
+def _silence_line(zero, rec, now):
+    if rec and misses(rec, now) == 0:
+        return ""
+    wrote = f"has written nothing for {_age(now - _heard(rec))}" if _heard(rec) else "has never written"
+    read = _last_read(zero, now)
+    if rec and alive.proof(zero, rec, machine())[0] is False:      # idle is not dead (I-60)
+        return f"Zero is alive but {wrote}; {read}. The note waits."
+    return (f"NO PROOF OF A LIVE ZERO: {zero} {wrote}; {read}. This note waits unread "
+            "(it is in the ledger; `fieldkit zero` shows who holds the seat)")
+
+
 def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
     now = time.time() if now is None else now
     net = load_net()
@@ -1239,7 +1342,7 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
         if isinstance(wake_res, dict) and wake_res.get("ok"):
             pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
                                       "detail": f"woke via Zero ({wake_res.get('wake')})"}]
-    return {"entry": e, "pushed": pushed, "wake": wake_res}
+    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": zero_silence(net, now, st, to)}
 
 
 def _ledger(e, owners):
@@ -1316,6 +1419,11 @@ def discover(now, hours=None, adapters=None, sessions=None, devices=None):
     return out
 
 
+def _missing_word(rec, s, net, now):
+    """A station that is not there: QUIET when it is known and silent for days, else MISSING."""
+    return "QUIET" if rec and long_silent(rec, s, leads_of(net), now) else "MISSING"
+
+
 def roll(net, now, found=None):
     """The last roll call, station by station: ANSWERED / PENDING / LATE / MISSING / UNREGISTERED."""
     rc = net.get("rollcall") or {}
@@ -1339,7 +1447,7 @@ def roll(net, now, found=None):
         if s in answered:
             status = "INCOMPLETE" if sitrep_missing((answered[s].get("data") or {}).get("sitrep")) else "ANSWERED"
         elif state_of(rec, now) == "MISSING" or not rec:
-            status = "MISSING"
+            status = _missing_word(rec, s, net, now)
         elif rc and now < float(rc.get("deadline") or 0):
             status = "PENDING"
         elif rc:
@@ -1396,7 +1504,7 @@ def unanswered_lines(items):
 
 def roll_level(rows):
     s = {r["status"] for r in rows}
-    return ALARM if "MISSING" in s else WARN if s & {"LATE", "PENDING", "SILENT", "NO STATION", "INCOMPLETE"} else OK
+    return ALARM if "MISSING" in s else WARN if s & {"LATE", "PENDING", "SILENT", "QUIET", "NO STATION", "INCOMPLETE"} else OK
 
 
 # ---------------------------------------------------------------- the cable: store-and-forward from the far side
@@ -1606,6 +1714,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     if watchdog.get("action") == "page":
         _page_owner(st, net, watchdog, inbox_add, events)
     leads = {zero_of(net), (net.get("2ic") or {}).get("station")}
+    quiet_due = []
     for s, rec in sorted(st["stations"].items()):
         state, m = state_of(rec, now), misses(rec, now)
         # A station the hook checked in renews only while its session makes calls: two missed leases mean the
@@ -1619,8 +1728,8 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                     continue
                 rec["gone"] = now
                 events.append(f"{s} GONE: {gone_proof(s, rec)[1]}")
-        elif s == zero_of(net):
-            state = zero_state(s, rec, now)
+        else:
+            state = _roster_state(s, rec, leads, zero_of(net), now)
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),
                      "ear": ear_label(rec, state),
                      "session": rec.get("session"), "host_session": rec.get("host_session"),
@@ -1633,6 +1742,9 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
             rec["logged_miss"] = m
             events.append(f"{s} {state}")
         if m >= 2 and not ended and rec.get("inbox_lease") != rec.get("lease_until"):
+            if state == "QUIET":
+                quiet_due.append((s, rec))
+                continue
             title = f"net: station {s} MISSING (2 missed check-ins)"
             why = (f"Zero {zero_of(net)} has not heard {s} since "
                    f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(float(rec.get('last') or 0)))}. "
@@ -1647,6 +1759,8 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                 events.append(f"{s} -> inbox")
             except Exception as e:  # noqa: BLE001
                 events.append(f"{s}: inbox not written ({e})")
+    _file_quiet(quiet_due, inbox_add, events)
+    events += _tell_seat_notes(now, inbox_add)
     with _Lock():
         cur = load_stations()
         for s, rec in st["stations"].items():
@@ -1732,7 +1846,7 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     from ..peers import ear_wake as _ew               # P28 A: deaf stations with a note waiting > 20 s
     waiting_deaf = _ew.deaf_waiting(_ew.scan(now)[1])
     level = (ALARM if any(r["state"] == "MISSING" for r in rows) or any(not x["ok"] and not x.get("revived") and not x.get("off") for x in links)
-             else WARN if any(r["state"] == "SILENT" for r in rows) or undelivered or cmd.get("findings")
+             else WARN if any(r["state"] in ("SILENT", "QUIET") for r in rows) or undelivered or cmd.get("findings")
              or late or deaf(rows) or len(waiting_deaf) >= _ew.DEAF_WARN else OK)
     out = {"established": True, "deaf_waiting": waiting_deaf, "net": net, "rows": rows, "events": events, "retried": retried, "deaf": deaf(rows),
            "undelivered": undelivered, "links": links, "level": level, "command": cmd,
@@ -1750,13 +1864,18 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
 BOARD_KEY = "| Net (fieldkit zero) |"
 
 
+def _quiet_part(rows):
+    n = [r["state"] for r in rows].count("QUIET")
+    return f"; {n} QUIET" if n else ""
+
+
 def board_row(net, rows, now):
     up = [r["station"] for r in rows if r["state"] == "UP"]
     silent = [r["station"] for r in rows if r["state"] == "SILENT"]
     missing = [r["station"] for r in rows if r["state"] == "MISSING"]
     sec = (net.get("2ic") or {}).get("station") or "none"
     state = (f"{len(up)} UP" + (f"; SILENT: {', '.join(silent)}" if silent else "")
-             + (f"; MISSING: {', '.join(missing)}" if missing else ""))
+             + (f"; MISSING: {', '.join(missing)}" if missing else "") + _quiet_part(rows))
     return (f"{BOARD_KEY} ZERO ESTABLISHED: Zero {tagged_station(zero_of(net))}, epoch {net.get('epoch')}, 2IC "
             f"{tagged_station(sec) if sec != 'none' else sec} | {state} "
             f"(written by the comms check) | `fieldkit zero` for the roll; MISSING stations go to `fieldkit inbox` |")
@@ -2013,7 +2132,8 @@ def _net_line(call, event, now=None):
             st = load_stations()
             leads = leads_of(net)
             quiet = sorted(f"{s} {state_of(r, now)}" for s, r in st["stations"].items()
-                           if s != me and state_of(r, now) in ("SILENT", "MISSING") and not is_ended(r, s, leads, now))
+                           if s != me and state_of(r, now) in ("SILENT", "MISSING")
+                           and _roster_state(s, r, leads, me, now) not in ("QUIET", "ENDED"))
             key = hashlib.sha256("|".join(quiet).encode()).hexdigest()[:12]
             if quiet and st["meta"].get("zero_alert") != key:
                 out.append("NET (you are Zero): " + "; ".join(quiet[:8]) + " - fieldkit zero rollcall")
@@ -2040,13 +2160,13 @@ def status(now=None):
     net = load_net()
     st = load_stations()["stations"]
     leads = leads_of(net)
-    rows = [{"station": s, "state": "ENDED" if is_ended(r, s, leads, now) else shown_state(s, r, zero_of(net), now),
+    rows = [{"station": s, "state": _roster_state(s, r, leads, zero_of(net), now),
              "kind": r.get("kind"), "last": r.get("last"),
              "sitrep": r.get("sitrep"), "name": r.get("name"), "via": r.get("via"), "tag": tag_of(s) or r.get("tag") or ""}
             for s, r in sorted(st.items())]
     return {"established": is_open(net), "net": net, "rows": rows,
             "level": NONET if not is_open(net) else ALARM if any(r["state"] == "MISSING" for r in rows)
-            else WARN if any(r["state"] == "SILENT" for r in rows) else OK}
+            else WARN if any(r["state"] in ("SILENT", "QUIET") for r in rows) else OK}
 
 
 RULE_MARK = "fieldkit zero checkin"
@@ -2093,30 +2213,34 @@ def _when(ts):
 
 
 def status_lines(r, now=None):
+    """The lines of `fieldkit zero`; r["everything"] (--all) lists the QUIET and ENDED stations too."""
+    everything = r.get("everything", False)
     net = r["net"]
     if not r["established"]:
         return ["ZERO NOT ESTABLISHED: no net is open. Establish it from the coordinating session: fieldkit zero open"
                 + (f" (last: epoch {net.get('epoch')}, closed {net.get('closed')})" if net.get("epoch") else "")]
     z = net.get("zero") or {}
+    hidden = () if everything else ("QUIET", "ENDED")
     sec = (net.get("2ic") or {}).get("station") or "none named"
-    n = {k: sum(x["state"] == k for x in r["rows"]) for k in ("UP", "SILENT", "MISSING", "OFF", "ENDED")}
+    n = {k: sum(x["state"] == k for x in r["rows"]) for k in ("UP", "SILENT", "MISSING", "OFF", "QUIET", "ENDED")}
     out = [f"ZERO ESTABLISHED: Zero = {tagged_station(z.get('station'))}{' (' + z['name'] + ')' if z.get('name') else ''}, "
            f"epoch {net.get('epoch')}, 2IC = {sec}" + (f", mirror of {net['mirror_of']}" if net.get("mirror_of") else ""),
            f"  check-in every {cfg(net, 'interval_min')} min (lease {int(ttl_s(net) // 60)} min), roll answers due in "
            f"{cfg(net, 'answer_min')} min" + (f", quiet hours {net['quiet']}" if net.get("quiet") else ""),
-           f"  {len(r['rows'])} station(s): {n['UP']} UP, {n['SILENT']} SILENT, {n['MISSING']} MISSING, {n['OFF']} OFF"
-           + (f", {n['ENDED']} ENDED (sessions over, not listed)" if n["ENDED"] else "")
+           f"  {len(r['rows'])} station(s): {n['UP']} UP, {n['SILENT']} SILENT, {n['MISSING']} MISSING, {n['OFF']} OFF, "
+           f"{n['QUIET']} QUIET, {n['ENDED']} ENDED"
            + (", Zero IDLE (alive or not proven dead: the seat stays)" if any(x["state"] == "IDLE" for x in r["rows"])
               else ""),
            "  machines: " + machines_line(r["rows"])]
-    for x in r["rows"]:
-        if x["state"] == "ENDED" and x["station"] != z.get("station"):
+    for x in sorted(live_first(r["rows"]), key=lambda x: x["station"] != z.get("station")):      # Zero, then who is alive
+        if x["state"] in hidden and x["station"] != z.get("station"):
             continue
         tag = "ZERO" if x["station"] == z.get("station") else x["state"]
         line = f"  {tag:<8} {tagged_station(x['station'], x.get('tag', '')):<45} last {_when(x['last'])}"
         if x.get("sitrep"):
             line += f"  {x['sitrep']['state']}: {x['sitrep']['job']}"
         out.append(line)
+    out += folded_lines(r["rows"], everything)
     dd = deaf(r["rows"])
     if dd:                                            # G14.27: the roll call names every deaf station, not one by one
         out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}: notes reach them only at their next call")
@@ -2140,7 +2264,7 @@ def roll_lines(r):
     if not rc:
         return ["no roll call yet: fieldkit zero rollcall"]
     out = [f"ROLL CALL {rc['id']} sent {rc.get('at')}, answers due {_when(rc.get('deadline'))}"]
-    for x in r["rows"]:
+    for x in filter(lambda x: x["status"] != "QUIET", r["rows"]):
         out.append(f"  {x['status']:<12} {tagged_station(x['station'])}" + (f" ({x['name']})" if x.get("name") else "")
                    + (f" ear: {x['ear']}" if x.get("ear") else ""))
         if x.get("sitrep"):
@@ -2153,6 +2277,7 @@ def roll_lines(r):
         elif x["status"] in ("LATE", "PENDING", "MISSING") and x.get("kind") == "claude":
             out.append(f"      last heard {_when(x.get('last'))}; an idle Desktop session runs no hook: nudge it"
                        + (f" (send_message to {x['host_session']})" if x.get("host_session") else ""))
+    out += folded_lines(r["rows"])
     dd = deaf(r["rows"])
     if dd:                                            # G14.27: Zero sees every deaf station in one line
         out.append(f"  DEAF STATIONS ({len(dd)}): {', '.join(dd)}")
@@ -2225,6 +2350,7 @@ def main(argv=None, prog="fieldkit zero"):
     ap.add_argument("rest", nargs="*", help="send: the text; ack: the id; log: how many lines")
     ap.add_argument("--as", dest="as_name", help="the station you speak for (agents with no session id)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--all", action="store_true", help="status: also list the stations silent for days and the ended ones")
     ap.add_argument("--epoch", type=int, help="fencing: refuse unless the net is still at this epoch")
     ap.add_argument("--2ic", "--second", dest="second", help="open/handover: the 2IC (second in command) station")
     ap.add_argument("--interval", type=float, help="open: check-in interval in minutes (15)")
@@ -2297,9 +2423,9 @@ def main(argv=None, prog="fieldkit zero"):
             head = [r["plan"], ""] if r["plan"] else []
             if r["established"] and (r["net"].get("rollcall") or {}):
                 rr = roll(r["net"], time.time())
-                _emit(a, dict(r, roll=rr), head + status_lines(r) + [""] + roll_lines(rr))
+                _emit(a, dict(r, roll=rr), head + status_lines({**r, "everything": a.all}) + [""] + roll_lines(rr))
             else:
-                _emit(a, r, head + status_lines(r))
+                _emit(a, r, head + status_lines({**r, "everything": a.all}))
             return r["level"]
         if verb == "open":
             r = open_net(me, a.second, a.interval, a.answer, a.quiet_hours, a.name)
@@ -2371,9 +2497,9 @@ def main(argv=None, prog="fieldkit zero"):
             lines = [f"COMMS CHECK {LEVELS[r['level']]}: Zero {zero_of(r['net'])}, epoch "
                      f"{r['net'].get('epoch')}"]
             lines += [f"  {x['state']:<8} {x['station']} (last {_when(x['last'])})"
-                      + (f" ear: {x['ear']}" if x.get("ear") else "") for x in r["rows"] if x["state"] != "ENDED"]
-            ended = sum(x["state"] == "ENDED" for x in r["rows"])
-            lines += [f"  ENDED    {ended} session(s) over, not listed"] if ended else []
+                      + (f" ear: {x['ear']}" if x.get("ear") else "") for x in live_first(r["rows"])
+                      if x["state"] not in ("QUIET", "ENDED")]
+            lines += folded_lines(r["rows"])
             lines += [f"  DEAF     {x}: its ear is not running; notes reach it only at its next call (I-27: the "
                       "room hook gives it the line; an idle desktop session needs a nudge)" for x in r.get("deaf") or []]
             lines += [f"  WAITING  {x}: a note waits > 20 s on this deaf station; the ear supervisor sent Zero a WAKE "
@@ -2422,7 +2548,7 @@ def main(argv=None, prog="fieldkit zero"):
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")
                          + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
-                  + pushed_lines(r["pushed"]))
+                  + ([r["zero_silence"]] if r.get("zero_silence") else []) + pushed_lines(r["pushed"]))
             return OK
         if verb == "ack":
             if not a.rest:

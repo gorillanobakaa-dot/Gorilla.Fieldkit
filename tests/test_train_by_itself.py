@@ -68,13 +68,13 @@ def test_same_heads_not_restarted_inside_the_pause_but_new_head_is(tenv):
 
 def test_lock_live_pid_blocks_and_dead_pid_is_stale(tmp_path, monkeypatch):
     monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
-    (tmp_path / "train.lock").write_text("123 now", encoding="utf-8")
+    (tmp_path / "queue.lock").write_text("123 1700000000 train", encoding="utf-8")
     assert train.running(".", alive=lambda p: True) == 123
     assert train._take_lock(".", alive=lambda p: True) is False
     assert train.running(".", alive=lambda p: False) == 0
     assert train._take_lock(".", alive=lambda p: False) is True
     train._drop_lock(".")
-    assert not (tmp_path / "train.lock").exists()
+    assert not (tmp_path / "queue.lock").exists()
 
 
 def _git(cwd, *a):
@@ -137,3 +137,63 @@ def test_skip_needs_proof_the_ci_ran_on_current_main():
     class NoProof:                                      # a gh that cannot say when CI ran: never skip
         pass
     assert train._ci_on_current_main(".", NoProof(), "x", "main") is False
+
+
+def test_a_second_queue_run_says_who_holds_it_and_a_dead_holder_is_replaced(tmp_path, monkeypatch, capsys):
+    """G19.145: `ship train` and `ship batch run` share one lock; the second start prints who holds it and exits 0."""
+    from fieldkit.method import batch
+    monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
+    (tmp_path / "queue.lock").write_text("123 1700000000 train", encoding="utf-8")
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: object())
+    monkeypatch.setattr(batch, "run", lambda *a, **k: pytest.fail("a second run must not work"))
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: p == 123)
+    monkeypatch.setattr(train, "_started", lambda pid: 1700000000)
+    assert batch.main(["run", "--repo", "."]) == 0
+    assert "held by `fieldkit ship train` (pid 123)" in capsys.readouterr().out
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: p == os.getpid())   # the holder died; this run lives
+    monkeypatch.setattr(batch, "run", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(batch, "follow", lambda *a, **k: None)
+    assert batch.main(["run", "--repo", "."]) == 0
+    assert not (tmp_path / "queue.lock").exists()
+
+
+def test_the_keeper_starts_one_queue_run_per_round(tenv):
+    tenv.pr_list = [ready(7, "h1")]
+    tenv.ci = {"h1": ("green", "")}
+    ctx = {"actions": [{"rule": "batch_join", "ok": True}], "prs": tenv.pr_list, "ci": lambda h: tenv.ci[h], "now": NOW}
+    assert keeper.rule_train_run(tenv, TCFG["rules"]["train_run"], {}, ctx) == []
+    assert tenv.trains == 0
+
+
+def _one_start(folder, go, out, done):
+    """One process: wait for the common start, take the queue lock in `folder`, say so; the holder stays alive until
+    every start has answered (a child of the test below)."""
+    from pathlib import Path as _P
+    from fieldkit.method import train as _tr
+    _tr.mp.state_dir = lambda repo: _P(folder)
+    go.wait(60)
+    got = _tr._take_lock(".", who="batch run")
+    out.put(got)
+    if got:
+        done.wait(60)
+
+
+def test_two_starts_in_the_same_moment_take_the_queue_once(tmp_path):
+    """G19.145: the look and the write were two steps, so two processes started together both held the queue (6 of 6).
+    Real processes, no fake: exactly one of four gets it."""
+    import multiprocessing as mpx
+    ctx = mpx.get_context("spawn")
+    out, go, done = ctx.Queue(), ctx.Event(), ctx.Event()
+    ps = [ctx.Process(target=_one_start, args=(str(tmp_path), go, out, done)) for _ in range(4)]
+    for x in ps:
+        x.start()
+    go.set()                                              # all four are up: they start in the same moment
+    got = [out.get(timeout=60) for _ in ps]
+    done.set()
+    for x in ps:
+        x.join(60)
+    assert sorted(got) == [False, False, False, True]
+
+
+def test_the_held_line_never_crashes_when_the_holder_just_ended():
+    assert "same moment" in train.held_line({})

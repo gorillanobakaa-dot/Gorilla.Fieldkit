@@ -1318,8 +1318,17 @@ def cmd_cards(a):
                               + "".join(f"\n  {n}" for n in d["missing"] + d["stale"])
                               + ("\nNEXT: fieldkit cards commands --write" if d["missing"] or d["stale"] else "")))
         return 3 if missing or stale else 0
-    all_c = cards.all_cards()
     results = cards.test_results()
+    if a.action == "show":
+        c = cards.one_card(a.id)                        # G19.154: one card is built alone, never every tool
+        if not c:
+            raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
+        c["trust"], c["trust_blockers"] = cards.trust(c, results)
+        from .desk import card_debt
+        c["example"] = card_debt.example(c)
+        _emit(c, a.json)
+        return 0
+    all_c = cards.all_cards()
     if a.action == "export":
         # 2026-10-19: Gorilla OpenCode embeds this so it can match a person's request against Fieldkit's tools in
         # milliseconds, with no server start, and put the fitting names in front of a small model (Gemma answered
@@ -1330,16 +1339,6 @@ def cmd_cards(a):
             print(f"wrote {a.id}: {len(out['tools'])} tool(s) from Fieldkit {out['fieldkit_commit']}")
         else:
             print(json.dumps(out, indent=1, ensure_ascii=False))
-        return 0
-    if a.action == "show":
-        hit = [c for c in all_c if c["id"] == a.id]
-        if not hit:
-            raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
-        c = dict(hit[0])
-        c["trust"], c["trust_blockers"] = cards.trust(c, results)
-        from .desk import card_debt
-        c["example"] = card_debt.example(c)
-        _emit(c, a.json)
         return 0
     rows = []
     for c in all_c:
@@ -3443,6 +3442,12 @@ _DUAL_TRACK_ALIASES = {
 }
 
 
+def _dual_track_argv(args):
+    """argparse.REMAINDER drops a leading option (--input FILE): a `--` after the subcommand keeps all of it (G19.153)."""
+    ok = args[:1] == ["dual-track"] and args[1:2] and args[1] in _DUAL_TRACK_SUBCOMMANDS and args[2:3] not in (["--"], ["--help"], ["-h"])
+    return [*args[:2], "--", *args[2:]] if ok and args[2:] else args
+
+
 def cmd_dual_track(a):
     from fieldkit import proc as fkproc
     from pathlib import Path
@@ -3457,6 +3462,7 @@ def cmd_dual_track(a):
         return 3
     sub_args, _ = _DUAL_TRACK_SUBCOMMANDS[action]
     extra = list(getattr(a, "args", None) or [])
+    extra = extra[extra[:1] == ["--"]:]
     r = fkproc.run([sys.executable, str(tool), *sub_args, *extra])
     return r.returncode
 
@@ -4853,7 +4859,7 @@ def _main(argv=None):
                   "      `fieldkit --help` lists every command.\n"
                   "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
-    a, extra = _p.parse_known_args(argv)
+    a, extra = _p.parse_known_args(_dual_track_argv(args))
     kv = [x for x in extra if "=" in x and not x.startswith("-")]
     if len(kv) != len(extra) or (kv and not isinstance(getattr(a, "args", None), list)):
         _p.error("unrecognized arguments: " + " ".join(x for x in extra if x not in kv or not isinstance(getattr(a, "args", None), list)))

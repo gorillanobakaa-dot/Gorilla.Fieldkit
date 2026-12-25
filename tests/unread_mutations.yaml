@@ -51,3 +51,9 @@
   swap: ["        backlog = r[\"owner\"] == ZERO ", "        backlog = False "]
 - file: fieldkit/peers/unread_ledger.py
   swap: ["seen.setdefault((r[\"channel\"], r[\"id\"], r[\"state\"]), (r, []))[1].append(r[\"owner\"])", "seen.setdefault((r[\"channel\"], r[\"id\"], r[\"state\"], r[\"owner\"]), (r, []))[1].append(r[\"owner\"])"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["            if to_the_seat(r, zero):  ", "            if False:  "]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["(SEAT_TITLE, why, \"\") is False:", "(SEAT_TITLE, why, \"\") is None:"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["    _stamp({\"owner\": rows})", "    _stamp({\"owner\": rows[:1]})"]

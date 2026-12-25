@@ -1,6 +1,7 @@
 """docs release: a release's documents against the material they were written from (2026-10-03: the 157 notes, story
 and both tracks were checked by a throwaway script with the corpus typed in)."""
 import json
+import shlex
 
 import pytest
 
@@ -74,3 +75,45 @@ def test_the_paths_can_be_given_on_the_command_line(rel, capsys):
     doc.write_text("52 attempts.\n", encoding="utf-8")
     assert cli.main(["docs", "release", str(doc), "--source", str(rel / "src" / "PLAN.md")]) == 0
     assert cli.main(["docs", "release", str(doc)]) == 3                                  # no sources: fail closed
+
+
+LAYMAN = ("# Product v1.2.3\n\n## Why This Release Exists\n\nThink of it as a receipt from a till.\n\n"
+          "## How to Install\n\n**Step 1:** Close the program.\n\n*Auto-generated plain-language release notes.*\n")
+DEVELOPER = ("# v1.2.3: technical title\n\n## Summary\n\nRoot cause, fix, scope.\n\n"
+             "*Auto-generated DITA-structured technical release notes.*\n")
+OPENING = ("# Product 1.2.3\n\n## What is this program?\n\nA program you talk to by typing.\n\n"
+           "## Should you download this version?\n\nYes if you use scripts.\n\n"
+           "## Why this matters to you\n\nA till prints a receipt.\n")
+
+
+def _next(capsys, *args):
+    """What a failing `docs release` really printed -> (its whole text, the words of the command on its NEXT line)."""
+    assert cli.main(["docs", "release", *map(str, args)]) == 3
+    out = capsys.readouterr().out
+    line, = [x for x in out.splitlines() if x.startswith("NEXT: ")]
+    assert line.count("fieldkit ") == 1
+    return out, shlex.split(line[len("NEXT: "):])
+
+
+def test_the_printed_next_line_runs_and_writes_the_page(tmp_path, monkeypatch, capsys):
+    notes = tmp_path / "my notes"                                      # a space: an unquoted path breaks here
+    notes.mkdir()
+    lay, dev = notes / "v1.layman.md", notes / "v1.developer.md"       # not the usual names: a guessed path breaks here
+    for p, text in ((lay, LAYMAN), (dev, DEVELOPER), (notes / "opening.md", OPENING)):
+        p.write_text(text, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    out, words = _next(capsys, "--layman-doc", lay, "--developer-doc", dev)
+    assert "fieldkit release-page check" in out and words[:3] == ["fieldkit", "release-page", "compose"]
+    assert cli.main(words[1:]) == 0
+    page = (notes / "page.md").read_text(encoding="utf-8")
+    assert "receipt from a till" in page and "Root cause, fix, scope." in page
+
+
+def test_a_missing_file_is_named_and_next_still_runs(tmp_path, monkeypatch, capsys):
+    note = tmp_path / "notes.md"
+    note.write_text("52 attempts.\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    out, words = _next(capsys, note)
+    assert "release-page compose" not in out                           # its input files do not exist yet
+    assert all(f"{n}.md" in out for n in ("opening", "layman", "developer"))
+    assert cli.main(words[1:]) == 0

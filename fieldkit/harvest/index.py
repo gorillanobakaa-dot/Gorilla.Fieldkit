@@ -157,11 +157,16 @@ def index_file(path, root):
 NOT_TOOLS = {"__pycache__", ".git", "target", "node_modules", "vendor", ".venv", "venv", "site-packages", "dist"}
 
 
+def files(root):
+    """The files `build` indexes, in its order, none of them opened."""
+    root = Path(root)
+    return sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in LANG
+                  and not (NOT_TOOLS & set(p.relative_to(root).parts)))
+
+
 def build(root):
     root = Path(root)
-    files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in LANG
-                   and not (NOT_TOOLS & set(p.relative_to(root).parts)))
-    return [index_file(p, root) for p in files]
+    return [index_file(p, root) for p in files(root)]
 
 
 def _tokens(s):

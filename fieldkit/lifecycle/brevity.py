@@ -246,6 +246,24 @@ def sitrep(target="all", rows=None, jobs=None, now=None, board=None, log=None):
     return out
 
 
+OLD_MIN = 24 * 60                                  # a session not working and silent this long is folded, not ended
+
+
+def fold_old(rows):
+    """-> (rows alive or recent, how many are folded). Display only: nothing is ended, archived or woken."""
+    live = [r for r in rows if r.get("state") == "working" or r["age_min"] < OLD_MIN]
+    return live, len(rows) - len(live)
+
+
+def sitrep_text(rows, target, everything):
+    """-> the lines to print: who works first, then the youngest. Sessions silent over a day fold into one counted line."""
+    folded = 0
+    if not everything and target == "all":
+        rows, folded = fold_old(rows)
+    text = [sitrep_line(r) for r in sorted(rows, key=lambda r: (r.get("state") != "working", r["age_min"]))]
+    return text + ([f"{folded} more silent over a day, not listed (nothing ended): fk sitrep-of all --all"] if folded else [])
+
+
 def short_id(i):
     """Short, still enough to name the session in the next command."""
     head, sep, tail = i.partition(":")
@@ -502,6 +520,7 @@ def main(argv=None):
     ap.add_argument("action", choices=["sitrep", "endex", "hold", "resume"])
     ap.add_argument("target", nargs="*", help="sitrep/endex: a session or all; hold: why")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--all", action="store_true", help="sitrep: also list sessions silent over a day")
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -524,7 +543,7 @@ def main(argv=None):
         print(str(e), file=sys.stderr)
         return 2
     if a.action == "sitrep":
-        text = [sitrep_line(r) for r in rows]
+        text = sitrep_text(rows, target, a.all or a.json)
         nxt = f"fk endex all   ({len(rows)} read from disk, none woken, 0 model tokens)"
     else:
         text = [f"{r['decision']:<8} {r['id']}  {(r['title'] or '')[:34]}  -> {r['do']}" +
