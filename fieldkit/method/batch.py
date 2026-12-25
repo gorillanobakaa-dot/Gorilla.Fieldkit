@@ -203,7 +203,7 @@ def company_wait(repo, pr, pol=None, now=None):
 READERS = 8        # CI answers read side by side (2026-12-23: 66 requests one after another took 5 minutes, 143 calls)
 
 
-def _not_wanted(pr, pol, parked):
+def _not_wanted(pr, pol, parked, back=None):
     """Why this request is not for a batch, from the list alone; "" when its CI decides."""
     if pr.get("isDraft"):
         return "draft"
@@ -211,6 +211,8 @@ def _not_wanted(pr, pol, parked):
         return "a batch branch itself"
     if not (pr.get("autoMergeRequest") or in_train(pr, pol)):
         return "not declared final (no auto-merge, no train label)"
+    if pr["number"] in (back or {}):
+        return f"its job was sent back by the reviewer: {back[pr['number']]}"
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
@@ -243,9 +245,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
-        why = _not_wanted(pr, pol, parked)
-        if not why and pr["number"] in back:
-            why = f"its job was sent back by the reviewer: {back[pr['number']]}"
+        why = _not_wanted(pr, pol, parked, back)
         leave(pr, why) if why else rest.append(pr)
     need = pol.get("need_checks") or train.NEED_OS
     with ThreadPoolExecutor(READERS) as pool:
