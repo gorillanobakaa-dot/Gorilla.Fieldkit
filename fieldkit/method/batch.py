@@ -1252,9 +1252,17 @@ def main(argv=None, prog="fieldkit ship batch"):
             r = build(a.repo, c["take"], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
-        r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
-        emit(r, a.json, lines)
-        follow(a.repo, r, a.only)
+        if not train._take_lock(a.repo, who="batch run"):
+            h = train.holder(a.repo)
+            emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json,
+                 lambda d: [d["next"]])
+            return 0
+        try:
+            r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
+            emit(r, a.json, lines)
+            follow(a.repo, r, a.only)
+        finally:
+            train._drop_lock(a.repo)
         return 0 if r["ok"] else 3
     except RuntimeError as e:
         emit({"ok": False, "error": str(e), "next": "nothing was forced"}, a.json, lambda d: [f"error: {d['error']}"])

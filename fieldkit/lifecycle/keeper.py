@@ -1239,6 +1239,8 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr, ctx)]
     if not ready:
         return []
+    if any(a.get("rule") == "batch_join" and a.get("ok", True) for a in ctx.get("actions", [])):
+        return []                                           # G19.145: one queue run per round: the batch was just started
     if p.train_running():
         return []                                           # said by the run itself; never killed, never doubled
     sig = ",".join(sorted(f"{pr['number']}:{pr['headRefOid'][:10]}" for pr in ready))

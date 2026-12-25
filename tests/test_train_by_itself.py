@@ -68,13 +68,13 @@ def test_same_heads_not_restarted_inside_the_pause_but_new_head_is(tenv):
 
 def test_lock_live_pid_blocks_and_dead_pid_is_stale(tmp_path, monkeypatch):
     monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
-    (tmp_path / "train.lock").write_text("123 now", encoding="utf-8")
+    (tmp_path / "queue.lock").write_text("123 1700000000 train", encoding="utf-8")
     assert train.running(".", alive=lambda p: True) == 123
     assert train._take_lock(".", alive=lambda p: True) is False
     assert train.running(".", alive=lambda p: False) == 0
     assert train._take_lock(".", alive=lambda p: False) is True
     train._drop_lock(".")
-    assert not (tmp_path / "train.lock").exists()
+    assert not (tmp_path / "queue.lock").exists()
 
 
 def _git(cwd, *a):
@@ -137,3 +137,29 @@ def test_skip_needs_proof_the_ci_ran_on_current_main():
     class NoProof:                                      # a gh that cannot say when CI ran: never skip
         pass
     assert train._ci_on_current_main(".", NoProof(), "x", "main") is False
+
+
+def test_a_second_queue_run_says_who_holds_it_and_a_dead_holder_is_replaced(tmp_path, monkeypatch, capsys):
+    """G19.145: `ship train` and `ship batch run` share one lock; the second start prints who holds it and exits 0."""
+    from fieldkit.method import batch
+    monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
+    (tmp_path / "queue.lock").write_text("123 1700000000 train", encoding="utf-8")
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: object())
+    monkeypatch.setattr(batch, "run", lambda *a, **k: pytest.fail("a second run must not work"))
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: p == 123)
+    monkeypatch.setattr(train, "_started", lambda pid: 1700000000)
+    assert batch.main(["run", "--repo", "."]) == 0
+    assert "held by `fieldkit ship train` (pid 123)" in capsys.readouterr().out
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: False)       # the holder died: replaced
+    monkeypatch.setattr(batch, "run", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(batch, "follow", lambda *a, **k: None)
+    assert batch.main(["run", "--repo", "."]) == 0
+    assert not (tmp_path / "queue.lock").exists()
+
+
+def test_the_keeper_starts_one_queue_run_per_round(tenv):
+    tenv.pr_list = [ready(7, "h1")]
+    tenv.ci = {"h1": ("green", "")}
+    ctx = {"actions": [{"rule": "batch_join", "ok": True}], "prs": tenv.pr_list, "ci": lambda h: tenv.ci[h], "now": NOW}
+    assert keeper.rule_train_run(tenv, TCFG["rules"]["train_run"], {}, ctx) == []
+    assert tenv.trains == 0

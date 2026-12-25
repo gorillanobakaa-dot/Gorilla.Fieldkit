@@ -1600,3 +1600,8 @@ rules:
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
     do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
     proof: "tests/batch_mutations.yaml"
+  - id: loop.one-queue-run-at-a-time
+    dont: "Start `ship batch run` and `ship train` as two runs that both join the same pull requests."
+    cost: "2026-12-25 18:43: the keeper started both in one round; each reported errors that were the other run's work."
+    do: "Both take the one queue lock (train.holder: pid and start time, alive only on proof). A second start prints who holds the queue and since when, exits 0. The keeper starts one per round."
+    proof: "tests/test_train_by_itself.py"
