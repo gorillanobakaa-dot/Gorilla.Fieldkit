@@ -4,7 +4,9 @@ For a person, and for any model that helps one. Written 2026-12-25 while Fieldki
 The page is https://claude.ai/directory/manage and the form has 6 steps.
 
 **All 6 steps were seen on the real form.** Fieldkit's plugin was sent on 2026-12-25, and the store's security scan
-started at once. The answer of the store is not known yet: write it here when it comes.
+started at once. The answer came in 2 minutes: the security scan **passed**, and an automatic policy check refused the
+version ("Needs a person's approval"). It names no line. It lists examples, such as a plugin that runs a little-known
+package; ours needs the Fieldkit program, so that is our reading, not the store's words.
 
 ## Before the person opens the form
 
@@ -61,6 +63,14 @@ A contact address and four statements, all the person's own. The model explains 
 One page shows every answer. The model reads it and compares the commit with main; the person presses
 **Submit for review**. Then the page https://claude.ai/directory/manage shows the plugin and its state. The order is:
 the store's scan, approval, and then one more button for the person, **Publish**. The scan can hold or refuse it.
+
+## When the store says "Needs a person's approval"
+
+- The person can appeal **once** for each decision: the plugin's page, tab **Review**, **Appeal this decision**. The text
+  is ready: `claude-store-appeal.md`.
+- Appeal before any change to the plugin's folder: a new version can close the appeal. Merge nothing under
+  `plugins/gorilla-fieldkit` until the answer comes.
+- A plugin that needs a separate program should expect this check. Write the appeal before the form.
 
 ## Do and don't
 
