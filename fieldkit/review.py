@@ -669,10 +669,10 @@ def click_here(it, env=None):
     return not owner_hand({**it, **plain, "command": review_view.CLICK.sub("", cmd)})
 
 
-def held(it, said=False):
+def held(it):
     """-> why a yes typed at this terminal must not run the item, or "": `left_to_owner`, minus the one click the
     person is here to give."""
-    why = left_to_owner(it, said)
+    why = left_to_owner(it)
     return "" if why and click_here(it) else why
 
 
