@@ -14,6 +14,7 @@ params:
   words: "two or three words of the question, e.g. wifi channel"
   pr: "the number of the pull request, e.g. 1234"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
+  n: "the number of the request in the inbox, e.g. 682"
 programs:
   python: "Python 3, the one Fieldkit runs on"
   claude: "Claude Code, which checks a plugin folder (claude.com/claude-code)"
