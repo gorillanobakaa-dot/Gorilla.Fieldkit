@@ -1209,6 +1209,10 @@ def resolve_to(me, to, net, now, stations=None):
     return to, None, ""
 
 
+def _roster_state(s, r, leads, zero, now):
+    return "ENDED" if is_ended(r, s, leads, now) or long_silent(r, s, leads, now) else shown_state(s, r, zero, now)
+
+
 def _fold_long_silent(stations, leads, now):
     """-> (the sorted (station, record) pairs the check walks, the ENDED rows of the long silent ones it leaves out)."""
     quiet = {s for s, r in stations.items() if not is_ended(r, s, leads, now) and long_silent(r, s, leads, now)}
@@ -2104,7 +2108,7 @@ def status(now=None):
     net = load_net()
     st = load_stations()["stations"]
     leads = leads_of(net)
-    rows = [{"station": s, "state": "ENDED" if is_ended(r, s, leads, now) or long_silent(r, s, leads, now) else shown_state(s, r, zero_of(net), now),
+    rows = [{"station": s, "state": _roster_state(s, r, leads, zero_of(net), now),
              "kind": r.get("kind"), "last": r.get("last"),
              "sitrep": r.get("sitrep"), "name": r.get("name"), "via": r.get("via"), "tag": tag_of(s) or r.get("tag") or ""}
             for s, r in sorted(st.items())]
@@ -2486,7 +2490,7 @@ def main(argv=None, prog="fieldkit zero"):
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")
                          + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
-                  + ([r["zero_silence"]] if r.get("zero_silence") else []) + pushed_lines(r["pushed"]))
+                  + [r["zero_silence"]] * bool(r.get("zero_silence")) + pushed_lines(r["pushed"]))
             return OK
         if verb == "ack":
             if not a.rest:
