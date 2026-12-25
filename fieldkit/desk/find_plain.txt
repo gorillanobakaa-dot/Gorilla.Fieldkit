@@ -1670,6 +1670,7 @@ command:who|Says who started a program, when and why, and which AI session asked
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
 command:who busy|Says what is using the processor and the disk now, and which AI session it is.|Spune ce folosește procesorul și discul acum și a cărei sesiuni AI este.
 tool:who-storm|Says who started the most programs in a stretch of time, and which question was asked again and again.|Spune cine a pornit cele mai multe programe într-un interval și ce întrebare a fost pusă iar și iar.
+tool:who-startup|Lists everything that starts with this computer and says what is new since you last looked.|Arată tot ce pornește odată cu calculatorul și spune ce e nou de când te-ai uitat ultima dată.
 command:who crashed|Says why a program crashed, from crash records and dumps.|Spune de ce s-a blocat sau a căzut un program, din înregistrări și copii de memorie.
 command:who locks|Says which program locks a file or folder so it cannot be deleted.|Spune ce program blochează un fișier sau un dosar, așa că nu poate fi șters.
 command:who memory|Says where the memory went: the memory hog programs and loaded models.|Spune unde s-a dus memoria: programele care mănâncă memoria și modelele încărcate.

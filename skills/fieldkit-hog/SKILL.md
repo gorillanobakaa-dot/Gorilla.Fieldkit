@@ -192,6 +192,7 @@ Never hand-write PowerShell or `ps` pipelines for these; each answer comes first
 | Why did it crash (crash records, local dumps; `--arm NAME` waits for the next one with ProcDump) | `fieldkit who crashed [NAME]` | `fk crashed` |
 | Who locks this file or folder | `fieldkit who locks PATH` | `fk locks` |
 | The computer is slow or loud: who started the most programs in the last minutes, what each Fieldkit loop paid, which question was asked again and again (`fk hog check` names this command in its loop warnings) | `fieldkit who storm [--minutes N] [--at HH:MM]` | `fk storm` |
+| The computer is slow right after it starts: everything that starts with it, what is new since you last looked, and Fieldkit's own jobs that start at logon against the rule (`fk storm` names this command near the computer's start) | `fieldkit who startup [--all] [--seen]` | `fk startup` |
 | What is using the processor and disk now, and whose it is (also: are local models busy) | `fieldkit who busy` | `fk busy` |
 | Where did the memory go (RAM, biggest programs, local models loaded) | `fieldkit who memory` | `fk memory` |
 | Who talks on the network | `fieldkit who talks [PID]` | `fk talkers` |

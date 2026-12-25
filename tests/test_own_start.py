@@ -105,5 +105,6 @@ def test_the_other_timers_follow_an_update_only_when_they_are_on(tree, tmp_path,
     monkeypatch.setattr(hog_install, "scheduled", lambda: (on, ""))
     for f in ("hog.txt", "net.txt", "card.txt"):        # the weekly scorecard too: its older task had a logon trigger
         (tmp_path / f).write_text("the older folder", encoding="utf-8")
-    assert schedule.follow_update() == written
+    monkeypatch.setattr(schedule, "own_startup", lambda: ["CHECK one"])     # the startup list: never the real computer's
+    assert schedule.follow_update() == written + (["CHECK one"] if on else []), "checked right after the timers were written"
     assert schedule.follow_update() == [], "written once, then level" if on else "never switched on"

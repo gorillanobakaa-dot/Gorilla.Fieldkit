@@ -315,7 +315,18 @@ def follow_update(apply_fn=None):
         if differs(steps) and on():
             rc = (apply_fn or (lambda s: apply(s, say=lambda *_: None)))(steps)
             out.append(name + ("" if rc == 0 else " NOT written"))
-    return out
+    return out + (own_startup() if out else [])
+
+
+def own_startup(read=None):
+    """Right after an update wrote timers again, and only then: Fieldkit's own entries that start with the computer,
+    against its own rule (who/startup.py; 2026-12-25: a weekly job kept its logon trigger for days and nobody looked).
+    -> the lines for the keeper's log; nothing where there is no reader."""
+    from ..who import startup
+    try:
+        return ["CHECK " + f for f in startup.findings((read or startup.read)()[0])]
+    except Exception:
+        return []
 
 
 def run_now(job, platform=None, run=fkproc.run):

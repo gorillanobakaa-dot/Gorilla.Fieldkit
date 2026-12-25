@@ -16,6 +16,8 @@ Fieldkit's own state/).
     fieldkit who memory                    where the memory went: RAM, the biggest programs, local models loaded
     fieldkit who talks [PID]               which programs talk on the network, and who listens on which port
     fieldkit who record [--seconds N]      the start recorder (event-driven, months, a few MB); --cost its CPU use
+    fieldkit who startup [--all] [--seen]  everything that starts with the computer; what is new since the list you
+                                           accepted; Fieldkit's own entries against its own rule
     fieldkit who tools                     which admin programs are here, and whether their license is accepted
     fieldkit who setup [--write|--run] [--undo]  keep more start history: grow the Security log to 1 GB (one UAC)
 
@@ -29,7 +31,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "busy", "storm", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
+VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
 
 
 def _print(res, as_json, human):
@@ -100,6 +102,15 @@ def _storm(a) -> int:
     return 0 if r["total"] or r["loops"] else 3
 
 
+def _startup(a) -> int:
+    """who startup: exit 0 nothing to look at, 3 a Fieldkit job starts when it should not, or the list moved."""
+    from . import answers, startup
+    r = startup.startup(autoruns=answers.usable("autoruns"), seen=a.seen)
+    _print(r, a.json, lambda r: startup.say(r, everything=a.all))
+    moved = not r["first"] and not a.seen and (r["new"] or r["changed"] or r["gone"])
+    return 3 if r["findings"] or moved else 0
+
+
 def _record(a) -> int:
     """who record: the recorder itself, or with --cost what it costs."""
     from . import record
@@ -129,6 +140,9 @@ def main(argv=None) -> int:
     sm.add_argument("--minutes", type=int, default=10, help="how long a stretch (default 10, ending now)")
     sm.add_argument("--at", default="", help="where the stretch starts: 12:04 (today) or \"2026-12-25 12:04\"")
     sm.add_argument("--top", type=int, default=12)
+    su = sub.add_parser("startup", help="everything that starts with the computer, and what is new since you last accepted the list")
+    su.add_argument("--all", action="store_true", help="every entry, not only what is new or wrong")
+    su.add_argument("--seen", action="store_true", help="remember the list as it is now")
     c = sub.add_parser("crashed", help="why a program crashed: crash records and local dumps")
     c.add_argument("name", nargs="?", default="")
     c.add_argument("--days", type=int, default=7)
@@ -147,7 +161,7 @@ def main(argv=None) -> int:
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, b, sm, c, lk, m, t, rc, st):
+    for p in (ap, s, b, sm, su, c, lk, m, t, rc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
@@ -201,8 +215,9 @@ def main(argv=None) -> int:
         r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
-    if a.verb == "storm":
-        return _storm(a)
+    own = {"storm": _storm, "startup": _startup, "record": _record}     # verbs that print their own answer
+    if a.verb in own:
+        return own[a.verb](a)
     if a.verb == "crashed":
         if a.arm:
             if not a.name:
@@ -266,8 +281,6 @@ def main(argv=None) -> int:
             print("NEXT: fieldkit who started PID  (who started a talker)")
         _print(r, a.json, human)
         return 1 if r.get("error") else 0
-    if a.verb == "record":
-        return _record(a)
     if a.verb == "tools":
         r = answers.tools()
 
