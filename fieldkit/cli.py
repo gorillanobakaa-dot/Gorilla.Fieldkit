@@ -3443,7 +3443,7 @@ _DUAL_TRACK_ALIASES = {
 
 def _dual_track_argv(args):
     """argparse.REMAINDER drops a leading option (--input FILE): a `--` after the subcommand keeps all of it (G19.153)."""
-    ok = args[:1] == ["dual-track"] and args[1:2] and args[1] in _DUAL_TRACK_SUBCOMMANDS and "--" not in args[2:3]
+    ok = args[:1] == ["dual-track"] and args[1:2] and args[1] in _DUAL_TRACK_SUBCOMMANDS and args[2:3] not in (["--"], ["--help"], ["-h"])
     return [*args[:2], "--", *args[2:]] if ok and args[2:] else args
 
 
