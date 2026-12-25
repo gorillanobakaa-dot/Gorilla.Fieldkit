@@ -29,6 +29,7 @@
   "cpu_pinned_min": 10,
   "loop_cpu_s": 5,
   "loop_mb": 80,
+  "loop_starts": 25,
   "loop_runs": 6,
   "temp_warn_c": 85,
   "temp_act_c": 95,

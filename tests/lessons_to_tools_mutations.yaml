@@ -183,18 +183,18 @@
   why: nobody can see why folders stay
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - 'lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])'
-  - 'lowprio.lower(); worktrees.reap(sys.argv[1])'
+  - '"worktrees.reap_pass(sys.argv[1])"'
+  - '"worktrees.reap(sys.argv[1])"'
   why: the keeper's pass looks at 16 folders of one project, most of them folders that must stay
 - file: fieldkit/lifecycle/worktrees.py
   swap:
   - 'except Exception as e:  # noqa: BLE001 - a project that cannot be read'
   - 'except ZeroDivisionError as e:  # noqa: BLE001 - a project that cannot be read'
   why: one project whose git cannot be read stops the cleanup of every project after it
-- file: fieldkit/lifecycle/keeper.py
+- file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '"lowprio.lower(); worktrees.reap_everywhere(sys.argv[1])"'
-  - '"worktrees.reap_everywhere(sys.argv[1])"'
+  - '    lowprio.lower()'
+  - '    pass'
   why: the pass deletes at normal priority and an old laptop is unusable while it runs
 - file: fieldkit/lifecycle/worktrees.py
   swap:

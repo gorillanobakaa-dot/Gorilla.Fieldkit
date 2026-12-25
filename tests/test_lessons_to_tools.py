@@ -345,9 +345,26 @@ def test_the_keepers_pass_is_the_one_for_every_project_and_asks_no_status_stamp(
     seen = []
     monkeypatch.setattr(keeper.fkproc, "Popen", lambda argv, **kw: seen.append(argv) or type("P", (), {"pid": 5})())
     assert keeper.Ports(repo=tmp_path).folders_clean() == 5
-    assert "worktrees.reap_everywhere(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
-    assert "lowprio.lower(); worktrees.reap_everywhere" in seen[0][2], "the pass is polite before it deletes"
+    assert "worktrees.reap_pass(sys.argv[1])" in seen[0][2] and "_reap_now" not in seen[0][2]
+    # polite before it deletes, and a loop that pays for itself: the next test
     assert seen[0][-1] == str(tmp_path)
+
+
+def test_the_folder_pass_is_a_loop_that_rests_and_records(monkeypatch):
+    """The keeper's background pass ends after the round that started it, so the round's record never held its git
+    calls (766 in 100 seconds, 2026-12-25). It is polite first, rests while it owes, and records itself."""
+    from fieldkit.core import lowprio
+    from fieldkit.hog import registry
+    did = []
+    monkeypatch.setattr(lowprio, "lower", lambda: did.append("lower") or True)
+    monkeypatch.setattr(registry, "count_children", lambda: did.append("count") or True)
+    monkeypatch.setattr(worktrees, "reap_everywhere", lambda repo: did.append(("reap", repo)) or {"removed": []})
+    monkeypatch.setattr(registry, "note_loop", lambda name: did.append(("note", name)))
+    monkeypatch.setattr(registry, "rest_left", lambda name: 90 if name == "job folders" else 0)
+    assert worktrees.reap_pass("R") is None and did == ["lower"], "a pass that owes rest asks git nothing"
+    monkeypatch.setattr(registry, "rest_left", lambda name: 0)
+    assert worktrees.reap_pass("R") == {"removed": []}
+    assert did == ["lower", "lower", "count", ("reap", "R"), ("note", "job folders")]
     assert worktrees.LOOK_BG >= worktrees.REAP_BG and worktrees.REAP_BG * 144 >= 2 * 2000   # a pass deletes only what it looked at
 
 

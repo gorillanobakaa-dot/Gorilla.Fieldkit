@@ -73,8 +73,13 @@ def _same(stream, ours) -> bool:
         return False
 
 
+started = 0           # children this process started through this module: a loop's cost names them (hog/registry.py)
+
+
 def _prepare(kw: dict, args=()) -> dict:
-    """kw for a child that shares our console (Windows); unchanged elsewhere."""
+    """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
+    global started
+    started += 1
     if sys.platform != "win32":
         return kw
     flags = kw.get("creationflags", 0) or 0

@@ -294,18 +294,21 @@ def cpu_pinned(facts, history, cfg):
     return out
 
 
-def loop_cost(facts, cfg):
-    """Fieldkit's own loops (hog watch, keeper tick) count like any other process: the mean of a loop's last runs over
-    loop_cpu_s CPU-seconds or loop_mb MB is reported (2026-12-17: 175 s and 602 MB per run, half a core all day, and
-    the pinned-CPU rule never saw it because each run is a new short process). Report only."""
+def _loop_runs(facts, cfg):
+    """-> [(loop name, its last loop_runs records)], only loops with three records or more: fewer judge nothing."""
     by = {}
     for r in (facts.get("loops") or [])[-60:]:
         by.setdefault(r.get("name", "?"), []).append(r)
+    return [(name, rs[-cfg["loop_runs"]:]) for name, rs in sorted(by.items()) if len(rs[-cfg["loop_runs"]:]) >= 3]
+
+
+def loop_cost(facts, cfg):
+    """Fieldkit's own loops (hog watch, keeper tick) count like any other process: the mean of a loop's last runs over
+    loop_cpu_s CPU-seconds or loop_mb MB is reported (2026-12-17: 175 s and 602 MB per run, half a core all day, and
+    the pinned-CPU rule never saw it because each run is a new short process). cpu_s holds the loop's children too.
+    Report only."""
     out = []
-    for name, rs in sorted(by.items()):
-        rs = rs[-cfg["loop_runs"]:]
-        if len(rs) < 3:
-            continue
+    for name, rs in _loop_runs(facts, cfg):
         cpu = sum(r["cpu_s"] for r in rs) / len(rs)
         mb = sum(r["mb"] for r in rs) / len(rs)
         if cpu > cfg["loop_cpu_s"] or mb > cfg["loop_mb"]:
@@ -313,6 +316,20 @@ def loop_cost(facts, cfg):
                           f"{cfg['loop_cpu_s']} s, {cfg['loop_mb']} MB)", {"name": name, "cpu_s": round(cpu, 1), "mb": round(mb)},
                           w=("loop_cost", {"name": name, "cpu": f"{cpu:.0f}", "mb": f"{mb:.0f}", "bcpu": cfg["loop_cpu_s"],
                                            "bmb": cfg["loop_mb"]})))
+    return out
+
+
+def loop_starts(facts, cfg):
+    """A loop that starts more than loop_starts programs per run, on the mean of its last runs, is reported: one start
+    is 100-300 ms on a 2-core laptop, so 25 are the whole CPU budget of a run (2026-12-25: 1,194 git calls in the
+    first keeper round after a logon, about 300 at every later one). Report only."""
+    out = []
+    for name, rs in _loop_runs(facts, cfg):
+        starts = sum(r.get("starts", 0) for r in rs) / len(rs)
+        if starts > cfg["loop_starts"]:
+            out.append(_f("loop_starts", "warn", f"{name}: starts {starts:.0f} programs per run (budget "
+                          f"{cfg['loop_starts']})", {"name": name, "starts": round(starts)},
+                          w=("loop_starts", {"name": name, "n": f"{starts:.0f}", "b": cfg["loop_starts"]})))
     return out
 
 
@@ -484,7 +501,7 @@ def evaluate(facts, history, registry, cfg, now=None):
     crit = critical(facts, cfg)
     return (ram(facts, cfg) + commit(facts, cfg) + limits(facts, cfg) + lms_models(facts, cfg, now, crit)
             + ollama_models(facts, history, cfg, now, crit) + leaks(facts, history, cfg)
-            + cpu_pinned(facts, history, cfg) + loop_cost(facts, cfg) + temp(facts, cfg) + disk(facts, cfg)
+            + cpu_pinned(facts, history, cfg) + loop_cost(facts, cfg) + loop_starts(facts, cfg) + temp(facts, cfg) + disk(facts, cfg)
             + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg)
             + scattered_consoles(facts, cfg))
 

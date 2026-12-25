@@ -89,6 +89,11 @@ rules:
     cost: "2026-12-24: one keeper round cost 113 CPU-seconds (budget 5), 2,612 in 6 hours. A 2010 laptop has 2 slow cores and a BIOS that keeps the fan quiet until 80-90 C: it slows to a crawl or switches off, and for some people it is the only link to the world."
     do: "Give CPU-seconds and MB of one round, before and after. Ask each question once per round, read the one file you need. A scheduled loop calls registry.note_loop at its end and registry.rest_left at its start: it rests as long as it cost."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.a-loop-pays-for-its-children
+    dont: "Measure a loop by its own process alone, or hand its work to a detached pass that nobody measures."
+    cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
+    do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
+    proof: "tests/test_watcher_budget.py"
   - id: loop.looking-is-not-acting
     dont: "Let a status, list or --help command start work, spend money or write a tracked file."
     cost: "`task status` started a paid reviewer and a fixer on every look: 4 paid sessions in one work folder. A --help regenerated a tracked file (2026-12-22)."
