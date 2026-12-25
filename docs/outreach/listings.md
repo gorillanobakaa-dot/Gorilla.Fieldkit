@@ -121,7 +121,9 @@ state this in the PyPI description.
 - Qualifies: yes, with `action.yml` at the root (ready, 2026-12-25): the privacy scan as an action for programmers. It
   finds keys, passwords, personal paths and email addresses, marks the lines and never shows the values. Other tools
   can join it later. Proof: `.github/workflows/action-proof.yml` on Windows, Linux and Mac.
-- Command after the yes: none. The owner ticks *Publish this Action to the GitHub Marketplace* on the page of a
+- LISTED on 2026-12-25 with v0.12.3, category Security:
+  https://github.com/marketplace/actions/gorilla-fieldkit-privacy-scan
+- How: tick *Publish this Action to the GitHub Marketplace* on the page of a
   release that holds `action.yml` (v0.12.3 is the first one GitHub accepts: a description must have less than
   125 characters). The Developer Agreement v2.4 was accepted on 2026-12-25 on the owner's order.
 - Who sees it: programmers who set up GitHub workflows. The listing leads them to the rest of Fieldkit.
