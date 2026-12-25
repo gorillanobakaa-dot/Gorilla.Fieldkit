@@ -1221,8 +1221,9 @@ def _green_unmerged(cfg, st, ctx, waiting):
     st["green_since"] = {k: v for k, v in seen.items() if k in keys}
 
 
-def _batch_started(ctx):
-    return any(a.get("rule") == "batch_join" and a.get("ok", True) for a in ctx.get("actions", []))
+def _queue_busy(p, ctx):
+    """G19.145: one queue run per round: a train runs, or the batch was just started this round."""
+    return p.train_running() or any(a.get("rule") == "batch_join" and a.get("ok", True) for a in ctx.get("actions", []))
 
 
 def rule_train_run(p, cfg, st, ctx):
@@ -1243,9 +1244,7 @@ def rule_train_run(p, cfg, st, ctx):
     ready = [pr for k, pr in keys.items() if ctx["now"] - first.setdefault(k, ctx["now"]) >= train_wait_s(pr, ctx)]
     if not ready:
         return []
-    if _batch_started(ctx):
-        return []                                           # G19.145: one queue run per round: the batch was just started
-    if p.train_running():
+    if _queue_busy(p, ctx):
         return []                                           # said by the run itself; never killed, never doubled
     sig = ",".join(sorted(f"{pr['number']}:{pr['headRefOid'][:10]}" for pr in ready))
     seen = st.setdefault("train_run", {})
