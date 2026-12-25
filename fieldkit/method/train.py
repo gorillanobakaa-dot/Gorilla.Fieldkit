@@ -267,11 +267,23 @@ class GH:
 
     def leave(self, n):
         """Not final any more: neither the train's batch nor GitHub's own auto-merge may take it. Only the fieldkit-ready
-        label went before, and the next batch merged the PR all the same (2026-12-22: 2474 and 2479, both withdrawn)."""
+        label went before, and the next batch merged the PR all the same (2026-12-22: 2474 and 2479, both withdrawn).
+        -> (ok, why not). A refused call is judged by what the PR still carries: taking off a label or an auto-merge that
+        is not there is no failure (G19.156)."""
         from . import batch
-        for label in (LABEL, batch.train_label()):
-            self._gh("pr", "edit", str(n), "-R", self.slug, "--remove-label", label)
-        self._gh("pr", "merge", str(n), "-R", self.slug, "--disable-auto")
+        labels, bad = (LABEL, batch.train_label()), []
+        for call in [("edit", "--remove-label", x) for x in labels] + [("merge", "--disable-auto")]:
+            rc, _, err = self._gh("pr", call[0], str(n), "-R", self.slug, *call[1:])
+            if rc:
+                bad.append(err.strip()[-120:] or f"gh pr {call[0]} ended with {rc}")
+        if not bad:
+            return True, ""
+        try:
+            now = self._json("pr", "view", str(n), "-R", self.slug, "--json", "labels,autoMergeRequest")
+        except (RuntimeError, ValueError) as exc:
+            return False, "; ".join([*bad, str(exc)])[:400]
+        still = [x["name"] for x in now["labels"] if x["name"] in labels] + ["auto-merge"] * bool(now["autoMergeRequest"])
+        return not still, f"still on: {', '.join(still)} ({'; '.join(bad)})"[:400] if still else ""
 
     def undraft(self, n):
         """A PR declared final is no draft: GitHub refuses to merge one. Nothing changes when it is none."""
@@ -590,8 +602,10 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
         return dict(rep, ok=False, state="not-open", next="only an open PR can be declared")
     if pending is not None or withdraw:
         why = pending or "withdrawn"
-        gh.comment(n, marker("not-ready", sha=pr["headRefOid"], why=why, by=_who()))
-        gh.leave(n)
+        said, left = gh.comment(n, marker("not-ready", sha=pr["headRefOid"], why=why, by=_who())), gh.leave(n)
+        bad = [err or "refused" for ok, err in (said, left) if not ok]
+        if bad:
+            return dict(rep, ok=False, state="refused", error="; ".join(bad), next="it may still be merged: run it again")
         return dict(rep, ok=True, state="not-final", why=why, next="declare it again when it is final: "
                                                                     f"fieldkit ship ready {n}")
     if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout

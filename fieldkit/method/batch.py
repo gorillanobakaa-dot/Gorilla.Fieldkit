@@ -216,16 +216,18 @@ def _not_wanted(pr, pol, parked, back=None):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def sent_back_prs():
-    """G19.156: {pull request number: why} for every job whose newest verdict is send_back, whatever the PR's label says
-    (the job's own next push sets the label again). One read of the ledger."""
+def sent_back_prs(slug):
+    """G19.156: {pull request number: why} for every pull request of `slug` whose newest verdict sends it back, whatever its
+    label says (the job's own next push sets the label again). A second round is a new job on the same pull request, so
+    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger."""
     from fieldkit.lifecycle import tasks
-    out = {}
+    newest = {}
     for t in tasks.ledger().values():
-        m = re.search(r"/pull/(\d+)\s*$", str(t.get("pr") or ""))
-        if m and t.get("verdict") == "send_back":
-            out[int(m.group(1))] = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
-    return out
+        at, held = tasks.pr_address(t.get("pr")), tasks.stands_sent_back(t)
+        if at and at[0] == slug.lower() and held is not None:
+            why = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
+            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why))   # same second: held
+    return {n: why for n, (_, held, why) in newest.items() if held}
 
 
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
@@ -241,7 +243,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
-    back = sent_back()
+    back = sent_back(gh.slug)
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
