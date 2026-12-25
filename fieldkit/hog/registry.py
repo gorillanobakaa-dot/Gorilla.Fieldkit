@@ -226,6 +226,7 @@ def _observe(call, classes, now):
 
 LOOP_KEEP = 200
 _PARTS = {}
+_PART_KIDS = {}
 
 
 def mark(part, value=None):
@@ -235,9 +236,15 @@ def mark(part, value=None):
     now = time.process_time()
     _PARTS[part] = round(_PARTS.get(part, 0) + now - _PARTS.pop("", 0), 2)
     _PARTS[""] = now
+    kids = children_cost(now)["kids_cpu_s"]         # what the programs this part started cost (G19.157)
+    _PART_KIDS[part] = round(_PART_KIDS.get(part, 0) + kids - _PART_KIDS.pop("", 0), 2)
+    _PART_KIDS[""] = kids
     return value
 
 
+#: "job" is set in a loop whose children are counted. A daemon it starts (the merge queue run, a watcher) is no cost
+#: of the loop: fieldkit.proc reads this and lets it leave the count. 2026-12-25: a keeper round recorded 562
+#: CPU-seconds, 557 of them by programs it started, rested the full hour, and so did the next one (G19.157).
 _KIDS = {"job": None}
 
 
@@ -264,11 +271,13 @@ def count_children():
         job = k.CreateJobObjectW(None, None)
         if not job:
             return False
-        if lowprio._outer_allows_breakaway():       # never the one job that stops a daemon from leaving (core/lowprio.py)
-            basic, _ = lowprio._limit_structs()
-            info = basic()
-            info.LimitFlags = lowprio.BREAKAWAY_OK
-            k.SetInformationJobObject(job, 2, ctypes.byref(info), ctypes.sizeof(info))
+        _, extended = lowprio._limit_structs()      # it only counts: a daemon may always leave it (fieldkit.proc does that)
+        info = extended()
+        info.Basic.LimitFlags = lowprio.BREAKAWAY_OK
+        # Class 9, the extended one: Windows refuses this flag in the basic class (error 87), and the first copy of this
+        # code asked for the basic class and never read the answer, so no daemon could leave the count (G19.157).
+        if not k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+            return False                            # a group nobody can leave would bill a started daemon to the loop
         if not k.AssignProcessToJobObject(job, k.GetCurrentProcess()):
             return False
         _KIDS["job"] = job
@@ -305,6 +314,14 @@ def children_cost(own_cpu_s):
     return out
 
 
+def _named_parts():
+    """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
+    programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named)."""
+    own = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
+    kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
+    return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {})}
+
+
 def note_loop(name, started=None):
     """A Fieldkit loop (hog watch, keeper tick, job folders) records what ONE run cost: CPU seconds of this process AND
     of every process it started (cpu_s is the sum; own_cpu_s and kids_cpu_s say which), how many it started, and the
@@ -319,9 +336,7 @@ def note_loop(name, started=None):
         own = round(t.user + t.system, 2)
         kids = children_cost(own)
         row = {"t": time.time(), "name": name, "cpu_s": round(own + kids["kids_cpu_s"], 2), "own_cpu_s": own, **kids,
-               "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1)}
-        if _PARTS:
-            row["parts"] = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
+               "mb": round(getattr(mi, "peak_wset", mi.rss) / 2**20, 1), **_named_parts()}
         f = state_dir() / "loops.jsonl"
         lines = f.read_text(encoding="utf-8").splitlines()[-LOOP_KEEP + 1:] if f.is_file() else []
         f.write_text("\n".join(lines + [json.dumps(row)]) + "\n", encoding="utf-8")
@@ -344,6 +359,18 @@ def rest_left(name, now=None, cores=None):
     rest = min(LOOP_REST_MAX_S, float(last.get("cpu_s") or 0) / (LOOP_SHARE * (cores or os.cpu_count() or 1)))
     gone = (time.time() if now is None else now) - float(last.get("t") or 0)
     return max(0, round(rest - gone)) if gone >= 0 else 0      # a clock set back never holds a loop
+
+
+def rest_line(name, now=None, cores=None):
+    """One plain line while a loop rests ('' when it does not): how long still, and what the last round cost. A resting
+    loop was silent and nothing said why (2026-12-25: "timer ACTIVE but silent" for 62 minutes, G19.157)."""
+    left = rest_left(name, now, cores)
+    last = next((r for r in reversed(loops()) if r.get("name") == name), None)
+    if not left or not last:
+        return ""
+    return (f"{name}: resting {left // 60} min {left % 60} s more: the last round cost {float(last.get('cpu_s') or 0):.0f} "
+            f"CPU-seconds ({float(last.get('kids_cpu_s') or 0):.0f} of them by {int(last.get('procs') or last.get('starts') or 0)} "
+            f"programs it started); a round costs its share, never more than {LOOP_REST_MAX_S // 60} min of rest")
 
 
 def loops():
