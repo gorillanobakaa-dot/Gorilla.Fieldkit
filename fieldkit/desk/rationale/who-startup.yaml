@@ -1,0 +1,7 @@
+problem: Programs add themselves to the list of things that start with the computer, and nobody reads that list. One wrong entry makes every start slow, for weeks.
+without_it: A weekly Fieldkit job started at every logon for days and grew to 1 GB of memory. The list that showed it was never opened, and the Microsoft program that reads it sat unused.
+analogy: The guest list at the door of a party. It does not throw anyone out; it shows who is on it, who was added since you last read it, and whether one of your own helpers is on it by mistake.
+it_term: autostart entry audit (Run keys, Startup folders, scheduled task triggers, auto-start services, Sysinternals Autoruns; XDG autostart, systemd units, cron @reboot) with a saved baseline
+protects_against: A program or a Fieldkit job that starts at every logon although it was meant to run rarely, and a new startup entry that nobody noticed.
+how_it_works: It reads every place a program can start from. It compares the list with the one a person last accepted and says what is new, changed or gone. It checks Fieldkit's own entries against Fieldkit's own rule for timers.
+limits: It reads and compares; it switches nothing off and removes nothing. Other people's programs are listed, not judged. Autoruns is used only when the person accepted its license. What a start costs is another question, answered by fieldkit who storm.

@@ -159,6 +159,7 @@ own_undo:
   win-kb-fix: fk win-kb fix undo puts the earlier values back
   laptop: 'its own undo: laptop sound fix has laptop sound undo; cpu/volume/video are reversible'
 nothing_to_undo:
+  who-storm: "it only reads the record of program starts and counts: nothing on this computer changes, there is nothing to put back"
   windows-diagnostics: "it only reads Windows settings and checks citations; it changes nothing worth putting back"
   hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"
   agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
@@ -253,6 +254,7 @@ nothing_to_undo:
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   doctor: 'it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back'
 writes_new_only:
+  who-startup: "it only writes its own remembered list (state/who/startup-seen.json); recycle that file to undo, and the next look remembers the list again"
   pages: "it only writes site/ and llms.txt, rebuilt from README.md each run; git restore them to undo"
   tinymodel-dataset: "it only writes state/tinymodel/train.jsonl, rebuilt from the job ledger each run; recycle that file to undo"
   academic: it only adds something new (a course folder, a document, a report or a dated copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)

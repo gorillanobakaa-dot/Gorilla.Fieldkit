@@ -191,13 +191,18 @@ Never hand-write PowerShell or `ps` pipelines for these; each answer comes first
 | Who started this program, when and why (agent session, model server API call, autostart, history) | `fieldkit who NAME\|PID` | `fk who` |
 | Why did it crash (crash records, local dumps; `--arm NAME` waits for the next one with ProcDump) | `fieldkit who crashed [NAME]` | `fk crashed` |
 | Who locks this file or folder | `fieldkit who locks PATH` | `fk locks` |
+| The computer is slow or loud: who started the most programs in the last minutes, what each Fieldkit loop paid, which question was asked again and again (`fk hog check` names this command in its loop warnings) | `fieldkit who storm [--minutes N] [--at HH:MM]` | `fk storm` |
+| The computer is slow right after it starts: everything that starts with it, what is new since you last looked, and Fieldkit's own jobs that start at logon against the rule (`fk storm` names this command near the computer's start) | `fieldkit who startup [--all] [--seen]` | `fk startup` |
 | What is using the processor and disk now, and whose it is (also: are local models busy) | `fieldkit who busy` | `fk busy` |
 | Where did the memory go (RAM, biggest programs, local models loaded) | `fieldkit who memory` | `fk memory` |
 | Who talks on the network | `fieldkit who talks [PID]` | `fk talkers` |
 | Keep a record of starts for later (event-driven, months, a few MB; `--cost` shows its CPU use) | `fieldkit who record` | `fk who-record` |
 | Which admin programs are here, and is their license accepted | `fieldkit who tools` | `fk who-tools` |
+| The Sysinternals license: accepted or not, and by whom (the mandate or the person) | `fieldkit who license` | `fk who-license` |
 
-A Sysinternals tool runs only after a person accepted its license once; never pass `-accepteula`. File it with
-`fieldkit inbox add ... --kind hardline` instead. `fieldkit exam` refuses to load a local model above 70% RAM or larger
+A Sysinternals tool runs only after a person accepted its license; never pass `-accepteula` and never write the
+registry value yourself. The person accepts ONCE, on the mandate's approve screen (the line `sysinternals-license`);
+`fieldkit mandate start` then runs `fieldkit who license accept`, which refuses without that line. Missing programs
+come the same way: the line `sysinternals-installed` runs `fieldkit who tools install` (winget, Microsoft's package). `fieldkit exam` refuses to load a local model above 70% RAM or larger
 than the free memory, and unloads what it loaded.
 

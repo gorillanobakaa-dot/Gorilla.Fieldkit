@@ -81,6 +81,27 @@ machine_prerequisites:
     command: [git, config, --global, core.longpaths, "true"]
     undo_command: [git, config, --global, --unset, core.longpaths]
     verify: git_longpaths
+  # 2026-12-25 (owner: "that mandate click will approve the Sysinternals tools as well"): the one license Fieldkit's
+  # look-at-this-computer commands need. YOUR yes on this screen is the acceptance; fieldkit/who/license.py records it
+  # for each program and refuses to without this line.
+  - id: sysinternals-installed
+    os: windows
+    admin: false
+    needed_for: "the Sysinternals programs to be on this computer at all (a new computer has none of them)"
+    what: "when Handle, ProcDump, Autoruns, Sysmon or TCPView is missing, Fieldkit asks winget for Microsoft's package Microsoft.Sysinternals.Suite and installs it for you, without a window; when all five are here, nothing is done"
+    cost: "one download from Microsoft (download.sysinternals.com, the whole suite as a zip); Microsoft's package source sees that this computer asked for the package; winget's source terms and the package's license are accepted with it (the next line); no winget on the computer: nothing is tried"
+    command: [python3, -m, fieldkit, who, tools, install]
+    undo_command: [winget, uninstall, --id, Microsoft.Sysinternals.Suite, --exact]
+    verify: sysinternals_installed
+  - id: sysinternals-license
+    os: windows
+    admin: false
+    needed_for: "the Sysinternals programs to work without stopping at a license window (who holds a file, why a program crashed, what starts with the computer, who talks on the network)"
+    what: "YOU ACCEPT Microsoft's Sysinternals Software License Terms (https://learn.microsoft.com/en-us/sysinternals/license-terms) for Handle, ProcDump, Autoruns, Sysmon and TCPView; Fieldkit records your yes where each program looks for it: HKCU\\Software\\Sysinternals\\PROGRAM, EulaAccepted = 1"
+    cost: "you are bound by those terms (use as is, no warranty, no lending or publishing the programs); nothing is sent anywhere; files these programs save can hold names, paths and passwords of running programs, and stay on this computer"
+    command: [python3, -m, fieldkit, who, license, accept]
+    undo_command: [python3, -m, fieldkit, who, license, undo]
+    verify: sysinternals_license
   # 2026-10-26: the cable listener comes back without a person (fieldkit peers link heal / keepalive / rescue)
   - id: link-keepalive-windows
     os: windows

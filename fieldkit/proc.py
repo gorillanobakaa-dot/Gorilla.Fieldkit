@@ -76,10 +76,26 @@ def _same(stream, ours) -> bool:
 started = 0           # children this process started through this module: a loop's cost names them (hog/registry.py)
 
 
+GH_ZONE = "UTC"       # what a `gh` child on Windows is told its time zone is; Fieldkit reads gh's JSON, whose times are UTC
+
+
+def _zoned(kw: dict, args=(), platform=None) -> dict:
+    """kw of a `gh` child on Windows with TZ set, unless the caller or the person set one. Without it every `gh` starts
+    `tzutil /g` to learn the zone: measured 2026-12-25 with `fieldkit who storm`, 5 reads started 19 `tzutil` (44
+    programs in all) and with TZ set none (10 programs); a keeper round of 16 reads paid 36 of its 135 programs for it.
+    Other systems read a file for the zone and start nothing: unchanged there."""
+    from fieldkit import ghpace
+    if (platform or sys.platform) != "win32" or not args or not ghpace.is_gh(args[0]):
+        return kw
+    env = kw.get("env") if kw.get("env") is not None else os.environ
+    return kw if env.get("TZ") else {**kw, "env": {**env, "TZ": GH_ZONE}}
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
     global started
     started += 1
+    kw = _zoned(kw, args)
     if sys.platform != "win32":
         return kw
     flags = kw.get("creationflags", 0) or 0

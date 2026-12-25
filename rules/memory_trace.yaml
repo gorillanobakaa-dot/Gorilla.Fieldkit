@@ -14,6 +14,7 @@ cleanup-exact-list-only: {where: rules/CORE.md, token: "CLEAN UP", how: rule}
 coordinator-check-before-telling: {where: rules/CORE.md, token: "HONESTY", how: rule}
 cpu-thermal-limits: {where: rules/CORE.md, token: "heat", how: rule}
 design-for-extreme-scale: {where: fieldkit/core/scalecurve.py, token: "scale", how: measured scaling curve}
+diagnosis-method-is-part-of-the-repair: {where: fieldkit/method/dont.yaml, token: "diagnosis-method-ships-with-the-repair", how: don't-list rule}
 dual-use-human-and-model: {where: rules/CORE.md, token: "dual use", how: rule}
 economy-default-model-profiles: {where: rules/CORE.md, token: "Workers on Sonnet", how: rule}
 emergency-repair-all-projects: {where: AGENTS.md, token: "emerge repair", how: rule}
@@ -110,3 +111,4 @@ local-models-on-our-presets: {where: fieldkit/method/dont.yaml, token: "a-local-
 measure-against-history: {where: fieldkit/method/dont.yaml, token: "a-number-stands-next-to-its-past", how: don't-list rule}
 four-things-and-double-tap: {where: rules/CORE.md, token: "max 4 things in mind", how: rule in every agent's file}
 say-gorilla-opencode: {where: fieldkit/method/dont.yaml, token: "message.say-gorilla-opencode", how: don't-list rule}
+repair-means-cookbook-too: {where: fieldkit/method/dont.yaml, token: "a-repair-reaches-the-cookbook-too", how: don't-list rule}

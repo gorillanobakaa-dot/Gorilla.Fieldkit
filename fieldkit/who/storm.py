@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 MINUTES = 10                 # the stretch read when none is given
+NEAR_START = 30 * 60         # seconds after the computer started in which a storm is most likely what starts with it
 TOP = 12                     # lines shown per table
 REPEATED = 10                # a shape started this often in the stretch is "the same question, asked again"
 SHAPE_CHARS = 110
@@ -170,14 +171,15 @@ def loops(start, end, path=None) -> list[dict]:
     return sorted(({"loop": k, **v} for k, v in seen.items()), key=lambda r: -(r["starts"] or 0))
 
 
-def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_path=None, now=None) -> dict:
+def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_path=None, now=None, boot=None) -> dict:
     """The answer for one stretch: `minutes` long, ending now, or starting at `at` (seconds since 1970)."""
     plat = platform or sys.platform
     start = float(at) if at is not None else (now or time.time()) - minutes * 60
     end = start + minutes * 60
     src = lines if lines is not None else (windows_lines(start, end) if plat == "win32" else audit_lines(start, end))
     out = summarize((ev for ev in map(parse, src) if ev), top=top)
-    out.update(start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[])
+    out.update(start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[],
+               hints=near_start(start, end, boot))
     if not out["total"]:
         out["missing"].append(
             "Windows kept no program-start record for this stretch (auditing is off, or the log already rolled over): "
@@ -186,6 +188,19 @@ def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_pa
     if not out["loops"]:
         out["missing"].append("no Fieldkit loop wrote its cost in this stretch (state/hog/loops.jsonl)")
     return out
+
+
+def near_start(start, end, boot=None) -> list:
+    """A stretch that touches the first half hour after the computer started points to the list of what starts with it."""
+    if boot is None:
+        try:
+            import psutil
+            boot = psutil.boot_time()
+        except Exception:
+            return []
+    if start <= boot + NEAR_START and end >= boot:
+        return ["this stretch is within 30 minutes of the computer's start: fieldkit who startup lists what starts with it"]
+    return []
 
 
 def when(text, now=None) -> float:
@@ -222,7 +237,7 @@ def say(r, out=print):
     table(out, "Who started them:", [f"{x['count']:>5}  {x['parent']}" for x in r["parents"]])
     table(out, "The same question, asked again and again (its answer is worth keeping):",
           [f"{x['count']:>5}  {x['parent']} -> {x['shape']}" for x in r["repeated"]])
-    for m in r["missing"]:
+    for m in r["missing"] + r.get("hints", []):
         out(f"  NOTE: {m}")
     first = (r["repeated"] or r["shapes"] or [{}])[0].get("parent")
     out(f"NEXT: fieldkit who started {first}" if first and first != "?" else "NEXT: fieldkit hog check")
