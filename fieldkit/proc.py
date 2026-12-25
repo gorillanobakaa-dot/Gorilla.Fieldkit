@@ -91,6 +91,23 @@ def _zoned(kw: dict, args=(), platform=None) -> dict:
     return kw if env.get("TZ") else {**kw, "env": {**env, "TZ": GH_ZONE}}
 
 
+COUNTED = "FIELDKIT_COUNTED"          # fieldkit/hog/registry.py sets it in a loop whose children are counted
+BREAKAWAY = 0x01000000                # CREATE_BREAKAWAY_FROM_JOB
+
+
+def _leaves(kw: dict, low: bool) -> dict:
+    """kw of a daemon or a person's window (Windows). It must outlive us, so it leaves our kill-on-close job
+    (core/lowprio.py); and it is no cost of the loop that started it, so it leaves that loop's count too and its own
+    children are not told they are counted. 2026-12-25: a keeper round paid for the two model jobs it started (557 of
+    562 CPU-seconds) and rested an hour after each such round (G19.157)."""
+    env = kw.get("env") if kw.get("env") is not None else os.environ
+    counted = bool(env.get(COUNTED))
+    if not (low or counted):
+        return kw
+    kw = {**kw, "creationflags": (kw.get("creationflags", 0) or 0) | BREAKAWAY}
+    return {**kw, "env": {k: v for k, v in env.items() if k != COUNTED}} if counted else kw
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw for a child that shares our console (Windows); unchanged elsewhere. Every start passes here and is counted."""
     global started
@@ -100,11 +117,8 @@ def _prepare(kw: dict, args=()) -> dict:
         return kw
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
-        # a daemon or a person's window: it must outlive us, so it leaves our kill-on-close job (core/lowprio.py)
         from fieldkit.core import lowprio
-        if lowprio.active():
-            kw = {**kw, "creationflags": flags | lowprio.CREATE_BREAKAWAY_FROM_JOB}
-        return kw
+        return _leaves(kw, lowprio.active())
     shared = _shared_console()
     out, err = kw.get("stdout"), kw.get("stderr")
     captured = kw.get("capture_output") or (out is not None and err is not None)
@@ -243,7 +257,13 @@ def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
     if "input" in cleaned:                                 # nobody here can hand the cleaned text to the child
         raise ValueError("a `gh` command that publishes a file with something private in it goes through proc.run")
     _paced(a)
-    return subprocess.Popen(*a, **_prepare(_text(_screenless(kw)), a))
+    kw = _prepare(_text(_screenless(kw)), a)
+    try:
+        return subprocess.Popen(*a, **kw)
+    except PermissionError:                                # a group that lets nobody leave: start it inside, never not at all
+        if not (kw.get("creationflags", 0) or 0) & BREAKAWAY:
+            raise
+        return subprocess.Popen(*a, **{**kw, "creationflags": kw["creationflags"] & ~BREAKAWAY})
 
 
 def check_output(*a, **kw):
