@@ -157,7 +157,7 @@ def test_the_proposed_mandate_pins_the_scripts_in_this_tree():
     es = machine.entries(m)
     assert {e["id"] for e in es} == {"scratch-defender-exclusion", "longpaths-enabled", "git-longpaths",
                                      "link-keepalive-windows", "link-keepalive-linux", "link-rescue-firewall",
-                                     "telemetry-firewall-task"}
+                                     "telemetry-firewall-task", "sysinternals-license"}
     for e in es:
         assert PROPOSED_KEYS <= set(e) and machine.sha_ok(e)[0], e["id"]
         assert e["verify"] in machine.VERIFY

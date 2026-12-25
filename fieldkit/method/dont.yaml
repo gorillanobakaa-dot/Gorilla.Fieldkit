@@ -119,6 +119,11 @@ rules:
     cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."
     do: "`fieldkit who startup` reads every logon and boot start (125 entries in 0.8 s; Autoruns adds 14 when its license is accepted), marks what is new since the accepted list, and flags a Fieldkit job for once a day or less that starts at logon. `schedule.follow_update` runs the same check right after it writes the timers again."
     proof: "tests/who_startup_mutations.yaml"
+  - id: owner.a-license-is-one-labelled-line-of-the-mandate
+    dont: "Leave a helper program unusable because 'only a person may accept its license', ask for one yes per program, or have a program write the acceptance with no line the person read and signed."
+    cost: "2026-12-25: Fieldkit named five Sysinternals programs and refused to run any until the owner had opened each one and clicked its license window; two requests for that yes did not run, Autoruns sat unused while a weekly job started at every logon for days, and the owner said the mandate was made for exactly this: one screen, a few plainly labelled lines, one yes."
+    do: "A license a tool needs is ONE machine prerequisite of the mandate (`sysinternals-license` in fieldkit/mandate/owner-wide.prereqs.yaml) that says first what the yes is needed for, then what is accepted and what it costs. `fieldkit who license accept` records the yes for each program and refuses without a mandate in force that carries the line; `fieldkit who license` says who accepted what; undo takes back only what Fieldkit recorded. A new license is a new line there, never a new prompt."
+    proof: "tests/who_license_mutations.yaml"
   - id: tool.a-warning-names-its-next-command
     dont: "Ship a command that finds a cause while the warning that sees the symptom names no command, or leave the new command without a tool card in the harness of that warning."
     cost: "2026-12-25: the resource watchdog had said 'keeper tick: starts 62 programs per run (budget 25)' every five minutes and named nothing to run; `fieldkit who storm` was then shipped with a command card only, in no harness. The owner had to ask where it belongs and whether it would be lost."

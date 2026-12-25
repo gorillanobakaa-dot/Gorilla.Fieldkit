@@ -1,0 +1,53 @@
+# fieldkit who license (G19.139): the Sysinternals license is accepted by the mandate's line and only by it. Every
+# rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/who_license_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_who_license.py
+- file: fieldkit/who/license.py
+  swap:
+  - '    if not name:'
+  - '    if name is None:'
+  why: the license is accepted with no mandate line behind it
+- file: fieldkit/who/license.py
+  swap:
+  - '        if any(e["id"] == ENTRY for e in machine.entries(m)):'
+  - '        if machine.entries(m):'
+  why: any mandate with a prerequisite counts as the person's yes to the license
+- file: fieldkit/who/license.py
+  swap:
+  - '    done = [k for k in todo if read(k) is True]                 # the registry read back, not the call''s word'
+  - '    done = list(todo)'
+  why: a value that did not take is reported as accepted
+- file: fieldkit/who/license.py
+  swap:
+  - '    mine = list(recorded(path).get("set") or [])'
+  - '    mine = list(keys().values())'
+  why: undo removes a yes the person gave by hand
+- file: fieldkit/who/license.py
+  swap:
+  - '    todo = [r["key"] for r in state(cfg, read, path) if not r["accepted"]]'
+  - '    todo = [r["key"] for r in state(cfg, read, path)]'
+  why: a program the person accepted by hand is recorded as accepted by the mandate
+- file: fieldkit/who/license.py
+  swap:
+  - '        return {"status": "not-this-platform", "set": [], "why": "no Sysinternals license on this system"}'
+  - '        pass'
+  why: a Windows registry value is written on Linux
+- file: fieldkit/who/license.py
+  swap:
+  - '                     "by": "" if not ok else "the mandate" if key in mine else "you"})'
+  - '                     "by": "" if not ok else "the mandate"})'
+  why: the answer says the mandate accepted what the person accepted
+- file: fieldkit/mandate/machine.py
+  swap:
+  - '        out.append(f"{need}MACHINE PREREQUISITE {e[''id'']} ({e.get(''os'', ''any'')}, {how}): {e.get(''what'', '''')}; COST: "'
+  - '        out.append(f"MACHINE PREREQUISITE {e[''id'']} ({e.get(''os'', ''any'')}, {how}): {e.get(''what'', '''')}; COST: "'
+  why: the approve screen no longer says first what the yes is needed for
+- file: fieldkit/mandate/machine.py
+  swap:
+  - '    r = run(command_argv(cmd), capture_output=True, text=True, cwd=str(_root()))   # python3 = this Python, as apply'
+  - '    r = run([shutil.which(cmd[0]) or cmd[0]] + cmd[1:], capture_output=True, text=True)'
+  why: undo starts whatever python3 is on the path, on Windows a store stub
+- file: fieldkit/who/license.py
+  swap:
+  - '    nxt = "fieldkit mandate prereqs apply   (your mandate already covers it)" if name else \'
+  - '    nxt = "fieldkit mandate prereqs apply   (your mandate already covers it)" if not name else \'
+  why: a person whose mandate lacks the line is sent to apply, which does nothing

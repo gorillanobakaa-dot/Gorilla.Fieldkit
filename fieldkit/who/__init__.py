@@ -19,6 +19,8 @@ Fieldkit's own state/).
     fieldkit who startup [--all] [--seen]  everything that starts with the computer; what is new since the list you
                                            accepted; Fieldkit's own entries against its own rule
     fieldkit who tools                     which admin programs are here, and whether their license is accepted
+    fieldkit who license [accept|undo]     the Sysinternals license: accepted by your one yes on the mandate, never
+                                           by a program alone; accept runs only under a mandate that carries the line
     fieldkit who setup [--write|--run] [--undo]  keep more start history: grow the Security log to 1 GB (one UAC)
 
 Data: fieldkit/who/who.yaml (agents, model servers, watch list, crash sources, admin tools). Owner 2026-12-11 (I-63):
@@ -31,7 +33,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
+VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "license", "setup")
 
 
 def _print(res, as_json, human):
@@ -157,16 +159,21 @@ def main(argv=None) -> int:
     rc.add_argument("--seconds", type=float, help="stop after this many seconds (default: until stopped)")
     rc.add_argument("--cost", action="store_true", help="show the recorder's measured CPU cost and stop")
     sub.add_parser("tools", help="which admin programs are here, and their license state")
+    lc = sub.add_parser("license", help="the Sysinternals license: what is accepted, and by whom (your mandate or you)")
+    lc.add_argument("action", nargs="?", default="", choices=("", "accept", "undo"))
     st = sub.add_parser("setup", help="keep more start history: grow the Security log to 1 GB (preview by default)")
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, b, sm, su, c, lk, m, t, rc, st):
+    for p in (ap, s, b, sm, su, c, lk, m, t, rc, lc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
         ap.print_help()
         return 2
+    if a.verb == "license":
+        from . import license
+        return license.main(a.action, a.json)
     from . import answers, started
 
     if a.verb == "setup":

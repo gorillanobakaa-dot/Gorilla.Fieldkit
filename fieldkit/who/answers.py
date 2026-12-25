@@ -59,7 +59,8 @@ def find_tool(name, cfg=None):
 
 
 def usable(name, cfg=None):
-    """The path of a tool that may run unattended: present and, when it has a license, accepted by the person."""
+    """The path of a tool that may run unattended: present and, when it has a license, accepted by the person (by
+    hand, or by the mandate's license line: who/license.py)."""
     t = find_tool(name, cfg)
     return t["path"] if t and t["license"] is not False else None
 
@@ -79,7 +80,7 @@ def tools(cfg=None) -> dict:
         nxt.append("install (you accept the license yourself): " +
                    "; ".join(f"winget install --id {i} -e" for i in w.values()))
     if any(r["state"] == "license not accepted" for r in rows):
-        nxt.append("open each tool once yourself and accept its license; Fieldkit never accepts one")
+        nxt.append("fieldkit who license   (your one yes on the mandate accepts the license for every program)")
     return {"tools": rows, "next": nxt}
 
 
@@ -156,8 +157,8 @@ def arm(name, cfg=None) -> dict:
     if not t:
         return {"armed": False, "why": "ProcDump is not on this computer (Sysinternals); fieldkit who tools"}
     if t["license"] is False:
-        return {"armed": False, "why": "ProcDump's license is not accepted yet: the owner opens it once and accepts; "
-                                       "Fieldkit never accepts a license"}
+        return {"armed": False, "why": "ProcDump's license is not accepted yet: your one yes on the mandate "
+                                       "covers it; fieldkit who license"}
     out = _dumps_dir(cfg)
     out.mkdir(parents=True, exist_ok=True)
     args = [t["path"], "-e", "-ma", "-w", name, str(out)] if sys.platform == "win32" else \
