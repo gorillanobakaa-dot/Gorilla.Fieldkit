@@ -1620,6 +1620,11 @@ rules:
     cost: "2026-12-25: the page said 6 left, `plan master left` said 15; stages read `E8. E8`."
     do: "The page calls masterplan.counts and shows each stage by the row's plain line."
     proof: "tests/test_cards_one.py"
+  - id: loop.one-queue-run-at-a-time
+    dont: "Start `ship batch run` and `ship train` as two runs that both join the same pull requests."
+    cost: "2026-12-25 18:43: the keeper started both in one round; each reported errors that were the other run's work."
+    do: "Both take the one queue lock (train.holder: pid and start time, alive only on proof). A second start prints who holds the queue and since when, exits 0. The keeper starts one per round."
+    proof: "tests/test_train_by_itself.py"
   - id: gate.a-wait-that-ends-at-once-is-still-a-wait
     dont: "Stop a turn for an open pull request because no wait runs, when the wait for it ends at once (green, and the merge train takes it)."
     cost: "2026-12-25: the end-of-turn check stopped a turn twice in one session for two green train pull requests; each answer was a wait that ended at once."
