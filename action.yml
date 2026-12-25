@@ -1,0 +1,51 @@
+name: Gorilla Fieldkit privacy scan
+description: Finds passwords, keys, personal paths and email addresses in your files before the world sees them. Runs on the runner; sends nothing out.
+author: gorillanobakaa-dot
+branding:
+  icon: shield
+  color: black
+inputs:
+  path:
+    description: The folder or file to scan, inside your repository.
+    required: false
+    default: .
+  allow-emails:
+    description: "true = email addresses are fine here."
+    required: false
+    default: "false"
+  allow-paths:
+    description: "true = personal folder paths, such as C:/Users/NAME, are fine here."
+    required: false
+    default: "false"
+  fail:
+    description: "false = report the findings, but keep the job green."
+    required: false
+    default: "true"
+outputs:
+  findings:
+    description: How many findings there are.
+    value: ${{ steps.scan.outputs.findings }}
+  files:
+    description: How many files were read.
+    value: ${{ steps.scan.outputs.files }}
+runs:
+  using: composite
+  steps:
+    - name: Prepare Python
+      shell: bash
+      run: |
+        py=python3; command -v python3 >/dev/null || py=python
+        "$py" -m venv "$RUNNER_TEMP/fieldkit-venv"
+        bin="$RUNNER_TEMP/fieldkit-venv/bin"; [ -d "$bin" ] || bin="$RUNNER_TEMP/fieldkit-venv/Scripts"
+        "$bin/python" -m pip install --quiet --disable-pip-version-check --only-binary :all: "pyyaml>=6,<7"
+        echo "FIELDKIT_ACTION_PYTHON=$bin/python" >> "$GITHUB_ENV"
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        SCAN_ALLOW_EMAILS: ${{ inputs.allow-emails }}
+        SCAN_ALLOW_PATHS: ${{ inputs.allow-paths }}
+        SCAN_FAIL: ${{ inputs.fail }}
+        FIELDKIT_OFFLINE: "1"
+      run: '"$FIELDKIT_ACTION_PYTHON" "$GITHUB_ACTION_PATH/packaging/github-action/scan.py"'

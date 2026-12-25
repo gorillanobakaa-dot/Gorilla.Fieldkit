@@ -1,0 +1,27 @@
+{
+  "name": "gorilla-fieldkit",
+  "displayName": "Gorilla Fieldkit",
+  "version": "1.0.0",
+  "description": "Tested tools with plain-language results, for people with ADHD, autism, dyslexia or bipolar disorder and people with no IT background. Free, offline, made for old laptops.",
+  "author": {
+    "name": "gorillanobakaa-dot",
+    "url": "https://github.com/gorillanobakaa-dot"
+  },
+  "homepage": "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit",
+  "repository": "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "accessibility",
+    "adhd",
+    "autism",
+    "dyslexia",
+    "offline",
+    "developer-tools"
+  ],
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Find what takes the space on my disk, in plain words",
+    "Check this folder for passwords and personal details before I publish it",
+    "Which Fieldkit tool does this job?"
+  ]
+}

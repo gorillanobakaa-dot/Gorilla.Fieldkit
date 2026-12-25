@@ -118,20 +118,23 @@ state this in the PyPI description.
 - Rule (docs.github.com, "Publish in GitHub Marketplace"): it lists GitHub Actions and apps. An action needs a public
   repository with one `action.yml` at its root and a name nobody uses; the owner accepts the Marketplace Developer
   Agreement and has two-factor sign-in on. GitHub does not review it first; it is public at once.
-- Qualifies: not as it is. Fieldkit is a program a person installs, not an action. One of its tools could be
-  offered as a small action (for example the privacy scan, which stops personal data before it is published).
-- Who would see it: developers who set up GitHub workflows, not the people Fieldkit is for. So it comes after the
-  MCP registry, winget and the awesome lists.
+- Qualifies: yes, with `action.yml` at the root (ready, 2026-12-25): the privacy scan as an action for programmers. It
+  finds keys, passwords, personal paths and email addresses, marks the lines and never shows the values. Other tools
+  can join it later. Proof: `.github/workflows/action-proof.yml` on Windows, Linux and Mac.
+- Command after the yes: none. The owner ticks *Publish this Action to the GitHub Marketplace* on the page of a
+  release that holds `action.yml` (v0.12.1 does not), and accepts the agreement there.
+- Who sees it: programmers who set up GitHub workflows. The listing leads them to the rest of Fieldkit.
 
 ### 7. The plugin stores of Claude, Antigravity and ChatGPT (looked up 2026-12-25)
 
-Fieldkit has no plugin package yet. One package (the skills, and the local MCP server started with `fieldkit mcp`)
-can serve the first two stores; each has its own manifest file and its own validator. Read from search results, not
+The package is ready: `plugins/gorilla-fieldkit` (one skill, and the local MCP server started with `fieldkit mcp`). It
+serves the first two stores: `claude plugin validate --strict` and `agy plugin validate --strict` both pass
+(2026-12-25). The stores' own scans have not run. Read from search results, not
 from every full page: read the official page again before sending.
 
 | Store | Where | What it asks | Does Fieldkit fit |
 |---|---|---|---|
-| Claude plugin directory | https://claude.com/docs/directory/publish | public repository, `.claude-plugin/plugin.json`, README, licence, a paid Claude plan, a review by people before the first listing | yes, after the package |
+| Claude plugin directory | https://claude.com/docs/directory/publish | public repository, `.claude-plugin/plugin.json`, README, licence, a paid Claude plan, a review by people before the first listing | yes, the package is ready; `fieldkit` must be installed first, and a reviewer may ask about that |
 | Antigravity Marketplace | https://antigravity.google/docs/marketplace/ | full `plugin.json`, README, logo, a clean `agy plugin validate`, a partner intake form; the catalogue is chosen by Google | maybe; people can also install it straight from GitHub without the store |
 | ChatGPT and Codex plugins | developers.openai.com/plugins/deploy/submission | identity check, test cases, a recording, privacy and terms pages; an MCP server must be on the public internet | only as skills: Fieldkit runs on the person's own computer and has no server on the internet |
 

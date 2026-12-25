@@ -1,0 +1,14 @@
+# The store packages (2026-12-25); each rule broken once, all must be CAUGHT:
+#   fieldkit mutate --plan tests/store_packages_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_store_packages.py
+- file: packaging/github-action/scan.py
+  swap: ['return 3 if rows and fail else 0', 'return 0']
+  why: a published key keeps the job green
+- file: packaging/github-action/scan.py
+  swap: ['    if not files and not rows:', '    if False:']
+  why: a scan that read nothing passes
+- file: packaging/github-action/scan.py
+  swap: ['.replace("\n", "%0A")', '']
+  why: a file name in the scanned repository starts a GitHub command
+- file: plugins/gorilla-fieldkit/plugin.json
+  swap: ['"version": "1.0.0"', '"version": "1.0.1"']
+  why: one store gets another version than the other

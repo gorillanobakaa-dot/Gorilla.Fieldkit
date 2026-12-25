@@ -1,0 +1,43 @@
+name: action-proof
+# The Fieldkit action (action.yml) used the way a stranger uses it: a clean folder passes, a folder with a key fails.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [action.yml, packaging/github-action/**, .github/workflows/action-proof.yml]
+permissions:
+  contents: read
+concurrency:
+  group: action-proof-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          mkdir clean dirty
+          echo "x = 1" > clean/a.py
+          printf "k = '%s%s'\n" AKIA IOSFODNN7ABCDEFG > dirty/a.py
+      - uses: ./
+        with:
+          path: clean
+      - uses: ./
+        id: dirty
+        continue-on-error: true
+        with:
+          path: dirty
+      - shell: bash
+        env:
+          OUTCOME: ${{ steps.dirty.outcome }}
+          FOUND: ${{ steps.dirty.outputs.findings }}
+        run: |
+          echo "outcome $OUTCOME, findings $FOUND"
+          [ "$OUTCOME" = failure ] && [ "$FOUND" = 1 ]
