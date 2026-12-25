@@ -487,6 +487,12 @@ timers:
   basis: runtime
   reason: Kills only the reader this run started, when this run ends; it never touches another program, and a recorder with
     no SECONDS limit runs until it is stopped by its pid.
+- where: fieldkit/method/cistall.py:_over_limit
+  acts_on: the programs started by ONE test of the CI run this code is part of
+  trigger: that test ran longer than hang.test_minutes of .github/ci.yaml
+  basis: waiter
+  reason: A CI run is the waiter; it ends only the programs its own test started (what a keyboard wait sits on), never another
+    session, job or run. The test fails by itself and the shard goes on; a time limit lets only the waiter give up.
 - where: fieldkit/method/cistall.py:tick
   acts_on: the pytest worker of the CI run this code is part of
   trigger: the running test used no CPU for --stall-idle seconds
