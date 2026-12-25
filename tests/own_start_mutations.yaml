@@ -44,3 +44,15 @@
   - 'kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out, "cwd": str(cwd)}'
   - 'kw = {"stdin": subprocess.DEVNULL, "stdout": out, "stderr": out}'
   why: the train, the merge waiter and the folder reaper run the older code (G17.57, one detached start)
+# G19.130 (2026-12-25):
+- file: fieldkit/zero/schedule.py
+  swap:
+  - '        return r.returncode == 0 and "disabled" not in (r.stdout or "").lower()'
+  - '        return r.returncode == 0'
+  why: a capture task that capture off disabled stays disabled after an update
+# G19.128 (2026-12-25): fieldkit mutate --plan tests/own_start_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_timers_spread.py
+- file: fieldkit/lifecycle/scorecard.py
+  swap:
+  - '        if row and row[:3] == (st.st_size, st.st_mtime_ns, version):'
+  - '        if row and row[:2] == (st.st_size, st.st_mtime_ns):'
+  why: a kept read of another version of the reader is read again

@@ -81,3 +81,11 @@ def test_check_names_a_page_that_lost_step_with_the_inventory(tmp_path, monkeypa
     assert timers.main(["check"]) != 0
     page.write_text(timers.render(), encoding="utf-8")
     assert timers.stale_doc() == []
+
+
+def test_the_page_is_written_with_the_line_ends_git_holds(tmp_path, monkeypatch, capsys):
+    """2026-12-25: `timers write` on Windows wrote CRLF; git showed the page as changed with no changed line, and the
+    installed copy said its update was refused."""
+    monkeypatch.setattr(timers, "DOC", tmp_path / "LONG-HORIZON-TIMERS.md")
+    assert timers.main(["write"]) == 0
+    assert b"\r\n" not in timers.DOC.read_bytes() and timers.stale_doc() == []

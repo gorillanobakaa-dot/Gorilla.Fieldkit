@@ -2,7 +2,8 @@
 # Lessons-loop G11.23 (owner, 2026-12-10): PRs 985, 994, 995, 998 and 1009 went red 2-4 times each on checks that take
 # seconds locally. `fieldkit ship push` runs these first and refuses the push with the exact fix.
 # This is NOT the test suite: tests run once, in CI (rules/CORE.md TESTS ONCE). Every gate is a command or a function
-# that reads files; none runs pytest.
+# that reads files. ONE gate runs tests, `new-tests`: only the test functions the change itself adds or edits, at most 12,
+# one process, 60 seconds (owner, 2026-12-25: allowed "as long as it doesn't scope creep"; limits in newtests.py).
 #
 # A gate:
 #   id      short name, printed on refusal
@@ -13,6 +14,7 @@
 #   fix     the exact command or step that fixes it
 #   source  the runs or PRs that made this gate (a lesson keeps the case that made it)
 #   timeout seconds (default 60)
+#   at      push = only at a session's own push; the merge queue leaves the gate out (absent = both places)
 #   reads   path globs of every file class the CI step this gate mirrors reads; `fk preflight-audit` fails when `when` misses one
 #           (a gate with no `when` always runs and needs none)
 # Add a gate when `fieldkit triage` sees a failure class the 2nd time (the lesson loop, fieldkit/method/lessons.py).
@@ -107,6 +109,25 @@ gates:
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/*", "fieldkit/**/tools.yaml"]
   fix: "remove the duplicate line, or write `ID|English|Romanian` in fieldkit/desk/find_plain.txt for each new command"
   source: "PRs 985, 994, 998 (2026-12-09/10): duplicate find_plain line, new command without a sentence"
+
+- id: new-tests
+  what: the tests this change adds or edits pass once on this computer (only those test functions, at most 12, 60 seconds; never the suite)
+  fn: fieldkit.method.newtests:gate
+  at: push
+  when: ["tests/*.py"]
+  reads: ["tests/*.py"]
+  fix: "repair the test the finding names (or the code it tests), commit, push again; a test that cannot run on this computer is not refused: CI decides"
+  source: "PR 3324 (2026-12-25): tests saying `2 == 1` and `34 > 14 + 30` were sent three times by repair jobs; CI needed half an hour each time. Owner's yes the same day (plan G19.159 part 4)"
+  timeout: 75
+
+- id: cookbook-audit
+  what: every cookbook step has its shape (one sentence, one command) and is enforced by something that exists (a test file under tests/, a gate, a keeper rule)
+  fn: fieldkit.cookbook.audit:gate
+  when: ["projects/*/cookbook.yaml", "fieldkit/cookbook/*", "fieldkit/lifecycle/keeper.yaml"]
+  reads: ["projects/*/cookbook.yaml", "fieldkit/cookbook/*", "fieldkit/lifecycle/keeper.yaml"]
+  fix: "repair the `enforced_by` the finding names in projects/NAME/cookbook.yaml: `ci:FILE` is a path under tests/ (a test in a subfolder is `ci:capture/test_profiles.py`)"
+  source: "PR 3324 (2026-12-25): a step named ci:test_profiles.py for tests/capture/test_profiles.py; one whole CI run on two systems for one path; the next run was red for a step of two sentences"
+  timeout: 20
 
 - id: dont-list
   what: the don't list is sound (every rule in an area that exists, with its cost, what works and a proof file; every project links it)

@@ -193,6 +193,7 @@ class Guard:
 
     def __enter__(self):
         self._thread = threading.Thread(target=self.watcher, args=(float("inf"),), daemon=True,
+                                        name="fieldkit-window-guard",       # method/cistall.py leaves its CPU out
                                         kwargs={"stop": self._stop, "on_window": self._window})
         self._thread.start()
         return self

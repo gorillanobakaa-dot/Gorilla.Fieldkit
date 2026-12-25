@@ -74,6 +74,24 @@ def _rows(root):
     return out
 
 
+def of_job(job, root=None, most=20):
+    """G19.156: the refused commands of one job, newest first (at most `most`); the ledger is read line by line."""
+    p, rows = state(root) / LEDGER, []
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                if job in ln:
+                    try:
+                        r = json.loads(ln)
+                    except ValueError:
+                        continue
+                    if r.get("job") == job:
+                        rows.append(r)
+    except OSError:
+        pass
+    return sorted(rows[::-1], key=lambda r: r.get("t", ""), reverse=True)[:most]   # append order breaks same-second ties
+
+
 def _open_row(root, key, n, text, tool):
     """Append the one row for `key` to the open-problems table unless it is already there. -> the row number or 0."""
     p = state(root) / PROBLEMS
@@ -555,34 +573,32 @@ def hook_text(root=None):
     return f"{n} repeated refusals open - fieldkit refusals list" if n else ""
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(prog="fieldkit refusals", description=__doc__.split("\n")[0])
-    ap.add_argument("--json", action="store_true", help="list: JSON")
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    lp = sub.add_parser("list", help="every refusal reason and how often it happened")
-    lp.add_argument("--json", action="store_true", dest="json_list")
-    rp = sub.add_parser("record", help="record one refusal from a script")
-    rp.add_argument("tool")
-    rp.add_argument("text")
-    rp.add_argument("--command", help="the refused command (a read-only one opens a defect at once, for a job)")
-    sub.add_parser("sync", help="both ways over the cable: take the other computer's rows, send ours")
-    cp = sub.add_parser("close", help="close a defect with the test that proves it (file::test_name)")
-    cp.add_argument("key")
-    cp.add_argument("--test", required=True)
-    a = ap.parse_args(argv)
-    if a.cmd == "list":                   # G17.29 wave 2c: the Rust reader, the Python one when it is not here
-        from .desk import rust_w2c
-        got = rust_w2c.ask("refusals", ["refusals", "list", "--state", state(None), "--policy", POLICY] + (["--json"] if a.json or a.json_list else []))
-        if got:
-            sys.stdout.write(got[1])
-            return 0
-    if a.cmd == "record":
-        num = record(a.tool, a.text, command=a.command)
-        if num is None:
-            print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
-            return 1
-        print(f"recorded; defect row {num} opened" if num else "recorded")
+def _list_job(a):
+    """list --job ID: one job's refusals, newest first."""
+    rows = of_job(a.job)
+    if a.json or a.json_list:
+        print(json.dumps(rows, indent=1))
         return 0
+    for x in rows:
+        print(f"{x.get('t', '')}  {x.get('tool', '')}: {(x.get('command') or x.get('text') or '')[:150]}")
+    print("" if rows else f"no refusals recorded for {a.job}")
+    print("NEXT: fieldkit refusals list")
+    return 0
+
+
+def _record(a):
+    num = record(a.tool, a.text, command=a.command)
+    if num is None:
+        print(f"NOT recorded: {last_error or 'the ledger could not be written'}")
+        return 1
+    print(f"recorded; defect row {num} opened" if num else "recorded")
+    return 0
+
+
+def _act(a):
+    """record, sync and close."""
+    if a.cmd == "record":
+        return _record(a)
     if a.cmd == "sync":
         added, sent = sync()
         print(f"took {added} rows; sent " + (", ".join(f"{n} to {d}" for d, n in sent.items()) or "nothing (no paired computer)"))
@@ -592,6 +608,34 @@ def main(argv=None):
         ok, why = close(a.key, a.test)
         print(("CLOSED  " if ok else "NOT CLOSED  ") + why)
         return 0 if ok else 3
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="fieldkit refusals", description=__doc__.split("\n")[0])
+    ap.add_argument("--json", action="store_true", help="list: JSON")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    lp = sub.add_parser("list", help="every refusal reason and how often it happened")
+    lp.add_argument("--json", action="store_true", dest="json_list")
+    lp.add_argument("--job", help="only the refusals of this job id, newest first")
+    rp = sub.add_parser("record", help="record one refusal from a script")
+    rp.add_argument("tool")
+    rp.add_argument("text")
+    rp.add_argument("--command", help="the refused command (a read-only one opens a defect at once, for a job)")
+    sub.add_parser("sync", help="both ways over the cable: take the other computer's rows, send ours")
+    cp = sub.add_parser("close", help="close a defect with the test that proves it (file::test_name)")
+    cp.add_argument("key")
+    cp.add_argument("--test", required=True)
+    a = ap.parse_args(argv)
+    if a.cmd == "list" and a.job:
+        return _list_job(a)
+    if a.cmd == "list":                   # G17.29 wave 2c: the Rust reader, the Python one when it is not here
+        from .desk import rust_w2c
+        got = rust_w2c.ask("refusals", ["refusals", "list", "--state", state(None), "--policy", POLICY] + (["--json"] if a.json or a.json_list else []))
+        if got:
+            sys.stdout.write(got[1])
+            return 0
+    if a.cmd != "list":
+        return _act(a)
     s = summary()
     if a.json or a.json_list:
         print(json.dumps(s, indent=1))

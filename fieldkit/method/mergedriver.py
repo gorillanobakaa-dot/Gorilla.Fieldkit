@@ -19,6 +19,7 @@ one day). Both files are lists of independent entries; a conflict between two NE
   parity.yaml           the Rust map (rust/gorilla-audit): capability rows by id; a judged row wins over the same row still open.
   tests/testmap.yaml, tests/*mutations*.yaml   rows with no id: a row is its own text; both sides' new rows are kept. One
                         row changed on both sides (same glob or same file: one gone, one new on each side) stays a conflict.
+  rules/memory_trace.yaml  one entry per memory, merged by its name: both sides' new entries are kept.
   docs/plan/rows/*.md   one plan row: its head field by field, its notes when both sides only add at the end. The further
                         state wins (OPEN, then PARTLY, then DONE); two PARTLY notes are both kept. DONE against DROPPED,
                         or a row one side opened again, stays a conflict.
@@ -60,8 +61,11 @@ FILES = {
     "fieldkit/method/dont.yaml": "dont",
     # two jobs each write the state of one plan row (2026-12-24: 5 of the 6 pull requests a batch would leave out)
     "docs/plan/rows/*.md": "planrow",
+    # every lesson adds a line at the end (2026-12-25: PR 3308, alone in the queue, so nothing merged for 50 minutes)
+    "rules/memory_trace.yaml": "trace",
 }
-STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
+STARTS = {"trace": re.compile(r"^([A-Za-z0-9][\w.-]*):"),
+          "cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)"),
           "signatures": re.compile(r"^- id:\s*(\S+)"), "dont": re.compile(r"^  - id:\s*(\S+)"),
           "parity": re.compile(r"^(    - id: .+|  [a-z][\w-]*:)$")}      # a capability row, or the head of a command
 # one line per entry, keyed by the id the line starts with
@@ -385,19 +389,35 @@ def _parses(text, kind):
         data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError:
         return False
+    return _every_entry_once(data, text, kind)
+
+
+def _every_entry_once(data, text, kind):
+    """A loaded file holds as many entries as were cut out of it, none twice."""
     if kind in SECTIONS:
         return isinstance((data or {}).get(SECTIONS[kind]), dict)
     if kind in SETS:                            # a list of entries, each one cut out once
-        return (isinstance(data, list) and all(isinstance(r, dict) for r in data)
-                and len(data) == len(_cut(text, SETS[kind])[1]))
-    if kind == "parity":                        # a key YAML would silently drop (twice the same command) shows as a lower count
-        cmds = (data or {}).get("commands") or {}
-        ids = [e.get("id") for c in cmds.values() for e in (c or {}).get("entries") or []]
-        return len(ids) == len(set(ids)) and len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])
+        return _set_whole(data, text, kind)
+    if kind == "parity":
+        return _parity_whole(data, text, kind)
+    if kind == "trace":                         # one top-level key per memory: a key YAML would drop shows as a lower count
+        return isinstance(data, dict) and len(data) == len(blocks(text, STARTS[kind])[1])
     holder, field = LISTS[kind]
     rows = (data or {}).get(holder) or []
     keys = [r.get(field) for r in rows if isinstance(r, dict)]
     return len(keys) == len(set(keys)) == len(blocks(text, STARTS[kind])[1])
+
+
+def _set_whole(data, text, kind):
+    return (isinstance(data, list) and all(isinstance(r, dict) for r in data)
+            and len(data) == len(_cut(text, SETS[kind])[1]))
+
+
+def _parity_whole(data, text, kind):
+    """A key YAML would silently drop (twice the same command) shows as a lower count."""
+    cmds = (data or {}).get("commands") or {}
+    ids = [e.get("id") for c in cmds.values() for e in (c or {}).get("entries") or []]
+    return len(ids) == len(set(ids)) and len(ids) + len(cmds) == len(blocks(text, STARTS[kind])[1])
 
 
 # -- what git runs -----------------------------------------------------------------------------------------------------

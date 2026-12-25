@@ -14,3 +14,6 @@
 - file: fieldkit/asking.py
   swap: ['    pager.fresh_page()                   # no page break between a person and a question', '    pass']
   why: a page break stands between a person and a question
+- file: fieldkit/asking.py
+  swap: ['    if _COUNT and _COUNT[-1].first is None:', '    if False:']
+  why: the lines printed before the first question are not counted

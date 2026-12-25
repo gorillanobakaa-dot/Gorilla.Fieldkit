@@ -65,3 +65,13 @@
 - file: fieldkit/sitrep/gather.py
   swap: ['if isinstance(f.get(k), dict) and "error" in f[k]]', 'if False]']
   why: a source that failed is left out of the report with no word
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "    return \"QUIET\" if long_silent(r, s, leads, now) else shown_state"
+  - "    return \"ENDED\" if long_silent(r, s, leads, now) else shown_state"
+  "why": "a station is called ended on time alone"
+- "file": "fieldkit/zero/net.py"
+  "swap":
+  - "    _file_quiet(quiet_due, inbox_add, events)"
+  - "    pass"
+  "why": "a quiet station loses its first alarm"

@@ -1681,27 +1681,65 @@ def plan(repo, gh, base="main", only=None, gens=None, stations=None, made=None):
 
 # -- the run lock and the independence skip (G12.2) ---------------------------------------------------------------------
 def _lock_file(repo):
-    return mp.state_dir(repo) / "train.lock"
+    return mp.state_dir(repo) / "queue.lock"
+
+def _started(pid):
+    """The start time of a process (0 when unknown): a reused pid has a different one."""
+    try:
+        import psutil
+        return int(psutil.Process(int(pid)).create_time())
+    except Exception:  # noqa: BLE001 - no psutil or no such process: unknown
+        return 0
+
+def holder(repo, alive=None):
+    """-> {"pid", "at", "who"} of the live run that holds the merge queue on this repo, {} when none. G19.145: `ship train`
+    and `ship batch run` share ONE lock. Alive only on proof: the pid exists and still has the start time written in the
+    lock. A lock whose process is gone is stale; a live one is never touched, however old."""
+    try:
+        w = _lock_file(repo).read_text(encoding="utf-8").split(None, 2)
+        pid, at, who = int(w[0]), int(w[1]), (w[2] if len(w) > 2 else "train")
+    except (OSError, ValueError, IndexError):
+        return {}
+    from . import ci_wake
+    if not (alive or ci_wake.pid_alive)(pid):
+        return {}
+    now = _started(pid)
+    if alive is None and now and abs(now - at) > 2:       # same number, another process: the holder is gone
+        return {}
+    return {"pid": pid, "at": at, "who": who}
 
 def running(repo, alive=None):
-    """-> the pid of a live train run on this repo, 0 when none. A lock whose process is gone is stale (proof), never
-    waited for; a live one is never touched, however old (long horizon: a queue of hundreds is slow, not dead)."""
-    f = _lock_file(repo)
-    try:
-        pid = int(f.read_text(encoding="utf-8").split()[0])
-    except (OSError, ValueError, IndexError):
-        return 0
-    from . import ci_wake
-    return pid if (alive or ci_wake.pid_alive)(pid) else 0
+    """-> the pid of a live queue run on this repo, 0 when none."""
+    return holder(repo, alive).get("pid", 0)
 
-def _take_lock(repo, alive=None):
-    """-> True when this process now holds the run lock; False while another live train holds it."""
-    if running(repo, alive) not in (0, os.getpid()):
-        return False
+def _take_lock(repo, alive=None, who="train"):
+    """-> True when this process now holds the queue lock; False while another live run holds it. The look and the write
+    are ONE step under an OS file lock: two starts in the same moment both saw "free" and both wrote (6 of 6 tries,
+    G19.145). The waiter gives up after two seconds; it never touches the other run."""
+    from ..core import oslock
     f = _lock_file(repo)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(f"{os.getpid()} {_now()}", encoding="utf-8")
-    return True
+    gate = oslock.FileLock(f.with_name(f.name + ".take"))
+    for _ in range(40):
+        if gate.take():
+            break
+        time.sleep(0.05)
+    else:
+        return False
+    try:
+        if running(repo, alive) not in (0, os.getpid()):
+            return False
+        f.write_text(f"{os.getpid()} {_started(os.getpid()) or int(time.time())} {who}", encoding="utf-8")
+        return True
+    finally:
+        gate.release()
+
+def held_line(h):
+    """One plain line: who holds the queue and since when. No holder to read (it ended in this moment): said so."""
+    if not h:
+        return "another run took the merge queue in this same moment: this run ends; it never stops that one"
+    return (f"the merge queue is held by `fieldkit ship {h['who']}` (pid {h['pid']}) since "
+            f"{time.strftime('%H:%M', time.localtime(h['at']))}: this run ends; it never stops that one")
 
 def _drop_lock(repo):
     try:
@@ -1756,8 +1794,9 @@ def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3
                 "ff_pending": st.get("ff_pending", []),
                 "next": "nothing was changed; fieldkit ship train merges the ready ones in this order"}
     if not _take_lock(repo):
-        return {"ok": True, "state": "already-running", "pid": running(repo), "order": rows,
-                "next": "another train run is live (its pid is alive): this one ends; it is never stopped on time"}
+        h = holder(repo)
+        return {"ok": True, "state": "already-running", "pid": h.get("pid", 0), "holder": h, "order": rows,
+                "next": held_line(h)}
     try:
         return _train_run(repo, gh, base, rows, st, max_wait_s, gens, ci, mandate, may_update, push, sleep)
     finally:

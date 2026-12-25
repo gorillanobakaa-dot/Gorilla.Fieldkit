@@ -10,7 +10,8 @@
 
 A wait that ENDS "unproven" (red not proven this branch's) leaves state/ci-waits/handed/pr-N.json: the PR is handed to
 ci-wait's verdict, not open work of the session, and the end-of-turn check passes it (I-16: the session looped every
-turn). A new wait for the PR removes it.
+turn). A wait that ends GREEN on a PR the merge train takes (result["train"]) leaves the same record (G19.131: no
+wait can run for it, the wait ends at once). A new wait for the PR removes it; a closed or merged PR is skipped by check.
 
 Files: state/ci-waits/pr-N.json (the marker, removed at the end), state/ci-waits/handed/pr-N.json and
 state/ci-waits/wake/SESSION.txt (the wake lines).
@@ -73,16 +74,22 @@ def begin(pr, session, pid=None, now=None):
         encoding="utf-8")
 
 
+def _hand_over(pr, session, result, state):
+    """G19.131: an unproven red, or a green the merge train takes (no wait can run for it): the verdict has the PR."""
+    if state == "UNPROVEN" or (result.get("ok") and result.get("train")):
+        (waits_dir() / "handed").mkdir(parents=True, exist_ok=True)
+        (waits_dir() / "handed" / f"pr-{int(pr)}.json").write_text(
+            json.dumps({"pr": int(pr), "session": str(session or "?"), "head": str(result.get("head") or "")}),
+            encoding="utf-8")
+
+
 def end(pr, session, result, now=None):
     """The wait is over: remove the marker and leave the wake line for the session that started it."""
     (waits_dir() / f"pr-{int(pr)}.json").unlink(missing_ok=True)
     wake = waits_dir() / "wake"
     wake.mkdir(parents=True, exist_ok=True)
     state = str(result.get("state") or "?").upper()
-    if state == "UNPROVEN":
-        (waits_dir() / "handed").mkdir(parents=True, exist_ok=True)
-        (waits_dir() / "handed" / f"pr-{int(pr)}.json").write_text(
-            json.dumps({"pr": int(pr), "session": str(session or "?")}), encoding="utf-8")
+    _hand_over(pr, session, result, state)
     why = " ".join(str(result.get("why") or "").split())[:300]
     nxt = " ".join(str(result.get("next") or "").split())[:300]
     line = f"CI #{int(pr)} finished: {state}" + (f" - {why}" if why else "") + (f". NEXT: {nxt}" if nxt else "")

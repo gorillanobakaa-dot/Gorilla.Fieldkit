@@ -192,9 +192,9 @@ def _closed_today(repo, ref, rows):
 
 
 def plan_summary(repo, ref, rows):
-    c = {"done": 0, "dropped": 0, "parked": 0, "open": 0}
-    for v in rows.values():
-        c[row_class(v)] += 1
+    from fieldkit import masterplan
+    m = masterplan.counts(repo)                          # the same reader as `fieldkit plan master left` (G19.152)
+    c = {"done": m["done"], "dropped": m["dropped"], "parked": m["parked"], "open": m["left"]}
     total, today = c["done"] + c["open"], _closed_today(repo, ref, rows) if ref != "folder" else 0
     return {"total": total, "done": c["done"], "left": c["open"], "open": c["open"], "parked": c["parked"],
             "today": today or 0, **({"today_unread": True} if today is None else {})}

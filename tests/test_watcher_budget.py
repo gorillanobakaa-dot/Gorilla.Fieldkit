@@ -187,6 +187,58 @@ def test_a_loop_pays_for_the_programs_it_starts():
         assert row["procs"] >= 2
 
 
+def test_a_daemon_a_loop_starts_is_no_cost_of_the_loop():
+    """G19.157, 2026-12-25: a keeper round that started two jobs and a merge queue run recorded 562 CPU-seconds, 557 of
+    them the programs', and rested the full hour; the next such round did the same. A daemon leaves the count; a child
+    the loop waits for stays in it. Fails when a daemon is billed to the loop again."""
+    from fieldkit import proc
+    kw = {"creationflags": proc.BACKGROUND, "env": {"A": "1"}}
+    assert proc._leaves(kw, low=False, counted=True) == {"creationflags": proc.BACKGROUND | proc.BREAKAWAY, "env": {"A": "1"}}
+    assert proc._leaves(kw, low=False, counted=False) == kw, "nothing to leave: the start is unchanged"
+    assert proc._leaves(kw, low=True, counted=False)["creationflags"] & proc.BREAKAWAY, "the kill-on-close job is left as before"
+    if os.name != "nt":
+        assert proc._counted() is False
+        return                      # elsewhere the system counts only a child the loop waited for: a daemon never was
+    assert registry.count_children() is True and proc._counted() is True
+    own = lambda: sum(psutil.Process().cpu_times()[:2])  # noqa: E731
+    before = registry.children_cost(own())["procs"]
+    nul = __import__("subprocess").DEVNULL
+    d = proc.Popen([sys.executable, "-c", BURN], creationflags=proc.BACKGROUND, stdin=nul, stdout=nul, stderr=nul)
+    assert d.wait(60) == 0
+    assert registry.children_cost(own())["procs"] == before, "the daemon was counted as the loop's own program"
+    assert proc.run([sys.executable, "-c", "pass"]).returncode == 0
+    assert registry.children_cost(own())["procs"] == before + 1, "a child the loop waits for is still counted"
+
+
+def test_a_costly_round_names_the_part_whose_programs_cost_it(monkeypatch):
+    """2026-12-25: 557 CPU-seconds of started programs and no part of the round named (parts held only the loop's own
+    seconds). Fails when the row leaves out what each part's programs cost."""
+    from fieldkit import proc
+    monkeypatch.setattr(registry, "_PARTS", {})         # a round is a new process: no part of an earlier test's
+    monkeypatch.setattr(registry, "_PART_KIDS", {})     # round is in it (CI: "look" held 5.49 s from another test)
+    assert registry.count_children() is True
+    registry.mark("before")          # what this test process started before now is not the round's
+    registry.mark("look")
+    for _ in range(3):
+        assert proc.run([sys.executable, "-c", BURN]).returncode == 0
+    registry.mark("job_start")
+    registry.note_loop("keeper tick")
+    parts = registry.loops()[-1].get("kids_parts") or {}
+    assert parts.get("job_start", 0) >= 1.0 and "look" not in parts, parts
+
+
+def test_a_resting_loop_says_so_and_why():
+    """2026-12-25: "timer ACTIVE but silent" for 62 minutes, and `keeper status` said nothing about the rest."""
+    f = registry.state_dir()
+    f.mkdir(parents=True, exist_ok=True)
+    row = {"t": 1000.0, "name": "keeper tick", "cpu_s": 562.0, "kids_cpu_s": 557.0, "procs": 3607}
+    (f / "loops.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+    line = registry.rest_line("keeper tick", now=1000.0 + 600, cores=12)
+    assert "resting 50 min 0 s more" in line and "562 CPU-seconds" in line and "557 of them by 3607 programs" in line, line
+    assert registry.rest_line("keeper tick", now=1000.0 + 3600, cores=12) == ""
+    assert registry.rest_line("no such loop") == ""
+
+
 def test_a_loop_warning_names_the_command_that_finds_the_starter():
     """A warning with no next step is lost, and so is a command no warning names (owner, 2026-12-25): both loop findings
     end with `fieldkit who storm`, in every language, and that verb exists."""

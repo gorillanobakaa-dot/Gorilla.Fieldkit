@@ -138,3 +138,11 @@ def test_a_menu_shows_few_lines_and_list_shows_all():
     said = []
     assert asking.pick("?", [f"row {i}" for i in range(30)], ask=ask, say=said.append) == "3"
     assert said[0].endswith("16 more lines: type list") and said[1].endswith("row 29")
+
+
+def test_lines_before_the_first_question_are_counted():
+    with asking.counting() as seen:
+        print("a\nb")
+        asking.read("?", lambda p: "x")
+        print("after")
+    assert seen.first == 2 and seen.lines == 3      # "a" and "b" before the question, "after" behind it

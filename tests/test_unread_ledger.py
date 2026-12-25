@@ -323,3 +323,62 @@ def test_machine_chatter_is_put_away_in_one_write(monkeypatch):
     monkeypatch.setattr(ul, "save", lambda d: saves.append(1) or real(d))
     assert [r["id"] for r in ul.mine("abcd1234")] == ["M-9"]
     assert len(saves) == 1 and [r["id"] for r in ul.open_rows(ME)] == ["M-9"]
+
+
+# ---------------------------------------------------------------- notes to the seat (G19.149, 2026-12-25)
+
+def seat_notes(*ages_min):
+    for n, age in enumerate(ages_min):
+        ul.register("net", f"M-{n}", ZERO if n % 2 else "zero@L15", ME, "roadblock", ts=NOW - 60 * age, now=NOW)
+
+
+def test_a_note_to_a_gone_zero_is_not_closed_but_said_to_the_owner(monkeypatch):
+    """2026-12-25: 28 notes to Zero's station were closed as station-gone within minutes, so no deadline saw them."""
+    seat_notes(5, 20)
+    ul.register("net", "M-gone", "claude:dead0001@L15", ME, "x", ts=NOW - 5, now=NOW)
+    lapsed = {"lease_until": NOW - 10 * 3600, "ttl": 1800}
+    _stations(monkeypatch, {ZERO: lapsed, "claude:dead0001@L15": lapsed})
+    monkeypatch.setattr(net.alive, "proof", lambda s, r, h: (True, "its process is gone"))
+    assert {r["id"] for r in ul.sync(NOW, net_on=False, cable_on=False)} == {"M-0", "M-1"}
+    told = []
+    assert [r["id"] for r in ul.escalate_seat(NOW, lambda *a: told.append(a))] == ["M-1"] and len(told) == 1
+
+
+def test_a_backlog_to_zero_is_one_line_even_when_its_oldest_note_is_acked():
+    seat_notes(50, 40, 30)
+    told = []
+    io = lambda *a: told.append(a)                                    # noqa: E731
+    assert len(ul.escalate_seat(NOW, io)) == 3
+    ul.mark("M-0", "acked", now=NOW)
+    assert ul.escalate_seat(NOW + 60, io) == [] and ul.escalate(NOW + 7200, lambda t: True, io)["owner"] == []
+    assert len(told) == 1 and "3 note(s) to Zero" in told[0][1]
+
+
+@pytest.mark.parametrize("answer", ["raises", False])
+def test_a_line_for_the_owner_that_was_not_written_is_tried_again(answer):
+    seat_notes(20)
+
+    def broken(*a):
+        if answer == "raises":
+            raise OSError("disk full")
+        return answer
+    assert ul.escalate_seat(NOW, broken) == []
+    assert len(ul.escalate_seat(NOW + 60, lambda *a: True)) == 1
+
+
+def test_broadcasts_and_frames_to_zero_are_no_line_for_the_owner():
+    ul.register("net", "M-f", ZERO, ME, "NET1 {frame", ts=NOW - 3600, now=NOW)
+    ul.register("net", "M-b", ZERO, ME, "to all", ts=NOW - 3600, now=NOW)
+    d = ul.load()
+    d["notes"][f"net|M-b|{ZERO}"]["broadcast"] = True
+    ul.save(d)
+    assert ul.escalate_seat(NOW, lambda *a: True) == []
+
+
+def test_the_line_reaches_the_owner_inbox_not_only_the_agents_ledger(tmp_path, monkeypatch):
+    from fieldkit.autopilot import inbox
+    monkeypatch.setenv("FIELDKIT_AUTOPILOT_STATE", str(tmp_path / "autopilot"))
+    monkeypatch.setattr(inbox, "INBOX", tmp_path / "autopilot" / "inbox")
+    seat_notes(20)
+    assert len(ul.escalate_seat(NOW)) == 1
+    assert [i["title"] for i in inbox.items("open")] == [ul.SEAT_TITLE]
