@@ -59,7 +59,8 @@ def find_tool(name, cfg=None):
 
 
 def usable(name, cfg=None):
-    """The path of a tool that may run unattended: present and, when it has a license, accepted by the person."""
+    """The path of a tool that may run unattended: present and, when it has a license, accepted by the person (by
+    hand, or by the mandate's license line: who/license.py)."""
     t = find_tool(name, cfg)
     return t["path"] if t and t["license"] is not False else None
 
@@ -73,14 +74,23 @@ def tools(cfg=None) -> dict:
         f = find_tool(name, cfg)
         state = "missing" if not f else ("license not accepted" if f["license"] is False else "ready")
         rows.append({"tool": name, "answers": t.get("answers"), "state": state, "path": f["path"] if f else ""})
-    w = cfg.get("winget") or {}
+    return {"tools": rows, "next": tools_next(rows, cfg)}
+
+
+def tools_next(rows, cfg, platform=None) -> list:
+    """What to run for what is missing. A Sysinternals program (it has a license key) comes by the mandate's line;
+    another program is named with its own install line, because no line of the mandate covers it."""
+    gone = [r["tool"] for r in rows if r["state"] == "missing"]
+    licensed = [t for t in gone if cfg["tools"][t].get("eula")]
     nxt = []
-    if any(r["state"] == "missing" for r in rows) and sys.platform == "win32":
-        nxt.append("install (you accept the license yourself): " +
-                   "; ".join(f"winget install --id {i} -e" for i in w.values()))
+    if licensed and (platform or sys.platform) == "win32":
+        nxt.append("fieldkit who tools install   (your one yes on the mandate allows it; it installs "
+                   + ", ".join(licensed) + ")")
+    if "powertoys" in gone:
+        nxt.append(f"by hand, when you want it: winget install --id {(cfg.get('winget') or {}).get('powertoys')} -e")
     if any(r["state"] == "license not accepted" for r in rows):
-        nxt.append("open each tool once yourself and accept its license; Fieldkit never accepts one")
-    return {"tools": rows, "next": nxt}
+        nxt.append("fieldkit who license   (your one yes on the mandate accepts the license for every program)")
+    return nxt
 
 
 # ---------- why it crashed ----------
@@ -156,8 +166,8 @@ def arm(name, cfg=None) -> dict:
     if not t:
         return {"armed": False, "why": "ProcDump is not on this computer (Sysinternals); fieldkit who tools"}
     if t["license"] is False:
-        return {"armed": False, "why": "ProcDump's license is not accepted yet: the owner opens it once and accepts; "
-                                       "Fieldkit never accepts a license"}
+        return {"armed": False, "why": "ProcDump's license is not accepted yet: your one yes on the mandate "
+                                       "covers it; fieldkit who license"}
     out = _dumps_dir(cfg)
     out.mkdir(parents=True, exist_ok=True)
     args = [t["path"], "-e", "-ma", "-w", name, str(out)] if sys.platform == "win32" else \

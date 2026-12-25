@@ -18,7 +18,10 @@ Fieldkit's own state/).
     fieldkit who record [--seconds N]      the start recorder (event-driven, months, a few MB); --cost its CPU use
     fieldkit who startup [--all] [--seen]  everything that starts with the computer; what is new since the list you
                                            accepted; Fieldkit's own entries against its own rule
-    fieldkit who tools                     which admin programs are here, and whether their license is accepted
+    fieldkit who tools [install]           which admin programs are here, and whether their license is accepted;
+                                           install puts the missing Sysinternals ones here, only under the mandate line
+    fieldkit who license [accept|undo]     the Sysinternals license: accepted by your one yes on the mandate, never
+                                           by a program alone; accept runs only under a mandate that carries the line
     fieldkit who setup [--write|--run] [--undo]  keep more start history: grow the Security log to 1 GB (one UAC)
 
 Data: fieldkit/who/who.yaml (agents, model servers, watch list, crash sources, admin tools). Owner 2026-12-11 (I-63):
@@ -31,7 +34,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
+VERBS = ("started", "busy", "storm", "startup", "crashed", "locks", "memory", "talks", "record", "tools", "license", "setup")
 
 
 def _print(res, as_json, human):
@@ -111,6 +114,27 @@ def _startup(a) -> int:
     return 3 if r["findings"] or moved else 0
 
 
+def _license(a) -> int:
+    from . import license
+    return license.main(a.action, a.json)
+
+
+def _tools(a) -> int:
+    """who tools: which admin programs are here; `install` puts the missing Sysinternals ones here, under the mandate."""
+    from . import answers, fetch
+    if a.action:
+        return fetch.main(a.action, a.json)
+    r = answers.tools()
+
+    def human(r):
+        for x in r["tools"]:
+            print(f"  {x['tool']:<14} {x['state']:<22} answers: {x['answers']}  {x['path']}")
+        for n in r["next"]:
+            print(f"NEXT: {n}")
+    _print(r, a.json, human)
+    return 0
+
+
 def _record(a) -> int:
     """who record: the recorder itself, or with --cost what it costs."""
     from . import record
@@ -156,12 +180,15 @@ def main(argv=None) -> int:
     rc = sub.add_parser("record", help="record program starts, event-driven (months, a few MB)")
     rc.add_argument("--seconds", type=float, help="stop after this many seconds (default: until stopped)")
     rc.add_argument("--cost", action="store_true", help="show the recorder's measured CPU cost and stop")
-    sub.add_parser("tools", help="which admin programs are here, and their license state")
+    tl = sub.add_parser("tools", help="which admin programs are here, and their license state")
+    tl.add_argument("action", nargs="?", default="", help="install: the missing Sysinternals programs (only under the mandate line)")
+    lc = sub.add_parser("license", help="the Sysinternals license: what is accepted, and by whom (your mandate or you)")
+    lc.add_argument("action", nargs="?", default="", help="accept (only under the mandate line) | undo")
     st = sub.add_parser("setup", help="keep more start history: grow the Security log to 1 GB (preview by default)")
     st.add_argument("--write", action="store_true", help="write the one self-elevating script")
     st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
     st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
-    for p in (ap, s, b, sm, su, c, lk, m, t, rc, st):
+    for p in (ap, s, b, sm, su, c, lk, m, t, rc, tl, lc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
@@ -215,7 +242,7 @@ def main(argv=None) -> int:
         r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
-    own = {"storm": _storm, "startup": _startup, "record": _record}     # verbs that print their own answer
+    own = {"storm": _storm, "startup": _startup, "record": _record, "license": _license, "tools": _tools}  # print their own answer
     if a.verb in own:
         return own[a.verb](a)
     if a.verb == "crashed":
@@ -281,14 +308,4 @@ def main(argv=None) -> int:
             print("NEXT: fieldkit who started PID  (who started a talker)")
         _print(r, a.json, human)
         return 1 if r.get("error") else 0
-    if a.verb == "tools":
-        r = answers.tools()
-
-        def human(r):
-            for x in r["tools"]:
-                print(f"  {x['tool']:<14} {x['state']:<22} answers: {x['answers']}  {x['path']}")
-            for n in r["next"]:
-                print(f"NEXT: {n}")
-        _print(r, getattr(a, "json", False), human)
-        return 0
     return 2
