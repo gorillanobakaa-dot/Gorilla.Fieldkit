@@ -187,6 +187,20 @@ def test_a_loop_pays_for_the_programs_it_starts():
         assert row["procs"] >= 2
 
 
+def test_a_loop_warning_names_the_command_that_finds_the_starter():
+    """A warning with no next step is lost, and so is a command no warning names (owner, 2026-12-25): both loop findings
+    end with `fieldkit who storm`, in every language, and that verb exists."""
+    from fieldkit import who
+    cfg = hog.config()
+    many = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": 300} for i in range(6)]}
+    found = [rules.loop_starts(many, cfg)[0], rules.loop_cost(_loop_facts(175, 602), cfg)[0]]
+    assert rules.WHO_STARTS == "fieldkit who storm" and rules.WHO_STARTS.split()[-1] in who.VERBS
+    for f in found:
+        assert f["line"].endswith(": " + rules.WHO_STARTS), f["line"]
+        for lang in ("es", "it", "pt", "ro"):
+            assert rules._words(f, lang).endswith(": " + rules.WHO_STARTS), (lang, f["check"])
+
+
 def test_a_loop_that_starts_many_programs_is_reported():
     cfg = hog.config()
     many = {"loops": [{"t": i, "name": "keeper tick", "cpu_s": 1, "mb": 1, "starts": 300} for i in range(6)]}
@@ -197,7 +211,7 @@ def test_a_loop_that_starts_many_programs_is_reported():
     whole = {"t": 0, "ram": {"total": 64 * 2**30, "used": 2**30}, "commit": {"used": 2**30, "limit": 64 * 2**30},
              "procs": [], "alive": [], "lms": {}, "ollama": {}, "disks": [], "temp": {"c": None}, **many}
     assert "loop_starts" in [f["check"] for f in rules.evaluate(whole, [], [], cfg)], "`hog check` must say it"
-    assert rules._words(rules.loop_starts(many, cfg)[0], "ro") == "keeper tick: pornește 300 programe pe rulare (limită 25)"
+    assert rules._words(rules.loop_starts(many, cfg)[0], "ro") == "keeper tick: pornește 300 programe pe rulare (limită 25): fieldkit who storm"
 
 
 def _ran(name, cpu_s, at):
