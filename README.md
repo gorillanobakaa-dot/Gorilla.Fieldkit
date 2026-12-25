@@ -656,6 +656,31 @@ A stage can run on the other computer.
 - Send your files anywhere. It uses the network only when you ask: to fetch tools (`gather`), to
   talk to the model server on your own computer (`exam`), or to open the leak gate's test pages.
 
+## Guard a project on GitHub
+
+Do you share a project on GitHub? Fieldkit can look at every change for passwords, keys, personal folder names and email
+addresses. Make a file named `.github/workflows/privacy.yml` in your project with this text:
+
+```yaml
+name: privacy
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.2
+```
+
+A finding makes the check red. It names the file and the line, and hides the secret itself:
+
+![GitHub names the file and the line where the scan found a key, and hides the key itself](docs/img/v0.12.2/action-findings.png)
+
+Email addresses are fine in your project? Add `with:` and `allow-emails: true` under the last line. A real key that was
+public must be replaced, not only deleted.
+
 ## Technical Definition (Developer Track)
 
 Python 3.11+, one codebase for Windows 11 and Debian, AGPL-3.0-or-later. Every command
