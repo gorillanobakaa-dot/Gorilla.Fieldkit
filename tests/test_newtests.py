@@ -74,9 +74,9 @@ def test_a_failed_new_test_refuses_the_push_and_names_itself(tmp_path):
     diff, calls = fake_repo(tmp_path), []
     def run(argv, **kw):
         calls.append((argv, kw))
-        return said(0, diff) if argv[0] == "git" else said(1, "FAILED tests/test_a.py::test_n0 - assert 2 == 1\n")
+        return said(0, diff) if argv[0] == "git" else said(1, "E   assert 2 == 1\nFAILED tests/test_a.py::test_n0\n")
     finding = newtests.gate(tmp_path, run=run)
-    assert "tests/test_a.py::test_n0 - assert 2 == 1" in finding
+    assert "FAILED tests/test_a.py::test_n0; E   assert 2 == 1" in finding      # the test and why, both
     argv, kw = calls[-1]
     assert argv[-1] == "tests/test_a.py::test_n0" and kw["timeout"] == newtests.LIMIT_S == 60
     assert newtests.gate(tmp_path, run=lambda argv, **kw: said(0, diff)) is None

@@ -243,7 +243,7 @@ procedures:
     title: "A new or edited test runs once before it is sent"
     steps:
       - {id: N1, does: "Run the push check: it runs only the test functions your change adds or edits (at most 12, 60 seconds) and names the one that fails. The full set of tests runs only at GitHub.", say: {es: "Ejecuta la comprobación de envío: solo corre las pruebas que tu cambio añade o edita (12 como máximo, 60 segundos) y nombra la que falla. El conjunto completo solo corre en GitHub.", it: "Esegui il controllo di invio: esegue solo i test che la tua modifica aggiunge o cambia (al massimo 12, 60 secondi) e nomina quello che fallisce. L'insieme completo gira solo su GitHub.", pt: "Execute a verificação de envio: ela roda só os testes que a sua mudança adiciona ou edita (no máximo 12, 60 segundos) e nomeia o que falha. O conjunto completo roda só no GitHub.", ro: "Rulează verificarea de trimitere: rulează doar testele pe care schimbarea ta le adaugă sau le modifică (cel mult 12, 60 de secunde) și numește testul care pică. Setul complet rulează doar pe GitHub."},
-         run: "fieldkit ship preflight", check: "fieldkit ship preflight",
+         uses: github/preflight, check: "fieldkit ship preflight",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_newtests.py]}
 
   - id: first-screen-question

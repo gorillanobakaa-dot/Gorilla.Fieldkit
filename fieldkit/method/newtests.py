@@ -79,7 +79,7 @@ def _failure(text: str) -> str:
     rows = [x.strip() for x in text.splitlines()]
     named = [x for x in rows if x.startswith("FAILED ")][:3]
     why = next((x for x in rows if x.startswith("E ")), "")
-    return "; ".join(named + ([why] if why and not named else [])) or (rows[-1] if rows else "it failed")
+    return "; ".join(named + ([why] if why else [])) or (rows[-1] if rows else "it failed")
 
 
 def gate(root, base="main", run=fkproc.run):
