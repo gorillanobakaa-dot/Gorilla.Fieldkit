@@ -1600,6 +1600,11 @@ rules:
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
     do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
     proof: "tests/batch_mutations.yaml"
+  - id: loop.a-note-to-an-empty-seat-is-said
+    dont: "Report \"told Zero\" for a note to a seat that has written nothing for hours, and list every ended session as waiting or MISSING."
+    cost: "2026-12-25: three roadblocks went to a silent Zero for 12 hours and nobody knew; 280 MISSING stations and 25 sessions waiting 165 to 873 hours hid the four that worked."
+    do: "`zero send` asks for proof of life and says when Zero last read a note; a note to the seat is never closed because Zero is gone, it is one line for the owner (unread_ledger.escalate_seat, run by the ear and by the comms check); stations and sessions silent for days are one counted line, and ENDED is said only on proof."
+    proof: "tests/test_unread_ledger.py"
   - id: gate.a-wait-that-ends-at-once-is-still-a-wait
     dont: "Stop a turn for an open pull request because no wait runs, when the wait for it ends at once (green, and the merge train takes it)."
     cost: "2026-12-25: the end-of-turn check stopped a turn twice in one session for two green train pull requests; each answer was a wait that ended at once."
