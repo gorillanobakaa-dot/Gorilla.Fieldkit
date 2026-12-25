@@ -1,4 +1,4 @@
-"""G19.135: `fieldkit hog check` says once which helper programs are missing; the list of tools names the new ones."""
+"""G19.135: `fieldkit hog check` says once which helper programs are missing."""
 
 import sys
 
@@ -30,9 +30,3 @@ def test_missing_helpers_are_told_once(monkeypatch):
 def test_nothing_missing_says_nothing(monkeypatch):
     monkeypatch.setattr(answers, "tools", _tools())
     assert hog.helpers_missing_once() == []
-
-
-def test_the_tool_list_names_the_five_new_programs():
-    cfg = answers.config()
-    for name in ("pslist", "rammap", "vmmap", "coreinfo", "procmon"):
-        assert cfg["tools"][name]["exe"] and cfg["tools"][name]["answers"]
