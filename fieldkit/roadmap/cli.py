@@ -45,6 +45,14 @@ def job_repo(job):
 
 # ---- init ------------------------------------------------------------------------------------------------------
 
+def _plain_line(k, row):
+    """The row's plain line, never the bare number."""
+    line = row.get("plan") or ""
+    if not line or "/" in line or line.endswith(".md"):
+        line = (row.get("text") or "").strip().split("\n")[0]
+    return (line or k)[:80]
+
+
 def _plan_stages(folder):
     """The master plan's rows as stages (G19.152): each with its plain line; a dropped or parked row is no stage."""
     from fieldkit import masterplan
@@ -52,10 +60,7 @@ def _plan_stages(folder):
     done = {k: masterplan.kind(r["state"]) == "done" for k, r in rows.items()}
     stages = []
     for k in sorted(rows, key=lambda k: (done[k], k))[:12]:
-        line = rows[k].get("plan") or ""
-        if not line or "/" in line or line.endswith(".md"):     # the row's plain line, never the bare number
-            line = (rows[k].get("text") or "").strip().split("\n")[0]
-        stages.append({"id": k, "title": (line or k)[:80], "state": "done" if done[k] else "todo"})
+        stages.append({"id": k, "title": _plain_line(k, rows[k]), "state": "done" if done[k] else "todo"})
     return stages
 
 
