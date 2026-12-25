@@ -145,4 +145,4 @@ def test_lines_before_the_first_question_are_counted():
         print("a\nb")
         asking.read("?", lambda p: "x")
         print("after")
-    assert seen.first == 1 and seen.lines == 2
+    assert seen.first == 2 and seen.lines == 3      # "a" and "b" before the question, "after" behind it

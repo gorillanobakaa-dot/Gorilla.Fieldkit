@@ -1543,9 +1543,18 @@ def restore_windows_console_streams():
     kernel.AttachConsole.restype = wintypes.BOOL
 
     def handle_type(stream):
+        """0 = no stream here (a windowless start); None = a stream of this program's own (a redirect, a test):
+        that one is somebody's choice and is never swapped for the console (2026-12-25: a test's typed answer was
+        swapped for the real keyboard and CI stood still for 89 minutes, G19.147)."""
+        if stream is None:
+            return 0
         try:
-            return kernel.GetFileType(msvcrt.get_osfhandle(stream.fileno())) if stream else 0
+            number = stream.fileno()
         except (AttributeError, OSError, ValueError):
+            return None
+        try:
+            return kernel.GetFileType(msvcrt.get_osfhandle(number))
+        except (OSError, ValueError):
             return 0
 
     detached = not kernel.GetConsoleCP()
