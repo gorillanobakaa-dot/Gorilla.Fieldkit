@@ -29,12 +29,14 @@ import ast
 import functools
 import hashlib
 import json
+import os
 import re
+import time
 from pathlib import Path
 
 import yaml
 
-from ..core import settings
+from ..core import heldfile, settings
 from fieldkit.core.settings import load_yaml
 
 TEST_RESULTS = settings.state_root() / "state" / "test-results.json"
@@ -361,6 +363,7 @@ def trust(card, results=None):
 
 
 CACHE = settings.state_root() / "state" / "cards-cache.json"
+SAVE_EVERY_S = 5            # a build under way is saved this often: a killed one loses at most this much and one card
 
 
 def _signature():
@@ -388,18 +391,58 @@ def all_cards(use_cache=True):
     """Curated cards (tools.yaml) + draft cards for every gathered script not already curated.
     Cached on disk; rebuilt when tools.yaml, a curated tool or a gathered source changes."""
     sig = _signature() if use_cache else None
+    known = {}
     if use_cache:
-        try:
-            cached = json.loads(CACHE.read_text(encoding="utf-8"))
-            if cached.get("signature") == sig:
-                return cached["cards"]
-        except (OSError, ValueError):
-            pass
-    cards = _build_cards()
+        done, known = _cached(sig)
+        if done is not None:
+            return done
+    built, saved = [], time.monotonic()
+
+    def keep(card):
+        nonlocal saved
+        built.append(card)
+        if use_cache and time.monotonic() - saved >= SAVE_EVERY_S:
+            _save_partial(sig, built, known)
+            saved = time.monotonic()
+    try:
+        cards = _build_cards(keep, known)
+    except BaseException:                                          # the waiter gave up (G19.154): keep what is built
+        if use_cache and built:
+            _save_partial(sig, built, known)
+        raise
     if use_cache:
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps({"signature": sig, "cards": cards}), encoding="utf-8")
+        _save(sig, cards)
     return cards
+
+
+def _cached(sig):
+    """-> (the whole cache or None, the cards of a build cut short by id)."""
+    try:
+        cached = json.loads(CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, {}
+    if cached.get("signature") != sig:
+        return None, {}
+    if not cached.get("partial"):
+        return cached["cards"], {}
+    return None, {c["id"]: c for c in cached["cards"]}
+
+
+def _save(sig, cards, partial=False):
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE.with_name(f"{CACHE.name}.{os.getpid()}.tmp")       # a stop during the write leaves the old cache whole
+    tmp.write_text(json.dumps({"signature": sig, "cards": cards, "partial": partial}), encoding="utf-8")
+    heldfile.replace_quiet(tmp, CACHE)
+
+
+def _save_partial(sig, built, known):
+    """The cards built so far, and those of an earlier cut-short build not reached yet. A disk that refuses it never
+    stops the build."""
+    have = {c["id"] for c in built}
+    try:
+        _save(sig, built + [c for i, c in known.items() if i not in have], partial=True)
+    except OSError:
+        pass
 
 
 def one_card(card_id):
@@ -423,29 +466,51 @@ def runnable(rel: str) -> bool:
     return True
 
 
-def _build_cards():
+def _build_cards(keep=None, known=None):
+    """Every card. `keep(card)` is called as each one is finished; `known`: finished cards by id, not built again."""
     from . import registry
-    from .. import gather, harvest
-    curated = [curated_card(t) for t in registry.load()]
+    keep = keep or (lambda card: None)
+    known = known or {}
+    curated = []
+    for t in registry.load():
+        card = known.get(t["id"])
+        if not card or card.get("draft"):
+            card = curated_card(t)
+        curated.append(card)
+        keep(card)
     # A card names its file as ${FIELDKIT}/...: expanded, or every adopted script is counted twice (card and draft).
     have = {str(Path(settings.expand(c["path"], strict=False)).resolve()) for c in curated if c.get("path")}
     # A card whose path is a folder is a project (a kernel, a Rust program): the sources in it that cannot be started
     # alone (driver .c files, main.rs) are reached through that card, not counted as tools of their own (owner,
     # 2026-12-09: "where functions are similar, merge them together").
     projects = [Path(p) for p in have if Path(p).is_dir()]
+    return curated + _drafts(have, projects, keep, known)
+
+
+def _draft(path, root, known):
+    """The draft card of one gathered script: the finished one when there is one, None for a test."""
+    from .. import harvest
+    if known and known.get("draft"):
+        return known
+    e = harvest.index_file(path, root)
+    return None if e["is_test"] else draft_card(dict(e, path=str(path)))
+
+
+def _drafts(have, projects, keep, known):
+    from .. import gather, harvest
     drafts = []
-    if gather.TOOLBOX.is_dir():
-        for e in harvest.build(gather.TOOLBOX):
-            if e["is_test"] or not runnable(e["id"]):
-                continue
-            path = gather.TOOLBOX / e["id"]
-            if str(path.resolve()) in have:
-                continue
-            card = draft_card(dict(e, path=str(path)))
-            if not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects):
-                continue
-            drafts.append(card)
-    return curated + drafts
+    if not gather.TOOLBOX.is_dir():
+        return drafts
+    for path in harvest.files(gather.TOOLBOX):                     # read one by one: a stop keeps the ones before it
+        rel = path.relative_to(gather.TOOLBOX).as_posix()
+        if not runnable(rel) or str(path.resolve()) in have:
+            continue
+        card = _draft(path, gather.TOOLBOX, known.get(rel))
+        if card is None or (not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects)):
+            continue
+        drafts.append(card)
+        keep(card)
+    return drafts
 
 
 def _slug(rel: str) -> str:

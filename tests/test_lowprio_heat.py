@@ -141,7 +141,10 @@ def test_daemons_leave_the_job(monkeypatch):
         out = proc._prepare({"creationflags": flags})
         assert out["creationflags"] & lowprio.CREATE_BREAKAWAY_FROM_JOB, flags
     monkeypatch.setattr(lowprio, "active", lambda: False)
+    monkeypatch.setattr(proc, "_counted", lambda: False)   # an earlier test of this process may count its children (G19.157)
     assert not proc._prepare({"creationflags": proc.DETACHED_PROCESS})["creationflags"] & lowprio.CREATE_BREAKAWAY_FROM_JOB
+    monkeypatch.setattr(proc, "_counted", lambda: True)    # a loop that counts: its daemon leaves the count too
+    assert proc._prepare({"creationflags": proc.DETACHED_PROCESS})["creationflags"] & lowprio.CREATE_BREAKAWAY_FROM_JOB
 
 
 # --- 7: the privacy scan reads only what changed ----------------------------------------------------------------
