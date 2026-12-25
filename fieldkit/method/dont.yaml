@@ -94,6 +94,11 @@ rules:
     cost: "2026-12-25: after a logon one keeper round started 1,194 git calls (about 2,400 processes) in five minutes and about 300 at every later round, and recorded '6 CPU-seconds, 71 MB'. The rest rule read that number, so the loop never rested; a 2010 laptop with 4 GB would have stood still."
     do: "registry.count_children() before the first child, registry.note_loop at the end: cpu_s holds the children, starts counts them, and `hog check` says a loop that starts over 25 programs a run. A detached pass is a loop of its own with its own name (worktrees.reap_pass)."
     proof: "tests/test_watcher_budget.py"
+  - id: loop.a-daemon-is-no-cost-of-the-loop-that-started-it
+    dont: "Bill a loop for a daemon it starts (the merge queue run, a watcher), or set a Windows job flag without reading the answer."
+    cost: "2026-12-25: two keeper rounds that started jobs and a merge queue run recorded 562 and 654 CPU-seconds, over 550 of them the started programs', and each rested the full hour: 'timer ACTIVE but silent' for 62 minutes while changes waited. The flag that lets a daemon leave the count was asked in the wrong class (error 87) and the answer was never read."
+    do: "fieldkit.proc lets a daemon leave the count (proc._leaves); count_children asks for the flag in the extended class and returns False when Windows refuses. mark() records what each part's programs cost (kids_parts); `fieldkit keeper status` says when the keeper rests, for how long and why."
+    proof: "tests/test_watcher_budget.py"
   - id: loop.ask-again-only-what-can-have-changed
     dont: "Ask git, the disk or a service the same question in every round when nothing the answer rests on has changed."
     cost: "2026-12-25: the job-folder pass asked git about 42 kept folders in every pass (a stash, an unfinished rebase), 9 calls each: 403 program starts and 35 CPU-seconds a pass, every ten minutes, for answers that could not have changed."
@@ -1595,6 +1600,11 @@ rules:
     cost: "2026-12-24: a fault was fixed in one project and the same fault stayed in the project cookbook and in sibling projects, so the next build met it again."
     do: "Every repair also adds the project cookbook step, a dont.yaml rule and a check of the sibling projects, and the report says yes or no for each."
     proof: "projects/fieldkit/cookbook.yaml"
+  - id: loop.a-sent-back-job-holds-its-pr-and-a-failed-job-keeps-its-commit
+    dont: "Leave a pull request final after its reviewer sent the job back, or remove a job's folder while its newest commit is on no branch."
+    cost: "2026-12-25 19:27: two green declared pull requests (half-done work) waited for the merge queue after send_back; at 19:17 a failed job's commit fda232389 was on no branch and not on GitHub when its folder went."
+    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job."
+    proof: "tests/test_sent_back_holds_pr.py"
   - id: data.a-fake-writer-hides-what-the-real-one-overwrites
     dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
@@ -1640,3 +1650,18 @@ rules:
     cost: "2026-12-25: the scorecard re-read 2,869 sessions whose logs had not changed."
     do: "Keep each log's result in state/scorecard/reads.sqlite by path, size and time changed plus the reader's own version; open a log again only when one differs."
     proof: "tests/test_timers_spread.py"
+  - id: code.a-stage-title-comes-from-the-plan-reader
+    dont: "Title the stages of a roadmap by the bare row number, or list a dropped row as to do, by reading the rows with a second reader."
+    cost: "2026-12-25: the page said \"E8. E8\", 0 of 12, while the master plan said 15 left."
+    do: "`roadmap.cli.guess_stages` reads `masterplan.entries`, uses each row's plain line and leaves dropped rows out."
+    proof: "tests/test_roadmap.py"
+  - id: message.one-next-command-with-its-options
+    dont: "Print two commands in a NEXT line, or one whose options are missing, whose paths are guessed or unquoted, or whose input files do not exist."
+    cost: "2026-12-25: `docs release` named `release-page compose` without --opening/--layman/--developer/--out; it failed as printed."
+    do: "`releasedocs.next_lines` builds ONE command from the files that were given and names a missing file first; the test runs the line from the real output and asserts exit 0 and the written page."
+    proof: "tests/test_gdocs_releasedocs.py"
+  - id: code.a-cut-short-build-keeps-its-work
+    dont: "Let a long build lose everything when the waiter gives up before the cache is written."
+    cost: "2026-12-25: `cards show` printed nothing for minutes; each call started `all_cards()` again from zero."
+    do: "`cards.all_cards` saves the finished cards every few seconds and when interrupted, in one step; the next call builds only the rest. Test the real loop, never a stand-in for it."
+    proof: "tests/test_cards_one.py"

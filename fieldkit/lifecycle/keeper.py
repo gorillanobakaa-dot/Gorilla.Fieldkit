@@ -3051,10 +3051,12 @@ def stop_guard(led=None, timer=None, now=None):
 
 def _status(as_json):
     led = tasks.ledger()
+    from ..hog import registry as _hog
     d = {"timer": Ports().timer_state(), "running": [t["id"] for t in led.values() if t.get("status") == "started"],
-         "last": last_actions(5)}
+         "last": last_actions(5), "rest": _hog.rest_line("keeper tick")}
     print(json.dumps(d, indent=1, ensure_ascii=False) if as_json else
           f"keeper timer {'ACTIVE' if d['timer'] else 'OFF'}; {places_line(led)}\n{place_use_line(led)}\n" +
+          (d["rest"] + "\n" if d["rest"] else "") +
           "\n".join(f"  {x['at']} {x['rule']}: {x['what']}" for x in d["last"]) + "\nNEXT: fieldkit keeper tick --dry-run")
     return 0
 

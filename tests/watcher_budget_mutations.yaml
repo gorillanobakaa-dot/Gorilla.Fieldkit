@@ -50,3 +50,12 @@
 - file: fieldkit/who/__init__.py
   swap: ['"busy", "storm", "startup"', '"busy", "startup"']
   why: "the warning names a command that is not there"
+- file: fieldkit/proc.py
+  swap: ["    if not (low or counted):\n        return kw", "    if not low:\n        return kw"]
+  why: "G19.157: a daemon a counted loop starts leaves the count, so its work is not on the loop's bill"
+- file: fieldkit/hog/registry.py
+  swap: ["    kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}", "    kids = {}"]
+  why: "G19.157: a costly round names the part whose started programs cost it"
+- file: fieldkit/hog/registry.py
+  swap: ["    if not left or not last:\n        return \"\"\n    return (f\"{name}: resting", "    return (f\"{name}: resting"]
+  why: "G19.157: a loop that does not rest says nothing about a rest"
