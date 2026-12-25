@@ -1,0 +1,12 @@
+# G19.138: the check on an inbox request must be able to fail.
+#   python -m fieldkit mutate --plan tests/inbox_check_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_check.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    return "" if r.returncode == 0 else f"the check'
+  - '    return "" if True else f"the check'
+  why: a failing check must keep the request open
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        miss = check_problem(it.get("check"))'
+  - '        miss = ""'
+  why: done() must run the check before closing

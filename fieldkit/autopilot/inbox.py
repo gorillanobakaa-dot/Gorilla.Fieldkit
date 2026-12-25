@@ -46,7 +46,7 @@ REQUIRED = tuple(k for k in EXPLAIN if k not in OPTIONAL)   # G15.50: what a, f 
 TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
 ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
-FACTS = ("covers", "repo", "branch", "model", "snapshot", "platform", "made_on")   # what inboxauto proves a class from (inbox add --covers ...)
+FACTS = ("covers", "repo", "branch", "model", "snapshot", "platform", "made_on", "check")   # what inboxauto proves a class from (inbox add --covers ...)
 OWNER_KINDS = ("hardline", "roadblock")   # roadblock: one yes/no (G15.46); owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 
@@ -694,6 +694,19 @@ def keep_approved(n, answer="", needs_terminal=False, not_run=""):
     return None
 
 
+def check_problem(check, run=None):
+    """An item may name a CHECK: a command that reads the result (a registry value, a service). '' when it exits 0 or
+    there is none; else what is still missing. A check that cannot start is a finding, never a pass (G19.138)."""
+    if not str(check or "").strip():
+        return ""
+    import shlex
+    try:
+        r = (run or fkproc.run)(shlex.split(str(check), posix=os.name != "nt"), capture_output=True, text=True, timeout=60)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return f"the check `{check}` could not run ({e})"
+    return "" if r.returncode == 0 else f"the check `{check}` answered exit {r.returncode}: {(r.stdout or r.stderr or '').strip()[:200]}"
+
+
 def done(n, note="", approved=None, answer="", exit_code=0):
     """Close item n. A command that failed (exit_code not 0) never closes it: it stays open, says what failed
     and what to do next (owner idea I-124)."""
@@ -702,6 +715,13 @@ def done(n, note="", approved=None, answer="", exit_code=0):
         if exit_code:
             it.update(state="open", failed=f"its command failed (exit {exit_code}) at {time.strftime('%Y-%m-%d %H:%M:%S')}",
                       next_step=f"fix the cause, run the command again, then `fk inbox done {int(n)}`")
+            p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+            _refresh()
+            return it
+        miss = check_problem(it.get("check"))
+        if miss:                                     # G19.138: a window that only opened is not the answer
+            it.update(state="open", failed=f"its check does not pass yet at {time.strftime('%Y-%m-%d %H:%M:%S')}: {miss}",
+                      next_step=f"finish what the command opened, then `fk inbox done {int(n)}`")
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()
             return it
