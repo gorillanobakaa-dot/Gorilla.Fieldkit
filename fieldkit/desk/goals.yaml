@@ -153,6 +153,14 @@ goals:
   - cine vorbeste pe retea
   - ce program foloseste internetul
   - tcpview
+  command:who storm:
+  - the computer is slow after it starts
+  - who starts all these programs
+  - hundreds of processes
+  - transient processes
+  - high cpu after logon
+  - calculatorul e lent dupa pornire
+  - cine porneste atatea programe
   command:who setup:
   - security log size
   - keep start history

@@ -276,3 +276,74 @@ def test_g17_107_a_model_servers_child_is_that_servers_work():
     cfg = dict(BUSY_CFG, servers=[CFG["servers"][0], {"name": "llama.cpp", "names": ["llama-server.exe"]}])
     found = busy.servers({8: _use(0.1), 9: _use(40)}, BUSY_TABLE, cfg)
     assert [(s["server"], s["busy"]) for s in found] == [("LM Studio", True)]
+
+
+# -- who storm (2026-12-25): who started the most programs in a stretch, and which question was asked again ---------
+from fieldkit.who import storm  # noqa: E402
+
+T0 = 1_798_200_000 - 1_798_200_000 % 60          # the start of a minute
+
+
+def _line(t, name, parent, cmd):
+    return f"{t}\t{name}\t{parent}\t{cmd}"
+
+
+def test_a_storm_counts_one_question_once_whatever_folder_or_job_id_it_names():
+    a = storm.shape(r'git -C C:\fk-scratch\wt-job-T-20261224-041359-7b286e rev-parse --abbrev-ref HEAD')
+    b = storm.shape(r'"C:\Program Files\Git\cmd\git.exe" -C D:\other\wt-job-T-20261220-145349-f4baa3 rev-parse --abbrev-ref HEAD')
+    assert a == b == "git -C N rev-parse --abbrev-ref HEAD"
+    assert storm.shape("git -C /srv/work/wt-job-T-20261224-041359-7b286e status --porcelain") != a      # another question
+    assert storm.shape("gh pr list --limit 100") != storm.shape("gh pr list --limit 1000")           # a limit is not an id
+
+
+def test_a_storm_names_the_asker_not_the_program_that_starts_itself_again():
+    ask = r"git -C C:\w\wt-job-T-20261224-041359-7b286e status --porcelain"
+    lines = [_line(T0 + i, r"C:\Git\cmd\git.exe", r"C:\Py\pythonw.exe", ask) for i in range(12)]
+    lines += [_line(T0 + i, r"C:\Git\mingw64\bin\git.exe", r"C:\Git\cmd\git.exe", ask.replace("git ", "git.exe ", 1))
+              for i in range(13)]                                      # the real git, started by the git in front of it
+    r = storm.summarize(ev for ev in map(storm.parse, lines) if ev)
+    assert r["total"] == 25 and len(r["shapes"]) == 1
+    assert r["repeated"] == [{"parent": "pythonw.exe", "shape": "git -C N status --porcelain", "count": 12}]
+
+
+def test_a_storm_reads_its_stretch_only_and_an_uncounted_loop_is_not_zero(tmp_path):
+    loops = tmp_path / "loops.jsonl"
+    loops.write_text("\n".join(json.dumps(x) for x in (
+        {"t": T0 - 5, "name": "job folders", "cpu_s": 99.0, "starts": 403, "procs": 437},      # before the stretch
+        {"t": T0 + 30, "name": "job folders", "cpu_s": 34.6, "starts": 403, "procs": 437},
+        {"t": T0 + 40, "name": "old loop", "cpu_s": 3.0, "mb": 60})) + "\nnot a record\n", encoding="utf-8")
+    lines = [_line(T0 + 5, "git.exe", "pythonw.exe", "git status")] * 3 + [_line(T0 + 65, "gh.exe", "pythonw.exe", "gh auth token"),
+                                                                         "a line that is no record"]
+    r = storm.storm(minutes=10, at=T0, lines=lines, loops_path=loops, platform="win32")
+    assert (r["total"], r["peak"], r["parents"]) == (4, 3, [{"parent": "pythonw.exe", "count": 4}])
+    assert r["loops"] == [{"loop": "job folders", "rounds": 1, "cpu_s": 34.6, "starts": 437},
+                          {"loop": "old loop", "rounds": 1, "cpu_s": 3.0, "starts": None}]
+    said = []
+    storm.say(r, said.append)
+    assert said[0].startswith("4 programs started from ") and "had 3" in said[0]
+    assert any("not counted" in x and "old loop" in x for x in said) and said[-1].startswith("NEXT: ")
+
+
+def test_a_storm_with_no_record_says_which_source_is_absent(tmp_path):
+    for plat, word in (("win32", "fieldkit who setup"), ("linux", "auditd")):
+        r = storm.storm(minutes=5, at=T0, lines=[], loops_path=tmp_path / "none.jsonl", platform=plat)
+        assert r["total"] == 0 and word in r["missing"][0] and "loops.jsonl" in r["missing"][1]
+
+
+def test_a_storm_reads_the_exec_records_auditd_kept_and_nothing_without_ausearch():
+    import types
+    out = ('type=EXECVE msg=audit(1798200000.123:4567): argc=3 a0="git" a1="status" a2="--porcelain"\n'
+           'type=SYSCALL msg=audit(1798200000.123:4567): arch=c000003e a0=7ffd a1=0\n')
+    run = lambda *a, **k: types.SimpleNamespace(stdout=out, stderr="", returncode=0)   # noqa: E731
+    got = list(storm.audit_lines(T0, T0 + 60, run=run, which=lambda n: "/usr/sbin/ausearch"))
+    assert got == ["1798200000\tgit\t\tgit status --porcelain"]
+    assert storm.parse(got[0]) == {"t": 1798200000, "name": "git", "parent": "", "cmd": "git status --porcelain"}
+    assert list(storm.audit_lines(T0, T0 + 60, run=run, which=lambda n: None)) == []
+
+
+def test_a_storm_time_is_today_or_a_full_date_and_anything_else_is_refused():
+    now = time.mktime(time.strptime("2026-12-25 15:00", "%Y-%m-%d %H:%M"))
+    assert storm.when("12:04", now=now) == time.mktime(time.strptime("2026-12-25 12:04", "%Y-%m-%d %H:%M"))
+    assert storm.when("2026-12-24 09:30") == time.mktime(time.strptime("2026-12-24 09:30", "%Y-%m-%d %H:%M"))
+    with pytest.raises(ValueError, match="12:04"):
+        storm.when("noon")

@@ -854,6 +854,22 @@ pages:
     see:
     - fk who
     - fk memory
+  storm:
+    folder: any folder; it reads this computer's records of program starts and writes nothing
+    examples:
+    - args:
+      - storm
+      - --show
+      out: 'storm = who started the most programs in the last minutes, and which question was asked again and again
+        (full command: fieldkit who storm)'
+    errors:
+    - when: it says Windows kept no program-start record for this stretch
+      next: fk who setup (keeps more history), then ask again about a later stretch
+    - when: the stretch you mean is not the last ten minutes
+      next: fk storm --at 12:04 --minutes 10 (a time today, or "2026-12-25 12:04")
+    see:
+    - fk who
+    - fk busy
   retry:
     folder: the Fieldkit checkout; it writes the keeper state (state/keeper/keeper.json)
     examples:
