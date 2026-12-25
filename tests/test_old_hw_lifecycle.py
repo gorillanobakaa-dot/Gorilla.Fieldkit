@@ -48,11 +48,7 @@ def test_helpers(tmp_path):
     assert list(filecache.iter_lines(p))[-1] == "line4999"
     assert filecache.tail_text(p, 12).strip().endswith("line4999")
     assert filecache.sha256_file(p) == hashlib.sha256(p.read_bytes()).hexdigest()
-    tracemalloc.start()
-    filecache.tail_lines(big, 10)
-    peak = tracemalloc.get_traced_memory()[1]
-    tracemalloc.stop()
-    assert peak < big.stat().st_size // 4
+    assert _peak(lambda: filecache.tail_lines(big, 10), big.stat().st_size // 4) < big.stat().st_size // 4
 
 
 def test_costguard_ledger(tmp_path, monkeypatch, nowhole):
@@ -182,12 +178,33 @@ def test_load_has_no_fixed_kill_limit(monkeypatch):
     assert "timeout=1800" not in pathlib.Path(tune.__file__).read_text(encoding="utf-8")
 
 
-def _peak(fn):
-    tracemalloc.start()
-    fn()
-    peak = tracemalloc.get_traced_memory()[1]
-    tracemalloc.stop()
-    return peak
+def _peak(fn, limit, tries=3):
+    """The memory peak of fn, measured again (three times at most) while it is over `limit`; the least one counts.
+    tracemalloc counts every thread of the test process, and another thread only ever adds: 2026-12-25 a 240 KB limit
+    read 272 KB on a change that touched neither the reader nor the test. A reader that holds the file is over each time."""
+    peaks = []
+    while len(peaks) < tries and (not peaks or peaks[-1] >= limit):
+        tracemalloc.start()
+        try:
+            fn()
+            peaks.append(tracemalloc.get_traced_memory()[1])
+        finally:
+            tracemalloc.stop()
+    return min(peaks)
+
+
+def test_a_memory_peak_over_its_limit_is_measured_again_and_the_least_counts():
+    seen = []
+
+    def big_once():                                   # the first measure meets a megabyte that is not the reader's
+        seen.append(1)
+        return bytearray(1 << 20) if len(seen) == 1 else None
+
+    assert _peak(big_once, 1 << 16) < 1 << 16 and len(seen) == 2          # under the limit: no third measure
+    seen.clear()
+    assert _peak(lambda: seen.append(bytearray(1 << 20)), 1 << 16) >= 1 << 20 and len(seen) == 3   # over every time
+    seen.clear()
+    assert _peak(lambda: seen.append(1), 1 << 16) < 1 << 16 and len(seen) == 1   # the usual case costs one measure
 
 
 def test_tail_lines_block_boundary_cuts_a_line(tmp_path):
@@ -210,8 +227,8 @@ def test_costguard_rows_stream(tmp_path, monkeypatch):
     size = (tmp_path / "ledger.jsonl").stat().st_size
     pol = {"fresh": {"max_per_day": 5}}
     assert sum(r.get("saved_usd", 0) for r in costguard.rows("refused")) == 2
-    assert _peak(lambda: sum(1 for _ in costguard.rows("fresh"))) < size // 8
-    assert _peak(lambda: costguard.start_pending(now=2.0, pol=pol)) < size // 8
+    assert _peak(lambda: sum(1 for _ in costguard.rows("fresh")), size // 8) < size // 8
+    assert _peak(lambda: costguard.start_pending(now=2.0, pol=pol), size // 8) < size // 8
     assert costguard.start_pending(now=2.0, pol=pol) == []
 
 
@@ -222,9 +239,9 @@ def test_idle_streams_and_windows(tmp_path):
     p = tmp_path / "r.log"
     p.write_text("".join(lines), encoding="utf-8")
     since = idle._t("2026-12-20 00:00:00")
-    got = []
-    peak = _peak(lambda: got.extend(idle.acting_times(filecache.iter_lines(p), since)))
-    assert got == [idle._t("2026-12-22 10:00:00")]
+    got = {}
+    peak = _peak(lambda: got.update(t=idle.acting_times(filecache.iter_lines(p), since)), p.stat().st_size // 8)
+    assert got["t"] == [idle._t("2026-12-22 10:00:00")]
     assert peak < p.stat().st_size // 8
 
 
@@ -238,11 +255,11 @@ def test_task_log_read_only_what_is_used(tmp_path, nowhole):
     t = {"log": str(log)}
     res = {}
     peak = _peak(lambda: res.update(ok=tasks.honesty_of(t, "tests `17 passed in 0.46s`"),
-                                    bad=tasks.honesty_of(t, "all tests passed `no such line anywhere`")))
+                                    bad=tasks.honesty_of(t, "all tests passed `no such line anywhere`")), size // 8)
     assert res["ok"] == [] and res["bad"][0].startswith("UNBACKED")   # a quote that spans lines still counts
     assert peak < size // 8
     got = {}
-    peak = _peak(lambda: got.update(q=tasks._agent_quota({"agent": "claude", "log": str(log)})))
+    peak = _peak(lambda: got.update(q=tasks._agent_quota({"agent": "claude", "log": str(log)})), size // 8)
     assert peak < size // 8
 
 

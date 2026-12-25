@@ -14,6 +14,7 @@ params:
   words: "two or three words of the question, e.g. wifi channel"
   pr: "the number of the pull request, e.g. 1234"
   job: "the job id that fieldkit task start printed, e.g. T-20261220-043005-b0de1a"
+  run: "the number of the red run or pull request, e.g. 51834330157"
   n: "the number of the request in the inbox, e.g. 682"
 programs:
   python: "Python 3, the one Fieldkit runs on"
@@ -58,6 +59,13 @@ procedures:
       - {id: S2, does: "Stop it by its job id, never by a program name or a typed process number: the command compares start times, refuses a list that holds the desktop, and writes the list to state/lifecycle/stops.jsonl first.", say: {es: "Páralo por su id de trabajo, nunca por nombre de programa ni por un número de proceso escrito a mano: el comando compara horas de inicio, rechaza una lista con el escritorio y antes anota la lista en state/lifecycle/stops.jsonl.", it: "Fermalo con il suo id di lavoro, mai con il nome di un programma o un numero di processo scritto a mano: il comando confronta gli orari di avvio, rifiuta un elenco che contiene il desktop e prima scrive l'elenco in state/lifecycle/stops.jsonl.", pt: "Pare-o pelo id do trabalho, nunca pelo nome de um programa nem por um número de processo digitado: o comando compara horas de início, recusa uma lista com a área de trabalho e antes grava a lista em state/lifecycle/stops.jsonl.", ro: "Oprește-o după id-ul lucrării, niciodată după numele unui program sau un număr de proces scris de mână: comanda compară orele de pornire, refuză o listă care conține desktopul și mai întâi scrie lista în state/lifecycle/stops.jsonl."},
          run: "fieldkit task stop {job}", check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_jobadapters.py]}
 
+  - id: test-waited-in-ci
+    title: "A CI run stood still: name the test that waited"
+    steps:
+      - {id: W1, does: "Read the red run with fieldkit gh log; the TEST-LIMIT line names the test and the program it waited for.", say: {es: "Lee la ejecución roja con fieldkit gh log; la línea TEST-LIMIT nombra la prueba.", it: "Leggi l'esecuzione rossa con fieldkit gh log; la riga TEST-LIMIT nomina il test.", pt: "Leia a execução vermelha com fieldkit gh log; a linha TEST-LIMIT nomeia o teste.", ro: "Citește rularea roșie cu fieldkit gh log; linia TEST-LIMIT numește testul."},
+         run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
+      - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
+         uses: github/merge, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:
@@ -208,6 +216,12 @@ procedures:
       - {id: Y3, does: "A command that asks you to type runs in your own window: answer it there; over SSH or in an agent's shell it is shown for you to copy.", say: {es: "Un comando que te pide escribir se ejecuta en tu propia ventana: responde ahí; por SSH o en la consola de un agente se muestra para que lo copies.", it: "Un comando che ti chiede di scrivere parte nella tua finestra: rispondi lì; via SSH o nella shell di un agente viene mostrato da copiare.", pt: "Um comando que te pede para escrever corre na tua própria janela: responde aí; por SSH ou na consola de um agente é mostrado para copiares.", ro: "O comandă care îți cere să scrii rulează în fereastra ta: răspunde acolo; prin SSH sau în consola unui agent îți este arătată ca s-o copiezi."},
          run: "fieldkit review {n}", check: "fieldkit inbox show {n} --json", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_review.py]}
 
+  - id: clean-machine-check
+    title: "A repair for Linux, a new computer or a typed question: prove it on a clean CI machine"
+    steps:
+      - {id: C1, does: "Run the command as a real program in a CI test on the clean machine (ubuntu, windows without the tools, a pty with typed keys); a check CI cannot run is named in its row as left.", say: {es: "Ejecuta el comando como programa real en una prueba de CI en la máquina limpia.", it: "Esegui il comando come programma reale in un test CI sulla macchina pulita.", pt: "Corre o comando como programa real num teste de CI na máquina limpa.", ro: "Rulează comanda ca program real într-un test CI pe mașina curată."},
+         run: "fieldkit testcost plan", check: "fieldkit testcost staged", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_clean_machine_checks.py]}
+
   - id: search-program-changed
     title: "The Rust search program changed: bring the ready programs of all systems from GitHub"
     steps:
@@ -253,7 +267,9 @@ procedures:
       - {id: F1, does: "Read the job's refused commands, then its pull request: a sent-back job's pull request must read not-final.", say: {es: "Lee los comandos rechazados del trabajo y luego su pull request: la de un trabajo devuelto debe figurar como no final.", it: "Leggi i comandi rifiutati del lavoro e poi la sua pull request: quella di un lavoro rimandato indietro deve risultare non finale.", pt: "Leia os comandos recusados do trabalho e depois o seu pull request: o de um trabalho devolvido deve constar como não final.", ro: "Citește comenzile refuzate ale jobului, apoi pull request-ul lui: cel al unui job trimis înapoi trebuie să fie nefinal."},
          run: "fieldkit refusals list --job {job}", check: "fieldkit refusals list --job {job}", systems: [linux, windows, macos], next: F2, enforced_by: [ci:test_sent_back_holds_pr.py]}
       - {id: F2, does: "Repair the place that records the verdict (fieldkit/lifecycle/tasks.py hold_pr) or the folder removal (fieldkit/desk/saferemove.py save_orphan); a commit on no branch is on kept/FOLDER.", say: {es: "Repara el lugar que anota el veredicto (tasks.py hold_pr) o el borrado de carpeta (saferemove.py save_orphan); un commit sin rama está en kept/CARPETA.", it: "Ripara il punto che registra il verdetto (tasks.py hold_pr) o la rimozione della cartella (saferemove.py save_orphan); un commit senza ramo sta in kept/CARTELLA.", pt: "Repare o lugar que grava o veredito (tasks.py hold_pr) ou a remoção da pasta (saferemove.py save_orphan); um commit sem ramo está em kept/PASTA.", ro: "Repară locul care notează verdictul (tasks.py hold_pr) sau ștergerea folderului (saferemove.py save_orphan); un commit fără ramură e în kept/FOLDER."},
-         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_sent_back_holds_pr.py, ci:test_saferemove.py]}
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: F3, enforced_by: [ci:test_sent_back_holds_pr.py, ci:test_saferemove.py]}
+      - {id: F3, does: "Find a closed pull request whose newest commit is not in main: the LOST lines of the batch status; reopen its work in a new pull request.", say: {es: "Busca una pull request cerrada cuyo último commit no está en main: las líneas LOST del estado del lote.", it: "Cerca una pull request chiusa il cui ultimo commit non è in main: le righe LOST dello stato del lotto.", pt: "Procure um pull request fechado cujo último commit não está em main: as linhas LOST do estado do lote.", ro: "Caută un pull request închis al cărui ultim commit nu e în main: liniile LOST din starea lotului."},
+         run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_batch.py]}
 
 
   - id: new-test-once
@@ -261,7 +277,17 @@ procedures:
     steps:
       - {id: N1, does: "Run the push check, which runs only the test functions your change adds or edits (at most 12, 60 seconds) and names the one that fails; the full set of tests runs only at GitHub.", say: {es: "Ejecuta la comprobación de envío: solo corre las pruebas que tu cambio añade o edita (12 como máximo, 60 segundos) y nombra la que falla; el conjunto completo solo corre en GitHub.", it: "Esegui il controllo di invio: esegue solo i test che la tua modifica aggiunge o cambia (al massimo 12, 60 secondi) e nomina quello che fallisce; l'insieme completo gira solo su GitHub.", pt: "Execute a verificação de envio: ela roda só os testes que a sua mudança adiciona ou edita (no máximo 12, 60 segundos) e nomeia o que falha; o conjunto completo roda só no GitHub.", ro: "Rulează verificarea de trimitere: rulează doar testele pe care schimbarea ta le adaugă sau le modifică (cel mult 12, 60 de secunde) și numește testul care pică; setul complet rulează doar pe GitHub."},
          uses: github/preflight, check: "fieldkit ship preflight",
+         systems: [linux, windows, macos], next: N2, enforced_by: [ci:test_newtests.py]}
+      - {id: N2, does: "When the merge queue dropped a change that is green in CI for a push gate, give the change one new commit with main and it joins the next batch.", say: {es: "Si la cola de fusión dejó fuera un cambio verde en CI por una comprobación de envío, dale un commit nuevo con main y entra en el siguiente lote.", it: "Se la coda di merge ha escluso una modifica verde in CI per un controllo di invio, dalle un nuovo commit con main ed entra nel prossimo lotto.", pt: "Se a fila de merge deixou de fora uma alteração verde no CI por uma verificação de envio, dê-lhe um novo commit com main e ela entra no próximo lote.", ro: "Dacă coada de îmbinare a lăsat pe dinafară o schimbare verde în CI din cauza unei verificări de trimitere, dă-i un commit nou cu main și intră în lotul următor."},
+         run: "fieldkit ship update", check: "fieldkit ship batch status",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_newtests.py]}
+
+  - id: memory-test-red
+    title: "A memory test is red on a change that did not touch it"
+    steps:
+      - {id: M1, does: "Read the two numbers in the red line: a peak a little over the limit on a change that touched neither the reader nor the test is another thread of the test process, so measure with the helper that measures again and takes the least.", say: {es: "Lee los dos números de la línea roja: un pico apenas por encima del límite, en un cambio que no tocó ni el lector ni la prueba, es otro hilo del proceso de pruebas; mide con el ayudante que repite la medida y toma la menor.", it: "Leggi i due numeri della riga rossa: un picco di poco sopra il limite, in una modifica che non ha toccato né il lettore né il test, è un altro thread del processo di test; misura con l'aiutante che ripete la misura e prende la minore.", pt: "Lê os dois números da linha vermelha: um pico pouco acima do limite, numa alteração que não tocou nem no leitor nem no teste, é outro fio do processo de testes; mede com o ajudante que repete a medida e fica com a menor.", ro: "Citește cele două numere din linia roșie: un vârf cu puțin peste limită, la o schimbare care nu a atins nici cititorul, nici testul, este alt fir al procesului de teste; măsoară cu ajutorul care repetă măsura și ia cea mai mică."},
+         run: "python -m pytest -q tests/test_old_hw_lifecycle.py -k memory_peak", check: "python -m pytest -q tests/test_old_hw_lifecycle.py -k memory_peak",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_old_hw_lifecycle.py]}
 
   - id: first-screen-question
     title: "A command asks its question on the first screen"
