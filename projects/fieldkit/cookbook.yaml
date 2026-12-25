@@ -264,6 +264,26 @@ procedures:
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_sent_back_holds_pr.py, ci:test_saferemove.py]}
 
 
+  - id: new-test-once
+    title: "A new or edited test runs once before it is sent"
+    steps:
+      - {id: N1, does: "Run the push check, which runs only the test functions your change adds or edits (at most 12, 60 seconds) and names the one that fails; the full set of tests runs only at GitHub.", say: {es: "Ejecuta la comprobación de envío: solo corre las pruebas que tu cambio añade o edita (12 como máximo, 60 segundos) y nombra la que falla; el conjunto completo solo corre en GitHub.", it: "Esegui il controllo di invio: esegue solo i test che la tua modifica aggiunge o cambia (al massimo 12, 60 secondi) e nomina quello che fallisce; l'insieme completo gira solo su GitHub.", pt: "Execute a verificação de envio: ela roda só os testes que a sua mudança adiciona ou edita (no máximo 12, 60 segundos) e nomeia o que falha; o conjunto completo roda só no GitHub.", ro: "Rulează verificarea de trimitere: rulează doar testele pe care schimbarea ta le adaugă sau le modifică (cel mult 12, 60 de secunde) și numește testul care pică; setul complet rulează doar pe GitHub."},
+         uses: github/preflight, check: "fieldkit ship preflight",
+         systems: [linux, windows, macos], next: N2, enforced_by: [ci:test_newtests.py]}
+      - {id: N2, does: "When the merge queue dropped a change that is green in CI for a push gate, give the change one new commit with main and it joins the next batch.", say: {es: "Si la cola de fusión dejó fuera un cambio verde en CI por una comprobación de envío, dale un commit nuevo con main y entra en el siguiente lote.", it: "Se la coda di merge ha escluso una modifica verde in CI per un controllo di invio, dalle un nuovo commit con main ed entra nel prossimo lotto.", pt: "Se a fila de merge deixou de fora uma alteração verde no CI por uma verificação de envio, dê-lhe um novo commit com main e ela entra no próximo lote.", ro: "Dacă coada de îmbinare a lăsat pe dinafară o schimbare verde în CI din cauza unei verificări de trimitere, dă-i un commit nou cu main și intră în lotul următor."},
+         run: "fieldkit ship update", check: "fieldkit ship batch status",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_newtests.py]}
+
+  - id: first-screen-question
+    title: "A command asks its question on the first screen"
+    steps:
+      - {id: Q1, does: "Give the long text to asking.question as full and a short head as screen, then run the command inside asking.counting() in a test: seen.first must be at most asking.MOST.", say: {es: "Pasa el texto largo a asking.question como full y una cabeza corta como screen; ejecuta el comando dentro de asking.counting() en una prueba: seen.first debe ser como máximo asking.MOST.", it: "Passa il testo lungo ad asking.question come full e un'intestazione breve come screen; esegui il comando dentro asking.counting() in un test: seen.first deve essere al massimo asking.MOST.", pt: "Passe o texto longo a asking.question como full e um cabeçalho curto como screen; execute o comando dentro de asking.counting() num teste: seen.first deve ser no máximo asking.MOST.", ro: "Dă textul lung lui asking.question ca full și un cap scurt ca screen; rulează comanda în asking.counting() într-un test: seen.first trebuie să fie cel mult asking.MOST."},
+         run: "python -m pytest -q tests/test_asking.py", check: "python -m pytest -q tests/test_asking.py",
+         systems: [linux, windows, macos], next: Q2, enforced_by: [ci:test_asking.py]}
+      - {id: Q2, does: "A test of a question carries pytest.mark.timeout(60) and replaces sys.stdin and the console check; a list behind `list` names every file of a folder object.", say: {es: "Una prueba de pregunta lleva pytest.mark.timeout(60) y sustituye sys.stdin y la comprobación de consola; la lista tras `list` nombra cada archivo.", it: "Un test di domanda ha pytest.mark.timeout(60) e sostituisce sys.stdin e il controllo della console; l'elenco dopo `list` nomina ogni file.", pt: "Um teste de pergunta leva pytest.mark.timeout(60) e substitui sys.stdin e a verificação do console; a lista após `list` nomeia cada arquivo.", ro: "Un test de întrebare poartă pytest.mark.timeout(60) și înlocuiește sys.stdin și verificarea consolei; lista de după `list` numește fiecare fișier."},
+         run: "python -m pytest -q tests/capture/test_profiles.py -k restore_with_details", check: "python -m pytest -q tests/capture/test_profiles.py -k restore_with_details",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:capture/test_profiles.py]}
+
   - id: silent-zero
     title: "A note to Zero stays unread, or the lists drown the living in the finished"
     steps:

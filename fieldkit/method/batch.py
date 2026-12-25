@@ -392,7 +392,7 @@ def hook_once(work, start, branch, who, n):
 def _gate(work, base):
     """The static gates a push runs, asked without pushing. -> (passes, the gates' words)."""
     from . import shippreflight
-    pf = shippreflight.preflight(work, base)
+    pf = shippreflight.preflight(work, base, at="batch")     # G19.162: never a gate that is only for a session's push
     return bool(pf.get("ok")), "" if pf.get("ok") else shippreflight.refusal(pf)
 
 

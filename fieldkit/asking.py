@@ -13,6 +13,32 @@ WIDE = 150       # one line of that screen, in characters
 EMPTY = 20       # Enter alone this many times is a stuck key or a closed pipe: nothing is answered
 
 
+class Counting:
+    """What a command printed before its first question: `lines` is counted by `counting()`, `first` is set by `read`."""
+    def __init__(self):
+        self.lines, self.first = 0, None
+    def write(self, text):
+        self.lines += str(text).count("\n")
+        return len(text)
+    def flush(self):
+        pass
+
+_COUNT = []
+
+def counting():
+    """Context manager for tests: counts the lines written to stdout and stderr until the first question."""
+    import contextlib
+    @contextlib.contextmanager
+    def run():
+        seen = Counting()
+        _COUNT.append(seen)
+        with contextlib.redirect_stdout(seen), contextlib.redirect_stderr(seen):
+            try:
+                yield seen
+            finally:
+                _COUNT.pop()
+    return run()
+
 def flush_typed():
     """Drop what was typed before the question stood on the screen. Only at a real keyboard."""
     from . import pager
@@ -41,6 +67,8 @@ def read(prompt="", ask=None, keep=False):
     """One typed line. `ask`: what reads it (tests); the default is `input`, looked up now. `keep`: the person is
     already typing the answer (the pager), so nothing is thrown away."""
     from . import pager
+    if _COUNT and _COUNT[-1].first is None:
+        _COUNT[-1].first = _COUNT[-1].lines
     pager.fresh_page()                   # no page break between a person and a question
     if not keep:
         flush_typed()
