@@ -307,19 +307,17 @@ def _size(lines):
     return sum(len(x) + 1 for x in lines)
 
 
-def _fit(rows, room, newest_last=True, left=0, what=""):
-    """The lines of `rows` (each a function of a width, 0 = whole) in at most `room` characters, the count line included.
-    Whole when they fit; else the widest cut at which every row keeps its line; else, at READABLE, the rows of the kept
-    end (the newest), the rest counted. `left`: rows the caller already left out."""
-    whole = [r(0) for r in rows]
-    if _size(whole + _count_line(0, left, what)) <= room:
-        return whole + _count_line(0, left, what)
-    room -= _size(_count_line(len(rows), len(rows) + left, what))
+def _widest(rows, room):
+    """The widest cut, from READABLE up, at which the lines of every row fit in `room` characters together."""
     low, high = READABLE, LIMIT
     while low < high:
         mid = (low + high + 1) // 2
         low, high = (mid, high) if _size(r(mid) for r in rows) <= room else (low, mid - 1)
-    pairs = [(r(low), w) for r, w in zip(rows, whole)]
+    return low
+
+
+def _kept_end(pairs, room, newest_last):
+    """The (line, whole line) pairs of the kept end (the newest) that fit in `room` characters, in their own order."""
     kept = []
     for line, was in reversed(pairs) if newest_last else pairs:
         room -= len(line) + 1
@@ -328,16 +326,35 @@ def _fit(rows, room, newest_last=True, left=0, what=""):
         kept.append((line, was))
     if newest_last:
         kept.reverse()
+    return kept
+
+
+def _fit(rows, room, newest_last=True, left=0, what=""):
+    """The lines of `rows` (each a function of a width, 0 = whole) in at most `room` characters, the count line included.
+    Whole when they fit; else the widest cut at which every row keeps its line; else, at READABLE, the rows of the kept
+    end (the newest), the rest counted. `left`: rows the caller already left out."""
+    whole = [r(0) for r in rows]
+    if _size(whole + _count_line(0, left, what)) <= room:
+        return whole + _count_line(0, left, what)
+    room -= _size(_count_line(len(rows), len(rows) + left, what))
+    low = _widest(rows, room)
+    kept = _kept_end([(r(low), w) for r, w in zip(rows, whole)], room, newest_last)
     return [line for line, _ in kept] + _count_line(sum(line != was for line, was in kept), left + len(rows) - len(kept), what)
+
+
+def _living(all_jobs, status):
+    """-> (the open jobs, the keys with a task record newest first, the keys whose task has no record)."""
+    rows = open_jobs(all_jobs, status)
+    unknown = sorted(k for k in rows if task_id(k) and task_id(k) not in status)
+    order = sorted((k for k in rows if k not in unknown), key=lambda k: (job_time(k, rows[k]), k), reverse=True)
+    return rows, order, unknown
 
 
 def job_lines(all_jobs, every=False, status=None, room=0):
     """The job lines: living jobs newest first (task ids carry their date), the older ones counted. With a `room`, all
     of it in that many characters."""
     status = task_status() if status is None else status
-    rows = open_jobs(all_jobs, status)
-    unknown = sorted(k for k in rows if task_id(k) and task_id(k) not in status)
-    order = sorted((k for k in rows if k not in unknown), key=lambda k: (job_time(k, rows[k]), k), reverse=True)
+    rows, order, unknown = _living(all_jobs, status)
     left = 0 if every else max(0, len(order) - SHOWN)
     lines = [partial(_job_line, k, rows[k]) for k in order[:len(order) - left]]
     names = f": {', '.join(unknown)}" if every else f" ({SHOW_ALL} names them)"
