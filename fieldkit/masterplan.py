@@ -584,6 +584,15 @@ def merge_list(root, rel):
     return written
 
 
+def _adopted(r):
+    """The one line `fk master adopt` prints."""
+    return (f"adopted: {len(r['added'])} new rows ({len(r['private'])} private), {len(r['changed'])} changed"
+            + (f"; {len(r['collisions'])} id clashes got a new id, nothing overwritten: "
+               + " ".join(f"{o}->{n}" for o, n in r["collisions"]) if r["collisions"] else "")
+            + (f"; older copy disagrees on {len(r['differs'])} states (the plan keeps its own): {' '.join(r['differs'])}"
+               if r["differs"] else "") + ("" if not r["same"] else "; copy untouched"))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit plan master", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -613,12 +622,7 @@ def main(argv=None):
             return 0 if p else 1
         if a.verb == "adopt":
             r = adopt(root, a.target or a.to, public=True if a.public else None)
-            print(json.dumps(r) if a.json else
-                  f"adopted: {len(r['added'])} new rows ({len(r['private'])} private), {len(r['changed'])} changed"
-                  + (f"; {len(r['collisions'])} id clashes got a new id, nothing overwritten: "
-                     + " ".join(f"{o}->{n}" for o, n in r["collisions"]) if r["collisions"] else "")
-                  + (f"; older copy disagrees on {len(r['differs'])} states (the plan keeps its own): {' '.join(r['differs'])}"
-                     if r["differs"] else "") + ("" if not r["same"] else "; copy untouched"))
+            print(json.dumps(r) if a.json else _adopted(r))
             print("NEXT: git add docs/plan/rows; fk master render")
             return 0
         if a.verb == "resolve":

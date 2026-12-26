@@ -168,7 +168,7 @@ def _git(root, *args):
     from . import proc
     try:
         r = proc.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8",
-                     errors="replace", timeout=120)
+                     errors="replace", timeout=120, moving=True)
     except (OSError, ValueError):
         return ""
     return r.stdout if r.returncode == 0 else ""
@@ -329,23 +329,34 @@ def close_when_empty(root):
 
 
 # -- push gate ---------------------------------------------------------------------------------------------------------
+def _touched(root, ref):
+    """-> [finding] for files of closed plans the branch changed: one of a plan main has, or a new plan that is not whole."""
+    kept = {Path(p).name for p in _git(root, "ls-tree", "--name-only", f"{ref}:{CLOSED}").split()}
+    parts = [p.split("/") for p in _git(root, "diff", "--name-only", "--no-renames", f"{ref}...HEAD", "--", CLOSED).split()]
+    out = [f"{'/'.join(x)} belongs to a closed plan" for x in parts if len(x) > 4 and x[3] in kept][:5]
+    recorded = {c["name"]: c["sha"] for c in page(root)["closed"]}
+    for name in sorted({x[3] for x in parts if len(x) > 4} - kept):
+        out += check_folder(root / CLOSED / name, recorded.get(name, "0" * 64))
+    return out
+
+
+def _lines_taken_back(root, ref):
+    """-> [finding] for a fingerprint line of docs/plan/OPEN.md that main has and the branch changed or removed."""
+    before = {line for line in _git(root, "show", f"{ref}:{OPEN_PAGE}").splitlines() if LINE.match(line)}
+    try:
+        now = set((root / OPEN_PAGE).read_text(encoding="utf-8").splitlines())
+    except OSError:
+        now = set()
+    return [f"{OPEN_PAGE}: the line `{line[:60]}...` was changed or removed" for line in sorted(before - now)]
+
+
 def closed_gate(root, base="main"):
     """Preflight gate plan-closed: the branch adds, edits or removes no file of a plan that was closed on main.
     A new closed folder is let in only whole and with matching sums; a line of OPEN.md may not go."""
     root, ref = Path(root), f"origin/{base}"
     if not _git(root, "rev-parse", "--verify", "--quiet", ref).strip():
         return f"closed plans: {ref} cannot be read: NOT CHECKED (fetch it)"
-    kept = {Path(p).name for p in _git(root, "ls-tree", "--name-only", f"{ref}:{CLOSED}").split()}
-    changed = _git(root, "diff", "--name-only", "--no-renames", f"{ref}...HEAD", "--", CLOSED).split()
-    bad = sorted({p for p in changed if p.split("/")[3:4] and p.split("/")[3] in kept})
-    new = sorted({p.split("/")[3] for p in changed if len(p.split("/")) > 4} - kept)
-    out = [f"{p} belongs to a closed plan" for p in bad[:5]]
-    recorded = {c["name"]: c["sha"] for c in page(root)["closed"]}
-    for name in new:
-        out += check_folder(root / CLOSED / name, recorded.get(name) or "0" * 64)
-    before = {line for line in _git(root, "show", f"{ref}:{OPEN_PAGE}").splitlines() if LINE.match(line)}
-    now = {line for line in (root / OPEN_PAGE).read_text(encoding="utf-8").splitlines()} if (root / OPEN_PAGE).is_file() else set()
-    out += [f"{OPEN_PAGE}: the line `{line[:60]}...` was changed or removed" for line in sorted(before - now)]
+    out = _touched(root, ref) + _lines_taken_back(root, ref)
     if not out:
         return None
     return ("a closed plan is never changed: " + "; ".join(out[:6]) +

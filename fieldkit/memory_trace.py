@@ -16,12 +16,25 @@ def problems(root: Path = ROOT, trace: dict | None = None) -> list[str]:
         if "where" not in e or "token" not in e:
             out.append(f"{slug}: names no file and token")
             continue
-        f = root / e["where"]
+        f = _row_file(root, e["where"])
         if not f.is_file():
             out.append(f"{slug}: {e['where']} is gone")
         elif e["token"].lower() not in f.read_text(encoding="utf-8", errors="replace").lower():
             out.append(f"{slug}: token {e['token']!r} not in {e['where']}")
     return out
+
+
+def _row_file(root, where):
+    """A plan row moves to docs/plan/done when it is finished, and into a closed plan when the plan closes (G19.166,
+    G19.167): the lesson it holds is still there. Any other path is taken as written."""
+    f = root / where
+    if f.is_file() or not str(where).startswith("docs/plan/rows/"):
+        return f
+    from . import planclose, planrows
+    stem = Path(where).stem
+    moved = planrows.path_of(stem, root)
+    kept = None if moved.is_file() else planclose.find(stem, root)
+    return root / planclose.CLOSED / kept[0] / "rows" / f"{stem}.md" if kept else moved
 
 
 def untraced(memory_dir: Path, root: Path = ROOT, trace: dict | None = None) -> list[str]:

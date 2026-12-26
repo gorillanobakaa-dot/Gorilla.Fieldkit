@@ -21,6 +21,7 @@ readers:
   fieldkit/lifecycle/tasks.py: {needs: both, why: "is the row of a job still open"}
   fieldkit/lifecycle/watch.py: {needs: both, why: "the state of one row by id (planrows.path_of)"}
   fieldkit/masterplan.py: {needs: both, why: "the one count and the owner's copy; the copy lists closed plans as one line each"}
+  fieldkit/memory_trace.py: {needs: both, why: "a lesson kept in a plan row is found in done or in a closed plan too"}
   fieldkit/method/mergedriver.py: {needs: both, why: "a row file merges field by field in either folder"}
   fieldkit/method/orderrows.py: {needs: both, why: "does an owner order name a row that exists"}
   fieldkit/method/takesback.py: {needs: both, why: "a row's state moves on; it is not an undo"}

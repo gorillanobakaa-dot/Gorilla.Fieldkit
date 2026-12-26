@@ -4,7 +4,7 @@
   swap: ["    return DONE_FOLDER if kind(state) in (\"done\", \"dropped\") else FOLDER", "    return FOLDER"]
   why: a finished row stays in the folder a person opens
 - file: fieldkit/planrows.py
-  swap: ["    if target != p and p.is_file():\n        p.unlink()", "    if False:\n        p.unlink()"]
+  swap: ["    if target != old and old.is_file():", "    if False:"]
   why: a moved row is left twice
 - file: fieldkit/planclose.py
   swap: ["        raise CloseError(f\"{len(missing)} unfinished row(s) have no answer", "        print(f\"{len(missing)} unfinished row(s) have no answer"]
@@ -16,7 +16,7 @@
   swap: ["    out += [f\"{folder.name}/{rel}: removed\" for rel in listed]", "    out += []"]
   why: a removed file of a closed plan passes the check
 - file: fieldkit/planclose.py
-  swap: ["    bad = sorted({p for p in changed if p.split(\"/\")[3:4] and p.split(\"/\")[3] in kept})", "    bad = []"]
+  swap: ["    out = [f\"{'/'.join(x)} belongs to a closed plan\" for x in parts if len(x) > 4 and x[3] in kept][:5]", "    out = []"]
   why: the push gate lets an edit of a closed plan through
 - file: fieldkit/planclose.py
   swap: ["    if not (root / OPEN_PAGE).is_file() or unfinished(root):", "    if True:"]

@@ -229,15 +229,21 @@ def put(ident, state=None, text=None, plan=None, root=None):
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
-    target = Path(root or ROOT) / folder_for(row["state"]) / f"{ident}.md"
+    return _place(Path(root or ROOT), ident, row, p), row
+
+
+def _place(root, ident, row, old):
+    """Write the row in the folder its state names; the old file goes (moved, not deleted: the new one holds the whole
+    row). A finished row may be the last one: the plan closes in the same step (G19.167). -> the path written."""
+    target = root / folder_for(row["state"]) / f"{ident}.md"
     target.parent.mkdir(parents=True, exist_ok=True)
     heldfile.write_text(target, render(row), newline="\n")
-    if target != p and p.is_file():
-        p.unlink()                                   # moved, not deleted: the new file holds the whole row
+    if target != old and old.is_file():
+        old.unlink()
     if kind(row["state"]) in ("done", "dropped"):
         from . import planclose
-        planclose.close_when_empty(Path(root or ROOT))
-    return target, row
+        planclose.close_when_empty(root)
+    return target
 
 
 def misplaced(rels, root=None):
@@ -351,7 +357,7 @@ def named_unchanged(subjects, changed, has_row):
     out, seen = [], set()
     for s in subjects:
         for row in named_rows(s):
-            if row not in seen and has_row(row) and f"{FOLDER}/{row}.md" not in changed:
+            if row not in seen and has_row(row) and not {f"{FOLDER}/{row}.md", f"{DONE_FOLDER}/{row}.md"} & changed:
                 seen.add(row)
                 out.append((row, s))
     return out

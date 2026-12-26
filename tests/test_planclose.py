@@ -86,7 +86,7 @@ def test_an_older_pull_request_follows_the_move(tmp_path):
     git(tmp_path, "commit", "-q", "-m", "base")
     git(tmp_path, "switch", "-q", "-c", "old")
     p = tmp_path / planrows.FOLDER / "G1.1.md"
-    p.write_text(p.read_text(encoding="utf-8") + "- a note from an older pull request\n", encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8") + "- a note from an older pull request\n", encoding="utf-8", newline="\n")
     git(tmp_path, "commit", "-qam", "old note")
     git(tmp_path, "switch", "-q", "main")
     planrows.put("G1.1", state="DONE (PR #5)", root=tmp_path)
@@ -251,3 +251,20 @@ def test_close_of_5000_rows_time_and_peak_memory(tmp_path):
     assert r["rows"] == 5000 and r["carried"] == 500
     assert peak < 80                                          # the loop budget (loop.a-history-is-read-in-portions)
     assert pc.verify(tmp_path)[0] == 0
+
+
+def test_a_lesson_kept_in_a_moved_row_is_still_found(tmp_path):
+    from fieldkit import memory_trace
+    plan(tmp_path)
+    trace = {"lesson": {"where": "docs/plan/rows/G1.1.md", "token": "what the row asks", "how": "plan row"}}
+    assert memory_trace.problems(tmp_path, trace) == []                 # the row lies in docs/plan/done
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    assert memory_trace.problems(tmp_path, trace) == []                 # and then in the closed plan
+    assert memory_trace.problems(tmp_path, {"x": {"where": "docs/plan/rows/G9.9.md", "token": "t"}}) == [
+        "x: docs/plan/rows/G9.9.md is gone"]
+
+
+def test_a_named_row_changed_in_done_counts_as_changed():
+    subjects = ["G1.1: finish it"]
+    assert planrows.named_unchanged(subjects, {f"{planrows.DONE_FOLDER}/G1.1.md"}, lambda r: True) == []
+    assert planrows.named_unchanged(subjects, set(), lambda r: True) == [("G1.1", "G1.1: finish it")]
