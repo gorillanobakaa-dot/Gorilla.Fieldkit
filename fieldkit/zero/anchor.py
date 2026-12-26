@@ -241,6 +241,25 @@ def _numbered(items, empty):
     return [f"{i}. {t}" for i, t in enumerate(items, 1)] or [empty]
 
 
+def job_lines(all_jobs, cut, every=False, status=None):
+    """The job lines: living jobs newest first, the older ones counted, task ids with no record in one line."""
+    status = task_status() if status is None else status
+    rows = open_jobs(all_jobs, status)
+    unknown = sorted(k for k in rows if k.startswith("T-") and k not in status)
+    for k in unknown:
+        rows.pop(k)
+    order = sorted(rows, reverse=True)                                # newest first (task ids carry their date)
+    left = 0 if every else max(0, len(order) - SHOWN)
+    out = [f"- {s} | {cut(str(rows[s].get('brief') or '-'))} | {rows[s].get('branch') or '-'} | "
+           f"{rows[s].get('pr') or '-'} | {rows[s].get('state') or '-'}" for s in order[:len(order) - left]] or ["none"]
+    if left:
+        out.append(f"- {left} older job(s) left out: `fieldkit zero anchor show --all`")
+    if unknown:
+        names = f": {', '.join(unknown)}" if every else " (`fieldkit zero anchor show --all` names them)"
+        out.append(f"- UNKNOWN: no task record: {len(unknown)} job(s){names}")
+    return out
+
+
 def render(data, net, inbox, notes=(), clip=0, every=False, status=None):
     cut = (lambda t: t if not clip or len(t) <= clip else t[:clip - 3] + "...")
     plans = data["plan"] or ([str(Path(ROOT) / DEFAULT_PLAN)] if (Path(ROOT) / DEFAULT_PLAN).is_file() else [])
@@ -248,21 +267,7 @@ def render(data, net, inbox, notes=(), clip=0, every=False, status=None):
            "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
            "## Master plan", *_numbered(plans, "none recorded"), "",
            "## Open jobs (session | brief | branch | PR | state)"]
-    status = task_status() if status is None else status
-    rows = open_jobs(jobs(data, net), status)
-    unknown = sorted(k for k in rows if k.startswith("T-") and k not in status)
-    for k in unknown:
-        rows.pop(k)
-    order = sorted(rows, reverse=True)                                # newest first (task ids carry their date)
-    left = 0 if every else max(0, len(order) - SHOWN)
-    order = order[:len(order) - left]
-    out += [f"- {s} | {cut(str(rows[s].get('brief') or '-'))} | {rows[s].get('branch') or '-'} | "
-            f"{rows[s].get('pr') or '-'} | {rows[s].get('state') or '-'}" for s in order] or ["none"]
-    if left:
-        out.append(f"- {left} older job(s) left out: `fieldkit zero anchor show --all`")
-    if unknown:
-        out.append(f"- UNKNOWN: no task record: {len(unknown)} job(s) (`fieldkit zero anchor show --all` names them)"
-                   if not every else f"- UNKNOWN: no task record: {len(unknown)} job(s): {', '.join(unknown)}")
+    out += job_lines(jobs(data, net), cut, every, status)
     out += ["", "## Owner's standing orders", *_numbered(data["order"], "none recorded"), "",
             "## Pending owner decisions", *_numbered(data["decision"], "none recorded")]
     out += [f"- inbox: {cut(t)}" for t in inbox]
