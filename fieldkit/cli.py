@@ -4821,9 +4821,6 @@ def _main(argv=None):
     if args[:1] == ["lex"]:                           # UK legislation searched offline (fieldkit/lex, G9.13)
         from .lex import cli as lex_cli
         return lex_cli.main(args[1:])
-    if args[:1] == ["psua"]:                          # plugins and skills listed, paused, removed, restored (fieldkit/psua)
-        from .psua import cli as psua_cli
-        return psua_cli.main(args[1:])
     if args[:1] == ["trashmenu"]:                     # Windows 11 first-menu Gorilla Trash (fieldkit/desk/trashmenu.py)
         from .desk import trashmenu
         return trashmenu.main(args[1:])

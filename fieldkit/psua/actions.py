@@ -6,11 +6,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+
+from fieldkit import proc as fkproc
 from typing import Any
 
 from .desktop_launcher import resolve_desktop_dir
@@ -109,13 +110,13 @@ def send_to_recycle_bin(target: Path) -> tuple[bool, str]:
             "[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p, 'OnlyErrorDialogs', 'SendToRecycleBin') } "
             "else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p, 'OnlyErrorDialogs', 'SendToRecycleBin') }"
         )
-        proc = subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, text=True)
+        proc = fkproc.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, text=True)
         if proc.returncode == 0:
             return True, f"Sent to Windows Recycle Bin: {p}"
         return False, f"Recycle Bin failed: {proc.stderr.strip()}"
 
     if sys.platform == "darwin":
-        proc = subprocess.run(
+        proc = fkproc.run(
             ["osascript", "-e", f'tell application "Finder" to delete POSIX file "{p}"'],
             capture_output=True,
             text=True,
@@ -130,7 +131,7 @@ def send_to_recycle_bin(target: Path) -> tuple[bool, str]:
         return True, f"Moved to macOS Trash: {dest}"
 
     if shutil.which("gio"):
-        proc = subprocess.run(["gio", "trash", str(p)], capture_output=True, text=True)
+        proc = fkproc.run(["gio", "trash", str(p)], capture_output=True, text=True)
         if proc.returncode == 0:
             return True, f"Sent to Linux Trash: {p}"
     trash_files = resolve_user_home() / ".local" / "share" / "Trash" / "files"

@@ -4,6 +4,8 @@ import shutil
 import subprocess
 import sys
 
+from fieldkit import proc as fkproc
+
 
 def copy_text(text: str) -> bool:
     if not text:
@@ -13,7 +15,7 @@ def copy_text(text: str) -> bool:
     for command in (["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"]):
         if shutil.which(command[0]):
             try:
-                result = subprocess.run(
+                result = fkproc.run(
                     command, input=text.encode("utf-8"), stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL, check=False,
                 )

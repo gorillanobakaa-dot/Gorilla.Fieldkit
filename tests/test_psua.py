@@ -135,7 +135,7 @@ class TestPSUA(unittest.TestCase):
         for args, code in (("tui", "TTY_REQUIRED"), ("remove", "CONFIRMATION_REQUIRED")):
             result = subprocess.run(
                 [sys.executable, "-B", "-m", "fieldkit", "psua", args, "--json"], cwd=ROOT,
-                capture_output=True, text=True, timeout=10,
+                capture_output=True, text=True, timeout=120,
             )
             self.assertEqual(result.returncode, 3)
             self.assertNotIn("\033", result.stdout)

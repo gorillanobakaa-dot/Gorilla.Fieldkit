@@ -5,9 +5,10 @@ from __future__ import annotations
 import os
 import shutil
 import stat
-import subprocess
 import sys
 from pathlib import Path
+
+from fieldkit import many, proc as fkproc
 from typing import Any
 
 from .icon_gen import generate_all_icons
@@ -458,7 +459,7 @@ def resolve_desktop_dir(user_home: Path | None = None) -> Path:
     elif sys.platform.startswith("linux"):
         if shutil.which("xdg-user-dir"):
             try:
-                proc = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True, timeout=3)
+                proc = fkproc.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True)
                 out = proc.stdout.strip()
                 if out and Path(out).exists():
                     return Path(out)
@@ -492,7 +493,7 @@ def _build_windows_native_exe(app_root: Path, ico_path: Path) -> str:
         f"/out:{exe_path}",
         str(cs_path),
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = fkproc.run(cmd, capture_output=True, text=True)
     if proc.returncode == 0 and exe_path.exists():
         return str(exe_path)
     return ""
@@ -539,7 +540,9 @@ def _create_windows_shortcut(lnk_path: Path, target_path: Path, icon_path: Path,
         "$s.Description = 'Gorilla PSUA - AI Plugin, Skill & Dollar Cost Manager'; "
         "$s.Save()"
     )
-    proc = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script], capture_output=True, text=True)
+    if sys.platform != "win32":
+        return False, "A .lnk shortcut is made only on Windows"
+    proc = fkproc.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script], capture_output=True, text=True)
     if proc.returncode == 0 and lnk_path.exists():
         return True, str(lnk_path)
     return False, proc.stderr.strip() or "Failed to create .lnk shortcut"
@@ -598,19 +601,19 @@ def install_desktop_icon(app_root: Path, user_home: Path | None = None) -> dict[
         for t in targets:
             _write_lf(t, desktop_entry, executable=True)
             desktop_shortcuts.append(str(t))
-            if shutil.which("gio"):
-                subprocess.run(["gio", "set", str(t), "metadata::trusted", "true"], capture_output=True)
+        if shutil.which("gio"):
+            many.run([["gio", "set", str(t), "metadata::trusted", "true"] for t in targets])
 
     shim_installed = ""
     local_bin = home / ".local" / "bin"
     if local_bin.exists() and os.access(local_bin, os.W_OK):
         if sys.platform == "win32":
             shim = local_bin / "psua.cmd"
-            _write_crlf(shim, f'@echo off\npython "{app_root / "psua.py"}" %*\n')
+            _write_crlf(shim, f'@echo off\npython -m fieldkit psua %*\n')
             shim_installed = str(shim)
         else:
             shim = local_bin / "psua"
-            _write_lf(shim, f'#!/usr/bin/env sh\nexec python3 "{app_root / "psua.py"}" "$@"\n', executable=True)
+            _write_lf(shim, f'#!/usr/bin/env sh\nexec python3 -m fieldkit psua "$@"\n', executable=True)
             shim_installed = str(shim)
 
     return {

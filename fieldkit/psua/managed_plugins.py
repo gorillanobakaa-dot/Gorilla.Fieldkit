@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+
+from fieldkit import proc as fkproc
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -53,7 +55,7 @@ def _run(tool: str, args: list[str], home: Path, env: dict[str, str]) -> str:
     executable = shutil.which(tool)
     if not executable:
         raise ProviderError(f"{tool} is not available on PATH.")
-    result = subprocess.run(
+    result = fkproc.run(
         [executable, *args],
         cwd=home,
         env=env,
