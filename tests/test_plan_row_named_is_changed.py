@@ -37,8 +37,8 @@ def test_a_row_typed_in_a_work_folder_is_written_there_and_not_into_the_folder_o
     repo(work)
     monkeypatch.chdir(work / "docs")                               # anywhere inside the work folder
     assert plan.main(["row", "G1.1", "--state", "DONE: the thing"]) == 0
-    assert "state: DONE: the thing" in (work / planrows.FOLDER / "G1.1.md").read_text(encoding="utf-8")
-    assert not (planrows.ROOT / planrows.FOLDER / "G1.1.md").exists()          # the running code's folder is untouched
+    assert "state: DONE: the thing" in (work / planrows.DONE_FOLDER / "G1.1.md").read_text(encoding="utf-8")   # G19.166
+    assert not (planrows.ROOT / planrows.DONE_FOLDER / "G1.1.md").exists()          # the running code's folder is untouched
     outside = tmp_path / "no-checkout"
     outside.mkdir()
     assert planrows.standing_in(outside) is None and planrows.standing_in(work / "docs") == work.resolve()

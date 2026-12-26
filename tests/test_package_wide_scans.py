@@ -159,3 +159,17 @@ def test_no_test_file_starts_tracemalloc_outside_the_shared_helper():
     offenders = sorted(str(p.relative_to(tests)) for p in tests.rglob("*.py")
                        if p.name != "memhelp.py" and _starts_by_hand(p.read_text(encoding="utf-8", errors="replace")))
     assert not offenders, f"start tracemalloc by hand, use memhelp.peak(): {offenders}"
+
+
+# G19.166 point 3: every reader of the plan folders names the folder it needs
+def test_every_reader_of_the_plan_folders_names_its_folder():
+    import re
+    from fieldkit.core.settings import load_yaml
+    table = load_yaml((ROOT / "fieldkit" / "plan_readers.yaml").read_text(encoding="utf-8"))["readers"]
+    marker = re.compile(r'docs/plan/rows|docs/plan/done|planrows\.(FOLDER|DONE_FOLDER|files|load|path_of)|ROWS_REL|"plan" / "rows"')
+    touching = {p.relative_to(ROOT).as_posix() for p in (ROOT / "fieldkit").rglob("*.py")
+                if marker.search(p.read_text(encoding="utf-8", errors="replace"))}
+    touching.add("fieldkit/planclose.py")
+    assert sorted(touching - set(table)) == [], "a reader names no folder: add it to fieldkit/plan_readers.yaml"
+    assert sorted(set(table) - touching) == [], "a line in fieldkit/plan_readers.yaml names a module that reads no plan folder"
+    assert {v["needs"] for v in table.values()} <= {"open", "both", "closed"}

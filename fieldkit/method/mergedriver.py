@@ -61,6 +61,7 @@ FILES = {
     "fieldkit/method/dont.yaml": "dont",
     # two jobs each write the state of one plan row (2026-12-24: 5 of the 6 pull requests a batch would leave out)
     "docs/plan/rows/*.md": "planrow",
+    "docs/plan/done/*.md": "planrow",                 # a finished row (G19.166)
     # every lesson adds a line at the end (2026-12-25: PR 3308, alone in the queue, so nothing merged for 50 minutes)
     "rules/memory_trace.yaml": "trace",
 }

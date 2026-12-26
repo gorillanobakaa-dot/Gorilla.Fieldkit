@@ -141,7 +141,7 @@ def history(ident, root=None, sentences=None):
     if not row or planrows.kind(row["state"]) != "open":
         return []
     own = planrows.path_of(ident, root)
-    last = (_log(root, "-1", "--", f"{planrows.FOLDER}/{ident}.md") if own.is_file()
+    last = (_log(root, "-1", "--", own.relative_to(root).as_posix()) if own.is_file()
             else _log(root, "-1", "-G", rf"^\| *{re.escape(ident)} ", "--", row["plan"]))
     out = [f"HISTORY of {ident}: the row was last changed {last[0][:10] if last else 'at a time git does not know'}"]
     hits = git_row_hits(root, ident)
