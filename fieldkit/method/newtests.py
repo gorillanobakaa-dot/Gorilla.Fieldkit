@@ -95,7 +95,7 @@ def gate(root, base="main", run=fkproc.run):
     if not ids or importlib.util.find_spec("pytest") is None:
         return None
     try:
-        r = run([sys.executable, "-m", "pytest", "-q", "-x", "-rs", "-p", "no:cacheprovider", *ids], cwd=str(root),
+        r = run([sys.executable, "-m", "pytest", "-q", "-x", "-rfEs", "-p", "no:cacheprovider", *ids], cwd=str(root),
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMIT_S,
                 stdin=subprocess.DEVNULL)
     except (subprocess.TimeoutExpired, OSError):
