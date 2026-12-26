@@ -75,3 +75,6 @@
   - "    _file_quiet(quiet_due, inbox_add, events)"
   - "    pass"
   "why": "a quiet station loses its first alarm"
+- file: fieldkit/zero/failover.py
+  swap: ["        if dead is not True:", "        if False:"]
+  why: "silence alone moves the seat"
