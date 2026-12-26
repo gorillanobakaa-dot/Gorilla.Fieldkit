@@ -278,6 +278,7 @@ def main(argv=None):
     ap.add_argument("--text", help="row: what the row asks for")
     ap.add_argument("--check", metavar="BASE", help="rows: exit 3 when this branch edits rows inside a plan table")
     ap.add_argument("--move", metavar="BASE", help="rows: move those edits into row files")
+    ap.add_argument("--tidy", action="store_true", help="rows: move each row to the folder its state names (done/dropped: docs/plan/done)")
     ap.add_argument("--dups", action="store_true", help="rows: exit 3 when a plan table holds one row id twice")
     ap.add_argument("--write", action="store_true", help="mark the items merges finished DONE in the plan file")
     ap.add_argument("--repo", help="the Fieldkit checkout (default: the one you stand in for row and rows, else this one)")
