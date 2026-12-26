@@ -131,14 +131,14 @@ goals:
   - fisierul e folosit
   - nu pot sterge fisierul
   - file locksmith
-  who-busy:
+  command:who busy:
   - what is using the processor
   - who uses the cpu
   - high cpu
   - fan is loud
   - cine foloseste procesorul
   - procesorul e la 90
-  who-memory:
+  command:who memory:
   - where did the memory go
   - who uses the memory
   - memory full

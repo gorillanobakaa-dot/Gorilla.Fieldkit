@@ -4610,50 +4610,6 @@ tools:
     twice: "the second run counts the same stretch again and changes nothing"
   notes: "Born 2026-12-25: 3,764 programs started in the ten minutes after a logon and naming the causes took a model ten one-off probes. Windows reads Sysmon's record of program starts (event 1) when Sysmon kept records for the stretch, else the Security record (event 4688, switched on by fieldkit power audit), and names the source it used; Linux reads auditd through ausearch; with neither it says which is missing and exits 3. `fieldkit hog check` ends its loop_cost and loop_starts warnings with this command (tests/test_watcher_budget.py). The cookbook procedure computer-slow-after-start uses it as step one. Mutation plans tests/who_mutations.yaml and tests/watcher_budget_mutations.yaml. NOT verified: the Linux reader on a live computer with auditd."
 
-- id: who-busy
-  title: "Who is using the processor and the disk now - the biggest programs, whose each one is (an agent session, a scheduled task, a window), and the program that answered (PsList when present and its license is accepted, else Windows' own records; ps and pidstat on Linux)"
-  harness: thermal
-  doors: {tui: null, tui_why: "it reads the process table and prints one answer line and a short list; nothing is picked on a screen"}
-  entry: [python, -m, fieldkit, who, busy]
-  path: ${FIELDKIT}/fieldkit/who/busy.py
-  inputs:
-    - {name: top, flag: --top, type: int, required: false, help: "programs shown (default 8)"}
-    - {name: seconds, flag: --seconds, type: float, required: false, help: "how long to measure (default 3)"}
-    - {name: name, flag: --name, type: str, required: false, help: "only programs matching this pattern; LEAVE EMPTY for all"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, processes]
-  safety: safe
-  output: own
-  cost: quick
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_who.py"]
-  e2e: {linux: e2e-who-busy-linux, windows: e2e-who-busy-windows}
-  skill: skills/fieldkit-hog/SKILL.md
-  person:
-    holds: ["the processor sits at 90% and nobody can say who", "how long to measure"]
-    twice: "the second run measures again and changes nothing"
-  notes: "Added 2026-12-26 (G19.135): the answer names its source. PsList runs only when present and its license is accepted (answers.usable); otherwise Windows' own records. Linux never asks for a Windows program."
-- id: who-memory
-  title: "Where the memory went - RAM and swap, the biggest programs, the local models loaded, and the source read (Windows' own records, or the process table on Linux; RAMMap and VMMap are windows that need a click, so they are not run)"
-  harness: thermal
-  doors: {tui: null, tui_why: "it reads the process table and prints one answer line and a short list; nothing is picked on a screen"}
-  entry: [python, -m, fieldkit, who, memory]
-  path: ${FIELDKIT}/fieldkit/who/answers.py
-  inputs:
-    - {name: top, flag: --top, type: int, required: false, help: "programs shown (default 10)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, processes]
-  safety: safe
-  output: own
-  cost: quick
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_who.py"]
-  e2e: {linux: e2e-who-memory-linux, windows: e2e-who-memory-windows}
-  skill: skills/fieldkit-hog/SKILL.md
-  person:
-    holds: ["the computer swaps or runs out of memory"]
-    twice: "the second run reads again and changes nothing"
-  notes: "Added 2026-12-26 (G19.135): the answer names its source. RAMMap and VMMap show a window and give no text answer, so memory always reads the process table (found by reading how they are started; NOT verified on a live computer)."
 - id: who-startup
   title: "What starts with the computer - every logon and boot start (Run keys, Startup folders, scheduled tasks and services on Windows, with Sysinternals Autoruns adding the rest when its license is accepted; autostart files, enabled systemd units and @reboot lines on Linux), what is new, changed or gone since the list a person last accepted, and Fieldkit's own entries checked against its own timer rule"
   harness: thermal
