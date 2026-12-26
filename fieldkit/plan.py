@@ -145,7 +145,7 @@ def master_next(root):
         first = " ".join(str(rows[work[0]]["text"]).split())
         if len(first) > 90:
             first = first[:90].rsplit(" ", 1)[0] + " ..."
-    line = masterplan.left_line(root) + (f". Next: {work[0]}: {first}" if work else ". Nothing open to start") \
+    line = masterplan.left_line(root, earlier=False) + (f". Next: {work[0]}: {first}" if work else ". Nothing open to start") \
         + ". Type: fk master"
     ls = lessons(root)
     line += lessons_note(ls)
