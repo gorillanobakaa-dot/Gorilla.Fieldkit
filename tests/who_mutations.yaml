@@ -101,3 +101,19 @@
   - '    tools = [n for n in ("ps", "pidstat")'
   - '    tools = [n for n in ("ps",)'
   why: Linux does not name pidstat when it is installed
+# who started NAME in a stretch of time (G19.157)
+- file: fieldkit/who/started.py
+  swap:
+  - ' if ev["name"].removesuffix(".exe") == name)'
+  - ')'
+  why: the starts of every other program are counted for this one
+- file: fieldkit/who/__init__.py
+  swap:
+  - 'start = storm.when(a.at) if a.at else time.time() - length'
+  - 'start = time.time() - length'
+  why: a stretch in the past is answered with the last minutes
+- file: fieldkit/who/storm.py
+  swap:
+  - "fieldkit who started {first} {stretch_words(r['start'], r['end'])}"
+  - 'fieldkit who started {first}'
+  why: the next step speaks of now, not of the storm

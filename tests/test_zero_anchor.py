@@ -281,3 +281,29 @@ def test_a_thousand_old_jobs_stay_under_the_hook_limit_newest_first(monkeypatch)
     assert len(text) <= anchor.LIMIT
     assert T(999) in text and T(0) not in text
     assert "970 older job(s) left out" in text and "show --all" in text
+
+
+def test_an_earlier_done_task_does_not_hide_a_later_sent_back_one():
+    old, new = "T-20261225-010000-aaaa", "T-20261226-010000-bbbb"
+    pr = "https://x/pull/9"
+    back = {"status": "failed", "verdict": "send_back", "pr": pr}
+    done = {"status": "done", "verdict": "pass", "pr": pr}
+    assert new in anchor.open_jobs({new: {"state": "open"}}, {old: done, new: back})
+    assert old not in anchor.open_jobs({old: {"state": "open"}}, {old: back, new: done})
+
+
+def test_a_job_zero_closed_with_a_colon_is_not_listed():
+    back = {"status": "failed", "verdict": "send_back"}
+    jobs = {T(1): {"state": "done: PR 1 merged"}, T(2): {"state": "failed 19:17: restart blocked"}}
+    assert list(anchor.open_jobs(jobs, {T(1): back, T(2): back})) == [T(2)]
+
+
+def test_a_job_recorded_now_comes_before_older_jobs():
+    anchor.main(["job", "waiting-old", "--brief", "x"])
+    anchor.main(["job", "T-20261201-000001-aaaa", "--brief", "x"])
+    data = anchor.load()
+    data["job"]["waiting-old"].pop("at")
+    anchor.save(data)
+    anchor.main(["job", "waiting-new", "--brief", "x"])
+    lines = anchor.job_lines(anchor.load()["job"], str, status={"T-20261201-000001-aaaa": {"status": "started"}})
+    assert lines[0].startswith("- waiting-new")

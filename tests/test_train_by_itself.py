@@ -160,6 +160,35 @@ def test_a_second_queue_run_says_who_holds_it_and_a_dead_holder_is_replaced(tmp_
     assert not (tmp_path / "queue.lock").exists()
 
 
+def test_a_merge_queue_run_records_its_own_cost_with_its_children(tmp_path, monkeypatch):
+    """G19.157: the keeper no longer pays for the run it starts, so the run writes its own line, a crashed one too."""
+    import sys
+    from fieldkit import proc
+    from fieldkit.hog import registry
+    from fieldkit.method import batch
+    monkeypatch.setenv("FIELDKIT_HOG_DIR", str(tmp_path / "hog"))
+    monkeypatch.setattr(train.mp, "state_dir", lambda repo: tmp_path)
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: object())
+    monkeypatch.setattr(batch, "follow", lambda *a, **k: None)
+    counted = []
+    real = registry.count_children
+    monkeypatch.setattr(registry, "count_children", lambda: counted.append(1) or real())
+    burn = "import time\ns = time.process_time()\nwhile time.process_time() - s < 0.4: pass"
+
+    def run(*a, **k):
+        assert counted, "counted from before the first child"
+        assert proc.run([sys.executable, "-c", burn]).returncode == 0
+        raise RuntimeError("GitHub said no")
+    monkeypatch.setattr(batch, "run", run)
+    assert batch.main(["run", "--repo", "."]) == 3
+    row = registry.loops()[-1]
+    assert row["name"] == "merge queue" and row["starts"] >= 1 and row["kids_cpu_s"] >= 0.3, row
+    (tmp_path / "queue.lock").write_text("123 1700000000 train", encoding="utf-8")
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda p: p == 123)
+    monkeypatch.setattr(train, "_started", lambda pid: 1700000000)
+    assert batch.main(["run", "--repo", "."]) == 0 and len(registry.loops()) == 1, "a start that only says held is no run"
+
+
 def test_the_keeper_starts_one_queue_run_per_round(tenv):
     tenv.pr_list = [ready(7, "h1")]
     tenv.ci = {"h1": ("green", "")}

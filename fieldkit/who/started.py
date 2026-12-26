@@ -333,6 +333,16 @@ def history(name, paths=()) -> dict:
     return out
 
 
+def stretch(target, start, end, lines=None, platform=None) -> dict:
+    """Who started TARGET (a program name) between START and END, and with which command lines: the records
+    `who storm` counts, read for this one program."""
+    from . import storm
+    name = storm.base(target).removesuffix(".exe")
+    events = filter(None, map(storm.parse, storm.records(start, end, platform) if lines is None else lines))
+    out = storm.summarize(ev for ev in events if ev["name"].removesuffix(".exe") == name)
+    return dict(out, target=str(target), start=start, end=end)
+
+
 def answer_many(targets, cfg=None, table=None, each=5) -> dict:
     """Several names at once: the running ones, from one reading of the process table. No autostart or history
     search here (seconds per name): ask one name for those."""
