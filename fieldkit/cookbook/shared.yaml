@@ -181,3 +181,14 @@ steps:
     check: "fieldkit task status"
     systems: [linux, windows, macos]
     enforced_by: [gap:G15.4]
+  session/again:
+    does: "A job sent back gets a second round with `fieldkit task start BRIEF --again WHY`: the worker reads WHY first and works on the first round's branch and pull request, never a new one."
+    say:
+      es: "Un trabajo devuelto recibe una segunda ronda con --again WHY: el trabajador lee el motivo primero y sigue en la misma rama y el mismo PR."
+      it: "Un lavoro rimandato ha un secondo giro con --again WHY: chi lavora legge prima il motivo e continua nello stesso ramo e PR."
+      pt: "Um trabalho devolvido tem uma segunda rodada com --again WHY: quem trabalha lê o motivo primeiro e segue no mesmo ramo e PR."
+      ro: "O lucrare trimisă înapoi primește a doua rundă cu --again WHY: lucrătorul citește întâi motivul și continuă pe aceeași ramură și PR."
+    run: "fieldkit task status"
+    check: "fieldkit task status"
+    systems: [linux, windows, macos]
+    enforced_by: [gap:G19.170]

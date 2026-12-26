@@ -226,18 +226,30 @@ def _not_wanted(pr, pol, parked, back=None):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def sent_back_prs(slug):
+def sent_back_prs(slug, heads=None):
     """G19.156: {pull request number: why} for every pull request of `slug` whose newest verdict sends it back, whatever its
     label says (the job's own next push sets the label again). A second round is a new job on the same pull request, so
-    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger."""
+    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger.
+    G19.161, the way out: with `heads` ({number: head now}), a request whose head is not the commit the verdict judged
+    is free (a repair came after it). A verdict whose commit was not read holds until a new verdict."""
     from fieldkit.lifecycle import tasks
     newest = {}
     for t in tasks.ledger().values():
         at, held = tasks.pr_address(t.get("pr")), tasks.stands_sent_back(t)
         if at and at[0] == slug.lower() and held is not None:
             why = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
-            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why))   # same second: held
-    return {n: why for n, (_, held, why) in newest.items() if held}
+            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why,
+                                                           str(t.get("verdict_head") or "")))   # same second: held
+    return {n: why for n, (_, held, why, head) in newest.items() if held and not _repaired(heads, n, head)}
+
+
+def _heads(prs):
+    return {p["number"]: p["headRefOid"] for p in prs}
+
+
+def _repaired(heads, n, judged):
+    """G19.161: True when the pull request's head now is another commit than the one its verdict judged."""
+    return bool(heads and judged and heads.get(n) not in (None, judged))
 
 
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
@@ -253,8 +265,9 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
-    back = sent_back(gh.slug)
-    for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
+    prs = gh.batch_prs()
+    back = sent_back(gh.slug, _heads(prs))
+    for pr in sorted(prs, key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked, back)
@@ -1335,17 +1348,25 @@ def lines(d):
     return out or ["nothing"]
 
 
+LOOP = "merge queue"       # its name in state/hog/loops.jsonl
+
+
 def _run_alone(a, gh):
-    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0."""
+    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0.
+    What the run cost, every program below it included, is written under its own name (G19.157): the keeper that starts
+    it does not pay for it, so nobody else would say it."""
+    from ..hog import registry
     if not train._take_lock(a.repo, who="batch run"):
         h = train.holder(a.repo)
         emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json, lambda d: [d["next"]])
         return 0
+    registry.count_children()
     try:
         r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
         emit(r, a.json, lines)
         follow(a.repo, r, a.only)
     finally:
+        registry.note_loop(LOOP)
         train._drop_lock(a.repo)
     return 0 if r["ok"] else 3
 

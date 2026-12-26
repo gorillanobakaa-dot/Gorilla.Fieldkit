@@ -27,3 +27,9 @@
   - "or f\"told:{key}\" in seen:"
   - ":"
   why: said once per streak
+- file: fieldkit/method/batch.py
+  swap: ['        registry.note_loop(LOOP)', '        pass']
+  why: nobody says what the merge queue run cost (G19.157)
+- file: fieldkit/method/batch.py
+  swap: ['    registry.count_children()', '    pass']
+  why: the run records its own process only, not the thousands of programs below it

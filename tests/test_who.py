@@ -347,3 +347,25 @@ def test_a_storm_time_is_today_or_a_full_date_and_anything_else_is_refused():
     assert storm.when("2026-12-24 09:30") == time.mktime(time.strptime("2026-12-24 09:30", "%Y-%m-%d %H:%M"))
     with pytest.raises(ValueError, match="12:04"):
         storm.when("noon")
+
+
+def test_who_started_answers_for_a_stretch_of_time(monkeypatch, capsys):
+    """G19.157: `who storm` ended with `who started NAME`, which could only speak of now."""
+    from fieldkit import who
+    from fieldkit.who import started
+    lines = [_line(T0 + i, r"C:\Git\git.exe", r"C:\Py\python.exe", "git status") for i in range(3)]
+    lines += [_line(T0, "gh.exe", "python.exe", "gh pr list"), "no record"]
+    asked = []
+    monkeypatch.setattr(storm, "records", lambda a, b, platform=None: asked.append((a, b)) or lines)
+    r = started.stretch("git", T0, T0 + 300)
+    assert r["total"] == 3 and r["parents"] == [{"parent": "python.exe", "count": 3}]
+    at = time.strftime("%Y-%m-%d %H:%M", time.localtime(T0))
+    assert who.main(["started", "git.exe", "--at", at, "--minutes", "5"]) == 0
+    said = capsys.readouterr().out
+    assert asked[-1] == (T0, T0 + 300) and "git.exe: started 3 times" in said and "python.exe -> git status" in said
+    assert who.main(["started", "node", "--minutes", "5"]) == 3
+    for bad in (["git", "--at", "noon"], ["git", "gh", "--minutes", "5"], ["123", "--minutes", "5"]):
+        assert who.main(["started", *bad]) == 2
+    said = []
+    storm.say(storm.storm(minutes=5, at=T0 + 30, lines=lines, loops_path="none", platform="win32"), said.append)
+    assert said[-1] == f'NEXT: fieldkit who started python.exe --at "{at}" --minutes 6'

@@ -13,6 +13,7 @@ them from switching branches under each other).
 Only folders named wt-job-* directly in the scratch root that git lists as worktrees of `repo` are ever reaped, and
 only when desk/saferemove.py approves (`git worktree remove`, no --force: a tree with changes is refused by git too).
 """
+import functools
 import json
 import os
 import re
@@ -83,8 +84,39 @@ def _fetch_origin(main, run=fkproc.run):
             pass
 
 
-def make(repo, name, run=fkproc.run, root=None, fetch=True):
-    """-> (path or None, why). None: `repo` is not in git, the job runs there and why says so. Raises Refused."""
+#: the two lines in which the harness itself names the open pull request a job works on: the title of a repair brief
+#: (keeper.fix_brief, keeper.conflict_brief) and the section about earlier work (slotfill.continue_text)
+PR_BRANCH = re.compile(r"^# (?:Fix the red CI of|Repair) PR \d+ \(([^\s()]+)\)|\(branch ([^\s()]+)\) is open: work on THAT branch", re.M)
+
+
+def pr_branch(brief):
+    """-> the branch of the one pull request a brief is about; "" when it names none, or several."""
+    found = {a or b for a, b in PR_BRANCH.findall(brief or "")}
+    return found.pop() if len(found) == 1 else ""
+
+
+def _stand_on(main, path, branch, run, env):
+    """Put the new folder on `branch` of GitHub. -> the plain words for it. Commits that stand only on the branch here
+    are kept as they are; a branch another folder holds is never taken from it."""
+    ref = f"refs/remotes/origin/{branch}"
+    if _git(main, "rev-parse", "--verify", "-q", ref, run=run)[0]:
+        return f"detached: GitHub has no branch {branch}"
+    rc, said = _git(main, "worktree", "list", "--porcelain", run=run)
+    for block in said.split("\n\n") if rc == 0 else []:
+        if f"branch refs/heads/{branch}" in block.splitlines():
+            return f"detached: {block.splitlines()[0].removeprefix('worktree ')} holds the branch {branch}"
+    here = _git(main, "rev-parse", "--verify", "-q", f"refs/heads/{branch}", run=run)[0] == 0
+    ahead = here and _git(main, "merge-base", "--is-ancestor", f"refs/heads/{branch}", ref, run=run)[0] != 0
+    rc, out = _git(path, "switch", "--quiet", *((branch,) if ahead else ("-C", branch, f"origin/{branch}")), run=run, env=env)
+    if rc:
+        return f"detached: git did not switch to {branch}: {out[:160]}"
+    return f"on its pull request's branch {branch}" + (", with commits GitHub does not have" if ahead else "")
+
+
+def make(repo, name, run=fkproc.run, root=None, fetch=True, branch=""):
+    """`branch`: the pull request's branch the folder stands on from the start (G19.155: two jobs committed on no branch
+    and their push was refused).
+    -> (path or None, why). None: `repo` is not in git, the job runs there and why says so. Raises Refused."""
     main = top(repo, run=run)
     if main is None:
         return None, f"{repo} is not in a git repository: the job runs there, in place"
@@ -104,9 +136,17 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
         rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run, env=later)
         if rc != 0:
             raise Refused(f"git worktree add {path} failed: {out[:200]}")
+    stands = _stand_on(main, path, branch, run, later) if branch else "detached: the job makes its branch"
     from ..pycache.core import warm_background
     warm_background(path)                    # P9: a job worktree has no bytecode; compile it in the background
-    return path, f"own worktree {path} at {base} (detached: the job makes its branch)"
+    return path, f"own worktree {path} at {base} ({stands})"
+
+
+def maker(brief, made_by=None):
+    """-> what makes the folder of the job with this brief (`made_by`, else make): a job for an open pull request stands
+    on that branch."""
+    onto, fn = pr_branch(brief), made_by or make
+    return functools.partial(fn, branch=onto) if onto else fn
 
 
 def own(path, pid, task=""):

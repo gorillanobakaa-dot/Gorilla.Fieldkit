@@ -177,6 +177,7 @@ groups:
       - deadend.py
       - filesig.py
       - front.py
+      - gaps/roadblock.py
       - ghpace.py
       - hung.py
       - once.py

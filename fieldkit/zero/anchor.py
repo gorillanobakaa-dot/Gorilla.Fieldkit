@@ -246,7 +246,8 @@ def _waits(tid, status):
     if not tasks.stands_sent_back(t):
         return False
     return not (t.get("pr") and any(o.get("pr") == t["pr"] and i != tid and o.get("status") == "done"
-                                    and not tasks.stands_sent_back(o) for i, o in status.items()))
+                                    and task_id(i)[2:17] > task_id(tid)[2:17] and not tasks.stands_sent_back(o)
+                                    for i, o in status.items()))
 
 
 def open_jobs(all_jobs, status=None):
@@ -255,7 +256,7 @@ def open_jobs(all_jobs, status=None):
 
     def living(k, v):
         tid = task_id(k)
-        if str(v.get("state") or "").split(" ")[0].lower() in CLOSED:
+        if str(v.get("state") or "").split(" ")[0].rstrip(":;,.").lower() in CLOSED:
             return False
         return not (tid in status and status[tid].get("status") in ENDED and not _waits(tid, status))
     return {k: v for k, v in all_jobs.items() if living(k, v)}
