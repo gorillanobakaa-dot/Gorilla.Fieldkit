@@ -1315,6 +1315,22 @@ class merge_lock:
             self.f.close()
 
 
+def set_aside(gh, n):
+    """-> why this PR was set aside (`ship ready N --pending TEXT`, or --withdraw), "" when it was not. The newest
+    declaration decides; a PR nobody declared was never set aside. 2026-12-26: Zero set PR 3444 aside until a repair was
+    on main; 33 minutes later the keeper's `ci-wait --merge` merged it, because only the train read the note (G19.190)."""
+    marks = gh.markers(n) if hasattr(gh, "markers") else []
+    return (marks[-1].get("why") or "withdrawn") if marks and marks[-1]["kind"] != "ready" else ""
+
+
+def merge_door(gh, n, head, base, max_wait_s, record=None, sleep=time.sleep, clock=time.monotonic):
+    """The door of every direct merge: a PR that was set aside is not merged; any other goes to `merge_when_registered`."""
+    aside = set_aside(gh, n)
+    if aside:
+        return False, f"set aside, so not merged: {aside}. Put it back on the list to merge: fieldkit ship ready {n}"
+    return merge_when_registered(gh, n, head, base, max_wait_s, record, sleep, clock)
+
+
 def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time.sleep, clock=time.monotonic, tries=3):
     """gh.merge, but only after the required checks exist and passed on `head`; a "required status checks are
     expected" refusal is recorded and retried after the wait. -> (ok, msg)."""
@@ -1458,7 +1474,7 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         if state != "green":
             return dict(r, ok=False, state="timeout" if state == "pending" else state, why=why,
                         next="the updated head's CI did not turn green; run ci-wait again in the background")
-    _ok, msg = merge_when_registered(gh, n, head, base, max_wait_s, lambda k, m: _record_refusal(None, k, m), sleep, clock)
+    _ok, msg = merge_door(gh, n, head, base, max_wait_s, lambda k, m: _record_refusal(None, k, m), sleep, clock)
     after = gh.pr(n)
     if after.get("state") != "MERGED":                   # the artefact, not the exit code
         return dict(r, ok=False, state="not-merged", why=msg or f"the PR reads {after.get('state')}",
@@ -2094,7 +2110,7 @@ def _one(repo, gh, row, base, st, max_wait_s, gens, ci, mandate, may_update, pus
     if verdict != "allow":
         _log(repo, st, n, "refused", why=mwhy)
         return {"pr": n, "why": f"the mandate does not allow the merge: {mwhy}"}
-    ok, msg = merge_when_registered(gh, n, head, base, max_wait_s, lambda k, m: _record_refusal(repo, k, m), sleep)
+    ok, msg = merge_door(gh, n, head, base, max_wait_s, lambda k, m: _record_refusal(repo, k, m), sleep)
     _log(repo, st, n, "merge", ok=ok, msg=msg, head=head)
     if not ok:
         if str(n) not in st.get("noskip", {}):
