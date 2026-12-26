@@ -140,3 +140,17 @@ def test_the_english_in_the_code_is_the_english_of_the_table_and_no_word_is_left
             "vision_check.py", "leaks.py", "churn.py", "reasons"} <= {f for f, *_ in told}
     assert [(f, k) for f, table, k, english in told if uilang.words(table)["en"].get(k) != english] == []
     assert set(uilang.words(review_blocks.TABLE)["en"]) == {k for _, table, k, _ in told if table == review_blocks.TABLE}
+
+
+# G19.166 point 3: every reader of the plan folders names the folder it needs
+def test_every_reader_of_the_plan_folders_names_its_folder():
+    import re
+    from fieldkit.core.settings import load_yaml
+    table = load_yaml((ROOT / "fieldkit" / "plan_readers.yaml").read_text(encoding="utf-8"))["readers"]
+    marker = re.compile(r'docs/plan/rows|docs/plan/done|planrows\.(FOLDER|DONE_FOLDER|files|load|path_of)|ROWS_REL|"plan" / "rows"')
+    touching = {p.relative_to(ROOT).as_posix() for p in (ROOT / "fieldkit").rglob("*.py")
+                if marker.search(p.read_text(encoding="utf-8", errors="replace"))}
+    touching.add("fieldkit/planclose.py")
+    assert sorted(touching - set(table)) == [], "a reader names no folder: add it to fieldkit/plan_readers.yaml"
+    assert sorted(set(table) - touching) == [], "a line in fieldkit/plan_readers.yaml names a module that reads no plan folder"
+    assert {v["needs"] for v in table.values()} <= {"open", "both", "closed"}

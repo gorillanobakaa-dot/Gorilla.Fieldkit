@@ -305,7 +305,8 @@ def close(root, answers, by, end=None):
             k = "open"
         dest = folder / "rows" / f"{ident}.md"
         if k in ("done", "dropped"):
-            os.replace(path, dest)          # a finished row leaves the open plan, from either folder
+            if heldfile.replace_quiet(path, dest) != "replaced":     # a finished row leaves the open plan
+                raise CloseError(f"{path} is held open by another program; close it, then close the plan again")
         else:
             dest.write_bytes(data)          # a carried row keeps its name and its file in the new plan
             k = "carried"

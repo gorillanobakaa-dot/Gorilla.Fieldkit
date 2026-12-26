@@ -98,18 +98,6 @@ def test_an_older_pull_request_follows_the_move(tmp_path):
     assert not (tmp_path / planrows.FOLDER / "G1.1.md").exists()
 
 
-def test_every_reader_of_the_plan_folders_names_its_folder():
-    from fieldkit.core.settings import load_yaml
-    table = load_yaml((REPO / "fieldkit" / "plan_readers.yaml").read_text(encoding="utf-8"))["readers"]
-    marker = re.compile(r'docs/plan/rows|docs/plan/done|planrows\.(FOLDER|DONE_FOLDER|files|load|path_of)|ROWS_REL|"plan" / "rows"')
-    touching = {p.relative_to(REPO).as_posix() for p in (REPO / "fieldkit").rglob("*.py")
-                if marker.search(p.read_text(encoding="utf-8", errors="replace"))}
-    touching.add("fieldkit/planclose.py")
-    assert sorted(touching - set(table)) == [], "a reader names no folder: add it to fieldkit/plan_readers.yaml"
-    assert sorted(set(table) - touching) == [], "a line in fieldkit/plan_readers.yaml names a module that reads no plan folder"
-    assert {v["needs"] for v in table.values()} <= {"open", "both", "closed"}
-
-
 def test_the_readme_says_where_rows_are_for_a_person_alone():
     text = (REPO / "docs" / "plan" / "README.md").read_text(encoding="utf-8")
     for words in ("docs/plan/rows", "docs/plan/done", "docs/plan/closed", "fieldkit plan master left"):
