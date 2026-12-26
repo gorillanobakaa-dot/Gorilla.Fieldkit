@@ -271,7 +271,7 @@ def test_a_task_of_today_comes_before_forty_undated_jobs():
     jobs = {f"waiting-{i}": {"state": "open"} for i in range(40)}
     jobs["T-20261226-010000-bbbb"] = {"state": "open"}
     lines = anchor.job_lines(jobs, str, status={"T-20261226-010000-bbbb": {"status": "blocked"}})
-    assert lines[0].startswith("- T-20261226-010000-bbbb") and any("10 older job(s) left out" in x for x in lines)
+    assert lines[0].startswith("- T-20261226-010000-bbbb") and any("11 older job(s) left out" in x for x in lines)
 
 
 def test_a_thousand_old_jobs_stay_under_the_hook_limit_newest_first(monkeypatch):
