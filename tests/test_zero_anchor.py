@@ -23,6 +23,9 @@ def place(tmp_path, monkeypatch):
     for name in ("FIELDKIT_ROTATE", "FIELDKIT_JOB_DIR"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(anchor, "inbox_titles", lambda: [])
+    from fieldkit.lifecycle import tasks
+    (tmp_path / "tasks").mkdir()
+    monkeypatch.setattr(tasks, "state_dir", lambda: tmp_path / "tasks")
     monkeypatch.setattr(anchor, "net_facts", lambda: {"seat": f"claude:{ZERO[:8]}@{HOST}", "epoch": 54})
     seat(tmp_path, f"claude:{ZERO[:8]}@{HOST}")
     return tmp_path
@@ -218,3 +221,63 @@ def test_a_room_hook_event_writes_the_anchor_once(monkeypatch):
     monkeypatch.setattr(anchor, "write", lambda *a, **k: calls.append(1) or real(*a, **k))
     assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "UserPromptSubmit", now=1000)
     assert len(calls) == 1
+
+
+def _jobs(n):
+    for i in range(n):
+        anchor.main(["job", f"T-20261201-{i:06d}-aaaa", "--brief", "old job"])
+
+
+def T(n):
+    return f"T-20261201-{n:06d}-aaaa"
+
+
+def test_a_job_whose_task_ended_is_not_listed():
+    jobs = {k: {"state": "open"} for k in (T(1), T(2), T(3), "waiting-x")}
+    status = {T(1): {"status": "done"}, T(2): {"status": "blocked"}, T(3): {"status": "started"}}
+    assert sorted(anchor.open_jobs(jobs, status)) == sorted([T(2), T(3), "waiting-x"])
+
+
+def test_an_ended_task_still_waiting_on_zero_stays_until_settled():
+    jobs = {T(1): {"state": "open"}, T(2): {"state": "open"}}
+    back = {"status": "failed", "verdict": "send_back", "pr": "https://x/pull/9"}
+    assert T(1) in anchor.open_jobs(jobs, {T(1): back})
+    settled = {T(1): back, T(5): {"status": "done", "verdict": "pass", "pr": "https://x/pull/9"}}
+    assert T(1) not in anchor.open_jobs(jobs, settled)
+
+
+def test_task_status_reads_the_old_file_too(tmp_path):
+    d = tmp_path / "tasks"
+    (d / "tasks.jsonl").write_text('{"id": "T-1", "status": "done"}\nnot json\n', encoding="utf-8")
+    (d / "tasks-202612.jsonl").write_text('{"id": "T-2", "status": "failed", "verdict": "send_back"}\n'
+                                          '{"id": "T-2", "status": "failed"}\n', encoding="utf-8")
+    assert anchor.task_status() == {"T-1": {"status": "done"}, "T-2": {"status": "failed", "verdict": "send_back"}}
+
+
+def test_a_key_holding_a_pasted_line_is_matched_by_its_task_id():
+    key = f"{T(7)} | GitHub runner limits | started"
+    assert anchor.task_id(key) == T(7)
+    assert anchor.open_jobs({key: {"state": "open"}}, {T(7): {"status": "done"}}) == {}
+    assert "UNKNOWN" not in "\n".join(anchor.job_lines({key: {"state": "open"}}, str, status={T(7): {"status": "blocked"}}))
+
+
+def test_jobs_without_a_task_record_are_one_counted_line():
+    _jobs(5)
+    text = anchor.write()
+    assert text.count("UNKNOWN: no task record: 5 job(s)") == 1 and "T-20261201-000001" not in text
+
+
+def test_a_task_of_today_comes_before_forty_undated_jobs():
+    jobs = {f"waiting-{i}": {"state": "open"} for i in range(40)}
+    jobs["T-20261226-010000-bbbb"] = {"state": "open"}
+    lines = anchor.job_lines(jobs, str, status={"T-20261226-010000-bbbb": {"status": "blocked"}})
+    assert lines[0].startswith("- T-20261226-010000-bbbb") and any("11 older job(s) left out" in x for x in lines)
+
+
+def test_a_thousand_old_jobs_stay_under_the_hook_limit_newest_first(monkeypatch):
+    _jobs(1000)
+    monkeypatch.setattr(anchor, "task_status", lambda: {T(i): {"status": "started"} for i in range(1000)})
+    text = anchor.injection()
+    assert len(text) <= anchor.LIMIT
+    assert T(999) in text and T(0) not in text
+    assert "970 older job(s) left out" in text and "show --all" in text
