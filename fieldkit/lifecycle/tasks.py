@@ -921,6 +921,15 @@ def check_folder(task):
     return start or work
 
 
+def _shared_folder(task, cwd):
+    """G19.171: -> why the reviewer may not repair in `cwd`, or ''. A repair is committed whole (git add -A), so it is made in
+    the job's own work folder only, never in one other sessions work in."""
+    own = task.get("worktree")
+    if own and cwd == own:
+        return ""
+    return "this job has no work folder of its own" + (f" any more ({own} is gone)" if own else "")
+
+
 def gate(tid, task, result, reviewer=None, fixer=None):
     """C3b: an AI task that has an acceptance command is done only on a passing verdict (roles.py). -> the verdict
     {kind, why}; a task without one is not gated (None). The worker's own report of done is only the claim; the
@@ -935,10 +944,9 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     if task.get("brief"):
         brief = f"TASK FILE: {task['brief']}\n\n{brief}"
     v = (reviewer or roles.review)(brief, result, task["accept"], failures, cwd=cwd)
-    if v["kind"] == "fix_itself" and not (task.get("worktree") and cwd == task["worktree"]):
-        # a repair is committed whole (git add -A): never in a folder other sessions work in
-        v = dict(v, kind="send_back", why=f"{v['why']}\n\nThe reviewer did not repair it: this job has no work folder of its own"
-                                          + (f" any more ({task['worktree']} is gone)" if task.get("worktree") else ""))
+    shared = _shared_folder(task, cwd)
+    if v["kind"] == "fix_itself" and shared:
+        v = dict(v, kind="send_back", why=f"{v['why']}\n\nThe reviewer did not repair it: {shared}")
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
         v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "",

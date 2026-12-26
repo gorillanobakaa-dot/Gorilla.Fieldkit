@@ -48,7 +48,7 @@
   why: 'the close road writes the verdict into the file'
   tests: [tests/test_g19171_repair_pass.py::test_the_report_file_holds_the_verdict_and_both_texts_whole]
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['and not (task.get("worktree") and cwd == task["worktree"]):', 'and task.get("worktree") and cwd != task["worktree"]:']
+  swap: ['    if own and cwd == own:', '    if not own or cwd == own:']
   why: 'a job with no work folder never commits in a shared one'
   tests: [tests/test_g19171_repair_pass.py::test_a_job_with_no_folder_of_its_own_is_sent_back_unrepaired]
 - file: fieldkit/lifecycle/acceptline.py
