@@ -9,9 +9,13 @@ protects_against: Working on the wrong item, and a plan that never finishes beca
 how_it_works: plan next reads the plan document and shows the current phase and open items; plan progress (fk progress)
   reads past versions from git history to see if open rows grow or shrink. plan master (fk master) keeps the one master
   plan, with modes board, next-order, queue, pool, gaps and idle (old names stay aliases),
-  and plan row ID (fk row) shows what already happened to an open row, with the owner's own words about it. No AI model is used.
+  and plan row ID (fk row) shows what already happened to an open row, with the owner's own words about it; finished rows
+  move to docs/plan/done, a finished plan closes after a review of each row left (fk plan-close) into docs/plan/closed
+  with a SHA-256 line per file, and fk plan-verify proves it unchanged, like a sealed ledger, with no AI model.
 limits: It is only as accurate as the plan document is kept. It counts rows, not effort. A renamed row counts as one
   removed and one added, and main is seen only as of the last fetch.
 owner_words:
+- on a normal computer, if you have to read an ever-growing list, that model will get confused, and only the act of
+  reading it costs (owner, 2026-12-25)
 - No double, triple, quadruple freaking list. Only one list ... only one master plan (owner, 2026-12-14)
 - without tools like this, we are dead (owner, 2026-12-10, relayed by Zero)

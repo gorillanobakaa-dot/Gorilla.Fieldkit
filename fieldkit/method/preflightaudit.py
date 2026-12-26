@@ -89,13 +89,52 @@ def audit(root=".", spec=None):
     return found
 
 
+# A test that touches any of these needs a process, a temp folder or a patched world: not a file check.
+_DOES_MORE = ("tmp_path", "tmpdir", "monkeypatch", "subprocess", "fkproc", "proc.run", "socket", "mock", "capsys", "fixture",
+              "Popen", "threading", "os.environ", "requests", "urllib")
+_READS_REPO = ("__file__", "git ls-files", "read_text(", "safe_load", "load_yaml", "settings.read_file")
+
+
+def _file_only(f, named):
+    try:
+        src = f.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    stem = f.stem[len("test_"):]
+    return (any(w in src for w in _READS_REPO) and not any(w in src for w in _DOES_MORE)
+            and f.name not in named and f"fieldkit.method.{stem}" not in named and f"{stem}:" not in named)
+
+
+def file_only_tests(root="."):
+    """-> the CI test files (tests/**/test_*.py, as `subfolder/test_x.py` relative to tests/) that only read repository
+    files (no temp folder, patch, process or network, and they open a file of the repository) and that neither a gate of
+    preflight.yaml names nor `file_only_reasons:` (path -> why no gate can do it) explains. Each gets a gate in
+    preflight.yaml (`fn: module:gate`, `when:`) or a written reason (G19.159 part 2, 2026-12-25)."""
+    root = Path(root)
+    spec = root / "fieldkit" / "method" / "preflight.yaml"
+    text = spec.read_text(encoding="utf-8", errors="replace") if spec.is_file() else ""
+    reasons = _reasons(text)
+    text = re.sub(r"^file_only_reasons:.*?(?=^\S|\Z)", "", text, flags=re.M | re.S)   # the table names files; it is no gate
+    tests = root / "tests"
+    return [rel for rel in sorted(f.relative_to(tests).as_posix() for f in tests.rglob("test_*.py"))
+            if rel not in reasons and _file_only(tests / rel, text)]
+
+
+def _reasons(text):
+    """-> {test path: reason} from the `file_only_reasons:` table of preflight.yaml (an empty reason is no reason)."""
+    from fieldkit.core.settings import load_yaml
+    table = (load_yaml(text) or {}).get("file_only_reasons") or {} if text else {}
+    return {k: v for k, v in table.items() if isinstance(v, str) and v.strip()}
+
+
 def main(argv=None, prog="fieldkit ship preflight --audit"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    found = audit(a.repo)
+    found = audit(a.repo) + [f"CI test file tests/{t} only reads repository files: give it a gate in preflight.yaml "
+                             "(`fn: module:gate`, `when:`) or a reason in `file_only_reasons:`" for t in file_only_tests(a.repo)]
     if a.json:
         import json
         print(json.dumps({"ok": not found, "findings": found}, indent=1))

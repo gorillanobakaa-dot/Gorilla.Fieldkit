@@ -1605,6 +1605,26 @@ rules:
     cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
     do: "`fieldkit ship push` runs them (gate new-tests: at most 12 test functions, 60 s, one process, never a file or the suite). To see it before the push: `fk preflight`."
     proof: "tests/newtests_mutations.yaml"
+  - id: ci.a-test-puts-back-the-module-values-it-changed
+    dont: "Let a test leave a changed module-level list or table behind (hog.registry parts), because it passed alone."
+    cost: "2026-12-25: a test passed alone and failed in CI's order; three CI runs of one change."
+    do: "The leak guard names every STATE_HOLDERS table a test left changed (fieldkit/method/leakguard.py); put it back where the leak starts (a test that runs keeper.tick asks for the fixture `loop_parts_empty`, or patches with monkeypatch); a global fixture that restores the tables before the guard looks blinds it. Rebinding the module's attribute counts too. Add the module to the list when another test breaks that way."
+    proof: "tests/test_g19159_open_parts.py"
+  - id: loop.a-second-repair-round-runs-the-test-body-first
+    dont: "Start a second repair round on the same red test by repeating the last guess."
+    cost: "2026-12-25: three Sonnet rounds changed a list and never ran the test body alone."
+    do: "The first step of every red-fix brief is cookbook procedure repair-round: run each red test alone, 60 seconds, quote what it printed."
+    proof: "tests/test_g19159_open_parts.py"
+  - id: ci.a-skipped-test-is-said-at-the-push
+    dont: "Let the push check pass silently when a chosen test was skipped on this computer (xdist missing)."
+    cost: "2026-12-25: a test needing xdist was skipped on the laptop and failed first in CI."
+    do: "The new-tests gate prints one NOTE line naming each skipped test and why; `fk preflight` shows it."
+    proof: "tests/test_g19159_open_parts.py"
+  - id: gate.a-file-only-test-lists-itself-until-it-has-a-gate
+    dont: "Keep a CI test that only reads repository files with no push gate and no one counting it."
+    cost: "2026-12-25: six red runs for mistakes a check of seconds would have named."
+    do: "`fieldkit ship preflight --audit` lists each such test file; each gets a gate in preflight.yaml or a reason in `file_only_reasons:`; a file with neither is a GAP and the audit exits 3."
+    proof: "tests/test_g19159_open_parts.py"
   - id: gate.a-check-of-seconds-is-a-push-gate-not-only-a-ci-test
     dont: "Leave a check that only reads files (a cookbook step's test path, a list's shape, a row's format) as a CI test alone."
     cost: "2026-12-25: one wrong path in a cookbook step passed the push and cost a 25-minute CI run on two systems; the same day two wrong sums in tests and a don't rule in a missing area each cost a run or a refused push."
@@ -1663,7 +1683,7 @@ rules:
   - id: loop.a-note-to-an-empty-seat-is-said
     dont: "Report \"told Zero\" for a note to a seat that has written nothing for hours, and list every ended session as waiting or MISSING."
     cost: "2026-12-25: three roadblocks went to a silent Zero for 12 hours and nobody knew; 280 MISSING stations and 25 sessions waiting 165 to 873 hours hid the four that worked."
-    do: "`zero send` asks for proof of life and says when Zero last read a note; a note to the seat is never closed because Zero is gone, it is one line for the owner (unread_ledger.escalate_seat, run by the ear and by the comms check); stations and sessions silent for days are one counted line, and ENDED is said only on proof."
+    do: "`zero send` asks for proof of life and says when Zero last read a note; a note to the seat is never closed because Zero is gone, it is one line for the owner (unread_ledger.escalate_seat, run by the ear and by the comms check); a roadblock (`--roadblock`, or a note that begins with the word) also gets a plan row the keeper reads (gaps/roadblock.py); stations and sessions silent for days are one counted line, and ENDED is said only on proof."
     proof: "tests/test_unread_ledger.py"
   - id: code.show-one-builds-one
     dont: "Build every card to print one (`cards show NAME` called all_cards() first)."
@@ -1735,3 +1755,13 @@ rules:
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
     do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
     proof: "tests/old_hw_lifecycle_mutations.yaml"
+  - id: owner.a-finished-plan-is-closed-not-read-again
+    dont: "Keep finished rows in the folder a person or a model opens, or let a plan grow for ever, so reading the plan costs more every day; or edit a closed plan."
+    cost: "2026-12-25 23:50: docs/plan/rows held 853 files, 939,600 characters, about 235,000 tokens read whole; 34 were unfinished (12,300 tokens). The folder grew by about 13 rows a day."
+    do: "A finished row moves to docs/plan/done in the change that finishes it (`fieldkit plan row ID --state DONE...`; strays: `fieldkit plan rows --tidy`). A finished plan closes with `fieldkit plan master close` (fk plan-close): a review of each unfinished row, then docs/plan/closed/FIRST--LAST with SHA256SUMS; `fieldkit plan master verify` and the push gate plan-closed keep it unchanged. The close takes every source a reader counts (row files AND the old plan tables), refuses two files of one id or an unreadable row before any change, builds the folder whole before the open plan follows (a close cut short goes on with the same command), and a failed git read is NOT CHECKED (review of PR 3362: 21 left became 155 on a copy of the real plan)."
+    proof: "tests/planclose_mutations.yaml"
+  - id: message.a-new-short-name-is-swept-before-it-merges
+    dont: "Merge a new fk short name that prints plan rows without naming it under `content:` in fieldkit/ui/message_rules.yaml, or without a run of the message sweep (tests/test_command_sweep_*.py) on its change."
+    cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Not verified: why the sweep did not run on the change that added the name."
+    do: "A command whose own content is the plan rows gets its line under `content:` with the reason, in the change that adds the short name (as next, rows and progress have). The sweep for a new short name runs before the merge."
+    proof: "tests/test_command_sweep_1.py"

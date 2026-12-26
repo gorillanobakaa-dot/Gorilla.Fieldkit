@@ -177,6 +177,7 @@ groups:
       - deadend.py
       - filesig.py
       - front.py
+      - gaps/roadblock.py
       - ghpace.py
       - hung.py
       - once.py
@@ -208,6 +209,7 @@ groups:
       - philosophy_check.py
       - plan.py
       - plan_progress.py
+      - planclose.py
       - planrows.py
       - proc.py
       - readable.py

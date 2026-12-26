@@ -15,7 +15,7 @@ from .. import proc as fkproc
 REASON = re.compile(r"^Takes-back:\s*\S", re.M)
 LOOK_BACK = 400        # commits of main read (about two days at 200 a day); a copy older than that conflicts anyway
 MIN_LINE = 12          # a shorter line (`else:`, `return x`) is in every version of a file
-SKIP = ("docs/plan/rows/",)          # a row's state line moves on; it is judged by `plan rows --check`
+SKIP = ("docs/plan/rows/", "docs/plan/done/")          # a row's state line moves on; it is judged by `plan rows --check`
 
 
 def _git(root, *args, run=fkproc.run, **kw):

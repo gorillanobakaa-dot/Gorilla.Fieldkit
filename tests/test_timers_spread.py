@@ -14,6 +14,9 @@ from fieldkit.lifecycle import keeper, scorecard, scorecard_cost
 from fieldkit.thermal import keeper as thermal
 from fieldkit.zero import schedule
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 WIN = dict(python=r"C:\py\python.exe", root=r"C:\fk", user=r"PC\someone")
 
 

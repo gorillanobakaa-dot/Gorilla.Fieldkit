@@ -5,7 +5,8 @@ Fieldkit's own state/).
     fieldkit who NAME|PID                  who started this program, when and why (same as: who started NAME)
     fieldkit who started NAME|PID ...      parent chain up to the agent session, the model server's API call,
                                            autostart entries, then history (Fieldkit's journal, Sysmon, 4688);
-                                           several names at once show the running ones only
+                                           several names at once show the running ones only;
+                                           NAME --at HH:MM --minutes N: its starts in that stretch of time
     fieldkit who busy [--top N] [--seconds S] [--name GLOB]
                                            what is using the processor and the disk now, and whose it is
     fieldkit who storm [--minutes 10] [--at HH:MM]
@@ -105,6 +106,65 @@ def _storm(a) -> int:
     return 0 if r["total"] or r["loops"] else 3
 
 
+def _running_lines(x):
+    for one in x["live"]:
+        print(one["line"])
+        if one.get("cmd"):
+            print(f"  command: {one['cmd']}")
+    if x["running"] > len(x["live"]):
+        print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
+
+
+def _many_lines(r):
+    found = [x for x in r["targets"] if x["live"]]
+    gone = [x["target"] for x in r["targets"] if not x["live"]]
+    print(f"{sum(x['running'] for x in found)} running of: {' '.join(x['target'] for x in r['targets'])}")
+    for x in found:
+        _running_lines(x)
+    if gone:
+        print(f"not running now: {' '.join(gone)}")
+    print("NEXT: fieldkit who busy  (what is using the processor)" if found else
+          f"NEXT: fieldkit who started {r['targets'][0]['target']}  (one name shows its history)")
+
+
+def _started(a) -> int:
+    """who started: one name with its history, several names as they run now, or one name in a stretch of time."""
+    from . import started
+    if a.at or a.minutes is not None:
+        return _started_in(a)
+    if len(a.target) > 1:
+        r = started.answer_many(a.target)
+        _print(r, a.json, _many_lines)
+        return 0 if any(x["live"] for x in r["targets"]) else 3
+    r = started.answer(a.target[0], with_history=not a.no_history)
+    _print(r, a.json, _started_lines)
+    return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
+
+
+def _started_in(a) -> int:
+    """who started NAME --at/--minutes: exit 0 answered, 2 not one name or not a time, 3 no record of it."""
+    import time
+    from . import started, storm
+    try:
+        if len(a.target) != 1 or a.target[0].isdigit():
+            raise ValueError("a stretch of time is asked for one program name (the records of a stretch hold no pid)")
+        length = max(1, storm.MINUTES if a.minutes is None else a.minutes) * 60
+        start = storm.when(a.at) if a.at else time.time() - length
+    except ValueError as e:
+        print(f"ERROR: {e}\nNEXT: fieldkit who started git --at 12:04 --minutes 10")
+        return 2
+    r = started.stretch(a.target[0], start, start + length)
+
+    def human(r):
+        span = " to ".join(time.strftime("%H:%M", time.localtime(t)) for t in (r["start"], r["end"]))
+        print(f"{r['target']}: started {r['total']} times from {span}")
+        storm.table(print, "Who started it:", [f"{x['count']:>5}  {x['parent']}" for x in r["parents"]])
+        storm.table(print, "With which command lines:", [f"{x['count']:>5}  {x['parent']} -> {x['shape']}" for x in r["shapes"]])
+        print("NEXT: fieldkit who storm " + storm.stretch_words(r["start"], r["end"]))
+    _print(r, a.json, human)
+    return 0 if r["total"] else 3
+
+
 def _startup(a) -> int:
     """who startup: exit 0 nothing to look at, 3 a Fieldkit job starts when it should not, or the list moved."""
     from . import answers, startup
@@ -156,6 +216,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("started", help="who started this program, when and why")
     s.add_argument("target", nargs="+", help="program names (llama-server grep bash) or pids")
     s.add_argument("--no-history", action="store_true", help="only the live answer")
+    s.add_argument("--at", default="", help="one name: its starts in a stretch that begins at 12:04 (today) or \"2026-12-25 12:04\"")
+    s.add_argument("--minutes", type=int, help="one name: how long that stretch is (default 10; without --at it ends now)")
     b = sub.add_parser("busy", help="what is using the processor and the disk now, and whose it is")
     b.add_argument("--top", type=int, default=8)
     b.add_argument("--seconds", type=float, default=3.0, help="how long to measure (default 3)")
@@ -194,7 +256,7 @@ def main(argv=None) -> int:
     if not a.verb:
         ap.print_help()
         return 2
-    from . import answers, started
+    from . import answers
 
     if a.verb == "setup":
         from . import setup
@@ -213,36 +275,12 @@ def main(argv=None) -> int:
         _print(r, a.json, human)
         return code
 
-    if a.verb == "started":
-        if len(a.target) == 1:
-            r = started.answer(a.target[0], with_history=not a.no_history)
-            _print(r, a.json, _started_lines)
-            return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
-        r = started.answer_many(a.target)
-
-        def human(r):
-            found = [x for x in r["targets"] if x["live"]]
-            print(f"{sum(x['running'] for x in found)} running of: {' '.join(a.target)}")
-            for x in found:
-                for one in x["live"]:
-                    print(one["line"])
-                    if one.get("cmd"):
-                        print(f"  command: {one['cmd']}")
-                if x["running"] > len(x["live"]):
-                    print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
-            gone = [x["target"] for x in r["targets"] if not x["live"]]
-            if gone:
-                print(f"not running now: {' '.join(gone)}")
-            print("NEXT: fieldkit who busy  (what is using the processor)" if found else
-                  f"NEXT: fieldkit who started {a.target[0]}  (one name shows its history)")
-        _print(r, a.json, human)
-        return 0 if any(x["live"] for x in r["targets"]) else 3
     if a.verb == "busy":
         from . import busy
         r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
-    own = {"storm": _storm, "startup": _startup, "record": _record, "license": _license, "tools": _tools}  # print their own answer
+    own = {"started": _started, "storm": _storm, "startup": _startup, "record": _record, "license": _license, "tools": _tools}  # print their own answer
     if a.verb in own:
         return own[a.verb](a)
     if a.verb == "crashed":

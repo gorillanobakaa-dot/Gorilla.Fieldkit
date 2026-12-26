@@ -383,6 +383,8 @@ def row_still_open(plan, root=None, unquote=False):
         if base is None:
             continue
         f = base / "docs" / "plan" / "rows" / f"{plan}.md"
+        if not f.is_file():
+            f = base / "docs" / "plan" / "done" / f"{plan}.md"       # a finished row (G19.166)
         try:
             text = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -707,7 +709,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         rb = d / f"{tid}.md"
         from . import worktrees
         try:
-            wt, wwhy = (worktree or worktrees.make)(Path(cwd or os.getcwd()).resolve(), tid)
+            wt, wwhy = worktrees.maker(text, worktree)(Path(cwd or os.getcwd()).resolve(), tid)
         except worktrees.Refused as e:
             rec.update(how="autopilot runbook", status="not-started", answer=kept(f"no worktree of its own: {e}", 300))
             _append(rec)

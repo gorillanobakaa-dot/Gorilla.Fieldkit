@@ -71,14 +71,9 @@ def table_entries(text):
 def entries(root=None):
     """-> {id: {state, text, plan, private, alias}}: the plan tables with the row files laid over them, minus every id
     that is only another name of a row (its `alias:`). The one place that says what the plan is."""
+    from . import planclose                      # after a close the old tables are history (G19.167)
     root = Path(root or ROOT)
-    texts = {}
-    for rel in PLAN_FILES:
-        try:
-            texts[rel] = (root / rel).read_text(encoding="utf-8")
-        except OSError:
-            continue
-    return merged(texts, planrows.load(root))
+    return merged(planclose.table_texts(root), planrows.load(root))
 
 def merged(texts, found):
     """The same from what a reader holds: {plan file: its text} and {id: row}. The roadmap page reads both at origin/main;
@@ -127,9 +122,14 @@ def counts(root=None, rows=None):
 
 
 def left_line(root=None):
+    """The open plan first, in one line; earlier plans from the counts stored in docs/plan/OPEN.md (G19.167)."""
     c = counts(root)
     from .core import uilang
-    return uilang.say(Path(__file__).with_name("master_words.yaml"), "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
+    from . import planclose
+    words = Path(__file__).with_name("master_words.yaml")
+    line = uilang.say(words, "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
+    life = planclose.lifetime(root or ROOT)
+    return line + (uilang.say(words, "lifetime", **life) if life["plans"] else "")
 
 
 # -- the generated copy ------------------------------------------------------------------------------------------------
@@ -164,6 +164,8 @@ def render(root=None):
             "by `fk master adopt`.", "",
             "Only the rows left are listed: a done or dropped row is taken off this copy (owner 2026-12-18); "
             "`fk row ID` still shows it.", ""]
+    from . import planclose                         # one line per closed plan, from its stored counts (G19.167)
+    body += [f"- Closed plan {line}" for line in planclose.listing(root or ROOT) if not line.startswith("closed plans:")]
     stage = None
     for i in sorted(rows, key=planrows.natural):
         if kind(rows[i]["state"]) != "open":
@@ -260,7 +262,7 @@ def _made_from(root, copy):
     """-> a mark that changes when anything the copy is made from changes (row files, plan tables, labels, this code) or
     the copy itself; '' while one of them is too young to be told from its next version. Opens no file."""
     seen = [(path, size, changed) for path, _, _, size, changed in planrows.files(root)]
-    for p in (*(Path(root or ROOT) / rel for rel in PLAN_FILES), LABELS, Path(__file__), Path(planrows.__file__), Path(copy)):
+    for p in (*(Path(root or ROOT) / rel for rel in PLAN_FILES), Path(root or ROOT) / "docs/plan/OPEN.md", LABELS, Path(__file__), Path(planrows.__file__), Path(copy)):
         try:
             st = p.stat()
         except OSError:
@@ -388,6 +390,8 @@ def free_id(root, have=(), taken=()):
             used |= set(table_entries((Path(root) / rel).read_text(encoding="utf-8")))
         except OSError:
             pass
+    from . import planclose                      # a closed row's number is never given again (G19.167)
+    used |= planclose.closed_ids(root)
     n = 0
     while True:
         n += 1
@@ -397,24 +401,20 @@ def free_id(root, have=(), taken=()):
 
 def _sources(root):
     """-> {id: [(where, text, state, private)]}: every place a row id is defined, before one hides another."""
+    from . import planclose                      # after a close the old tables are history: they clash with nothing
     root = Path(root)
     out = {}
-    for rel in PLAN_FILES:
-        try:
-            text = (root / rel).read_text(encoding="utf-8")
-        except OSError:
-            continue
+    for rel, text in planclose.table_texts(root).items():
         for i, (what, state) in table_entries(text).items():
             out.setdefault(i, []).append((rel, what, state, False))
-    for private in (False, True):
-        folder = planrows.private_dir(root) if private else root / planrows.FOLDER
+    for folder, private in ((root / planrows.DONE_FOLDER, False), (root / planrows.FOLDER, False), (planrows.private_dir(root), True)):
         for f in sorted(folder.glob("*.md")):
             if planrows.ID.match(f.stem):
                 try:
                     r = planrows.parse(f.read_text(encoding="utf-8"))
                 except (OSError, planrows.RowError, UnicodeError):
                     continue
-                out.setdefault(f.stem, []).append((f"local/plan/rows/{f.name}" if private else f"{planrows.FOLDER}/{f.name}", r["text"], r["state"], private))
+                out.setdefault(f.stem, []).append((f"local/plan/rows/{f.name}" if private else f"{folder.relative_to(root).as_posix()}/{f.name}", r["text"], r["state"], private))
     return out
 
 
@@ -424,7 +424,7 @@ def id_clashes(root=None):
     out = {}
     moved = [(r.get("was"), r["text"]) for r in planrows.load(root or ROOT).values() if r.get("was")]
     for i, src in _sources(root or ROOT).items():
-        win = min(src, key=lambda s: (0 if s[0].startswith(planrows.FOLDER) else 1 if s[3] else 2 if s[0] == planrows.DEFAULT else 3))
+        win = min(src, key=lambda s: (0 if s[0].startswith((planrows.FOLDER, planrows.DONE_FOLDER)) else 1 if s[3] else 2 if s[0] == planrows.DEFAULT else 3))
         rest = [s for s in src if s is not win and s[1] and win[1] and not same_title(s[1], win[1])
                 and not any(w == i and same_title(t, s[1]) for w, t in moved)]
         if rest:
@@ -498,7 +498,7 @@ def second_lists(root=None, files=None):
     out = []
     for rel in files if files is not None else _files(root):
         rel = rel.replace("\\", "/")
-        if rel in PLAN_FILES or rel.startswith(planrows.FOLDER + "/") or ok(rel):
+        if rel in PLAN_FILES or rel.startswith((planrows.FOLDER + "/", planrows.DONE_FOLDER + "/", "docs/plan/closed/")) or ok(rel):
             continue
         try:
             text = (root / rel).read_text(encoding="utf-8")
@@ -578,14 +578,26 @@ def merge_list(root, rel):
     return written
 
 
+def _adopted(r):
+    """The one line `fk master adopt` prints."""
+    return (f"adopted: {len(r['added'])} new rows ({len(r['private'])} private), {len(r['changed'])} changed"
+            + (f"; {len(r['collisions'])} id clashes got a new id, nothing overwritten: "
+               + " ".join(f"{o}->{n}" for o, n in r["collisions"]) if r["collisions"] else "")
+            + (f"; older copy disagrees on {len(r['differs'])} states (the plan keeps its own): {' '.join(r['differs'])}"
+               if r["differs"] else "") + ("" if not r["same"] else "; copy untouched"))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit plan master", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", nargs="?", default="left", choices=["left", "render", "adopt", "check", "merge", "alias", "resolve"])
+    ap.add_argument("verb", nargs="?", default="left", choices=["left", "render", "adopt", "check", "merge", "alias", "resolve",
+                                                                  "close", "closed", "verify"])
     ap.add_argument("target", nargs="?", help="adopt: the copy; merge: the second list; alias: the row to keep")
     ap.add_argument("other", nargs="?", help="alias: the other id of the same row")
     ap.add_argument("--to", help="render: the copy to write")
     ap.add_argument("--public", action="store_true", help="adopt: write every new row to docs/plan/rows")
+    ap.add_argument("--answers", help="close: a file of `ID: carry|finished|dropped` lines (a model or a script answers)")
+    ap.add_argument("--apply", action="store_true", help="close: close the plan after the review (without it: review only)")
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
@@ -595,18 +607,16 @@ def main(argv=None):
             print(json.dumps(counts(root)) if a.json else left_line(root))
             print("NEXT: fk master render (the owner's copy), fk master check (a second list?)")
             return 0
+        if a.verb in ("close", "closed", "verify"):
+            from . import planclose
+            return planclose.main(a.verb, a)
         if a.verb == "render":
             p, note = write_copy(root, a.to)
             print(f"{p}: {note}" if p else note)
             return 0 if p else 1
         if a.verb == "adopt":
             r = adopt(root, a.target or a.to, public=True if a.public else None)
-            print(json.dumps(r) if a.json else
-                  f"adopted: {len(r['added'])} new rows ({len(r['private'])} private), {len(r['changed'])} changed"
-                  + (f"; {len(r['collisions'])} id clashes got a new id, nothing overwritten: "
-                     + " ".join(f"{o}->{n}" for o, n in r["collisions"]) if r["collisions"] else "")
-                  + (f"; older copy disagrees on {len(r['differs'])} states (the plan keeps its own): {' '.join(r['differs'])}"
-                     if r["differs"] else "") + ("" if not r["same"] else "; copy untouched"))
+            print(json.dumps(r) if a.json else _adopted(r))
             print("NEXT: git add docs/plan/rows; fk master render")
             return 0
         if a.verb == "resolve":

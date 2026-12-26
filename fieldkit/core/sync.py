@@ -322,7 +322,7 @@ def default_ci(slug):
     return ci
 
 
-ROW_DIR = "docs/plan/rows/"
+ROW_DIR = ("docs/plan/rows/", "docs/plan/done/")     # open and finished rows (G19.166)
 
 
 def _rows_only(repo):
