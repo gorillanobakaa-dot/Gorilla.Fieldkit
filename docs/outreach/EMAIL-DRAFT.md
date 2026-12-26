@@ -12,7 +12,9 @@ words. The AI does the work through Fieldkit's tested tools, which check each re
 anything risky. It works quietly in the background. Nobody has to open a terminal.
 
 What it helps with, for example:
-- The law: it finds what a UK Act says, offline, with the section to cite. It is not legal advice.
+- The law: it finds what a UK Act says, offline, with the section to cite. It also reads the reply you got from a
+  landlord, an agency or an office: which of your points were answered, which were ignored, and which stalling
+  tactic the reply uses. It is a reading aid, not legal advice.
 - Study: deadlines, references, writing style and the next step of an assignment.
 - Work: a CV and a job application.
 - Renting: it sorts and labels the photos of a room against the letting agency's inventory report.
