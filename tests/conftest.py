@@ -413,6 +413,7 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "opens_window(reason): the window guard lets this test open a console window; CI only")
     config.addinivalue_line("markers", "leaks_ok(reason): the leak guard lets this test leave something behind; the reason is mandatory")
     config.addinivalue_line("markers", "real_keeper: the real keeper.refusal (tests of the thermal keeper)")
+    config.addinivalue_line("markers", "needs_console: skipped where the process has no console (a hidden or headless job)")
 
 
 _SERIAL_SIGNS = ("serve_forever", "HTTPServer", "socket.socket", "winreg", ".bind((", "create_server")
@@ -433,6 +434,25 @@ def pytest_collection_modifyitems(config, items):
         if cache[path] or item.get_closest_marker("serial"):
             item.add_marker(pytest.mark.xdist_group("serial"))
     _skip_reused_nodes(config, items)
+    _skip_without_console(items)
+
+
+def _has_console():
+    """G19.162: Windows only; `CONIN$` opens when this process has a console. Elsewhere a terminal is not a console."""
+    if sys.platform != "win32":
+        return True
+    try:
+        open("CONIN$").close()
+        return True
+    except OSError:
+        return False
+
+
+def _skip_without_console(items):
+    marked = [i for i in items if i.get_closest_marker("needs_console")]
+    if marked and not _has_console():
+        for item in marked:
+            item.add_marker(pytest.mark.skip(reason=f"no console here (hidden or headless job): {item.name}"))
 
 
 _NODES = {"passed": set(), "failed": set(), "skipped_by_receipt": 0, "planned": set(), "ran": set()}
