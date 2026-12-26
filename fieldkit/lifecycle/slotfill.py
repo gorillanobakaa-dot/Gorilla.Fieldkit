@@ -820,6 +820,7 @@ def _git_main_text(repo, path):
 def main_file_rows(repo, rel=None):
     from .. import planrows
     rels = (rel,) if rel else planrows.WHERE["both"]       # G19.166: done rows first, an open row of the same id wins
+    rels = [str(r).replace("\\", "/").rstrip("/") + "/" for r in rels]
     return _once(("rowfiles", str(repo), *rels), lambda: _main_file_rows(repo, rels))
 
 
@@ -831,8 +832,7 @@ def _main_file_rows(repo, rels):
     import subprocess
     from fieldkit import proc as fkproc
     try:
-        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main",
-                         *(str(r).replace("\\", "/").rstrip("/") + "/" for r in rels)],
+        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main", *rels],
                         capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
         if ls.returncode != 0:
             return None

@@ -140,6 +140,16 @@ def lifetime_line(root=None):
             "(fieldkit plan closed)") if life["plans"] else ""
 
 
+PLAN_DIRS = (f"{planrows.OPEN}/", f"{planrows.DONE}/", f"{planrows.CLOSED}/")    # open, finished and closed rows
+
+
+def left_text(root, as_json=False):
+    """G19.169 point 10: the open plan first, in one line; closed plans from their stored counts on the next."""
+    if as_json:
+        return json.dumps({**counts(root), "closed": planclose.lifetime(root)})
+    return "\n".join(x for x in (left_line(root), lifetime_line(root)) if x)
+
+
 # -- the generated copy ------------------------------------------------------------------------------------------------
 LABELS = Path(__file__).with_name("plan_labels.yaml")
 
@@ -509,7 +519,7 @@ def second_lists(root=None, files=None):
     out = []
     for rel in files if files is not None else _files(root):
         rel = rel.replace("\\", "/")
-        if rel in PLAN_FILES or rel.startswith(tuple(f"{x}/" for x in (planrows.OPEN, planrows.DONE, planrows.CLOSED))) or ok(rel):
+        if rel in PLAN_FILES or rel.startswith(PLAN_DIRS) or ok(rel):
             continue
         try:
             text = (root / rel).read_text(encoding="utf-8")
@@ -603,9 +613,7 @@ def main(argv=None):
     root = Path(a.repo)
     try:
         if a.verb == "left":
-            life = lifetime_line(root)       # G19.169 point 10: the open plan first, closed plans from their stored counts
-            print(json.dumps({**counts(root), "closed": planclose.lifetime(root)}) if a.json
-                  else left_line(root) + (f"\n{life}" if life else ""))
+            print(left_text(root, a.json))
             print("NEXT: fk master render (the owner's copy), fk master check (a second list?)")
             return 0
         if a.verb == "render":

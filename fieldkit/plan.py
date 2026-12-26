@@ -20,6 +20,7 @@ not have): a mistake written down but not made a check stays on every session's 
 """
 import argparse
 import json
+import importlib
 import os
 import re
 import subprocess
@@ -244,35 +245,19 @@ def line(root=None, live=True, progress=True):
         return ""
 
 
+#: verb -> (module, hand it the verb too). progress: --since, --by, --plan; master (P77): the one master plan;
+#: close, closed (G19.169): a plan ends, is kept unchanged, a blank plan starts; board takes `board` as its own verb
+OWN = {"progress": ("plan_progress", False), "master": ("masterplan", False), "close": ("planclose", True),
+       "closed": ("planclose", True), "board": ("lifecycle", True), "next-order": ("lifecycle.nextorder", False),
+       "queue": ("lifecycle.slotfill", False), "pool": ("lifecycle.pool", False), "gaps": ("gaps", False),
+       "idle": ("lifecycle.idle", False)}
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv[:1] == ["progress"]:                      # its own options: --since, --by, --plan (--write means a report)
-        from . import plan_progress
-        return plan_progress.main(argv[1:])
-    if argv[:1] == ["master"]:                        # P77: the one master plan (count, generated copy, second-list gate)
-        from . import masterplan
-        return masterplan.main(argv[1:])
-    if argv[:1] in (["close"], ["closed"]):           # G19.169: a plan ends, is kept unchanged, a blank plan starts
-        from . import planclose
-        return planclose.main(argv)
-    if argv[:1] == ["board"]:
-        from . import lifecycle
-        return lifecycle.main(["board", *argv[1:]])
-    if argv[:1] == ["next-order"]:
-        from .lifecycle import nextorder
-        return nextorder.main(argv[1:])
-    if argv[:1] == ["queue"]:
-        from .lifecycle import slotfill
-        return slotfill.main(argv[1:])
-    if argv[:1] == ["pool"]:
-        from .lifecycle import pool
-        return pool.main(argv[1:])
-    if argv[:1] == ["gaps"]:
-        from . import gaps
-        return gaps.main(argv[1:])
-    if argv[:1] == ["idle"]:
-        from .lifecycle import idle
-        return idle.main(argv[1:])
+    if argv[:1] and argv[0] in OWN:                   # a verb with its own options goes to its own module
+        module, keep = OWN[argv[0]]
+        return importlib.import_module(f"fieldkit.{module}").main(argv if keep else argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit plan", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["next", "progress", "row", "rows", "master", "close", "closed", "board", "next-order", "queue", "pool", "gaps", "idle"])

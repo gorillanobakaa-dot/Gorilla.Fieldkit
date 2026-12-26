@@ -34,6 +34,7 @@ from ..core.settings import load_yaml
 
 WORDS = Path(__file__).with_name("words.yaml")
 STAMP = re.compile(r"<!-- fk-roadmap ok=(\S+) -->")
+ROW_DIRS = ("docs/plan/done/", "docs/plan/rows/")      # planrows.DONE, then planrows.OPEN (an open row of the same id wins)
 STALE_MARK = "<!-- fk-roadmap stale -->"
 GIT_LIMIT = 200                          # commits read: a 1,000-commit repo is never walked whole
 EVERY_MIN = 15
@@ -147,8 +148,7 @@ def rows_at(repo, ref="origin/main"):
     counts, in the row files and in the plan's own tables, and those kept on this computer only."""
     from fieldkit import masterplan, planrows
     try:
-        names = [n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, *(f + "/" for f in planrows.WHERE["both"])],
-                                 repo, 15).splitlines()
+        names = [n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, *ROW_DIRS], repo, 15).splitlines()
                  if n.endswith(".md") and planrows.ID.match(Path(n).stem)]
         rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES])
         for n in names:
@@ -425,7 +425,7 @@ def _keys(src, cfg, repo):
     if src.get("plan_rows"):
         from fieldkit import masterplan, planrows
         keys["main"] = _sha(repo, "origin/main")
-        files = [f for d in (*(Path(repo) / x for x in planrows.WHERE["both"]), planrows.private_dir(repo)) if d.is_dir()
+        files = [f for d in (Path(repo) / ROW_DIRS[0], Path(repo) / ROW_DIRS[1], planrows.private_dir(repo)) if d.is_dir()
                  for f in sorted(d.glob("*.md"))]
         files += [f for f in (Path(repo) / x for x in masterplan.PLAN_FILES) if f.is_file()]
         keys["rows"] = [(str(f), st.st_size, st.st_mtime_ns) for f in files for st in [f.stat()]]

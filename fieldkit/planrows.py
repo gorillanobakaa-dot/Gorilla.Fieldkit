@@ -226,32 +226,37 @@ def put(ident, state=None, text=None, plan=None, root=None):
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
-    home = Path(root or ROOT) / home_of(row["state"]) / f"{ident}.md"
+    return _write_home(Path(root or ROOT), ident, p, row), row
+
+
+def _write_home(root, ident, was, row):
+    """Write the row into the folder its state belongs in; the old file goes (git sees a rename). The plan closes when
+    this was its last unfinished row (G19.169 point 9: the step that finishes rows, no new loop). -> the path."""
+    home = root / home_of(row["state"]) / f"{ident}.md"
     home.parent.mkdir(parents=True, exist_ok=True)
     heldfile.write_text(home, render(row), newline="\n")
-    if home != p and p.is_file():
-        p.unlink()          # G19.166: the row moved between rows and done; git sees a rename, nothing is lost
+    if home != was and was.is_file():
+        was.unlink()
     from . import planclose
-    planclose.close_when_finished(Path(root or ROOT))       # G19.169 point 9: the step that finishes the last row closes
-    return home, row
+    planclose.close_when_finished(root)
+    return home
 
 def stray(root=None, paths=None):
     """-> [(path, state)] of rows in docs/plan/rows whose state says done or dropped (G19.166 point 5). `paths` limits
     the look to those files (the push gate); None reads the whole folder."""
-    base, out = Path(root or ROOT), []
+    base = Path(root or ROOT)
     names = [Path(x).name for x in paths] if paths is not None else \
         [Path(f[0]).name for f in files(base, private=False, which="open")]
-    for name in names:
-        f = base / OPEN / name
-        if not (name.endswith(".md") and ID.match(name[:-3]) and f.is_file()):
-            continue
-        try:
-            state = parse(f.read_text(encoding="utf-8"))["state"]
-        except (OSError, RowError, UnicodeError):
-            continue
-        if home_of(state) == DONE:
-            out.append((f"{OPEN}/{name}", state))
-    return out
+    found = ((name, _state_of(base / OPEN / name)) for name in names if name.endswith(".md") and ID.match(name[:-3]))
+    return [(f"{OPEN}/{name}", state) for name, state in found if state and home_of(state) == DONE]
+
+
+def _state_of(path):
+    """-> the state line of a row file, '' when it is missing or does not parse."""
+    try:
+        return parse(Path(path).read_text(encoding="utf-8"))["state"]
+    except (OSError, RowError, UnicodeError):
+        return ""
 
 
 # -- a branch that still edits the tables ------------------------------------------------------------------------------
@@ -390,6 +395,30 @@ def _print_history(ident, root):
     layout.say(rowhistory.history(ident, root))
 
 
+def _closed_row(ident, root):
+    """G19.169 point 11: print a row of a closed plan (no network). -> 0, or RowError when no plan has it."""
+    from . import planclose
+    hit = planclose.find(ident, root)
+    if not hit:
+        raise RowError(f"no row {ident}")
+    print(f"{hit.relative_to(root).as_posix()} (a closed plan, kept unchanged)")
+    _print_row(hit.read_text(encoding="utf-8"))
+    return 0
+
+
+def _tidy(root):
+    """G19.166: every finished row leaves the open folder, in one batch. -> (0, lines)."""
+    from . import planclose
+    moved = planclose.tidy(root)
+    planclose._git(root, "add", "-A", "--", OPEN, DONE)
+    return 0, [f"moved {len(moved)} finished or dropped row(s) to {DONE}", "NEXT: commit" if moved else "NEXT: nothing to commit"]
+
+
+def _moved(base, root):
+    written = move(base, root)
+    return 0, written + [f"moved {len(written)} row(s)\nNEXT: commit" if written else "nothing to move"]
+
+
 def cli(verb, rest, a):
     """`fieldkit plan row|rows` (called by fieldkit.plan.main)."""
     root = Path(a.repo or ROOT)
@@ -412,31 +441,13 @@ def cli(verb, rest, a):
                     print(f"{rel}: {line}")
                     _print_history(rest, root)
                     return 0
-            from . import planclose
-            hit = planclose.find(rest, root)               # G19.169 point 11: a row of a closed plan, no network
-            if hit:
-                print(f"{hit.relative_to(root).as_posix()} (a closed plan, kept unchanged)")
-                _print_row(hit.read_text(encoding="utf-8"))
-                return 0
-            raise RowError(f"no row {rest}")
-        if getattr(a, "tidy", False):                   # G19.166: finished rows leave the open folder, in one batch
-            from . import planclose
-            moved = planclose.tidy(root)
-            planclose._git(root, "add", "-A", "--", OPEN, DONE)
-            print(f"moved {len(moved)} finished or dropped row(s) to {DONE}" + ("\nNEXT: commit" if moved else ""))
-            return 0
-        if getattr(a, "dups", False):
-            rc, lines = check_plans(root)
-            print("\n".join(lines))
-            return rc
-        if a.check:
-            rc, lines = check(a.check, root)
-            print("\n".join(lines))
-            return rc
-        if a.move:
-            written = move(a.move, root)
-            print("\n".join(written) + f"\nmoved {len(written)} row(s)\nNEXT: commit" if written else "nothing to move")
-            return 0
+            return _closed_row(rest, root)
+        for flag, run in (("tidy", lambda: _tidy(root)), ("dups", lambda: check_plans(root)),
+                          ("check", lambda: check(a.check, root)), ("move", lambda: _moved(a.move, root))):
+            if getattr(a, flag, None):
+                rc, lines = run()
+                print("\n".join(lines))
+                return rc
         for i, r in sorted(load(root).items(), key=lambda kv: natural(kv[0])):
             print(f"{i:<8} {r['state'][:80]}")
         return 0
