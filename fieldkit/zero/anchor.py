@@ -241,23 +241,29 @@ def _numbered(items, empty):
     return [f"{i}. {t}" for i, t in enumerate(items, 1)] or [empty]
 
 
-def job_lines(all_jobs, cut, every=False, status=None):
-    """The job lines: living jobs newest first, the older ones counted, task ids with no record in one line."""
-    status = task_status() if status is None else status
-    rows = open_jobs(all_jobs, status)
-    unknown = sorted(k for k in rows if k.startswith("T-") and k not in status)
-    for k in unknown:
-        rows.pop(k)
-    order = sorted(rows, reverse=True)                                # newest first (task ids carry their date)
-    left = 0 if every else max(0, len(order) - SHOWN)
-    out = [f"- {s} | {cut(str(rows[s].get('brief') or '-'))} | {rows[s].get('branch') or '-'} | "
-           f"{rows[s].get('pr') or '-'} | {rows[s].get('state') or '-'}" for s in order[:len(order) - left]] or ["none"]
-    if left:
-        out.append(f"- {left} older job(s) left out: `fieldkit zero anchor show --all`")
+def _job_line(s, j, cut):
+    return (f"- {s} | {cut(str(j.get('brief') or '-'))} | {j.get('branch') or '-'} | {j.get('pr') or '-'} | "
+            f"{j.get('state') or '-'}")
+
+
+def _counted(left, unknown, every):
+    """The lines that say what the list leaves out."""
+    out = [f"- {left} older job(s) left out: `fieldkit zero anchor show --all`"] if left else []
     if unknown:
         names = f": {', '.join(unknown)}" if every else " (`fieldkit zero anchor show --all` names them)"
         out.append(f"- UNKNOWN: no task record: {len(unknown)} job(s){names}")
     return out
+
+
+def job_lines(all_jobs, cut, every=False, status=None):
+    """The job lines: living jobs newest first (task ids carry their date), the older ones counted."""
+    status = task_status() if status is None else status
+    rows = open_jobs(all_jobs, status)
+    unknown = sorted(k for k in rows if k.startswith("T-") and k not in status)
+    order = sorted((k for k in rows if k not in unknown), reverse=True)
+    left = 0 if every else max(0, len(order) - SHOWN)
+    out = [_job_line(s, rows[s], cut) for s in order[:len(order) - left]] or ["none"]
+    return out + _counted(left, unknown, every)
 
 
 def render(data, net, inbox, notes=(), clip=0, every=False, status=None):
