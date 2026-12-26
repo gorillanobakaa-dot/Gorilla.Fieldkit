@@ -1629,6 +1629,22 @@ def _nowhere(n, why, limit):
     return {"waited_min": 0, "limit_min": limit, "next": f"#{n} merges nowhere: {why}"} if why else None
 
 
+def _rides(gh, n, pol):
+    """-> (the PR, the limit in minutes) when PR `n` is the merge train's by its label and repository, else (None, None):
+    merged here as before."""
+    if os.environ.get("FIELDKIT_TRAIN") == "off":        # asked before batch loads: it builds a class on train.GH then
+        return None, None
+    from . import batch
+    if not batch.train_on(getattr(gh, "slug", ""), pol):
+        return None, None
+    limit = batch.train_cfg(pol).get("direct_after_min")
+    pr = gh.pr(n) or {}
+    if (isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr, pol)
+            or str(pr.get("headRefName") or "").startswith("fix/main-")):
+        return None, None
+    return pr, limit
+
+
 def train_takes(gh, n, now=None, pol=None):
     """-> {"waited_min", "limit_min", "next"} when the merge train merges PR `n`, else None: merge it here.
     G18.83, measured 2026-12-23 (every job of the day's runs): 101 of 112 merges went in one at a time through
@@ -1638,15 +1654,8 @@ def train_takes(gh, n, now=None, pol=None):
     another repository, no label, a `fix/main-` branch (main's repair never waits), no `train.direct_after_min`, and
     a PR whose checks all ended `direct_after_min` minutes ago or more: the WAITER gives up on a train that did not
     come, nothing is stopped."""
-    if os.environ.get("FIELDKIT_TRAIN") == "off":        # asked before batch loads: it builds a class on train.GH then
-        return None
-    from . import batch
-    if not batch.train_on(getattr(gh, "slug", ""), pol):
-        return None
-    limit = batch.train_cfg(pol).get("direct_after_min")
-    pr = gh.pr(n) or {}
-    if (isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr, pol)
-            or str(pr.get("headRefName") or "").startswith("fix/main-")):
+    pr, limit = _rides(gh, n, pol)
+    if pr is None:
         return None
     if (why := owner_door(gh, n)) is not None:           # the train never takes it: it merges here, or nowhere
         return _nowhere(n, why, limit)
