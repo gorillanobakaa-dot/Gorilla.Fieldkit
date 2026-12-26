@@ -71,3 +71,13 @@
   - '    if "starts" in r:'
   - '    if True:'
   why: a loop that was never counted did not start 0 programs
+- file: fieldkit/who/storm.py
+  swap:
+  - '        if first is not None:'
+  - '        if False:'
+  why: Sysmon kept records and the storm still reads Security 4688
+- file: fieldkit/who/storm.py
+  swap:
+  - '        return "security 4688", windows_lines(start, end)'
+  - '        return "sysmon", windows_lines(start, end)'
+  why: the answer names a source it did not read

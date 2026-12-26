@@ -560,8 +560,7 @@ class Ports(HookPorts):
 
     def _runs(self, status):
         g = self.gh()
-        only = ["--status", status] if status else []
-        return g._json("run", "list", "-R", g.slug, *only, "--limit", str(self.RUNS_MAX),
+        return g._json("run", "list", "-R", g.slug, "--status", status, "--limit", str(self.RUNS_MAX),
                        "--json", "databaseId,name,status,createdAt,headSha") or []
 
     FEW = 3                        # up to here two questions about each request are cheaper than the five lists
@@ -573,30 +572,14 @@ class Ports(HookPorts):
         In progress is asked last: a run that starts between two questions is in the later list."""
         with self._asking:
             if self._unfinished is None:
-                self._unfinished = self._one_list_of_runs() or self._five_lists_of_runs()
+                lists = []
+                with contextlib.suppress(Exception):     # a list that fails: each request is asked about alone
+                    for status in ("requested", "waiting", "pending", "queued", "in_progress"):
+                        lists.append(self._runs(status))
+                    self._runs_now = lists[-1]
+                whole = len(lists) == 5 and max(map(len, lists)) < self.RUNS_MAX
+                self._unfinished = sum(lists, []) if whole else False
             return None if self._unfinished is False else self._unfinished
-
-    UNFINISHED = ("requested", "waiting", "pending", "queued", "in_progress")
-
-    def _one_list_of_runs(self):
-        """-> the unfinished runs from ONE read of the newest runs (G19.132: five reads were five programs), or None when
-        the list came back full: an unfinished run older than the newest RUNS_MAX would be missing, so the five lists decide."""
-        with contextlib.suppress(Exception):
-            runs = self._runs(None)
-            if len(runs) < self.RUNS_MAX:
-                mine = [r for r in runs if r.get("status") in self.UNFINISHED]
-                self._runs_now = [r for r in mine if r.get("status") == "in_progress"]
-                return mine
-        return None
-
-    def _five_lists_of_runs(self):
-        lists = []
-        with contextlib.suppress(Exception):     # a list that fails: each request is asked about alone
-            for status in self.UNFINISHED:
-                lists.append(self._runs(status))
-            self._runs_now = lists[-1]
-        whole = len(lists) == 5 and max(map(len, lists)) < self.RUNS_MAX
-        return sum(lists, []) if whole else False
 
     @staticmethod
     def _run_start(r):

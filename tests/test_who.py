@@ -347,3 +347,22 @@ def test_a_storm_time_is_today_or_a_full_date_and_anything_else_is_refused():
     assert storm.when("2026-12-24 09:30") == time.mktime(time.strptime("2026-12-24 09:30", "%Y-%m-%d %H:%M"))
     with pytest.raises(ValueError, match="12:04"):
         storm.when("noon")
+
+
+def test_storm_reads_sysmon_first_and_names_its_source(tmp_path):
+    sysmon_line = _line(T0 + 1, r"C:\Git\cmd\git.exe", r"C:\Py\pythonw.exe", "git status")
+    asked = []
+    name, src = storm.choose_source(T0, T0 + 600, "win32", sysmon=lambda a, b: iter([sysmon_line, sysmon_line]))
+    assert name == "sysmon" and len(list(src)) == 2                    # the first line was only peeked, not lost
+    r = storm.storm(minutes=10, at=T0, platform="win32", loops_path=tmp_path / "none.jsonl",
+                    sysmon=lambda a, b: asked.append(1) or iter([sysmon_line]))
+    said = []
+    storm.say(r, said.append)
+    assert r["source"] == "sysmon" and r["total"] == 1 and any("Source: sysmon" in x for x in said)
+
+
+def test_storm_falls_back_to_security_when_sysmon_kept_nothing(monkeypatch):
+    monkeypatch.setattr(storm, "windows_lines", lambda a, b, popen=None, script=None: iter(["x"]))
+    name, src = storm.choose_source(T0, T0 + 600, "win32", sysmon=lambda a, b: iter([]))
+    assert name == "security 4688" and list(src) == ["x"]
+    assert storm.choose_source(T0, T0 + 600, "linux")[0] == "auditd"
