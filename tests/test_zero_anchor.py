@@ -23,7 +23,9 @@ def place(tmp_path, monkeypatch):
     for name in ("FIELDKIT_ROTATE", "FIELDKIT_JOB_DIR"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(anchor, "inbox_titles", lambda: [])
-    monkeypatch.setattr(anchor, "task_status", lambda: {})
+    from fieldkit.lifecycle import tasks
+    (tmp_path / "tasks").mkdir()
+    monkeypatch.setattr(tasks, "state_dir", lambda: tmp_path / "tasks")
     monkeypatch.setattr(anchor, "net_facts", lambda: {"seat": f"claude:{ZERO[:8]}@{HOST}", "epoch": 54})
     seat(tmp_path, f"claude:{ZERO[:8]}@{HOST}")
     return tmp_path
