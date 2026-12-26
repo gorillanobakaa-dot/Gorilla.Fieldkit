@@ -45,7 +45,8 @@ procedures:
     title: "Give a job to a worker and see it all the way into main (owner 2026-12-20: start to end, never left unwatched)"
     steps:
       - {id: J1, uses: session/start, systems: [linux, windows], next: J2}
-      - {id: J2, uses: session/watch, systems: [linux, windows], next: J3}
+      - {id: J2, uses: session/watch, systems: [linux, windows], next: J2a}
+      - {id: J2a, uses: session/again, systems: [linux, windows], next: J3}
       - {id: J3, uses: session/report, systems: [linux, windows], next: J4}
       - {id: J4, uses: github/wait, systems: [linux, windows], next: J5}
       - {id: J5, uses: github/main, systems: [linux, windows], next: J6}
