@@ -77,33 +77,16 @@ def load_pricing(pricing_path: Path | None = None) -> dict[str, Any]:
     return _DEFAULT_PRICING
 
 
-# Model families, tried in this order, with the table row each one is priced as.
-_FAMILIES = (
-    (("opus",), "claude-opus-5-5"),
-    (("sonnet",), "claude-sonnet-5-5"),
-    (("haiku",), "claude-haiku-5-5"),
-    (("flash",), "gemini-3.8-flash"),
-    (("gemini", "carbon", "neon"), "gemini-4-neon"),
-    (("codex", "gpt"), "gpt-5.3-codex"),
-)
-
-
-def _model_key(model_name: str, pricing: dict[str, Any]) -> str:
-    """The model string in lower case without [1m], thinking or effort suffixes."""
+def get_rates(model_name: str, pricing: dict[str, Any] | None = None) -> dict[str, float]:
+    """Match a model string (stripping thinking/effort/[1m] suffixes) to per-1M-token USD rates."""
+    if pricing is None:
+        pricing = load_pricing()
     m = (model_name or "").lower().strip()
     if "[" in m:
         m = m.split("[", 1)[0].strip()
     for suf in pricing.get("suffixes_stripped", _DEFAULT_PRICING["suffixes_stripped"]):
         if m.endswith(suf):
             m = m[: -len(suf)]
-    return m
-
-
-def get_rates(model_name: str, pricing: dict[str, Any] | None = None) -> dict[str, float]:
-    """Match a model string (stripping thinking/effort/[1m] suffixes) to per-1M-token USD rates."""
-    if pricing is None:
-        pricing = load_pricing()
-    m = _model_key(model_name, pricing)
     models = pricing.get("models", {})
     if m in models:
         return models[m]
@@ -111,9 +94,18 @@ def get_rates(model_name: str, pricing: dict[str, Any] | None = None) -> dict[st
     for key in sorted(models.keys(), key=len, reverse=True):
         if key in m:
             return models[key]
-    for words, row in _FAMILIES:
-        if any(w in m for w in words):
-            return models.get(row, pricing["default"])
+    if "opus" in m:
+        return models.get("claude-opus-5-5", pricing["default"])
+    if "sonnet" in m:
+        return models.get("claude-sonnet-5-5", pricing["default"])
+    if "haiku" in m:
+        return models.get("claude-haiku-5-5", pricing["default"])
+    if "flash" in m:
+        return models.get("gemini-3.8-flash", pricing["default"])
+    if "gemini" in m or "carbon" in m or "neon" in m:
+        return models.get("gemini-4-neon", pricing["default"])
+    if "codex" in m or "gpt" in m:
+        return models.get("gpt-5.3-codex", pricing["default"])
     return pricing.get("default", _DEFAULT_PRICING["default"])
 
 
