@@ -31,3 +31,5 @@ def test_public_words_say_harness_first_and_the_terminal_as_a_choice():
     mail = (D / "EMAIL-DRAFT.md").read_text(encoding="utf-8")
     assert "harness" in mail and "never a requirement" in mail and "you type short commands" not in mail
     assert "toolbox of" not in (D / "listings.md").read_text(encoding="utf-8")
+    for use in ("The law:", "Study:", "Work:", "Renting:", "And much more"):      # everyday uses, each one a real command
+        assert use in mail, use

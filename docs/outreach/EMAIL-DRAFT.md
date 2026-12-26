@@ -8,9 +8,17 @@ Who it is for: people with ADHD, dyslexia, autism or bipolar disorder, and peopl
 help from a computer without a screen of jargon.
 
 What it is: Fieldkit is a harness, the working layer under an AI assistant. The person says what they need in plain
-words (the laptop runs hot, the connection is slow). The AI does the work through Fieldkit's tested tools, which
-check each result, undo mistakes and ask before anything risky. It works quietly in the background. Nobody has to
-open a terminal.
+words. The AI does the work through Fieldkit's tested tools, which check each result, undo mistakes and ask before
+anything risky. It works quietly in the background. Nobody has to open a terminal.
+
+What it helps with, for example:
+- The law: it finds what a UK Act says, offline, with the section to cite. It is not legal advice.
+- Study: deadlines, references, writing style and the next step of an assignment.
+- Work: a CV and a job application.
+- Renting: it sorts and labels the photos of a room against the letting agency's inventory report.
+- The computer itself: a laptop that runs hot, a slow connection.
+
+And much more. Ask the AI on your laptop what Fieldkit can do for you.
 
 Control, for those who want it: a person who likes to take over can run every part themselves from the terminal.
 That is a choice, never a requirement.
