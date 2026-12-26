@@ -1,5 +1,5 @@
 # G17.59: every old-hardware repair must be CAUGHT.
-#   fieldkit mutate --plan tests/old_hw_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_old_hw_lifecycle.py
+#   fieldkit mutate --plan tests/old_hw_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_old_hw_lifecycle.py tests/test_package_wide_scans.py
 - file: fieldkit/core/filecache.py
   swap:
   - '        while pos > 0 and data.count(b"\n") <= n:'
