@@ -26,7 +26,8 @@ class Port:
         pass
 
 
-def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys):
+def test_a_resting_keeper_starts_the_batch_and_only_once(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))      # never the computer's own batch marker
     port, noted = Port(), []
     monkeypatch.setattr(keeper, "Ports", lambda *a, **k: port)
     monkeypatch.setattr(keeper, "tick", lambda **k: (_ for _ in ()).throw(AssertionError("a resting keeper ran a round")))
