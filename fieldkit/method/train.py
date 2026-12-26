@@ -1670,6 +1670,8 @@ def train_takes(gh, n, now=None, pol=None):
 
 
 def batch_under(gh, n, any_file=False):
+    if any_file:
+        return _batch_in_tests(gh, n)
     """-> {"next", "batch", "files"} when an open batch of the merge train changes a file PR `n` changes too, else None.
     2026-12-24: a pull request went in by `--direct` while a batch of four was in its tests. Both had an entry in
     dont.yaml: our merge driver joins such a file, GitHub does not, so the green batch was refused and its 15 minutes
@@ -1681,14 +1683,26 @@ def batch_under(gh, n, any_file=False):
         return None
     for p in prs:
         busy = p is not mine and batch.is_batch_pr(p) and p.get("mergeable") != "CONFLICTING"
-        if busy and any_file:    # main moving under ANY batch makes it CONFLICTING (G19.178, batch 3409)
-            return {"batch": p["number"], "files": [],
-                    "next": f"#{n} is green and stays open: batch #{p['number']} is in its tests; a merge now would "
-                            f"move main under it. The merge train takes #{n} next"}
         if shared := sorted(set(gh.files(n)) & set(gh.files(p["number"]))) if busy else []:
             return {"batch": p["number"], "files": shared,
                     "next": f"#{n} is green and stays open: batch #{p['number']} is in its tests with the same file "
                             f"({shared[0]}); a merge now would make GitHub refuse that batch. The merge train takes #{n} next"}
+    return None
+
+
+def _batch_in_tests(gh, n):
+    """G19.178: main moving under ANY batch in its tests makes it CONFLICTING (batch 3409), files apart or not."""
+    from . import batch
+    if not batch.train_on(gh.slug):
+        return None
+    prs = gh.batch_prs()
+    if any(p["number"] == n and p["headRefName"].startswith("fix/main-") for p in prs):
+        return None
+    for p in prs:
+        if p["number"] != n and p["mergeable"] != "CONFLICTING" and batch.is_batch_pr(p):
+            return {"batch": p["number"], "files": [],
+                    "next": f"#{n} is green and stays open: batch #{p['number']} is in its tests; a merge now would "
+                            f"move main under it. The merge train takes #{n} next"}
     return None
 
 
