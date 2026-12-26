@@ -485,6 +485,7 @@ file_only_reasons:
   test_actions_pinned.py: "no gate yet: it reads the workflow files for unpinned Actions; only a workflow change can break it, and test_workflow_actions_pinned.py has the same subject, so ONE gate must do both"
   test_agents_reference.py: "reads docs/AGENTS-REFERENCE.md against rules/CORE.md; the rules-lint gate wakes on rules/* but does not read this document"
   test_alias_coverage.py: "the registry gate already wakes on every file this reads (aliases, man.yaml, METHODS.md); this test repeats it on the whole command tree, which takes over a second"
+  test_asking_first_screen.py: "scans every source file for a caller of asking.read/pick/question/yes/secret and runs five real commands under asking.counting; it needs a walk of all sources (over a second) and the code of each command, too slow and too wide for a push gate"
   test_check_fold.py: "reads tools.yaml and aliases.yaml for one finished card fold; the cmdtree gate rebuilds the tools and sees a missing alias first"
   test_ci_slots.py: "reads the workflow files for slot budgets and cancel-in-progress; the limit needs the runner numbers of `fk gh limits`, which a push does not have"
   test_ci_templates.py: "runs every command a CI master copy names through the command tree; needs the whole tree (over a second), and the named-commands gate does not read fieldkit/build/ci"
