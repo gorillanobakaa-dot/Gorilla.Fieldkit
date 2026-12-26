@@ -101,7 +101,7 @@ def needs_console(text: str) -> bool:
 
 
 def _first_failed(out: str) -> str:
-    return next((x.split()[1] for x in out.splitlines() if x.startswith(("FAILED ", "ERROR "))), "")
+    return next((x.split()[1] for x in out.splitlines() if x[:6] in ("FAILED", "ERROR ")), "")
 
 
 def _run_chosen(root, ids, run):
@@ -134,13 +134,15 @@ def gate(root, base="main", run=fkproc.run):
         r, notes = _run_chosen(root, ids, run)
     except (subprocess.TimeoutExpired, OSError):
         return None                                   # slow is not wrong: CI decides
+    return _verdict(r, notes)
+
+
+def _verdict(r, notes):
+    """-> the gate's answer from the last run R and the tests left out for lack of a console."""
     note = ("NOTE: not checked on this computer, CI decides: " + "; ".join(notes)) if notes else None
-    if r is None:
+    if r is None or r.returncode not in (0, 1):       # 2-5: not run or not collected here, CI decides
         return note
-    if r.returncode == 0 and (left := skipped(r.stdout or "")):
-        return "NOTE: not checked on this computer, CI decides: " + "; ".join(notes + left)[:600]
-    if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
-        return note
+    if r.returncode == 0:
+        left = skipped(r.stdout or "")
+        return ("NOTE: not checked on this computer, CI decides: " + "; ".join(notes + left)[:600]) if left else note
     return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"
-
-
