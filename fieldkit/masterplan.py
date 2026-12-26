@@ -71,14 +71,9 @@ def table_entries(text):
 def entries(root=None):
     """-> {id: {state, text, plan, private, alias}}: the plan tables with the row files laid over them, minus every id
     that is only another name of a row (its `alias:`). The one place that says what the plan is."""
+    from . import planclose                      # after a close the old tables are history (G19.167)
     root = Path(root or ROOT)
-    texts = {}
-    for rel in PLAN_FILES:
-        try:
-            texts[rel] = (root / rel).read_text(encoding="utf-8")
-        except OSError:
-            continue
-    return merged(texts, planrows.load(root))
+    return merged(planclose.table_texts(root), planrows.load(root))
 
 def merged(texts, found):
     """The same from what a reader holds: {plan file: its text} and {id: row}. The roadmap page reads both at origin/main;

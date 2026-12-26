@@ -7,7 +7,7 @@
   swap: ["    if target != old and old.is_file():", "    if False:"]
   why: a moved row is left twice
 - file: fieldkit/planclose.py
-  swap: ["        raise CloseError(f\"{len(missing)} unfinished row(s) have no answer", "        print(f\"{len(missing)} unfinished row(s) have no answer"]
+  swap: ["        out.append(f\"{len(missing)} unfinished row(s) have no answer", "        print(f\"{len(missing)} unfinished row(s) have no answer"]
   why: a row is carried without the review
 - file: fieldkit/planclose.py
   swap: ["        elif sha256_file(folder / rel) != listed.pop(rel):", "        elif listed.pop(rel) is None:"]
@@ -27,3 +27,24 @@
 - file: fieldkit/masterplan.py
   swap: ["    return line + (uilang.say(words, \"lifetime\", **life) if life[\"plans\"] else \"\")", "    return line"]
   why: the lifetime count is lost
+- file: fieldkit/planclose.py
+  swap: ["    return any(LINE.match(line) for line in (page_text or \"\").splitlines())", "    return False"]
+  why: the old table lines of a closed plan count as open again (review of PR 3362, mistake 1)
+- file: fieldkit/planclose.py
+  swap: ["    for ident, row in _table_only(root, {i for _, i, *_ in files}).items():", "    for ident, row in {}.items():"]
+  why: a finished row kept only in a table never closes (mistake 1)
+- file: fieldkit/planclose.py
+  swap: ["    left = interrupted(root)", "    left = None"]
+  why: an interrupted close splits the record into two folders (mistake 2)
+- file: fieldkit/planclose.py
+  swap: ["            out.append(f\"two files hold row", "            print(f\"two files hold row"]
+  why: a second file of one id overwrites the row (mistake 3)
+- file: fieldkit/planclose.py
+  swap: ["            for i in sorted(set(seen) - set(readable), key=planrows.natural)]", "            for i in []]"]
+  why: an unreadable row is carried without the review (mistake 4)
+- file: fieldkit/planclose.py
+  swap: ["        raise NotChecked(f\"git {args[0]} failed ({out or rc})\")", "        return \"\""]
+  why: the plan-closed gate passes when git fails (mistake 5)
+- file: fieldkit/planclose.py
+  swap: ["    proof = \"NOT CHECKED (git log failed)\" if found is None else \\", "    proof = \"no commit names it\" if found is None else \\"]
+  why: a failed git log reads as "no commit names it" (mistake 5)

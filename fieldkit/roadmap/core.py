@@ -150,7 +150,10 @@ def rows_at(repo, ref="origin/main"):
         names = sorted((n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, planrows.DONE_FOLDER + "/",
                                          planrows.FOLDER + "/"], repo, 15).splitlines()
                         if n.endswith(".md") and planrows.ID.match(Path(n).stem)), key=lambda n: n.startswith(planrows.FOLDER + "/"))
-        rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES])
+        from fieldkit import planclose
+        rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES, planclose.OPEN_PAGE])
+        if planclose.tables_closed(blobs.get(planclose.OPEN_PAGE)):     # a closed plan holds the old tables
+            blobs = {}
         for n in names:
             try:
                 rows[Path(n).stem] = dict(planrows.parse(blobs.get(n, "")), private=False)

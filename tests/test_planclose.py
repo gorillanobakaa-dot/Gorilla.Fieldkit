@@ -256,3 +256,123 @@ def test_a_named_row_changed_in_done_counts_as_changed():
     subjects = ["G1.1: finish it"]
     assert planrows.named_unchanged(subjects, {f"{planrows.DONE_FOLDER}/G1.1.md"}, lambda r: True) == []
     assert planrows.named_unchanged(subjects, set(), lambda r: True) == [("G1.1", "G1.1: finish it")]
+
+
+# -- the five mistakes of the review of PR 3362 ------------------------------------------------------------------------
+TABLE = """# Old plan
+
+| Row | What | State |
+|---|---|---|
+| G1.1 | the table still says open | OPEN |
+| G5.1 | finished work kept only in the table | DONE (PR #2) |
+| G5.2 | open work kept only in the table | OPEN |
+"""
+
+
+def test_a_closed_plan_never_reopens_its_table_rows(tmp_path, capsys):
+    """Mistake 1: after the close the old table lines count nowhere, every finished row is in the closed plan,
+    and `fk row` prints the closed state, never the table's OPEN."""
+    plan(tmp_path)
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text(TABLE, encoding="utf-8")
+    assert set(pc.unfinished(tmp_path)) == {"G1.3", "G1.4", "G5.2"}          # the table-only open row is reviewed
+    r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry", "G5.2": "carry"}, "t", end="2026-12-26")
+    assert (r["done"], r["dropped"], r["carried"]) == (2, 1, 3)               # G1.1 and G5.1 done, G1.2 dropped
+    assert mp.counts(tmp_path)["left"] == 3 == r["carried"]
+    assert pc.lifetime(tmp_path)["done"] == 2
+    folder = tmp_path / pc.CLOSED / r["name"]
+    assert (folder / "rows" / "G5.1.md").is_file() and (folder / "tables" / "HARNESS-PLAN.md").is_file()
+    assert (tmp_path / planrows.FOLDER / "G5.2.md").is_file()                 # carried: its own file now
+    a = type("A", (), {"repo": str(tmp_path), "state": None, "text": None})()
+    for ident in ("G1.1", "G5.1"):
+        assert planrows.cli("row", ident, a) == 0
+        out = capsys.readouterr().out
+        assert "closed plan" in out and "OPEN" not in out
+    assert pc.verify(tmp_path)[0] == 0
+
+
+def test_an_interrupted_close_goes_on_into_one_folder(tmp_path, monkeypatch):
+    """Mistake 2: a move that fails, then the close again: one folder, every row, verify 0."""
+    plan(tmp_path)
+    real, failed = Path.unlink, []
+
+    def unlink(self, missing_ok=False):
+        if self.name == "G1.2.md" and not failed:
+            failed.append(self)
+            raise PermissionError("held by another program")
+        return real(self, missing_ok=missing_ok)
+    monkeypatch.setattr(Path, "unlink", unlink)
+    with pytest.raises(pc.CloseError, match="goes on"):
+        pc.close(tmp_path, {"G1.3": "carry", "G1.4": "finished"}, "t", end="2026-12-26")
+    assert pc.verify(tmp_path)[0] == 3                                        # the record is not whole yet
+    r = pc.close(tmp_path, {}, "t", end="2026-12-26")                         # the answers are in its PLAN.md
+    folders = [d.name for d in (tmp_path / pc.CLOSED).iterdir()]
+    assert folders == ["2026-12-01--2026-12-26"] == [r["name"]]
+    assert sorted(p.name for p in (tmp_path / pc.CLOSED / r["name"] / "rows").iterdir()) == [
+        "G1.1.md", "G1.2.md", "G1.3.md", "G1.4.md"]
+    assert (r["done"], r["dropped"], r["carried"]) == (2, 1, 1)
+    assert pc.verify(tmp_path)[0] == 0 and len(pc.page(tmp_path)["closed"]) == 1
+
+
+def test_a_build_cut_short_leaves_the_open_plan_whole(tmp_path, monkeypatch):
+    """Mistake 2: a close that dies while it builds changes no row; the next close makes one folder."""
+    plan(tmp_path)
+    real = pc.write_sums
+
+    def broken(folder):
+        raise OSError("disk full")
+    monkeypatch.setattr(pc, "write_sums", broken)
+    with pytest.raises(OSError):
+        pc.close(tmp_path, {"G1.3": "carry", "G1.4": "dropped"}, "t", end="2026-12-26")
+    assert mp.counts(tmp_path)["left"] == 2 and not pc._plans(tmp_path)
+    monkeypatch.setattr(pc, "write_sums", real)
+    monkeypatch.setattr(pc.os, "getpid", lambda: 999999)                      # the next run is another program
+    r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "dropped"}, "t", end="2026-12-26")
+    assert [d.name for d in pc._plans(tmp_path)] == [r["name"]] and pc.verify(tmp_path)[0] == 0
+
+
+def test_two_files_of_one_row_are_refused_before_any_change(tmp_path):
+    """Mistake 3: the same id in docs/plan/done and docs/plan/rows: both are named, nothing moves."""
+    plan(tmp_path)
+    stray = tmp_path / planrows.FOLDER / "G1.1.md"
+    stray.write_text(planrows.render({"state": "OPEN", "plan": "p", "text": "a stray copy"}), encoding="utf-8")
+    with pytest.raises(pc.CloseError, match="two files hold row G1.1") as e:
+        pc.close(tmp_path, {"G1.1": "carry", "G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    assert "done" in str(e.value) and "rows" in str(e.value)
+    assert stray.is_file() and (tmp_path / planrows.DONE_FOLDER / "G1.1.md").is_file()
+    assert not (tmp_path / pc.CLOSED).exists()
+
+
+def test_an_unreadable_row_is_refused_before_any_change(tmp_path):
+    """Mistake 4: a row file with no header is never carried without the review."""
+    plan(tmp_path)
+    (tmp_path / planrows.FOLDER / "G1.9.md").write_text("no header at all\n", encoding="utf-8")
+    with pytest.raises(pc.CloseError, match="G1.9.md cannot be read"):
+        pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    assert not (tmp_path / pc.CLOSED).exists()
+
+
+@pytest.mark.parametrize("verb", ["rev-parse", "ls-tree", "diff", "show"])
+def test_the_gate_says_not_checked_when_git_fails(tmp_path, monkeypatch, verb):
+    """Mistake 5: each git read the gate makes fails once: NOT CHECKED, never a pass."""
+    plan(tmp_path)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "close")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert pc.closed_gate(tmp_path) is None
+    real = pc._git
+    monkeypatch.setattr(pc, "_git", lambda root, *a: (128, "fatal: broken") if a[0] == verb else real(root, *a))
+    found = pc.closed_gate(tmp_path)
+    assert found and "NOT CHECKED" in found
+
+
+def test_the_review_says_not_checked_when_git_log_fails(tmp_path, monkeypatch):
+    """Mistake 5: a failed git log is never 'no commit names it'."""
+    plan(tmp_path)
+    monkeypatch.setattr(pc, "_git", lambda root, *a: (128, "fatal: broken"))
+    blocks = pc.review_lines(tmp_path, pc.unfinished(tmp_path))
+    assert "NOT CHECKED" in blocks["G1.3"][1] and "NOT CHECKED" in blocks["G1.3"][2]
+    assert "no commit names it" not in "\n".join(blocks["G1.3"])

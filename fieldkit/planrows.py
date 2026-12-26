@@ -431,25 +431,25 @@ def _print_history(ident, root):
 
 
 def _read_row(ident, root):
-    """`fk row ID`: the row file (open or finished), else its table line, else the row of a closed plan (G19.167)."""
+    """`fk row ID`: the row file (open or finished), else the row of a closed plan, else its table line (G19.167)."""
     p = path_of(ident, root)
     if p.is_file():
         _print_row(p.read_text(encoding="utf-8"))
         _print_history(ident, root)
         return 0
-    for rel in PLANS:
+    from . import planclose
+    kept = planclose.find(ident, root)           # read, never changed; before the tables a closed plan holds
+    if kept:
+        print(f"closed plan {kept[0]} (read only; verify: fieldkit plan master verify)")
+        _print_row(kept[1])
+        return 0
+    for rel in planclose.table_texts(root):      # only while no plan was closed
         line = table_rows(plan_text(rel, root)).get(ident)
         if line:
             print(f"{rel}: {line}")
             _print_history(ident, root)
             return 0
-    from . import planclose
-    kept = planclose.find(ident, root)           # read, never changed
-    if not kept:
-        raise RowError(f"no row {ident}")
-    print(f"closed plan {kept[0]} (read only; verify: fieldkit plan master verify)")
-    _print_row(kept[1])
-    return 0
+    raise RowError(f"no row {ident}")
 
 
 def _say_tidy(root):

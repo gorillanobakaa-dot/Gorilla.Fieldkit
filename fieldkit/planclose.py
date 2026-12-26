@@ -124,25 +124,25 @@ def verify(root):
     root, out = Path(root), []
     recorded = {c["name"]: c["sha"] for c in page(root)["closed"]}
     base = root / CLOSED
-    names = sorted(d.name for d in base.iterdir() if d.is_dir()) if base.is_dir() else []
+    names = [d.name for d in _plans(root)]
     for name in names:
         if name not in recorded:
             out.append(f"{name}: no fingerprint line in {OPEN_PAGE}")
         out += check_folder(base / name, recorded.get(name))
     out += [f"{name}: listed in {OPEN_PAGE} but the folder is missing" for name in recorded if name not in names]
     if out:
-        return 3, [f"closed plans: CHANGED: {line}" for line in out] + [
-            "NEXT: git restore --source origin/main docs/plan/closed docs/plan/OPEN.md (a closed plan is never edited)"]
+        nxt = "NEXT: fieldkit plan master close --apply (an interrupted close goes on)" if interrupted(root) else \
+            "NEXT: git restore --source origin/main docs/plan/closed docs/plan/OPEN.md (a closed plan is never edited)"
+        return 3, [f"closed plans: CHANGED: {line}" for line in out] + [nxt]
     return 0, [f"closed plans: {len(names)} checked, every file unchanged"]
 
 
 # -- reading closed plans ----------------------------------------------------------------------------------------------
 def find(ident, root):
     """-> (plan name, row text) of the newest closed plan that holds the row, or None. Asks the disk, no network."""
-    base = Path(root) / CLOSED
-    if not base.is_dir() or not planrows.ID.match(ident):
+    if not planrows.ID.match(ident):
         return None
-    for d in sorted((d for d in base.iterdir() if d.is_dir()), key=lambda d: d.name, reverse=True):
+    for d in reversed(_plans(root)):
         p = d / "rows" / f"{ident}.md"
         if p.is_file():
             return d.name, p.read_text(encoding="utf-8")
@@ -158,27 +158,71 @@ def listing(root):
 
 
 # -- the review --------------------------------------------------------------------------------------------------------
+def tables_closed(page_text):
+    """A plan was closed: the old plan tables (docs/P53-ACTION-PLAN.md, docs/HARNESS-PLAN.md) are kept in it and are
+    history; their state lines never count as open again (review of PR 3362, mistake 1)."""
+    return any(LINE.match(line) for line in (page_text or "").splitlines())
+
+
+def _page_text(root):
+    try:
+        return (Path(root) / OPEN_PAGE).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def table_texts(root):
+    """-> {plan file: text} of the old plan tables while no plan was closed; {} after the first close."""
+    from .masterplan import PLAN_FILES
+    if tables_closed(_page_text(root)):
+        return {}
+    out = {}
+    for rel in PLAN_FILES:
+        try:
+            out[rel] = (Path(root) / rel).read_text(encoding="utf-8")
+        except OSError:
+            continue
+    return out
+
+
+def _table_only(root, have):
+    """-> {id: row} of the table lines with no row file (a row file always wins, as in masterplan.merged)."""
+    from .masterplan import merged
+    texts = table_texts(root)
+    return {i: {"state": r["state"], "plan": r["plan"], "text": r["text"], "alias": "", "was": ""}
+            for i, r in merged(texts, {}).items() if i not in have} if texts else {}
+
+
+def _named(root):
+    """-> {id: row} of the public plan as `fk master` counts it: row files over table lines, minus alias ids."""
+    from .masterplan import merged
+    return merged(table_texts(root), planrows.load(root, private=False))
+
+
 def unfinished(root):
-    """-> {id: row} of the open plan that is not done or dropped (parked rows too: they are reviewed)."""
-    rows = planrows.load(root, private=False)
-    return {i: r for i, r in rows.items() if planrows.kind(r["state"]) in ("open", "parked")}
+    """-> {id: row} of the open plan that is not done or dropped (parked rows too: they are reviewed), table rows too."""
+    return {i: r for i, r in _named(root).items() if planrows.kind(r["state"]) in ("open", "parked")}
 
 
 def _git(root, *args):
+    """-> (exit code, output). A git that could not run answers 127: a failed read is never an empty answer."""
     from . import proc
     try:
         r = proc.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8",
                      errors="replace", timeout=120, moving=True)
-    except (OSError, ValueError):
-        return ""
-    return r.stdout if r.returncode == 0 else ""
+    except (OSError, ValueError) as e:
+        return 127, str(e)
+    return r.returncode, (r.stdout if r.returncode == 0 else (r.stderr or r.stdout or "").strip()[:200])
 
 
 def written_days(root, ids):
-    """-> {id: YYYY-MM-DD} of the commit that added each row file: ONE git program for every row."""
+    """-> {id: YYYY-MM-DD} of the commit that added each row file: ONE git program for every row. None: git failed."""
+    rc, text = _git(root, "log", "--diff-filter=A", "--name-only", "--format=@%ad", "--date=short", "--",
+                    planrows.FOLDER, planrows.DONE_FOLDER)
+    if rc:
+        return None
     out, day = {}, ""
-    for line in _git(root, "log", "--diff-filter=A", "--name-only", "--format=@%ad", "--date=short", "--",
-                     planrows.FOLDER, planrows.DONE_FOLDER).splitlines():
+    for line in text.splitlines():
         if line.startswith("@"):
             day = line[1:]
             continue
@@ -189,9 +233,13 @@ def written_days(root, ids):
 
 
 def proofs(root, ids, most=5000):
-    """-> {id: (count, newest subject)} of the last `most` commits whose subject names the row: ONE git program."""
+    """-> {id: (count, newest subject)} of the last `most` commits whose subject names the row: ONE git program.
+    None: git failed (NOT CHECKED, never "no commit names it")."""
+    rc, text = _git(root, "log", f"-{most}", "--format=%s")
+    if rc:
+        return None
     out = {}
-    for subject in _git(root, "log", f"-{most}", "--format=%s").splitlines():
+    for subject in text.splitlines():
         for ident in planrows.named_rows(subject):
             if ident in ids:
                 n, first = out.get(ident, (0, subject))
@@ -221,9 +269,11 @@ def review_lines(root, rows):
     for i in sorted(rows, key=planrows.natural):
         plain = " ".join(rows[i]["plan"].split()) if rows[i]["plan"] != planrows.DEFAULT else \
             " ".join(rows[i]["text"].split())[:110]
-        n, subject = found.get(i, (0, ""))
-        proof = f"{n} commit(s) name it, newest: {subject[:90]}" if n else "no commit names it"
-        out[i] = [f"{i}: {plain[:120]}", f"  written {days.get(i, 'unknown')}; state: {rows[i]['state'][:80]}",
+        n, subject = (0, "") if found is None else found.get(i, (0, ""))
+        proof = "NOT CHECKED (git log failed)" if found is None else \
+            f"{n} commit(s) name it, newest: {subject[:90]}" if n else "no commit names it"
+        day = "NOT CHECKED (git log failed)" if days is None else days.get(i, "unknown")
+        out[i] = [f"{i}: {plain[:120]}", f"  written {day}; state: {rows[i]['state'][:80]}",
                   f"  proof: {proof}"]
     return out
 
@@ -246,76 +296,149 @@ def ask_each(blocks, ask=None, say=print):
 
 
 # -- the close ---------------------------------------------------------------------------------------------------------
+STAGE = ".closing"          # .closing.PID: the plan is built here, renamed into place only when whole (git-ignored)
+
+
 def first_day(root):
     started = page(root)["started"]
     if started:
         return started
-    days = _git(root, "log", "--reverse", "--format=%ad", "--date=short", "--", planrows.FOLDER).split()
+    rc, text = _git(root, "log", "--reverse", "--format=%ad", "--date=short", "--", planrows.FOLDER)
+    if rc:
+        raise CloseError(f"git log could not say when the plan began: NOT CHECKED ({text}); nothing was closed")
+    days = text.split()
     return days[0] if days else today()
 
 
-def _settle(root, answers, by):
-    """Finished and dropped answers become the row's state, in docs/plan/done."""
-    for i, word in answers.items():
-        if word == "carry":
-            continue
-        p = planrows.path_of(i, root)
-        row = planrows.parse(p.read_text(encoding="utf-8"))
-        row["state"] = f"{'DONE' if word == 'finished' else 'DROPPED'}: answered at the plan close by {by}"
-        target = Path(root) / planrows.DONE_FOLDER / p.name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        heldfile.write_text(target, planrows.render(row), newline="\n")
-        if target != p:
-            p.unlink()
+def _refusals(root, answers):
+    """-> [why] the plan cannot close, found before any file changes: two files of one id, an unreadable row file,
+    an unfinished row with no answer."""
+    seen, out = {}, []
+    for path, ident, *_ in planrows.files(root, private=False, done=True):
+        if ident in seen:
+            out.append(f"two files hold row {ident}: {seen[ident]} and {path}; keep one, then close again")
+        seen[ident] = path
+    readable = planrows.load(root, private=False)
+    out += [f"{seen[i]} cannot be read (no `state:` line?); repair it, then close again"
+            for i in sorted(set(seen) - set(readable), key=planrows.natural)]
+    missing = sorted(set(unfinished(root)) - set(answers), key=planrows.natural)
+    if missing:
+        out.append(f"{len(missing)} unfinished row(s) have no answer: {' '.join(missing[:12])}")
+    return out
+
+
+def _went(row, answer, by):
+    """-> done|dropped|carried; an answer finished or dropped becomes the row's state."""
+    if answer in ("finished", "dropped"):
+        row["state"] = f"{'DONE' if answer == 'finished' else 'DROPPED'}: answered at the plan close by {by}"
+    k = planrows.kind(row["state"])
+    return k if k in ("done", "dropped") else "carried"
+
+
+def _build(root, stage, answers, by):
+    """Write the whole closed plan into `stage`, one row at a time; the open plan is not touched. -> {id: went}."""
+    (stage / "rows").mkdir(parents=True)
+    went, files = {}, planrows.files(root, private=False, done=True)
+    for path, ident, *_ in files:                            # each row file is read once
+        data = Path(path).read_bytes()
+        row = planrows.parse(data.decode("utf-8"))
+        went[ident] = _went(row, answers.get(ident), by)
+        if ident in answers:
+            data = planrows.render(row).encode("utf-8")
+        (stage / "rows" / f"{ident}.md").write_bytes(data)
+    for ident, row in _table_only(root, {i for _, i, *_ in files}).items():   # table rows close too (mistake 1)
+        went[ident] = _went(row, answers.get(ident), by)
+        (stage / "rows" / f"{ident}.md").write_bytes(planrows.render(row).encode("utf-8"))
+    named = _named(root)                                     # a finished alias id is kept, counted once (as its row)
+    went.update({i: "alias" for i, k in went.items() if k != "carried" and i not in named})
+    for rel in table_texts(root):                            # the old tables are kept whole, as history
+        (stage / "tables").mkdir(exist_ok=True)
+        (stage / "tables" / Path(rel).name).write_bytes((root / rel).read_bytes())
+    return went
+
+
+def _record(folder):
+    """-> {id: went} from the table of a closed plan's PLAN.md."""
+    out = {}
+    for line in (folder / PAGE).read_text(encoding="utf-8").splitlines():
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(c) == 3 and c[1] in ("done", "dropped", "carried", "alias") and planrows.ID.match(c[0]):
+            out[c[0]] = c[1]
+    return out
+
+
+def _finish(root, folder):
+    """The open plan follows a closed plan that is whole on disk: a finished row leaves, a carried row stays or is
+    written as its row file, then the fingerprint line. Safe to run again after any interruption. -> the close."""
+    went = _record(folder)
+    for ident, k in sorted(went.items()):
+        here = [root / planrows.FOLDER / f"{ident}.md", root / planrows.DONE_FOLDER / f"{ident}.md"]
+        if k == "carried":
+            if not here[0].is_file():                        # a table row: it gets its file in the new plan
+                here[0].parent.mkdir(parents=True, exist_ok=True)
+                heldfile.write_text(here[0], (folder / "rows" / f"{ident}.md").read_text(encoding="utf-8"), newline="\n")
+            here = here[1:]
+        for p in here:
+            try:
+                p.unlink(missing_ok=True)                    # the closed plan holds the whole row
+            except OSError as e:
+                raise CloseError(f"{p} cannot be moved ({e}); close it, then run the close again: it goes on") from e
+    k = list(went.values())
+    counts = {"rows": len(k) - k.count("alias"), "done": k.count("done"), "dropped": k.count("dropped"), "carried": k.count("carried")}
+    sha = hashlib.sha256((folder / SUMS).read_bytes()).hexdigest()
+    end = re.sub(r"-\d+$", "", folder.name.split("--")[-1])
+    write_page(root, end, page(root)["closed"] + [{"name": folder.name, "sha": sha, **counts}])
+    return {"name": folder.name, "sha": sha, **counts}
+
+
+def _plans(root):
+    """-> the folders of closed plans (a .closing.PID build is none)."""
+    base = Path(root) / CLOSED
+    return sorted(d for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")) if base.is_dir() else []
+
+
+def interrupted(root):
+    """-> the closed folder an interrupted close left: whole (its sums hold) but not yet in docs/plan/OPEN.md."""
+    recorded = {c["name"] for c in page(root)["closed"]}
+    return next((d for d in _plans(root) if d.name not in recorded and not check_folder(d)), None)
 
 
 def _write_plan_page(folder, name, start, end, went, answers, by):
     k = [w for w in went.values()]
-    lines = [f"# Closed plan {name}", "", f"start: {start}", f"end: {end}", f"rows: {len(went)}",
+    rows = len(k) - k.count("alias")                         # an alias id is one more name of a row, not a row
+    lines = [f"# Closed plan {name}", "", f"start: {start}", f"end: {end}", f"rows: {rows}",
              f"done: {k.count('done')}", f"dropped: {k.count('dropped')}", f"carried: {k.count('carried')}", "",
              "Read only: `fieldkit plan master verify` proves every file here unchanged (SHA256SUMS).", "",
              "| Row | Went | Answered by |", "|---|---|---|"]
     lines += [f"| {i} | {went[i]} | {by if i in answers else 'finished inside the plan'} |"
               for i in sorted(went, key=planrows.natural)]
     (folder / PAGE).write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
-    return {"rows": len(went), "done": k.count("done"), "dropped": k.count("dropped"), "carried": k.count("carried")}
+    return {"rows": rows, "done": k.count("done"), "dropped": k.count("dropped"), "carried": k.count("carried")}
 
 
 def close(root, answers, by, end=None):
-    """Close the open plan with every unfinished row answered. -> {name, sha, counts...}. CloseError when a row has no
-    answer: no row is carried without the review."""
+    """Close the open plan with every unfinished row answered. -> {name, sha, counts...}. CloseError before any change
+    when a row has no answer, cannot be read or has two files. An interrupted close is finished, never begun twice:
+    the plan is built in .closing.PID and renamed into place whole; only then does the open plan follow."""
     root = Path(root)
-    left = unfinished(root)
-    missing = sorted(set(left) - set(answers), key=planrows.natural)
-    if missing:
-        raise CloseError(f"{len(missing)} unfinished row(s) have no answer: {' '.join(missing[:12])}; nothing was closed")
-    _settle(root, {i: w for i, w in answers.items() if i in left}, by)
+    left = interrupted(root)
+    if left:
+        return _finish(root, left)
+    why = _refusals(root, answers)
+    if why:
+        raise CloseError("; ".join(why[:5]) + "; nothing was closed")
+    open_ids = set(unfinished(root))
+    answers = {i: w for i, w in answers.items() if i in open_ids}
     start, end = first_day(root), end or today()
     name, n = f"{start}--{end}", 2
     while (root / CLOSED / name).exists():
         name, n = f"{start}--{end}-{n}", n + 1
-    folder = root / CLOSED / name
-    (folder / "rows").mkdir(parents=True)
-    went = {}
-    for path, ident, *_ in planrows.files(root, private=False, done=True):     # each row file is read once
-        data = Path(path).read_bytes()
-        try:
-            k = planrows.kind(planrows.parse(data.decode("utf-8"))["state"])
-        except (planrows.RowError, UnicodeError):
-            k = "open"
-        dest = folder / "rows" / f"{ident}.md"
-        if k in ("done", "dropped"):
-            if heldfile.replace_quiet(path, dest) != "replaced":     # a finished row leaves the open plan
-                raise CloseError(f"{path} is held open by another program; close it, then close the plan again")
-        else:
-            dest.write_bytes(data)          # a carried row keeps its name and its file in the new plan
-            k = "carried"
-        went[ident] = k
-    counts = _write_plan_page(folder, name, start, end, went, {i: w for i, w in answers.items() if i in left}, by)
-    sha = write_sums(folder)
-    p = page(root)
-    write_page(root, end, p["closed"] + [{"name": name, "sha": sha, **counts}])
-    return {"name": name, "sha": sha, **counts}
+    stage = root / CLOSED / f"{STAGE}.{os.getpid()}"
+    went = _build(root, stage, answers, by)
+    _write_plan_page(stage, name, start, end, went, answers, by)
+    write_sums(stage)
+    os.replace(stage, root / CLOSED / name)
+    return _finish(root, root / CLOSED / name)
 
 
 def close_when_empty(root):
@@ -330,10 +453,21 @@ def close_when_empty(root):
 
 
 # -- push gate ---------------------------------------------------------------------------------------------------------
+class NotChecked(Exception):
+    """git could not answer: the gate says NOT CHECKED, never a pass (rule gate.a-failed-read-is-not-an-empty-answer)."""
+
+
+def _read(root, *args):
+    rc, out = _git(root, *args)
+    if rc:
+        raise NotChecked(f"git {args[0]} failed ({out or rc})")
+    return out
+
+
 def _touched(root, ref):
     """-> [finding] for files of closed plans the branch changed: one of a plan main has, or a new plan that is not whole."""
-    kept = {Path(p).name for p in _git(root, "ls-tree", "--name-only", f"{ref}:{CLOSED}").split()}
-    parts = [p.split("/") for p in _git(root, "diff", "--name-only", "--no-renames", f"{ref}...HEAD", "--", CLOSED).split()]
+    kept = {Path(p).name for p in _read(root, "ls-tree", "--name-only", ref, "--", CLOSED + "/").split()}
+    parts = [p.split("/") for p in _read(root, "diff", "--name-only", "--no-renames", f"{ref}...HEAD", "--", CLOSED).split()]
     out = [f"{'/'.join(x)} belongs to a closed plan" for x in parts if len(x) > 4 and x[3] in kept][:5]
     recorded = {c["name"]: c["sha"] for c in page(root)["closed"]}
     for name in sorted({x[3] for x in parts if len(x) > 4} - kept):
@@ -343,7 +477,9 @@ def _touched(root, ref):
 
 def _lines_taken_back(root, ref):
     """-> [finding] for a fingerprint line of docs/plan/OPEN.md that main has and the branch changed or removed."""
-    before = {line for line in _git(root, "show", f"{ref}:{OPEN_PAGE}").splitlines() if LINE.match(line)}
+    if not _read(root, "ls-tree", "--name-only", ref, "--", OPEN_PAGE).strip():
+        return []                                            # main has no page yet: no line can be taken back
+    before = {line for line in _read(root, "show", f"{ref}:{OPEN_PAGE}").splitlines() if LINE.match(line)}
     try:
         now = set((root / OPEN_PAGE).read_text(encoding="utf-8").splitlines())
     except OSError:
@@ -355,9 +491,11 @@ def closed_gate(root, base="main"):
     """Preflight gate plan-closed: the branch adds, edits or removes no file of a plan that was closed on main.
     A new closed folder is let in only whole and with matching sums; a line of OPEN.md may not go."""
     root, ref = Path(root), f"origin/{base}"
-    if not _git(root, "rev-parse", "--verify", "--quiet", ref).strip():
-        return f"closed plans: {ref} cannot be read: NOT CHECKED (fetch it)"
-    out = _touched(root, ref) + _lines_taken_back(root, ref)
+    try:
+        _read(root, "rev-parse", "--verify", "--quiet", ref)
+        out = _touched(root, ref) + _lines_taken_back(root, ref)
+    except NotChecked as e:
+        return f"closed plans: {e}: NOT CHECKED (is {ref} fetched?)"
     if not out:
         return None
     return ("a closed plan is never changed: " + "; ".join(out[:6]) +
@@ -368,6 +506,11 @@ def closed_gate(root, base="main"):
 def run_close(root, answers_file=None, apply=False, ask=None, say=print):
     """`fieldkit plan master close`: the review first; --apply closes. -> exit code."""
     root = Path(root)
+    if interrupted(root):                                    # the answers are in its PLAN.md already
+        if not apply:
+            say(f"an interrupted close waits: {interrupted(root).name}. NEXT: fieldkit plan master close --apply")
+            return 0
+        return _said(close(root, {}, "the interrupted close"), say)
     rows = unfinished(root)
     blocks = review_lines(root, rows)
     if answers_file:
@@ -386,7 +529,10 @@ def run_close(root, answers_file=None, apply=False, ask=None, say=print):
     if not apply:
         say("review only: nothing was closed. NEXT: add --apply")
         return 0
-    r = close(root, answers, by)
+    return _said(close(root, answers, by), say)
+
+
+def _said(r, say):
     say(f"closed plan {r['name']}: {r['rows']} rows ({r['done']} done, {r['dropped']} dropped, {r['carried']} carried); "
         f"fingerprint {r['sha'][:16]} in {OPEN_PAGE}")
     say(f"NEXT: git add -A docs/plan && git commit -m \"G19.167: close plan {r['name']}\"")
