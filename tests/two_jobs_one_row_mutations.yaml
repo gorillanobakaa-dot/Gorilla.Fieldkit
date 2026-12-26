@@ -7,5 +7,5 @@
   swap: ['out = [r for r in rows_named(text, root) if r not in plans] if plans else []', 'out = []']
   why: a row in the text and not after --plan starts without a word
 - file: fieldkit/lifecycle/tasks.py
-  swap: ['return [f"TWO JOBS ON ROW {r}: {\', \'.join(ids)}; stop one with `fieldkit task stop JOB`" for r, ids in by.items() if len(ids) > 1]', 'return []']
+  swap: ['by.items() if len(ids) > 1]', 'by.items() if len(ids) > 99]']
   why: status does not say two running jobs build one row

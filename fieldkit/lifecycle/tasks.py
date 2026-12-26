@@ -374,7 +374,7 @@ class AlreadyDone(AlreadyStarted):
     """The same brief (or plan row) already has a finished job; --again WHY runs it once more, logged."""
 
 
-def row_still_open(plan, root=None):
+def row_still_open(plan, root=None, unquote=False):
     """-> True when the plan row's file (docs/plan/rows/ROW.md in root, else in Fieldkit) says it is not DONE.
 
     A row with many stages (G17.29: front door, cost, waves 1-5) gets one job per stage; one finished stage
@@ -388,7 +388,8 @@ def row_still_open(plan, root=None):
         except OSError:
             continue
         m = re.search(r"^state:\s*(.+)$", text, re.M)
-        return bool(m) and not m.group(1).strip().upper().startswith("DONE")
+        state = m.group(1).strip().strip("\"'") if unquote and m else ""     # a quoted state: "DONE ..."
+        return bool(m) and not (state or m.group(1).strip()).upper().startswith("DONE")
     return False
 
 
@@ -400,9 +401,18 @@ def rows_named(text, root=None):
     mention. Two jobs once built the same row because the brief named it and `--plan` did not."""
     seen = []
     for m in ROW_IN_TEXT.finditer(text or ""):
-        if m.group(1) not in seen and row_still_open(m.group(1), root):
+        if m.group(1) not in seen and row_still_open(m.group(1), root, unquote=True):
             seen.append(m.group(1))
     return seen
+
+
+def split_plans(plan, brief_path, text, root):
+    """-> the rows after --plan (A,B,C); BriefRefused with the whole command when the text names one more."""
+    plans = [x for x in re.split(r"[,\s]+", plan or "") if x]
+    left_out = unnamed_rows_refusal(brief_path, text, plans, root)
+    if left_out:
+        raise BriefRefused(left_out)
+    return plans
 
 
 def unnamed_rows_refusal(brief_path, text, plans, root=None):
@@ -526,11 +536,8 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         raise Parked(strikes.refusal(hits))
     from . import brieflint
     root = cwd or os.getcwd()
-    plans = [x for x in re.split(r"[,\s]+", plan or "") if x]      # --plan A,B: every row the brief serves (G19.161)
+    plans = split_plans(plan, brief_path, text, root)   # --plan A,B: every row the brief serves (G19.161)
     plan = plans[0] if plans else plan
-    left_out = unnamed_rows_refusal(brief_path, text, plans, root)
-    if left_out:
-        raise BriefRefused(left_out)
     missing = brieflint.start_refusals(text, root, plan, title, accept, need_question, need_accept, p)
     if missing:                                        # all of them in one message, never one per try
         raise BriefRefused(brieflint.refusal_text(missing))
@@ -1300,7 +1307,7 @@ def _close(t, status, note, pr, source, gate_fn):
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
     kept, held = stored(t["id"], note), {"id": t["id"], "pr": pr or t.get("pr"), **extra}
     _hold_if_sent_back(held)                           # G19.156: this road holds the pull request too
-    extra = dict(extra, verdict_head=held["verdict_head"]) if held.get("verdict_head") else extra
+    extra = {**extra, "verdict_head": held.get("verdict_head", "")}
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})

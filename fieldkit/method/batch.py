@@ -240,8 +240,12 @@ def sent_back_prs(slug, heads=None):
             why = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
             newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why,
                                                            str(t.get("verdict_head") or "")))   # same second: held
-    return {n: why for n, (_, held, why, head) in newest.items()
-            if held and not (heads and head and heads.get(n) not in (None, head))}
+    return {n: why for n, (_, held, why, head) in newest.items() if held and not _repaired(heads, n, head)}
+
+
+def _repaired(heads, n, judged):
+    """G19.161: True when the pull request's head now is another commit than the one its verdict judged."""
+    return bool(heads and judged and heads.get(n) not in (None, judged))
 
 
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
