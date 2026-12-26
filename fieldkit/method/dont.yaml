@@ -58,6 +58,11 @@ rules:
     cost: "1,186 of 1,897 refusals in 7 days (2026-12-22) were an allowed push refused for the shape of its line; each one costs a model turn and teaches rewording."
     do: "Cut the text that cannot run (quoted notes, bodies written to a file, patterns), then ask the same question about the statement that runs. When the shell could read the quotes another way, keep the door shut."
     proof: tests/test_autopilot_hardlines.py
+  - id: guard.a-verb-is-a-word-of-its-own
+    dont: "Find a git verb with `git ... \\bclean\\b`: the branch name ci/clean-machine-checks read as `git clean`, and fix/rebase-note as a rebase."
+    cost: "2026-12-25: a job was refused its own branch name twice, stayed on no branch, could not push and ended failed; its work folder was gone with one commit that stood on no branch."
+    do: "Match the verb as a word of its own (not glued to `/`, `.`, a letter or a `-` between letters). Test the refused line word for word, next to every real form that must stay refused."
+    proof: tests/test_autopilot_hardlines.py
   - id: guard.natural-forms
     dont: "Accept ONE spelling of an allowed action (`cd DIR && push` yes, `cd DIR ; push` no; `push` yes, `git add && git commit && push` no)."
     cost: "498 refusals a week were stage, commit, then the allowed push (2026-12-22)."
