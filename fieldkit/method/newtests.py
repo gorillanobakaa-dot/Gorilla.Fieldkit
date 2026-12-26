@@ -82,10 +82,12 @@ def _failure(text: str) -> str:
     return "; ".join(named + ([why] if why else [])) or (rows[-1] if rows else "it failed")
 
 
-def skipped_line(text: str) -> str:
-    """One line naming the tests that were skipped here (no console in a hidden job, no pytest plugin): '' when none."""
-    names = [x.split("]", 1)[-1].strip() for x in text.splitlines() if x.startswith("SKIPPED [")]
-    return f"new-tests: {len(names)} skipped here, CI decides: " + "; ".join(n[:90] for n in names[:3]) if names else ""
+_SKIPPED = re.compile(r"^(\S+::\S+) SKIPPED(?: \((.*?)\))?", re.M)
+
+
+def skipped(text: str) -> list:
+    """-> `id (reason)` for each test pytest -v reports as skipped on this computer."""
+    return [f"{i} ({(why or 'no reason').strip()[:60]})" for i, why in _SKIPPED.findall(text)]
 
 
 def gate(root, base="main", run=fkproc.run):
@@ -95,13 +97,13 @@ def gate(root, base="main", run=fkproc.run):
     if not ids or importlib.util.find_spec("pytest") is None:
         return None
     try:
-        r = run([sys.executable, "-m", "pytest", "-q", "-x", "-rfEs", "-p", "no:cacheprovider", *ids], cwd=str(root),
+        r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMIT_S,
                 stdin=subprocess.DEVNULL)
     except (subprocess.TimeoutExpired, OSError):
         return None                                   # slow is not wrong: CI decides
-    if skipped := skipped_line((r.stdout or "")):
-        print(skipped, file=sys.stderr)               # G19.162: said once, never a refusal
+    if r.returncode == 0 and (left := skipped(r.stdout or "")):
+        return "NOTE: not checked on this computer, CI decides: " + "; ".join(left[:MOST])
     if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
         return None
     return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"

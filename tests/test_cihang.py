@@ -7,6 +7,9 @@ import pytest
 
 from fieldkit.method import cihang, ciplan
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("ci_tests", ROOT / ".github" / "ci_tests.py")
 ci = importlib.util.module_from_spec(spec)

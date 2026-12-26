@@ -4,6 +4,9 @@ import time
 
 from fieldkit.thermal import brake, buildguard, fanmode, keeper
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 class Fan:
     """A fake engine: a request changes the mode in the status file (as the engine does at its next cycle)."""

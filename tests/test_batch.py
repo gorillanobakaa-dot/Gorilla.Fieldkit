@@ -15,6 +15,9 @@ import pytest
 
 from fieldkit.method import batch, batchwatch, mergeproof as mp, strikes
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 GEN = """import hashlib, json, pathlib
 cards = sorted(p.name for p in pathlib.Path("cards").glob("*.txt"))
 out = json.dumps({"cards": cards}, indent=1) + "\\n"
