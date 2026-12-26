@@ -7,6 +7,9 @@ import pytest
 
 from fieldkit import rules, rules_lint as L
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ROOT = Path(rules.__file__).resolve().parents[1]
 
 

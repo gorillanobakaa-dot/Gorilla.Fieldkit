@@ -13,6 +13,9 @@ from fieldkit.core import settings
 from fieldkit.leakgate import gate, scenarios as sc, status
 from fieldkit.thermal import watchlog
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 # ------------------------------------------------------------------------------------------- the gate's plan
 def test_the_plan_names_every_run_the_gate_will_start():

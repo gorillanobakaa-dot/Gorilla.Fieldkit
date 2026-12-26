@@ -6,6 +6,9 @@ import pytest
 
 from fieldkit.hog import churn
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 # ---- scan: the gate on the real tree ------------------------------------------------------------------------------
 def test_room_hook_starts_no_new_process():

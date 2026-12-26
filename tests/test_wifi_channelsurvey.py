@@ -11,6 +11,9 @@ import pytest
 
 from fieldkit.wifi import channelsurvey as cs
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def net(ssid, ch, signal=50, width=20, band="2.4"):
     return cs.Network(ssid, ch, cs.freq_of(ch, band), band, signal, width_mhz=width)

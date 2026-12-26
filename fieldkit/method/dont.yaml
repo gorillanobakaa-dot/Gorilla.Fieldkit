@@ -1605,6 +1605,26 @@ rules:
     cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
     do: "`fieldkit ship push` runs them (gate new-tests: at most 12 test functions, 60 s, one process, never a file or the suite). To see it before the push: `fk preflight`."
     proof: "tests/newtests_mutations.yaml"
+  - id: ci.a-test-puts-back-the-module-values-it-changed
+    dont: "Let a test leave a changed module-level list or table behind (hog.registry parts), because it passed alone."
+    cost: "2026-12-25: a test passed alone and failed in CI's order; three CI runs of one change."
+    do: "The leak guard names every STATE_HOLDERS table a test left changed (fieldkit/method/leakguard.py); put it back where the leak starts (a test that runs keeper.tick asks for the fixture `loop_parts_empty`, or patches with monkeypatch); a global fixture that restores the tables before the guard looks blinds it. Rebinding the module's attribute counts too. Add the module to the list when another test breaks that way."
+    proof: "tests/test_g19159_open_parts.py"
+  - id: loop.a-second-repair-round-runs-the-test-body-first
+    dont: "Start a second repair round on the same red test by repeating the last guess."
+    cost: "2026-12-25: three Sonnet rounds changed a list and never ran the test body alone."
+    do: "The first step of every red-fix brief is cookbook procedure repair-round: run each red test alone, 60 seconds, quote what it printed."
+    proof: "tests/test_g19159_open_parts.py"
+  - id: ci.a-skipped-test-is-said-at-the-push
+    dont: "Let the push check pass silently when a chosen test was skipped on this computer (xdist missing)."
+    cost: "2026-12-25: a test needing xdist was skipped on the laptop and failed first in CI."
+    do: "The new-tests gate prints one NOTE line naming each skipped test and why; `fk preflight` shows it."
+    proof: "tests/test_g19159_open_parts.py"
+  - id: gate.a-file-only-test-lists-itself-until-it-has-a-gate
+    dont: "Keep a CI test that only reads repository files with no push gate and no one counting it."
+    cost: "2026-12-25: six red runs for mistakes a check of seconds would have named."
+    do: "`fieldkit ship preflight --audit` lists each such test file; each gets a gate in preflight.yaml or a reason in `file_only_reasons:`; a file with neither is a GAP and the audit exits 3."
+    proof: "tests/test_g19159_open_parts.py"
   - id: gate.a-check-of-seconds-is-a-push-gate-not-only-a-ci-test
     dont: "Leave a check that only reads files (a cookbook step's test path, a list's shape, a row's format) as a CI test alone."
     cost: "2026-12-25: one wrong path in a cookbook step passed the push and cost a 25-minute CI run on two systems; the same day two wrong sums in tests and a don't rule in a missing area each cost a run or a refused push."

@@ -246,6 +246,24 @@ from fieldkit.core import settings as _settings  # noqa: E402
 _real_state_root = _settings.state_root
 
 
+@pytest.fixture
+def loop_parts_empty():
+    """A run of a loop is a new process: a test that runs keeper.tick or marks a part (fieldkit.hog.registry) asks for this,
+    with `pytestmark = pytest.mark.usefixtures("loop_parts_empty")` (G19.159 part 3). It has a patcher of its own, so a
+    test's monkeypatch.undo() cannot put the real tables back mid-test; at the end the real ones are back untouched and the
+    leak guard (tests/conftest.py, after the fixtures) still sees any test that leaks without it. A test that asks for it must not
+    patch these tables itself with the shared monkeypatch: that one is undone AFTER this fixture and would leave its own value."""
+    from fieldkit.hog import registry
+    mp = pytest.MonkeyPatch()
+    for name in ("_PARTS", "_PART_KIDS"):
+        mp.setattr(registry, name, {})
+    mp.setattr(registry, "_KIDS", {"job": None})   # Windows count_children() keeps its job handle here
+    try:
+        yield
+    finally:
+        mp.undo()
+
+
 @pytest.fixture(autouse=True)
 def _no_leaked_state_root():
     """A module first imported while a test patches settings.state_root gets the real one back (tests/_patchleak.py)."""
