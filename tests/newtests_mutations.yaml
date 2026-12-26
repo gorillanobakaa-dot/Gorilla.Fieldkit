@@ -50,3 +50,9 @@
 - file: fieldkit/method/newtests.py
   swap: ['(?:\[WinError 50\]|\[Errno 25\] Inappropriate ioctl)', '(?:\[WinError \d+\]|\[Errno 25\] Inappropriate ioctl|.*not a terminal)']
   why: "a pattern wide enough to excuse a real failure"
+- file: fieldkit/method/newtests.py
+  swap: ['"-v", "-x", "-p"', '"-q", "-x", "-p"']
+  why: "a skipped test is no longer named in one line"
+- file: tests/conftest.py
+  swap: ['    if marked and not _has_console():', '    if False:']
+  why: "a test that needs a console runs in a hidden job and the push is refused for it"

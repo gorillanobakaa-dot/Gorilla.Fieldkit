@@ -9,7 +9,6 @@ import socket
 import subprocess
 import sys
 import threading
-import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -258,13 +257,10 @@ def test_sending_a_big_file_keeps_memory_flat(here):
     with open(big, "wb") as f:
         for _ in range(40):
             f.write(os.urandom(lt.BLOCK))                     # 40 MiB
-    con = receiver()
-    tracemalloc.start()
-    try:
-        r = lt.put_stream(big, retries=0, connect=con)
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
+    from memhelp import peak as _peak
+    got = []
+    peak = _peak(lambda: got.append(lt.put_stream(big, retries=0, connect=receiver())), 12 * lt.BLOCK)
+    r = got[-1]
     assert r["ok"], r
     assert peak < 12 * lt.BLOCK, f"peak {peak / 1e6:.1f} MB for a 40 MiB file: something holds the whole file"
 

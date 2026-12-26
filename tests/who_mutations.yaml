@@ -71,6 +71,36 @@
   - '    if "starts" in r:'
   - '    if True:'
   why: a loop that was never counted did not start 0 programs
+- file: fieldkit/who/storm.py
+  swap:
+  - '        if first is not None:'
+  - '        if False:'
+  why: Sysmon kept records and the storm still reads Security 4688
+- file: fieldkit/who/storm.py
+  swap:
+  - '        return "security 4688", windows_lines(start, end)'
+  - '        return "sysmon", windows_lines(start, end)'
+  why: the answer names a source it did not read
+- file: fieldkit/who/storm.py
+  swap:
+  - 'windows_lines(a, b, script=PS_SYSMON)'
+  - 'windows_lines(a, b)'
+  why: the default path reads the Security log and calls it Sysmon
+- file: fieldkit/who/storm.py
+  swap:
+  - 'out["first_t"] - start > 120'
+  - 'False'
+  why: Sysmon began late and the count is too low with no warning
+- file: fieldkit/who/answers.py
+  swap:
+  - 'usable("pslist", cfg) if question == "busy" else None'
+  - 'find_tool("pslist", cfg) if question == "busy" else None'
+  why: a program whose license is not accepted is started
+- file: fieldkit/who/answers.py
+  swap:
+  - '    tools = [n for n in ("ps", "pidstat")'
+  - '    tools = [n for n in ("ps",)'
+  why: Linux does not name pidstat when it is installed
 # who started NAME in a stretch of time (G19.157)
 - file: fieldkit/who/started.py
   swap:
