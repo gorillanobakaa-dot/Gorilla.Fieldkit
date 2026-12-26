@@ -1891,3 +1891,8 @@ rules:
     cost: "2026-12-26: a hand-over brief for Antigravity has a cap of 4096 characters and carried the plan's one line, which is as long as the next open row's name. A keeper job added a row with a 46-character name; the brief was 4131 characters on Windows and a batch of eight pull requests went red on a test none of them touched. The margin before was 10 characters. The line also said the row's name twice."
     do: "The code keeps the cap: a capped brief gives up the plan line when it has no room (rotate._plan_line, BRIEF_MAX). The plan line names a row once (plan.master_next). The test sets the line itself, short and long, and never reads the real plan. To find such a red: measure what the test reads on the batch commit and on main (`fieldkit plan next` in each tree)."
     proof: "tests/test_antigravity_rotate_300k.py"
+  - id: data.a-reader-takes-the-list-by-its-name
+    dont: "Read 'the first list in the file' or 'the first value that looks right' from a YAML file, or accept a new report because its tests pass on a made-up file that is simpler than the real ones."
+    cost: "2026-12-26: `fk learned` took the first list of each signature file. The real files open with `success: []`, so it read 14 of 305 signatures and said 0 new ones on a day that added three. The made-up file in its tests held one list only, so every test passed and the batch merged it."
+    do: "Take the list by its key (learned._gate_rows: rules, gates, signatures). Before a new report is shown to anyone, run it on the real repository for two spans and hold each count against something counted another way (`grep -c '^- id:' FILE`)."
+    proof: "tests/test_learned.py"

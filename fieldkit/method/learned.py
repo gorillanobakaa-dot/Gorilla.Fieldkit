@@ -86,8 +86,10 @@ class Names:
         return ""
 
 
-def _gate_rows(data):
-    rows = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
+def _gate_rows(data, kind="gates"):
+    """The rows of one YAML file: the list under the kind's own name (rules, gates, signatures). The first list of a
+    signature file is `success: []`, so 14 of 305 signatures were read and two days showed none (G19.191)."""
+    rows = data if isinstance(data, list) else data.get(kind) or next((v for v in data.values() if isinstance(v, list)), [])
     return [r for r in rows if isinstance(r, dict)]
 
 
@@ -186,7 +188,7 @@ def _items(kind, texts):
             out |= {(path, f"{p.get('id')}/{s.get('id')}") for p in data.get("procedures") or []
                     for s in p.get("steps") or [] if isinstance(s, dict)}
         else:
-            out |= {(path, str(r["id"])) for r in _gate_rows(data) if "id" in r}
+            out |= {(path, str(r["id"])) for r in _gate_rows(data, kind) if "id" in r}
     return out
 
 
