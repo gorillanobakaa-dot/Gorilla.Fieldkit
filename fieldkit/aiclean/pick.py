@@ -286,6 +286,9 @@ def run(rows, title, T, c=lambda s, _c: s, read=None, write=None, size=None, cop
     for r in rows:
         r.setdefault("title", title)
     st = Pick(rows)
+    if read is read_key:                              # a key pressed before the list stood there chooses nothing
+        from fieldkit import asking
+        asking.flush_typed()
     write("\x1b[?1049h\x1b[?25l")                     # a screen of its own; the old one comes back after
     try:
         while True:

@@ -68,7 +68,7 @@ import urllib.parse
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
-from fieldkit import proc as fkproc
+from fieldkit import asking, proc as fkproc
 from fieldkit.aiclean import mapper as D, remove as RM, recipes as RC, text as TX, screen as SC
 from fieldkit.aiclean import after as AF, forensic as FX, pick as PK, capture as CAP
 D.TX = TX      # the recipe checker prints its progress in the same language
@@ -992,7 +992,7 @@ def ask(prompt):
             if SC.LAST_LIST and not SC.LAST_LIST[1]:          # a new full list: say once how to open it
                 SC.LAST_LIST[1] = True
                 say("  " + c(TX.t("list_hint", f=SC.LAST_LIST[0]), "cyan"))
-            ans = input(prompt).strip()
+            ans = asking.read(prompt).strip()
             if ans.lower() == "l" and SC.LAST_LIST:              # L: the full list, every path, to copy from
                 say("  " + c(TX.t("list_opened", f=SC.LAST_LIST[0]) if SC.open_file(SC.LAST_LIST[0])
                              else TX.t("list_noopen", f=SC.LAST_LIST[0]), "yellow"))

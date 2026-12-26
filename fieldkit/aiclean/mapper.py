@@ -52,7 +52,7 @@ import time
 
 sys.dont_write_bytecode = True  # leave no __pycache__ behind
 HERE = os.path.dirname(os.path.abspath(__file__))
-from fieldkit import proc as fkproc  # noqa: E402
+from fieldkit import asking, proc as fkproc  # noqa: E402
 from fieldkit.aiclean import catalog as CAT  # noqa: E402
 
 VERSION = "1.0.0"
@@ -1568,7 +1568,7 @@ def main(argv=None):
     finally:
         if a.pause:
             try:
-                input("\n  Press Enter to close this window.")
+                asking.read("\n  Press Enter to close this window.")
             except Exception:
                 pass
 

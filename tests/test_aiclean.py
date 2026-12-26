@@ -202,7 +202,8 @@ class Sandbox(unittest.TestCase):
             "plan": touch(os.path.join(c, "plans", "p.md")),
             "git_scratch": touch(os.path.join(c, "plans", "repo", ".git", "HEAD")),
         }
-        rec = os.path.join(self.root, "roaming", "Claude", "claude-code-sessions", "a", "b")
+        desk = os.path.join(self.root, "roaming") if D.OSK == "w" else os.path.join(home, ".config")   # where Claude Desktop lives here
+        rec = os.path.join(desk, "Claude", "claude-code-sessions", "a", "b")
         os.makedirs(rec)
         with open(os.path.join(rec, "local_aaaa.json"), "w", encoding="utf-8") as fh:
             json.dump({"sessionId": "local_aaaa", "cliSessionId": "22222222-2222-2222-2222-222222222222",
@@ -473,8 +474,12 @@ class AfterClean(unittest.TestCase):
         self.assertLess(abs(got[1] - time.time()), 5)
 
     def test_startup_program_name(self):
-        self.assertEqual(C.AF._exe_of(r'"C:\Program Files\LM Studio\LM Studio.exe" --run-as-service'), "LM Studio")
-        self.assertEqual(C.AF._exe_of(r"C:\x\ollama.exe serve"), "ollama")
+        if os.name == "nt":                 # a path is read the way this system writes it
+            self.assertEqual(C.AF._exe_of(r'"C:\Program Files\LM Studio\LM Studio.exe" --run-as-service'), "LM Studio")
+            self.assertEqual(C.AF._exe_of(r"C:\x\ollama.exe serve"), "ollama")
+        else:
+            self.assertEqual(C.AF._exe_of('"/opt/LM Studio/lm-studio" --run-as-service'), "lm-studio")
+            self.assertEqual(C.AF._exe_of("/usr/bin/ollama serve"), "ollama")
 
     def test_windows_app_packages_are_never_cleaned(self):
         if D.OSK != "w":

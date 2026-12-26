@@ -252,4 +252,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 
 `fieldkit tester-path "fk next"`: runs commands from an empty home; HAND OVER only when no message leaves an open question.
 
-`fieldkit aiclean map|menu|slate|tidy|leftovers|uninstall [--preview] [--only ID]`: the clean-slate harness: map and clean the files of 83 AI tools (`map --preview` lists them; `slate --only cursor --preview` shows one tool alone; short names `fk ai-map`, `fk ai-slate`, `fk ai-clean`).
+`fieldkit aiclean map|slate|tidy|leftovers|uninstall [--preview] [--only ID]`: clean the files of 83 AI tools (`fk ai-slate`).
