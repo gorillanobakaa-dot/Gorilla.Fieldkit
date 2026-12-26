@@ -462,7 +462,8 @@ def refused_alone(work, start, branch, joined, pol, who, base, said):
 def _refused_here(work, before, seen, gaps, base):
     """Why a member that merged cleanly still may not ride: {} when it may."""
     if owners := owner_files(mp._git(work, "diff", "--name-only", before, "HEAD").splitlines()):
-        return {"why": f"changes {', '.join(owners)}: only the owner merges that file"}
+        return {"why": f"changes {', '.join(owners)}: the train never takes a file only the owner changes; "
+                       "`fieldkit ship ci-wait PR --merge` merges it when an approved inbox item names the file"}
     new = [x for x in gaps(work, base) if x not in seen]
     return {"gaps": new, "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"} if new else {}
 

@@ -69,3 +69,13 @@
   - '(?:^|\s)E {3,}(?!'
   - '\bE {3,}(?!'
   why: "the name of a test that passed would be read as what a failed test said"
+
+- file: fieldkit/method/train.py
+  swap: ["    if (why := owner_door(gh, n)) is not None:", "    if False:"]
+  why: an owner-approved guard change merges here and never waits for a train that refuses it
+- file: fieldkit/method/train.py
+  swap: ["    return ownerfiles.finding(files, gh.messages(n)) or \"\"", "    return \"\""]
+  why: a guard change without the owner's yes merges nowhere
+- file: fieldkit/method/train.py
+  swap: ["    if not batch.owner_files(files):", "    if False:"]
+  why: an ordinary change asks GitHub for no commit messages

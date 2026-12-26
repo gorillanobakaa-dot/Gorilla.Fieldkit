@@ -34,6 +34,14 @@ class Gh:
         assert sha == "a" * 40
         return self.runs
 
+    changed, said = ("fieldkit/cli.py",), ""
+
+    def files(self, n):
+        return list(self.changed)
+
+    def messages(self, n):
+        return self.said
+
 
 def test_a_labelled_green_pr_is_left_to_the_train():
     t = train.train_takes(Gh(), 7, now=NOW, pol=POL)
@@ -330,3 +338,46 @@ def test_a_reason_indented_under_its_assert_is_read_and_a_test_name_is_not():
            at + "E       AssertionError: [('proofs.yml', 'prove')]",
            at + "E        +  where [('proofs.yml', 'prove')] = unknown([('budget.yml', 'budget')])"]
     assert train.reasons(log) == ["E   AssertionError: [('proofs.yml', 'prove')]"]
+
+
+
+GUARD = "fieldkit/autopilot/hardlines.py"
+
+
+def _guard_change(monkeypatch, said):
+    """A green PR that changes a guard file; the owner approved inbox item 691, which names that file."""
+    from fieldkit.method import ownerfiles
+    monkeypatch.setattr(ownerfiles.inbox, "items", lambda root: [
+        {"n": 691, "approved": True, "why": f"change {GUARD}"}, {"n": 5, "approved": True, "why": "another file"},
+        {"n": 6, "approved": None, "why": f"change {GUARD}, still waiting"}])
+    gh = Gh(ends=(1, 2))                                   # green for two minutes: far inside the train's window
+    gh.changed, gh.said = (GUARD, "tests/test_x.py"), said
+    return gh
+
+
+def test_an_owner_approved_guard_change_merges_here_and_never_waits_for_the_train(monkeypatch):
+    """2026-12-26: the owner approved inbox 691 at 08:37. The change was green at 09:32; the train left it out four
+    times, and the waiter answered "the merge train merges it" each time."""
+    gh = _guard_change(monkeypatch, "fix\n\nOwner-approved: inbox 691\n")
+    assert train.owner_door(gh, 7) == "" and train.train_takes(gh, 7, now=NOW, pol=POL) is None
+
+
+@pytest.mark.parametrize("said", ["fix, no yes cited", "fix\n\nOwner-approved: inbox 5\n",
+                                  "fix\n\nOwner-approved: inbox 6\n"])
+def test_a_guard_change_without_the_owners_yes_merges_nowhere_and_says_why(monkeypatch, said):
+    gh = _guard_change(monkeypatch, said)
+    gh.runs = Gh(ends=(90, 95)).runs                       # green past the limit: before, the waiter merged it here
+    t = train.train_takes(gh, 7, now=NOW, pol=POL)
+    assert t and f"#7 merges nowhere: only the owner changes {GUARD}" in t["next"]
+
+
+def test_a_change_of_ordinary_files_asks_for_no_commit_messages():
+    gh = Gh()
+    gh.messages = lambda n: pytest.fail("asked GitHub for the messages of an ordinary change")
+    assert train.owner_door(gh, 7) is None and train.train_takes(gh, 7, now=NOW, pol=POL)
+
+
+def test_the_train_says_what_merges_a_guard_change_it_leaves_out(monkeypatch):
+    monkeypatch.setattr(batch.mp, "_git", lambda *a: GUARD + "\n")
+    why = batch._refused_here("w", "before", [], lambda *a: [], "main")["why"]
+    assert GUARD in why and "ci-wait PR --merge" in why and "approved inbox item" in why
