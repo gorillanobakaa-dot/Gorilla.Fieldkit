@@ -1916,3 +1916,8 @@ rules:
     cost: "2026-12-26, found before it cost anyone: the law pack's checksum was about to be pinned while `fieldkit lex get` took the newest lex- release among the 30 newest releases. The next pack would have made every installed version refuse it, and 30 program releases later every version would have said 'no pack is published yet'."
     do: "A pin is the name and the checksum together (sources.yaml pack.tag + pack.sha256); the pinned item is read by its name in one request (winkb._releases: /releases/tags/TAG). A list read to find one item asks for that item."
     proof: "tests/test_winkb.py"
+  - id: gate.a-count-over-every-file-also-runs-at-the-push-on-the-changed-files
+    dont: "Leave a check that counts something across every file of a kind to CI alone, or call a failure known because it has a signature while nothing stops it before the push."
+    cost: "2026-12-22: main was red into the next day because a new test file held two short fixed waits and the count ran only in CI. 2026-12-26: the same count turned the proof tool repair red for half an hour while a release waited on it. The failure had a signature since the first time and no gate."
+    do: "The same detector runs at the push on the files the change touches, in milliseconds (push gate short-waits, fieldkit/method/shortwaits.py); the count over every file stays in CI. A failure seen twice gets its gate in the change that repairs the second one."
+    proof: "tests/test_shortwaits_gate.py"
