@@ -1,16 +1,10 @@
 """P132 (owner, 2026-12-18): every GitHub Action Fieldkit's CI runs is pinned to a full commit SHA, never a moving tag
 (THREAT MODEL: the vendor is the adversary; a retagged action would run new code in every job)."""
-import re
 from pathlib import Path
 
+from fieldkit.method.workflowgates import unpinned
+
 ROOT = Path(__file__).resolve().parents[1]
-USES = re.compile(r"^\s*-?\s*uses:\s*['\"]?([^\s'\"#]+)", re.M)
-SHA = re.compile(r"@[0-9a-f]{40}$")
-
-
-def unpinned(text):
-    """-> every remote action reference in a workflow text that is not pinned to a 40-hex commit SHA."""
-    return [u for u in USES.findall(text) if not u.startswith("./") and "@" in u and not SHA.search(u)]
 
 
 def test_the_check_catches_a_moving_tag():
