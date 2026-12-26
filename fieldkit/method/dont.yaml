@@ -1770,3 +1770,8 @@ rules:
     cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Not verified: why the sweep did not run on the change that added the name."
     do: "A command whose own content is the plan rows gets its line under `content:` with the reason, in the change that adds the short name (as next, rows and progress have). The sweep for a new short name runs before the merge."
     proof: "tests/test_command_sweep_1.py"
+  - id: ci.a-moved-file-is-searched-in-the-e2e-scripts
+    dont: "Change where a command writes a file (a plan row, a state file, a report) without searching .github/e2e for the old path. A pull request runs only the end-to-end script it changes; every other script first runs on main."
+    cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
+    do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
+    proof: ".github/e2e/fast_path.py"
