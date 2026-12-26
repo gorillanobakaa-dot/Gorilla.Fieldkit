@@ -275,8 +275,8 @@ def tidy(root=None):
             moved.append((rel, f"NOT MOVED: {want}/{dest.name} is there too"))
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(root / rel, dest)
-        moved.append((rel, f"{want}/{dest.name}"))
+        how = heldfile.replace_quiet(root / rel, dest)
+        moved.append((rel, f"{want}/{dest.name}" if how == "replaced" else f"NOT MOVED: {how} (held open by a program)"))
     return moved
 
 
