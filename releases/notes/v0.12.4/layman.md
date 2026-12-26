@@ -82,6 +82,16 @@ The third part is the law. Fieldkit could already search UK Acts on your own com
 - After:  They say what it is: a harness your AI works through, unseen. Nobody has to open a terminal. Full control from the terminal is there when you want it.
 - Affects: Everyone reading about Fieldkit for the first time
 
+**Seeing that the harness gets smarter**
+- Before: Each repair added a rule, a cookbook step and a test, but there was no one place to see them. You had to trust that the experience was kept.
+- After:  `fk learned` shows it in a second: how many rules, cookbook steps, tests, checks and known failures were added in the last days, and the newest of each. It reads the project's own history; no AI and no network.
+- Affects: Everyone who wants to check the work instead of trusting it
+
+**The nightly proof that the tests can fail**
+- Before: For three nights the proof run on GitHub lost one machine after two hours and ended red. A test had left a program running, and the proof tool waited for it for ever.
+- After:  The proof tool stops every program a test started, at the test's time limit and after it ends. The release check that found this (no run left red since the last release) held this version until it was repaired.
+- Affects: Nobody directly; it keeps the checks behind every release honest
+
 ## Deliberately not done
 
 - **Two Microsoft helper programs, RAMMap and VMMap, are not used** — They are windows that need a click and give no text. `fk who memory` reads Windows' own records instead.
@@ -193,6 +203,8 @@ This version exists because Fieldkit made its own author's laptop slow, and that
 | 47 Acts and orders; built from the source in about two minutes | 📄 stated in input | fieldkit lex get --from-source on the owner's laptop, 2026-12-26: 46 Acts, 15279 provisions, 1.2 minutes; the redress scheme order added after |
 | A real dispute over a holding deposit, won | 📄 stated in input | skills/fieldkit-lawyer/walkthrough-holding-deposit.md; the owner's own case, personal details removed |
 | The texts now describe a harness, not a terminal toolbox | 📄 stated in input | README.md, docs/outreach/listings.md, docs/outreach/EMAIL-DRAFT.md; rule message.harness-first-terminal-second |
+| `fk learned` counts rules, cookbook steps, tests, checks and known failures from the history | 📄 stated in input | fieldkit lessons learned --days 2 on main, 2026-12-26: 133 rules, 102 cookbook steps, 712 tests, 11 gates, 9 signatures; the rule, gate and signature counts equal a count of the added lines in git diff |
+| The proof run was red three nights and lost one machine each night | 📄 stated in input | GitHub workflow proofs, runs of 2026-12-24, 12-25 and 12-26 (the newest: 51935215910): one prove job of 24 ended with 'The hosted runner lost communication with the server'; fieldkit ship release-ready v0.12.4: FAIL left-red |
 
 
 ---
