@@ -320,7 +320,7 @@ def test_a_thousand_jobs_and_sixty_long_orders_show_whole_under_the_limit(monkey
     monkeypatch.setattr(anchor, "task_status", lambda: {T(i): {"status": "started"} for i in range(1000)})
     text = anchor.injection()
     assert len(text) <= anchor.LIMIT
-    assert "1. Order 0 says one thing." in text and "more left out" in text and "show --all" in text
+    assert "1. Order 0 says one thing." in text and "60. Order 59 says one thing." in text
     assert "Succession order" in text
 
 
@@ -330,3 +330,10 @@ def test_the_file_keeps_every_order_word_for_word(monkeypatch):
     assert all(o in anchor.load()["order"] for o in [f"Order {i} says one thing. " + "More words about it. " * 40
                                                       for i in range(60)])
     assert "More words about it." in anchor.write(every=True)
+
+
+def test_orders_that_do_not_fit_are_counted_with_the_command(monkeypatch):
+    _orders(400)
+    text = anchor.injection()
+    assert len(text) <= anchor.LIMIT
+    assert "more left out: `fieldkit zero anchor show --all`" in text and "1. Order 0 says one thing." in text
