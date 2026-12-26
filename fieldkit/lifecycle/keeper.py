@@ -1542,12 +1542,21 @@ def rule_behind_update(p, cfg, st, ctx):
     return out
 
 
+def _combo_clear(p, st, depth):
+    """-> (GitHub's main now, the record of requests proven clear against that ONE main; a new main or depth starts it empty)."""
+    clear = st.setdefault("combo_clear", {})     # G19.132: two commits never change
+    main_head = getattr(p, "main_head", None)
+    main = main_head() if main_head else ""
+    if clear.get("main") != main or clear.get("depth") != depth:
+        clear.clear()
+        clear.update(main=main, depth=depth, heads=[])
+    return main, clear
+
+
 def rule_combo_guard(p, cfg, st, ctx):
     """F4: a CLEAN PR with auto-merge on and green CI whose files (or folders) main changed since its CI ran gets
     update-branch once per head: its CI then tests the real combination before GitHub merges it. Others are not touched."""
     out, depth = [], int(cfg.get("depth", 2))
-    clear = st.setdefault("combo_clear", {})     # G19.132: requests proven clear against ONE main; two commits never change
-    main_head = getattr(p, "main_head", None)
     for pr in ctx["prs"]:
         n, head = pr["number"], pr["headRefOid"]
         if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
@@ -1555,10 +1564,7 @@ def rule_combo_guard(p, cfg, st, ctx):
         key = f"combo:{n}:{head}"
         if key in st["done"] or ctx["ci"](head)[0] != "green":
             continue
-        main = main_head() if main_head else ""
-        if clear.get("main") != main or clear.get("depth") != depth:
-            clear.clear()
-            clear.update(main=main, depth=depth, heads=[])
+        main, clear = _combo_clear(p, st, depth)
         if main and head in clear["heads"]:
             continue                             # 2026-12-26: two questions per green request in every round, same answer
         probe = getattr(p, "combo_clash", None)
