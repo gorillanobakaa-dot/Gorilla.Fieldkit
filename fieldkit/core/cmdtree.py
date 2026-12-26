@@ -706,6 +706,9 @@ def signature_gate(root):
 NAMING = ("docs", "rules", "skills", "README.md", "INSTALL.md", "AGENTS.md", "fieldkit")
 #: the closed plan table: the plan-rows gate refuses every edit in it, so a command removed later stays named there
 FROZEN = "docs/P53-ACTION-PLAN.md"
+#: a closed master plan (fieldkit/planclose.py): the gate plan-closed refuses every edit in it, so the same holds.
+#: 2026-12-26: the first close was refused at the push for a command an old row of 2026-12-11 names
+CLOSED_PLANS = "docs/plan/closed/"
 
 
 def naming_files(root):
@@ -716,8 +719,9 @@ def naming_files(root):
                        text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         raise RuntimeError(f"the files of {root} cannot be listed: {(r.stderr or '').strip()[:200]}")
-    return [f for f in r.stdout.splitlines() if f != FROZEN and (f == "fieldkit/desk/tools.yaml"
-            or f.endswith(".py" if f.startswith("fieldkit/") else (".md", ".yaml", ".yml", ".py")))]
+    return [f for f in r.stdout.splitlines() if f != FROZEN and not f.startswith(CLOSED_PLANS)
+            and (f == "fieldkit/desk/tools.yaml"
+                 or f.endswith(".py" if f.startswith("fieldkit/") else (".md", ".yaml", ".yml", ".py")))]
 
 
 def named_command_findings(root=None, t=None):
