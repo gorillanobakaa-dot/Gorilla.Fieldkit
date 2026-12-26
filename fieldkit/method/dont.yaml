@@ -1811,3 +1811,8 @@ rules:
     cost: "2026-12-26: `fk review` took a, p, f and `fk inbox list` took a, f, d. After `a` on one request the screen closed at once and the next `a` went to the shell. `a` at a page line turned the page silently. The owner could not tell what approves where."
     do: "One key set on every list (inbox_index.KEYS). The answer of one request stays on screen with its time until Enter (OneView.recorded). A key that does nothing writes one line (inbox_index.dead, pager.Budget._live_key)."
     proof: "tests/test_inbox_index.py"
+  - id: gate.a-file-nobody-may-edit-is-read-by-no-gate-that-asks-for-an-edit
+    dont: "Build an archive that a gate forbids to edit and leave it in the reach of gates that ask for an edit."
+    cost: "2026-12-26: the first close of the master plan was refused at the push. A row of 2026-12-11 names a command removed later; gate named-commands asked to reword it, gate plan-closed forbids it. The owner had waited ten hours for the close."
+    do: "A folder a gate freezes is left out of every reader that asks for a rewording, in the same change that creates the folder (cmdtree.CLOSED_PLANS beside cmdtree.FROZEN). Close a plan once on a copy before telling the owner it works."
+    proof: "tests/test_signature_commands.py"
