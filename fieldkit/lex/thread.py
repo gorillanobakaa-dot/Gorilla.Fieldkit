@@ -87,18 +87,22 @@ def status(p):
     return "ignored" if len(p["ignored_in"]) >= 2 else "open"
 
 
+def _corrected(p, res, why):
+    """One point takes the reader's word: answered, back to open, or ignored (counted as skipped twice)."""
+    p["judged"] = str(why or "judged by a reader")
+    p["answer"] = res if res in ANSWERS else None
+    if res == "ignored":
+        p["ignored_in"] = [*p["ignored_in"], *["reader"] * max(0, 2 - len(p["ignored_in"]))]
+
+
 def judge(points, judged):
     """A reader's corrections. -> '' when applied, else what is wrong with them."""
     by = {str(p["id"]): p for p in points}
     for key, row in judged.items():
-        res = (row or {}).get("resolution") if isinstance(row, dict) else None
+        res = row.get("resolution") if isinstance(row, dict) else None
         if key not in by or res not in JUDGE:
             return f"point {key}: there is no such point, or its resolution is not one of {', '.join(JUDGE)}"
-        p = by[key]
-        p["judged"] = str(row.get("why") or "judged by a reader")
-        p["answer"] = res if res in ANSWERS else None
-        if res == "ignored" and len(p["ignored_in"]) < 2:
-            p["ignored_in"] = [*p["ignored_in"], *["reader"] * (2 - len(p["ignored_in"]))]
+        _corrected(by[key], res, row.get("why"))
     return ""
 
 
