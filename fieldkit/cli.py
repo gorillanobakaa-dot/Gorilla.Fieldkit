@@ -2394,6 +2394,10 @@ def build_parser():
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
     asn.add_argument("args", nargs=argparse.REMAINDER)
     asn.set_defaults(fn=lambda a: __import__("fieldkit.sessioncontrol.engine", fromlist=["x"]).agent_sessions_main(a.args))
+    acl = sub.add_parser("aiclean", add_help=False,
+                         help="map and clean the files of 83 AI tools (map | menu | slate | tidy | leftovers | uninstall)")
+    acl.add_argument("args", nargs=argparse.REMAINDER)
+    acl.set_defaults(fn=lambda a: __import__("fieldkit.aiclean.cli", fromlist=["main"]).main(a.args))
     wkb = sub.add_parser("win-kb", add_help=False,
                          help="Microsoft's own Windows documentation, searched offline, with the learn.microsoft.com "
                               "address to cite (get | find WORDS | status | sources)")
@@ -4810,6 +4814,9 @@ def _main(argv=None):
     if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
         from .desk import programs
         return programs.main(args[1:])
+    if args[:1] == ["aiclean"]:                       # map and clean 83 AI tools (fieldkit/aiclean, G19.197)
+        from .aiclean import cli as aiclean_cli
+        return aiclean_cli.main(args[1:])
     if args[:1] == ["win-kb"]:                        # Microsoft's Windows documentation, searched offline (fieldkit/winkb, G9.7)
         from .winkb import cli as winkb_cli
         return winkb_cli.main(args[1:])

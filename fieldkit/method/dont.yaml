@@ -1936,3 +1936,8 @@ rules:
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
     do: "Read the verdict job of the red run first (`fieldkit gh log RUN`, the lines it prints before its exit code) and count every reason; say a time only for all of them. Cookbook: release-held-by-a-red-run, step H3."
     proof: "tests/test_redleft.py"
+  - id: tool.a-tool-built-beside-fieldkit-gets-its-fold-in-row-the-same-day
+    dont: "Build a tool in a folder beside Fieldkit (a toolbox, the Desktop, a scratch folder) and leave it there with only short names on one laptop."
+    cost: "2026-12-26: the cleaner of 83 AI tools (version 30, 13 files) lived in the Toolbox while Fieldkit carried an older cleaner of 10 apps. The names fk ai-map and fk ai-slate worked on one laptop only, no harness was named for cleaning, and a person reading the list never found them. Folding it in (G19.197) took a whole job."
+    do: "The day a tool is built beside Fieldkit, open a plan row to fold it in (`fieldkit plan rows`), with the date and the part that is left; the row names the larger tool as the one that wins. Cookbook: ai-clean-slate."
+    proof: "tests/test_aiclean.py"
