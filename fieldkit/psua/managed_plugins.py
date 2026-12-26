@@ -8,9 +8,9 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from fieldkit import proc as fkproc
-from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from .discovery import DiscoveredItem
@@ -99,20 +99,16 @@ def _codex_registered(path: Path, name: str, section: str = "plugins") -> bool:
     return name in entries
 
 
-def _remove_codex_mcp(item: DiscoveredItem, path: Path, home: Path, env: dict[str, str]) -> str:
-    name = item.name.removeprefix("mcp:")
-    if Path(item.config_path) != path or not _codex_registered(path, name, "mcp_servers"):
-        raise ProviderError("This MCP server is no longer registered in the selected Codex profile.")
-    _run("codex", ["mcp", "remove", name], home, env)
-    if _codex_registered(path, name, "mcp_servers"):
-        raise ProviderError("Codex still lists the selected MCP server.")
-    return "codex"
-
-
 def _remove_codex(item: DiscoveredItem, home: Path, env: dict[str, str]) -> str:
     path = _scope_path(home / ".codex" / "config.toml", home)
     if item.name.startswith("mcp:"):
-        return _remove_codex_mcp(item, path, home, env)
+        name = item.name.removeprefix("mcp:")
+        if Path(item.config_path) != path or not _codex_registered(path, name, "mcp_servers"):
+            raise ProviderError("This MCP server is no longer registered in the selected Codex profile.")
+        _run("codex", ["mcp", "remove", name], home, env)
+        if _codex_registered(path, name, "mcp_servers"):
+            raise ProviderError("Codex still lists the selected MCP server.")
+        return "codex"
     name, marketplace = item.name.split("@")
     cache = _scope_path(home / ".codex" / "plugins" / "cache" / marketplace / name, home)
     if Path(item.config_path) != path or not _codex_registered(path, item.name):
