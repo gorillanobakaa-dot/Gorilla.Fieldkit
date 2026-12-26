@@ -18,7 +18,7 @@
   swap: ['shippreflight.preflight(work, base, at="batch")', 'shippreflight.preflight(work, base)']
   why: "the merge queue asks the gates as a push does, new-tests among them"
 - file: fieldkit/method/newtests.py
-  swap: ['"-q", "-x", "-rfEs", "-p"', '"-q", "-x", "-p"']
+  swap: ['"-v", "-x", "-p"', '"-q", "-x", "-p"']
   why: "a skipped test is no longer named in one line"
 - file: tests/conftest.py
   swap: ['    if marked and not _has_console():', '    if False:']
