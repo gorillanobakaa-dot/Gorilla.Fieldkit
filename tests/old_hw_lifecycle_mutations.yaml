@@ -90,7 +90,7 @@
   - '    from memhelp import peak'
   - '    import tracemalloc; tracemalloc.start(); peak = lambda f, l: (f(), tracemalloc.get_traced_memory()[1])[1]'
   why: a test starts tracemalloc by hand again and is judged on one measure
-- file: tests/test_old_hw_lifecycle.py
+- file: tests/test_package_wide_scans.py
   swap:
   - '+ r"\s*\(|from\s+tracemalloc'
   - '+ r"\s*\(|fromx\s+tracemalloc'

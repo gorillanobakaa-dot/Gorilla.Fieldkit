@@ -3,7 +3,6 @@ the guard below makes `Path.read_text` / `read_bytes` on a named log fail, so th
 import hashlib
 import json
 import pathlib
-import re
 import struct
 import time
 
@@ -255,21 +254,3 @@ def test_the_benchmark_never_reads_a_whole_file_to_hash_it(tmp_path, monkeypatch
         raise AssertionError("the whole file was read into memory")
     monkeypatch.setattr(pathlib.Path, "read_bytes", whole)
     assert benchmark.digest(f) == hashlib.sha256(b"abc").hexdigest()
-
-
-_BY_HAND = re.compile(r"tracemalloc\s*\.\s*" + "start" + r"\s*\(|from\s+tracemalloc\s+import[^\n]*\b" + "start" + r"\b")
-
-
-def _starts_by_hand(text):
-    return bool(_BY_HAND.search(text))
-
-
-def test_no_test_file_starts_tracemalloc_outside_the_shared_helper():
-    """G19.163 part 2: one measure of a memory peak is judged on another thread's bytes; peak() in memhelp.py measures again."""
-    planted = "import tracemalloc\n" + "tracemalloc." + "start()\n"
-    assert _starts_by_hand(planted) and _starts_by_hand("from tracemalloc import " + "start\n")
-    assert not _starts_by_hand("import tracemalloc\ntracemalloc.get_traced_memory()\n")
-    tests = pathlib.Path(__file__).parent
-    offenders = sorted(str(p.relative_to(tests)) for p in tests.rglob("*.py")
-                       if p.name != "memhelp.py" and _starts_by_hand(p.read_text(encoding="utf-8", errors="replace")))
-    assert not offenders, f"start tracemalloc by hand, use memhelp.peak(): {offenders}"

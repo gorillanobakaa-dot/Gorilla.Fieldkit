@@ -1,6 +1,7 @@
 """Checks that read every module of the package, taken out of slow test files so that every code change can run them
 (tests/testmap.yaml, `fieldkit/*.py`). 2026-12-22: a stage that made its own release reached main because the check that
 reads every module was not chosen for that pull request; main was red and nobody saw it for an hour."""
+import re
 from pathlib import Path
 
 import pytest
@@ -140,3 +141,21 @@ def test_the_english_in_the_code_is_the_english_of_the_table_and_no_word_is_left
             "vision_check.py", "leaks.py", "churn.py", "reasons"} <= {f for f, *_ in told}
     assert [(f, k) for f, table, k, english in told if uilang.words(table)["en"].get(k) != english] == []
     assert set(uilang.words(review_blocks.TABLE)["en"]) == {k for _, table, k, _ in told if table == review_blocks.TABLE}
+
+
+_BY_HAND = re.compile(r"tracemalloc\s*\.\s*" + "start" + r"\s*\(|from\s+tracemalloc\s+import[^\n]*\b" + "start" + r"\b")
+
+
+def _starts_by_hand(text):
+    return bool(_BY_HAND.search(text))
+
+
+def test_no_test_file_starts_tracemalloc_outside_the_shared_helper():
+    """G19.163 part 2: one measure of a memory peak is judged on another thread's bytes; peak() in memhelp.py measures again."""
+    planted = "import tracemalloc\n" + "tracemalloc." + "start()\n"
+    assert _starts_by_hand(planted) and _starts_by_hand("from tracemalloc " + "import start\n")
+    assert not _starts_by_hand("import tracemalloc\ntracemalloc.get_traced_memory()\n")
+    tests = Path(__file__).parent
+    offenders = sorted(str(p.relative_to(tests)) for p in tests.rglob("*.py")
+                       if p.name != "memhelp.py" and _starts_by_hand(p.read_text(encoding="utf-8", errors="replace")))
+    assert not offenders, f"start tracemalloc by hand, use memhelp.peak(): {offenders}"

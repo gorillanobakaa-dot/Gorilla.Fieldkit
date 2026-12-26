@@ -102,7 +102,7 @@
   also: true
   tests:
     - tests/test_gather.py
-    - tests/test_old_hw_lifecycle.py
+    - tests/test_package_wide_scans.py
     - tests/test_slow_first_sign.py
     - tests/test_start_waits.py
     - tests/test_testcost.py
