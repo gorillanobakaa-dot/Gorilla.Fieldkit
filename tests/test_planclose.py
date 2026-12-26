@@ -285,6 +285,7 @@ def test_a_row_of_a_closed_plan_is_found_and_listed(tmp_path, capsys):
     assert dest.name in capsys.readouterr().out
 
 
+@pytest.mark.timeout(600)        # 5,000 files on a Windows runner: about 30 s on the L15, never a gate on time
 def test_closing_5000_rows_keeps_time_and_memory_bounded(tmp_path):
     d = tmp_path / planrows.DONE
     d.mkdir(parents=True)
