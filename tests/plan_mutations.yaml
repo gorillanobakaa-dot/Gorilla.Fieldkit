@@ -45,3 +45,8 @@
   - '        done = [i for i in ids if is_done(st.get(i, "")) or (i in mg and st.get(i, "PLANNED") == "PLANNED")]'
   - '        done = [i for i in ids if is_done(st.get(i, "")) or i in mg]'
   why: a hand-written status (PARTIAL) wins over a merge
+- file: fieldkit/plan.py
+  swap:
+  - '.removeprefix(f"{work[0]}: ")'
+  - '.strip()'
+  why: a row that opens with its own name is named twice in the plan line (G19.188)

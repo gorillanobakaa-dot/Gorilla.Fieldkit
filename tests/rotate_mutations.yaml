@@ -175,3 +175,12 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["else next_step(row, tp, owner)", "else next_step(row, tp, True)"]
   why: "the hook passes the turn's kind to the step"
+- file: fieldkit/tokens/rotate.py
+  swap: ['    if not pl or (agent == "antigravity" and used + len(pl) + 2 >= BRIEF_MAX):', '    if not pl:']
+  why: "a long plan row pushes a capped brief past its limit (G19.188)"
+- file: fieldkit/tokens/rotate.py
+  swap: ['    if not pl or (agent == "antigravity" and used + len(pl) + 2 >= BRIEF_MAX):', '    if not pl or (agent == "antigravity" and used + len(pl) + 2 > BRIEF_MAX):']
+  why: "the brief is one character over the cap (G19.188)"
+- file: fieldkit/tokens/rotate.py
+  swap: ['    if not pl or (agent == "antigravity" and used + len(pl) + 2 >= BRIEF_MAX):', '    if not pl or used + len(pl) + 2 >= BRIEF_MAX:']
+  why: "an agent with no cap loses the plan line (G19.188)"

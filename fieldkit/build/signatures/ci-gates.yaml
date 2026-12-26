@@ -1173,3 +1173,11 @@ signatures:
   source: "PR 3446 run 51968247608 on 2026-12-26 15:30, both systems: assert ('Z1', 'C2b', 'C4') == ('Z1', 'C3', 'C4')"
   cause: "A step was typed by hand between C2 and C3 of the procedure 'change'. A test of the cookbook's own door adds a step after C2 of the real cookbook and expects C3 to follow."
   fix: "Put the new step where no test names its neighbours (after C4b), or add it with `fieldkit cookbook add ID PROCEDURE --after STEP`. Before a hand edit, search tests/ for the ids of the two steps around it."
+
+- id: ci-capped-brief-over-its-limit-by-the-plan-line
+  pattern: "test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle: assert [0-9]+ < 4096"
+  whole_log: true
+  gate: tests/test_antigravity_rotate_300k.py
+  source: "batch 3447 run 51968981444 on 2026-12-26 15:50, shard (windows-latest, 4) only: assert 4131 < 4096"
+  cause: "The Antigravity hand-over brief carried the real plan's one line. A new plan row with a 46-character name made the line 215 characters instead of 170. Linux stayed under the cap because its temporary paths are shorter."
+  fix: "rotate._plan_line leaves the plan line out of a capped brief that has no room. Set aside the pull request that added the long row (fieldkit ship ready PR --pending WHY) and declare it again after the repair is on main."

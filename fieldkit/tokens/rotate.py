@@ -1039,6 +1039,19 @@ def _worktree_head(folder):
     return head if result.returncode == 0 and re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", head) else None
 
 
+BRIEF_MAX = 4096       # a capped launch brief (Antigravity; 4193 of 4096 chars with the plan line, PR 1021)
+
+
+def _plan_line(agent, used):
+    """The plan's one line for a brief of `used` characters; "" when a capped brief has no room left for it. The line
+    is as long as the next open row's name and text, so the cap is kept here, never by the plan staying short (G19.188)."""
+    from .. import plan as harness_plan
+    pl = harness_plan.line(progress=False)
+    if not pl or (agent == "antigravity" and used + len(pl) + 2 >= BRIEF_MAX):
+        return ""
+    return f"\n{pl}\n"
+
+
 def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=None, *, job_id=None, plan_file=None,
              ci_runs=(), cwd=None, learned="", plan=None, accept=None):
     """Write the note + the dated PLAN.md section. -> {note, plan, plan_written, brief, row, report}. P24: no rotation
@@ -1202,9 +1215,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     if honest:
         brief += ("\nHONESTY: the hand-over's claims were NOT backed (fieldkit honesty check): "
                   + "; ".join(f"{x['kind']} {x['detail']}" for x in honest) + ". Verify them before relying on them.\n")
-    from .. import plan as harness_plan
-    pl = harness_plan.line(progress=False)        # the brief has a size cap (4193 of 4096 chars with it, PR 1021)
-    brief += f"\n{pl}\n" if pl else ""
+    brief += _plan_line(a.name, len(brief))
     cum_section = (
         "\n## Cumulative Done\n\n" + "\n".join(f"- {d}" for d in prior_done) + "\n"
         if prior_done else ""
