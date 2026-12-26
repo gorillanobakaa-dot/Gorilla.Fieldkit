@@ -310,7 +310,7 @@ def switch_off_windows(entry, on=False):
         sysdir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
         r = fkproc.run([os.path.join(sysdir, "schtasks.exe"), "/change", "/tn", entry["how"],
                             "/enable" if on else "/disable"],
-                           capture_output=True, text=True, timeout=60, creationflags=NOWIN, stdin=subprocess.DEVNULL)
+                           capture_output=True, text=True, timeout=60, moving=True, creationflags=NOWIN, stdin=subprocess.DEVNULL)
         if r.returncode != 0:
             raise OSError((r.stderr or r.stdout or "schtasks refused").strip())
 
@@ -371,12 +371,12 @@ def switch_off_posix(entry, on=False):
             fh.write(txt)
     elif kind == "systemd":
         r = fkproc.run(["systemctl", "--user", "enable" if on else "disable", entry["how"]],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, moving=True)
         if r.returncode != 0:
             raise OSError((r.stderr or "systemctl refused").strip())
     elif kind == "launchd":
         r = fkproc.run(["launchctl", "enable" if on else "disable", "gui/%d/%s" % (os.getuid(), entry["how"])],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, moving=True)
         if r.returncode != 0:
             raise OSError((r.stderr or "launchctl refused").strip())
 

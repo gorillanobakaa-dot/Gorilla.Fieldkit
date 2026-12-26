@@ -297,7 +297,7 @@ def live_keep_ids(extra=(), fieldkit=None):
     ids = {x.strip().lower() for x in extra if x and x.strip()}
     if fieldkit:
         try:
-            r = fkproc.run([fieldkit, "zero", "--json"], capture_output=True, text=True, timeout=30)
+            r = fkproc.run([fieldkit, "zero", "--json"], capture_output=True, text=True, timeout=30, moving=True)
             station = ((json.loads(r.stdout or "{}").get("net") or {}).get("zero") or {}).get("station") or ""
             m = re.match(r"\w+:([0-9a-f]{6,})@", station)
             if m:
@@ -376,7 +376,7 @@ def git_ignored(path):
         return False
     try:
         r = fkproc.run([git, "-C", os.path.dirname(path), "check-ignore", "-q", path],
-                           capture_output=True, timeout=30)
+                           capture_output=True, timeout=30, moving=True)
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False

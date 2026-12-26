@@ -131,7 +131,7 @@ INTERPRETERS = ("node", "bun", "deno", "python", "python3")
 def _process_names():
     """(names, scripts): program names, plus the script names run by node/python (exact matches only)."""
     if D.OSK == "w" and sys.platform == "win32":
-        out = fkproc.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=30,
+        out = fkproc.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=30, moving=True,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
         return [l.split('","')[0].strip('"') for l in out.splitlines() if l], []
     if D.OSK == "l":
@@ -144,7 +144,7 @@ def _process_names():
                 except OSError:
                     pass                          # the process ended
     else:                                         # "comm" is cut short by ps, so read the arguments
-        out = fkproc.run(["ps", "-axo", "args="], capture_output=True, text=True, timeout=30).stdout
+        out = fkproc.run(["ps", "-axo", "args="], capture_output=True, text=True, timeout=30, moving=True).stdout
         cmds = [l.split() for l in out.splitlines()]
     names, scripts = [], []
     for c in cmds:
@@ -830,14 +830,14 @@ def takeover(path, log):
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         who = fkproc.run([os.path.join(sysdir, "whoami.exe"), "/user", "/fo", "csv", "/nh"], capture_output=True,
-                             text=True, timeout=10, creationflags=flags).stdout
+                             text=True, timeout=10, moving=True, creationflags=flags).stdout
         sid = D.USER_SID or who.strip().split(",")[-1].strip('"')
         if not re.fullmatch(r"S-1-(?:\d+-)+\d+", sid or ""):
             return False
         fkproc.run([os.path.join(sysdir, "takeown.exe"), "/f", path, "/r", "/skipsl"], capture_output=True,
-                       timeout=600, creationflags=flags, stdin=subprocess.DEVNULL)
+                       timeout=600, moving=True, creationflags=flags, stdin=subprocess.DEVNULL)
         r = fkproc.run([os.path.join(sysdir, "icacls.exe"), path, "/grant", "*%s:F" % sid, "/t", "/c", "/q"],
-                           capture_output=True, timeout=600, creationflags=flags, stdin=subprocess.DEVNULL)
+                           capture_output=True, timeout=600, moving=True, creationflags=flags, stdin=subprocess.DEVNULL)
         log.append("OWNED   %s  (takeown + icacls: it belongs to you again)" % path)
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -1746,7 +1746,7 @@ def lmstudio_loaded(running):
         if not exe or not os.path.isfile(exe):
             continue
         try:
-            r = fkproc.run([exe, "ps", "--json"], capture_output=True, text=True, timeout=30,
+            r = fkproc.run([exe, "ps", "--json"], capture_output=True, text=True, timeout=30, moving=True,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             rows = json.loads(r.stdout[r.stdout.find("["):] or "[]")
         except Exception:

@@ -134,9 +134,9 @@ def row(area, label, status, path="", bytes_=0, how="fx_h_info", tone="info", **
     return dict(area=area, label=label, status=status, path=path, bytes=bytes_, how=how, tone=tone, kw=kw)
 
 
-def _hidden_run(cmd, timeout=180):
+def _hidden_run(cmd, idle=180):
     try:
-        return fkproc.run(cmd, capture_output=True, text=True, timeout=timeout, errors="replace",
+        return fkproc.run(cmd, capture_output=True, text=True, timeout=idle, moving=True, errors="replace",
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout or ""
     except (OSError, subprocess.SubprocessError):
         return ""
