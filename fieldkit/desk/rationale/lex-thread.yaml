@@ -1,0 +1,8 @@
+problem: A dispute runs over many letters, and the points nobody answered get lost among them.
+without_it: By the fifth letter you no longer know what you asked, and the office counts on that.
+analogy: A shopping list you tick off across several trips; what is still unticked goes on the next trip.
+it_term: dialogue state tracking of correspondence
+protects_against: The risk of a point being dropped because it was ignored often enough.
+how_it_works: It reads your messages and their replies in the order sent. It keeps each point as open, answered or ignored
+  twice, and prints the list to repeat.
+limits: It is a reading aid, not legal advice. It matches by shared words, so a reader must check each flag.

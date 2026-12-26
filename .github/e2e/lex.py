@@ -39,4 +39,11 @@ fk("find", "anything", expect=3)                          # nothing installed: i
 (d / "them.txt").write_text("Thank you for your email. Please submit a formal complaint through the proper channel. That is not our responsibility.", encoding="utf-8")
 rep = json.loads(fk("silence", "--asked", str(d / "me.txt"), "--reply", str(d / "them.txt"), "--json", expect=3).stdout)
 assert rep["ignored"] and any(t["tactic"] == "procedural_rerouting" for t in rep["turns"][0]["tactics"]), rep
+me, them = str(d / "me.txt"), str(d / "them.txt")           # a whole exchange: the same reply twice is a choice
+st = json.loads(fk("thread", "--me", me, "--them", them, "--json").stdout)
+assert st["open"] and not st["ignored"], st                 # skipped once: open, an oversight
+st = json.loads(fk("thread", "--me", me, "--them", them, "--me", me, "--them", them, "--json", expect=3).stdout)
+assert st["ignored"] and st["next_message"] and len(st["points"]) == len(st["ignored"]), st
+fk("thread", "--them", them, expect=2)                      # the first message must be your own
+fk("get", "--act", "eur/2016/679", expect=1)                # an address of a type that is not taken: refused, no network
 print("PASS: lex e2e")

@@ -83,6 +83,8 @@ PLAYBOOK: dict[EvasionTactic, TacticProfile] = {
             "you need to contact",
             "as per our complaints process",
             "raise it with",
+            "complaints portal",
+            "complaints procedure",
         ),
         legal_implication = (
             "May constitute administrative obstruction where the agency has a statutory "
@@ -120,13 +122,18 @@ PLAYBOOK: dict[EvasionTactic, TacticProfile] = {
             "that is a decision for",
             "we are instructed by",
             "we act on behalf of",
+            "company policy",
+            "our standard template",
+            "cannot be changed",
+            "cannot be amended",
+            "head office",
         ),
         legal_implication = (
             "An agency acting as the landlord's agent is vicariously bound by the "
             "landlord's obligations. Claiming lack of authority may be a false "
             "statement. Record any such claim and seek written confirmation of the "
-            "landlord's direct contact details - failure to provide them may breach "
-            "the Tenant Fees Act 2019 disclosure requirements."
+            "landlord's name and address - a tenant's written request for them is a "
+            "right under section 1 of the Landlord and Tenant Act 1985."
         ),
         severity     = 3,
         counter_moves = (
@@ -181,6 +188,9 @@ PLAYBOOK: dict[EvasionTactic, TacticProfile] = {
             "as per our earlier",
             "we already explained",
             "refer to our letter of",
+            "matter closed",
+            "matter is now closed",
+            "as previously explained",
         ),
         legal_implication = (
             "Asserting a false resolution in writing may constitute misrepresentation. "
@@ -320,6 +330,10 @@ PLAYBOOK: dict[EvasionTactic, TacticProfile] = {
             "we have no record",
             "this was not raised previously",
             "you are mistaken",
+            "we accept your withdrawal",
+            "your decision to withdraw",
+            "as you have decided not to proceed",
+            "you no longer wish to proceed",
         ),
         legal_implication = (
             "A written rebuttal citing contemporaneous evidence (inspection reports, "

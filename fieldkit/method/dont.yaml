@@ -1866,8 +1866,18 @@ rules:
     cost: "2026-12-26 (row G17.29): the weekly cost was proved for Claude Code and Gorilla OpenCode only; Codex, Antigravity, agy, Claude Desktop and the five stores that are not read had no test, and no CI job fetched the ready program on Linux."
     do: "Each adapter gets one hand-made fixture (tests/fixtures/agent_stores) and one count test, or a not_read sentence the test holds word for word; a swap row in tests/session_agents_mutations.yaml for each. The fetch runs on a clean ubuntu job (.github/e2e/auditbin_fetch.py); a system with no job (macOS) is named as not proven."
     proof: "tests/test_session_one_reader.py"
+  - id: data.a-download-address-names-the-repository-as-it-is-called
+    dont: "Write the repository's name a second time in a data file that a download reads, or call a pack done when nobody fetched it the way a user does."
+    cost: "2026-12-26: `fieldkit lex get` answered 404 for every user since 2026-12-09. The sources.yaml of the law pack and of the Windows help pack named gorillanobakaa-dot/Fieldkit, a name the repository does not have, and the law pack was never published. The public texts said the law is searched offline with nothing to build; the owner found out by asking what the law tools can do."
+    do: "A test holds each pack's repo line to fieldkit/core/release_update.yaml. After a pack is published, run the user's own commands on a clean folder (`fieldkit lex get`, then `fieldkit lex find WORDS`) before the row says done. Until a pack exists, `fieldkit lex get --from-source` builds the same index in about two minutes."
+    proof: "tests/test_lex.py"
   - id: loop.a-resting-loop-still-moves-what-waits
     dont: "Rest a whole loop for its cost when one of its cheap steps is the only thing that starts what everybody waits for."
     cost: "2026-12-26: a keeper round of 309 CPU-seconds rested 43 minutes; nothing else started the merge train, so nothing merged for 51 minutes with 10 pull requests queued."
     do: "The step others wait for runs during the rest as a small loop of its own (keeper.train_look), with its own name and cost in loops.jsonl."
     proof: "tests/test_keeper_train_look.py"
+  - id: data.a-row-number-is-taken-once
+    dont: "Number a new plan row by hand from the newest file you can see, or trust a merge that had no conflict to mean the plan is whole."
+    cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
+    do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
+    proof: "tests/test_planrows_duplicates.py"

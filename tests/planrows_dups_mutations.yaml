@@ -10,3 +10,18 @@
   - 'return (3, out) if out else (0, ["plan rows: no duplicate row ids"])'
   - 'return (0, out) if out else (0, ["plan rows: no duplicate row ids"])'
   why: a duplicate turns the check red
+- file: fieldkit/planrows.py
+  swap:
+  - '        (both if ident in seen else seen).add(ident)'
+  - '        seen.add(ident)'
+  why: one row number in the open folder and in the finished folder is not seen (G19.187)
+- file: fieldkit/planrows.py
+  swap:
+  - '        out.append(TWICE.format(ids=" ".join(both)))'
+  - '        pass'
+  why: the plan check stays green on a number taken twice, so a merge-train batch lands it (G19.187)
+- file: fieldkit/planrows.py
+  swap:
+  - '        return TWICE.format(ids=" ".join(both))'
+  - '        pass'
+  why: the push gate lets a branch push a row whose number main already holds (G19.187)

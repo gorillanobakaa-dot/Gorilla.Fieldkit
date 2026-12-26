@@ -261,6 +261,8 @@ aliases:
   msdocs-sources: {run: "win-kb sources", does: "which Microsoft documentation repos are in the pack and which are left out, and why"}
   law:          {run: "lex find {words}", does: "search UK legislation offline: passages and the legislation.gov.uk address to cite (not legal advice)"}
   law-silence:  {run: "lex silence --asked {asked} --reply {reply}", does: "what a reply left unanswered and which evasion tactics it uses (word overlap, no model)"}
+  law-thread:   {run: "lex thread --me {mine} --them {theirs}", does: "a whole exchange of letters: every point open, answered or ignored twice, and the list for your next message (word overlap, no model)"}
+  law-add:      {run: "lex get --act {act}", does: "add any Act or statutory instrument of legislation.gov.uk to the index by its address (for example ukpga/2019/4)"}
   law-get:      {run: "lex get", does: "install the UK legislation index (download, or --from-source from legislation.gov.uk)"}
   law-status:   {run: "lex status", does: "is the UK legislation index installed, which Acts, how many provisions"}
   law-sources:  {run: "lex sources", does: "which Acts are in the pack, the licence, and what is left out and why"}

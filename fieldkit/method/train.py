@@ -1700,7 +1700,9 @@ def train_takes(gh, n, now=None, pol=None):
                     f"{limit} min green, ci-wait merges it here)"}
 
 
-def batch_under(gh, n):
+def batch_under(gh, n, any_file=False):
+    if any_file:
+        return _batch_in_tests(gh, n)
     """-> {"next", "batch", "files"} when an open batch of the merge train changes a file PR `n` changes too, else None.
     2026-12-24: a pull request went in by `--direct` while a batch of four was in its tests. Both had an entry in
     dont.yaml: our merge driver joins such a file, GitHub does not, so the green batch was refused and its 15 minutes
@@ -1719,14 +1721,35 @@ def batch_under(gh, n):
     return None
 
 
-def _direct_merge(gh, a):
+def _batch_in_tests(gh, n):
+    """G19.178: main moving under ANY batch in its tests makes it CONFLICTING (batch 3409), files apart or not."""
+    from . import batch
+    if not batch.train_on(gh.slug):
+        return None
+    prs = gh.batch_prs()
+    if any(p["number"] == n and p["headRefName"].startswith("fix/main-") for p in prs):
+        return None
+    for p in prs:
+        if p["number"] != n and p["mergeable"] != "CONFLICTING" and batch.is_batch_pr(p):
+            return {"batch": p["number"], "files": [],
+                    "next": f"#{n} is green and stays open: batch #{p['number']} is in its tests; a merge now would "
+                            f"move main under it. The merge train takes #{n} next"}
+    return None
+
+
+def _direct_merge(gh, a, sleep=time.sleep, clock=time.monotonic):
     """`ci-wait N --merge --direct`: the batches are looked at after the wait, for one may have started meanwhile."""
     from . import batch
     r = ci_wait(gh, a.pr, a.max_wait * 60)
     if not r.get("ok") or r.get("state") == "merged":
         return r
-    takes = batch_under(batch.BatchGH(a.repo), a.pr)
-    return dict(r, train=takes, next=takes["next"]) if takes else ci_wait(gh, a.pr, a.max_wait * 60, merge=True)
+    bgh = batch.BatchGH(a.repo)
+    end = clock() + a.max_wait * 60               # G19.178: a batch in its tests ends first; nothing is cancelled
+    while (takes := batch_under(bgh, a.pr, any_file=True)) and clock() < end:
+        sleep(60)
+    if takes:                                      # the waiter gives up; the batch is left alone
+        return dict(r, train=takes, next=takes["next"])
+    return ci_wait(gh, a.pr, a.max_wait * 60, merge=True)
 
 
 def _wait_and_merge(gh, a):
