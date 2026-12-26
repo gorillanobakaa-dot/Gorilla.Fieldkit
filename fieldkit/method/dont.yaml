@@ -1901,3 +1901,8 @@ rules:
     cost: "2026-12-26: `fk learned` took the first list of each signature file. The real files open with `success: []`, so it read 14 of 305 signatures and said 0 new ones on a day that added three. The made-up file in its tests held one list only, so every test passed and the batch merged it."
     do: "Take the list by its key (learned._gate_rows: rules, gates, signatures). Before a new report is shown to anyone, run it on the real repository for two spans and hold each count against something counted another way (`grep -c '^- id:' FILE`)."
     proof: "tests/test_learned.py"
+  - id: gate.a-count-over-every-file-also-runs-at-the-push-on-the-changed-files
+    dont: "Leave a check that counts something across every file of a kind to CI alone, or call a failure known because it has a signature while nothing stops it before the push."
+    cost: "2026-12-22: main was red into the next day because a new test file held two short fixed waits and the count ran only in CI. 2026-12-26: the same count turned the proof tool repair red for half an hour while a release waited on it. The failure had a signature since the first time and no gate."
+    do: "The same detector runs at the push on the files the change touches, in milliseconds (push gate short-waits, fieldkit/method/shortwaits.py); the count over every file stays in CI. A failure seen twice gets its gate in the change that repairs the second one."
+    proof: "tests/test_shortwaits_gate.py"

@@ -7,10 +7,9 @@ or raise that file's count here in the same change, with the reason.
 
 The first stage (this PR) lists them and stops new ones. Repairing each listed wait is the rest of the row.
 """
-import ast
 from pathlib import Path
 
-SHORT = 10
+from fieldkit.method.shortwaits import short_waits       # the push gate short-waits counts with the same detector
 
 # file -> how many short fixed waits it may keep. Owner-visible repairs: wait for the sign itself, then lower the count.
 ALLOWANCES = {
@@ -29,28 +28,6 @@ ALLOWANCES = {
     "test_slow_lifecycle.py": 1, "test_status_find.py": 1, "test_task_stop.py": 1,
     "test_tests_no_real_cable.py": 1, "test_web_fetch.py": 6, "test_wifi_channelsurvey.py": 1,
 }
-
-
-def short_waits(src):
-    """Pure: the line numbers of short fixed waits in a test file's source."""
-    out = []
-    for n in ast.walk(ast.parse(src)):
-        if not isinstance(n, ast.Call):
-            continue
-        for kw in n.keywords:
-            if kw.arg == "timeout" and _short(kw.value):
-                out.append(n.lineno)
-        f = n.func
-        if isinstance(f, ast.Attribute) and f.attr == "wait" and n.args and _short(n.args[0]):
-            out.append(n.lineno)
-        if isinstance(f, ast.Name) and f.id == "_wait_file" and len(n.args) > 1 and _short(n.args[1]):
-            out.append(n.lineno)
-    return out
-
-
-def _short(node):
-    return (isinstance(node, ast.Constant) and isinstance(node.value, (int, float))
-            and not isinstance(node.value, bool) and node.value <= SHORT)
 
 
 def test_the_detector_sees_a_short_fixed_wait_and_not_a_long_one():

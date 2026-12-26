@@ -120,6 +120,16 @@ gates:
   source: "PR 3324 (2026-12-25): tests saying `2 == 1` and `34 > 14 + 30` were sent three times by repair jobs; CI needed half an hour each time. Owner's yes the same day (plan G19.159 part 4)"
   timeout: 75
 
+- id: short-waits
+  what: a test file the change adds or edits has no more fixed waits of 10 seconds or less than tests/test_slow_first_sign.py allows it
+  fn: fieldkit.method.shortwaits:gate
+  at: push
+  when: ["tests/test_*.py"]
+  reads: ["tests/test_*.py"]
+  fix: "wait for the sign itself (a file, a line, a port), or use a limit a slow machine can keep; when no program starts at all, give the file its count in ALLOWANCES of tests/test_slow_first_sign.py with the reason"
+  source: "main red 2026-12-22 23:23 to 12-23 (tests/test_ghpace.py) and pull request 3454 red on 2026-12-26 (a new test file with timeout=3): the count over every test file ran in CI only, after the push"
+  timeout: 20
+
 - id: license-line
   what: every helper program with a license in who.yaml is named in the mandate's license line, so the person's one yes covers only what the line shows
   fn: fieldkit.who.license:gate
