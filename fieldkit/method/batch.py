@@ -546,8 +546,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)
     if push is None:
-        from .ship import push as push_
-        push = push_
+        from .ship import queue_push as push
     p = push(work, base)
     if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
         p = push(work, base)
@@ -884,10 +883,41 @@ def _unmapped_members(gh, members, work):
 GATES = ("preflight", "integration-gap", "stale-proofs")    # push refusals that say the same on the same heads
 
 
+REPEAT = 3        # the same refusal this many times in a row is said once to Zero (G19.172)
+
+
+def told_zero_once(repo, state, why, tell=None):
+    """-> True when this call said it: the last REPEAT journal rows are `stopped` with this same reason and the streak
+    was not told yet. One `told-zero` row per streak; a different row (built, merged) ends the streak."""
+    key = str(why)[:200]
+    rows = [r for r in read_journal(repo, last=REPEAT + 6) if r.get("kind") in ("stopped", "built", "merged", "told-zero")]
+    streak = 0
+    for r in reversed(rows):
+        if r["kind"] == "told-zero":
+            return False
+        if r["kind"] != "stopped" or str(r.get("why"))[:200] != key:
+            break
+        streak += 1
+    if streak < REPEAT:
+        return False
+    text = f"MERGE QUEUE: its push was refused {streak} times in a row with the same reason ({state}): {key}"
+    if tell is None and not os.environ.get("PYTEST_CURRENT_TEST"):
+        try:
+            fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack", text], capture_output=True, text=True,
+                       cwd=str(repo), timeout=30)
+        except Exception:  # noqa: BLE001 - telling is best effort; the journal row says it was tried
+            pass
+    elif tell:
+        tell(text)
+    journal(repo, "told-zero", state=state, why=key, times=streak)
+    return True
+
+
 def _stopped(repo, rep, state, error, next_, branch=None, heads=None):
     """A batch that opens no PR says why in the journal: it runs detached and nobody reads its output (2026-12-17 to
     2026-12-19: batches were pushed, none opened a PR, and no file said why)."""
     journal(repo, "stopped", branch=branch, state=state, why=error or next_ or state, **({"heads": heads} if heads else {}))
+    told_zero_once(repo, state, error or next_ or state)
     return dict(rep, ok=False, state=state, error=error, next=next_)
 
 
@@ -1218,8 +1248,7 @@ def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
         mp._git(work, "revert", "--abort", check=False)
         return {"ok": False, "state": "revert-conflict", "next": f"the revert of #{pr} conflicts: the fix job reads main's log"}
     if push is None:
-        from .ship import push as push_
-        push = push_
+        from .ship import queue_push as push
     p = push(work, "main")
     if not p.get("ok"):
         return {"ok": False, "state": "push-refused", "next": p.get("error") or p.get("state") or "read the refusal"}

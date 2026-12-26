@@ -77,7 +77,7 @@ def chosen(root, base="main", run=fkproc.run) -> list:
 
 def _failure(text: str) -> str:
     rows = [x.strip() for x in text.splitlines()]
-    named = [x for x in rows if x.startswith("FAILED ")][:3]
+    named = [x for x in rows if x.startswith(("FAILED ", "ERROR "))][:3]
     why = next((x for x in rows if x.startswith("E ")), "")
     return "; ".join(named + ([why] if why else [])) or (rows[-1] if rows else "it failed")
 
@@ -88,6 +88,15 @@ _SKIPPED = re.compile(r"^(\S+::\S+) SKIPPED(?: \((.*?)\))?", re.M)
 def skipped(text: str) -> list:
     """-> `id (reason)` for each test pytest -v reports as skipped on this computer."""
     return [f"{i} ({(why or 'no reason').strip()[:60]})" for i, why in _SKIPPED.findall(text)]
+
+
+# a test that asks for a console fails where there is none (the merge queue, a service): WinError 50, 6 or 87
+_NO_CONSOLE = re.compile(r"WinError (?:50|6|87)\b|The request is not supported|[Ii]nappropriate ioctl|not a (?:tty|terminal)")
+
+
+def needs_console(text: str) -> bool:
+    """True when the failure is the lack of a console, which no test can answer (G19.172)."""
+    return bool(_NO_CONSOLE.search(text))
 
 
 def gate(root, base="main", run=fkproc.run):
@@ -106,4 +115,7 @@ def gate(root, base="main", run=fkproc.run):
         return "NOTE: not checked on this computer, CI decides: " + "; ".join(left[:MOST])
     if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
         return None
-    return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"
+    out = (r.stdout or "") + (r.stderr or "")
+    if needs_console(out):                            # no console here: said in one line, never a failure
+        return f"NOTE: not checked on this computer (it needs a console), CI decides: {_failure(out)[:300]}"
+    return f"a test this change adds or edits fails on this computer: {_failure(out)}"
