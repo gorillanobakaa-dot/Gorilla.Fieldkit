@@ -87,6 +87,14 @@ gates:
   source: "2026-12-11: one PR with gaps refused every batch push and nothing merged"
   timeout: 120
 
+- id: skill-room
+  what: a changed skill page with fewer than 200 tokens free is said before it goes over the 5,000-token limit (advisory)
+  fn: fieldkit.method.skillroom:gate
+  advisory: true
+  when: ["skills/*"]
+  fix: "move long lists of the page into its references/ folder (see skills/fieldkit-tools/references/more-tools.md), keep the command names"
+  source: "2026-12-26 G19.213: one added line took skills/fieldkit-tools/SKILL.md to 5,037 tokens and Windows went red"
+
 - id: compile
   what: every changed Python file compiles
   fn: fieldkit.method.shippreflight:compile_gate
