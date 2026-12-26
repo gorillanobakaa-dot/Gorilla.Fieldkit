@@ -1790,7 +1790,7 @@ rules:
     cost: "2026-12-26 08:36: the owner approved two items. Shown again, each page still said `a approve` and `do it by hand`, never said it was approved, read no key, and the a went to the shell. The owner believed nothing was approved. Zero then named a wrong cause (the window) without reading approved_at in the item."
     do: "The first line of an item page says its state (approved on DATE, closed, cannot answer in this window) and the key bar names only keys that work there (inbox_card.settled). For a lost yes follow the cookbook said-yes-nothing-happened: read `fieldkit inbox show N --json` first."
     proof: "tests/test_inbox_card.py"
-  - id: plan.a-built-row-names-its-test
+  - id: gate.a-built-row-names-its-test
     dont: "Write BUILT, DONE or MERGED in a plan row's state line, or list a point as built, without the test file and test name that proves it, or leave a state line saying \"not merged\" after the pull request merged."
     cost: "2026-12-26: Zero checked fifteen finished rows against main; ten had a gap. Four points had no test (a way out of a send-back with one mutation row, a second round that opens no second pull request, a repair gate that never stops a merge, silence that moves no seat), eleven state lines still said \"not merged\" or \"waits for CI\", and one row listed a built part as not built."
     do: "Each built point names its test (file::name) in the row; when the pull request merges, the same job or the next one rewrites the state line with the pull request, the main commit and what is NOT verified."
