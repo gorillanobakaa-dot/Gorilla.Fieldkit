@@ -107,6 +107,29 @@ def test_a_direct_merge_that_breaks_no_batch_goes(name, rows):
     assert train.batch_under(_Prs(rows), 7) is None, name
 
 
+def test_a_direct_merge_waits_for_a_batch_with_other_files_then_merges(monkeypatch):
+    """G19.178: batch 3409 went CONFLICTING when a direct merge moved main under it, files apart."""
+    other = (*BATCH[:4], ["z.py"])
+    assert train.batch_under(_Prs([MINE, other]), 7, any_file=True)["batch"] == 9
+    gh, ticks, seen = _Prs([MINE, other]), [], []
+
+    class A:
+        pr, repo, max_wait = 7, "x/y", 5
+
+    def waited(g, n, w, merge=False):
+        seen.append(merge)
+        return {"ok": True, "state": "green"}
+
+    def nap(s):
+        ticks.append(s)
+        gh.rows.pop(9, None)                       # the batch ends
+
+    monkeypatch.setattr(train, "ci_wait", waited)
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: gh)
+    train._direct_merge(object(), A, sleep=nap, clock=iter(range(0, 1000)).__next__)
+    assert len(ticks) == 1 and seen == [False, True]
+
+
 def test_a_repository_without_the_train_is_never_listed(monkeypatch):
     gh = _Prs([MINE, BATCH])
     gh.slug = "x/y"
