@@ -119,8 +119,7 @@ def decide(job=None, data=None, log=False):
             from . import modelnames
             e = modelnames.resolve(asked)
             cand = (e or {}).get("id") or asked
-            if modelnames.is_family(asked):                     # a short name means the allowed model of that family
-                cand = _allowed_pick(cand, cand)[0]
+            cand = _allowed_pick(cand, cand)[0] if modelnames.is_family(asked) else cand   # a short name: the allowed one
             known = cand in d["models"]
             if not known:
                 why = f"{asked!r} is not a known model: the cheaper {level} choice {model} is used"
