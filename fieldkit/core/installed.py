@@ -45,12 +45,14 @@ BRANCH = "main"
 
 
 # a fetch ends itself when nothing at all arrives for two minutes; a slow line that still moves is never cut off
-FETCH = ("-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=120", "fetch", "--quiet", "origin", BRANCH)
+STALL = ("-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=120")      # for every git command here that uses the network
+FETCH = (*STALL, "fetch", "--quiet", "origin", BRANCH)
 
 
 def _git(repo, *a):
     """No time limit: at a fixed 60 seconds the update was killed in the middle of a checkout on a busy disk
-    (2026-12-22 19:00), and an old hard disk needs longer than that every time. Git on local files always ends."""
+    (2026-12-22 19:00), and an old hard disk needs longer than that every time. Git on local files always ends; a
+    command that uses the network carries STALL."""
     r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
@@ -265,7 +267,7 @@ def level_with_remote(tree):
     key = ("remote_main", os.path.normcase(str(cd)))
     remote = slotfill.round_kept(key)
     if not remote:
-        code, out, _ = _git(tree, "ls-remote", "origin", f"refs/heads/{BRANCH}")
+        code, out, _ = _git(tree, *STALL, "ls-remote", "origin", f"refs/heads/{BRANCH}")
         remote = slotfill.round_keep(key, out.split()[0] if code == 0 and out.split() else "")
     return remote == heads[1]
 

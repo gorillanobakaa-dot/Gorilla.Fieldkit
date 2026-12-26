@@ -600,8 +600,9 @@ def not_in_a_request(p, open_rows, waits, again=False):
     `again`: GitHub is asked now, not the list this pass began with. 2026-12-24: the pass read the list at 06:00, pull
     request 3091 repaired row G19.117 at 06:01, and at 06:03 the row got a job that did the same work again."""
     ask = getattr(p, "row_requests", None)
+    first = getattr(p, "row_requests_listed", None) or ask        # G19.132: read from the list the pass already has
     try:
-        held = ((ask() if again else _once(("row_requests",), ask)) or {}) if ask else {}
+        held = ((ask() if again else _once(("row_requests",), first)) or {}) if ask else {}
     except Exception:  # noqa: BLE001 - GitHub down: the ledger decides alone, as before
         held = {}
     waits.update({r["row"]: WAITS_MERGE for r in open_rows if r["row"] in held})
@@ -791,9 +792,11 @@ def round_forget(name):
 
 
 def round_changed(actions):
-    """A rule of the round did something (a merge, a label, a push may be in it): what the round kept about GitHub's main goes."""
+    """A rule of the round did something, or broke halfway (a merge, a label, a push may be in it): what the round kept
+    about GitHub goes, and the next part that needs it asks again."""
     if actions:
-        round_forget("remote_main")
+        for name in ("remote_main", "open_prs", "row_requests"):
+            round_forget(name)
 
 
 def git_row_hits(repo, row, limit=5):

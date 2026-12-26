@@ -1,32 +1,112 @@
-# G19.132: a quiet keeper round asks GitHub once and fetches nothing; each fault must be CAUGHT.
+# G19.132: a quiet keeper round starts at most 25 programs and trusts no old answer; each fault must be CAUGHT.
 #   fieldkit mutate --plan tests/quiet_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_quiet_round.py
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '        if installed.level_with_remote(tree):'
-  - '        if False:'
-  why: installed_sync forgets its question and fetches in a quiet round
+  - "        if installed.level_with_remote(tree):"
+  - "        if False:"
+  why: "installed_sync forgets its question and fetches in a quiet round"
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '                if installed.level_with_remote(r):'
-  - '                if False:'
-  why: stale_checkout forgets its question and fetches in a quiet round
+  - "                if installed.level_with_remote(r):"
+  - "                if False:"
+  why: "stale_checkout forgets its question and fetches in a quiet round"
 - file: fieldkit/core/installed.py
   swap:
-  - '    return remote == heads[1]'
-  - '    return True'
-  why: a moved main is called level
+  - "    return remote == heads[1]"
+  - "    return True"
+  why: "a moved main is called level"
 - file: fieldkit/core/installed.py
   swap:
-  - '    remote = slotfill.round_kept(key)'
-  - '    remote = None'
-  why: each part asks GitHub again in the same round
+  - "    remote = slotfill.round_kept(key)"
+  - "    remote = None"
+  why: "each part asks GitHub again in the same round"
+- file: fieldkit/core/installed.py
+  swap:
+  - "_git(tree, *STALL, \"ls-remote\""
+  - "_git(tree, \"ls-remote\""
+  why: "a stalled connection holds the round and its lock for ever"
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '        round_forget("remote_main")'
-  - '        pass'
-  why: a kept answer is used again after a rule changed something in the round
+  - "for name in (\"remote_main\", \"open_prs\", \"row_requests\"):"
+  - "for name in (\"open_prs\", \"row_requests\"):"
+  why: "a kept main is used again after a change in the round"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "for name in (\"remote_main\", \"open_prs\", \"row_requests\"):"
+  - "for name in (\"remote_main\", \"row_requests\"):"
+  why: "a kept open list is used again after a change in the round"
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - '    if not batchwatch.waiting_of(ctx.get("prs") or [], p.parked):'
-  - '    if False:'
-  why: the look between reads the open requests again with nothing in the pass list to batch
+  - "            _sf.round_changed(ctx[\"actions\"][had:])"
+  - "            pass"
+  why: "the round never drops what it kept after a rule acted or broke"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "        slotfill.round_changed(ctx[\"actions\"][had:])     # G19.132"
+  - "        pass"
+  why: "a starter of the refill acts and the kept answers stay"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "    slotfill.round_changed(ctx[\"actions\"][had:])         # G19.132: the batch"
+  - "    pass  # the batch"
+  why: "the look between acts and the kept answers stay"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "return self._rows_held(kept[\"rows\"]) if kept else self.row_requests()"
+  - "return self.row_requests()"
+  why: "the open list is read a second time in a quiet round"
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - "held = ((ask() if again else _once((\"row_requests\",), first)) or {}) if ask else {}"
+  - "held = (_once((\"row_requests\",), first) or {}) if ask else {}"
+  why: "a start rests on the list of the pass"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "for name in (\"open_prs\", \"row_requests\"):        # worked out"
+  - "for name in (\"open_prs\",):        # worked out"
+  why: "a newer list of a look does not count"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "            rows = g._json(*ask)\n"
+  - "            raise\n"
+  why: "a list GitHub refuses with files leaves the keeper blind"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "        if main and head in clear[\"heads\"]:"
+  - "        if False:"
+  why: "two questions per green request in every round"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "            if main and hit is not None:"
+  - "            if main:"
+  why: "an unreadable answer counts as proof"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "        if clear.get(\"main\") != main or clear.get(\"depth\") != depth:"
+  - "        if not clear:"
+  why: "main moved and a request is still called clear"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "return slotfill.round_kept(key) or slotfill.round_keep(key, g.base_head())"
+  - "return g.base_head()"
+  why: "main's head is asked once per request"
+- file: fieldkit/core/sync.py
+  swap:
+  - "slotfill._once((\"origin\", str(repo)), lambda: _git(repo, \"remote\", \"get-url\", \"origin\"))"
+  - "_git(repo, \"remote\", \"get-url\", \"origin\")"
+  why: "the repository name is asked by every part"
+- file: fieldkit/hog/registry.py
+  swap:
+  - "    begun = {k: v for k, v in _PART_STARTS.items() if k and v}"
+  - "    begun = {}"
+  why: "a round over the budget names no part"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "row = sync.never_upstream(r) or sync.state(r, fetch=True)"
+  - "row = sync.state(r, fetch=True)"
+  why: "a checkout whose branch no fetch can level is fetched in every round"
+- file: fieldkit/core/sync.py
+  swap:
+  - "ref, check=False) != ref:"
+  - "ref, check=False) == '':"
+  why: "a branch that has an upstream is never fetched again"

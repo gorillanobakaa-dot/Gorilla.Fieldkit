@@ -28,6 +28,14 @@ class _Gh:
 
 def _round(p):
     """What the parts of a round ask, several parts asking the same thing."""
+    slotfill.round_begin()
+    try:
+        _asks(p)
+    finally:
+        slotfill.round_end()
+
+
+def _asks(p):
     p.prs()
     for _ in range(3):                       # the batch, the repair rule, the job-truth rule each ask
         p.unfinished_runs()
@@ -36,12 +44,9 @@ def _round(p):
         p.pr_states()
     for i in range(12):
         p.ci_state(f"h{i}")
-    slotfill.round_begin()
-    try:
-        for _ in range(3):
-            slotfill._once(("row_requests",), p.row_requests)
-    finally:
-        slotfill.round_end()
+    rows = [{"row": "R3"}, {"row": "R99"}]
+    for _ in range(3):
+        assert slotfill.not_in_a_request(p, rows, {}) == [{"row": "R99"}], "R3 is in an open request"
 
 
 def _ports(monkeypatch):
@@ -56,6 +61,7 @@ def test_a_round_never_asks_the_same_list_twice(monkeypatch):
     twice = {a for a in g.asked if g.asked.count(a) > 1}
     assert not twice, f"asked again in one round with nothing changed: {sorted(map(str, twice))}"
     assert 3 <= len(g.asked) <= 12, g.asked
+    assert len([a for a in g.asked if a[:2] == ("pr", "list") and "open" in a]) == 1, "the open list is read once"
 
 
 def test_the_next_round_asks_again(monkeypatch):

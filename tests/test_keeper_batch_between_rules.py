@@ -7,11 +7,7 @@ from fieldkit.lifecycle import keeper
 import pytest as _pytest_lp  # noqa: E402
 pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
 
-def _waiting(n):         # a request a batch could take: G19.132 reads the list again only when the pass list holds one
-    return [{"number": n, "isDraft": False, "headRefName": f"b{n}", "autoMergeRequest": {"enabledAt": "t"}}]
-
-
-OLD, NOW = _waiting(1), _waiting(2)
+OLD, NOW = [{"number": 1, "isDraft": True}], [{"number": 2, "isDraft": True}]
 
 
 def _run(tmp_path, monkeypatch, prs, **rule):
@@ -27,6 +23,22 @@ def _run(tmp_path, monkeypatch, prs, **rule):
 def test_the_batch_rule_looks_again_after_a_slow_rule_with_a_fresh_list(tmp_path, monkeypatch):
     _, seen = _run(tmp_path, monkeypatch, [OLD, NOW])
     assert seen == [NOW, OLD], "after the slow rule with the list of now; then at its own place in the pass"
+
+
+def test_a_first_read_that_failed_does_not_end_the_looks_of_the_pass(tmp_path, monkeypatch):
+    cfg, _ = _setup(tmp_path, monkeypatch)
+    seen, reads, ports = [], [], _Ports(tmp_path, free=0)
+
+    def prs():
+        reads.append(1)
+        if len(reads) == 1:
+            raise RuntimeError("gh down")
+        return NOW
+    ports.prs = prs
+    keeper.RULES["batch_join"] = lambda p, rc, st, ctx: seen.append(ctx["prs"]) or []
+    cfg["rules"]["batch_join"] = {"enabled": True, "run": True}
+    keeper.tick(ports, cfg)
+    assert seen == [NOW, []], "an unreadable list is not an empty one: the look asks GitHub again"
 
 
 def test_a_batch_rule_switched_off_stays_off_between_the_rules(tmp_path, monkeypatch):
