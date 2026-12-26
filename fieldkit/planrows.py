@@ -430,6 +430,35 @@ def _print_history(ident, root):
     layout.say(rowhistory.history(ident, root))
 
 
+def _read_row(ident, root):
+    """`fk row ID`: the row file (open or finished), else its table line, else the row of a closed plan (G19.167)."""
+    p = path_of(ident, root)
+    if p.is_file():
+        _print_row(p.read_text(encoding="utf-8"))
+        _print_history(ident, root)
+        return 0
+    for rel in PLANS:
+        line = table_rows(plan_text(rel, root)).get(ident)
+        if line:
+            print(f"{rel}: {line}")
+            _print_history(ident, root)
+            return 0
+    from . import planclose
+    kept = planclose.find(ident, root)           # read, never changed
+    if not kept:
+        raise RowError(f"no row {ident}")
+    print(f"closed plan {kept[0]} (read only; verify: fieldkit plan master verify)")
+    _print_row(kept[1])
+    return 0
+
+
+def _say_tidy(root):
+    moved = tidy(root)
+    print("\n".join(f"{f} -> {t}" for f, t in moved) + f"\nmoved {len(moved)} row(s)\nNEXT: git add -A {FOLDER} {DONE_FOLDER}"
+          if moved else "plan rows: every row lies in the folder its state names")
+    return 0
+
+
 def cli(verb, rest, a):
     """`fieldkit plan row|rows` (called by fieldkit.plan.main)."""
     root = Path(a.repo or ROOT)
@@ -441,24 +470,7 @@ def cli(verb, rest, a):
                 p, row = put(rest, a.state, a.text, a.plan, root)
                 print(f"wrote {p.relative_to(root).as_posix()}: {row['state']}\nNEXT: commit it")
                 return 0
-            p = path_of(rest, root)
-            if p.is_file():
-                _print_row(p.read_text(encoding="utf-8"))
-                _print_history(rest, root)
-                return 0
-            for rel in PLANS:
-                line = table_rows(plan_text(rel, root)).get(rest)
-                if line:
-                    print(f"{rel}: {line}")
-                    _print_history(rest, root)
-                    return 0
-            from . import planclose
-            kept = planclose.find(rest, root)           # a row of a closed plan (G19.167): read, never changed
-            if kept:
-                print(f"closed plan {kept[0]} (read only; verify: fieldkit plan master verify)")
-                _print_row(kept[1])
-                return 0
-            raise RowError(f"no row {rest}")
+            return _read_row(rest, root)
         if getattr(a, "dups", False):
             rc, lines = check_plans(root)
             print("\n".join(lines))
@@ -468,10 +480,7 @@ def cli(verb, rest, a):
             print("\n".join(lines))
             return rc
         if getattr(a, "tidy", False):
-            moved = tidy(root)
-            print("\n".join(f"{f} -> {t}" for f, t in moved) + f"\nmoved {len(moved)} row(s)\nNEXT: git add -A {FOLDER} {DONE_FOLDER}"
-                  if moved else "plan rows: every row lies in the folder its state names")
-            return 0
+            return _say_tidy(root)
         if a.move:
             written = move(a.move, root)
             print("\n".join(written) + f"\nmoved {len(written)} row(s)\nNEXT: commit" if written else "nothing to move")
