@@ -7,6 +7,6 @@
   why: a checkout on a slow disk takes as long as it needs
 - file: fieldkit/core/installed.py
   swap:
-  - 'FETCH = ("-c", "http.lowSpeedLimit=1", '
-  - 'FETCH = ('
+  - 'STALL = ("-c", "http.lowSpeedLimit=1", '
+  - 'STALL = ('
   why: a fetch that receives nothing ends itself
