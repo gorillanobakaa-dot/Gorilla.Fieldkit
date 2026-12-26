@@ -5,9 +5,8 @@ One `git log -p` call per file class, never one per commit. No model, no network
 import re
 from pathlib import Path
 
-import yaml
-
 from fieldkit import proc as fkproc
+from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOW = 5
@@ -24,9 +23,9 @@ LABEL = {"rules": "rules", "steps": "cookbook steps", "tests": "tests", "gates":
 
 def _domains(root):
     try:
-        data = yaml.safe_load((Path(root) / "fieldkit/desk/domains.yaml").read_text(encoding="utf-8"))
+        data = load_yaml((Path(root) / "fieldkit/desk/domains.yaml").read_text(encoding="utf-8"))
         return {k: v.get("ids", []) for k, v in data["domains"].items()}
-    except (OSError, KeyError, AttributeError, yaml.YAMLError):
+    except Exception:  # noqa: BLE001 - no domain map: every harness reads as other
         return {}
 
 
