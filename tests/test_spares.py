@@ -130,4 +130,7 @@ def test_the_branch_is_read_from_the_briefs_the_harness_writes():
         p = type("P", (), {"pr_merged": lambda self, n, s=state: {"state": s}})()
         text, _open = slotfill.continue_text(p, led, ["G1.1"])
         assert "pull/7" in text and worktrees.pr_branch(text) == branch
+    asked = lambda repo, name, branch="": branch  # noqa: E731
+    assert worktrees.maker(keeper.conflict_brief(pr, "G1.1"), asked)("r", "T-1") == "fix/x"
+    assert worktrees.maker("# another job", asked) is asked
     assert worktrees.pr_branch("# Repair PR 7 (fix/x): a\n# Repair PR 8 (fix/y): b\n") == ""       # two: the job chooses

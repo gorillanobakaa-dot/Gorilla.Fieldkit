@@ -34,3 +34,6 @@
 - file: fieldkit/lifecycle/worktrees.py
   swap: ['found.pop() if len(found) == 1 else ""', 'found.pop() if found else ""']
   why: a brief about two pull requests puts the job on one of them by chance
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['functools.partial(fn, branch=onto) if onto else fn', 'fn']
+  why: the branch the brief names is read and then forgotten

@@ -1318,9 +1318,15 @@ def _roadblock_row(text, me, asked):
     return f"PLAN ROW {ident}" + (" written: it is worked on whether Zero reads this or not" if new else ": it is on the plan already")
 
 
-def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None, roadblock=False):
+def send_note(me, text, to, flash=False, want_ack=True, roadblock=False, **kw):
+    """What `fieldkit zero send` does: the note, and for a roadblock its plan row. Not inside send(): a hook reaches
+    that, and a hook writes no row."""
+    r = send(me, text, to, flash, want_ack, **kw)
+    return dict(r, plan_row=_roadblock_row(text, me, roadblock))
+
+
+def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
     now = time.time() if now is None else now
-    words = text
     net = load_net()
     if not is_open(net):
         raise Refused("no net is established (fieldkit zero open)")
@@ -1339,7 +1345,6 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     if forwarded:
         data.update(forwarded_from=forwarded, forwarded_why=fwhy)
     e = append("msg", me, to=to, text=text, want_ack=want_ack, data=data, now=now)
-    row = _roadblock_row(words, me, roadblock)
     _ledger(e, expect)                                     # unread_ledger: owner + age until acked or answered
     pushed = _push(e, net, channels or ch.default(), now, flash)
     wake_res = None
@@ -1357,8 +1362,7 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
         if isinstance(wake_res, dict) and wake_res.get("ok"):
             pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
                                       "detail": f"woke via Zero ({wake_res.get('wake')})"}]
-    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": zero_silence(net, now, st, to),
-            "plan_row": row}
+    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": zero_silence(net, now, st, to)}
 
 
 def _ledger(e, owners):
@@ -2561,7 +2565,7 @@ def main(argv=None, prog="fieldkit zero"):
             if not a.rest:
                 ap.error("send needs the text")
             to = a.to or ("*" if me == zero_of(load_net()) else "zero")    # I-59: a station's note goes to Zero
-            r = send(me, " ".join(a.rest), to, a.flash, not a.no_ack, roadblock=a.roadblock)
+            r = send_note(me, " ".join(a.rest), to, a.flash, not a.no_ack, roadblock=a.roadblock)
             fw = (r["entry"].get("data") or {}).get("forwarded_from")
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")

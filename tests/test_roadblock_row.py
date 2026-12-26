@@ -23,7 +23,7 @@ def place(tmp_path, monkeypatch):
 
 
 def _send(text, **kw):
-    return net.send(ME, text, to="zero", channels=[], now=NOW, wake=lambda *a: None, **kw)["plan_row"]
+    return net.send_note(ME, text, "zero", channels=[], now=NOW, wake=lambda *a: None, **kw)["plan_row"]
 
 
 def _rows(place):
@@ -41,11 +41,18 @@ def test_a_roadblock_sent_to_zero_is_an_open_row_the_keeper_reads(place):
     assert any("merge queue crashes" in r["what"] for r in rows)
 
 
+def test_the_command_itself_says_the_row(monkeypatch, capsys):
+    monkeypatch.setattr(net, "send", lambda me, text, to, flash, ack: {"entry": {"id": "M1", "to": to}, "pushed": []})
+    for said in (["a runner hangs", "--roadblock"], ["ROADBLOCK a runner is gone"]):
+        assert net.main(["send", *said, "--as", "codex:x"]) == 0
+        assert "PLAN ROW G11.45-roadblock-" in capsys.readouterr().out
+
+
 def test_a_row_that_cannot_be_written_is_said_and_the_note_still_goes(monkeypatch):
     def full(*a, **k):
         raise OSError("disk full")
     monkeypatch.setattr(roadblock, "write", full)
-    r = net.send(ME, "roadblock: x", to="zero", channels=[], now=NOW, wake=lambda *a: None)
+    r = net.send_note(ME, "roadblock: x", "zero", channels=[], now=NOW, wake=lambda *a: None)
     assert r["entry"]["id"] and r["plan_row"].startswith("NO PLAN ROW") and "disk full" in r["plan_row"]
 
 

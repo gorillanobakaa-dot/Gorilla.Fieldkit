@@ -106,6 +106,37 @@ def _storm(a) -> int:
     return 0 if r["total"] or r["loops"] else 3
 
 
+def _many_lines(r):
+    found = [x for x in r["targets"] if x["live"]]
+    gone = [x["target"] for x in r["targets"] if not x["live"]]
+    print(f"{sum(x['running'] for x in found)} running of: {' '.join(x['target'] for x in r['targets'])}")
+    for x in found:
+        for one in x["live"]:
+            print(one["line"])
+            if one.get("cmd"):
+                print(f"  command: {one['cmd']}")
+        if x["running"] > len(x["live"]):
+            print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
+    if gone:
+        print(f"not running now: {' '.join(gone)}")
+    print("NEXT: fieldkit who busy  (what is using the processor)" if found else
+          f"NEXT: fieldkit who started {r['targets'][0]['target']}  (one name shows its history)")
+
+
+def _started(a) -> int:
+    """who started: one name with its history, several names as they run now, or one name in a stretch of time."""
+    from . import started
+    if a.at or a.minutes is not None:
+        return _started_in(a)
+    if len(a.target) > 1:
+        r = started.answer_many(a.target)
+        _print(r, a.json, _many_lines)
+        return 0 if any(x["live"] for x in r["targets"]) else 3
+    r = started.answer(a.target[0], with_history=not a.no_history)
+    _print(r, a.json, _started_lines)
+    return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
+
+
 def _started_in(a) -> int:
     """who started NAME --at/--minutes: exit 0 answered, 2 not one name or not a time, 3 no record of it."""
     import time
@@ -221,7 +252,7 @@ def main(argv=None) -> int:
     if not a.verb:
         ap.print_help()
         return 2
-    from . import answers, started
+    from . import answers
 
     if a.verb == "setup":
         from . import setup
@@ -240,38 +271,12 @@ def main(argv=None) -> int:
         _print(r, a.json, human)
         return code
 
-    if a.verb == "started" and (a.at or a.minutes is not None):
-        return _started_in(a)
-    if a.verb == "started":
-        if len(a.target) == 1:
-            r = started.answer(a.target[0], with_history=not a.no_history)
-            _print(r, a.json, _started_lines)
-            return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
-        r = started.answer_many(a.target)
-
-        def human(r):
-            found = [x for x in r["targets"] if x["live"]]
-            print(f"{sum(x['running'] for x in found)} running of: {' '.join(a.target)}")
-            for x in found:
-                for one in x["live"]:
-                    print(one["line"])
-                    if one.get("cmd"):
-                        print(f"  command: {one['cmd']}")
-                if x["running"] > len(x["live"]):
-                    print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
-            gone = [x["target"] for x in r["targets"] if not x["live"]]
-            if gone:
-                print(f"not running now: {' '.join(gone)}")
-            print("NEXT: fieldkit who busy  (what is using the processor)" if found else
-                  f"NEXT: fieldkit who started {a.target[0]}  (one name shows its history)")
-        _print(r, a.json, human)
-        return 0 if any(x["live"] for x in r["targets"]) else 3
     if a.verb == "busy":
         from . import busy
         r = busy.busy(top=a.top, seconds=a.seconds, pattern=a.name)
         _print(r, a.json, _busy_lines)
         return 3 if a.name and not r["top"] else 0
-    own = {"storm": _storm, "startup": _startup, "record": _record, "license": _license, "tools": _tools}  # print their own answer
+    own = {"started": _started, "storm": _storm, "startup": _startup, "record": _record, "license": _license, "tools": _tools}  # print their own answer
     if a.verb in own:
         return own[a.verb](a)
     if a.verb == "crashed":

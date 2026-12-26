@@ -13,6 +13,7 @@ them from switching branches under each other).
 Only folders named wt-job-* directly in the scratch root that git lists as worktrees of `repo` are ever reaped, and
 only when desk/saferemove.py approves (`git worktree remove`, no --force: a tree with changes is refused by git too).
 """
+import functools
 import json
 import os
 import re
@@ -139,6 +140,13 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True, branch=""):
     from ..pycache.core import warm_background
     warm_background(path)                    # P9: a job worktree has no bytecode; compile it in the background
     return path, f"own worktree {path} at {base} ({stands})"
+
+
+def maker(brief, made_by=None):
+    """-> what makes the folder of the job with this brief (`made_by`, else make): a job for an open pull request stands
+    on that branch."""
+    onto, fn = pr_branch(brief), made_by or make
+    return functools.partial(fn, branch=onto) if onto else fn
 
 
 def own(path, pid, task=""):
