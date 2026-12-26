@@ -171,12 +171,17 @@ def loops(start, end, path=None) -> list[dict]:
     return sorted(({"loop": k, **v} for k, v in seen.items()), key=lambda r: -(r["starts"] or 0))
 
 
+def records(start, end, platform=None):
+    """The program starts this computer kept for the stretch, as tab-separated lines."""
+    return windows_lines(start, end) if (platform or sys.platform) == "win32" else audit_lines(start, end)
+
+
 def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_path=None, now=None, boot=None) -> dict:
     """The answer for one stretch: `minutes` long, ending now, or starting at `at` (seconds since 1970)."""
     plat = platform or sys.platform
     start = float(at) if at is not None else (now or time.time()) - minutes * 60
     end = start + minutes * 60
-    src = lines if lines is not None else (windows_lines(start, end) if plat == "win32" else audit_lines(start, end))
+    src = lines if lines is not None else records(start, end, plat)
     out = summarize((ev for ev in map(parse, src) if ev), top=top)
     out.update(start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[],
                hints=near_start(start, end, boot))
@@ -214,6 +219,13 @@ def when(text, now=None) -> float:
     raise ValueError(f"{text!r} is not a time: write 12:04 (today) or 2026-12-25 12:04")
 
 
+def stretch_words(start, end) -> str:
+    """The same stretch as `--at` and `--minutes`, in whole minutes, never shorter than it."""
+    first = int(start // 60) * 60
+    return (f'--at "{time.strftime("%Y-%m-%d %H:%M", time.localtime(first))}" '
+            f"--minutes {max(1, int(-(-(end - first) // 60)))}")
+
+
 def table(out, title, rows):
     """A title and its rows, or nothing when there are no rows."""
     if rows:
@@ -240,4 +252,4 @@ def say(r, out=print):
     for m in r["missing"] + r.get("hints", []):
         out(f"  NOTE: {m}")
     first = (r["repeated"] or r["shapes"] or [{}])[0].get("parent")
-    out(f"NEXT: fieldkit who started {first}" if first and first != "?" else "NEXT: fieldkit hog check")
+    out(f"NEXT: fieldkit who started {first} {stretch_words(r['start'], r['end'])}" if first and first != "?" else "NEXT: fieldkit hog check")

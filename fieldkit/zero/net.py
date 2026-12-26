@@ -23,6 +23,7 @@ The night before, the cable net went quiet with BOTH listeners down and nobody n
     fieldkit zero handover --to ST | --take | --assume [--2ic ST]
                                           change of Zero; epoch +1, announced to every station
     fieldkit zero send TEXT [--to ST] [--flash] [--no-ack]   a message with an id that wants an ack
+                                 (--roadblock, or a text that begins with the word: a plan row is written too)
     fieldkit zero ack ID                  acknowledge a message
     fieldkit zero log [N] [--verify]      the net log; --verify checks the hash chain and the signatures
     fieldkit zero close                   Zero closes the net
@@ -1305,8 +1306,21 @@ def _silence_line(zero, rec, now):
             "(it is in the ledger; `fieldkit zero` shows who holds the seat)")
 
 
-def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
+def _roadblock_row(text, me, asked):
+    """-> one plain line when the note says a roadblock: its plan row, or that there is none; "" for any other note."""
+    from ..gaps import roadblock
+    if not (asked or roadblock.SAID.match(text)):
+        return ""
+    try:
+        ident, new = roadblock.write(text, me)
+    except Exception as e:  # noqa: BLE001 - the note is sent all the same; the sender hears that the row is missing
+        return f"NO PLAN ROW for this roadblock ({type(e).__name__}: {e}): write one, `fieldkit plan row ID --text ...`"
+    return f"PLAN ROW {ident}" + (" written: it is worked on whether Zero reads this or not" if new else ": it is on the plan already")
+
+
+def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None, roadblock=False):
     now = time.time() if now is None else now
+    words = text
     net = load_net()
     if not is_open(net):
         raise Refused("no net is established (fieldkit zero open)")
@@ -1325,6 +1339,7 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     if forwarded:
         data.update(forwarded_from=forwarded, forwarded_why=fwhy)
     e = append("msg", me, to=to, text=text, want_ack=want_ack, data=data, now=now)
+    row = _roadblock_row(words, me, roadblock)
     _ledger(e, expect)                                     # unread_ledger: owner + age until acked or answered
     pushed = _push(e, net, channels or ch.default(), now, flash)
     wake_res = None
@@ -1342,7 +1357,8 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
         if isinstance(wake_res, dict) and wake_res.get("ok"):
             pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
                                       "detail": f"woke via Zero ({wake_res.get('wake')})"}]
-    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": zero_silence(net, now, st, to)}
+    return {"entry": e, "pushed": pushed, "wake": wake_res, "zero_silence": zero_silence(net, now, st, to),
+            "plan_row": row}
 
 
 def _ledger(e, owners):
@@ -2369,6 +2385,8 @@ def main(argv=None, prog="fieldkit zero"):
                         help=f"checkin: sitrep part, {label} (all four parts or the roll call says INCOMPLETE)")
     ap.add_argument("--off", action="store_true", help="checkin: this station signs off the net")
     ap.add_argument("--flash", action="store_true", help="send: FLASH precedence, never held")
+    ap.add_argument("--roadblock", action="store_true", help="send: the note is a roadblock: it gets a plan row too (so does "
+                    "a note that begins with the word)")
     ap.add_argument("--no-ack", action="store_true", help="send: wants no ack")
     ap.add_argument("--wait", type=float, default=0, help="rollcall: wait up to N minutes for the answers")
     ap.add_argument("--status", action="store_true", help="rollcall: show the last roll call, send nothing")
@@ -2543,12 +2561,12 @@ def main(argv=None, prog="fieldkit zero"):
             if not a.rest:
                 ap.error("send needs the text")
             to = a.to or ("*" if me == zero_of(load_net()) else "zero")    # I-59: a station's note goes to Zero
-            r = send(me, " ".join(a.rest), to, a.flash, not a.no_ack)
+            r = send(me, " ".join(a.rest), to, a.flash, not a.no_ack, roadblock=a.roadblock)
             fw = (r["entry"].get("data") or {}).get("forwarded_from")
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")
                          + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
-                  + ([r["zero_silence"]] if r.get("zero_silence") else []) + pushed_lines(r["pushed"]))
+                  + [r[k] for k in ("plan_row", "zero_silence") if r.get(k)] + pushed_lines(r["pushed"]))
             return OK
         if verb == "ack":
             if not a.rest:

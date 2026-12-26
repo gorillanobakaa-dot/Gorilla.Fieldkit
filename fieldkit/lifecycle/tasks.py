@@ -675,7 +675,8 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         rb = d / f"{tid}.md"
         from . import worktrees
         try:
-            wt, wwhy = (worktree or worktrees.make)(Path(cwd or os.getcwd()).resolve(), tid)
+            onto = worktrees.pr_branch(text)               # a job for an open pull request stands on its branch
+            wt, wwhy = (worktree or worktrees.make)(Path(cwd or os.getcwd()).resolve(), tid, **({"branch": onto} if onto else {}))
         except worktrees.Refused as e:
             rec.update(how="autopilot runbook", status="not-started", answer=kept(f"no worktree of its own: {e}", 300))
             _append(rec)

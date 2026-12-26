@@ -1,5 +1,5 @@
 # G19.147: the restore question stands on the first screen; the file list stands behind `list`.
-#   python -m fieldkit mutate --plan tests/capture/restore_details_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/capture/test_profiles.py -k restore_with_details
+#   python -m fieldkit mutate --plan tests/capture/restore_details_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/capture/test_profiles.py -k "restore_with_details or restore_list_names"
 - file: fieldkit/capture/profiles.py
   swap: ['if not confirm(args, "Restore these files?", [head], full):', 'if not confirm(args, "Restore these files?", [head] + full, full):']
   why: the whole file list is printed above the question
