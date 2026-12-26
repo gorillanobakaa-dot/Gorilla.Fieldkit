@@ -28,7 +28,7 @@ run([*fk, "ci", "generated", "check"], clone)
 run([*fk, "cmd", "stale"], clone)                     # a first build from nothing is already complete
 run([*fk, "plan", "row", "QZ1.1", "--text", "fresh install proof", "--state", "DONE (e2e)"], clone)
 assert "QZ1.1" in run([*fk, "plan", "rows"], clone)
-run(["git", "add", "docs/plan/rows/QZ1.1.md"], clone)
+run(["git", "add", "docs/plan"], clone)                # the row file, in the folder its state puts it (G19.166)
 run(["git", "-c", "user.name=e2e", "-c", "user.email=e2e", "commit", "-q", "-m", "row"], clone)
 run(["git", "update-ref", "-d", "refs/remotes/origin/main"], clone, ok=(0, 1))   # progress reads HEAD then
 assert "\nQZ " in run([*fk, "plan", "progress", "--by", "stage", "--repo", str(clone)], clone)

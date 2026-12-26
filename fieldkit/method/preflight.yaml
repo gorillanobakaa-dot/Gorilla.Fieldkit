@@ -163,6 +163,16 @@ gates:
   fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record NAME); name a method in docs/METHODS.md"
   source: "PRs 977 982 990 (2026-12-07..10): test_alias_coverage, test_man, test_methods, test_fk_front red"
 
+- id: new-short-name
+  what: each short name the branch adds to fieldkit/desk/aliases.yaml is run once and its output passes the message rules (the sweep's own check)
+  fn: fieldkit.method.shortname:gate
+  when: ["fieldkit/desk/aliases.yaml", "fieldkit/ui/message_rules.yaml", "fieldkit/method/shortname.py"]
+  reads: ["fieldkit/desk/aliases.yaml", "fieldkit/ui/message_rules.yaml", "fieldkit/method/shortname.py"]
+  fix: "a command whose content is plan rows gets its line under content: in fieldkit/ui/message_rules.yaml; any other says the thing in plain words (cookbook new-short-name)"
+  source: "G19.173, 2026-12-26: fk plan-close merged green and turned main red for 25 minutes; the sweep never ran on its change"
+  at: push
+  timeout: 90
+
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
@@ -358,6 +368,24 @@ gates:
   fix: "`fieldkit mutate --check-plans origin/main` names each row; change its text to swap so that it is in the file once again (same rule broken), then prove it: fieldkit mutate --plan PLAN -- TEST"
   source: "G17.102, 2026-12-23: 266 of 3,548 proof rows on main named text no longer in the code (135 of 369 plans); nothing read a plan after its first run, and the count grew by one in ten minutes"
 
+- id: actions-pinned
+  what: every GitHub Action a workflow uses is pinned to a full commit SHA, never a moving tag
+  fn: fieldkit.method.workflowgates:pinned_gate
+  when: [".github/*.yml", ".github/*.yaml", "fieldkit/method/workflowgates.py"]
+  reads: [".github/**/*.yml", ".github/**/*.yaml", "fieldkit/method/workflowgates.py"]
+  timeout: 20
+  fix: "write the full commit SHA of the action the finding names and keep the tag as a comment: uses: OWNER/NAME@SHA # v4 (copy the line another workflow already uses)"
+  source: "main run 50907954789, 2026-12-21: two e2e jobs used moving tags. The gate of tests/test_actions_pinned.py and tests/test_workflow_actions_pinned.py (G19.159)"
+
+- id: workflow-slots
+  what: the runner budget fits the account, and every workflow has the shared concurrency block
+  fn: fieldkit.method.workflowgates:slots_gate
+  when: &slots [".github/ci.yaml", ".github/workflows/*.yml", ".github/workflows/*.yaml", "fieldkit/github/limits.yaml", "fieldkit/method/ciplan.py", "fieldkit/method/workflowgates.py"]
+  reads: *slots
+  timeout: 20
+  fix: "concurrency: group: NAME-${{ github.event.pull_request.number || github.run_id }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }}; for a budget, lower the number the finding names in .github/ci.yaml"
+  source: "main run 50633386536 (2026-12-20, pages.yml) and PR 2258 run 50882374438 (2026-12-21, flaky-repeat.yml): twice the same class. The gate of tests/test_ci_slots.py (G19.159)"
+
 - id: generated-untracked
   what: generated files (cmdtree.json and the others in fieldkit/method/generated.yaml) are built, never committed
   cmd: [python, -m, fieldkit, ci, generated, check]
@@ -482,27 +510,26 @@ ci_steps:
 # file_only_reasons: a CI test file that only reads repository files and has no push gate says here why none exists
 # (G19.159 part 2); `fk preflight-audit` fails (exit 3) on a file with neither a gate nor a reason here.
 file_only_reasons:
-  test_actions_pinned.py: "no gate yet: it reads the workflow files for unpinned Actions; only a workflow change can break it, and test_workflow_actions_pinned.py has the same subject, so ONE gate must do both"
   test_agents_reference.py: "reads docs/AGENTS-REFERENCE.md against rules/CORE.md; the rules-lint gate wakes on rules/* but does not read this document"
   test_alias_coverage.py: "the registry gate already wakes on every file this reads (aliases, man.yaml, METHODS.md); this test repeats it on the whole command tree, which takes over a second"
+  test_asking_first_screen.py: "scans every source file for a caller of asking.read/pick/question/yes/secret and runs five real commands under asking.counting; it needs a walk of all sources (over a second) and the code of each command, too slow and too wide for a push gate"
   test_check_fold.py: "reads tools.yaml and aliases.yaml for one finished card fold; the cmdtree gate rebuilds the tools and sees a missing alias first"
-  test_ci_slots.py: "reads the workflow files for slot budgets and cancel-in-progress; the limit needs the runner numbers of `fk gh limits`, which a push does not have"
-  test_ci_templates.py: "runs every command a CI master copy names through the command tree; needs the whole tree (over a second), and the named-commands gate does not read fieldkit/build/ci"
+  test_ci_templates.py: "parses every command of the CI master copies with the argument parser; a mistake here has not turned a run red yet, and this file adds a gate when a class is seen twice"
   test_cloud_first_install_check.py: "reads one document, docs/CLOUD-FIRST-INSTALL-CHECK.md, for its named sections; nobody else edits it, a gate for one file is more code than the test"
-  test_command_strings.py: "runs every command the code prints (NEXT lines, hints) against the command tree; needs a walk of all sources, too slow for a push gate; named-commands covers documents, not code strings"
-  test_compaction_automatic.py: "scans every source and skill for an ask to compact; a whole-tree read (over a second)"
-  test_contain_seconds.py: "reads one source file to check a Windows timer rounding; the code changes rarely and CI on Windows is where the timer tick is real"
-  test_deadend.py: "reads four first-run source files for a dead-end screen; it needs the rendered screens, a text gate cannot judge it"
-  test_demosvg.py: "reads README.md and the demo SVG for the same command lines; one pair of files edited together, a gate is more code than the test"
-  test_desk_cardcheck_effects.py: "reads tools.yaml for effect words; the cmdtree gate does not check effects, and a gate would need the schema, which is this test"
+  test_command_strings.py: "runs every command the code prints (NEXT lines, hints) against the command tree; 18 s measured on 2026-12-26, too slow for a push gate; named-commands covers documents, not code strings"
+  test_compaction_automatic.py: "searches every source, rule and skill for an ask to compact; no red run is recorded for it, and this file adds a gate when a class is seen twice"
+  test_contain_seconds.py: "starts five short programs and measures their time; the timer it proves is the one of Windows, where CI runs it. Only its last check reads a source file"
+  test_deadend.py: "runs the first-run screens and reads what they print; it is a run of the program, not a check of files"
+  test_demosvg.py: "draws the demo picture and compares it with the committed one; a pair edited together, no red run is recorded for it"
+  test_desk_cardcheck_effects.py: "needs every card with its computed safety (cards.all_cards, 32 s measured on 2026-12-26 with no cache), too slow for a push gate"
   test_desk_domains.py: "reads tools.yaml and aliases.yaml to put every tool into a domain; needs the whole card list (over a second)"
-  test_e2e_menu_row.py: "reads one e2e script (at_terminal.py) for the menu row wording; that script runs in e2e CI where the menu is real"
+  test_e2e_menu_row.py: "calls one function of an e2e script on sample screens; it judges the function, no repository file"
   test_find_e2e_inprocess.py: "reads one e2e script (fieldkit_find.py) for an in-process call; that script runs in e2e CI"
-  test_flaky_repeat_workflow.py: "reads one workflow file, flaky-repeat.yml; changes only with that workflow"
+  test_flaky_repeat_workflow.py: "reads the triggers and three words of one workflow, flaky-repeat.yml; a gate would copy the whole test for one file. One red run is recorded (2026-12-21), and its cause was the test itself"
   test_g18_15_model_names_56.py: "reads modelnames.yaml and profiles.yaml for the 5.6 ids; these tables change by the owner's yes in the inbox, not by a job"
   test_install_ending.py: "reads INSTALL.md, README.md and install.sh for the closing lines; install.sh is also run by the installer proofs in CI"
-  test_leakguard_runs_on_prs.py: "reads the workflow file to confirm the leak guard tests are picked on every pull request; changes only with that workflow"
-  test_loops.py: "reads source files for a program started per file; a whole-tree read (over a second)"
+  test_leakguard_runs_on_prs.py: "reads tests.yml for one named step; a gate would copy the whole test for one step, and no red run is recorded for it"
+  test_loops.py: "calls the tool router on sample command lines; it judges the router, no repository file"
   test_mandate_fold.py: "reads tools.yaml for one finished card fold (mandate); same reason as test_check_fold.py"
   test_merge_academic.py: "reads tools.yaml for one finished tool merge (academic); the cmdtree gate sees a missing alias first"
   test_merge_build_harness.py: "reads tools.yaml for one finished tool merge (build-harness); the cmdtree gate sees a missing alias first"
@@ -511,25 +538,24 @@ file_only_reasons:
   test_only_one_merged.py: "reads tools.yaml and only_one_baseline.txt to see that a retired card points to a live one; needs every card (over a second)"
   test_outreach_g16_10.py: "reads two outreach files (EMAIL-DRAFT.md, GROUPS.yaml); edited rarely, by one row"
   test_outreach_listings.py: "reads docs/outreach/listings.md for completeness; the privacy scan already runs at the push on every file, this test checks completeness only"
-  test_pages_workflow.py: "reads the pages workflow for its install order; the pages-check gate checks the pages, not the order of the workflow's steps"
+  test_pages_workflow.py: "reads the pages workflow for its install order; a gate would copy the whole test for one file. One red run is recorded (2026-12-20); a second one makes it a gate"
   test_parity_fold.py: "reads aliases and parity cards for one finished fold; same reason as test_check_fold.py"
   test_philosophy_edge.py: "reads PHILOSOPHY.md, README.md, MANIFESTO and VISION for one claim; owner-edited documents, changed rarely"
   test_pipeline_fold.py: "reads aliases and pipeline cards for one finished fold; same reason as test_check_fold.py"
   test_profiles_opus_5_6.py: "reads profiles.yaml for the Opus 5.6 choice; the profile ladder is the owner's yes in the inbox, not a job's change"
-  test_proof_rows_end.py: "reads every tests/*_mutations.yaml for a row that waits for ever; the proof-rows gate checks that the swapped text exists, a different check; this one walks all plans (over a second)"
+  test_proof_rows_end.py: "reads every tests/*_mutations.yaml for a row that waits for ever; the proof-rows gate checks another thing (the swapped text exists). No red run is recorded for it"
   test_readme_langs.py: "reads README.md against the languages of fieldkit/sitrep; the language list is one owner decision and changes rarely"
   test_real_data_prices.py: "reads five data files against the price table; the files change by web-checked price lookups, rarely together with code"
-  test_recipe_exe_suffix.py: "reads every build recipe for a hard-coded program suffix; the emerge-inventory gate covers the recipe list, not its text; a whole-folder read"
+  test_recipe_exe_suffix.py: "reads every build recipe for a hard-coded program suffix; the emerge-inventory gate covers the recipe list, not its text. No red run is recorded for it"
   test_rules_dual_use.py: "reads rules/CORE.md and VISION.md for test 6; the rules-lint gate wakes on rules/* but does not check this sentence"
-  test_rules_lint_similar.py: "calls rules lint on given text; the rules-lint gate runs the real linter on rules/*, so this test only proves the linter's finder"
-  test_session_parity_callers.py: "reads four source files for old session readers; a whole-tree read for a finished audit"
-  test_shard_log_kept.py: "reads tests.yml for the upload of a shard log; changes only with that workflow"
+  test_rules_lint_similar.py: "calls rules lint on a changed copy of the rules; the rules-lint gate runs the real linter on rules/*, so this test only proves the linter's finder"
+  test_session_parity_callers.py: "calls the caller finder on sample sources written in the test; it judges the finder, no repository file"
+  test_shard_log_kept.py: "reads tests.yml for one upload step; a gate would copy the whole test for one step, and no red run is recorded for it"
   test_sitrep_state_fold.py: "reads tools.yaml for one finished fold; same reason as test_check_fold.py"
-  test_size_recycle_whole_folder.py: "reads four source files for the whole-folder guard text; it walks the sources, slow"
-  test_thermal_dashboard.py: "reads one source (cli.py) for the dashboard rows; a Windows parse of PowerShell JSON that CI on Windows runs"
+  test_size_recycle_whole_folder.py: "reads four named sources and one card for the --whole-folder flag; a gate would copy the whole test, and no red run is recorded for it"
+  test_thermal_dashboard.py: "calls the sensors dashboard on sample sensor data; it judges the program, no repository file"
   test_tidy_fold.py: "reads aliases and tidy cards for one finished fold; same reason as test_check_fold.py"
-  test_undo_cards.py: "reads undo_marks.yaml against every card that changes something; needs every card (over a second)"
+  test_undo_cards.py: "needs every card with its computed safety (cards.all_cards, 32 s measured on 2026-12-26 with no cache), too slow for a push gate"
   test_watchdog_fold.py: "reads aliases and watchdog cards for one finished fold; same reason as test_check_fold.py"
-  test_winadmin.py: "checks every row of the Windows admin menu against the command tree; needs the whole tree (over a second)"
-  test_workflow_actions_pinned.py: "no gate yet: reads every .github/workflows file for a moving tag; same subject as test_actions_pinned.py, one gate for both is the repair, not two"
+  test_winadmin.py: "runs the Windows admin menu with typed answers; only its last check reads a file, the list of commands in fieldkit/cli.py"
   test_zero_fold.py: "reads tools.yaml for one finished fold; same reason as test_check_fold.py"

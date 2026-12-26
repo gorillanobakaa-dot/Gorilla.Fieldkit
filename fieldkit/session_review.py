@@ -373,10 +373,10 @@ def main(argv=None):
         if args.action in ("select", "guide"):
             return session_selection.run(args)
         if args.action in ("find", "export") and args.source in HUB_ONLY:
-            from .agentsessions import cli as hub
+            from .sessioncontrol import engine as hub          # the Rust reader answers, the old one only as fallback
             if args.action == "find":
-                return hub.main(["find", args.query, "--agent", args.source] + (["--text"] if args.text else []))
-            return hub.main(["export", args.id, "--agent", args.source, "--out", str(args.out)])
+                return hub.agent_sessions_main(["find", args.query, "--agent", args.source] + (["--text"] if args.text else []))
+            return hub.agent_sessions_main(["export", args.id, "--agent", args.source, "--out", str(args.out)])
         sessions = sorted(discover(args), key=lambda s: (s.source, s.sid, str(s.path)))
         if args.action == "find":
             name_antigravity(sessions)

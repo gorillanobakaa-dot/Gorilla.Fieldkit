@@ -1,5 +1,5 @@
 # G17.59: every old-hardware repair must be CAUGHT.
-#   fieldkit mutate --plan tests/old_hw_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_old_hw_lifecycle.py
+#   fieldkit mutate --plan tests/old_hw_lifecycle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_old_hw_lifecycle.py tests/test_package_wide_scans.py
 - file: fieldkit/core/filecache.py
   swap:
   - '        while pos > 0 and data.count(b"\n") <= n:'
@@ -75,13 +75,23 @@
   - '                if json.loads(text)["run"] == str(run_id):'
   - '                if False:'
   why: a run is recorded twice
-- file: tests/test_old_hw_lifecycle.py
+- file: tests/memhelp.py
   swap:
   - '    return min(peaks)'
   - '    return max(peaks)'
   why: a foreign megabyte in one measure makes the memory test red again (2026-12-25, 272 KB against 240 KB)
-- file: tests/test_old_hw_lifecycle.py
+- file: tests/memhelp.py
   swap:
   - '    while len(peaks) < tries and (not peaks or peaks[-1] >= limit):'
   - '    while len(peaks) < tries:'
   why: every memory test is measured three times, also when the first measure is under its limit
+- file: tests/test_hog_flash.py
+  swap:
+  - '    from memhelp import peak'
+  - '    import tracemalloc; tracemalloc.start(); peak = lambda f, l: (f(), tracemalloc.get_traced_memory()[1])[1]'
+  why: a test starts tracemalloc by hand again and is judged on one measure
+- file: tests/test_package_wide_scans.py
+  swap:
+  - '+ r"\s*\(|from\s+tracemalloc'
+  - '+ r"\s*\(|fromx\s+tracemalloc'
+  why: a test file starts tracemalloc through a from-import and the scan does not see it

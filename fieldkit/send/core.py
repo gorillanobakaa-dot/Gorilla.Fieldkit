@@ -5,6 +5,7 @@ TARGET is a session id (or its first characters), a session title, an agent name
 chosen from the target, never typed: same computer (antigravity bridge, Gorilla OpenCode register, Zero net), cable or
 ssh (peers link). Delivery functions are passed in, so a test never touches a real session (G15.48).
 """
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -15,8 +16,25 @@ ALIAS_AGENT = {"agy": "antigravity", "gemini": "antigravity", "claude-code": "cl
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 
 
+def _rust_rows(show_all):
+    """The open sessions from `agent-sessions table --json`, or None (one log line) when the program cannot answer."""
+    from ..sessioncontrol import engine
+    try:
+        r = engine.rust_run(["table", "--json"] + (["--all"] if show_all else []))
+        if r.returncode == 0:
+            return [{"id": s["id"], "agent": s["agent"], "model": s.get("model") or "", "device": "here",
+                     "updated": (s["updated"] or "")[:19], "title": " ".join((s["title"] or "").split())[:70]}
+                    for s in json.loads(r.stdout)["sessions"]]
+    except Exception as exc:  # noqa: BLE001 - absent, old or unreadable program: one log line, then the old reader
+        engine.log_fallback(f"send list_local: {type(exc).__name__}: {exc}")
+    return None
+
+
 def list_local(ctx=None, show_all=False):
     """Open sessions of every agent on this computer -> [{id, agent, model, device, updated, title}], newest first."""
+    rows = _rust_rows(show_all) if ctx is None else None     # the Rust reader first (G17.29); the old one when it cannot
+    if rows is not None:
+        return rows
     from ..agentsessions import cli as asc
     from ..agentsessions.core import Ctx
     ctx = ctx or Ctx()

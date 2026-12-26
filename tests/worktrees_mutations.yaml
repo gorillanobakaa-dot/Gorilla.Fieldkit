@@ -1,0 +1,17 @@
+# `git worktree list` is asked once per state of the folders (G19.132); each fault must be CAUGHT.
+#   fieldkit mutate --plan tests/worktrees_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_worktree_list_once.py
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '    if sig is not None and hit and hit[0] == sig:'
+  - '    if sig is not None and hit:'
+  why: a folder added, removed or given another branch is not seen, and an old answer is used
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '    if sig is not None and answer[0] == 0:'
+  - '    if sig is not None:'
+  why: a failed answer is kept and said again
+- file: fieldkit/lifecycle/worktrees.py
+  swap:
+  - '    sig = _list_sign(main) if run is fkproc.run else None'
+  - '    sig = _list_sign(main)'
+  why: a runner handed in by a caller is answered from the memory

@@ -2,9 +2,9 @@
 import re
 import subprocess
 import time
-import tracemalloc
 from pathlib import Path
 
+import memhelp
 import pytest
 
 from fieldkit import masterplan as mp
@@ -229,12 +229,15 @@ def test_close_of_5000_rows_time_and_peak_memory(tmp_path):
         row(tmp_path, f"Q{n // 100}.{n % 100}", "DONE (PR #1)" if n % 10 else "OPEN")
     pc.write_page(tmp_path, "2026-01-01", [])
     answers = {i: "carry" for i in pc.unfinished(tmp_path)}
-    tracemalloc.start()
-    t = time.perf_counter()
-    r = pc.close(tmp_path, answers, "t", end="2026-12-26")
-    seconds = time.perf_counter() - t
-    peak = tracemalloc.get_traced_memory()[1] / 2**20
-    tracemalloc.stop()
+    got = {}
+
+    def run():
+        t = time.perf_counter()
+        got["r"] = pc.close(tmp_path, answers, "t", end="2026-12-26")
+        got["s"] = time.perf_counter() - t
+
+    peak = memhelp.peak(run, 80 * 2**20) / 2**20
+    r, seconds = got["r"], got["s"]
     print(f"close of 5000 rows: {seconds:.2f} s, peak {peak:.1f} MB")
     assert r["rows"] == 5000 and r["carried"] == 500
     assert peak < 80                                          # the loop budget (loop.a-history-is-read-in-portions)

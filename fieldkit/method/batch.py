@@ -226,18 +226,30 @@ def _not_wanted(pr, pol, parked, back=None):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def sent_back_prs(slug):
+def sent_back_prs(slug, heads=None):
     """G19.156: {pull request number: why} for every pull request of `slug` whose newest verdict sends it back, whatever its
     label says (the job's own next push sets the label again). A second round is a new job on the same pull request, so
-    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger."""
+    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger.
+    G19.161, the way out: with `heads` ({number: head now}), a request whose head is not the commit the verdict judged
+    is free (a repair came after it). A verdict whose commit was not read holds until a new verdict."""
     from fieldkit.lifecycle import tasks
     newest = {}
     for t in tasks.ledger().values():
         at, held = tasks.pr_address(t.get("pr")), tasks.stands_sent_back(t)
         if at and at[0] == slug.lower() and held is not None:
             why = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
-            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why))   # same second: held
-    return {n: why for n, (_, held, why) in newest.items() if held}
+            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why,
+                                                           str(t.get("verdict_head") or "")))   # same second: held
+    return {n: why for n, (_, held, why, head) in newest.items() if held and not _repaired(heads, n, head)}
+
+
+def _heads(prs):
+    return {p["number"]: p["headRefOid"] for p in prs}
+
+
+def _repaired(heads, n, judged):
+    """G19.161: True when the pull request's head now is another commit than the one its verdict judged."""
+    return bool(heads and judged and heads.get(n) not in (None, judged))
 
 
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
@@ -253,8 +265,9 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
-    back = sent_back(gh.slug)
-    for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
+    prs = gh.batch_prs()
+    back = sent_back(gh.slug, _heads(prs))
+    for pr in sorted(prs, key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked, back)
@@ -533,8 +546,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)
     if push is None:
-        from .ship import push as push_
-        push = push_
+        from .ship import queue_push as push
     p = push(work, base)
     if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
         p = push(work, base)
@@ -549,7 +561,8 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
             return dict(b, refused=[dict(m, why=why) for m, why in bad] + b.get("refused", []))
     if not p.get("ok"):
         return dict(rep, ok=False, state="push-refused", head=head, gate=p.get("state"), error=p.get("error") or p.get("state"),
-                    next=p.get("next", "nothing was forced"))
+                    reasons=_reasons(p), next=p.get("next", "nothing was forced"))
+    refusals_over(repo)
     journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left])
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
 
@@ -871,10 +884,84 @@ def _unmapped_members(gh, members, work):
 GATES = ("preflight", "integration-gap", "stale-proofs")    # push refusals that say the same on the same heads
 
 
-def _stopped(repo, rep, state, error, next_, branch=None, heads=None):
+REPEAT = 3        # the same refusal this many times in a row is said once to Zero (G19.172)
+REFUSALS = "batch-refusals.json"                            # {state: {reason: {"times": n, "told": bool}}}, streaks only
+AFTER_SEND = ("unmapped", "pr-failed", "not-merged")        # refusals that come after a push that worked
+
+
+def _refusals(repo):
+    try:
+        got = json.loads((mp.state_dir(repo) / REFUSALS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
+def _keep_refusals(repo, streaks):
+    p = mp.state_dir(repo) / REFUSALS
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(streaks, sort_keys=True), encoding="utf-8")
+    from ..core import heldfile
+    heldfile.replace(tmp, p, reopen=False)
+
+
+def refusals_over(repo, merged=False):
+    """A push that worked ends the streaks of the build and the push; a merge ends every streak."""
+    if old := _refusals(repo):
+        _keep_refusals(repo, {} if merged else {k: v for k, v in old.items() if k in AFTER_SEND})
+
+
+def _tell_zero(repo, text):
+    """-> True when the note was sent. A test never writes to the real net."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return False
+    try:
+        r = fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack", text], capture_output=True,
+                       text=True, cwd=str(repo), timeout=30)   # waiter: a best-effort note
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _reasons(p):
+    from . import shippreflight
+    return shippreflight.reasons(p.get("preflight") or {})
+
+
+def _due(now):
+    return [k for k, v in now.items() if v["times"] >= REPEAT and not v["told"]]
+
+
+def told_zero_once(repo, state, reasons, tell=None):
+    """-> the reasons this call said to Zero: each stood in the last REPEAT refusals of this STATE and was not said yet.
+    The count has its own small file: 4 to 39 journal rows lie between two refusals, so no window of the journal can
+    hold a streak (G19.172). Each reason counts alone, in full: a second gate that refuses too, or a new reason after
+    a told one, hides nothing. A note that could not be sent is tried again at the next refusal."""
+    if state == "empty":                                    # nothing was ready: no refusal, and no end of a streak
+        return []
+    streaks = _refusals(repo)
+    old = streaks.get(state, {})
+    now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False)} for k in reasons}
+    streaks[state] = now
+    _keep_refusals(repo, streaks)
+    due = _due(now)
+    if not due:
+        return []
+    text = f"MERGE QUEUE: refused {REPEAT} times in a row or more for the same reason ({state}): " + "; ".join(k[:600] for k in due)
+    if not (tell(text) if tell else _tell_zero(repo, text)):
+        return []
+    for k in due:
+        now[k]["told"] = True
+    _keep_refusals(repo, streaks)
+    journal(repo, "told-zero", state=state, why="; ".join(due), times=max(now[k]["times"] for k in due))
+    return due
+
+
+def _stopped(repo, rep, state, error, next_, branch=None, heads=None, reasons=None):
     """A batch that opens no PR says why in the journal: it runs detached and nobody reads its output (2026-12-17 to
     2026-12-19: batches were pushed, none opened a PR, and no file said why)."""
     journal(repo, "stopped", branch=branch, state=state, why=error or next_ or state, **({"heads": heads} if heads else {}))
+    told_zero_once(repo, state, reasons or [str(error or next_ or state)])
     return dict(rep, ok=False, state=state, error=error, next=next_)
 
 
@@ -980,7 +1067,8 @@ def drop_member(repo, gh, rep, bad, n, found, log):
                           f"joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
-    journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0))
+    journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0),
+            gates=gates_sig(repo))
 
 
 def _land(gh, n, head, members):
@@ -1003,8 +1091,22 @@ def _land(gh, n, head, members):
     return ""
 
 
-def _dropped_heads(rows):
-    return {(x.get("pr"), x.get("head")) for x in rows if x["kind"] == "dropped" and x.get("head")}
+GATE_DROP = "each member asked alone"      # the `how` of a member the push gates refused alone
+
+
+def gates_sig(repo):
+    """A short hash of the push gate list (fieldkit/method/preflight.yaml); "" when it cannot be read."""
+    try:
+        return hashlib.sha256((Path(repo) / "fieldkit/method/preflight.yaml").read_bytes()).hexdigest()[:12]
+    except OSError:
+        return ""
+
+
+def _dropped_heads(rows, gates=None):
+    """{(pr, head)} that wait for a new commit. G19.162: a member dropped by the push gates is asked again when the gate
+    list is not the one that dropped it (`gates` given; a drop with no signature is an old one, asked again once)."""
+    return {(x.get("pr"), x.get("head")) for x in rows if x["kind"] == "dropped" and x.get("head")
+            and not (gates and x.get("how") == GATE_DROP and x.get("gates") != gates)}
 
 
 def newly_green(repo, gh, pol, max_n, only, rep, group):
@@ -1012,7 +1114,7 @@ def newly_green(repo, gh, pol, max_n, only, rep, group):
     takes them too. A PR this run has already seen never comes in again, so the run still ends.
     2026-12-24: a batch was rebuilt with 2 members while 18 green PRs waited for the run after it."""
     room = (max_n or pol.get("max") or 50) - len(group)
-    bad = _dropped_heads(read_journal(repo))
+    bad = _dropped_heads(read_journal(repo), gates_sig(repo))
     new = [m for m in collect(gh, pol, max_n, only=only)["take"]
            if m["pr"] not in rep["collected"] and (m["pr"], m["head"]) not in bad][:max(0, room)]
     rep["collected"] += [m["pr"] for m in new]
@@ -1052,7 +1154,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     c = collect(gh, pol, max_n, only=only)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
-    bad_heads = _dropped_heads(rows)
+    bad_heads = _dropped_heads(rows, gates_sig(repo))
     take = [m for m in c["take"] if (m["pr"], m["head"]) not in bad_heads]
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
@@ -1087,14 +1189,14 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         b = (builder or build)(repo, group, base=base, pol=pol, push=push, work=work,
                                name=pol.get("branch", "night/batch-{stamp}").format(stamp=made) + (f"-r{rnd}" if rnd > 1 else ""))
         for x in b.get("refused", []):                 # G18.94: out at this head, told on its own PR with the gate's words
-            drop_member(repo, gh, rep, x, None, {"how": "each member asked alone", "runs": 0, "failed": ["none: a gate of the push"],
+            drop_member(repo, gh, rep, x, None, {"how": GATE_DROP, "runs": 0, "failed": ["none: a gate of the push"],
                                                  "what": "alone on today's main the gates a push runs refuse it"}, x["why"].split("; "))
         rep["left"] += [x for x in b.get("left", []) if x not in rep["left"]]
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}
         rep["rounds"].append(r)
         if not b["ok"]:
             return _stopped(repo, rep, b["state"], b.get("error"), b.get("next"), b.get("branch"),
-                            heads=sig if b.get("gate") in GATES else None)
+                            heads=sig if b.get("gate") in GATES else None, reasons=b.get("reasons"))
         members = b["members"]
         if not members:                                # everything left in this group conflicts with main now
             continue
@@ -1133,8 +1235,10 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         if res.get("ok"):
             if said := _land(gh, n, b["head"], members):
                 return _stopped(repo, rep, "not-merged", f"GitHub refused the merge of #{n}: {said}",
-                                f"#{n} is green and stays open; its members stay open too", b["branch"])
+                                f"#{n} is green and stays open; its members stay open too", b["branch"],
+                                reasons=[str(said)])         # without the number: it is another one each time
             rep["merged"] += [m["pr"] for m in members]
+            refusals_over(repo, merged=True)
             journal(repo, "merged", pr=n, members=[m["pr"] for m in members], dropped=rep["dropped"])
             r["batch_pr"] = rep["batch_pr"] = n
             continue
@@ -1205,8 +1309,7 @@ def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
         mp._git(work, "revert", "--abort", check=False)
         return {"ok": False, "state": "revert-conflict", "next": f"the revert of #{pr} conflicts: the fix job reads main's log"}
     if push is None:
-        from .ship import push as push_
-        push = push_
+        from .ship import queue_push as push
     p = push(work, "main")
     if not p.get("ok"):
         return {"ok": False, "state": "push-refused", "next": p.get("error") or p.get("state") or "read the refusal"}
@@ -1335,17 +1438,25 @@ def lines(d):
     return out or ["nothing"]
 
 
+LOOP = "merge queue"       # its name in state/hog/loops.jsonl
+
+
 def _run_alone(a, gh):
-    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0."""
+    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0.
+    What the run cost, every program below it included, is written under its own name (G19.157): the keeper that starts
+    it does not pay for it, so nobody else would say it."""
+    from ..hog import registry
     if not train._take_lock(a.repo, who="batch run"):
         h = train.holder(a.repo)
         emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json, lambda d: [d["next"]])
         return 0
+    registry.count_children()
     try:
         r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
         emit(r, a.json, lines)
         follow(a.repo, r, a.only)
     finally:
+        registry.note_loop(LOOP)
         train._drop_lock(a.repo)
     return 0 if r["ok"] else 3
 

@@ -361,3 +361,23 @@
   - '    return {"ok": not found["not_checked"], '
   - '    return {"ok": True, '
   why: a status that could not ask GitHub ends as if all was read
+- file: fieldkit/method/batch.py
+  swap:
+  - "            and not (gates and x.get(\"how\") == GATE_DROP and x.get(\"gates\") != gates)}"
+  - "            }"
+  why: a member the push gates dropped waits for a new commit though the gate list changed
+- file: fieldkit/method/batch.py
+  swap:
+  - '            gates=gates_sig(repo))'
+  - '            )'
+  why: a member the gates dropped is journaled with no gate list, so it is asked again at every run
+- file: fieldkit/method/batch.py
+  swap:
+  - '    bad = _dropped_heads(read_journal(repo), gates_sig(repo))'
+  - '    bad = _dropped_heads(read_journal(repo))'
+  why: the rebuilt batch never asks a gate-dropped member again after the gate list changed
+- file: fieldkit/method/batch.py
+  swap:
+  - '    bad_heads = _dropped_heads(rows, gates_sig(repo))'
+  - '    bad_heads = _dropped_heads(rows)'
+  why: the run never asks a gate-dropped member again after the gate list changed

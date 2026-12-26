@@ -116,3 +116,14 @@ def test_the_hold_goes_to_the_repository_of_the_address_and_never_to_another_own
     assert tasks._gh_of("me/browser").slug == "me/browser"
     with pytest.raises(ValueError, match="another owner"):
         tasks._gh_of("stranger/browser")
+
+
+def test_close_records_the_commit_the_verdict_judged(monkeypatch):
+    """G19.161: the ledger line carries the head the hold was written on; a later commit frees the request."""
+    wrote = []
+    monkeypatch.setattr(tasks, "_hold_if_sent_back", lambda rec: rec.update(verdict_head="aaa111"))
+    monkeypatch.setattr(tasks, "_append", wrote.append)
+    monkeypatch.setattr(tasks, "stored", lambda tid, note: {"note": note})
+    t = {"id": "T-1", "accept": "x"}
+    tasks._close(t, "done", "n", "https://github.com/o/r/pull/9", "s", lambda *a: {"kind": "send_back", "why": "no"})
+    assert wrote[0]["verdict_head"] == "aaa111"

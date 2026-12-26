@@ -560,7 +560,8 @@ def pr_of_row(t, row):
 def jobs_of_row(led, row):
     """-> the jobs whose brief or plan field names `row`, newest first."""
     mine = [t for t in led.values()
-            if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row]
+            if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row
+            or row in (t.get("rows") or ())]
     return sorted(mine, key=lambda t: t.get("at") or "", reverse=True)
 
 
@@ -578,8 +579,9 @@ def taken_now(p, led, row, since=0):
     done and its pull request is still OPEN. A job that failed, was blocked or was stopped after it frees the row (the
     next job continues that pull request). `since`: jobs started before it do not count (`fk queue retry` wins)."""
     jobs = jobs_of_row(led, row)
-    if any(t.get("status") == "started" for t in jobs):
-        return WAITS_RUNNING
+    running = next((t for t in jobs if t.get("status") == "started"), None)
+    if running:
+        return f"{WAITS_RUNNING}: {next((i for i, t in led.items() if t is running), '?')}"          # G19.161: the reason names the job
     for t in (t for t in jobs if _epoch(t.get("at")) > since):
         if t.get("status") != "done":
             return ""
@@ -900,6 +902,7 @@ def idle_reasons(p, st, ctx):
             k = "refused, waits"
         else:
             k = "other"
+        k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
     return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
 
@@ -933,6 +936,20 @@ def stuck_rows(p, st):
     return [r["row"] for r in startable(p.plan_rows())
             if (mine.get(r["row"]) or {}).get("tries", 0) >= MAX_TRIES and not mine[r["row"]].get("closed")
             and mine[r["row"]].get("looked") == row_mark(p, r)]
+
+
+def _why_passed_over(p, ctx, r, mine, live):
+    """-> {row: reason} for a row the rule pass leaves out because a job or a named plan has it; the job is named (G19.161)."""
+    busy = live or mine.get("closed") or _live(ctx["led"], r["row"])
+    if not busy and owned_by_named_plan(ctx["led"], r.get("what")):
+        return {r["row"]: WAITS_NAMED_PLAN}
+    why = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) if live or _live(ctx["led"], r["row"]) else ""
+    return {r["row"]: why} if why.startswith(WAITS_RUNNING) else {}
+
+
+def _reason_group(k):
+    """One count for every running job on the SLOTS IDLE line; the ids stay in slot_waits."""
+    return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
 def _still_free(p, ctx, group, rows, waits):
@@ -1082,8 +1099,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if (live or mine.get("closed") or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
-            if not (live or mine.get("closed") or _live(ctx["led"], r["row"])) and owned_by_named_plan(ctx["led"], r.get("what")):
-                waits[r["row"]] = WAITS_NAMED_PLAN
+            waits.update(_why_passed_over(p, ctx, r, mine, live))
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
