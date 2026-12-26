@@ -48,3 +48,6 @@
 - file: fieldkit/planclose.py
   swap: ["    proof = \"NOT CHECKED (git log failed)\" if found is None else \\", "    proof = \"no commit names it\" if found is None else \\"]
   why: a failed git log reads as "no commit names it" (mistake 5)
+- file: fieldkit/planclose.py
+  swap: ["    return {} if tables_closed(blobs.get(OPEN_PAGE)) else {rel: blobs[rel] for rel in PLAN_FILES if blobs.get(rel)}", "    return {rel: blobs[rel] for rel in PLAN_FILES if blobs.get(rel)}"]
+  why: the roadmap page counts the table lines of a closed plan as open (mistake 1)

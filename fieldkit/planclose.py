@@ -164,6 +164,12 @@ def tables_closed(page_text):
     return any(LINE.match(line) for line in (page_text or "").splitlines())
 
 
+def open_tables(blobs):
+    """-> {plan file: text} of the old tables in `blobs` (files read at one commit), {} when its OPEN.md names a closed plan."""
+    from .masterplan import PLAN_FILES
+    return {} if tables_closed(blobs.get(OPEN_PAGE)) else {rel: blobs[rel] for rel in PLAN_FILES if blobs.get(rel)}
+
+
 def _page_text(root):
     try:
         return (Path(root) / OPEN_PAGE).read_text(encoding="utf-8")

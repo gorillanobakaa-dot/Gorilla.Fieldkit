@@ -151,9 +151,7 @@ def rows_at(repo, ref="origin/main"):
                                          planrows.FOLDER + "/"], repo, 15).splitlines()
                         if n.endswith(".md") and planrows.ID.match(Path(n).stem)), key=lambda n: n.startswith(planrows.FOLDER + "/"))
         from fieldkit import planclose
-        rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES, planclose.OPEN_PAGE])
-        if planclose.tables_closed(blobs.get(planclose.OPEN_PAGE)):     # a closed plan holds the old tables
-            blobs = {}
+        rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES] + [planclose.OPEN_PAGE])
         for n in names:
             try:
                 rows[Path(n).stem] = dict(planrows.parse(blobs.get(n, "")), private=False)
@@ -161,7 +159,7 @@ def rows_at(repo, ref="origin/main"):
                 continue
         if rows:
             mine = {k: r for k, r in planrows.load(repo).items() if r["private"] and k not in rows}
-            return {k: r["state"] for k, r in masterplan.merged(blobs, {**mine, **rows}).items()}, ref
+            return {k: r["state"] for k, r in masterplan.merged(planclose.open_tables(blobs), {**mine, **rows}).items()}, ref
     except (SourceError, OSError, subprocess.TimeoutExpired, ValueError):
         pass
     return {k: v["state"] for k, v in masterplan.entries(repo).items()}, "folder"

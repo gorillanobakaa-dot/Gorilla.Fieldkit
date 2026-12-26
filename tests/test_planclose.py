@@ -376,3 +376,11 @@ def test_the_review_says_not_checked_when_git_log_fails(tmp_path, monkeypatch):
     blocks = pc.review_lines(tmp_path, pc.unfinished(tmp_path))
     assert "NOT CHECKED" in blocks["G1.3"][1] and "NOT CHECKED" in blocks["G1.3"][2]
     assert "no commit names it" not in "\n".join(blocks["G1.3"])
+
+
+def test_the_roadmap_drops_the_tables_of_a_closed_plan_only():
+    """Mistake 1 at origin/main: the roadmap reads the same blobs; row files stay, table lines go after a close."""
+    blobs = {"docs/HARNESS-PLAN.md": TABLE, "docs/plan/done/G1.1.md": "x"}
+    assert set(pc.open_tables(blobs)) == {"docs/HARNESS-PLAN.md"}
+    blobs[pc.OPEN_PAGE] = f"closed: 2026-12-01--2026-12-26 sha256={'a' * 64} rows=1 done=1 dropped=0 carried=0\n"
+    assert pc.open_tables(blobs) == {}
