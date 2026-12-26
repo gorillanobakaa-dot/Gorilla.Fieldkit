@@ -62,8 +62,8 @@ def test_the_real_teardown_fails_a_test_that_leaves_a_table_changed(tmp_path):
                  cwd=str(tmp_path), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                  timeout=120, stdin=subprocess.DEVNULL)
     out = r.stdout + r.stderr
-    assert "FAILED test_inner.py::test_leaks_a_part" in out, out[-2000:]
-    assert "FAILED test_inner.py::test_rebinds_a_table" in out, out[-2000:]
+    assert "ERROR test_inner.py::test_leaks_a_part" in out, out[-2000:]
+    assert "ERROR test_inner.py::test_rebinds_a_table" in out, out[-2000:]
     assert "PASSED test_inner.py::test_marks_with_the_fixture" in out, out[-2000:]
     assert "LEAK:" in out and "fieldkit.hog.registry._PARTS changed" in out and "fieldkit.hog.registry._PART_KIDS changed" in out
 
