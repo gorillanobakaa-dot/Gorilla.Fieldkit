@@ -1901,3 +1901,8 @@ rules:
     cost: "2026-12-26: `fk learned` took the first list of each signature file. The real files open with `success: []`, so it read 14 of 305 signatures and said 0 new ones on a day that added three. The made-up file in its tests held one list only, so every test passed and the batch merged it."
     do: "Take the list by its key (learned._gate_rows: rules, gates, signatures). Before a new report is shown to anyone, run it on the real repository for two spans and hold each count against something counted another way (`grep -c '^- id:' FILE`)."
     proof: "tests/test_learned.py"
+  - id: ci.a-runner-that-starts-a-test-stops-what-the-test-started
+    dont: "Wait for a test with a time limit that stops only the test process, or read a hosted machine that stopped answering as chance when it happens three nights in a row."
+    cost: "2026-12-24 to 2026-12-26: the nightly proofs run was red three times; each night one job of 24 ran two hours and GitHub said the runner lost communication. A proof breaks one rule and runs the test; when the broken rule is the one that stops a program, the program is left spinning, holds the test's output open and keeps a processor busy. The wait never ended. The release gate rightly refused v0.12.4 on it."
+    do: "The code that starts a test writes down every program below it while it runs and stops them at the limit and after the test ends (mutate.run_test, _Below). A test that ended and left a program behind is read as ended. To find such a red: `fieldkit gh log RUN` names the one failed job; lay the lists of what each job ran side by side for two nights (`gh run download RUN -n proofs-picked`): the plan the dying jobs share is the cause."
+    proof: "tests/test_mutate_stops_what_a_test_started.py"

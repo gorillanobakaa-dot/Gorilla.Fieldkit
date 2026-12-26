@@ -95,15 +95,57 @@ def _decode(data):
     return (data or b"").decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
+TICK_S = 1.0                               # how often the programs below a running test are looked at
+
+
+class _Below:
+    """Every program seen below one process while it ran. After it ended its children no longer name it as their parent,
+    so what it left behind can only be stopped by the ones written down here (G19.189)."""
+
+    def __init__(self, pid):
+        self.pid, self.seen = pid, []
+
+    def look(self):
+        try:
+            self.seen += [p for p in fkproc.tree(self.pid)[1:] if p not in self.seen]
+        except ImportError:                    # no psutil: a child cannot be told from a stranger, so nothing is stopped
+            pass
+
+    def stop(self):
+        self.look()
+        for p in reversed(self.seen):
+            try:
+                if p.is_running():
+                    p.kill()
+            except Exception:  # noqa: BLE001 - it ended between the look and the stop
+                pass
+
+
 def run_test(test, cwd=None, timeout=1800):
+    """Run the test command once. -> (passed, or None when it proves nothing; the end of its output). What the test
+    started is stopped with it at its bound and after its end: a swap that breaks a stop rule leaves a program that spins
+    for ever, and from 2026-12-24 to 26 those cost the proofs run one CI machine a day (G19.189)."""
     try:
-        r = fkproc.run(test, capture_output=True, timeout=timeout, cwd=cwd)
-    except subprocess.TimeoutExpired:
-        return None, (f"with this swap the test never ends (stopped after {timeout:.0f} s): write a swap that breaks the "
-                      "same rule and lets the test end, or give the test a bound of its own")
+        proc = fkproc.Popen(test, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd)
     except OSError as e:
         return None, str(e)
-    return r.returncode == 0, (_decode(r.stdout) + _decode(r.stderr))[-1500:]
+    below, end = _Below(proc.pid), time.monotonic() + timeout
+    while True:
+        try:
+            out, err = proc.communicate(timeout=min(TICK_S, timeout))      # waiter: one look a tick; `end` decides
+            break
+        except subprocess.TimeoutExpired:
+            below.look()
+            if proc.poll() is not None:        # the test ended: what it left running still holds its output open
+                below.stop()
+            elif time.monotonic() >= end:
+                below.stop()
+                proc.kill()
+                proc.communicate()
+                return None, (f"with this swap the test never ends (stopped after {timeout:.0f} s): write a swap that breaks the "
+                              "same rule and lets the test end, or give the test a bound of its own")
+    below.stop()
+    return proc.returncode == 0, (_decode(out) + _decode(err))[-1500:]
 
 
 HANG_S, HANG_TIMES = 120, 20               # a row that runs longer than both waits for ever
