@@ -685,6 +685,7 @@ def test_a_capped_brief_gives_up_the_plan_line_before_it_passes_the_cap(tmp_path
     assert short in brief(short)
     capped = brief(long)
     assert long not in capped and len(capped) < rotate.BRIEF_MAX
+    monkeypatch.setattr(harness_plan, "line", lambda **k: short)
     used = rotate.BRIEF_MAX - len(short) - 2
     assert rotate._plan_line("antigravity", used - 1) == f"\n{short}\n" and rotate._plan_line("antigravity", used) == ""
     assert rotate._plan_line("claude-code", used) == f"\n{short}\n"          # an agent with no cap keeps the line
