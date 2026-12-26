@@ -1149,3 +1149,11 @@ signatures:
   source: "main run 51909626559 on 2026-12-26 06:35, e2e-pack (linux-test-history-1) and (windows-test-history-1): AssertionError: (['git', 'add', 'docs/plan/rows/QZ1.1.md'], 128), red since pull request 3362 merged at 04:15"
   cause: "An end-to-end script adds a file by a fixed path; the command it tests now writes that file somewhere else (a finished plan row lives in docs/plan/done). The script did not run on the pull request that moved the file, only on main."
   fix: "In the script, add the folder the command writes to (git add docs/plan), or read the path from the command's own output. Then search .github/e2e for the same old path."
+
+- id: ci-row-of-a-closed-plan-refused
+  pattern: "BriefRefused: plan id [A-Z][0-9.]+[a-z]? is not a row of the master plan"
+  whole_log: true
+  gate: tests/test_plan_examples.py
+  source: "batch run 51945073511 on 2026-12-26 12:04, five Linux shards and one Windows shard, 29 tests: fieldkit.lifecycle.tasks.BriefRefused: plan id G15.4 is not a row of the master plan; red on every change that took main after the plan close merged at 12:02"
+  cause: "Rows moved to a closed plan and one reader of row ids (brieflint.plan_ids) read only the old folders. Before the merge it was green: the reader took the rows of the old origin/main."
+  fix: "The reader adds planclose.closed_ids(root). Search for every other reader of row ids, and add a test that empties the read of origin/main."

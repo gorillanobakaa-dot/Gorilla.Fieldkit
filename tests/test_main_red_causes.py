@@ -24,6 +24,7 @@ LOG_LINES = {
     "ci-rationale-card-rules": "E   AssertionError: fieldkit/desk/rationale/ci.yaml: how_it_works has 4 sentences (3 at most)",
     "ci-e2e-script-shadows-stdlib": "AssertionError: rename these, they shadow the standard library: ['e2e/queue.py']",
     "ci-e2e-verdict-words": "AssertionError: BUSY: every Windows runner is in use, 30 jobs wait",
+    "ci-row-of-a-closed-plan-refused": "E           fieldkit.lifecycle.tasks.BriefRefused: plan id G15.4 is not a row of the master plan (docs/plan/rows; `fk master` lists them)",
     "ci-counsel-lint-name": "AssertionError: a new rung-picking function outside lifecycle/counsel.py: ['fieldkit/zero/pace.py: rungs']",
     "ci-hook-room-yaml": "AssertionError: the room step loaded the YAML parser",
     "ci-bench-ram": "AssertionError: ('a small model can be tried on this computer', {'trial': 1}, 3.1)",
