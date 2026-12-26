@@ -28,6 +28,7 @@ github-runner-limits-measure: {where: rules/CORE.md, token: "fk gh limits", how:
 goal-2000-merges-kpi: {where: rules/CORE.md, token: "fk master", how: rule}
 harvest-tool-stays-on-desktop: {where: rules/CORE.md, token: "ONLY one", how: rule}
 hotfix-release-no-wait: {where: rules/CORE.md, token: "--hotfix", how: rule}
+harness-first-terminal-second: {where: fieldkit/method/dont.yaml, token: "message.harness-first-terminal-second", how: don't-list rule}
 household-device-specs: {where: rules/CORE.md, token: "DEVICES", how: rule}
 household-devices: {where: docs/HARNESS-PLAN.md, token: "VAIO", how: rule}
 improvements-consolidated-requests-stays: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
