@@ -7,7 +7,11 @@ from fieldkit.lifecycle import keeper
 import pytest as _pytest_lp  # noqa: E402
 pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
 
-OLD, NOW = [{"number": 1, "isDraft": True}], [{"number": 2, "isDraft": True}]
+def _waiting(n):         # a request a batch could take: G19.132 reads the list again only when the pass list holds one
+    return [{"number": n, "isDraft": False, "headRefName": f"b{n}", "autoMergeRequest": {"enabledAt": "t"}}]
+
+
+OLD, NOW = _waiting(1), _waiting(2)
 
 
 def _run(tmp_path, monkeypatch, prs, **rule):
