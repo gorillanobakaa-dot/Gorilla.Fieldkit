@@ -82,7 +82,7 @@ def iso(tmp_path, monkeypatch):
 
 def started(tmp_path, accept):
     b = tmp_path / "brief.md"
-    b.write_text("# Alpha bravo G19.171\n\nPlan item G19.171.\nFix the thing.\nmore", encoding="utf-8")
+    b.write_text("# Alpha bravo Plan item G15.4.\n\nPlan item G15.4.\nFix the thing.\nmore", encoding="utf-8")
     return tasks.start(b, cwd=tmp_path, launch=lambda a: {"pid": 2 ** 22 + 1, "log": "L"}, accept=accept,
                        worktree=lambda repo, tid: (None, "none"))
 
