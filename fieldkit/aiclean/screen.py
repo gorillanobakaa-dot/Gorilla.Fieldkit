@@ -406,7 +406,7 @@ def copy_text(text):
     for prog in (["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "-b", "-i"]):
         try:
             r = fkproc.run(prog, input=text.encode("utf-8"), stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, timeout=5)
+                               stderr=subprocess.DEVNULL, timeout=5)  # waiter: a copy to the clipboard that has not answered in 5 s is given up by the person waiting, nothing is lost
             if r.returncode == 0:
                 return True
         except (OSError, subprocess.SubprocessError):
