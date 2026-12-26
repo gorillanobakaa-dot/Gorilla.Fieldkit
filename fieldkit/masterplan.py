@@ -121,14 +121,15 @@ def counts(root=None, rows=None):
             "private": sum(1 for r in rows.values() if r["private"])}
 
 
-def left_line(root=None):
-    """The open plan first, in one line; earlier plans from the counts stored in docs/plan/OPEN.md (G19.167)."""
+def left_line(root=None, earlier=True):
+    """The open plan first, in one line; earlier plans from the counts stored in docs/plan/OPEN.md (G19.167).
+    earlier=False: the line every hook and brief carries names the open plan only (a closed plan costs no words there)."""
     c = counts(root)
     from .core import uilang
     from . import planclose
     words = Path(__file__).with_name("master_words.yaml")
     line = uilang.say(words, "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
-    life = planclose.lifetime(root or ROOT)
+    life = planclose.lifetime(root or ROOT) if earlier else {"plans": 0}
     return line + (uilang.say(words, "lifetime", **life) if life["plans"] else "")
 
 

@@ -1710,6 +1710,11 @@ rules:
     cost: "2026-12-25: the page said 6 left, `plan master left` said 15; stages read `E8. E8`."
     do: "The page calls masterplan.counts and shows each stage by the row's plain line."
     proof: "tests/test_cards_one.py"
+  - id: data.a-line-carried-everywhere-names-only-the-open-plan
+    dont: "Add the counts of closed plans to the plan line that every hook and hand-over carries."
+    cost: "2026-12-26: the first close made that line 59 characters longer; a hand-over went 49 over its 4,096 cap and the merge train's full run refused the close. The owner had ordered the old plan out of sight."
+    do: "The carried line (plan.next_) names the open plan only; `fieldkit plan master left` adds the earlier plans when asked."
+    proof: "tests/test_planclose.py"
   - id: loop.one-queue-run-at-a-time
     dont: "Start `ship batch run` and `ship train` as two runs that both join the same pull requests."
     cost: "2026-12-25 18:43: the keeper started both in one round; each reported errors that were the other run's work."
