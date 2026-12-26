@@ -60,3 +60,14 @@ def test_an_added_line_counts_and_a_removed_one_does_not():
 def test_every_repository_gets_the_gate():
     row = next(g for g in shippreflight.EVERY_REPO if g["id"] == "repair-lesson")
     assert row["call"].__name__ == "repair_lesson_gate" and "Lesson:" in row["fix"]
+
+
+def test_the_gate_never_stops_a_merge(product):
+    """G17.117 point 2: the merge road joins members on a batch branch and asks the push gates there; a repair that is
+    already sent, and a joined tree on a branch that is no fix/..., are never held by the lesson gate."""
+    assert rl.gate(product)                                         # the push of a bare repair is asked
+    git(product, "branch", "-m", "night/batch-20261226-0000")        # the merge train's own branch name
+    assert rl.gate(product) is None
+    git(product, "branch", "-m", "fix/x")
+    git(product, "update-ref", "refs/remotes/origin/fix/x", "HEAD")  # the request is sent: its merge is never held
+    assert rl.gate(product) is None

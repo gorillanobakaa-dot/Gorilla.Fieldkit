@@ -15,3 +15,7 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["return f\"{WAITS_RUNNING}: {next((i for i, t in led.items() if t is running), '?')}\"", "return WAITS_RUNNING"]
   why: the keeper does not say which job holds the row
+- file: fieldkit/method/batch.py
+  swap: ['    return bool(heads and judged and heads.get(n) not in (None, judged))', '    return False']
+  why: a commit after the verdict no longer frees a sent-back pull request, which then waits for ever (the way out)
+  tests: [tests/test_batch.py::test_a_commit_after_the_verdict_frees_a_sent_back_pr]
