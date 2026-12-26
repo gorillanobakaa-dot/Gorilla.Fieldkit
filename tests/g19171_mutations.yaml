@@ -11,3 +11,19 @@
   swap: ['    if cmd and GENERAL.match(cmd):', '    if False:']
   why: the general check as acceptance is named
   tests: [tests/test_g19171_repair_pass.py::test_the_general_check_as_acceptance_is_said_in_one_line]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    return {k: v[k] for k in REPAIR_KEYS if v.get(k)}', '    return {}']
+  why: both report roads keep the repair commit, the repair report and the last review
+  tests: [tests/test_g19171_repair_pass.py::test_the_stored_record_keeps_commit_review_and_repair_report, tests/test_g19171_repair_pass.py::test_the_close_road_keeps_the_repair_too]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    warns += filter(None, [acceptline.general_warning(accept)])', '    warns += []']
+  why: task start says the general check proves nothing about the row
+  tests: [tests/test_g19171_repair_pass.py::test_task_start_names_the_general_check_once]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    return "" if r.returncode == 0 else f"the repair', '    return "" if True else f"the repair']
+  why: a failed push is not a pass
+  tests: [tests/test_g19171_repair_pass.py::test_a_failed_push_is_committed_but_not_pushed]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['        if st.returncode or not st.stdout.strip():', '        if st.returncode:']
+  why: a clean folder is "nothing was changed"
+  tests: [tests/test_g19171_repair_pass.py::test_commit_repair_says_nothing_was_changed_and_pushes_a_change]

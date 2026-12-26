@@ -1,5 +1,8 @@
 """G19.171: a pass after the reviewer's own repair is committed, pushed and answered point by point."""
+import sys
 import types
+
+import pytest
 
 from fieldkit.lifecycle import acceptline, roles, tasks
 
@@ -63,3 +66,63 @@ def test_commit_repair_says_nothing_was_changed_and_pushes_a_change():
 def test_the_general_check_as_acceptance_is_said_in_one_line():
     assert "proves nothing about this row" in acceptline.general_warning("fieldkit integration check --repo . --changed origin/main")
     assert acceptline.general_warning("python -m pytest tests/test_x.py") == ""
+
+
+@pytest.fixture
+def iso(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+    monkeypatch.setenv("FIELDKIT_ROOM_DIR", str(tmp_path / "room"))
+    monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path / "coord"))
+    (tmp_path / "room").mkdir()
+    from fieldkit.autopilot import room
+    monkeypatch.setattr(room, "ROOM_DIR", tmp_path / "room")
+    monkeypatch.setattr(tasks, "board", lambda *a, **k: None)
+    return tmp_path
+
+
+def started(tmp_path, accept):
+    b = tmp_path / "brief.md"
+    b.write_text("# Alpha bravo G19.171\n\nPlan item G19.171.\nFix the thing.\nmore", encoding="utf-8")
+    return tasks.start(b, cwd=tmp_path, launch=lambda a: {"pid": 2 ** 22 + 1, "log": "L"}, accept=accept,
+                       worktree=lambda repo, tid: (None, "none"))
+
+
+def test_the_stored_record_keeps_commit_review_and_repair_report(iso):
+    t = started(iso, f"{sys.executable} -c \"print(1)\"")
+    rev = lambda *a, **k: {"kind": "fix_itself", "why": REVIEW}          # noqa: E731
+    fixer = lambda *a, **k: {"kind": "pass", "why": "ok", "commit": "abc1234567", "repair_report": ALL,  # noqa: E731
+                             "last_review": REVIEW}
+    rec = tasks.report(t["id"], "done", note="claim", reviewer=rev, fixer=fixer)
+    stored = tasks.ledger()[t["id"]]
+    for r in (rec, stored):
+        assert r["verdict"] == "pass" and r["commit"] == "abc1234567"
+        assert r["repair_report"] == ALL and r["last_review"] == REVIEW
+    assert stored["verdict"] == rec["verdict"]                         # the verdict `task status` reads is the file's
+
+
+def test_the_close_road_keeps_the_repair_too(iso):
+    t = started(iso, f"{sys.executable} -c \"print(1)\"")
+    gate = lambda tid, task, note: {"kind": "pass", "why": "ok", "commit": "abc1234567",      # noqa: E731
+                                    "repair_report": ALL, "last_review": REVIEW}
+    tasks._close(t, "done", "claim", "", "test", gate)
+    stored = tasks.ledger()[t["id"]]
+    assert stored["commit"] == "abc1234567" and stored["repair_report"] == ALL and stored["last_review"] == REVIEW
+
+
+def test_task_start_names_the_general_check_once(iso):
+    t = started(iso, "fieldkit integration check --repo . --changed origin/main")
+    assert [w for w in t["warnings"] if "proves nothing about this row" in w].__len__() == 1
+    assert not any("proves nothing" in w for w in started(iso / "x" if (iso / "x").mkdir() is None else iso,
+                                                          f"{sys.executable} -m pytest tests/t.py").get("warnings", []))
+
+
+def test_a_failed_push_is_committed_but_not_pushed():
+    def run(cmd, **kw):
+        pushed = "ship" in cmd
+        return types.SimpleNamespace(returncode=1 if pushed else 0, stdout="deadbeef\n" if "rev-parse" in cmd else " M a\n",
+                                     stderr="no network" if pushed else "")
+    sha, why = roles.commit_repair(".", run=run)
+    assert sha == "" and "committed but not pushed" in why
+    f = roles.fix_itself("t", "r", REVIEW, "x", cwd=".", claude=claude(ALL),
+                         commit=lambda cwd: roles.commit_repair(cwd, run=run))
+    assert f["kind"] == "fix_itself" and "committed but not pushed" in f["why"]
