@@ -1881,3 +1881,13 @@ rules:
     cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
     do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-count-the-owner-asks-for-is-one-command
+    dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
+    cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."
+    do: "`fk learned --days N` (fieldkit/method/learned.py) counts new rules, steps, tests, gates and signatures by harness from one git log per file class, no model, no network."
+    proof: "tests/test_learned.py"
+  - id: ci.a-size-cap-is-kept-by-the-code-not-by-short-data
+    dont: "Keep a size limit by hoping the live data stays short, or let a test's pass depend on text of the real repository that every merge changes."
+    cost: "2026-12-26: a hand-over brief for Antigravity has a cap of 4096 characters and carried the plan's one line, which is as long as the next open row's name. A keeper job added a row with a 46-character name; the brief was 4131 characters on Windows and a batch of eight pull requests went red on a test none of them touched. The margin before was 10 characters. The line also said the row's name twice."
+    do: "The code keeps the cap: a capped brief gives up the plan line when it has no room (rotate._plan_line, BRIEF_MAX). The plan line names a row once (plan.master_next). The test sets the line itself, short and long, and never reads the real plan. To find such a red: measure what the test reads on the batch commit and on main (`fieldkit plan next` in each tree)."
+    proof: "tests/test_antigravity_rotate_300k.py"

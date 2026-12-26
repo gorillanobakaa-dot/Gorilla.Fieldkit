@@ -142,7 +142,7 @@ def master_next(root):
     done = [i for i, r in rows.items() if masterplan.kind(r["state"]) == "done"]
     first = ""
     if work:
-        first = " ".join(str(rows[work[0]]["text"]).split())
+        first = " ".join(str(rows[work[0]]["text"]).split()).removeprefix(f"{work[0]}: ")   # a row that opens with its own name
         if len(first) > 90:
             first = first[:90].rsplit(" ", 1)[0] + " ..."
     line = masterplan.left_line(root, earlier=False) + (f". Next: {work[0]}: {first}" if work else ". Nothing open to start") \

@@ -35,4 +35,6 @@ with tempfile.TemporaryDirectory() as d:
     assert rc == 0 and "PASS" in out, out
     rc, out = fk("lessons", "rate", "--json", env=env)
     assert rc == 3 and json.loads(out.splitlines()[0])["repeats"] == 2, out
+rc, out = fk("lessons", "learned", "--days", "2", "--json")
+assert rc == 0 and set(json.loads(out)["kinds"]) == {"rules", "steps", "tests", "gates", "signatures"}, out
 print("E2E OK: lessons on", sys.platform)

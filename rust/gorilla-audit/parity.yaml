@@ -1935,6 +1935,13 @@ commands:
       flag: note-drop
       proof: tests/test_session_parity_w4e.py::test_note_drop_is_the_same
       proven_by: tests/test_session_parity_w4e.py::test_note_drop_is_the_same
+    - id: rotate:fn:rotate._plan_line
+      kind: routine
+      what: fieldkit/tokens/rotate.py::_plan_line
+      status: keep-python
+      wave: 4
+      why: 'it WRITES: it writes the dated PLAN.md section, the hand-over note, the brief file and a line in handovers.jsonl, and registers the
+        work in the takeover store'
     - id: rotate:fn:rotate._pr_cache_file
       kind: routine
       what: fieldkit/tokens/rotate.py::_pr_cache_file
