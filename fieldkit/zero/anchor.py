@@ -211,8 +211,18 @@ ENDED = ("done", "failed", "cancelled", "merged", "stopped")   # a task that end
 SHOWN = 30                                                    # job lines in the anchor; the rest is counted
 
 
+TASK_ID = re.compile(r"T-\d{8}-\d{6}-[0-9a-f]+")
+
+
+def task_id(key):
+    """The task id a job key starts with (a key may be a whole pasted line), or ''."""
+    m = TASK_ID.match(str(key))
+    return m.group(0) if m else ""
+
+
 def task_status():
-    """-> {task id: last status} from every task ledger file (the old one too), read line by line."""
+    """-> {task id: {status, verdict, failures, pr}} from every task ledger file (the old one too), line by line;
+    a later line changes only the fields it holds."""
     from ..lifecycle import tasks
     out = {}
     for f in tasks.ledger_files():
@@ -221,20 +231,39 @@ def task_status():
                 for line in fh:
                     try:
                         r = json.loads(line)
-                        if r.get("status"):
-                            out[r["id"]] = r["status"]
-                    except (ValueError, KeyError, AttributeError):
+                        out.setdefault(r["id"], {}).update({k: r[k] for k in ("status", "verdict", "failures", "pr") if r.get(k)})
+                    except (ValueError, KeyError, AttributeError, TypeError):
                         continue
         except OSError:
             continue
     return out
 
 
+def _waits(tid, status):
+    """True while an ended task still waits on Zero: its newest verdict sends it back and no other task finished that PR."""
+    from ..lifecycle import tasks
+    t = status[tid]
+    if not tasks.stands_sent_back(t):
+        return False
+    return not (t.get("pr") and any(o.get("pr") == t["pr"] and i != tid and o.get("status") == "done"
+                                    and not tasks.stands_sent_back(o) for i, o in status.items()))
+
+
 def open_jobs(all_jobs, status=None):
-    """The jobs not closed. A task whose ledger status ended (proof of the end, never age) is left out."""
+    """The jobs not closed. A task that ended (proof of the end, never age) is left out unless it still waits on Zero."""
     status = task_status() if status is None else status
-    return {k: v for k, v in all_jobs.items()
-            if str(v.get("state") or "").split(" ")[0].lower() not in CLOSED and status.get(k) not in ENDED}
+
+    def living(k, v):
+        tid = task_id(k)
+        if str(v.get("state") or "").split(" ")[0].lower() in CLOSED:
+            return False
+        return not (tid in status and status[tid].get("status") in ENDED and not _waits(tid, status))
+    return {k: v for k, v in all_jobs.items() if living(k, v)}
+
+
+def job_time(key, job):
+    """Sort key: the date in a task id, else the time `anchor job` recorded, else '' (undated, after the dated)."""
+    return task_id(key)[2:17] if task_id(key) else str(job.get("at") or "")
 
 
 def _numbered(items, empty):
@@ -259,8 +288,8 @@ def job_lines(all_jobs, cut, every=False, status=None):
     """The job lines: living jobs newest first (task ids carry their date), the older ones counted."""
     status = task_status() if status is None else status
     rows = open_jobs(all_jobs, status)
-    unknown = sorted(k for k in rows if k.startswith("T-") and k not in status)
-    order = sorted((k for k in rows if k not in unknown), reverse=True)
+    unknown = sorted(k for k in rows if task_id(k) and task_id(k) not in status)
+    order = sorted((k for k in rows if k not in unknown), key=lambda k: (job_time(k, rows[k]), k), reverse=True)
     left = 0 if every else max(0, len(order) - SHOWN)
     out = [_job_line(s, rows[s], cut) for s in order[:len(order) - left]] or ["none"]
     return out + _counted(left, unknown, every)
@@ -557,6 +586,7 @@ def _main(argv, prog):
                     data[a.kind].pop(a.value - 1)
                 else:
                     job = data["job"].setdefault(a.session, {"state": "open"})
+                    job["at"] = time.strftime("%Y%m%d-%H%M%S")
                     job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
                 save(data)
         text = write(every=bool(getattr(a, "all", False)))
