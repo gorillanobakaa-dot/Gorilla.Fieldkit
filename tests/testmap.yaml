@@ -80,6 +80,7 @@
   also: true
   tests:
     - tests/test_asking.py
+    - tests/test_asking_first_screen.py
     - tests/test_changed_command_sweep.py   # the short names that run a changed file, and only those (G19.173)
     - tests/test_cmdtree.py
     - tests/test_command_strings.py
@@ -108,6 +109,7 @@
   also: true
   tests:
     - tests/test_gather.py
+    - tests/test_package_wide_scans.py
     - tests/test_slow_first_sign.py
     - tests/test_start_waits.py
     - tests/test_testcost.py
@@ -224,3 +226,5 @@
 - {glob: "fieldkit/review.py", tests: [tests/test_one_request.py], also: true}
 - {glob: "fieldkit/autopilot/inbox*.py", tests: [tests/test_deadend.py], also: true}
 - {glob: "fieldkit/inbox*.py", tests: [tests/test_deadend.py], also: true}
+# the shared memory helper: the tests that start tracemalloc import it (G19.163)
+- {glob: "tests/memhelp.py", tests: [tests/test_old_hw_lifecycle.py, tests/test_hog_flash.py, tests/test_report_files.py, tests/test_peers_link_transfer.py]}

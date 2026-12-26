@@ -5,11 +5,11 @@ import json
 import pathlib
 import struct
 import time
-import tracemalloc
 
 import pytest
 
 from fieldkit.core import filecache
+from memhelp import peak as _peak
 
 BIG = {"ledger.jsonl", "ROOM.log", "model-spend.jsonl", "escalations.jsonl", "onestart.jsonl", "onestart-gaps.jsonl",
        "journal.jsonl", "routing.jsonl", "reuse-saved.jsonl", "t.jsonl", "transcript.jsonl", "bin.exe"}
@@ -135,11 +135,8 @@ def test_cireuse(tmp_path, monkeypatch, nowhole):
 
 def test_bandwidth_halves_ram():
     from fieldkit.lifecycle import gguf
-    tracemalloc.start()
     assert gguf.measure_bandwidth(mib=8, rounds=1) > 0
-    peak = tracemalloc.get_traced_memory()[1]
-    tracemalloc.stop()
-    assert peak < 12 << 20                      # was two 8 MiB buffers = 16 MiB
+    assert _peak(lambda: gguf.measure_bandwidth(mib=8, rounds=1), 12 << 20) < 12 << 20                      # was two 8 MiB buffers = 16 MiB
 
 
 class _Src:
@@ -176,21 +173,6 @@ def test_load_has_no_fixed_kill_limit(monkeypatch):
     tune.sdk_load("i", "m", [], host="ws://x")
     assert seen == [None]
     assert "timeout=1800" not in pathlib.Path(tune.__file__).read_text(encoding="utf-8")
-
-
-def _peak(fn, limit, tries=3):
-    """The memory peak of fn, measured again (three times at most) while it is over `limit`; the least one counts.
-    tracemalloc counts every thread of the test process, and another thread only ever adds: 2026-12-25 a 240 KB limit
-    read 272 KB on a change that touched neither the reader nor the test. A reader that holds the file is over each time."""
-    peaks = []
-    while len(peaks) < tries and (not peaks or peaks[-1] >= limit):
-        tracemalloc.start()
-        try:
-            fn()
-            peaks.append(tracemalloc.get_traced_memory()[1])
-        finally:
-            tracemalloc.stop()
-    return min(peaks)
 
 
 def test_a_memory_peak_over_its_limit_is_measured_again_and_the_least_counts():
