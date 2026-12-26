@@ -114,6 +114,7 @@ def file_only_tests(root="."):
     spec = root / "fieldkit" / "method" / "preflight.yaml"
     text = spec.read_text(encoding="utf-8", errors="replace") if spec.is_file() else ""
     reasons = _reasons(text)
+    text = re.sub(r"^file_only_reasons:.*?(?=^\S|\Z)", "", text, flags=re.M | re.S)   # the table names files; it is no gate
     tests = root / "tests"
     return [rel for rel in sorted(f.relative_to(tests).as_posix() for f in tests.rglob("test_*.py"))
             if rel not in reasons and _file_only(tests / rel, text)]
