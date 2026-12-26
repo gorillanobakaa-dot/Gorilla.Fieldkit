@@ -363,7 +363,15 @@ INBOX_NOTE = re.compile(r"^\s*(?:python[\d.]*(?:\.exe)?\s+-m\s+)?fieldkit(?:\.ex
                         r"(?:inbox\s+add|task\s+report|ideas\s+add|peers\s+link\s+send)\s", re.I)
 #: Row 13 (owner, 2026-11-30): asking a ship command for its help publishes nothing. Exactly ONE statement,
 #: full match, no chaining, redirection, substitution or newline; anything else stays HARD LINE 1.
-SHIP_HELP = re.compile(r"\s*" + FIELDKIT + r"\s+ship\s+(?:push|merge|release|prune|gh-release)\s+(?:--help|-h)\s*", re.I)
+SHIP_HELP = re.compile(r"\s*" + FIELDKIT + r"\s+ship\s+(?:(?:push|merge|release|prune|gh-release)\s+)?(?:--help|-h)\s*", re.I)
+#: Owner, inbox 691 (2026-12-26): a line is help only when EVERY part between ; && || or a line break is one help
+#: question by itself; one other part keeps the whole line refused.
+HELP_JOIN = re.compile(r";|&&|\|\||\r?\n")
+
+
+def _only_help(cmd):
+    parts = HELP_JOIN.split(cmd.strip())
+    return not SUBST.search(cmd) and all(SHIP_HELP.fullmatch(p) and _one_statement(p) for p in parts)
 
 
 def _one_statement(cmd):
@@ -661,7 +669,7 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
             first = work and decide(tool, {"command": work}, stop_file=stop_file, cwd=start, door=door, transcript=transcript)
             if first and first[0] == "deny":
                 return first
-        if "\n" not in cmd and SHIP_HELP.fullmatch(cmd) and _one_statement(cmd):
+        if _only_help(cmd):
             return "allow", "help text of a fieldkit ship command (publishes nothing)"
         if INBOX_NOTE.match(cmd) and _one_statement(cmd):
             return "allow", "a note to the owner's inbox"
