@@ -25,6 +25,10 @@ VIEW_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "f forget", "d done
 CONFIRM_KEYS = ("A or y = YES to all of these", "↑↓ scroll", "any other key = NO")
 ONE_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a yes", "p later", "f no, forget it", "q/Esc leave")
 RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "Enter back to the list")
+ONE_RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "Enter or q = leave")
+MOVES = ("up", "k", "down", "j", "pgup", "b", "pgdn", " ", "home", "end", "resize")     # the keys that scroll a page
+LEAVES = ("q", "Q", "esc", "quit", "enter")
+LIST_KEYS = ("up", "k", "down", "j", "pgup", "pgdn", "home", "end", " ", "enter", "A")     # what the list itself takes
 
 _WINDOWS = {"H": "up", "P": "down", "I": "pgup", "Q": "pgdn", "G": "home", "O": "end"}
 _ANSI = {"[A": "up", "[B": "down", "OA": "up", "OB": "down", "[5~": "pgup", "[6~": "pgdn", "[H": "home", "[F": "end",
@@ -186,10 +190,19 @@ def clean(text) -> str:
     return "".join(c if c.isprintable() else " " for c in str(text))
 
 
+def dead(key, live) -> str:
+    """What a key that does nothing on this screen says; "" for a key in `live` (owner 2026-12-26: a dead key turned
+    the page, or did nothing, without a word)."""
+    if not key or key in live:
+        return ""
+    return f"[ {clean(key)} ] does nothing here. The keys that work are on the last line."
+
+
 class InboxView:
-    """`fk inbox`: the open inbox items, by number."""
-    name, state, actions = "INBOX", "open", ("a", "f", "d")
-    keys, view_keys = KEYS, VIEW_KEYS
+    """`fk inbox list`: the open inbox items, by number. The keys are the same on every list (owner 2026-12-26)."""
+    name, state, actions = "INBOX", "open", ("a", "f", "d", "p")
+    keys, view_keys, result_keys = KEYS, VIEW_KEYS, RESULT_KEYS
+    stays = False                    # True: what was answered stays on screen until a key
     empty = "INBOX: empty - nothing waits for the owner"
 
     def entries(self, root):
@@ -202,6 +215,10 @@ class InboxView:
         it = e["raw"]
         tags = ("[APPROVED, not done] " if it.get("approved") else "") +                ("[at the laptop] " if inbox.at_laptop(it) else "") +             (f"[choose 1-{len(it['options'])}] " if it.get("options") else "")
         return f"{it['n']:>3}  {aside_tag(e)}{tags}{clean(it.get('title', ''))}"
+
+    def recorded(self, said):
+        """The lines of the result page."""
+        return said
 
     def detail(self, e):
         from . import inboxmsg
@@ -233,10 +250,9 @@ def _added(e):
 
 
 class ReviewView(InboxView):
-    """`fk review`: parked ideas and inbox entries together, newest first. p keeps waiting; ideas have no 'done'."""
-    name, state, actions = "REVIEW", "waiting", ("a", "p", "f")
-    keys = ("↑↓ select", "Enter read", "a approve", "p keep", "f forget", "Space mark", "A approve all", "q quit")
-    view_keys = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "p keep", "f forget", "q/Esc back")
+    """`fk review` and `fk inbox`: parked ideas and inbox entries together, newest first, with the keys of every list.
+    An idea has no 'done': `d` on one changes nothing and says so."""
+    name, state = "REVIEW", "waiting"
     empty = "REVIEW: empty - nothing waits for the owner"
 
     def __init__(self, root=None):
@@ -272,7 +288,8 @@ class ReviewView(InboxView):
 
 class OneView(ReviewView):
     """`fk review 679`, `fk inbox show 679`: this one request and no other. Nothing else can be answered here."""
-    name, view_keys = "ONE REQUEST", ONE_KEYS
+    name, view_keys, result_keys = "ONE REQUEST", ONE_KEYS, ONE_RESULT_KEYS
+    actions, stays = ("a", "p", "f"), True
 
     def __init__(self, root, ref):
         super().__init__(root)
@@ -281,6 +298,12 @@ class OneView(ReviewView):
 
     def entries(self, root):
         return [e for e in super().entries(root) if e["ref"] == self.ref]
+
+    def recorded(self, said):
+        """The screen of one request closes after its answer: the answer and its time are read first (owner 2026-12-26:
+        after `a` the screen was gone at once, and the person pressed `a` again at the shell)."""
+        return [inboxmsg.HEAD + f"YOUR ANSWER IS RECORDED ({time.strftime('%Y-%m-%d %H:%M')}). PRESS ENTER TO LEAVE.",
+                "", *said]
 
 
 COL_W, MARGIN = 80, "  "
@@ -454,12 +477,14 @@ class Index:
             lines = self.wrapped(self.checked(e), keep={command})
             fit = self.page(lines, top, self.choice_keys(options) if options else self.view.view_keys)
             k = self.key().replace("A", "a")          # one request is open: `A`, `a` and `A A` are the same one yes
+            self.note = ""
             if k in ("q", "Q", "esc", "quit", "backspace"):
                 return
             if k in options or (k == "enter" and chosen):        # a decision: one key answers it (owner, 2026-12-11)
                 return self.decide("a", [e], words=(options.get(k) or chosen)["key"])
             if k in self.view.actions and not (options and k == "a"):
-                return self.decide(k, [e])
+                return self.act(k, [e])
+            self.note = dead(k, MOVES)
             top = self.scroll(k, top, fit, len(lines))
 
     def checked(self, e) -> list:
@@ -479,9 +504,10 @@ class Index:
         self.flush()
         while True:
             lines = self.wrapped(said, keep=commands)
-            fit = self.page(lines, top, RESULT_KEYS, dim)
+            fit = self.page(lines, top, self.view.result_keys, dim)
             k = self.key()
-            if k in ("q", "Q", "esc", "quit", "enter"):
+            self.note = dead(k, (*MOVES, *LEAVES))
+            if k in LEAVES:
                 return
             top = self.scroll(k, top, fit, len(lines))
 
@@ -503,6 +529,24 @@ class Index:
                 words = words[:-1]
             elif len(k) == 1 and k.isprintable():
                 words += k
+
+    def act(self, action, targets):
+        """An action key on the selected or marked requests. `d` (done) is for a job only: an idea is built (a) or
+        forgotten (f), and `d` never forgets it."""
+        idea = next((e for e in targets if e["type"] == "idea"), None)
+        if action == "d" and idea:
+            self.note = f"{idea['ref']} is an idea: a = build it, f = forget it. Nothing changed."
+            return
+        self.decide(action, targets)
+
+    def stays_on(self, action, targets, said, commands) -> bool:
+        """True when what happened stays on screen until a key: the answer of one request, an approved idea, or a
+        command to read or copy."""
+        if self.view.stays and said:
+            return True
+        if action == "a" and any(t["type"] == "idea" for t in targets):
+            return True
+        return any(command and command in line for command in commands for line in said)
 
     def decide(self, action, targets, words=""):
         """`words`: the answer already chosen (a decision's option key), so nothing is asked."""
@@ -552,9 +596,8 @@ class Index:
         self.marked.clear()
         self.log += said
         self.load()
-        approved_idea = action == "a" and any(t["type"] == "idea" for t in targets)
-        if approved_idea or any(command and command in line for command in commands for line in said):
-            self.show_result(said, commands, dim)       # what happened, in words, until Enter; or a command to read/copy
+        if self.stays_on(action, targets, said, commands):
+            self.show_result(self.view.recorded(said), commands, dim)       # what happened, in words, until Enter
             self.note = ""
         else:
             self.flush()
@@ -602,6 +645,7 @@ class Index:
                 return self.results
             if not self.items:
                 continue
+            self.note = dead(k, (*LIST_KEYS, *self.view.actions))
             last, page = len(self.items) - 1, max(1, self.size()[1] - 5)
             step = {"up": -1, "k": -1, "down": 1, "j": 1, "pgup": -page, "pgdn": page, "home": -last, "end": last}
             if k in step:
@@ -612,7 +656,7 @@ class Index:
                 self.marked ^= {self.items[self.sel]["ref"]}
                 self.sel = min(last, self.sel + 1)
             elif k in self.view.actions:
-                self.decide(k, self.targets())
+                self.act(k, self.targets())
             elif k == "A":
                 self.approve_all()
 

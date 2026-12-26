@@ -159,3 +159,13 @@ def test_a_second_tap_just_after_the_first_is_dropped(monkeypatch):
     monkeypatch.setattr(kb, "flush", lambda: dropped.append(1))
     kb.settle()
     assert len(dropped) == 3 and not late and set(waited) == {inbox_index.Keyboard.QUIET}
+
+
+def test_the_answer_of_one_request_stays_on_screen_until_a_key(three, monkeypatch):
+    """Owner 2026-12-26: after `a` the screen was gone at once, and the next `a` went to the shell."""
+    inbox.add("No command", "why", kind="hardline", explain=LABELS)
+    keys, left, out = _screen(monkeypatch, ["a", "x", "enter", "a"])
+    review.one("3", three, say=lambda *_: None)
+    shown = out.getvalue()
+    assert "YOUR ANSWER IS RECORDED" in shown and "Enter or q = leave" in shown
+    assert "[ x ] does nothing here" in shown and list(left) == ["a"], "it waited for Enter and read no further key"

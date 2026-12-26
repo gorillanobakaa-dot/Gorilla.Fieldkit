@@ -80,6 +80,15 @@ def test_at_a_terminal_q_stops_and_enter_goes_on():
     assert "line 69\n" in _run(text, tty=True, key=lambda: "\r")
 
 
+def test_a_letter_that_does_nothing_says_so_and_turns_no_page():
+    """Owner 2026-12-26: `a` at a page line turned the page without a word."""
+    text = "".join(f"line {i}\n" for i in range(70)) + "NEXT: z\n"
+    keys = iter(["a", "7", "q"])
+    out = _run(text, tty=True, key=lambda: next(keys))
+    assert "[a] does nothing here." in out and "[7] does nothing here." in out and "line 30\n" not in out
+    assert "line 69\n" in _run(text, tty=True, key=lambda: "a"), "a key held down never hangs the page"
+
+
 def test_json_and_machine_commands_stay_whole():
     text = '{\n' + '"a": 1,\n' * 100 + '}\n'
     assert _run(text) == text
