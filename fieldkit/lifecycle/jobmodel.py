@@ -195,7 +195,7 @@ def _spend_ok(model):
 
 def _allowed_pick(model, fallback):
     """-> (model, one plain line). `model` when the spend guard allows it, else the allowed model of the same family
-    (G19.168: the table says opus-5-6, the mandate allows opus-5-5), else `fallback` with the reason said."""
+    (G19.168: the table says opus-5-6, the owner's exception allows opus-5-5), else `fallback` with the reason said."""
     try:
         from . import modelnames
         if _spend_ok(model):

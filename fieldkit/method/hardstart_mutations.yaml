@@ -1,0 +1,7 @@
+# Proof that a hard start can fail (fieldkit mutate): break one rule, tests/test_hard_start.py must fail.
+#   python -m fieldkit mutate --plan fieldkit/method/hardstart_mutations.yaml -- python -m pytest -q -x tests/test_hard_start.py
+- {file: fieldkit/lifecycle/tasks.py, swap: ['"model": typed, "thinking": thinking, "difficulty": difficulty}', '"model": model, "thinking": thinking, "difficulty": difficulty}'], why: "a filled-in model counts as typed, so the level is skipped"}
+- {file: fieldkit/lifecycle/tasks.py, swap: ['        jobmodel.say(dec)', '        pass'], why: "the start prints no line"}
+- {file: fieldkit/lifecycle/tasks.py, swap: ['model = typed = jobmodel.typed_model(model)', 'model = typed = model'], why: "a short name stays the refused first model of the family"}
+- {file: fieldkit/lifecycle/tasks.py, swap: ['jobmodel.level_in(difficulty, text)', 'difficulty'], why: "the brief difficulty line is ignored"}
+- {file: fieldkit/lifecycle/models.py, swap: ["{_sibling_hint(model) if hint else ''}", "''"], why: "a refusal names no spelling that works"}
