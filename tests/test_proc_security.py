@@ -103,9 +103,9 @@ SLOW_START = 25   # the one allowance: a loaded CI machine may need this long to
 
 GRANDPARENT = "\n".join([
     "import subprocess, sys, time, pathlib",
-    "g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])",
+    "g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'])",
     "pathlib.Path(sys.argv[1]).write_text(str(g.pid))",
-    "time.sleep(60)",
+    "time.sleep(600)",   # far past any extension of the no-progress limit (_Limit.passed looks again when a loaded start still shows CPU)
 ])
 
 
@@ -114,7 +114,7 @@ def test_timeout_stops_the_grandchild_too(tmp_path):
     marker = tmp_path / "grandchild.pid"
     r = Runner(tmp_path).run([sys.executable, "-c", GRANDPARENT, str(marker)], timeout=SLOW_START)
     assert r.returncode == 124 and "child processes were stopped" in r.stderr
-    assert r.seconds < 55           # without the tree kill the runner waited out the grandchild's full 60 s
+    assert r.seconds < 300          # the sleepers last 600 s: only a kill can end the run, however long a loaded runner extends the limit
     gpid = int(marker.read_text())
     deadline = time.monotonic() + 10
     while proc.create_time(gpid) is not None and time.monotonic() < deadline:
