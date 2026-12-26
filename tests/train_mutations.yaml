@@ -139,18 +139,18 @@
   why: a PR declared final is no draft (PR 2368 waited for ever)
 - file: fieldkit/method/train.py
   swap:
-  - '        gh.leave(n)'
-  - '        gh.label(n, add=False)'
+  - 'by=_who())), gh.leave(n)'
+  - 'by=_who())), gh.label(n, add=False)'
   why: a withdrawn PR keeps the train label and the next batch merges it
 - file: fieldkit/method/train.py
   swap:
-  - '        for label in (LABEL, batch.train_label()):'
-  - '        for label in (LABEL,):'
+  - 'labels, bad = (LABEL, batch.train_label()), []'
+  - 'labels, bad = (LABEL,), []'
   why: a withdrawn PR keeps the train label on GitHub
 - file: fieldkit/method/train.py
   swap:
-  - '        self._gh("pr", "merge", str(n), "-R", self.slug, "--disable-auto")'
-  - '        pass'
+  - 'for x in labels] + [("merge", "--disable-auto")]:'
+  - 'for x in labels]:'
   why: GitHub's own auto-merge merges a withdrawn PR
 - file: fieldkit/method/train.py
   swap:

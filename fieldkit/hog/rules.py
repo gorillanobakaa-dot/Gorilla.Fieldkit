@@ -336,6 +336,19 @@ def loop_starts(facts, cfg):
     return out
 
 
+WHO_STARTUP = "fieldkit who startup"   # the next step when programs pile up right after a logon: what starts with the computer
+
+
+def logon_pile(facts, cfg):
+    """Programs piling up within 30 minutes of the computer's start name `fieldkit who startup` by themselves (G19.136):
+    a loop that starts more than loop_starts programs per run, and the boot time is known and recent. Report only."""
+    boot = facts.get("boot_t")
+    if not boot or not 0 <= facts["t"] - boot <= 1800 or not loop_starts(facts, cfg):
+        return []
+    return [_f("logon_pile", "warn", f"programs pile up within 30 minutes of the start of this computer: {WHO_STARTUP}", {},
+               w=("logon_pile", {}))]
+
+
 def temp(facts, cfg):
     t = (facts.get("temp") or {}).get("c")
     if t is None:
@@ -504,7 +517,7 @@ def evaluate(facts, history, registry, cfg, now=None):
     crit = critical(facts, cfg)
     return (ram(facts, cfg) + commit(facts, cfg) + limits(facts, cfg) + lms_models(facts, cfg, now, crit)
             + ollama_models(facts, history, cfg, now, crit) + leaks(facts, history, cfg)
-            + cpu_pinned(facts, history, cfg) + loop_cost(facts, cfg) + loop_starts(facts, cfg) + temp(facts, cfg) + disk(facts, cfg)
+            + cpu_pinned(facts, history, cfg) + loop_cost(facts, cfg) + loop_starts(facts, cfg) + logon_pile(facts, cfg) + temp(facts, cfg) + disk(facts, cfg)
             + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg)
             + scattered_consoles(facts, cfg))
 

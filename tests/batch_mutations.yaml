@@ -336,3 +336,28 @@
   - 'journal(repo, "company-wait", pr=pr, seen=now)'
   - 'journal(repo, "company-wait", pr=pr, at=now)'
   why: the journal writes its own `at`, so the wait's start must have another name or the train crashes
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return dict(m, frozen_ref=built, collected_head=m.get("head"), head=built) if built else m'
+  - '    return m'
+  why: a commit that came after collect is left out and its pull request is closed as merged
+- file: fieldkit/method/batch.py
+  swap:
+  - '        if new and m.get("head") and new != m["head"]:'
+  - '        if False:'
+  why: a member whose head moved after the build is closed with commits that main lacks
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if len(prs) >= gh.CLOSED_PAGE:'
+  - '    if False:'
+  why: a cut list of closed pull requests is shown as the whole list
+- file: fieldkit/method/batch.py
+  swap:
+  - '              for p in prs if p["headRefOid"] not in here]'
+  - '              for p in prs if False]'
+  why: a head nobody could read is passed over in silence
+- file: fieldkit/method/batch.py
+  swap:
+  - '    return {"ok": not found["not_checked"], '
+  - '    return {"ok": True, '
+  why: a status that could not ask GitHub ends as if all was read

@@ -104,6 +104,7 @@ class FakeGH:
     def leave(self, n):
         self._prs[n]["labels"] -= {train.LABEL, "train"}
         self._prs[n]["autoMergeRequest"] = None
+        return True, ""
 
     def undraft(self, n):
         self._prs[n]["isDraft"] = False
@@ -802,9 +803,25 @@ def test_a_withdrawn_pr_loses_both_labels_and_its_auto_merge_on_github(tmp_path)
         return subprocess.CompletedProcess(argv, 0, "", "")
     gh = train.GH.__new__(train.GH)
     gh.repo, gh.run, gh.slug = str(tmp_path), run, "o/r"
-    gh.leave(7)
+    assert gh.leave(7) == (True, "")
     assert "pr edit 7 -R o/r --remove-label train" in asked and "pr edit 7 -R o/r --remove-label fieldkit-ready" in asked
     assert "pr merge 7 -R o/r --disable-auto" in asked
+
+
+@pytest.mark.parametrize("still, ok", [
+    ({"labels": [{"name": "bug"}], "autoMergeRequest": None}, True),              # nothing was there to take off
+    ({"labels": [{"name": "train"}], "autoMergeRequest": None}, False),
+    ({"labels": [], "autoMergeRequest": {"mergeMethod": "MERGE"}}, False),
+    (None, False)])                                                               # GitHub does not answer at all
+def test_a_refused_withdrawal_is_judged_by_what_the_pr_still_carries(tmp_path, still, ok):
+    def run(argv, **kw):
+        if "view" in argv and still is not None:
+            return subprocess.CompletedProcess(argv, 0, json.dumps(still), "")
+        return subprocess.CompletedProcess(argv, 1, "", "refused by GitHub")
+    gh = train.GH.__new__(train.GH)
+    gh.repo, gh.run, gh.slug = str(tmp_path), run, "o/r"
+    got, why = gh.leave(7)
+    assert got is ok and (ok or "refused by GitHub" in why)
 
 
 def test_a_public_marker_never_names_the_computer(monkeypatch):
