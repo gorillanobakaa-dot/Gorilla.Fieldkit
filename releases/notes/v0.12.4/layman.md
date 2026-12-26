@@ -64,7 +64,7 @@ The third part is the law. Fieldkit could already search UK Acts on your own com
 
 **The law (UK)**
 - Before: The download of the law index failed for everyone. The index held 38 Acts and no way to add another.
-- After:  The index installs. It holds 47 Acts and orders, with the ones for renting a home. Any other Act or statutory instrument on legislation.gov.uk is one command away: `fk law-add ukpga/2019/4`. `fk law WORDS` gives the passage and the address to cite, with no internet.
+- After:  The index is published as one download of 6 MB (lex-2026-12-26). `fk law-get` fetches it, checks it against the checksum this version carries, and installs 15,293 passages. The index installs. It holds 47 Acts and orders, with the ones for renting a home. Any other Act or statutory instrument on legislation.gov.uk is one command away: `fk law-add ukpga/2019/4`. `fk law WORDS` gives the passage and the address to cite, with no internet.
 - Affects: Everyone in the UK with a question about a rule
 
 **A dispute with an agency, a landlord, an employer or an office**
@@ -205,6 +205,7 @@ This version exists because Fieldkit made its own author's laptop slow, and that
 | The texts now describe a harness, not a terminal toolbox | 📄 stated in input | README.md, docs/outreach/listings.md, docs/outreach/EMAIL-DRAFT.md; rule message.harness-first-terminal-second |
 | `fk learned` counts rules, cookbook steps, tests, checks and known failures from the history | 📄 stated in input | fieldkit lessons learned --days 2 on main, 2026-12-26: 133 rules, 102 cookbook steps, 712 tests, 11 gates, 9 signatures; the rule, gate and signature counts equal a count of the added lines in git diff |
 | The proof run was red three nights and lost one machine each night | 📄 stated in input | GitHub workflow proofs, runs of 2026-12-24, 12-25 and 12-26 (the newest: 51935215910): one prove job of 24 ended with 'The hosted runner lost communication with the server'; fieldkit ship release-ready v0.12.4: FAIL left-red |
+| The law index is one download of 6 MB with 15,293 passages, checked against a checksum | 📄 stated in input | fieldkit lex get in an empty folder, 2026-12-26 18:30: 'downloading lex-2026-12-26: 6 MB', 'installed 15293 provisions (sha256 verified)'; fieldkit lex find holding deposit answers Tenant Fees Act 2019, section 5 first |
 
 
 ---
