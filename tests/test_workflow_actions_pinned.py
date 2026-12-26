@@ -1,19 +1,9 @@
 """P132: every third-party GitHub Action is pinned to a full commit SHA (a moving tag is the vendor's to change)."""
-import re
 from pathlib import Path
 
+from fieldkit.method.workflowgates import unpinned
+
 ROOT = Path(__file__).resolve().parents[1] / ".github"
-USES = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.M)
-
-
-def unpinned(text):
-    out = []
-    for ref in USES.findall(text):
-        if ref.startswith("./"):
-            continue                                  # a file of this repository
-        if not re.search(r"@[0-9a-f]{40}$", ref):
-            out.append(ref)
-    return out
 
 
 def test_every_action_is_pinned_to_a_sha():

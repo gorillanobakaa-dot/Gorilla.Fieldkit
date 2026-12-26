@@ -4,7 +4,7 @@ import types
 
 from fieldkit.hog import registry
 from fieldkit.lifecycle import keeper
-from fieldkit.method import leakguard, newtests, preflightaudit, shippreflight
+from fieldkit.method import leakguard, newtests, preflightaudit, shippreflight, workflowgates
 
 
 def test_a_test_that_leaves_the_hog_registry_changed_is_named(monkeypatch):
@@ -131,3 +131,58 @@ def test_the_keepers_red_fix_brief_starts_with_the_repair_round():
     pr = {"number": 1, "headRefName": "fix/x", "headRefOid": "a" * 40}
     brief = keeper.fix_brief(pr, "G1", ["tests/t.py::test_a"], ["E boom"])
     assert brief.index("First step (cookbook procedure repair-round)") < brief.index("Do: `git fetch")
+
+
+_FLOW = """on: push
+concurrency:
+  group: x-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  a:
+    steps:
+      - uses: ./.github/actions/own
+      - uses: actions/checkout@SHA # v4
+"""
+
+
+def _flows(tmp_path, text):
+    (tmp_path / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+    (tmp_path / ".github" / "workflows" / "x.yml").write_text(text, encoding="utf-8")
+    return tmp_path
+
+
+def test_the_pinned_gate_names_a_moving_tag_and_passes_a_full_sha(tmp_path):
+    assert workflowgates.pinned_gate(_flows(tmp_path, _FLOW.replace("SHA", "a" * 40))) is None
+    assert workflowgates.pinned_gate(_flows(tmp_path, _FLOW.replace("SHA", "v4"))) == ".github/workflows/x.yml: actions/checkout@v4"
+    _flows(tmp_path, _FLOW.replace("SHA", "a" * 40))
+    own = tmp_path / ".github" / "actions" / "own"
+    own.mkdir(parents=True)
+    (own / "action.yaml").write_text("runs:\n  steps:\n    - uses: 'actions/cache@main'\n", encoding="utf-8")
+    assert workflowgates.pinned_gate(tmp_path) == ".github/actions/own/action.yaml: actions/cache@main"
+
+
+def test_the_slots_gate_names_a_workflow_with_no_or_a_shared_group_and_a_budget_over_the_slots(tmp_path):
+    assert workflowgates.slots_gate(_flows(tmp_path, _FLOW)) is None
+    assert "x.yml has no concurrency block" in workflowgates.slots_gate(_flows(tmp_path, "on: push\njobs: {}\n"))
+    shared = _FLOW.replace("github.event.pull_request.number || github.run_id", "github.ref")
+    assert "x.yml: a main, tag or schedule run must get its own group" in workflowgates.slots_gate(_flows(tmp_path, shared))
+    always = _FLOW.replace("${{ github.event_name == 'pull_request' }}", "true")
+    assert "x.yml: cancel-in-progress" in workflowgates.slots_gate(_flows(tmp_path, always))
+    _flows(tmp_path, _FLOW)
+    (tmp_path / ".github" / "ci.yaml").write_text(
+        "budget: {windows: 20, linux: 16}\nslots:\n  reserve: 0\n  account_limit: 34\n"
+        "  projects:\n    fieldkit: {windows: 16, linux: 16}\n", encoding="utf-8")
+    assert "runner budget windows 20 is over" in workflowgates.slots_gate(tmp_path)
+
+
+def test_the_workflow_gates_pass_here_and_wake_on_every_file_they_read():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    gates = {g["id"]: g for g in shippreflight.load()}
+    pinned, slots = gates["actions-pinned"], gates["workflow-slots"]
+    for f in (".github/workflows/tests.yml", ".github/actions/pip-cache/action.yml"):
+        assert (root / f).is_file() and shippreflight.wakes(pinned, [f]), f
+    for f in (".github/workflows/tests.yml", ".github/ci.yaml", "fieldkit/github/limits.yaml"):
+        assert (root / f).is_file() and shippreflight.wakes(slots, [f]), f
+    assert not shippreflight.wakes(pinned, ["README.md"]) and not shippreflight.wakes(slots, ["README.md"])
+    assert workflowgates.pinned_gate(root) is None and workflowgates.slots_gate(root) is None
