@@ -468,6 +468,23 @@ def again_branch(wt, branch, run=None):
     return "" if rc == 0 else f"the first round's branch {branch} cannot be checked out ({out[:120]}): the second round starts from main"
 
 
+def again_apply(text, why, h, plan):
+    """G19.170: -> (the order with the reason first, the first round's record or None); nothing changes without a reason."""
+    if not why:
+        return text, None
+    plan = plan or (re.search(r"PLAN ITEM:\s*([A-Z]\d+(?:\.\d+[a-z]?)?)", text) or [None, ""])[1]
+    prev = again_origin(h, plan)
+    return again_text(text, why, prev), prev
+
+
+def again_start(rec, wt, prev):
+    """G19.170: the folder of a second round stands on the first round's branch; one line when that cannot be."""
+    bad = again_branch(wt, prev["branch"]) if wt and prev else ""
+    if bad:
+        rec["again_branch_why"] = bad
+        print(bad)
+
+
 class DefectOpen(ValueError):
     """P23: the brief's earlier run was refused a read-only command; it is not run again until that defect is closed."""
 
@@ -673,10 +690,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     from . import smallbrief
     if smallbrief.is_small(model):                     # G15.26: added after routing, so its words never pick the model
         text = smallbrief.with_rules(text)
-    prev = None
-    if why_again:                                      # G19.170: the reason was kept in the ledger only; the worker never read it
-        prev = again_origin(h, plan or (re.search(r"PLAN ITEM:\s*([A-Z]\d+(?:\.\d+[a-z]?)?)", text) or [None, ""])[1])
-        text = again_text(text, why_again, prev)
+    text, prev = again_apply(text, why_again, h, plan)    # G19.170: the reason was in the ledger only; the worker never read it
     brief = full_brief(text, tid, on, title)
     began = time.monotonic()
     chosen_agent = agent or "claude"
@@ -717,11 +731,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
             _room(f"task:{tid}", f"task not-started {rec['on']}: {rec['title']} ({rec['answer']})")
             return rec
         rec.update(worktree=str(wt) if wt else "", worktree_why=wwhy)
-        if wt and prev:
-            bad = again_branch(wt, prev["branch"])
-            if bad:
-                rec["again_branch_why"] = bad
-                print(bad)                             # G19.170: one line before the start
+        again_start(rec, wt, prev)
         if wt:
             joblease.check(worktree=wt, now=now)       # I-59: one runner per worktree; a resume waits for the last one
         rb.write_text(runbook_text(tid, brief, wt or Path(cwd or os.getcwd()).resolve(), wall, model,
