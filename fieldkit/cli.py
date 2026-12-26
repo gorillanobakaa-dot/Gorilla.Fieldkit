@@ -2404,7 +2404,9 @@ def build_parser():
                                "(get | find WORDS | status | sources)")
     lexp.add_argument("args", nargs=argparse.REMAINDER)
     lexp.set_defaults(fn=lambda a: __import__("fieldkit.lex.cli", fromlist=["main"]).main(a.args))
-    psuap = sub.add_parser("psua",
+    psuap = sub.add_parser("psua", formatter_class=argparse.RawDescriptionHelpFormatter,
+                           epilog="options after the words: --json (machine-readable), --sandbox FOLDER (a practice home), "
+                                  "--user-home FOLDER, --out FOLDER, --yes, --ladder, --summary, --format md|txt|csv|json",
                            help="list, back up, pause, remove and restore the plugins and skills of six AI coding "
                                 "programs, and what they cost (list plugins --json | backup | disable | remove | undo)")
     psuap.add_argument("args", nargs=argparse.REMAINDER)
