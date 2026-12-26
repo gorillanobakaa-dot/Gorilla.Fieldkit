@@ -4797,8 +4797,8 @@ def _main(argv=None):
         from .evidence import cli as evidence_cli
         return evidence_cli.main(args[1:])
     if args[:1] == ["agent-sessions"]:                # one reader for every coding agent's sessions (G9.14)
-        from .agentsessions import cli as agentsessions_cli
-        return agentsessions_cli.main(args[1:])
+        from .sessioncontrol import engine as sessions_engine     # the Rust reader answers, the old one only as fallback
+        return sessions_engine.agent_sessions_main(args[1:])
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])

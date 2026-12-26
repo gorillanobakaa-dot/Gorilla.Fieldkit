@@ -20,12 +20,12 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | roundup | 26 | 26 | 0 | 0 |
 | teach | 2 | 0 | 0 | 2 |
 | metrics | 15 | 15 | 0 | 0 |
-| refusals | 16 | 16 | 0 | 0 |
+| refusals | 17 | 17 | 0 | 0 |
 | kpi | 14 | 14 | 0 | 0 |
 | sessions-read | 1 | 0 | 0 | 1 |
 | sessions-where | 1 | 0 | 0 | 1 |
 | id | 1 | 0 | 0 | 1 |
-| all | 481 | 460 | 13 | 8 |
+| all | 482 | 461 | 13 | 8 |
 
 ## relapse
 
@@ -358,7 +358,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## sessions
 
-- `fieldkit/lifecycle/__init__.py` is named by 18 card(s), workflow(s) or page(s): `docs/plan/rows/G14.104.md`, `docs/plan/rows/G18.115.md`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.11.1/page.md` and 12 more
+- `fieldkit/lifecycle/__init__.py` is named by 22 card(s), workflow(s) or page(s): `docs/plan/rows/G14.104.md`, `docs/plan/rows/G18.115.md`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.11.1/page.md` and 16 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -598,6 +598,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 | `fn:refusals.hook_text` | `refusals.hook_text` | `fieldkit/autopilot/room.py` | 1 | stays | used outside the command |
 | `fn:refusals.is_fixture` | `refusals.is_fixture` | - | 1 | stays | keep-python needs it: `refusals.main`; needed by `open_count`, used in `fieldkit/sitrep/gather.py` |
 | `fn:refusals.lost` | `refusals.lost` | `fieldkit/overhead.py` | 1 | stays | used outside the command |
+| `fn:refusals.of_job` | `refusals.of_job` | - | 1 | stays | keep-python needs it: `refusals._list_job` |
 | `fn:refusals.open_count` | `refusals.open_count` | `fieldkit/sitrep/gather.py` | 0 | stays | keep-python needs it: `refusals.main`; used outside the command |
 | `fn:refusals.policy` | `refusals.policy` | - | 0 | stays | keep-python needs it: `refusals.main`; needed by `sync_quiet`, used in `fieldkit/zero/net.py` |
 | `fn:refusals.state` | `refusals.state` | `fieldkit/autopilot/override.py`, `fieldkit/method/honesty.py` | 2 | stays | keep-python needs it: `refusals.unsent`; used outside the command |
