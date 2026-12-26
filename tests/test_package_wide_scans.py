@@ -1,6 +1,7 @@
 """Checks that read every module of the package, taken out of slow test files so that every code change can run them
 (tests/testmap.yaml, `fieldkit/*.py`). 2026-12-22: a stage that made its own release reached main because the check that
 reads every module was not chosen for that pull request; main was red and nobody saw it for an hour."""
+import re
 from pathlib import Path
 
 import pytest
@@ -140,3 +141,35 @@ def test_the_english_in_the_code_is_the_english_of_the_table_and_no_word_is_left
             "vision_check.py", "leaks.py", "churn.py", "reasons"} <= {f for f, *_ in told}
     assert [(f, k) for f, table, k, english in told if uilang.words(table)["en"].get(k) != english] == []
     assert set(uilang.words(review_blocks.TABLE)["en"]) == {k for _, table, k, _ in told if table == review_blocks.TABLE}
+
+
+_BY_HAND = re.compile(r"tracemalloc\s*\.\s*" + "start" + r"\s*\(|from\s+tracemalloc\s+import[^\n]*\b" + "start" + r"\b")
+
+
+def _starts_by_hand(text):
+    return bool(_BY_HAND.search(text))
+
+
+def test_no_test_file_starts_tracemalloc_outside_the_shared_helper():
+    """G19.163 part 2: one measure of a memory peak is judged on another thread's bytes; peak() in memhelp.py measures again."""
+    planted = "import tracemalloc\n" + "tracemalloc." + "start()\n"
+    assert _starts_by_hand(planted) and _starts_by_hand("from tracemalloc " + "import start\n")
+    assert not _starts_by_hand("import tracemalloc\ntracemalloc.get_traced_memory()\n")
+    tests = Path(__file__).parent
+    offenders = sorted(str(p.relative_to(tests)) for p in tests.rglob("*.py")
+                       if p.name != "memhelp.py" and _starts_by_hand(p.read_text(encoding="utf-8", errors="replace")))
+    assert not offenders, f"start tracemalloc by hand, use memhelp.peak(): {offenders}"
+
+
+# G19.166 point 3: every reader of the plan folders names the folder it needs
+def test_every_reader_of_the_plan_folders_names_its_folder():
+    import re
+    from fieldkit.core.settings import load_yaml
+    table = load_yaml((ROOT / "fieldkit" / "plan_readers.yaml").read_text(encoding="utf-8"))["readers"]
+    marker = re.compile(r'docs/plan/rows|docs/plan/done|planrows\.(FOLDER|DONE_FOLDER|files|load|path_of)|ROWS_REL|"plan" / "rows"')
+    touching = {p.relative_to(ROOT).as_posix() for p in (ROOT / "fieldkit").rglob("*.py")
+                if marker.search(p.read_text(encoding="utf-8", errors="replace"))}
+    touching.add("fieldkit/planclose.py")
+    assert sorted(touching - set(table)) == [], "a reader names no folder: add it to fieldkit/plan_readers.yaml"
+    assert sorted(set(table) - touching) == [], "a line in fieldkit/plan_readers.yaml names a module that reads no plan folder"
+    assert {v["needs"] for v in table.values()} <= {"open", "both", "closed"}

@@ -916,7 +916,7 @@ class Ports(HookPorts):
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
                        "--json", "number,headRefName,files") or []
         return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
-                for f in r.get("files") or [] if f["path"].startswith("docs/plan/rows/")}
+                for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
 
     def pr_merged(self, n):
         """One question per pull request and pass, whoever asks. 2026-12-23: 25 rows of one job asked 25 times about the
@@ -1629,7 +1629,7 @@ def _held_in(p, branch):
     """-> the folder whose checkout holds `branch`, or ''. git gives a branch to one folder at a time."""
     from . import worktrees
     repo = getattr(p, "repo", None)
-    rc, said = worktrees._git(repo, "worktree", "list", "--porcelain") if repo else (1, "")
+    rc, said = worktrees.worktree_list(repo) if repo else (1, "")
     for block in said.split("\n\n") if rc == 0 else []:
         lines = block.splitlines()
         if f"branch refs/heads/{branch}" in lines:

@@ -17,3 +17,6 @@
 - file: fieldkit/asking.py
   swap: ['    if _COUNT and _COUNT[-1].first is None:', '    if False:']
   why: the lines printed before the first question are not counted
+- file: fieldkit/asking.py
+  swap: ['        if _COUNT[-1].most is not None and _COUNT[-1].first > _COUNT[-1].most:', '        if False:']
+  why: more than MOST lines stand above the first question and nothing fails

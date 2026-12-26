@@ -345,7 +345,7 @@ def _master_sig(root, masterplan, planrows):
     h = hashlib.sha256()
     try:
         files = [Path(root) / rel for rel in masterplan.PLAN_FILES]
-        for d in (planrows.private_dir(root), Path(root) / planrows.FOLDER):
+        for d in (planrows.private_dir(root), Path(root) / planrows.DONE_FOLDER, Path(root) / planrows.FOLDER):
             files += sorted(d.glob("*.md"))
         for f in files:
             try:

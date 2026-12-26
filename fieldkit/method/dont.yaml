@@ -1660,6 +1660,11 @@ rules:
     cost: "2026-12-25: batch 3344 closed pull request 3343 as merged without its newest commit b560cbaee (head read 22 s too early)."
     do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; `ship batch status` lists LOST closed pull requests, and NOT CHECKED for what it could not read."
     proof: "tests/test_batch.py"
+  - id: loop.two-jobs-never-build-one-row
+    dont: "Start a job whose brief text names a plan row that --plan leaves out, or fill a place with a row a running job names; or hold a sent-back pull request after a commit came since the verdict."
+    cost: "2026-12-25 22:38: two jobs built the same three repairs of rows G19.160 and G19.156 (about 15 minutes, one job stopped); a change sent back once waited for ever."
+    do: "tasks.unnamed_rows_refusal refuses the start with the whole command (--plan A,B); the job record carries `rows`; slotfill.jobs_of_row reads them and taken_now names the running job's id; with no --plan nothing is refused; tasks.twin_row_lines marks two running jobs on one row in `task status`; the verdict records verdict_head on both roads (_close and sent_back) and batch.sent_back_prs frees a request whose head moved."
+    proof: "tests/test_two_jobs_one_row.py"
   - id: data.a-fake-writer-hides-what-the-real-one-overwrites
     dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
@@ -1678,7 +1683,7 @@ rules:
   - id: loop.a-note-to-an-empty-seat-is-said
     dont: "Report \"told Zero\" for a note to a seat that has written nothing for hours, and list every ended session as waiting or MISSING."
     cost: "2026-12-25: three roadblocks went to a silent Zero for 12 hours and nobody knew; 280 MISSING stations and 25 sessions waiting 165 to 873 hours hid the four that worked."
-    do: "`zero send` asks for proof of life and says when Zero last read a note; a note to the seat is never closed because Zero is gone, it is one line for the owner (unread_ledger.escalate_seat, run by the ear and by the comms check); stations and sessions silent for days are one counted line, and ENDED is said only on proof."
+    do: "`zero send` asks for proof of life and says when Zero last read a note; a note to the seat is never closed because Zero is gone, it is one line for the owner (unread_ledger.escalate_seat, run by the ear and by the comms check); a roadblock (`--roadblock`, or a note that begins with the word) also gets a plan row the keeper reads (gaps/roadblock.py); stations and sessions silent for days are one counted line, and ENDED is said only on proof."
     proof: "tests/test_unread_ledger.py"
   - id: code.show-one-builds-one
     dont: "Build every card to print one (`cards show NAME` called all_cards() first)."
@@ -1748,5 +1753,20 @@ rules:
   - id: ci.a-memory-peak-over-its-limit-is-measured-again
     dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
-    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
+    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`peak(fn, limit)` in tests/memhelp.py, the one place a test starts tracemalloc; a test file that starts it by hand fails test_no_test_file_starts_tracemalloc_outside_the_shared_helper). A reader that holds the whole file is over each time."
     proof: "tests/old_hw_lifecycle_mutations.yaml"
+  - id: loop.a-second-round-reads-its-reason-and-keeps-its-branch
+    dont: "Keep the reason of `task start --again WHY` only in the ledger, and start the second round from main in a new folder."
+    cost: "2026-12-26: the worker never saw the five mistakes, built the whole order again on a new branch (35 minutes on the strongest model) and opened a duplicate pull request."
+    do: "`tasks.again_text` puts the reason and the old branch and pull request first in the order; `tasks.again_branch` checks the first round's branch out, or says in one line why not."
+    proof: "tests/task_again_round_mutations.yaml"
+  - id: owner.a-finished-plan-is-closed-not-read-again
+    dont: "Keep finished rows in the folder a person or a model opens, or let a plan grow for ever, so reading the plan costs more every day; or edit a closed plan."
+    cost: "2026-12-25 23:50: docs/plan/rows held 853 files, 939,600 characters, about 235,000 tokens read whole; 34 were unfinished (12,300 tokens). The folder grew by about 13 rows a day."
+    do: "A finished row moves to docs/plan/done in the change that finishes it (`fieldkit plan row ID --state DONE...`; strays: `fieldkit plan rows --tidy`). A finished plan closes with `fieldkit plan master close` (fk plan-close): a review of each unfinished row, then docs/plan/closed/FIRST--LAST with SHA256SUMS; `fieldkit plan master verify` and the push gate plan-closed keep it unchanged. The close takes every source a reader counts (row files AND the old plan tables), refuses two files of one id or an unreadable row before any change, builds the folder whole before the open plan follows (a close cut short goes on with the same command), and a failed git read is NOT CHECKED (review of PR 3362: 21 left became 155 on a copy of the real plan)."
+    proof: "tests/planclose_mutations.yaml"
+  - id: message.a-new-short-name-is-swept-before-it-merges
+    dont: "Merge a new fk short name that prints plan rows without naming it under `content:` in fieldkit/ui/message_rules.yaml, or without a run of the message sweep (tests/test_command_sweep_*.py) on its change."
+    cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Not verified: why the sweep did not run on the change that added the name."
+    do: "A command whose own content is the plan rows gets its line under `content:` with the reason, in the change that adds the short name (as next, rows and progress have). The sweep for a new short name runs before the merge."
+    proof: "tests/test_command_sweep_1.py"

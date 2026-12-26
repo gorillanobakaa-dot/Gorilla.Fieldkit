@@ -1,7 +1,7 @@
 problem: A computer gets slow and loud and nobody can say which program keeps starting hundreds of small programs. Each small start costs a little, and hundreds of them together eat the whole processor.
 without_it: After a logon 3,764 programs started in ten minutes. Finding the three causes took ten hand-written probes, and the next person would have had to invent them again.
 analogy: The visitor book at a building's front desk. It does not stop anyone; it shows who came in the most, and who asked the same question at the desk a hundred times.
-it_term: process start audit (Windows event 4688, Linux auditd EXECVE), grouped by parent and by command shape
+it_term: process start audit (Windows Sysmon event 1 or Security event 4688, Linux auditd EXECVE), grouped by parent and by command shape
 protects_against: A background loop that starts too many programs or asks the same question again and again, unseen because each program lives for less than a second.
 how_it_works: It reads the computer's own record of program starts for the minutes asked. It counts them per parent and per command line with folders and numbers taken out. It adds what each Fieldkit loop paid in the same minutes.
 limits: It needs the record of program starts to be switched on, and it says so when it is not. It reads and counts; it stops nothing and repairs nothing. The Linux reader is not yet proven on a live computer.

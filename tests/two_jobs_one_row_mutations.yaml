@@ -1,0 +1,17 @@
+# G19.161: each mutation must make tests/test_two_jobs_one_row.py fail
+#   python -m fieldkit mutate --plan tests/two_jobs_one_row_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_two_jobs_one_row.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['            or row in (t.get("rows") or ())]', '            ]']
+  why: the keeper starts a second job on a row a running job names in its text
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['out = [r for r in rows_named(text, root) if r not in plans] if plans else []', 'out = []']
+  why: a row in the text and not after --plan starts without a word
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['by.items() if len(ids) > 1]', 'by.items() if len(ids) > 99]']
+  why: status does not say two running jobs build one row
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['_append(dict(line, verdict_head=held.get("verdict_head", "")))', '_append(line)']
+  why: a job that reports by itself loses the commit the verdict judged, and a repaired pull request stays held
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["return f\"{WAITS_RUNNING}: {next((i for i, t in led.items() if t is running), '?')}\"", "return WAITS_RUNNING"]
+  why: the keeper does not say which job holds the row

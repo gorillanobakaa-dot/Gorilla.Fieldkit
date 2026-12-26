@@ -5,7 +5,8 @@
                                                    on this machine against a fresh install; a gap is anything not listed
                                                    in gaps.yaml `by_design`. Also each lock, hold or switch whose program
                                                    is gone (left.py)
-    fieldkit gaps rows [--write]                 a plan row (docs/plan/rows/G11.45-*.md) for each gap that has none
+    fieldkit gaps rows [--write]                 a plan row (docs/plan/rows/G11.45-*.md) for each gap that has none,
+                                                   and for each roadblock said in a note (roadblock.py)
     fieldkit gaps install [--home DIR]           fit what is missing through `fieldkit portable apply`
 Exit 0 no gap, 3 gaps, 1 error, 2 bad usage.
 
@@ -292,7 +293,7 @@ def rows(gaps, write=False, folder=None):
     if write:
         folder.mkdir(parents=True, exist_ok=True)
         for g in new:
-            (folder / f"{g['id']}.md").write_text(public_text(row_text(g)), encoding="utf-8")
+            (folder / f"{g['id']}.md").write_text(public_text(g.get("row") or row_text(g)), encoding="utf-8")
     return new
 
 
@@ -360,7 +361,8 @@ def daily(state_dir, now=None, every_h=24, home=None):
     d.mkdir(parents=True, exist_ok=True)
     (d / "rows").mkdir(exist_ok=True)
     found = scan(home)
-    closed = close_gone(d, {g["id"] for g in found})
+    from . import roadblock                           # no look finds a roadblock: it stays until main tracks its row
+    closed = close_gone(d, {g["id"] for g in found + roadblock.waiting(d / "rows")})
     new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
     for g in new:
         (d / "rows" / f"{g['id']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")   # a job copies it into git
@@ -384,7 +386,8 @@ def main(argv=None):
     gaps = scan(home, home_only=a.home_only)
     if cmd == "rows":
         folder = rows_here()
-        new = rows(gaps, a.write, folder)
+        from . import roadblock
+        new = rows(gaps + roadblock.waiting(), a.write, folder)
         print(json.dumps(new, indent=1) if a.json else "\n".join(f"  {'wrote' if a.write else 'would write'} {g['id']}.md" for g in new))
         print(f"GAPS ROWS: {len(new)} new of {len(gaps)} gaps, in {folder}")
         return 0
