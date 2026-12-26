@@ -30,10 +30,10 @@ from fieldkit import proc as fkproc
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
-def _run(cmd, timeout=120):
+def _run(cmd, idle=120):
     """Run a read-only query; return its output, or "" if the command is missing or fails."""
     try:
-        r = fkproc.run(cmd, capture_output=True, text=True, timeout=timeout, moving=True, creationflags=NOWIN)
+        r = fkproc.run(cmd, capture_output=True, text=True, timeout=idle, moving=True, creationflags=NOWIN)
         return r.stdout if r.returncode == 0 else ""
     except Exception:
         return ""

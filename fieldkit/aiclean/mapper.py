@@ -1427,7 +1427,7 @@ def is_admin():
 
 def current_sid():
     try:
-        out = fkproc.run(["whoami", "/user", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20,
+        out = fkproc.run(["whoami", "/user", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20, moving=True,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
         m = re.search(r"(S-1-[0-9-]+)", out)
         return m.group(1) if m else None
