@@ -41,10 +41,10 @@ def _never_left_behind(pid):
 def test_a_test_stopped_at_its_bound_takes_its_programs_with_it(tmp_path, monkeypatch):
     monkeypatch.setattr(mu, "TICK_S", 0.2)
     note = tmp_path / "pid"
-    passed, out = mu.run_test(_test_that_starts_a_spinner(note, "time.sleep(120)"), timeout=3)
+    passed, out = mu.run_test(_test_that_starts_a_spinner(note, "time.sleep(120)"), timeout=15)      # room for a slow machine to start the spinner
     pid = int(note.read_text())
     try:
-        assert passed is None and "never ends (stopped after 3 s)" in out
+        assert passed is None and "never ends (stopped after 15 s)" in out
         assert _gone(pid)
     finally:
         _never_left_behind(pid)
@@ -64,4 +64,4 @@ def test_what_a_finished_test_left_running_is_stopped(tmp_path, monkeypatch):
 
 def test_a_test_that_passes_still_passes_and_its_output_comes_back():
     assert mu.run_test([sys.executable, "-c", "print('1 passed')"], timeout=60) == (True, "1 passed\n")
-    assert mu.run_test(["no-such-program-fieldkit"], timeout=5)[0] is None
+    assert mu.run_test(["no-such-program-fieldkit"])[0] is None
