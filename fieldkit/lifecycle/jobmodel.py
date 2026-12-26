@@ -150,7 +150,8 @@ def decide(job=None, data=None, log=False):
 
 def _level_pick(model, why, fallback, level, asked):
     """G19.168: the table's hard pick may not be the allowed one; -> (model, why, one plain line or '')."""
-    if asked or level == "normal":
+    from . import profiles
+    if asked or level == "normal" or profiles.above_ceiling(model):   # above the ceiling: the refusal path says it
         return model, why, ""
     alt, note = _allowed_pick(model, fallback)
     return (alt, f"{level}: {note}", note) if alt != model else (model, why, "")
