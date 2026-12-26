@@ -1247,8 +1247,7 @@ def train_look(p=None, cfg=None, now=None):
     """What a resting keeper still does: green pull requests and no batch under way -> start the batch run. Nothing else
     of a round. 2026-12-26: a round of 309 CPU-seconds rested 43 minutes and nothing else started the merge train: no
     merge for 51 minutes with 10 pull requests queued. -> the actions taken."""
-    cfg = cfg or load()
-    rc = cfg["rules"].get("batch_join") or {}
+    rc = (cfg or load())["rules"].get("batch_join", {})
     now = time.time() if now is None else now
     if not (rc.get("enabled") and rc.get("run", True)):
         return []
