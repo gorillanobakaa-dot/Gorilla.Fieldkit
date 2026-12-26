@@ -1,21 +1,38 @@
 # Email draft (one per group; fill in the group name only)
 
-Subject: A free tool for people with ADHD, dyslexia, autism or bipolar disorder, made to run on old laptops
+Subject: A free helper layer for AI assistants, for people with ADHD, dyslexia, autism or bipolar disorder, on old laptops
 
 Hello {group},
 
 Who it is for: people with ADHD, dyslexia, autism or bipolar disorder, and people with no IT background, who want
-help from a computer without a screen of jargon. Every screen gives the result first, then one next step.
+help from a computer without a screen of jargon.
+
+What it is: Fieldkit is a harness, the working layer under an AI assistant. The person says what they need in plain
+words. The AI does the work through Fieldkit's tested tools, which check each result, undo mistakes and ask before
+anything risky. It works quietly in the background. Nobody has to open a terminal.
+
+What it helps with, for example:
+- The law: it finds what a UK Act says, offline, with the section to cite. It also reads the reply you got from a
+  landlord, an agency or an office: which of your points were answered, which were ignored, and which stalling
+  tactic the reply uses. It is a reading aid, not legal advice.
+- Study: deadlines, references, writing style and the next step of an assignment.
+- Work: a CV and a job application.
+- Renting: it sorts and labels the photos of a room against the letting agency's inventory report.
+- The computer itself: a laptop that runs hot, a slow connection.
+
+And much more. Ask the AI on your laptop what Fieldkit can do for you.
+
+Control, for those who want it: a person who likes to take over can run every part themselves from the terminal.
+That is a choice, never a requirement.
 
 Free: Fieldkit costs nothing. No account, no subscription.
 
-Offline: it runs on your own laptop, with no internet. It works with a small free AI model, or with no AI at all.
-You install it with a double click on Windows, Mac, Debian and Ubuntu.
+Offline: it runs on your own laptop, with no internet. It works with a small free AI model on that laptop, with a
+larger one in the cloud, or with no AI at all. You install it with a double click on Windows, Mac, Debian and Ubuntu.
 
-What it cannot do yet: after the install you type short commands; there are no buttons to click. It does not run on
-phones. It is new, so expect rough edges; Windows or Mac may warn that they do not know
-the program, because it is not signed yet. We built it for old laptops with 4 GB of memory, and we have not yet
-measured this version on one.
+What it cannot do yet: there are no buttons to click; what a person sees of Fieldkit itself is text. It does not run
+on phones. It is new, so expect rough edges; Windows or Mac may warn that they do not know the program, because it
+is not signed yet. We built it for old laptops with 4 GB of memory, and we have not yet measured this version on one.
 
 If you think it could help the people you support, you are welcome to look at it or pass this on:
 https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit

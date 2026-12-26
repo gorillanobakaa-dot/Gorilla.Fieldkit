@@ -422,10 +422,45 @@ def _finish(root, folder):
     kept = [r for r in (_follow(root, folder, i, k, read) for i, k in sorted(went.items())) if r]
     k = list(went.values())
     counts = {"rows": len(k) - k.count("alias"), "done": k.count("done"), "dropped": k.count("dropped"), "carried": k.count("carried")}
+    repointed = repoint(root, folder, went)
     sha = hashlib.sha256((folder / SUMS).read_bytes()).hexdigest()
     end = folder.name.split("--")[-1][:10]                  # YYYY-MM-DD, without a -2 of a second close that day
     write_page(root, end, page(root)["closed"] + [{"name": folder.name, "sha": sha, **counts}])
-    return {"name": folder.name, "sha": sha, **counts, "kept": kept}
+    return {"name": folder.name, "sha": sha, **counts, "kept": kept, "repointed": repointed}
+
+
+def _tracked(root):
+    """-> the files a re-point may rewrite: tracked (or, with no repository, found) outside the plan's own folders."""
+    rc, out = _git(root, "ls-files", "-z")
+    if rc:                                                   # no repository (a plain folder): walk the folder itself
+        out = "\0".join(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
+                        for d, ds, fs in os.walk(root) if ".git" not in Path(d).parts for f in fs)
+    skip = (CLOSED + "/", "docs/plan/rows/", "docs/plan/done/")
+    return [r for r in out.split("\0") if r and not r.startswith(skip)]
+
+
+def repoint(root, folder, went):
+    """Every tracked file outside the closed plans that names a row which moved (docs/plan/rows|done/ID.md) now names
+    the closed copy (G19.179). Carried rows stay where they are. -> the files rewritten."""
+    root = Path(root)
+    moved = [i for i, k in went.items() if k != "carried"]
+    if not moved:
+        return []
+    names = _tracked(root)
+    pat = re.compile(r"docs/plan/(?:rows|done)/(" + "|".join(re.escape(i) for i in sorted(moved, key=len, reverse=True)) + r")\.md")
+    new = f"{CLOSED}/{folder.name}/rows/"
+    done = []
+    for rel in names:
+        path = root / rel
+        try:
+            text = path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        fixed = pat.sub(lambda m: new + m.group(1) + ".md", text)
+        if fixed != text:
+            heldfile.write_text(path, fixed, newline="")
+            done.append(rel)
+    return done
 
 
 def _plans(root):
@@ -559,7 +594,7 @@ def run_close(root, answers_file=None, apply=False, ask=None, say=print):
         if not apply:
             say(f"an interrupted close waits: {interrupted(root).name}. NEXT: fieldkit plan master close --apply")
             return 0
-        return _said(close(root, {}, "the interrupted close"), say)
+        return _said({**close(root, {}, "the interrupted close"), "root": root}, say)
     rows = unfinished(root)
     blocks = review_lines(root, rows)
     if answers_file:
@@ -578,7 +613,20 @@ def run_close(root, answers_file=None, apply=False, ask=None, say=print):
     if not apply:
         say("review only: nothing was closed. NEXT: add --apply")
         return 0
-    return _said(close(root, answers, by), say)
+    return _said({**close(root, answers, by), "root": root}, say)
+
+
+def _gates(root):
+    """Run the push gates on the result before saying closed. -> '' when they pass, else their words."""
+    if root is None:
+        return ""
+    from . import proc
+    try:
+        r = proc.run([sys.executable, "-m", "fieldkit", "ship", "preflight", "--repo", str(root), "--base", "main"],
+                     capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, moving=True)
+    except (OSError, ValueError) as e:
+        return f"NOT CHECKED ({e})"
+    return "" if r.returncode == 0 else ((r.stdout or "") + (r.stderr or "")).strip()[-600:]
 
 
 def _said(r, say):
@@ -586,6 +634,12 @@ def _said(r, say):
         f"fingerprint {r['sha'][:16]} in {OPEN_PAGE}")
     if r.get("kept"):
         say(f"left as they are (changed after the close read them): {' '.join(r['kept'][:12])}")
+    if r.get("repointed"):
+        say(f"re-pointed to the closed copy: {len(r['repointed'])} file(s): {' '.join(r['repointed'][:8])}")
+    bad = _gates(r.get("root"))
+    if bad:
+        say(f"NOT CLOSED CLEAN: the push gates refuse the result: {bad}")
+        return 3
     say(f"NEXT: git add -A docs/plan && git commit -m \"G19.167: close plan {r['name']}\"")
     return 0
 

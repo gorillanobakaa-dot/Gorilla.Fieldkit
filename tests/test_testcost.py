@@ -686,3 +686,11 @@ def test_the_hook_prints_the_reason_testcost_gave_when_nothing_runs():
     hook = (ROOT / "hooks" / "pre-commit").read_text(encoding="utf-8")
     line = next(x for x in hook.splitlines() if "nothing runs here; CI runs" in x)
     assert "${TC_WHY:-" in line                                           # its own reason first, the guess only without one
+
+
+def test_the_real_map_sends_a_change_of_the_plan_line_to_the_tests_that_carry_it():
+    """G19.180: a longer plan line put test_antigravity_rotate_300k.py over its cap and no pull request had chosen it."""
+    also = testcost.testmap_also(ROOT)
+    for changed in ("fieldkit/masterplan.py", "fieldkit/plan.py", "fieldkit/master_words.yaml"):
+        for t in ("tests/test_antigravity_rotate_300k.py", "tests/test_handover_starts_first_time.py"):
+            assert any(testcost._glob_match(changed, g) and t in ts for g, ts in also), (changed, t)
