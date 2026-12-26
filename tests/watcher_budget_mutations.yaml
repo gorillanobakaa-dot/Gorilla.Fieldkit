@@ -13,7 +13,7 @@
   swap: ["            if left:                                   # the last look", "            if False:                                   # the last look"]
   why: "the hog watch does not rest"
 - file: fieldkit/lifecycle/jobcard.py
-  swap: ["ROWS_REL / f\"{plan}.md\")", "ROWS_REL / \"G1.1.md\")"]
+  swap: ["path_of(plan, root)", "path_of(\"G1.1\", root)"]
   why: "the card names another row"
 - file: fieldkit/lifecycle/tasks.py
   swap: ["                slotfill._once((\"died\", t[\"id\"]), dict).update(status=\"died\", answer=t[\"answer\"])\n", ""]

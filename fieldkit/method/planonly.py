@@ -9,7 +9,7 @@ import re
 from fieldkit import proc as fkproc
 import sys
 
-PLAN_PATHS = (re.compile(r"^docs/plan/rows/[^/]+\.md$"), re.compile(r"^docs/HARNESS-PLAN\.md$"),
+PLAN_PATHS = (re.compile(r"^docs/plan/(?:rows|done)/[^/]+\.md$"), re.compile(r"^docs/HARNESS-PLAN\.md$"),
               re.compile(r"^docs/P53-ACTION-PLAN\.md$"), re.compile(r"^state/coordination/PLAN\.md$"))
 # checks a plan-only PR may leave red: the test/e2e shards and their aggregate. `coverage` stays required (it runs the plan gates).
 SKIPPABLE_CHECK = re.compile(r"^(test|shard|e2e)\b", re.I)

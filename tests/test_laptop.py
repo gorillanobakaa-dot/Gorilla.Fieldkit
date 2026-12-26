@@ -16,6 +16,9 @@ from fieldkit.core import settings
 from fieldkit.laptop import alerts, cpu, desktop, rules, sound
 from fieldkit.thermal import profiles, sensors
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 @pytest.fixture(autouse=True)
 def root(tmp_path, monkeypatch):

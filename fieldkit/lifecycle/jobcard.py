@@ -103,9 +103,10 @@ def _master_row_name(plan, roots):
             rows += slotfill.master_rows(Path(master).read_text(encoding="utf-8", errors="replace"))
     except Exception:  # noqa: BLE001 - no anchor on this machine: the other sources still count
         pass
+    from .. import planrows
     for root in roots:                              # the one file of this row: all 972 were read for each job card
-        with contextlib.suppress(OSError):
-            rows.append(slotfill.row_of_text(plan, (Path(root) / slotfill.ROWS_REL / f"{plan}.md").read_text(encoding="utf-8")))
+        with contextlib.suppress(OSError, planrows.RowError):       # open or finished folder (G19.166)
+            rows.append(slotfill.row_of_text(plan, planrows.path_of(plan, root).read_text(encoding="utf-8")))
     for r in rows:
         if r.get("row") == plan and r.get("what"):
             return _short(r["what"])

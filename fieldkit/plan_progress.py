@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-from fieldkit import planrows
+from fieldkit import planclose, planrows
 from fieldkit import proc as fkproc
 from .core import heldfile
 
@@ -32,6 +32,7 @@ from .core.settings import state_root
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "docs/P53-ACTION-PLAN.md"
 EXTRA = ("docs/HARNESS-PLAN.md",)                  # the master plan: counted with the action plan (P59)
+OPEN_PAGE = planclose.OPEN_PAGE                 # names each closed plan: from then on the tables are history (G19.167)
 ROW_ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
 SEPARATOR = re.compile(r"^\|[\s:|-]+\|?\s*$")
 STALE_S = 3600
@@ -115,8 +116,13 @@ def _replay(root, commits, plans, run):
                 if path in plans:
                     texts[path] = kept.get(blob)
                 else:
-                    files[path.rsplit("/", 1)[1][:-3]] = _row(kept.get(blob))
-            yield at, sha, texts, {i: r for i, r in files.items() if r}
+                    files[path] = _row(kept.get(blob))       # by path: a row moved to docs/plan/done is one delete, one add
+            yield at, sha, texts, {p.rsplit("/", 1)[1][:-3]: r for p, r in sorted(files.items(), key=_open_last) if r}
+
+
+def _open_last(item):
+    """The open folder last: a row file in docs/plan/rows wins over one of the same id in docs/plan/done (G19.166)."""
+    return item[0].startswith(planrows.FOLDER + "/"), item[0]
 
 
 def _row(text):
@@ -148,8 +154,8 @@ def _commits(root, key, extra, folder, run):
     if _git(root, ["rev-parse", "--is-shallow-repository"], run).decode().strip() == "true":
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
-                      ref, "--", key, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
-    commits = _told(log, lambda path: path in (key, *extra) or (folder and path.startswith(folder + "/")
+                      ref, "--", key, *extra, *(folder or ()), *([OPEN_PAGE] if folder else ())], run).decode("utf-8", "replace").split("\n")
+    commits = _told(log, lambda path: path in (key, *extra, OPEN_PAGE) or (folder and path.startswith(tuple(d + "/" for d in folder))
                                                                 and path.endswith(".md")))
     if not commits:
         raise ProgressError(f"{key} has no history on {ref}")
@@ -186,7 +192,8 @@ def history(root, plan=PLAN, run=fkproc.run, since=None):
     the three moments the one line needs: the start, the plan as it was then, and now. Every version was read each hour,
     931 of them on 2026-12-24 and more with every commit; old laptops paid for it, longer each week."""
     key = str(plan).replace("\\", "/")
-    folder = planrows.FOLDER if key in planrows.PLANS else None
+    folder = (planrows.FOLDER, planrows.DONE_FOLDER, planclose.CLOSED) if key in planrows.PLANS else None     # open, finished
+    # and closed rows: a closed plan's rows keep the totals after a close; a row file of the open plan wins (_open_last)
     extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
     commits = _commits(root, key, extra, folder, run)
     samples = _samples(root, commits, key, extra, folder, run)
@@ -202,21 +209,30 @@ def history(root, plan=PLAN, run=fkproc.run, since=None):
 
 def _samples(root, commits, key, extra, folder, run):
     """Yield (epoch, sha, {id: status}) after each commit, from the action plan's own first table on."""
-    plans, started = (key, *extra), False
+    plans, started = (key, *extra, OPEN_PAGE), False
     for at, sha, now_, live in _replay(root, commits, plans, run):
-        found = {}
-        text = now_.get(key)
-        for f in extra:
-            t = now_.get(f)
-            if t is not None:                         # a row file wins over the table, whatever plan it names
-                found.update(rows(planrows.overlay(t, f, live)))
-        mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
+        if planclose.tables_closed(now_.get(OPEN_PAGE)):    # a closed plan holds the old tables: rows only (G19.167)
+            yield at, sha, {i: r["state"] for i, r in live.items()}
+            continue
+        found, mine = _tables(now_, key, extra, live)
         started = started or bool(mine)
-        found.update(mine)
         if folder and key == PLAN:                    # a row file that names no plan file is a row of the plan too
             found.update({i: r["state"] for i, r in live.items() if i not in found})
         if started:
             yield at, sha, found
+
+
+def _tables(now_, key, extra, live):
+    """-> (every table row with the row files laid over it, the rows of the key plan's own tables)."""
+    found = {}
+    for f in extra:
+        t = now_.get(f)
+        if t is not None:                             # a row file wins over the table, whatever plan it names
+            found.update(rows(planrows.overlay(t, f, live)))
+    text = now_.get(key)
+    mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
+    found.update(mine)
+    return found, mine
 
 
 def parse_since(text, now):

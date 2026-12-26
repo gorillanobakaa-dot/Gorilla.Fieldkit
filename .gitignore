@@ -47,3 +47,5 @@ rust/**/target-emerge-repro/
 
 # git merge-driver temp copies (fieldkit merge-driver sweeps stale ones)
 .merge_file_*
+# a plan close builds here and renames the folder into place when whole (fieldkit/planclose.py)
+docs/plan/closed/.closing.*

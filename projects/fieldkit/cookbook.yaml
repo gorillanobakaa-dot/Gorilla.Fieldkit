@@ -172,6 +172,12 @@ procedures:
          run: "fieldkit merge-driver check", check: "fieldkit merge-driver check", systems: [linux, windows, macos], next: V3, enforced_by: [ci:test_mergedriver.py]}
       - {id: V3, does: "Two queue runs at once (batch run and train): read the one queue lock, which names the holder pid and start; a live holder is left alone, a dead one is replaced.", say: {es: "Dos ejecuciones de la cola a la vez: lee el único candado de la cola, que nombra el proceso que la tiene y su inicio; uno vivo se deja en paz, uno muerto se reemplaza.", it: "Due corse della coda insieme: leggi l'unico lucchetto della coda, che nomina il processo che la tiene e il suo inizio; uno vivo si lascia stare, uno morto si sostituisce.", pt: "Duas execuções da fila ao mesmo tempo: leia o único cadeado da fila, que indica o processo que a detém e o seu início; um vivo é deixado em paz, um morto é substituído.", ro: "Două rulări ale cozii deodată: citește singurul lacăt al cozii, care numește procesul care o ține și pornirea lui; unul viu este lăsat în pace, unul mort este înlocuit."}, run: "fieldkit ship batch status", check: "fieldkit ship batch status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_train_by_itself.py]}
 
+  - id: job-could-not-push
+    title: "A job ends with nothing pushed: read what the guard refused it"
+    steps:
+      - {id: J1, does: "List what the guard refused the job, try the refused line against the guard's pattern, and repair the pattern with a test that holds that line word for word.", say: {es: "Lista lo que la guardia rechazó al trabajo, prueba la línea rechazada contra el patrón de la guardia y repara el patrón con una prueba que contenga esa línea palabra por palabra.", it: "Elenca ciò che la guardia ha rifiutato al lavoro, prova la riga rifiutata contro il modello della guardia e ripara il modello con un test che contiene quella riga parola per parola.", pt: "Liste o que a guarda recusou ao trabalho, teste a linha recusada contra o padrão da guarda e conserte o padrão com um teste que contenha essa linha palavra por palavra.", ro: "Listează ce a refuzat paza lucrării, încearcă linia refuzată pe tiparul pazei și repară tiparul cu un test care conține acea linie cuvânt cu cuvânt."},
+         run: "fieldkit refusals list", check: "fieldkit refusals list", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_autopilot_hardlines.py]}
+
   - id: release
     title: "Release Fieldkit"
     steps:
@@ -287,6 +293,12 @@ procedures:
          run: "fieldkit ship update", check: "fieldkit ship batch status",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_newtests.py]}
 
+  - id: repair-round
+    title: "A repair round runs the red test's body alone first"
+    steps:
+      - {id: R1, does: "Before you change anything, run each red test's body alone with a 60 second time limit and quote what it printed; a test that passes alone leaks state, so look for the module value another test left behind.", say: {es: "Antes de cambiar nada, ejecuta sola la prueba roja con un límite de 60 segundos y cita lo que imprimió; si pasa sola, otra prueba dejó un valor de módulo, búscalo.", it: "Prima di cambiare qualsiasi cosa, esegui da solo il test rosso con un limite di 60 secondi e cita ciò che ha stampato; se passa da solo, un altro test ha lasciato un valore di modulo, cercalo.", pt: "Antes de mudar qualquer coisa, execute o teste vermelho sozinho com limite de 60 segundos e cite o que ele imprimiu; se passar sozinho, outro teste deixou um valor de módulo, procure-o.", ro: "Înainte să schimbi ceva, rulează singur testul roșu cu limita de 60 de secunde și citează ce a scris; dacă trece singur, alt test a lăsat o valoare de modul, caut-o."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19159_open_parts.py]}
+
   - id: memory-test-red
     title: "A memory test is red on a change that did not touch it"
     steps:
@@ -322,3 +334,13 @@ procedures:
     steps:
       - {id: S1, does: "Print where it stands after 15 seconds, then read the stack and repair the loop that does too much work; the repair saves partial work.", say: {es: "Imprime dónde está tras 15 segundos, lee la pila y repara el bucle que trabaja de más.", it: "Stampa dove si trova dopo 15 secondi, leggi lo stack e ripara il ciclo che lavora troppo.", pt: "Imprima onde está após 15 segundos, leia a pilha e conserte o laço que trabalha demais.", ro: "Tipărește unde se află după 15 secunde, citește stiva și repară bucla care muncește prea mult."},
          run: "python -X faulthandler -c \"import faulthandler,sys;faulthandler.dump_traceback_later(15,exit=True);from fieldkit import cli;cli.main(['cards','show','dual-track'])\"", check: "fieldkit cards show dual-track", systems: [linux, windows], next: null, enforced_by: [ci:test_cards_one.py, ci:test_gdocs_releasedocs.py, ci:test_roadmap.py]}
+
+  - id: close-plan
+    title: "The master plan is finished, or too long to read: close it and start a blank one"
+    steps:
+      - {id: P1, does: "Read the review of each unfinished row (its plain line, the day it was written, the commits that name it), which changes nothing.", say: {es: "Lee la revisión: cada fila sin terminar con su línea sencilla, el día en que se escribió y los commits que la nombran. No se cambia nada.", it: "Leggi la revisione: ogni riga non finita con la sua riga semplice, il giorno in cui è stata scritta e i commit che la nominano. Nulla cambia.", pt: "Leia a revisão: cada linha por terminar com a sua linha simples, o dia em que foi escrita e os commits que a nomeiam. Nada muda.", ro: "Citește revizuirea: fiecare rând neterminat cu rândul lui simplu, ziua în care a fost scris și commit-urile care îl numesc. Nu se schimbă nimic."},
+         run: "fieldkit plan master close", check: "fieldkit plan master left", systems: [linux, windows, macos], next: P2, enforced_by: [ci:test_planclose.py]}
+      - {id: P2, does: "Answer each row with c carry, f finished, d dropped or A for all the rest, or give a file of `ID: carry` lines with --answers, and the plan closes.", say: {es: "Responde cada fila: c llevar, f terminada, d descartada, A lleva todas las demás; o escribe las respuestas en un archivo (`ID: carry`) y dalo con --answers. Luego cierra.", it: "Rispondi a ogni riga: c riporta, f finita, d scartata, A riporta tutte le altre; oppure scrivi le risposte in un file (`ID: carry`) e passalo con --answers. Poi chiudi.", pt: "Responda a cada linha: c levar, f terminada, d descartada, A leva todas as outras; ou escreva as respostas num arquivo (`ID: carry`) e dê-o com --answers. Depois feche.", ro: "Răspunde la fiecare rând: c dus mai departe, f terminat, d renunțat, A le duce pe toate celelalte; sau scrie răspunsurile într-un fișier (`ID: carry`) și dă-l cu --answers. Apoi închide."},
+         run: "fieldkit plan master close --apply", check: "fieldkit plan master closed", systems: [linux, windows, macos], next: P3, enforced_by: [ci:test_planclose.py]}
+      - {id: P3, does: "Prove every closed plan is unchanged before the commit, as the push gate plan-closed does.", say: {es: "Demuestra que cada plan cerrado no ha cambiado antes del commit; la comprobación plan-closed rechaza editar un plan cerrado.", it: "Dimostra che ogni piano chiuso non è cambiato prima del commit; il controllo plan-closed rifiuta la modifica di un piano chiuso.", pt: "Prove que cada plano fechado não mudou antes do commit; a verificação plan-closed recusa editar um plano fechado.", ro: "Arată că fiecare plan închis e neschimbat înainte de commit; verificarea plan-closed refuză modificarea unui plan închis."},
+         run: "fieldkit plan master verify", check: "fieldkit plan master verify", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_planclose.py]}

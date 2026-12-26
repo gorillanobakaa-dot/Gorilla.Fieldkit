@@ -13,6 +13,9 @@ import pytest
 from fieldkit import proc
 from fieldkit.hog import flash
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def prog(pid, cmd, cwd=""):
     return {"pid": pid, "name": cmd.split()[0], "cmd": cmd, "cwd": str(cwd)}

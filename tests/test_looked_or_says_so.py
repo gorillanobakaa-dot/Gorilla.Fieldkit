@@ -4,6 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def ran(out="", rc=0, err=""):
     return lambda *a, **k: SimpleNamespace(returncode=rc, stdout=out, stderr=err)

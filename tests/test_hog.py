@@ -10,6 +10,9 @@ import pytest
 from fieldkit import hog
 from fieldkit.hog import install, probe, registry, rules
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 GB = 1024 ** 3
 MB = 1024 ** 2
 NOW = 1_800_000_000.0

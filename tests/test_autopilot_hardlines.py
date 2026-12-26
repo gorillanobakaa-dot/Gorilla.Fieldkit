@@ -62,6 +62,39 @@ def test_discarding_work_outside_scratch_is_refused(cmd, nostop):
     assert d("Bash", {"command": cmd}, nostop) == "deny"
 
 
+@pytest.mark.parametrize("cmd", [
+    "git switch -c ci/clean-machine-checks-g19151 2>&1 | tail -2",   # the refused command of 2026-12-25, word for word
+    "git branch ci/clean-machine-checks-g19151",
+    "git switch -c fix/clean-up-rows",
+    "git branch fix/pre-clean",
+    "git switch -c fix/rebase-note",
+    "git log --oneline origin/fix/no-rebase-by-hand -3",
+])
+def test_a_branch_name_with_clean_or_rebase_in_it_is_no_delete(cmd, nostop):
+    """G19.155: the word inside a NAME is not the git verb. A job that could not name its branch could not push."""
+    assert not hl.DELETE.search(cmd)
+    assert d("Bash", {"command": cmd}, nostop) == "allow"
+
+
+@pytest.mark.parametrize("cmd", [
+    "git clean -fdx",
+    "git clean",
+    "git -C C:/repo clean -fd",
+    "git -c core.x=1 clean -f",
+    "cd C:/repo && git clean -fd; echo done",
+    "git clean -fd|cat",
+    "git rebase main",
+    "git rebase -i HEAD~3",
+    "git pull --rebase",
+    "git filter-branch --tree-filter x HEAD",
+    "git filter-repo --path a",
+    "git switch -c fix/clean-up && git clean -fd",                   # a harmless name never hides the real verb
+])
+def test_the_real_git_verbs_stay_refused(cmd, nostop):
+    assert hl.DELETE.search(cmd)
+    assert d("Bash", {"command": cmd}, nostop) == "deny"
+
+
 def test_a_delete_inside_temp_is_scratch(nostop, monkeypatch, tmp_path):
     monkeypatch.setenv("TEMP", str(tmp_path))
     assert d("Bash", {"command": f"Remove-Item -Recurse -Force {tmp_path}\\gk021"}, nostop) == "allow"

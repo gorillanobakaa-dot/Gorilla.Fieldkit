@@ -9,6 +9,9 @@ import yaml
 
 from fieldkit.lifecycle import choice, hidden, idle, onestart, smallbrief, taskstop, tasks, timers, tune
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def _live(stdout, rc=0):
     rows = [{"agent": "a", "installed": True, "path": "a.exe"}]
