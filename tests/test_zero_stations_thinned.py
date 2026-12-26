@@ -6,7 +6,7 @@ import pytest
 
 from fieldkit.peers import unread_ledger
 from fieldkit.zero import channels as ch
-from fieldkit.zero import net
+from fieldkit.zero import net, witness
 
 T0 = 1_800_000_000.0
 DAY = 24 * 3600
@@ -250,13 +250,25 @@ def test_a_zero_that_holds_its_lease_or_another_addressee_adds_no_line():
     assert net.send(ZERO, "x", to=NEW, now=T0 + 90)["zero_silence"] == ""
 
 
-def test_silence_alone_moves_no_seat():
-    """G19.149: a Zero that wrote and read nothing for days is said to the sender and the owner, and keeps its seat."""
+def check_with_the_2ic_up(t):
+    """One comms check with a 2IC that has just called, so a takeover is possible. -> who holds the seat after it."""
+    st = net.load_stations()
+    net.renew(st, GEM, net.load_net(), t)
+    net.save_stations(st)
+    assert net.state_of(net.load_stations()["stations"][GEM], t) == "UP"
+    net.check(heal=False, now=t, inbox_add=lambda *a: None, board=False)
+    return net.zero_of(net.load_net())
+
+
+def test_silence_alone_moves_no_seat(monkeypatch):
+    """G19.149: a Zero that wrote and read nothing for days is said to the sender and the owner, and keeps its seat,
+    also when the 2IC is up and could take it. The last line is the control: with proof of death the seat moves."""
+    monkeypatch.setattr(witness, "vote", lambda *a, **k: None)      # no third device is asked
     now = T0 + 5 * DAY
     registry()
-    before = net.zero_of(net.load_net())
-    assert before
+    assert net.zero_of(net.load_net()) == ZERO
     assert "NO PROOF OF A LIVE ZERO" in to_zero(now)["zero_silence"]
     for t in (now + 60, now + 3600, now + DAY):
-        net.check(heal=False, now=t, inbox_add=lambda *a: None, board=False)
-    assert net.zero_of(net.load_net()) == before
+        assert check_with_the_2ic_up(t) == ZERO
+    monkeypatch.setattr(net.alive, "proof", lambda *a: (True, "x"))
+    assert check_with_the_2ic_up(now + DAY + 60) == GEM

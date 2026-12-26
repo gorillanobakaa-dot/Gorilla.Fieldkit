@@ -13,3 +13,6 @@
 - file: fieldkit/method/shippreflight.py
   swap: ['{"id": "repair-lesson"', '{"id": "repair-lesson-off"']
   why: "every repository must get the gate"
+- file: fieldkit/method/repairlesson.py
+  swap: ['PREFIX = "fix/"', 'PREFIX = ""']
+  why: "the merge train's own branch is held by the lesson gate"
