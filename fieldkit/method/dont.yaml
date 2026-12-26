@@ -1911,3 +1911,8 @@ rules:
     cost: "2026-12-26: the law pack got its own tag (lex-2026-12-26) an hour before the release notes were made. The release page asked for the last tag, got the pack, and said '0 new or changed tools, 400 unchanged' for a release with 7; its check passed, because the page was well formed. Seen only because the composed page was read."
     do: "Readers of 'the version before this one' ask for a version tag (gate.last_tag: --match v[0-9]*, the same as redleft and shiprelease). After composing, read the line 'new or changed since TAG (N)': TAG is a version and N is not 0 when cards changed. A new kind of tag in a repository means every reader of 'the last tag' is checked the same day: `git grep -n 'describe' -- fieldkit`."
     proof: "tests/test_releasepage.py"
+  - id: data.a-pinned-download-is-asked-for-by-its-name
+    dont: "Pin a download's checksum while the code still takes 'the newest one', or look for a known item on the first page of a list that grows."
+    cost: "2026-12-26, found before it cost anyone: the law pack's checksum was about to be pinned while `fieldkit lex get` took the newest lex- release among the 30 newest releases. The next pack would have made every installed version refuse it, and 30 program releases later every version would have said 'no pack is published yet'."
+    do: "A pin is the name and the checksum together (sources.yaml pack.tag + pack.sha256); the pinned item is read by its name in one request (winkb._releases: /releases/tags/TAG). A list read to find one item asks for that item."
+    proof: "tests/test_winkb.py"

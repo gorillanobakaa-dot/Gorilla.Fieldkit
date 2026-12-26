@@ -85,10 +85,13 @@ excluded:
   - {id: owner-method, why: "The owner's method, notes and case material are personal: they live in local/ (git-ignored), never in a pack or in the repository."}
   - {id: eu-retained, why: "Content derived from EUR-Lex carries a different licence; the pack takes UK Acts and the one instrument listed above; `lex get --act` takes the types of fetch.types, never EU-derived ones."}
 # The released pack (filled by the maintainer after the pack workflow published it; `get` refuses an asset whose
-# sha256 differs from the one here when this is set).
+# sha256 differs from the one here when this is set). `tag` and `sha256` go together: `get` reads the release of that
+# tag by its name, so a newer pack never makes this version refuse, and the pack is found however many releases came
+# after it. A new pack: publish it, then write its tag and its checksum here in one change.
 pack:
   repo: gorillanobakaa-dot/Gorilla.Fieldkit
   tag_prefix: lex-
   asset: lex.sqlite.xz
   manifest: lex.manifest.json
-  sha256: ""
+  tag: lex-2026-12-26
+  sha256: "bd4f6e1c9f0a7d729789d9be73e9c4031493e7e4e3a011d212c05362d7a32534"

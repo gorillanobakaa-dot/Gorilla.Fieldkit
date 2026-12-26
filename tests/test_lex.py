@@ -109,9 +109,24 @@ def test_get_refuses_a_download_that_does_not_match_its_manifest(tmp_path, monke
     assert not (tmp_path / "data" / "lex.sqlite").exists()
 
 
+def test_the_pinned_law_pack_names_one_release_and_a_pack_with_another_checksum_is_refused(tmp_path, monkeypatch, capsys):
+    p = cli.sources()["pack"]
+    assert p["tag"].startswith(p["tag_prefix"]) and re.fullmatch(r"[0-9a-f]{64}", p["sha256"])
+    monkeypatch.setenv("FIELDKIT_LEX_DIR", str(tmp_path / "data"))
+    other = {"sha256": "1" * 64, "bytes": 3, "articles": 1}
+    monkeypatch.setattr(cli.wk, "release_assets", lambda s: (p["tag"], {"lex.sqlite.xz": "a", "lex.manifest.json": "m"}))
+    monkeypatch.setattr(cli.wk, "fetch", lambda url, dest: Path(dest).write_bytes(json.dumps(other).encode()))
+    assert cli.main(["get"]) == 1
+    out = capsys.readouterr().out
+    assert "REFUSED" in out and "pins" in out and not (tmp_path / "data" / "lex.sqlite").exists()
+
+
 def test_installed_pack_is_found_with_json(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("FIELDKIT_LEX_DIR", str(tmp_path / "data"))
     man = cli.make_pack(src(), tmp_path / "out", getter(), log=lambda m: None)
+    pinned = cli.sources()
+    pinned["pack"]["sha256"] = man["sha256"]                  # this test's own pack is the pinned one
+    monkeypatch.setattr(cli, "sources", lambda: pinned)
     monkeypatch.setattr(cli.wk, "release_assets", lambda s: ("lex-t", {"lex.sqlite.xz": "a", "lex.manifest.json": "m"}))
     monkeypatch.setattr(cli.wk, "fetch", lambda url, dest: Path(dest).write_bytes(
         json.dumps(man).encode() if url == "m" else (tmp_path / "out" / "lex.sqlite.xz").read_bytes()))

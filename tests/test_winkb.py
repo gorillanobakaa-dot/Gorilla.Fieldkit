@@ -136,3 +136,21 @@ def test_a_copy_of_the_itpro_repo_is_indexed_with_learn_addresses(tmp_path, monk
     hit = json.loads(capsys.readouterr().out)["results"][0]
     assert hit["repo"] == "windows-itpro-docs"
     assert hit["url"] == "https://learn.microsoft.com/windows/client-management/mdm-overview"
+
+
+def test_a_pinned_pack_is_read_by_its_tag_however_many_releases_came_after(monkeypatch):
+    import io
+    seen = []
+    urls = {"lex.sqlite.xz": "u1", "lex.manifest.json": "u2"}
+    pinned = {"tag_name": "lex-2026-12-26", "assets": [{"name": n, "browser_download_url": u} for n, u in urls.items()]}
+    newest = [{"tag_name": f"v0.{n}.0", "assets": []} for n in range(30)]      # the pack fell off the newest 30
+
+    def answer(req, timeout=0):
+        seen.append(req.full_url)
+        return io.BytesIO(json.dumps(pinned if "/tags/" in req.full_url else newest).encode())
+    monkeypatch.setattr(cli.urllib.request, "urlopen", answer)
+    pack = {"repo": "o/r", "tag_prefix": "lex-", "asset": "lex.sqlite.xz", "manifest": "lex.manifest.json"}
+    assert cli.release_assets({"pack": dict(pack, tag="lex-2026-12-26")}) == ("lex-2026-12-26", urls)
+    assert seen == ["https://api.github.com/repos/o/r/releases/tags/lex-2026-12-26"]
+    assert cli.release_assets({"pack": pack}) == (None, {})                    # no pin: the newest 30, as before
+    assert seen[-1].endswith("/releases?per_page=30")
