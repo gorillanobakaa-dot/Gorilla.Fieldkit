@@ -41,6 +41,7 @@ A dispute carried from start to finish with these, every private detail removed:
 3. Every other Act and statutory instrument of the UK, Scotland, Wales and Northern Ireland that legislation.gov.uk
    publishes is one command away: `fieldkit lex get --act ukpga/2024/13`. The address is the one in the page's own
    web address (type/year/number). Case law and EU-derived documents are left out (other licences).
+   Installing the whole index again replaces it: add such a document again afterwards.
 4. `fieldkit lex find` never leaves the computer. Plain words work (every word, else any word). Try the statute's
    own words, then other words for the same thing.
 

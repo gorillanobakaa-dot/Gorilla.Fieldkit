@@ -6954,7 +6954,7 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_lex.py"]
   e2e: {linux: e2e-lex-linux, windows: e2e-lex-windows}
   skill: skills/fieldkit-lawyer/SKILL.md
-  notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml. --act reaches every Act and statutory instrument the publisher offers under the Open Government Licence (types in sources.yaml fetch.types; EU-derived documents are refused), with the same licence check at each fetch."
+  notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml. --act reaches every Act and statutory instrument the publisher offers under the Open Government Licence (types in sources.yaml fetch.types; EU-derived documents are refused), with the same licence check at each fetch. Installing the whole index again replaces it: add such a document again afterwards."
 
 - id: lex-silence
   doors:

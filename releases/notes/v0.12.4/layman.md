@@ -1,4 +1,4 @@
-# Fieldkit 0.12.4 — Fieldkit 0.12.4 — a quiet start, and every question on the first screen
+# Fieldkit 0.12.4 — Fieldkit 0.12.4 — a quiet start, every question on the first screen, and law and renting in one place
 
 **Date:** 2026-12-26
 **Previous version:** 0.12.3
@@ -12,6 +12,8 @@ On 25 December the owner of this project switched a laptop on and found it busy 
 That is the opposite of what Fieldkit is for. It is built for old laptops with 4 GB of memory, and for people who should not have to wonder why their computer is slow. So this version repairs the cause, and adds the commands that found it, so that you can ask the same question on your own computer.
 
 The second part of this version is about questions. When Fieldkit asks you something, the question now stands on the first screen. You no longer page through text to reach it, and one set of keys works on every list.
+
+The third part is the law. Fieldkit could already search UK Acts on your own computer, but the download of the law index failed for everyone, and nobody had noticed. That is repaired. And the law tools now do what they were built for: they carry a dispute with an agency or an office from the first letter to the end. Renting a home is in the same place, because dealing with a letting agency only works with the law beside you.
 
 ## What you will notice
 
@@ -60,16 +62,39 @@ The second part of this version is about questions. When Fieldkit asks you somet
 - After:  Only one merge queue run works at a time. A sent-back change is held until it is repaired. A failed job keeps its commit. A slow test gets its own time limit and is named.
 - Affects: People who let AI assistants work unattended
 
+**The law (UK)**
+- Before: The download of the law index failed for everyone. The index held 38 Acts and no way to add another.
+- After:  The index installs. It holds 47 Acts and orders, with the ones for renting a home. Any other Act or statutory instrument on legislation.gov.uk is one command away: `fk law-add ukpga/2019/4`. `fk law WORDS` gives the passage and the address to cite, with no internet.
+- Affects: Everyone in the UK with a question about a rule
+
+**A dispute with an agency, a landlord, an employer or an office**
+- Before: One command read one reply and listed what it left unanswered.
+- After:  `fk law-thread` reads the whole exchange and keeps every point you raised: open, answered, or ignored twice. It names the stalling tactic in each reply and prints the points to repeat in your next message. Three short procedures say how to read a message that presses on you, how to find the person who can act, and how to tell whether your message worked. One real dispute over a holding deposit, won, is written out step by step with every name, place, date and amount removed.
+- Affects: Everyone who is not being answered
+
+**Renting a home**
+- Before: The rental inventory tool (photos against the agency's report) stood alone.
+- After:  It is one harness with the law. Each step of renting names the search that goes with it: the holding deposit, the deposit scheme, a one-sided term, repairs, entry, pressure to leave, where a complaint goes.
+- Affects: Tenants and lodgers
+
+**What Fieldkit is, in its own words**
+- Before: The front page, the store texts and the letter to support groups described a toolbox you drive from a terminal.
+- After:  They say what it is: a harness your AI works through, unseen. Nobody has to open a terminal. Full control from the terminal is there when you want it.
+- Affects: Everyone reading about Fieldkit for the first time
+
 ## Deliberately not done
 
 - **Two Microsoft helper programs, RAMMap and VMMap, are not used** — They are windows that need a click and give no text. `fk who memory` reads Windows' own records instead.
 - **The plugin is not in Claude's store** — The store refused the first package. An appeal is open. Nothing more is sent until it is answered.
 - **Thirty-six older commands are not yet run under the automatic first-screen check** — They were read by hand; the question is on the first screen in all of them. The automatic check covers every new command and five old ones, and the list of the others can only shrink.
 - **No new pictures on this page** — The changes are mostly things you no longer see: less load, fewer pages.
+- **Court judgments (case law) are not in the law index** — They are published under another licence. Only Acts and statutory instruments under the Open Government Licence are taken.
+- **An Act you added yourself is not kept when you install the whole index again** — Installing replaces the index. Add the Act again afterwards; it takes seconds.
+- **The law tools give no legal advice and send nothing** — They find the passage, list what was not answered and name the tactic. You, or an AI that read the letters, check each flag. You decide what is sent.
 
 ## Privacy and security
 
-Nothing new is sent anywhere. The new commands (`fk storm`, `fk startup`, `fk who busy`, `fk who memory`) read records that are already on your computer and print them; nothing leaves it. The Microsoft helper programs are downloaded from Microsoft only after your yes on the mandate line that names them, and the line says so. A new page tells what Fieldkit reads, keeps and sends; the store plugin links to it. The plugin keeps no copy of your talk with the assistant.
+Nothing new is sent anywhere. The new commands (`fk storm`, `fk startup`, `fk who busy`, `fk who memory`) read records that are already on your computer and print them; nothing leaves it. The Microsoft helper programs are downloaded from Microsoft only after your yes on the mandate line that names them, and the line says so. A new page tells what Fieldkit reads, keeps and sends; the store plugin links to it. The plugin keeps no copy of your talk with the assistant. The law search never leaves your computer. Installing the index talks to GitHub, or to legislation.gov.uk when you build it yourself or add an Act; the publisher then sees which Act was fetched. Your letters are read as files on your computer; `fk law-thread` stores nothing and sends nothing.
 
 ## How to install
 
@@ -117,6 +142,11 @@ The file has no paid signature.
 What to do: Step 2 above.
 Status: known
 
+**`fk law-get` says there is no pack, or cannot reach GitHub**
+The ready-made law index is not published yet, or there is no connection to GitHub.
+What to do: Run `fieldkit lex get --from-source`. It builds the same index from legislation.gov.uk in about two minutes.
+Status: known
+
 ## Common questions
 
 **Q: My computer was never slow. Do I need this version?**
@@ -134,9 +164,12 @@ A: Nothing is lost. A finished plan is kept unchanged in its own folder with a f
 **Q: Does it work on Linux and Mac too?**
 A: Yes. `fk storm`, `fk startup`, `fk who busy` and `fk who memory` have Linux readers. The Microsoft helper programs are for Windows only.
 
+**Q: Does the law part replace a solicitor?**
+A: No. It is general information, not legal advice. It finds what an Act says and shows what a reply left unanswered. Where a solicitor or a court is needed, it says so.
+
 ## Bottom line
 
-This version exists because Fieldkit made its own author's laptop slow, and that must not happen to you. The start is lighter now, and the commands that found the cause are yours to use. Questions stand on the first screen, and the list of requests works like an email list. Be aware of the limits: the load was measured on one laptop, not on a 15-year-old one; thirty-six older commands were checked by hand and not by the automatic check; the plugin is not in Claude's store. If your computer is still busy after the update, `fk startup` and `fk storm` will tell you who it is.
+This version exists because Fieldkit made its own author's laptop slow, and that must not happen to you. The start is lighter now, and the commands that found the cause are yours to use. Questions stand on the first screen, and the list of requests works like an email list. Be aware of the limits: the load was measured on one laptop, not on a 15-year-old one; thirty-six older commands were checked by hand and not by the automatic check; the plugin is not in Claude's store. If your computer is still busy after the update, `fk startup` and `fk storm` will tell you who it is. New in this version too: the law index installs, reaches any UK Act, and with `fk law-thread` and three short procedures carries a dispute from the first letter to the end; renting is in the same harness. It is a reading aid, not legal advice, and the ready-made index was built on one laptop and in CI, not yet fetched by a stranger.
 
 ## Claim sources
 
@@ -156,6 +189,10 @@ This version exists because Fieldkit made its own author's laptop slow, and that
 | The plugin was sent to Claude's store and an appeal is open | 📄 stated in input | What the two stores answered, and the appeal text for Claude's store |
 | Only one merge queue run works at a time | 📄 stated in input | Only one merge queue run works at a time (G19.145) |
 | The load was measured on one laptop only | 🤖 model inference | *(none — model judgment)* |
+| The download of the law index failed for everyone | 📄 stated in input | fieldkit lex get: could not reach GitHub: HTTP Error 404 (2026-12-26); fieldkit/lex/sources.yaml named a repository name that does not exist |
+| 47 Acts and orders; built from the source in about two minutes | 📄 stated in input | fieldkit lex get --from-source on the owner's laptop, 2026-12-26: 46 Acts, 15279 provisions, 1.2 minutes; the redress scheme order added after |
+| A real dispute over a holding deposit, won | 📄 stated in input | skills/fieldkit-lawyer/walkthrough-holding-deposit.md; the owner's own case, personal details removed |
+| The texts now describe a harness, not a terminal toolbox | 📄 stated in input | README.md, docs/outreach/listings.md, docs/outreach/EMAIL-DRAFT.md; rule message.harness-first-terminal-second |
 
 
 ---

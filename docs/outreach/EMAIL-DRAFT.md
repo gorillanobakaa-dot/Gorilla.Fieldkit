@@ -12,12 +12,15 @@ words. The AI does the work through Fieldkit's tested tools, which check each re
 anything risky. It works quietly in the background. Nobody has to open a terminal.
 
 What it helps with, for example:
-- The law: it finds what a UK Act says, offline, with the section to cite. It also reads the reply you got from a
-  landlord, an agency or an office: which of your points were answered, which were ignored, and which stalling
-  tactic the reply uses. It is a reading aid, not legal advice.
+- The law: it carries a dispute with a landlord, an agency, an employer or an office from the first letter to the
+  end. It finds what any UK Act says, offline, with the section to cite. It reads the whole exchange of letters and
+  keeps every point you raised: answered, or ignored twice. It names the stalling tactic in each reply, and says what
+  to repeat in your next message and who can really act. One dispute it won is written out step by step, with every
+  private detail removed. It is a reading aid, not legal advice.
 - Study: deadlines, references, writing style and the next step of an assignment.
 - Work: a CV and a job application.
-- Renting: it sorts and labels the photos of a room against the letting agency's inventory report.
+- Renting: it sorts and labels the photos of a room against the letting agency's inventory report, and it has the
+  law for each step beside it: the holding deposit, the deposit, an unfair term, repairs, pressure to leave.
 - The computer itself: a laptop that runs hot, a slow connection.
 
 And much more. Ask the AI on your laptop what Fieldkit can do for you.
