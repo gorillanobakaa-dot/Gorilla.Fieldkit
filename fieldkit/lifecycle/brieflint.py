@@ -68,7 +68,7 @@ def plan_ids(root):
     rows |= upstream_rows(root)
     live = master_ids(root) | rows
     if live:                    # G18.26: the retired plan is history; its ids no longer say a row is open
-        return live, str(Path(root) / "docs" / "plan" / "rows")
+        return live, str(Path(root) / "docs" / "plan" / "rows")      # planrows.OPEN: where a person looks for the rows
     try:
         return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))), str(p)
     except OSError:

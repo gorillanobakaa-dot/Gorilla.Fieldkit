@@ -274,8 +274,7 @@ pages:
       - row
       - G11.44
       - --show
-      out: 'row = read one plan row and what already happened to it, or set it (add --state S) (full command: fieldkit
-        plan row G11.44)'
+      out: 'row = read one plan row and what already happened to it, or set it (add --state S) (full command: fieldkit plan row G11.44)'
     errors:
     - when: 'plan rows: no row'
       next: fk rows
@@ -299,8 +298,7 @@ pages:
     - args:
       - close
       - --show
-      out: 'close = end the open plan: review each unfinished row (carry, finished, dropped), keep the plan unchanged
-        in docs/plan/closed, start a blank one (full command: fieldkit plan close)'
+      out: 'close = end the open plan: review each unfinished row (carry, finished, dropped), keep the plan unchanged in docs/plan/closed, start a blank one (full command: fieldkit plan close)'
     errors:
     - when: 'plan close: no answers; nothing was moved'
       next: fieldkit plan close --answers FILE
@@ -312,10 +310,9 @@ pages:
     - args:
       - closed
       - --show
-      out: 'closed = list the closed plans (add check: exit 3 and the file when one was changed) (full command:
-        fieldkit plan closed)'
+      out: 'closed = list the closed plans (add check: exit 3 and the file when one was changed) (full command: fieldkit plan closed)'
     errors:
-    - when: a closed plan changed
+    - when: 'a closed plan changed'
       next: fieldkit plan closed check
     see:
     - fk close
@@ -904,14 +901,13 @@ pages:
     - args:
       - startup
       - --show
-      out: 'startup = everything that starts with this computer, and what is new since you last looked (full command:
-        fieldkit who startup)'
+      out: 'startup = everything that starts with this computer, and what is new since you last looked
+        (full command: fieldkit who startup)'
     errors:
     - when: it says something is new, changed or gone
       next: fk startup --all (read the entries), then fk startup --seen when the list is as you want it
     - when: it says Autoruns is not used
-      next: fk who-tools (what is missing; fieldkit who tools install and fk who-license work under your mandate);
-        tasks, services, Run keys and Startup folders are read without it
+      next: fk who-tools (what is missing; fieldkit who tools install and fk who-license work under your mandate); tasks, services, Run keys and Startup folders are read without it
     see:
     - fk storm
     - fk who
@@ -1759,8 +1755,7 @@ pages:
     - args:
       - gh-numbers
       - --show
-      out: 'gh-numbers = the old name of fk kpi: merges per day and how long a green change waits (full command:
-        fieldkit kpi)'
+      out: 'gh-numbers = the old name of fk kpi: merges per day and how long a green change waits (full command: fieldkit kpi)'
     errors:
     - when: GitHub refuses with a rate limit
       next: wait an hour, then fk gh-numbers again
@@ -4374,10 +4369,9 @@ pages:
     - args:
       - tree
       - --show
-      out: 'tree = every harness as a tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode
-        tools can do, with their cookbooks (full command: fieldkit tree)'
+      out: 'tree = every harness as a tree: what GitHub, sessions, icons, screens, Firefox, kernel and OpenCode tools can do, with their cookbooks (full command: fieldkit tree)'
     errors:
-    - when: No harness is called NAME
+    - when: 'No harness is called NAME'
       next: fk tree
     see:
     - fk session
@@ -4387,10 +4381,9 @@ pages:
     - args:
       - kernel
       - --show
-      out: 'kernel = the kernel harness as a tree: where it stands and its cookbook, step by step (full command:
-        fieldkit tree kernel)'
+      out: 'kernel = the kernel harness as a tree: where it stands and its cookbook, step by step (full command: fieldkit tree kernel)'
     errors:
-    - when: No harness is called NAME
+    - when: 'No harness is called NAME'
       next: fk tree
     see:
     - fk tree
@@ -4399,8 +4392,7 @@ pages:
     - args:
       - session
       - --show
-      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no
-        word shows them as a tree (full command: fieldkit session)'
+      out: 'session = every AI session tool in one place: list, read, cost, audit, send, rotate and the rest; no word shows them as a tree (full command: fieldkit session)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
@@ -4439,8 +4431,8 @@ pages:
       - session.export
       - abc123
       - --show
-      out: 'session.export = write one session to a Markdown file you name with --out; with --json or --csv: the
-        audit tables (full command: fieldkit session export abc123)'
+      out: 'session.export = write one session to a Markdown file you name with --out; with --json or --csv: the audit
+        tables (full command: fieldkit session export abc123)'
     errors:
     - when: 'agent-sessions: a store is unreadable'
       next: fk sessions-where
