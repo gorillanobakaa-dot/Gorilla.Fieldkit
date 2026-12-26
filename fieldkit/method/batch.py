@@ -901,7 +901,8 @@ def _keep_refusals(repo, streaks):
     p = mp.state_dir(repo) / REFUSALS
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(streaks, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, p)
+    from ..core import heldfile
+    heldfile.replace(tmp, p, reopen=False)
 
 
 def refusals_over(repo, merged=False):
