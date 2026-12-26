@@ -265,29 +265,41 @@ def unanswered(points, answers):
     return [n for n in points if n not in answers or not (answers[n][1] or answers[n][0] == "REPAIRED")]
 
 
+def _git(run, cwd, *a):
+    # waiter: the reviewer's own call waits for its commit and push; only this waiter gives up, nothing is killed
+    return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=1800)
+
+
 def commit_repair(cwd, run=fkproc.run, who="reviewer"):
     """G19.171: commit what the reviewer changed in the job's folder and push it to the job's pull request.
     -> (sha, why): sha '' with why 'nothing was changed' (no file differs), or a reason it could not be saved."""
-    def git(*a):
-        return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=300)
     try:
-        st = git("status", "--porcelain")
+        st = _git(run, cwd, "status", "--porcelain")
         if st.returncode != 0:
             return "", f"NOT CHECKED: git status failed: {(st.stderr or '').strip()[:200]}"
         if not st.stdout.strip():
             return "", "nothing was changed"
-        for cmd in (("add", "-A"), ("commit", "-m", f"Repair by the {who} after the worker failed twice (G19.171)")):
-            r = git(*cmd)
-            if r.returncode != 0:
-                return "", f"the repair could not be committed: {(r.stderr or r.stdout or '').strip()[:200]}"
-        sha = git("rev-parse", "HEAD").stdout.strip()
+        _git(run, cwd, "add", "-A")
+        c = _git(run, cwd, "commit", "-m", f"Repair by the {who} after the worker failed twice (G19.171)")
+        sha = _git(run, cwd, "rev-parse", "HEAD").stdout.strip()
+        if c.returncode or not sha:
+            return "", f"the repair could not be committed: {(c.stderr or c.stdout or '').strip()[:200]}"
         r = run([sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)],
-                capture_output=True, text=True, timeout=1800)
-        if r.returncode != 0:
-            return "", f"the repair {sha[:9]} is committed but not pushed: {(r.stderr or r.stdout or '').strip()[-200:]}"
-        return sha, ""
+                capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
+        return (sha, "") if r.returncode == 0 else \
+            ("", f"the repair {sha[:9]} is committed but not pushed: {(r.stderr or r.stdout or '').strip()[-200:]}")
     except (OSError, subprocess.SubprocessError) as e:
         return "", f"NOT CHECKED: git could not run: {e}"
+
+
+def _saved(base, said, points, commit, cwd):
+    """The repair after acceptance passed: pushed, and each point answered, or not a pass. -> the verdict dict."""
+    sha, bad = (commit or commit_repair)(cwd)
+    open_pts = unanswered(points, point_answers(said)) if sha else []
+    why = (f"the reviewer's repair is not a pass: {bad}" if not sha else
+           f"repair {sha[:9]} pushed, but no answer for point(s) {', '.join(map(str, open_pts))} of the review" if open_pts
+           else f"the reviewer fixed it, commit {sha[:9]} is pushed, and the acceptance command passed")
+    return dict(base, kind="pass" if sha and not open_pts else "fix_itself", commit=sha, why=why)
 
 
 def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None,
@@ -312,23 +324,15 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
     said = str(res.get("result", "") or out.get("stdout", ""))
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
-    usd = res.get("total_cost_usd")
-    base = {"usd": usd, "accept_ok": ok, "commit": "", "repair_report": said[-3000:], "last_review": (why or "")[-3000:]}
+    base = {"usd": res.get("total_cost_usd"), "accept_ok": ok, "commit": "", "repair_report": said[-3000:],
+            "last_review": (why or "")[-3000:]}
     if ok == UNFINISHED:
         return dict(base, kind="not_finished", why=text)
     if not ok:
         return dict(base, kind="fix_itself", why=f"the reviewer's fix did not pass acceptance: {text}")
     if check:                                           # the goal path: its own checks, no pull request
         return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
-    sha, bad = (commit or commit_repair)(cwd)
-    if not sha:
-        return dict(base, kind="fix_itself", why=f"the reviewer's repair is not a pass: {bad}")
-    open_pts = unanswered(points, point_answers(said))
-    if open_pts:
-        return dict(base, kind="fix_itself", commit=sha,
-                    why=f"repair {sha[:9]} pushed, but no answer for point(s) {', '.join(map(str, open_pts))} of the review")
-    return dict(base, kind="pass", commit=sha,
-                why=f"the reviewer fixed it, commit {sha[:9]} is pushed, and the acceptance command passed")
+    return _saved(base, said, points, commit, cwd)
 
 
 def stamp():

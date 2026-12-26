@@ -739,8 +739,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if why_again:
         rec["again"] = kept_note(why_again)
     warns = [m for sev, m in findings if sev == "warn"]
-    if acceptline.general_warning(accept):
-        warns.append(acceptline.general_warning(accept))
+    warns += filter(None, [acceptline.general_warning(accept)])     # G19.171: the general check proves nothing about the row
     if warns:
         rec["warnings"] = warns
     if accept:
