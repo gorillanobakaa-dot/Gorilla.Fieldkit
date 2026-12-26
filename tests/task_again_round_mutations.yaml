@@ -1,0 +1,11 @@
+# G19.170: each mutation must make tests/test_task_again_round.py fail
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["    return \"\\n\".join(lines) + \"\\n\\n\" + text", "    return text"]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["\"checkout\", \"-B\", branch, \"FETCH_HEAD\"", "\"checkout\", \"-b\", branch, \"FETCH_HEAD\""]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["Open no second pull request; ", ""]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["if best is None or str(t.get(\"at\", \"\")) >= str(best.get(\"at\", \"\")):", "if best is None:"]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["{out[:120]}): the second round starts from main\"\n    rc, out", "{out[:120]}): \"\n    rc, out"]

@@ -437,6 +437,37 @@ def again_why(again):
     return again.strip() if isinstance(again, str) else ""
 
 
+def again_origin(h, plan, tasks=None):
+    """G19.170: -> the newest earlier job of this brief or plan row that named a branch, or None."""
+    tasks = ledger() if tasks is None else tasks
+    best = None
+    for t in tasks.values():
+        if t.get("branch") and (t.get("hash") == h or (plan and t.get("plan") == plan)):
+            if best is None or str(t.get("at", "")) >= str(best.get("at", "")):
+                best = t
+    return best
+
+
+def again_text(text, why, prev):
+    """G19.170: the reason and the old branch and pull request are the FIRST lines of the second round's order."""
+    lines = [f"SECOND ROUND. Reason it was sent back: {why}"]
+    if prev:
+        lines.append(f"Continue on branch {prev['branch']}" + (f" and push to pull request {prev['pr']}" if prev.get("pr") else "")
+                     + ". Open no second pull request; do not build the change again, repair it.")
+    return "\n".join(lines) + "\n\n" + text
+
+
+def again_branch(wt, branch, run=None):
+    """G19.170: put the second round's folder on the first round's branch. -> '' when done, else one line why not."""
+    from . import worktrees
+    kw = {"run": run} if run else {}
+    rc, out = worktrees._git(wt, "fetch", "origin", branch, **kw)
+    if rc != 0:
+        return f"the first round's branch {branch} is not on GitHub ({out[:120]}): the second round starts from main"
+    rc, out = worktrees._git(wt, "checkout", "-B", branch, "FETCH_HEAD", **kw)
+    return "" if rc == 0 else f"the first round's branch {branch} cannot be checked out ({out[:120]}): the second round starts from main"
+
+
 class DefectOpen(ValueError):
     """P23: the brief's earlier run was refused a read-only command; it is not run again until that defect is closed."""
 
@@ -642,6 +673,10 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     from . import smallbrief
     if smallbrief.is_small(model):                     # G15.26: added after routing, so its words never pick the model
         text = smallbrief.with_rules(text)
+    prev = None
+    if why_again:                                      # G19.170: the reason was kept in the ledger only; the worker never read it
+        prev = again_origin(h, plan or (re.search(r"PLAN ITEM:\s*([A-Z]\d+(?:\.\d+[a-z]?)?)", text) or [None, ""])[1])
+        text = again_text(text, why_again, prev)
     brief = full_brief(text, tid, on, title)
     began = time.monotonic()
     chosen_agent = agent or "claude"
@@ -682,6 +717,11 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
             _room(f"task:{tid}", f"task not-started {rec['on']}: {rec['title']} ({rec['answer']})")
             return rec
         rec.update(worktree=str(wt) if wt else "", worktree_why=wwhy)
+        if wt and prev:
+            bad = again_branch(wt, prev["branch"])
+            if bad:
+                rec["again_branch_why"] = bad
+                print(bad)                             # G19.170: one line before the start
         if wt:
             joblease.check(worktree=wt, now=now)       # I-59: one runner per worktree; a resume waits for the last one
         rb.write_text(runbook_text(tid, brief, wt or Path(cwd or os.getcwd()).resolve(), wall, model,
