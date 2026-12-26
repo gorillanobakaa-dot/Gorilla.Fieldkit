@@ -902,7 +902,7 @@ def idle_reasons(p, st, ctx):
             k = "refused, waits"
         else:
             k = "other"
-        k = WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k      # one count for every job; the ids are in slot_waits
+        k = _reason_group(k)
         c[k] = c.get(k, 0) + 1
     return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
 
@@ -936,6 +936,20 @@ def stuck_rows(p, st):
     return [r["row"] for r in startable(p.plan_rows())
             if (mine.get(r["row"]) or {}).get("tries", 0) >= MAX_TRIES and not mine[r["row"]].get("closed")
             and mine[r["row"]].get("looked") == row_mark(p, r)]
+
+
+def _why_passed_over(p, ctx, r, mine, live):
+    """-> {row: reason} for a row the rule pass leaves out because a job or a named plan has it; the job is named (G19.161)."""
+    busy = live or mine.get("closed") or _live(ctx["led"], r["row"])
+    if not busy and owned_by_named_plan(ctx["led"], r.get("what")):
+        return {r["row"]: WAITS_NAMED_PLAN}
+    why = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0)) if live or _live(ctx["led"], r["row"]) else ""
+    return {r["row"]: why} if why.startswith(WAITS_RUNNING) else {}
+
+
+def _reason_group(k):
+    """One count for every running job on the SLOTS IDLE line; the ids stay in slot_waits."""
+    return k.partition(f"{WAITS_RUNNING}: ")[0] + WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k
 
 
 def _still_free(p, ctx, group, rows, waits):
@@ -1085,12 +1099,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         if (live or mine.get("closed") or _live(ctx["led"], r["row"])
                 or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
-            if not (live or mine.get("closed") or _live(ctx["led"], r["row"])) and owned_by_named_plan(ctx["led"], r.get("what")):
-                waits[r["row"]] = WAITS_NAMED_PLAN
-            elif live or _live(ctx["led"], r["row"]):
-                why = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0))
-                if why.startswith(WAITS_RUNNING):
-                    waits[r["row"]] = why                # the rule pass names the job too
+            waits.update(_why_passed_over(p, ctx, r, mine, live))
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
