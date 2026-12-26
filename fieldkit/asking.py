@@ -15,8 +15,8 @@ EMPTY = 20       # Enter alone this many times is a stuck key or a closed pipe: 
 
 class Counting:
     """What a command printed before its first question: `lines` is counted by `counting()`, `first` is set by `read`."""
-    def __init__(self):
-        self.lines, self.first = 0, None
+    def __init__(self, most=None):
+        self.lines, self.first, self.most = 0, None, most
     def write(self, text):
         self.lines += str(text).count("\n")
         return len(text)
@@ -25,12 +25,13 @@ class Counting:
 
 _COUNT = []
 
-def counting():
-    """Context manager for tests: counts the lines written to stdout and stderr until the first question."""
+def counting(most=None):
+    """Context manager for tests: counts the lines written to stdout and stderr until the first question; with `most`
+    the first question raises AssertionError when more lines than that stood above it (a screen of pages, G19.143)."""
     import contextlib
     @contextlib.contextmanager
     def run():
-        seen = Counting()
+        seen = Counting(most)
         _COUNT.append(seen)
         with contextlib.redirect_stdout(seen), contextlib.redirect_stderr(seen):
             try:
@@ -69,6 +70,8 @@ def read(prompt="", ask=None, keep=False):
     from . import pager
     if _COUNT and _COUNT[-1].first is None:
         _COUNT[-1].first = _COUNT[-1].lines
+        if _COUNT[-1].most is not None and _COUNT[-1].first > _COUNT[-1].most:
+            raise AssertionError(f"{_COUNT[-1].first} lines before the first question, at most {_COUNT[-1].most}: use asking.question(screen=, full=)")
     pager.fresh_page()                   # no page break between a person and a question
     if not keep:
         flush_typed()
