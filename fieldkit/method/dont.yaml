@@ -1861,3 +1861,8 @@ rules:
     cost: "2026-12-26: a keeper round of 309 CPU-seconds rested 43 minutes; nothing else started the merge train, so nothing merged for 51 minutes with 10 pull requests queued."
     do: "The step others wait for runs during the rest as a small loop of its own (keeper.train_look), with its own name and cost in loops.jsonl."
     proof: "tests/test_keeper_train_look.py"
+  - id: data.a-row-number-is-taken-once
+    dont: "Number a new plan row by hand from the newest file you can see, or trust a merge that had no conflict to mean the plan is whole."
+    cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
+    do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
+    proof: "tests/test_planrows_duplicates.py"

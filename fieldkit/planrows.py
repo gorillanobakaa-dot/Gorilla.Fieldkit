@@ -172,7 +172,23 @@ def check_plans(root=None):
             continue
         if dup:
             out.append(f"plan rows: {rel} has duplicate row ids: {' '.join(dup)}; give each row its own number")
+    both = twice(root)
+    if both:
+        out.append(TWICE.format(ids=" ".join(both)))
     return (3, out) if out else (0, ["plan rows: no duplicate row ids"])
+
+
+TWICE = ("plan rows: {ids} lie in both docs/plan/rows and docs/plan/done: two branches took one number. "
+         "Give the newer row the next free number (git mv docs/plan/rows/OLD.md docs/plan/rows/NEW.md), then commit")
+
+
+def twice(root=None):
+    """-> sorted row ids that lie in the open folder AND in docs/plan/done: two branches took one number, and every
+    reader would show one row and hide the other (G19.187). Asks the two folders, opens no file."""
+    seen, both = set(), set()
+    for _path, ident, *_ in files(root, private=False, done=True):
+        (both if ident in seen else seen).add(ident)
+    return sorted(both, key=natural)
 
 def natural(ident):
     return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", ident)]
@@ -293,6 +309,9 @@ def place_gate(root, base="main", run=fkproc.run):
                    FOLDER, DONE_FOLDER, run=run)
     if rc:
         return f"plan rows: git diff against origin/{base} failed: NOT CHECKED (is origin/{base} fetched?)"
+    both = twice(root)
+    if both:
+        return TWICE.format(ids=" ".join(both))
     bad = misplaced(out.split(), root)
     if not bad:
         return None
