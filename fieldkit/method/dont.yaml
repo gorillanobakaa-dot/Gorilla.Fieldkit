@@ -1806,3 +1806,8 @@ rules:
     cost: "2026-12-26: `fk review` took a, p, f and `fk inbox list` took a, f, d. After `a` on one request the screen closed at once and the next `a` went to the shell. `a` at a page line turned the page silently. The owner could not tell what approves where."
     do: "One key set on every list (inbox_index.KEYS). The answer of one request stays on screen with its time until Enter (OneView.recorded). A key that does nothing writes one line (inbox_index.dead, pager.Budget._live_key)."
     proof: "tests/test_inbox_index.py"
+  - id: ci.a-door-that-refuses-names-the-door-that-takes
+    dont: "Let one tool refuse a change and a second tool answer that the first one takes it. And never let a waiting rule merge a guard file without reading the owner's yes."
+    cost: "2026-12-26: the owner approved a guard change at 08:37. Green at 09:32, it was left out by the merge train four times with no next step, while `ci-wait --merge` said three times that the train merges it. An hour later it was still open, and after 45 minutes the waiter would have merged any guard change unread."
+    do: "The tool that refuses names the command that takes the change (batch._refused_here). The waiter asks the same rule as the push gate (train.owner_door, ownerfiles.finding): with the owner's yes it merges at once, without it nowhere, and says which file."
+    proof: "tests/test_train_first.py"

@@ -480,6 +480,11 @@ class GH:
         return [f["path"] for f in (self._json("pr", "view", str(n), "-R", self.slug, "--json", "files")
                                     or {}).get("files") or []]
 
+    def messages(self, n):
+        """Every commit message of PR `n` as one text: where an owner's yes is cited (`Owner-approved: inbox N`)."""
+        rows = (self._json("pr", "view", str(n), "-R", self.slug, "--json", "commits") or {}).get("commits") or []
+        return "\n".join(f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}" for c in rows)
+
     def retarget(self, n, base):
         rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, "--base", base)
         return rc == 0, err.strip()[-200:]
@@ -1605,6 +1610,25 @@ def green_minutes(runs, now=None):
     return max(0.0, ((time.time() if now is None else now) - last.timestamp()) / 60)
 
 
+def owner_door(gh, n):
+    """-> None when PR `n` changes no file only the owner changes, else the line that says why it merges nowhere
+    ("" when an approved inbox item names every such file and a commit cites it: the push gate's own rule).
+    G19.176, 2026-12-26: the merge train never takes such a change (batch._refused_here). `ci-wait --merge` still
+    answered "the merge train merges it", and merged it itself only after 45 green minutes with no batch in its tests.
+    Batches followed each other, so the owner's approved change stood green and unmerged, and no line said why. With
+    1,000 changes queued it would never merge."""
+    from . import batch, ownerfiles
+    files = gh.files(n)
+    if not batch.owner_files(files):
+        return None
+    return ownerfiles.finding(files, gh.messages(n)) or ""
+
+
+def _nowhere(n, why, limit):
+    """What `train_takes` answers for a change of an owner's file: None (merge it here) with the owner's yes."""
+    return {"waited_min": 0, "limit_min": limit, "next": f"#{n} merges nowhere: {why}"} if why else None
+
+
 def train_takes(gh, n, now=None, pol=None):
     """-> {"waited_min", "limit_min", "next"} when the merge train merges PR `n`, else None: merge it here.
     G18.83, measured 2026-12-23 (every job of the day's runs): 101 of 112 merges went in one at a time through
@@ -1624,6 +1648,8 @@ def train_takes(gh, n, now=None, pol=None):
     if (isinstance(limit, bool) or not isinstance(limit, (int, float)) or not batch.in_train(pr, pol)
             or str(pr.get("headRefName") or "").startswith("fix/main-")):
         return None
+    if (why := owner_door(gh, n)) is not None:           # the train never takes it: it merges here, or nowhere
+        return _nowhere(n, why, limit)
     runs = gh.check_runs(pr.get("headRefOid") or "")
     waited = green_minutes(runs, now)
     from . import batchwatch
