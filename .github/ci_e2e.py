@@ -137,7 +137,7 @@ def _imports(node, path):
 def hands_to(path):
     """-> the package files this file hands the typed words to: it imports them and calls their main or cli
     (fieldkit/plan.py calls planrows.cli). G19.174: planrows.py holds the row folder; a change of it alone selected no
-    script. Every import would cost ten times as much (docs/plan/rows/G19.174.md has the numbers)."""
+    script. Every import would cost ten times as much (docs/plan/closed/2026-12-11--2026-12-26/rows/G19.174.md has the numbers)."""
     tree, out = _tree(path), set()
     names = _imports(tree, path)
     for c in ast.walk(tree):
