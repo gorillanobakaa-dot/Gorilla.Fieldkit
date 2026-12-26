@@ -8,6 +8,9 @@ import pytest
 import fieldkit.hog as hog
 from fieldkit.hog import leaks
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 NOW = 1_800_000_000.0
 
 

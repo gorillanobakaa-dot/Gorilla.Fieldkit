@@ -11,6 +11,9 @@ import yaml
 from fieldkit import loop_gate, no_console
 from fieldkit.method import shippreflight as sp
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = "import subprocess\n\n\ndef go():\n    subprocess.run(['x'])\n"
 LOOP = "import subprocess\n\n\ndef go(files):\n    for f in files:\n        subprocess.run(['x', f])\n"
