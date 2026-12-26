@@ -2,7 +2,7 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["pr.get(\"mergeStateStatus\") != \"BEHIND\" or not pr.get(\"autoMergeRequest\")", "pr.get(\"mergeStateStatus\") != \"BEHIND\""]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["        key = f\"combo:{n}:{head}\"\n        if key in st[\"done\"] or ctx[\"ci\"](head)[0] != \"green\":", "        key = f\"combo:{n}:{head}\"\n        if ctx[\"ci\"](head)[0] != \"green\":"]
+  swap: ["    return key not in st[\"done\"] and ctx[\"ci\"](pr[\"headRefOid\"])[0] == \"green\"", "    return ctx[\"ci\"](pr[\"headRefOid\"])[0] == \"green\""]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if ctx[\"ci\"](head)[0] != \"red\" or n in held:", "if ctx[\"ci\"](head)[0] == \"green\" or n in held:"]
 - file: fieldkit/lifecycle/keeper.py

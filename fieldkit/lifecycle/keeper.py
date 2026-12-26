@@ -1553,16 +1553,21 @@ def _combo_clear(p, st, depth):
     return main, clear
 
 
+def _combo_candidate(pr, key, st, ctx):
+    """A CLEAN request with auto-merge on and green CI that was not asked about at this head."""
+    if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
+        return False
+    return key not in st["done"] and ctx["ci"](pr["headRefOid"])[0] == "green"
+
+
 def rule_combo_guard(p, cfg, st, ctx):
     """F4: a CLEAN PR with auto-merge on and green CI whose files (or folders) main changed since its CI ran gets
     update-branch once per head: its CI then tests the real combination before GitHub merges it. Others are not touched."""
     out, depth = [], int(cfg.get("depth", 2))
     for pr in ctx["prs"]:
         n, head = pr["number"], pr["headRefOid"]
-        if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
-            continue
         key = f"combo:{n}:{head}"
-        if key in st["done"] or ctx["ci"](head)[0] != "green":
+        if not _combo_candidate(pr, key, st, ctx):
             continue
         main, clear = _combo_clear(p, st, depth)
         if main and head in clear["heads"]:

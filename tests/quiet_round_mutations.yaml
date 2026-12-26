@@ -82,8 +82,8 @@
   why: "an unreadable answer counts as proof"
 - file: fieldkit/lifecycle/keeper.py
   swap:
-  - "        if clear.get(\"main\") != main or clear.get(\"depth\") != depth:"
-  - "        if not clear:"
+  - "    if clear.get(\"main\") != main or clear.get(\"depth\") != depth:"
+  - "    if not clear:"
   why: "main moved and a request is still called clear"
 - file: fieldkit/lifecycle/keeper.py
   swap:
