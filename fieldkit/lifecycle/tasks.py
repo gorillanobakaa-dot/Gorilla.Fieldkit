@@ -393,7 +393,7 @@ def row_still_open(plan, root=None, unquote=False):
     return False
 
 
-ROW_IN_TEXT = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+\.\d+[a-z]?)(?![\w.])")
+ROW_IN_TEXT = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+\.\d+[a-z]?)(?!\w|\.\w)")
 
 
 def rows_named(text, root=None):
