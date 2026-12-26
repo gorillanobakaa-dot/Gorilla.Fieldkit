@@ -36,3 +36,13 @@
   - '    if (root / "fieldkit" / "gdocs" / "releasepage.py").is_file():'
   - '    if True:'
   why: only Fieldkit's own repository gets Fieldkit's headline
+- file: fieldkit/integration/gate.py
+  swap:
+  - '    for match in (["--match", "v[0-9]*"], []):'
+  - '    for match in ([],):'
+  why: a data tag made after the version is not the version a release page compares against (G19.193)
+- file: fieldkit/integration/gate.py
+  swap:
+  - '    for match in (["--match", "v[0-9]*"], []):'
+  - '    for match in (["--match", "v[0-9]*"],):'
+  why: a project that never tagged a version still gets its last tag (G19.193)

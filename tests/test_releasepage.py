@@ -286,6 +286,30 @@ def test_since_the_last_tag_only_new_or_changed_tools_keep_a_row_and_every_tool_
     assert RP.tool_table(tmp_path) .count("| `fieldkit") == 3      # without SINCE: every row, as before
 
 
+def test_the_last_tag_is_the_last_version_not_a_data_pack_tagged_after_it(tmp_path):
+    import subprocess
+    from fieldkit.integration import gate
+
+    def repo(name, *tags):
+        d = tmp_path / name
+        d.mkdir()
+
+        def git(*a):
+            subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
+                           capture_output=True)
+        git("init", "-q")
+        for n, tag in enumerate(("",) + tags):
+            (d / "a").write_text(str(n), encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-qm", f"change {n}")
+            if tag:
+                git("tag", tag)
+        return d
+    assert gate.last_tag(repo("both", "v1.2.3", "lex-2026-12-26")) == "v1.2.3"   # the law pack is not a version
+    assert gate.last_tag(repo("pack", "pack-1")) == "pack-1"      # a project with no version tag keeps its last tag
+    assert gate.last_tag(repo("none")) is None
+
+
 def test_a_page_over_githubs_body_limit_is_refused_before_the_tag():
     big = DEVELOPER + "\n" + ("x" * RP.GITHUB_BODY_MAX)
     page = RP.compose(OPENING, LAYMAN, big)
