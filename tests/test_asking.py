@@ -1,6 +1,8 @@
 """Every question of every command goes through fieldkit/asking.py (owner 2026-12-25)."""
 import ast
 import re
+
+import pytest
 from pathlib import Path
 
 from fieldkit import asking, pager
@@ -146,3 +148,13 @@ def test_lines_before_the_first_question_are_counted():
         asking.read("?", lambda p: "x")
         print("after")
     assert seen.first == 2 and seen.lines == 3      # "a" and "b" before the question, "after" behind it
+
+
+def test_a_screen_of_pages_before_the_first_question_fails():
+    with asking.counting(asking.MOST):
+        asking.pick("?", [f"row {i}" for i in range(40)], ask=lambda p: "1", say=print)   # cut to MOST: passes
+        asking.question("?", screen=[f"row {i}" for i in range(40)], ask=lambda p: "1")
+    with pytest.raises(AssertionError, match="before the first question"):
+        with asking.counting(asking.MOST):
+            print("\n".join(["page"] * (asking.MOST + 3)))
+            asking.read("?", lambda p: "x")

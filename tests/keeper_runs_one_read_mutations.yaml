@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/keeper_runs_one_read_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_runs_one_read.py
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['            if len(runs) < self.RUNS_MAX:', '            if True:']
+  why: a full list is taken as the whole one and an old unfinished run is missed
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['self._unfinished = self._one_list_of_runs() or self._five_lists_of_runs()', 'self._unfinished = self._five_lists_of_runs()']
+  why: the unfinished runs are five reads again
