@@ -89,14 +89,14 @@ spoon-feed-small-models: {where: rules/CORE.md, token: "small and large models",
 # P76 (2026-12-23): the eleven notes kept 2026-12-19..22 that had no trace
 everything-left-open-is-normal: {where: rules/principles.yaml, token: "Everything left open is normal", how: principle}
 evidence-before-training-prior: {where: rules/principles.yaml, token: "before your training prior", how: principle}
-five-languages-only: {where: docs/plan/rows/G17.50.md, token: "five languages", how: plan row}
+five-languages-only: {where: docs/plan/closed/2026-12-11--2026-12-26/rows/G17.50.md, token: "five languages", how: plan row}
 help-zero-check-his-logic: {where: rules/principles.yaml, token: "Check the coordinator's logic", how: principle}
 neurodivergent-research-base: {where: docs/research/WHY-FIELDKIT-EXISTS.md, token: "ADHD", how: public research page}
 never-stop-work-on-my-reading: {where: rules/principles.yaml, token: "never stop work already started", how: principle}
 never-sweep-commands-on-a-real-computer: {where: rules/principles.yaml, token: "throwaway CI machine", how: principle}
 owner-is-the-nd-tester: {where: rules/principles.yaml, token: "outside testers", how: principle}
 run-tester-path-first: {where: rules/principles.yaml, token: "the way a new user would", how: principle}
-streamline-audit-authority: {where: docs/plan/rows/G18.56.md, token: "streamline audit", how: plan row}
+streamline-audit-authority: {where: docs/plan/closed/2026-12-11--2026-12-26/rows/G18.56.md, token: "streamline audit", how: plan row}
 take-screenshots-myself: {where: rules/principles.yaml, token: "take its screenshots", how: principle}
 engineering-directive-clean-code: {where: docs/ENGINEERING.md, token: "fk dont code", how: rule shown before the first edit}
 mistakes-go-on-dont-list: {where: AGENTS.md, token: "fieldkit/method/dont.yaml", how: rule}
