@@ -123,6 +123,19 @@ def _reap_now(worktrees, repo, now=None, stamp=None):
     return worktrees.reap(repo)
 
 
+def _say_started(rec, as_json):
+    """What `task start` prints of its record. G19.171: a weak acceptance command is said to whoever starts the job."""
+    if as_json:
+        print(json.dumps(rec, indent=1, ensure_ascii=False))
+        return
+    from . import acceptline
+    print(f"TASK {rec['id']}  {rec['status']} on {rec['on']} model {rec.get('model') or '-'} ({rec.get('how')}): "
+          f"{rec.get('answer') or rec.get('log') or rec.get('runbook') or ''}")
+    weak = acceptline.general_warning(rec.get("accept"))
+    if weak:
+        print(f"WARNING  {weak}")
+
+
 def cmd_task(argv):
     from . import joblease, routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
@@ -256,13 +269,7 @@ def cmd_task(argv):
         if rec["status"] == "not-started" and str(rec.get("answer", "")).startswith("no worktree"):
             _wait(a, rec["answer"])
             return 3
-        print(json.dumps(rec, indent=1, ensure_ascii=False) if a.json else
-              f"TASK {rec['id']}  {rec['status']} on {rec['on']} model {rec.get('model') or '-'} ({rec.get('how')}): "
-              f"{rec.get('answer') or rec.get('log') or rec.get('runbook') or ''}")
-        from . import acceptline                       # G19.171: said to whoever starts the job, not only kept in its record
-        weak = acceptline.general_warning(rec.get("accept"))
-        if weak and not a.json:
-            print(f"WARNING  {weak}")
+        _say_started(rec, a.json)
         if rec["status"] == "started":
             try:
                 from . import watchguard

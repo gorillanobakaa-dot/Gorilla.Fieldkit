@@ -56,6 +56,6 @@
   why: 'the general check as acceptance is named in every form'
   tests: [tests/test_g19171_repair_pass.py::test_the_general_check_is_known_in_every_form]
 - file: fieldkit/lifecycle/__init__.py
-  swap: ['        if weak and not a.json:', '        if False:']
+  swap: ['    if weak:', '    if False:']
   why: 'task start prints that the general check proves nothing about the row'
   tests: [tests/test_g19171_repair_pass.py::test_task_start_prints_the_warning_once]

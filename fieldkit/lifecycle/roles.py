@@ -273,8 +273,16 @@ def unanswered(points, answers):
     return [n for n in points if not answers.get(n, ("", ""))[1]]
 
 
+def _call(run, cmd, **kw):
+    """The program's answer; one that could not run answers 127 with its reason, so no caller reads silence as a yes."""
+    try:
+        return run(cmd, capture_output=True, text=True, timeout=1800, **kw)  # waiter: this call alone gives up
+    except (OSError, subprocess.SubprocessError) as e:
+        return subprocess.CompletedProcess(cmd, 127, "", f"could not run: {e}")
+
+
 def _git(run, cwd, *a, **kw):
-    return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=1800, **kw)  # waiter: this call alone gives up
+    return _call(run, ["git", "-C", str(cwd), *a], **kw)
 
 
 def _said(r):
@@ -286,11 +294,11 @@ def folder_state(cwd, run=fkproc.run):
     The files go into a copy of the index, so the folder's own index is not touched."""
     import shutil
     import tempfile
+    at = _git(run, cwd, "rev-parse", "--absolute-git-dir", "HEAD")
+    if at.returncode:
+        return "", "", f"NOT CHECKED: git does not know this folder: {_said(at)}"
+    gitdir, head = at.stdout.split("\n")[:2]
     try:
-        at = _git(run, cwd, "rev-parse", "--absolute-git-dir", "HEAD")
-        if at.returncode:
-            return "", "", f"NOT CHECKED: git does not know this folder: {_said(at)}"
-        gitdir, head = at.stdout.split("\n")[:2]
         with tempfile.TemporaryDirectory(prefix="fk-state-", ignore_cleanup_errors=True) as box:
             index, env = Path(gitdir.strip()) / "index", dict(os.environ, GIT_INDEX_FILE=os.path.join(box, "index"))
             if index.is_file():
@@ -300,14 +308,13 @@ def folder_state(cwd, run=fkproc.run):
                 if r.returncode:
                     return "", "", f"NOT CHECKED: git {step[0]} failed: {_said(r)}"
         return head.strip(), r.stdout.strip(), ""
-    except (OSError, ValueError, subprocess.SubprocessError) as e:
-        return "", "", f"NOT CHECKED: git could not run: {e}"
+    except OSError as e:
+        return "", "", f"NOT CHECKED: the folder's index could not be copied: {e}"
 
 
 def _push(run, cwd, sha):
     """-> '' when the repair is on the pull request, else why not."""
-    r = run([sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)],
-            capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
+    r = _call(run, [sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)])
     return "" if r.returncode == 0 else f"commit {sha[:9]} is committed but not pushed: {_said(r)}"
 
 
@@ -336,15 +343,19 @@ def commit_repair(cwd, before, after, run=fkproc.run):
     if unknown:
         return "", unknown
     repaired = before[1] != after[1]
-    try:
-        sha, bad = _save(run, cwd, before[0], "Repair by the reviewer after the worker failed twice (G19.171)" if repaired
-                         else "Files the worker left uncommitted (G19.171)")
-    except (OSError, subprocess.SubprocessError) as e:
-        sha, bad = "", f"NOT CHECKED: git could not run: {e}"
+    sha, bad = _save(run, cwd, before[0], "Repair by the reviewer after the worker failed twice (G19.171)" if repaired
+                     else "Files the worker left uncommitted (G19.171)")
     if repaired and (sha or bad):
-        return ("", bad) if bad else (sha, "")
-    left = bad or (f"what the worker left is saved in commit {sha[:9]}" if sha else "")
-    return "", "nothing was changed" + (f" by the reviewer; {left}" if left else "")
+        return "" if bad else sha, bad
+    left = bad or sha and f"what the worker left is saved in commit {sha[:9]}"
+    return "", "nothing was changed" + (left and f" by the reviewer; {left}")
+
+
+def _point_lines(points, answers, sha):
+    """The answer to each point of the review, for the report file: repaired with its commit, the reason, or NO ANSWER."""
+    said = {"REPAIRED": f"repaired in commit {sha[:9]}: ", "REASON": "not repaired: "}
+    return "\n".join(f"POINT {n}: " + (said[answers[n][0]] + answers[n][1] if not unanswered([n], answers) else "NO ANSWER")
+                     for n in points)
 
 
 def _saved(base, points, commit, cwd, before, after):
@@ -355,10 +366,8 @@ def _saved(base, points, commit, cwd, before, after):
     why = (f"the reviewer's repair is not a pass: {bad}" if not sha else
            f"repair {sha[:9]} pushed, but no answer for point(s) {', '.join(map(str, open_pts))} of the review" if open_pts
            else f"the reviewer fixed it, commit {sha[:9]} is pushed, and the acceptance command passed")
-    said = "\n".join(f"POINT {n}: " + ("NO ANSWER" if n in open_pts else f"repaired in commit {sha[:9]}: {answers[n][1]}"
-                                       if answers[n][0] == "REPAIRED" else f"not repaired: {answers[n][1]}")
-                     for n in points) if sha else ""
-    return dict(base, kind="pass" if sha and not open_pts else "fix_itself", commit=sha, why=why, points=said)
+    return dict(base, kind="pass" if sha and not open_pts else "fix_itself", commit=sha, why=why,
+                points=sha and _point_lines(points, answers, sha))
 
 
 def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None,
