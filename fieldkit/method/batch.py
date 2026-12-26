@@ -1350,17 +1350,25 @@ def lines(d):
     return out or ["nothing"]
 
 
+LOOP = "merge queue"       # its name in state/hog/loops.jsonl
+
+
 def _run_alone(a, gh):
-    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0."""
+    """G19.145: one queue run at a time (the lock `ship train` shares); a second says who holds it and ends with 0.
+    What the run cost, every program below it included, is written under its own name (G19.157): the keeper that starts
+    it does not pay for it, so nobody else would say it."""
+    from ..hog import registry
     if not train._take_lock(a.repo, who="batch run"):
         h = train.holder(a.repo)
         emit({"ok": True, "state": "already-running", "holder": h, "next": train.held_line(h)}, a.json, lambda d: [d["next"]])
         return 0
+    registry.count_children()
     try:
         r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)
         emit(r, a.json, lines)
         follow(a.repo, r, a.only)
     finally:
+        registry.note_loop(LOOP)
         train._drop_lock(a.repo)
     return 0 if r["ok"] else 3
 

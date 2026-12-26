@@ -102,7 +102,7 @@
   "why": "the row of a gap that is still there is moved away at every look"
 - "file": "fieldkit/gaps/__init__.py"
   "swap":
-  - "    closed = close_gone(d, {g[\"id\"] for g in found})\n"
+  - "    closed = close_gone(d, {g[\"id\"] for g in found + roadblock.waiting(d / \"rows\")})\n"
   - "    closed = []\n"
   "why": "the daily look never closes a row: only a person calling the function would"
 - "file": "fieldkit/lifecycle/slotfill.py"

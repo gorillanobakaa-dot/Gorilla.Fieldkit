@@ -28,4 +28,4 @@ content:
   rows:       {internal-code: "it lists the plan rows; the row number is the word you type next"}
   step-audit: {internal-code: "it lists the plan row that will close each gap"}
   progress:   {internal-code: "it counts the plan rows by group"}
-  plan-close: {internal-code: "it lists each unfinished plan row to close; the row number is the word you answer with"}
+  plan-close: {internal-code: "it lists each unfinished plan row for the review; the row number is the word you type next"}

@@ -99,3 +99,38 @@ def test_a_small_or_hot_laptop_keeps_one(monkeypatch):
     for places, spare in ((1, 1), (3, 1), (8, 4)):
         monkeypatch.setattr(routing, "places", lambda d, mode, n=places: (n, ""))
         assert spares.wanted() == spare
+
+
+def test_a_job_for_an_open_pull_request_stands_on_its_branch_from_the_start(place):
+    """G19.155: two jobs stood in a folder on no branch, committed there, and what they sent was refused."""
+    repo, root, git, commit = place
+    first = git("rev-parse", "HEAD")
+    commit("two")
+    git("update-ref", "refs/remotes/origin/fix/x", first)
+    head = lambda p: git("rev-parse", "--abbrev-ref", "HEAD", cwd=p)  # noqa: E731
+    path, why = make(repo, "T-1", root=root, fetch=False, branch="fix/x")
+    assert head(path) == "fix/x" and git("rev-parse", "HEAD", cwd=path) == first and "branch fix/x" in why
+    held, why = make(repo, "T-2", root=root, fetch=False, branch="fix/x")          # git gives a branch to one folder
+    assert head(held) == "HEAD" and "wt-job-T-1 holds the branch fix/x" in why and head(path) == "fix/x"
+    gone, why = make(repo, "T-3", root=root, fetch=False, branch="fix/none")
+    assert head(gone) == "HEAD" and "no branch fix/none" in why
+    git("update-ref", "refs/remotes/origin/fix/y", first)
+    git("branch", "fix/y", "HEAD")                                                # a commit GitHub does not have
+    kept, why = make(repo, "T-4", root=root, fetch=False, branch="fix/y")
+    assert git("rev-parse", "HEAD", cwd=kept) == git("rev-parse", "HEAD") != first and "GitHub does not have" in why
+
+
+def test_the_branch_is_read_from_the_briefs_the_harness_writes():
+    from fieldkit.lifecycle import keeper, slotfill
+    pr = {"number": 7, "headRefName": "fix/x", "headRefOid": "a" * 40}
+    assert worktrees.pr_branch(keeper.conflict_brief(pr, "G1.1")) == "fix/x"
+    assert worktrees.pr_branch(keeper.fix_brief(pr, "G1.1", [], [])) == "fix/x"
+    led = {"T-1": {"status": "failed", "plan": "G1.1", "pr": "https://github.com/o/r/pull/7", "branch": "fix/x", "brief": "", "at": "1"}}
+    for state, branch in (("OPEN", "fix/x"), ("MERGED", "")):
+        p = type("P", (), {"pr_merged": lambda self, n, s=state: {"state": s}})()
+        text, _open = slotfill.continue_text(p, led, ["G1.1"])
+        assert "pull/7" in text and worktrees.pr_branch(text) == branch
+    asked = lambda repo, name, branch="": branch  # noqa: E731
+    assert worktrees.maker(keeper.conflict_brief(pr, "G1.1"), asked)("r", "T-1") == "fix/x"
+    assert worktrees.maker("# another job", asked) is asked
+    assert worktrees.pr_branch("# Repair PR 7 (fix/x): a\n# Repair PR 8 (fix/y): b\n") == ""       # two: the job chooses

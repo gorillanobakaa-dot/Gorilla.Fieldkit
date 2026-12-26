@@ -1,0 +1,17 @@
+# G19.149: a roadblock said in a note gets a plan row.
+#   python -m fieldkit mutate --plan tests/roadblock_row_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_roadblock_row.py
+- file: fieldkit/zero/net.py
+  swap: ['    if not (asked or roadblock.SAID.match(text)):', '    if True:']
+  why: a roadblock told to an empty seat stands on no list
+- file: fieldkit/zero/net.py
+  swap: ['    if not (asked or roadblock.SAID.match(text)):', '    if not asked:']
+  why: a note that begins with the word gets a row only when somebody remembers the switch
+- file: fieldkit/gaps/__init__.py
+  swap: ['for g in found + roadblock.waiting(d / "rows")', 'for g in found']
+  why: the daily look puts every roadblock away as a gap that is gone
+- file: fieldkit/gaps/__init__.py
+  swap: ['rows(gaps + roadblock.waiting(), a.write, folder)', 'rows(gaps, a.write, folder)']
+  why: the job that takes the row cannot bring it to main
+- file: fieldkit/gaps/roadblock.py
+  swap: ['_ident(text, n), ROWS):', '_ident(text, n), ROWS) and False:']
+  why: a roadblock that comes back is called done
