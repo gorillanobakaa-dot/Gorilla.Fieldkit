@@ -315,7 +315,11 @@ def folder_state(cwd, run=fkproc.run):
 def _push(run, cwd, sha):
     """-> '' when the repair is on the pull request, else why not."""
     r = _call(run, [sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)])
-    return "" if r.returncode == 0 else f"commit {sha[:9]} is committed but not pushed: {_said(r)}"
+    if r.returncode == 0:
+        return ""
+    gate = "the push check refused it" if r.returncode == 3 else "the push failed"
+    return (f"commit {sha[:9]} is committed but not pushed: {_said(r)} ({gate}; repair what it names, split a function "
+            f"by what it decides, commit, then run: fieldkit ship push --auto --repo {cwd})")
 
 
 def _save(run, cwd, old, message):
