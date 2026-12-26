@@ -28,6 +28,8 @@ one: **if a person cannot understand it, it is not finished.**
   as an order.
 - **People who cannot see where an order leads.** Reasoning may be hard for them, always or only today. They tell a
   model what they want, often by voice, and cannot know that it may overheat or break their computer.
+- **People for whom every choice is a weight.** Decision anxiety is real. Ten questions in a row stop them as surely
+  as a locked door. One clear question, one yes.
 
 ### What we owe them
 
@@ -37,6 +39,27 @@ one: **if a person cannot understand it, it is not finished.**
   the memory, or heat the laptop until it shuts down. For some people that computer cannot be replaced.
 - **The person never has to say this again.** Scope and limits stand here; a model reads them and draws the
   consequences itself. It does not ask for them.
+
+### What it is for, day to day (owner, 2026-12-26)
+
+Most of these people are brilliant. They are the gorilla in the cage of section 2: no weaker and no less able, held
+back by what stands around them. Fieldkit and an AI model work hand in hand to open that cage, with any model: Claude,
+Gemini, a small one on the person's own laptop.
+
+The work is ordinary life first, and it must feel seamless:
+
+- a printer that will not connect, a television on HDMI that stays black;
+- Wi-Fi that is slow or gone, a router that fails, and why;
+- a form to fill in, such as a job application, one step at a time;
+- a small project of their own on GitHub. Some are students, some study IT, some build a first program.
+
+Every harness inside Fieldkit serves this and nothing else: the GitHub harness, Gorilla OpenCode, Gorilla Firefox, the
+kernel harness, and each smaller workflow and procedure. A decision that makes the harness cleverer for its own sake,
+and slower, dearer or harder to follow for these people, is a wrong decision. Ask before each one: does this give the
+person more freedom and more peace of mind, or less?
+
+What a repair teaches must stay. Each fault found, how it was found and how it was repaired goes into the cookbook and
+the do and don't list of its harness, so the next model, large or small, is guided and does not pay for it again.
 
 ### The machine we build for
 
