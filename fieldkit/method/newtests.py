@@ -77,7 +77,7 @@ def chosen(root, base="main", run=fkproc.run) -> list:
 
 def _failure(text: str) -> str:
     rows = [x.strip() for x in text.splitlines()]
-    named = [x for x in rows if x.startswith("FAILED ")][:3]
+    named = [x for x in rows if x.startswith(("FAILED ", "ERROR "))][:3]
     why = next((x for x in rows if x.startswith("E ")), "")
     return "; ".join(named + ([why] if why else [])) or (rows[-1] if rows else "it failed")
 
@@ -90,6 +90,46 @@ def skipped(text: str) -> list:
     return [f"{i} ({(why or 'no reason').strip()[:60]})" for i, why in _SKIPPED.findall(text)]
 
 
+# a test that asks for a console fails where there is none (the merge queue, a service): the test's own OSError line
+# says WinError 50 or ENOTTY. An assertion that merely says "terminal", or another WinError, is a real failure.
+_NO_CONSOLE = re.compile(r"^E\s+OSError: (?:\[WinError 50\]|\[Errno 25\] Inappropriate ioctl)", re.M)
+
+
+def needs_console(text: str) -> bool:
+    """True when the failure is the lack of a console, which no test can answer (G19.172)."""
+    return bool(_NO_CONSOLE.search(text))
+
+
+def _first_failed(out: str) -> str:
+    return next((x.split()[1] for x in out.splitlines() if x[:6] in ("FAILED", "ERROR ")), "")
+
+
+def _console_only(r, ids, out):
+    """-> the test that failed only for lack of a console, else ''."""
+    bad = _first_failed(out)
+    return bad if r.returncode == 1 and bad in ids and needs_console(out) else ""
+
+
+def _run_chosen(root, ids, run):
+    """-> (the run that ended the loop, the notes). A test that failed only for lack of a console is named, left out,
+    and the rest runs again inside the same time limit; any other failure ends the loop."""
+    import time
+    end, notes = time.monotonic() + LIMIT_S, []
+    while ids:
+        left = end - time.monotonic()
+        if left <= 0:
+            return None, notes
+        r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left if notes else LIMIT_S, stdin=subprocess.DEVNULL)
+        out = (r.stdout or "") + (r.stderr or "")
+        bad = _console_only(r, ids, out)
+        if not bad:
+            return r, notes
+        notes.append(f"{bad} (needs a console)")
+        ids = [i for i in ids if i != bad]
+    return None, notes
+
+
 def gate(root, base="main", run=fkproc.run):
     """Preflight gate: None (pass, or nothing this computer can judge) or the test that failed here."""
     import importlib.util
@@ -97,13 +137,18 @@ def gate(root, base="main", run=fkproc.run):
     if not ids or importlib.util.find_spec("pytest") is None:
         return None
     try:
-        r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMIT_S,
-                stdin=subprocess.DEVNULL)
+        r, notes = _run_chosen(root, ids, run)
     except (subprocess.TimeoutExpired, OSError):
         return None                                   # slow is not wrong: CI decides
-    if r.returncode == 0 and (left := skipped(r.stdout or "")):
-        return "NOTE: not checked on this computer, CI decides: " + "; ".join(left[:MOST])
-    if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
-        return None
+    return _verdict(r, notes)
+
+
+def _verdict(r, notes):
+    """-> the gate's answer from the last run R and the tests left out for lack of a console."""
+    note = ("NOTE: not checked on this computer, CI decides: " + "; ".join(notes)) if notes else None
+    if r is None or r.returncode not in (0, 1):       # 2-5: not run or not collected here, CI decides
+        return note
+    if r.returncode == 0:
+        left = skipped(r.stdout or "")
+        return ("NOTE: not checked on this computer, CI decides: " + "; ".join(notes + left)[:600]) if left else note
     return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"
