@@ -4,4 +4,4 @@
 - {file: fieldkit/lifecycle/tasks.py, swap: ['        jobmodel.say(dec)', '        pass'], why: "the start prints no line"}
 - {file: fieldkit/lifecycle/tasks.py, swap: ['model = typed = jobmodel.typed_model(model)', 'model = typed = model'], why: "a short name stays the refused first model of the family"}
 - {file: fieldkit/lifecycle/tasks.py, swap: ['jobmodel.level_in(difficulty, text)', 'difficulty'], why: "the brief difficulty line is ignored"}
-- {file: fieldkit/lifecycle/models.py, swap: ["{_sibling_hint(model) if hint else ''}", "''"], why: "a refusal names no spelling that works"}
+- {file: fieldkit/lifecycle/models.py, swap: ["{_sibling_hint(model, hint)}", "''"], why: "a refusal names no spelling that works"}

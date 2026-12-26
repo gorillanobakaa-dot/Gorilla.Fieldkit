@@ -58,7 +58,7 @@ def test_hard_with_nothing_allowed_starts_sonnet_and_says_why(tmp_path, monkeypa
 
 def test_a_short_name_means_the_allowed_model(tmp_path, monkeypatch):
     grant(monkeypatch, True)
-    assert start(tmp_path, model="opus")["model"] == OPUS55
+    assert start(tmp_path, model="opus", agent="claude", thinking="high", require_choice=True)["model"] == OPUS55
 
 
 def test_a_refused_exact_id_names_the_spelling_that_works(tmp_path, monkeypatch):
