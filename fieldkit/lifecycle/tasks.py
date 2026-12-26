@@ -196,29 +196,36 @@ def verdict_text(v):
     return "\n\n" + "\n\n".join(parts) + "\n"
 
 
-def stored(tid, text, verdict=None):
-    """-> the ledger fields for a report: `note` (first line, the worker's own first line and ROWS), `note_file`, `rows`. The whole text
-    (up to report.max_words) goes to reports/<id>.md. A judged report always has its file, with the verdict in it."""
-    from . import roles
-    text = roles.kept(text)
+def _short(text):
+    """-> (the ledger's short note of a report, its ROWS line, whether the note is the whole text)."""
     rows = (re.findall(r"ROWS:[^\n]*", text) or [""])[-1].strip()
     first = next((l.strip() for l in text.splitlines() if l.strip()), "")[:300]
     said = re.search(r"\| worker said:[^\n]*", text)           # a refused done: why it was refused AND what the worker claimed
     if said and said.group(0) not in first:
         first = f"{first} {said.group(0)[:300]}"
+    if len(text) <= len(first) + len(rows) + 2:
+        return text, rows, True
+    return (first if not rows or rows in first else f"{first} {rows}"), rows, False
+
+
+def stored(tid, text, verdict=None):
+    """-> the ledger fields for a report: `note` (first line, the worker's own first line and ROWS), `note_file`, `rows`. The whole text
+    (up to report.max_words) goes to reports/<id>.md. A judged report always has its file, with the verdict in it."""
+    from . import roles
+    text = roles.kept(text)
+    short, rows, is_whole = _short(text)
+    named = {"rows": rows} if rows else {}
+    if is_whole and not verdict:
+        return {"note": text, **named}
     whole = text + (verdict_text(verdict) if verdict else "")
-    brief = len(text) <= len(first) + len(rows) + 2
-    if brief and not verdict:
-        return {"note": text, **({"rows": rows} if rows else {})}
     d = reports_dir()
     path = d / f"{tid}.md"
     try:
         d.mkdir(parents=True, exist_ok=True)
         path.write_text(whole, encoding="utf-8", newline="\n")
     except OSError:
-        return {"note": whole, **({"rows": rows} if rows else {})}      # no file: the line keeps the text, as before
-    short = text if brief else first if not rows or rows in first else f"{first} {rows}"
-    return {"note": short, "note_file": str(path), **({"rows": rows} if rows else {})}
+        return {"note": whole, **named}                                 # no file: the line keeps the text, as before
+    return {"note": short, "note_file": str(path), **named}
 
 
 def full_note(t):

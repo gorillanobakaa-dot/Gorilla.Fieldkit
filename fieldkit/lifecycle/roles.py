@@ -335,6 +335,9 @@ def _save(run, cwd, old, message):
     return sha, _push(run, cwd, sha)
 
 
+COMMITS = ("Files the worker left uncommitted (G19.171)", "Repair by the reviewer after the worker failed twice (G19.171)")
+
+
 def commit_repair(cwd, before, after, run=fkproc.run):
     """G19.171: `before` and `after` are folder_state() around the reviewer's own work. A repair is a difference between the
     two, whether the reviewer committed it or not; it is committed and pushed to the job's pull request. Files the worker
@@ -343,8 +346,7 @@ def commit_repair(cwd, before, after, run=fkproc.run):
     if unknown:
         return "", unknown
     repaired = before[1] != after[1]
-    sha, bad = _save(run, cwd, before[0], "Repair by the reviewer after the worker failed twice (G19.171)" if repaired
-                     else "Files the worker left uncommitted (G19.171)")
+    sha, bad = _save(run, cwd, before[0], COMMITS[repaired])
     if repaired and (sha or bad):
         return "" if bad else sha, bad
     left = bad or sha and f"what the worker left is saved in commit {sha[:9]}"
@@ -370,6 +372,23 @@ def _saved(base, points, commit, cwd, before, after):
                 points=sha and _point_lines(points, answers, sha))
 
 
+def _after(base, ok, text, check, saved):
+    """What the acceptance command said after the repair. UNFINISHED is a third value, truthy."""
+    if ok == UNFINISHED:
+        return dict(base, kind="not_finished", why=text)
+    if not ok:
+        return dict(base, kind="fix_itself", why=f"the reviewer's fix did not pass acceptance: {text}")
+    if check:                                           # the goal path: its own checks, no pull request
+        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
+    return saved(base)
+
+
+def _answer(out):
+    """-> (what the model said, its cost) of one run."""
+    res = out.get("result") if isinstance(out.get("result"), dict) else {}
+    return str(res.get("result", "") or out.get("stdout", "")), res.get("total_cost_usd")
+
+
 def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None,
                commit=None):
     """The worker failed twice: the reviewer model repairs the work itself, then the acceptance command decides.
@@ -383,24 +402,19 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while
     r = d["reviewer"]
     task, result = whole(task, result, d)
     points, which = review_points(why)
-    before = None if check else folder_state(cwd or ".")
+    look = (lambda at: None) if check else folder_state
+    here = cwd or "."
+    before = look(here)
     out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n"
                  f"{'' if check else POINT_ASK.format(which=which)}\nTASK:\n"
                  f"{task}\n\nLAST RESULT:\n{result}\n\n"
                  f"WHAT IS WRONG:\n{why}\n", cwd=cwd, max_turns=int(r["turns"]) * 4,
                  timeout=_wall(r["wall_minutes"]), model=r["model"], role="reviewer")
-    after = None if check else folder_state(cwd or ".")     # before the acceptance command: what that writes is no repair
-    res = out.get("result") if isinstance(out.get("result"), dict) else {}
-    said = str(res.get("result", "") or out.get("stdout", ""))
+    after = look(here)                                  # before the acceptance command: what that writes is no repair
+    said, usd = _answer(out)
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
-    base = {"usd": res.get("total_cost_usd"), "accept_ok": ok, "commit": "", "repair_report": kept(said), "last_review": kept(why)}
-    if ok == UNFINISHED:
-        return dict(base, kind="not_finished", why=text)
-    if not ok:
-        return dict(base, kind="fix_itself", why=f"the reviewer's fix did not pass acceptance: {text}")
-    if check:                                           # the goal path: its own checks, no pull request
-        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
-    return _saved(base, points, commit, cwd or ".", before, after)
+    base = {"usd": usd, "accept_ok": ok, "commit": "", "repair_report": kept(said), "last_review": kept(why)}
+    return _after(base, ok, text, check, lambda b: _saved(b, points, commit, here, before, after))
 
 
 def stamp():
