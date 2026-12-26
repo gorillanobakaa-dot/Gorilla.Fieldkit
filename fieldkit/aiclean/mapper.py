@@ -898,7 +898,7 @@ def step_packages():
                     R.install[pid].append("pacman package: " + e.name)
         if shutil.which("rpm"):
             try:
-                out = fkproc.run(["rpm", "-qa", "--qf", "%{NAME}\\n"], capture_output=True, text=True, timeout=30).stdout
+                out = fkproc.run(["rpm", "-qa", "--qf", "%{NAME}\\n"], capture_output=True, text=True, timeout=30, moving=True).stdout
                 for pkg in out.split():
                     for pid in match_name(pkg):
                         if selected(pid):
