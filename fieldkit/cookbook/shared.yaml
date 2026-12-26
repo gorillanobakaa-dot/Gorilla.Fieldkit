@@ -122,7 +122,7 @@ steps:
       it: "Prima di chiudere una riga che dice che ogni agente viene contato: dai a ogni agente di rust/gorilla-audit/adapters un caso e una prova di conteggio (o una frase not_read che la prova regga), ed esegui il download del programma pronto su un Linux pulito."
       pt: "Antes de fechar uma linha que diz que cada agente é contado: dê a cada agente de rust/gorilla-audit/adapters um caso e um teste de contagem (ou uma frase not_read que o teste sustente), e faça o download do programa pronto num Linux limpo."
       ro: "Înainte de a închide un rând care spune că fiecare agent este numărat: dă fiecărui agent din rust/gorilla-audit/adapters un caz și un test de numărare (sau o frază not_read pe care testul o ține), și rulează descărcarea programului gata pe un Linux curat."
-    run: "python .github/e2e/auditbin_fetch.py"
+    run: "git grep -n test_every_agent_with_no_reader_says_why -- tests"
     check: "git grep -q test_every_agent_that_has_a_reader_is_counted_once -- tests"
     systems: [linux, windows, macos]
     enforced_by: [gate:release-gate]

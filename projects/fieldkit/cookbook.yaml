@@ -25,10 +25,10 @@ procedures:
     steps:
       - {id: C1, uses: github/start, systems: [linux, windows], next: C2}
       - {id: C2, does: "Change the data (YAML) before the code, and add a test that proves each new check can fail.", say: {es: "Cambia primero los datos (YAML) y luego el código, y añade una prueba que demuestre que cada comprobación nueva puede fallar.", it: "Cambia prima i dati (YAML) e poi il codice, e aggiungi un test che provi che ogni nuovo controllo può fallire.", pt: "Mude primeiro os dados (YAML) e depois o código, e adicione um teste que prove que cada verificação nova pode falhar.", ro: "Schimbă întâi datele (YAML), apoi codul, și adaugă un test care arată că fiecare verificare nouă poate eșua."},
-         run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows], next: C2b, enforced_by: [hook:pre-commit, gate:testcost]}
-      - {id: C2b, uses: github/agent-count-and-fetch, systems: [linux, windows], next: C3}
+         run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows], next: C3, enforced_by: [hook:pre-commit, gate:testcost]}
       - {id: C3, uses: github/built-in, systems: [linux, windows], next: C4}
-      - {id: C4, uses: github/privacy, systems: [linux, windows], next: C5}
+      - {id: C4, uses: github/privacy, systems: [linux, windows], next: C4b}
+      - {id: C4b, uses: github/agent-count-and-fetch, systems: [linux, windows], next: C5}
       - {id: C5, uses: github/preflight, systems: [linux, windows], next: C6}
       - {id: C6, uses: github/merge, systems: [linux, windows], next: null}
 
