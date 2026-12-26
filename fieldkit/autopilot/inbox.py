@@ -247,6 +247,15 @@ def recommended(it):
     return next((o for o in it.get("options") or () if o.get("recommended")), None)
 
 
+def _plan_row_ids(root):
+    """-> every row id the plan knows: its row files, its closed plans and the rows of the old tables."""
+    from .. import planclose, planrows
+    ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)
+    for rel in planrows.PLANS:
+        ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
+    return ids
+
+
 def command_problem(command, root=None):
     """G15.31 -> why an item's COMMAND cannot work (not in the command tree, a plan row that does not exist, the
     review itself), else "". Checked before filing so the owner is never shown a command that fails."""
@@ -261,7 +270,7 @@ def command_problem(command, root=None):
         return "the command is the review itself: the review never runs the review (it needs a person at the keyboard)"
     try:
         import shlex
-        from .. import planclose, planrows
+        from .. import planrows
         from ..core import cmdtree
         from ..gdocs import checks
         words = checks._tokens(cmd)[1:]
@@ -279,10 +288,7 @@ def command_problem(command, root=None):
                 return "the command is not complete: " + "; ".join(needs)
             rest = words
         if rest[:2] == ["plan", "row"] and len(rest) > 2 and planrows.ID.match(rest[2]):
-            ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)
-            for rel in planrows.PLANS:
-                ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
-            if rest[2] not in ids:
+            if rest[2] not in _plan_row_ids(root):
                 return f"the plan has no row {rest[2]}"
     except Exception:          # a broken checker never blocks filing
         return ""
