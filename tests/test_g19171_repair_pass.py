@@ -116,7 +116,8 @@ def test_task_start_names_the_general_check_once(iso):
                                                           f"{sys.executable} -m pytest tests/t.py").get("warnings", []))
 
 
-def test_a_failed_push_is_committed_but_not_pushed():
+def test_a_failed_push_is_committed_but_not_pushed(monkeypatch):
+    passing(monkeypatch)
     def run(cmd, **kw):
         pushed = "ship" in cmd
         return types.SimpleNamespace(returncode=1 if pushed else 0, stdout="deadbeef\n" if "rev-parse" in cmd else " M a\n",
