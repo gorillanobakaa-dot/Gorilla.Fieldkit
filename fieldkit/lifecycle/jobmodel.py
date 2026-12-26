@@ -119,7 +119,7 @@ def decide(job=None, data=None, log=False):
             from . import modelnames
             e = modelnames.resolve(asked)
             cand = (e or {}).get("id") or asked
-            cand = _allowed_pick(cand, cand)[0] if modelnames.is_family(asked) else cand   # a short name: the allowed one
+            cand = _family_pick(asked, cand)                      # a short name: the allowed model of the family
             known = cand in d["models"]
             if not known:
                 why = f"{asked!r} is not a known model: the cheaper {level} choice {model} is used"
@@ -159,6 +159,11 @@ def _level_pick(model, why, fallback, level, asked):
 def say(dec):
     """Print the one line a start owes when it did not use the table's model (never a silent step down)."""
     print(dec.get("note") or "", file=sys.stderr, end="\n" if dec.get("note") else "")
+
+
+def _family_pick(asked, cand):
+    from . import modelnames
+    return _allowed_pick(cand, cand)[0] if modelnames.is_family(asked) else cand
 
 
 def _spend_ok(model):
