@@ -1629,7 +1629,7 @@ def _held_in(p, branch):
     """-> the folder whose checkout holds `branch`, or ''. git gives a branch to one folder at a time."""
     from . import worktrees
     repo = getattr(p, "repo", None)
-    rc, said = worktrees._git(repo, "worktree", "list", "--porcelain") if repo else (1, "")
+    rc, said = worktrees.worktree_list(repo) if repo else (1, "")
     for block in said.split("\n\n") if rc == 0 else []:
         lines = block.splitlines()
         if f"branch refs/heads/{branch}" in lines:

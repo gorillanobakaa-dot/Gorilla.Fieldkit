@@ -121,9 +121,47 @@ def _owner(path):
         return {}
 
 
+_LISTS = {}                # repository -> (signature, answer): the last few answers of `git worktree list`
+
+
+def _list_sign(main):
+    """-> what the answer of `git worktree list` rests on: each linked worktree's name and its HEAD and gitdir files (time,
+    size), plus the main HEAD; None when that cannot be read (then git is asked). A folder added or removed, or a branch
+    taken in another folder, changes it, so a remembered answer is never older than a change (G19.132)."""
+    try:
+        git = Path(main) / ".git"
+        base = git / "worktrees"
+        parts = [(".", *_time_size(git / "HEAD"))]
+        if base.is_dir():
+            parts += [(d.name, *_time_size(d / "HEAD"), *_time_size(d / "gitdir")) for d in sorted(base.iterdir())]
+        return tuple(parts)
+    except OSError:
+        return None
+
+
+def _time_size(p):
+    st = p.stat()
+    return st.st_mtime_ns, st.st_size
+
+
+def worktree_list(main, run=fkproc.run):
+    """-> (returncode, text) of `git worktree list --porcelain`, asked once per state of the folders: a round that
+    reads it 18 times starts one program (G19.132). A caller that hands its own `run` always asks."""
+    sig = _list_sign(main) if run is fkproc.run else None
+    hit = _LISTS.get(str(main))
+    if sig is not None and hit and hit[0] == sig:
+        return hit[1]
+    answer = _git(main, "worktree", "list", "--porcelain", run=run)
+    if sig is not None and answer[0] == 0:
+        while len(_LISTS) >= 4:
+            _LISTS.pop(next(iter(_LISTS)))
+        _LISTS[str(main)] = (sig, answer)
+    return answer
+
+
 def listed(main, run=fkproc.run):
     """-> [(path, head sha)] of the worktrees git has for this repository."""
-    rc, out = _git(main, "worktree", "list", "--porcelain", run=run)
+    rc, out = worktree_list(main, run=run)
     rows, path = [], None
     for line in out.splitlines() if rc == 0 else []:
         if line.startswith("worktree "):
