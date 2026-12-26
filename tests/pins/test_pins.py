@@ -87,6 +87,13 @@ def test_self_test_fails_when_the_check_is_blind(monkeypatch):
     assert not ok and any(l.startswith("MISSED") for l in lines)
 
 
+def test_self_test_compares_the_exit_code_not_only_the_findings(monkeypatch):
+    real = selftest._exit
+    monkeypatch.setattr(selftest, "_exit", lambda root: (0, real(root)[1]))  # the right findings, a wrong exit code
+    ok, lines = selftest.run()
+    assert not ok and any(l.startswith("MISSED") and "exit 0, wanted 3" in l for l in lines)
+
+
 def test_fieldkit_command_wired():
     r = subprocess.run([sys.executable, "-m", "fieldkit", "pins", "self-test"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr

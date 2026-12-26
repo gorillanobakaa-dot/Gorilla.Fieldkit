@@ -284,7 +284,12 @@ def test_a_remembered_answer_is_only_ever_a_reason_to_keep(tmp_path):
     assert [Path(p).name for p in r["removed"]] == [wt.name]              # git was asked, and it said the work is on origin
     memo = {}
     worktrees._remember(memo, wt, "commit 123 is not on origin yet (not pushed)")       # origin can change this one
+    assert worktrees._sign(wt) is not None                                 # the case is there: it could be remembered
     assert memo == {}
+    worktrees._remember(memo, wt, worktrees.LOCAL_WHY[0])                  # a stash reason, and no stash log to watch
+    assert worktrees._sign(wt)[3] is None and memo == {}
+    worktrees._remember(memo, wt, worktrees.LOCAL_WHY[1])                  # an unfinished operation rests on its marks
+    assert list(memo) == [wt.name]
 
 def _two_projects(tmp_path, monkeypatch, each=1):
     """Two projects with ended, merged jobs whose folders stand in one scratch root -> (checkout 1, root, the folders)."""

@@ -123,7 +123,23 @@ def test_the_form_of_git_does_not_depend_on_the_person(tmp_path):
     root = _repo(tmp_path)
     _git(root, "config", "diff.noprefix", "true")
     _git(root, "config", "diff.mnemonicPrefix", "true")
-    assert learned.learned(days=2, root=root)["kinds"]["steps"]["by_harness"] == {"demo": 1}
+    kinds = learned.learned(days=2, root=root)["kinds"]
+    assert kinds["steps"]["by_harness"] == {"demo": 1}
+    assert [x["name"] for x in kinds["tests"]["newest"]] == ["test_new_one"]  # tests are read from the diff text itself
+
+
+def test_a_step_id_in_two_projects_counts_once_each(tmp_path):
+    _git(tmp_path, "init", "-q")
+    old = (datetime.now() - timedelta(days=10)).isoformat()
+    body = "procedures:\n  - id: a\n    steps:\n      - {id: M1, does: x}\n"
+    _write(tmp_path, "projects/one/cookbook.yaml", body)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "old", when=old)
+    _write(tmp_path, "projects/two/cookbook.yaml", body)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "same id, other project")
+    res = learned.learned(days=2, root=tmp_path)["kinds"]["steps"]
+    assert res["total"] == 1 and res["by_harness"] == {"two": 1}
 
 
 def test_json_refusal_is_json(capsys, monkeypatch):

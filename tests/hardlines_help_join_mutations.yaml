@@ -9,6 +9,3 @@
 - file: fieldkit/autopilot/hardlines.py
   swap: ['HELP_JOIN = re.compile(r";|&&|\|\||\r?\n")', 'HELP_JOIN = re.compile(r"&&|\|\||\r?\n")']
   why: a semicolon joiner is split into parts
-- file: fieldkit/autopilot/hardlines.py
-  swap: ["    return not SUBST.search(cmd) and all(", "    return all("]
-  why: a substitution inside a help line is refused

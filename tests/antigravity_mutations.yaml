@@ -10,7 +10,7 @@
   swap: ["            if p.suffix != \".db\" or not _ID.match(p.stem):", "            if False:"]
 
 # fieldkit antigravity: the wrapper rules must be CAUGHT (2026-11-15):
-#   fieldkit mutate --plan tests/antigravity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_antigravity.py
+#   fieldkit mutate --plan tests/antigravity_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_antigravity.py tests/test_antigravity_bridge.py tests/test_antigravity_rotate_300k.py tests/test_antigravity_reads.py tests/test_antigravity_hooks_and_choice.py tests/test_antigravity_session_start_ide.py tests/test_ask_owner.py
 - file: fieldkit/antigravity/__init__.py
   swap:
   - '        return 1  # missing binary'
