@@ -110,6 +110,9 @@ def render(p, budget):
     return text
 
 
+TWO_TRACKS_LINE = "\nDocuments: two tracks, one for everyone and one for developers: fieldkit cookbook next {id} document-two-tracks"
+
+
 def hook(stdin_text):
     """SessionStart hook, Python only (no sh, no jq: the same on Linux and Windows). Prints nothing for an unknown cwd.
     In a Firefox project it appends the migration brief (what the old hook gave)."""
@@ -129,6 +132,7 @@ def hook(stdin_text):
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": vision}}))
         return 0
     text = render(build(proj), 2000)
+    text += TWO_TRACKS_LINE.format(id=proj["id"])
     if vision:
         text += "\n" + vision
     if proj["id"] == "firefox":
