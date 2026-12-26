@@ -42,3 +42,18 @@
   - '    return not name or name == "?" or str(sid or "").startswith(name)'
   - '    return bool(name) and str(sid or "").startswith(name)'
   why: with no net naming anyone, the listed session still hears that its title is lost
+- file: fieldkit/zero/anchor.py
+  swap: ["        return not (tid in status and status[tid].get(\"status\") in ENDED and not _waits(tid, status))", "        return True"]
+  why: "a job whose task ended is not listed"
+- file: fieldkit/zero/anchor.py
+  swap: ["left = 0 if every else max(0, len(order) - SHOWN)", "left = 0"]
+  why: "the injected job lines are capped and the rest counted"
+- file: fieldkit/zero/anchor.py
+  swap: ["    for f in tasks.ledger_files():", "    for f in tasks.ledger_files()[1:]:"]
+  why: "the old ledger file is read too"
+- file: fieldkit/zero/anchor.py
+  swap: ["    if not tasks.stands_sent_back(t):\n        return False", "    if True:\n        return False"]
+  why: "an ended task still waiting on Zero stays listed"
+- file: fieldkit/zero/anchor.py
+  swap: ["key=lambda k: (job_time(k, rows[k]), k), reverse=True)", "reverse=True)"]
+  why: "the list is newest first by a real time, not by name"
