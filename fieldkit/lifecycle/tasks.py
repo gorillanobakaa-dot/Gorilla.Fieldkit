@@ -407,12 +407,12 @@ def rows_named(text, root=None):
 
 
 def split_plans(plan, brief_path, text, root):
-    """-> the rows after --plan (A,B,C); BriefRefused with the whole command when the text names one more."""
+    """-> (the first row, all rows) after --plan A,B,C; BriefRefused with the whole command when the text names one more."""
     plans = [x for x in re.split(r"[,\s]+", plan or "") if x]
     left_out = unnamed_rows_refusal(brief_path, text, plans, root)
     if left_out:
         raise BriefRefused(left_out)
-    return plans
+    return (plans[0] if plans else plan), plans
 
 
 def unnamed_rows_refusal(brief_path, text, plans, root=None):
@@ -536,8 +536,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         raise Parked(strikes.refusal(hits))
     from . import brieflint
     root = cwd or os.getcwd()
-    plans = split_plans(plan, brief_path, text, root)   # --plan A,B: every row the brief serves (G19.161)
-    plan = plans[0] if plans else plan
+    plan, plans = split_plans(plan, brief_path, text, root)   # --plan A,B: every row the brief serves (G19.161)
     missing = brieflint.start_refusals(text, root, plan, title, accept, need_question, need_accept, p)
     if missing:                                        # all of them in one message, never one per try
         raise BriefRefused(brieflint.refusal_text(missing))

@@ -243,6 +243,10 @@ def sent_back_prs(slug, heads=None):
     return {n: why for n, (_, held, why, head) in newest.items() if held and not _repaired(heads, n, head)}
 
 
+def _heads(prs):
+    return {p["number"]: p["headRefOid"] for p in prs}
+
+
 def _repaired(heads, n, judged):
     """G19.161: True when the pull request's head now is another commit than the one its verdict judged."""
     return bool(heads and judged and heads.get(n) not in (None, judged))
@@ -262,7 +266,7 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
     prs = gh.batch_prs()
-    back = sent_back(gh.slug, {p["number"]: p["headRefOid"] for p in prs})
+    back = sent_back(gh.slug, _heads(prs))
     for pr in sorted(prs, key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
