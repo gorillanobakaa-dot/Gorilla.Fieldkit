@@ -75,3 +75,14 @@ def test_item_says_the_steps_and_marks_the_laptop():
     assert "[at the laptop]" in out and "WHAT TO DO" in out and "IF YOU SKIP IT" in out and "UAC = " in out
     assert "[at the laptop]" in "\n".join(inbox.lines([it]))
     assert not inbox.at_laptop(dict(it, title="push a branch"))
+
+
+def test_a_person_in_a_window_that_takes_no_answer_is_told_first(box, monkeypatch):
+    """Owner, 2026-12-26: the screen showed the whole list and its keys, and said only at the end that no key works."""
+    root, ran = box
+    monkeypatch.setattr(task, "owner_terminal", lambda: False)
+    monkeypatch.setattr(review.sys.stdout, "isatty", lambda: True, raising=False)
+    said = []
+    assert review.answer_inbox(root=root, ask=lambda *_: pytest.fail("asked"), say=said.append, text=["INBOX"]) == []
+    assert said == [review._w("not_here"), "INBOX"] and "YOU CANNOT ANSWER IN THIS WINDOW" in said[0]
+    assert not ran and {s[0] for s in _states().values()} == {"open"}
