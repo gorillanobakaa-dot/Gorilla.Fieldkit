@@ -84,8 +84,12 @@ def _vision_state(folder):
     return ("confirmed" if d.get("confirmed") is True else "draft"), ""
 
 
-def check(folder, public=False):
-    """-> {"missing": [...], "empty": [...], "vision": state, "findings": [text]}. Pure read."""
+STARTING = "STATUS: starting text"
+
+
+def check(folder, public=False, written=False):
+    """-> {"missing": [...], "empty": [...], "vision": state, "findings": [text]}. Pure read. `written` (G19.203): a
+    two-track document that still says it is starting text is a finding."""
     folder = Path(folder)
     missing, empty = [], []
     for t in plan(public):
@@ -98,6 +102,10 @@ def check(folder, public=False):
     findings = [f"missing: {m}" for m in missing] + [f"empty: {e}" for e in empty]
     if state in ("missing", "empty"):
         findings.append(f"EMPTY VISION: {why} (run the interview, or `fk project draft`)")
+    for rel in (("docs/FOR-EVERYONE.md", "docs/FOR-DEVELOPERS.md") if written else ()):
+        p = folder / rel
+        if p.is_file() and STARTING in p.read_text(encoding="utf-8", errors="replace"):
+            findings.append(f"not written: {rel} still says `{STARTING}`; fill it, then delete that line")
     return {"missing": missing, "empty": empty, "vision": state, "findings": findings}
 
 
@@ -264,7 +272,10 @@ def _print_check(r, folder, as_json):
         print(f"{folder}: vision {r['vision']}")
         for f in r["findings"]:
             print(f"  - {f}")
-        print("NEXT: " + ("fk project fix " + str(folder) if r["findings"] else "nothing to add"))
+        todo = r["missing"] or r["empty"] or r["vision"] in ("missing", "empty")
+        print("NEXT: " + ("fk project fix " + str(folder) if todo else
+                          "fill each document named above, delete its STATUS line, then fk project check --written" if r["findings"]
+                          else "nothing to add"))
     return 3 if r["findings"] else 0
 
 
@@ -278,7 +289,8 @@ def main(argv=None, prog="fieldkit project"):
     verb = a[0] if a and a[0] in ("new", "check", "draft", "fix", "interview", "hook") else "check"
     rest = a[1:] if a and a[0] == verb else a
     public = "--public" in rest
-    rest = [x for x in rest if x not in ("--public", "--private")]
+    written = "--written" in rest
+    rest = [x for x in rest if x not in ("--public", "--private", "--written")]
 
     def opt(flag, default=None):
         if flag in rest:
@@ -334,7 +346,7 @@ def main(argv=None, prog="fieldkit project"):
             r = fix(folder, public)
             print(json.dumps(r, indent=1) if as_json else f"added {len(r['wrote'])}: {', '.join(r['wrote']) or 'nothing'}\nNEXT: fk project {folder}")
             return 0
-        return _print_check(check(folder, public), folder, as_json)
+        return _print_check(check(folder, public, written), folder, as_json)
     except ValueError as e:
         print(f"refused: {e}")
         return 2

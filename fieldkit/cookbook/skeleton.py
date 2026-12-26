@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from . import registry, schema, shared
+from . import registry, schema, shared, twotracks
 from fieldkit.core.settings import load_yaml
 
 ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -39,7 +39,8 @@ def files(pid, name, purpose, github, recipe, platforms=("linux", "windows"), lo
             {"id": "C1", "uses": "github/start", "systems": plats, "next": "C2"},
             {"id": "C2", "does": "Build and test it the way a release does.", "run": f"fieldkit emerge run {recipe}",
              "check": f"fieldkit emerge status {recipe}", "systems": plats, "next": "C3", "enforced_by": ["gate:emerge-stages"]},
-            {"id": "C3", "uses": "github/merge", "systems": plats, "next": None}]}],
+            {"id": "C3", "uses": "github/merge", "systems": plats, "next": None}]},
+            twotracks.procedure(plats)],
     }
     head = (f"# The {name} cookbook, written by `fieldkit cookbook new {pid}` in the one form (fieldkit/cookbook/schema.py).\n"
             "# Add a procedure for every job done on this project: setup, build, patches, release, roll back.\n")

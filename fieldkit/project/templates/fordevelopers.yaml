@@ -7,7 +7,7 @@ sections: []
 body: '# {name}: for developers
 
 
-  STATUS: starting text. Fill each part, then follow `fieldkit cookbook next {name} document-two-tracks`.
+  STATUS: starting text. Fill each part, then follow `fieldkit cookbook next fieldkit document-two-tracks`.
 
 
   ## What it does
