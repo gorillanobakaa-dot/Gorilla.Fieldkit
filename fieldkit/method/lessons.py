@@ -430,7 +430,7 @@ def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake",
-                                           "dont"])
+                                           "dont", "learned"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -485,6 +485,15 @@ def main(argv=None, prog="fieldkit lessons"):
         else:
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
+        return 0
+    if a.action == "learned":
+        from . import learned
+        try:
+            res = learned.learned(days=a.days)
+        except RuntimeError as e:
+            print(f"NOT CHECKED: {e}\nNEXT: run it inside the Fieldkit checkout")
+            return 3
+        print(json.dumps(res) if a.json else "\n".join(learned.lines(res)))
         return 0
     if a.action == "mistake":
         from . import mistakes

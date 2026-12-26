@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/learned_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_learned.py
+- file: fieldkit/method/learned.py
+  swap: ['m.group(1) not in gone and ', '']
+  why: a test that was only moved is not counted as new
+- file: fieldkit/method/learned.py
+  swap: ['f"--since={int(days)}.days.ago"', '"--since=1000.days.ago"']
+  why: only the days asked are counted

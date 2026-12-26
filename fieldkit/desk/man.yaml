@@ -1845,6 +1845,17 @@ pages:
       next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
     see:
     - fk lesson
+  learned:
+    examples:
+    - args:
+      - learned
+      - --show
+      out: 'learned = what the harness learned in the last days: new rules, cookbook steps, tests, gates, by harness (full command: fieldkit lessons learned)'
+    errors:
+    - when: git cannot be read
+      next: run it inside the Fieldkit checkout
+    see:
+    - fk dont
   mistake:
     examples:
     - args:
