@@ -66,3 +66,9 @@
 - file: fieldkit/zero/anchor.py
   swap: ["split(\" \")[0].rstrip(\":;,.\").lower() in CLOSED", "split(\" \")[0].lower() in CLOSED"]
   why: "a state like done: PR merged counts as closed"
+- file: fieldkit/zero/anchor.py
+  swap: ["        if used + len(line) + 1 > room:\n            return out", "        if False:\n            return out"]
+  why: "standing orders get a share of the limit, the rest is counted"
+- file: fieldkit/zero/anchor.py
+  swap: ["        if room and used + len(line) + 1 > room:", "        if False:"]
+  why: "job lines get a share of the limit"
