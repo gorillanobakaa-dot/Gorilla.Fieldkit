@@ -186,27 +186,46 @@ def reports_dir():
     return state_dir() / "reports"
 
 
-def stored(tid, text):
-    """-> the ledger fields for a report: `note` (first line, the worker's own first line and ROWS), `note_file`, `rows`. The whole text
-    (up to report.max_words) goes to reports/<id>.md, written to a temporary name and renamed."""
+def verdict_text(v):
+    """G19.171: what the report file says after the report: the verdict and, after the reviewer's own repair, its commit, the
+    answer to each point, the last review and the repair report, whole. The ledger line gets none of these long texts."""
     from . import roles
-    text = roles.kept(text)
+    parts = [f"VERDICT: {v['kind']}: {roles.ends(v.get('why'))}"]
+    parts += [f"{head}{v[k]}" for k, head in (("commit", "REPAIR COMMIT: "), ("points", ""), ("last_review", "THE LAST REVIEW:\n"),
+                                              ("repair_report", "THE REPAIR REPORT:\n")) if v.get(k)]
+    return "\n\n" + "\n\n".join(parts) + "\n"
+
+
+def _short(text):
+    """-> (the ledger's short note of a report, its ROWS line, whether the note is the whole text)."""
     rows = (re.findall(r"ROWS:[^\n]*", text) or [""])[-1].strip()
     first = next((l.strip() for l in text.splitlines() if l.strip()), "")[:300]
     said = re.search(r"\| worker said:[^\n]*", text)           # a refused done: why it was refused AND what the worker claimed
     if said and said.group(0) not in first:
         first = f"{first} {said.group(0)[:300]}"
     if len(text) <= len(first) + len(rows) + 2:
-        return {"note": text, **({"rows": rows} if rows else {})}
+        return text, rows, True
+    return (first if not rows or rows in first else f"{first} {rows}"), rows, False
+
+
+def stored(tid, text, verdict=None):
+    """-> the ledger fields for a report: `note` (first line, the worker's own first line and ROWS), `note_file`, `rows`. The whole text
+    (up to report.max_words) goes to reports/<id>.md. A judged report always has its file, with the verdict in it."""
+    from . import roles
+    text = roles.kept(text)
+    short, rows, is_whole = _short(text)
+    named = {"rows": rows} if rows else {}
+    if is_whole and not verdict:
+        return {"note": text, **named}
+    whole = text + (verdict_text(verdict) if verdict else "")
     d = reports_dir()
     path = d / f"{tid}.md"
     try:
         d.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8", newline="\n")
+        path.write_text(whole, encoding="utf-8", newline="\n")
     except OSError:
-        return {"note": text, **({"rows": rows} if rows else {})}      # no file: the line keeps the text, as before
-    short = first if not rows or rows in first else f"{first} {rows}"
-    return {"note": short, "note_file": str(path), **({"rows": rows} if rows else {})}
+        return {"note": whole, **named}                                 # no file: the line keeps the text, as before
+    return {"note": short, "note_file": str(path), **named}
 
 
 def full_note(t):
@@ -738,6 +757,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if why_again:
         rec["again"] = kept_note(why_again)
     warns = [m for sev, m in findings if sev == "warn"]
+    warns += filter(None, [acceptline.general_warning(accept)])     # G19.171: the general check proves nothing about the row
     if warns:
         rec["warnings"] = warns
     if accept:
@@ -900,6 +920,15 @@ def check_folder(task):
     return start or work
 
 
+def _shared_folder(task, cwd):
+    """G19.171: -> why the reviewer may not repair in `cwd`, or ''. A repair is committed whole (git add -A), so it is made in
+    the job's own work folder only, never in one other sessions work in."""
+    own = task.get("worktree")
+    if own and cwd == own:
+        return ""
+    return "this job has no work folder of its own" + (f" any more ({own} is gone)" if own else "")
+
+
 def gate(tid, task, result, reviewer=None, fixer=None):
     """C3b: an AI task that has an acceptance command is done only on a passing verdict (roles.py). -> the verdict
     {kind, why}; a task without one is not gated (None). The worker's own report of done is only the claim; the
@@ -914,11 +943,13 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     if task.get("brief"):
         brief = f"TASK FILE: {task['brief']}\n\n{brief}"
     v = (reviewer or roles.review)(brief, result, task["accept"], failures, cwd=cwd)
-    if v["kind"] == "fix_itself" and task.get("worktree") and cwd != task["worktree"]:
-        v = dict(v, kind="send_back")                 # its work folder is gone: a repair never writes in the shared tree
+    shared = _shared_folder(task, cwd)
+    if v["kind"] == "fix_itself" and shared:
+        v = dict(v, kind="send_back", why=f"{v['why']}\n\nThe reviewer did not repair it: {shared}")
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
-        v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "")
+        v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "",
+                 **{k: f.get(k, "") for k in REPAIR_KEYS})
     return v
 
 
@@ -1018,6 +1049,9 @@ def sent_back(rec, task):
     _append(dict(line, verdict_head=held.get("verdict_head", "")))         # always written: an older head is never reused
 
 
+REPAIR_KEYS = ("commit", "points", "last_review", "repair_report")     # G19.171: verdict_text writes them into the report file
+
+
 HELD = ("send_back", "fix_itself")          # fix_itself: failed twice, and the reviewer's own repair did not pass either
 PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")
 
@@ -1086,7 +1120,8 @@ def _hold_at(at, why, gh, rec=None):
 def not_finished(tid, task, branch, pr, source, note):
     """The acceptance command had not ended when the waiter's time did: the job is `blocked`, noted "NOT FINISHED", with
     no failure counted and no send-back; settle or a person runs the command again. Never `failed`."""
-    rec = {"id": tid, "status": "blocked", "branch": branch, "pr": pr, "note": kept_note("NOT FINISHED: " + note),
+    rec = {"id": tid, "status": "blocked", "branch": branch, "pr": pr,
+           **stored(tid, "NOT FINISHED: " + note, {"kind": "not_finished", "why": "the acceptance command did not finish"}),
            "source": source, "verdict": "not_finished", "failures": int(task.get("failures") or 0),
            "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
     _append(rec)
@@ -1124,7 +1159,8 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
             return not_finished(tid, task, branch, pr, source, f"{text[-1500:]} | worker said: {note}")
         if not ok:
             note = f"NOT DONE: acceptance `{task['accept']}` failed: {text[-4000:]} | worker said: {note}"
-            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, **stored(tid, note), "source": source,
+            refused = {"kind": "send_back", "why": "the acceptance command failed"}
+            rec = {"id": tid, "status": "failed", "branch": branch, "pr": pr, **stored(tid, note, refused), "source": source,
                    "accept_failed": True, "verdict": "send_back", "verdict_why": "the acceptance command failed",
                    "failures": int(task.get("failures") or 0) + 1, "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
             sent_back(rec, task)
@@ -1138,13 +1174,14 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
             # not done: the worker's claim failed its acceptance. send_back: the task goes again (failures + 1)
             status = "failed"
             note = f"verdict {verdict['kind']}: {verdict['why']} | worker said: {note}"
-    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, **stored(tid, note), "source": source,
+    rec = {"id": tid, "status": status, "branch": branch, "pr": pr, **stored(tid, note, verdict), "source": source,
            "reported": time.strftime("%Y-%m-%d %H:%M:%S")}
     unbacked = honesty_of(task, note) if status == "done" else []
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
         rec["honesty"] = unbacked
     if verdict:
-        rec.update(verdict=verdict["kind"], verdict_why=kept_note(verdict["why"]),
+        rec.update(commit=verdict.get("commit", ""), verdict=verdict["kind"],
+                   verdict_why=kept_note(verdict["why"]),
                    failures=int(task.get("failures") or 0) + (0 if verdict["kind"] == "pass" else 1))
     if verdict and verdict["kind"] != "pass":
         sent_back(rec, task)
@@ -1349,15 +1386,16 @@ def _settle_end(t, status, note, pr, source, gate_fn=None):
     return _close(t, status, note, pr, source, gate_fn)
 
 def _close(t, status, note, pr, source, gate_fn):
-    extra = {}
+    extra, v = {}, {}
     if status == "done" and t.get("accept"):
         v = gate_fn(t["id"], t, note) or {}
         if v and v.get("kind") != "pass":
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
+                     "commit": v.get("commit", ""),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    kept, held = stored(t["id"], note), {"id": t["id"], "pr": pr or t.get("pr"), **extra}
+    kept, held = stored(t["id"], note, v), {"id": t["id"], "pr": pr or t.get("pr"), **extra}
     _hold_if_sent_back(held)                           # G19.156: this road holds the pull request too
     extra = {**extra, "verdict_head": held.get("verdict_head", "")}
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)

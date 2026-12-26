@@ -1,0 +1,61 @@
+# fieldkit mutate --plan tests/g19171_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19171_repair_pass.py
+- file: fieldkit/lifecycle/roles.py
+  swap: ['kind="pass" if sha and not open_pts else', 'kind="pass" if not open_pts else']
+  why: 'a repair that changed no file or was not pushed is not a pass'
+  tests: [tests/test_g19171_repair_pass.py::test_no_changed_file_is_not_a_pass]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['kind="pass" if sha and not open_pts else', 'kind="pass" if sha else']
+  why: 'a point of the review with no answer is not a pass'
+  tests: [tests/test_g19171_repair_pass.py::test_an_unanswered_point_is_not_a_pass]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    repaired = before[1] != after[1]', '    repaired = True']
+  why: 'files the worker left are not the reviewer''s repair'
+  tests: [tests/test_g19171_repair_pass.py::test_what_the_worker_left_is_saved_and_never_called_a_repair]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    if r.returncode or sha == old:', '    if r.returncode or not st.stdout.strip():']
+  why: 'a repair the reviewer committed itself is pushed and named'
+  tests: [tests/test_g19171_repair_pass.py::test_a_repair_the_reviewer_committed_itself_is_pushed_and_named]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    return "" if r.returncode == 0 else f"commit', '    return "" if True else f"commit']
+  why: 'a failed push is not a pass'
+  tests: [tests/test_g19171_repair_pass.py::test_a_failed_push_is_not_a_pass]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    unknown = before[2] or after[2]', '    unknown = ""']
+  why: 'a folder git cannot read is not a pass'
+  tests: [tests/test_g19171_repair_pass.py::test_a_state_that_was_not_read_is_never_a_repair]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['if found else ([1],', 'if found else ([],']
+  why: 'a review with no numbers is one point, never none'
+  tests: [tests/test_g19171_repair_pass.py::test_a_review_without_numbers_is_one_point_that_needs_an_answer]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['MISTAKE.findall(text or "") or NUMBERED', 'NUMBERED']
+  why: 'the points are the mistakes, not every numbered line'
+  tests: [tests/test_g19171_repair_pass.py::test_the_points_are_read_from_the_form_the_reviewer_is_asked_for]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['"repair_report": kept(said)', '"repair_report": said[-3000:]']
+  why: 'the repair report is kept whole'
+  tests: [tests/test_g19171_repair_pass.py::test_the_report_file_holds_the_verdict_and_both_texts_whole]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['"last_review": kept(why)', '"last_review": str(why)[-3000:]']
+  why: 'the last review is kept whole'
+  tests: [tests/test_g19171_repair_pass.py::test_the_report_file_holds_the_verdict_and_both_texts_whole]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['**stored(tid, note, verdict)', '**stored(tid, note)']
+  why: 'the report road writes the verdict into the file'
+  tests: [tests/test_g19171_repair_pass.py::test_a_later_verdict_replaces_the_one_in_the_file]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['stored(t["id"], note, v)', 'stored(t["id"], note)']
+  why: 'the close road writes the verdict into the file'
+  tests: [tests/test_g19171_repair_pass.py::test_the_report_file_holds_the_verdict_and_both_texts_whole]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    if own and cwd == own:', '    if not own or cwd == own:']
+  why: 'a job with no work folder never commits in a shared one'
+  tests: [tests/test_g19171_repair_pass.py::test_a_job_with_no_folder_of_its_own_is_sent_back_unrepaired]
+- file: fieldkit/lifecycle/acceptline.py
+  swap: ['    if cmd and GENERAL.match(cmd):', '    if False:']
+  why: 'the general check as acceptance is named in every form'
+  tests: [tests/test_g19171_repair_pass.py::test_the_general_check_is_known_in_every_form]
+- file: fieldkit/lifecycle/__init__.py
+  swap: ['    if weak:', '    if False:']
+  why: 'task start prints that the general check proves nothing about the row'
+  tests: [tests/test_g19171_repair_pass.py::test_task_start_prints_the_warning_once]

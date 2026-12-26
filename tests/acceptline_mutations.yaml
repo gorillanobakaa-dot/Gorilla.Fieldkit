@@ -26,6 +26,6 @@
   why: a merged job is checked on the older working folder
 - file: fieldkit/lifecycle/tasks.py
   swap:
-  - "        v = dict(v, kind=\"send_back\")                 # its"
-  - "        v = dict(v)                 # its"
+  - "        v = dict(v, kind=\"send_back\", why="
+  - "        v = dict(v, why="
   why: a repair writes in the shared tree

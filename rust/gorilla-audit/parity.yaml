@@ -3809,6 +3809,13 @@ commands:
       wave: 2
       why: 'it removes finished job worktrees (_reap_now) or saves a refused task start for the keeper (_wait): a writer that changes disk, never
         a reader'
+    - id: sessions:fn:__init__._say_started
+      kind: routine
+      what: fieldkit/lifecycle/__init__.py::_say_started
+      status: keep-python
+      wave: 2
+      why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
+        a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
     - id: sessions:fn:__init__._wait
       kind: routine
       what: fieldkit/lifecycle/__init__.py::_wait
