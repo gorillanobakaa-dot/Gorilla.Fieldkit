@@ -14,6 +14,9 @@ from fieldkit.core import uilang
 from fieldkit.desk import finder
 from fieldkit.roadmap import cli, core
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 CFG = {"name": "Toy", "language": "en", "sources": {"git": True}, "stages": [
     {"id": "A", "title": "Parse", "done_when": {"commit": "parse"}},
     {"id": "B", "title": "Render", "doing_when": {"file": "render.txt"}},

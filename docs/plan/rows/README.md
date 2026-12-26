@@ -1,5 +1,8 @@
 # One file per plan row
 
+This folder holds only the rows still to do. A finished or dropped row moves to `docs/plan/done/` in the change that
+finishes it (G19.166); a finished plan moves to `docs/plan/closed/` (G19.167). See `docs/plan/README.md`.
+
 A new plan row, or a new state of an old one, is a file here named `<ID>.md`. Do not edit a table in
 `docs/P53-ACTION-PLAN.md` or `docs/HARNESS-PLAN.md`: every pull request did, and they conflicted with each other.
 

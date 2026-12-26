@@ -13,6 +13,9 @@ from fieldkit.zero import channels as ch
 from fieldkit.zero import failover as fo
 from fieldkit.zero import net
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 T0 = 1_800_000_000.0
 HOST = "HOSTA"
 ZERO, TWO, GEM = f"claude:aaaaaaaa@{HOST}", f"claude:bbbbbbbb@{HOST}", f"gemini:gem@{HOST}"

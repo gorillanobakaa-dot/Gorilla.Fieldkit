@@ -6,6 +6,9 @@ from pathlib import Path
 from fieldkit import rules_lint as L, second_opinion as so
 from fieldkit.core import preflight
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ROOT = Path(L.__file__).resolve().parents[1]
 
 

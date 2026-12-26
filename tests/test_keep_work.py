@@ -8,6 +8,9 @@ from pathlib import Path
 from fieldkit import proc as fkproc
 from fieldkit.lifecycle import worktrees
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 real_reap = worktrees.reap                                           # conftest stubs reap for every test
 
 

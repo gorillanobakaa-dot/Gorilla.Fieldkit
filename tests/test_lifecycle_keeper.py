@@ -8,6 +8,9 @@ import pytest
 
 from fieldkit.lifecycle import idle, keeper, routing, tasks
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 NOW = time.mktime(time.strptime("2026-11-12 12:00:00", "%Y-%m-%d %H:%M:%S"))
 CFG = {"every_min": 5, "hours": 24, "rules": {
     "behind_update": {"enabled": True}, "red_fix": {"enabled": True}, "died_restart": {"enabled": True, "max_restarts": 1},

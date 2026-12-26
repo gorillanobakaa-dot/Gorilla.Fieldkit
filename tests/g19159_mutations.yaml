@@ -1,0 +1,33 @@
+# fieldkit mutate --plan tests/g19159_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19159_open_parts.py
+- file: fieldkit/method/leakguard.py
+  swap: ['        if live != copy or now is not live:', '        if False:']
+  why: a test that leaves a state-holder table changed, or rebinds it, is named by the leak guard (G19.159 part 3)
+  tests: [tests/test_g19159_open_parts.py::test_a_test_that_leaves_the_hog_registry_changed_is_named]
+- file: fieldkit/method/leakguard.py
+  swap: ['        if live != copy or now is not live:', '        if live != copy:']
+  why: a table rebound to another object without monkeypatch is seen as well as one changed in place
+  tests: [tests/test_g19159_open_parts.py::test_a_table_rebound_without_monkeypatch_is_named]
+- file: fieldkit/method/preflightaudit.py
+  swap: ['            if rel not in reasons and _file_only(tests / rel, text)]', '            if _file_only(tests / rel, text)]']
+  why: a written reason clears a file-only test from the audit
+  tests: [tests/test_g19159_open_parts.py::test_a_written_reason_clears_one_file_only_test_and_an_empty_one_does_not]
+- file: fieldkit/method/preflightaudit.py
+  swap: ['            if rel not in reasons and _file_only(tests / rel, text)]', '            if False]']
+  why: a file-only test with neither a gate nor a reason is found
+  tests: [tests/test_g19159_open_parts.py::test_the_audit_exits_3_on_a_file_only_test_with_neither]
+- file: fieldkit/method/preflightaudit.py
+  swap: ['tests.rglob("test_*.py")', 'tests.glob("test_*.py")']
+  why: the audit looks into subfolders of tests/
+  tests: [tests/test_g19159_open_parts.py::test_the_audit_lists_a_file_only_test_with_no_gate_or_reason_also_in_a_subfolder]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['f"First step (cookbook procedure {REPAIR_ROUND}):', 'f"Step ({REPAIR_ROUND}):']
+  why: a repair brief starts with the repair-round step
+  tests: [tests/test_g19159_open_parts.py::test_the_keepers_red_fix_brief_starts_with_the_repair_round]
+- file: fieldkit/method/newtests.py
+  swap: ["    return [f\"{i} ({(why or 'no reason').strip()[:60]})\" for i, why in _SKIPPED.findall(text)]", "    return []"]
+  why: each test skipped on the pushing computer is named
+  tests: [tests/test_g19159_open_parts.py::test_the_new_tests_gate_names_each_skipped_test_and_passes]
+- file: fieldkit/method/shippreflight.py
+  swap: ['    if said.startswith(NOTE):                       # a pass that says what it did not check (G19.159 part 6)', '    if False:']
+  why: a gate that passes with a NOTE of what it did not check is a pass, not a finding
+  tests: [tests/test_g19159_open_parts.py::test_a_gate_that_answers_with_a_note_passes_and_a_finding_does_not]

@@ -1833,3 +1833,6 @@ command:icons crisp picture|Shows which image model makes the icon picture from 
 command:icons crisp repair|Fixes an icon that has a solid square behind it and saves a new file.|Repară o pictogramă cu un pătrat plin în spate și salvează un fișier nou.
 command:icons crisp start|Makes the icon from your own picture or folder, or offers an image model when you have none.|Face pictograma din imaginea sau folderul tău, sau oferă un model de imagini dacă nu ai.
 command:icons crisp branding|Checks a program has every branding file its source tree lists, before the long build starts.|Verifică dacă un program are toate fișierele de branding din sursă, înainte să înceapă build-ul lung.
+command:plan master close|Reviews each unfinished row of the master plan, then closes the plan and starts a blank one.|Revizuiește fiecare rând neterminat al planului principal, apoi închide planul și începe unul gol.
+command:plan master closed|Lists the closed master plans with their counts.|Arată planurile principale închise și numerele lor.
+command:plan master verify|Proves every closed master plan is unchanged.|Arată că fiecare plan principal închis a rămas neschimbat.

@@ -37,7 +37,7 @@ def second_lists(root):
         allow = []
     out = []
     for rel in files:
-        if not rel.endswith((".md", ".txt", ".yaml", ".yml")) or rel in ONE or rel.startswith("docs/plan/rows/") \
+        if not rel.endswith((".md", ".txt", ".yaml", ".yml")) or rel in ONE or rel.startswith(("docs/plan/rows/", "docs/plan/done/", "docs/plan/closed/")) \
                 or any(fnmatch.fnmatchcase(rel, g) for g in allow):
             continue
         try:
