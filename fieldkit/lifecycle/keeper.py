@@ -1224,16 +1224,68 @@ def rule_batch_join(p, cfg, st, ctx):
         return out
     if d["action"] != "run":
         return out
+    return out + _batch_go(p, cfg, st, d, waiting, now)
+
+
+def _batch_go(p, cfg, st, d, waiting, now):
+    """Start the one batch run for the green pull requests `d` says to run, once per set (and main) within the pause."""
     sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]) if x["number"] in d["waiting"])
     tried = _batch_try(p, sig)
     last = st.setdefault("batch_last", {})
     if last.get("sig") == tried and now - float(last.get("at") or 0) < _batch_pause(cfg, d) * 60:
-        return out                                       # this very green set was tried a moment ago: wait (a PR turning green makes a new set)
+        return []                                        # this very green set was tried a moment ago: wait (a PR turning green makes a new set)
     st["batch_last"] = {"sig": tried, "at": now}
     r = p.batch_start()
-    out.append(_act("batch_join", "batch:" + sig, f"{d['why']}: `fieldkit ship batch run` " +
-                    (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok"))))
-    return out
+    return [_act("batch_join", "batch:" + sig, f"{d['why']}: `fieldkit ship batch run` " +
+                 (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok")))]
+
+
+TRAIN_LOOK = "keeper train look"      # its own loop in loops.jsonl: its cost rests only itself
+
+
+def train_look(p=None, cfg=None, now=None):
+    """What a resting keeper still does: green pull requests and no batch under way -> start the batch run. Nothing else
+    of a round. 2026-12-26: a round of 309 CPU-seconds rested 43 minutes and nothing else started the merge train: no
+    merge for 51 minutes with 10 pull requests queued. -> the actions taken."""
+    cfg = cfg or load()
+    rc = cfg["rules"].get("batch_join") or {}
+    now = time.time() if now is None else now
+    if not (rc.get("enabled") and rc.get("run", True)):
+        return []
+    from ..method import batchwatch
+    p = p or Ports()
+    with lock(now) as held:
+        if not held:
+            return []
+        st, prs, cache = load_state(), p.prs(), {}
+
+        def ci(sha):
+            if sha not in cache:
+                cache[sha] = p.ci_state(sha)[0]
+            return cache[sha]
+        d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
+                              green=lambda sha: ci(sha) == "green", red=lambda sha: ci(sha) == "red")
+        if d["action"] != "run":
+            return []
+        out = _batch_go(p, rc, st, d, batchwatch.waiting_of(prs, p.parked), now)
+        if out:
+            save_state(st)
+            journal(p, out, now)
+        return out
+
+
+def _resting_look():
+    """The scheduled run of a resting keeper: the train look, billed and rested under its own name. Never raises."""
+    from ..hog import registry as _hog
+    if _hog.rest_left(TRAIN_LOOK):
+        return
+    _hog.count_children()
+    try:
+        for a in train_look():
+            print(f"keeper {a['rule']}: {a['what']}")
+    except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next timer run asks again
+        print(f"keeper: the train look failed ({type(e).__name__}: {str(e)[:160]})")
+    _hog.note_loop(TRAIN_LOOK)
 
 
 def _green_unmerged(cfg, st, ctx, waiting):
@@ -3157,6 +3209,7 @@ def main(argv=None):
         left = _hog.rest_left("keeper tick")
         if left:                                       # the last round used its share of the processor: the timer looks again
             print(f"keeper: resting {left} s more, the last round cost more than its share of the processor")
+            _resting_look()                            # green pull requests never wait for the rest to end
             return 0
         _hog.count_children()                          # the round pays for the git and gh it starts, not only for itself
     try:
