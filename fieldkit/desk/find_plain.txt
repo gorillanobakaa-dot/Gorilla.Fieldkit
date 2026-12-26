@@ -1669,8 +1669,6 @@ command:ship numbers|how fast do changes merge on GitHub|cât de repede intră s
 command:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
 command:who busy|Says what is using the processor and the disk now, and which AI session it is.|Spune ce folosește procesorul și discul acum și a cărei sesiuni AI este.
-command:who busy|Says which program is using the processor and the disk now, and whose it is.|Spune ce program folosește acum procesorul și discul și al cui este.
-command:who memory|Says where the memory went: the biggest programs and the local models loaded.|Spune unde a dispărut memoria: cele mai mari programe și modelele locale încărcate.
 tool:who-busy|Says which program is using the processor and the disk now, and whose it is.|Spune ce program folosește acum procesorul și discul și al cui este.
 tool:who-memory|Says where the memory went: the biggest programs and the local models loaded.|Spune unde a dispărut memoria: cele mai mari programe și modelele locale încărcate.
 tool:who-storm|Says who started the most programs in a stretch of time, and which question was asked again and again.|Spune cine a pornit cele mai multe programe într-un interval și ce întrebare a fost pusă iar și iar.
