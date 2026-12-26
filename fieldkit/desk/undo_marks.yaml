@@ -161,6 +161,8 @@ own_undo:
   win-kb-fix: fk win-kb fix undo puts the earlier values back
   laptop: 'its own undo: laptop sound fix has laptop sound undo; cpu/volume/video are reversible'
 nothing_to_undo:
+  who-busy: "it only reads the process table twice: nothing on this computer changes, there is nothing to put back"
+  who-memory: "it only reads the process table: nothing on this computer changes, there is nothing to put back"
   who-storm: "it only reads the record of program starts and counts: nothing on this computer changes, there is nothing to put back"
   windows-diagnostics: "it only reads Windows settings and checks citations; it changes nothing worth putting back"
   hung: "it only ends a program already stuck at a prompt nobody can answer; the keeper starts it again on its next tick"

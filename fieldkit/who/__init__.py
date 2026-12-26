@@ -81,6 +81,7 @@ def _started_lines(r):
 
 def _busy_lines(r):
     print(r["line"])
+    print(f"  source: {r.get('source', '?')}")
     for g in r["top"]:
         owners = "; ".join(f"{o['label']} x{o['count']}" for o in g["owners"][:3])
         more = f" (+{len(g['owners']) - 3} more)" if len(g["owners"]) > 3 else ""
@@ -288,6 +289,7 @@ def main(argv=None) -> int:
 
         def human(r):
             print(r["line"])
+            print(f"  source: {r.get('source', '?')}")
             for g in r["top"]:
                 print(f"  {_gb(g['bytes']):>8}  {g['name']} x{g['count']} (biggest pid {g['biggest_pid']})")
             for mo in r["models"]:

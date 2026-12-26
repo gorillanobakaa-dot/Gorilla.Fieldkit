@@ -1,0 +1,7 @@
+problem: "The computer is slow and nobody can say which program is using the processor or the disk, or who started it."
+without_it: "Finding the cause took hand-written probes of the process table, and the next person had to invent them again."
+analogy: "A look at the till queue: it shows who is at the front, how long they take, and who sent them."
+it_term: "process table sampled twice, grouped by program and by owner (agent session, scheduled task, window)"
+protects_against: "A loop or program that keeps the processor busy unseen."
+how_it_works: "It reads every process twice a few seconds apart, groups by program, and says whose each group is. It names the program that answered: PsList when it is there and its license is accepted, else Windows' own records; ps and pidstat on Linux."
+limits: "It reads and stops nothing. Programs that start and end inside the sample are not seen."

@@ -1,0 +1,7 @@
+problem: "The computer swaps or runs out of memory and nobody can say which program holds it."
+without_it: "Finding the holder took hand-written probes of the process table."
+analogy: "A look at who sits at which table in a full restaurant."
+it_term: "resident memory per program group, with local models loaded"
+protects_against: "A program or a loaded model that holds the memory of a small computer unseen."
+how_it_works: "It reads the process table, adds the memory of each program name, and lists the local models loaded. It names the source it read."
+limits: "It reads and stops nothing. RAMMap and VMMap show a window and are not run."

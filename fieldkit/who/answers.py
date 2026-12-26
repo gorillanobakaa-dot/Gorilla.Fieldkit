@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import os
 import shutil
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -201,6 +202,36 @@ def locks(path, cfg=None) -> dict:
     return res
 
 
+# ---------- which program answers a question, and what is said of it ----------
+
+def process_source(question, cfg=None, platform=None, which=None) -> dict:
+    """-> {source, path}: the program that answers `question` ('busy' or 'memory') on this system, said by name.
+    Windows: PsList (busy) when present and its license accepted (`usable`), else Windows' own records through psutil;
+    RAMMap and VMMap are windows that need a click, so `memory` always reads Windows' own records (row G19.135).
+    Linux: the process table (`ps`), and `pidstat` named when it is installed; no Windows program is ever asked for."""
+    import shutil
+    plat = platform or sys.platform
+    if plat == "win32":
+        path = usable("pslist", cfg) if question == "busy" else None
+        return {"source": "PsList (Sysinternals)" if path else "Windows' own records (psutil)", "path": path}
+    tools = [n for n in ("ps", "pidstat") if (which or shutil.which)(n)]
+    return {"source": "the process table (" + ", ".join(tools or ["/proc"]) + ")", "path": None}
+
+
+def pslist_threads(path, run=None) -> dict:
+    """-> {program name: threads} from `pslist -nobanner` (columns: Name Pid Pri Thd Hnd ...), {} when it cannot be read."""
+    try:
+        r = (run or fkproc.run)([path, "-nobanner"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    out = {}
+    for ln in (r.stdout or "").splitlines():
+        w = ln.split()
+        if len(w) >= 4 and w[1].isdigit() and w[3].isdigit():
+            out[w[0].lower()] = out.get(w[0].lower(), 0) + int(w[3])
+    return out
+
+
 # ---------- where the memory went ----------
 
 def _http_json(url, timeout=1.5):
@@ -246,7 +277,8 @@ def memory(top=10, cfg=None) -> dict:
             f"{sw.percent:.0f}%" + (f"; biggest {rows[0]['name']} {rows[0]['bytes'] / gb:.1f} GB" if rows else "")
             + (f"; local models loaded: " + ", ".join(f"{m['model']} {m['bytes'] / gb:.1f} GB" for m in models)
                if models else ""))
-    return {"line": line, "percent": vm.percent, "total": vm.total, "available": vm.available, "swap_percent": sw.percent,
+    src = process_source("memory", cfg)
+    return {"source": src["source"], "line": line, "percent": vm.percent, "total": vm.total, "available": vm.available, "swap_percent": sw.percent,
             "top": rows, "models": models}
 
 

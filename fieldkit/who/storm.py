@@ -122,16 +122,17 @@ def audit_lines(start, end, run=None, which=None):
 def summarize(events, top=TOP, repeated=REPEATED) -> dict:
     """Pure: count a stream of starts. -> total, the busiest minute, the parents, the shapes, and the shapes one
     parent started `repeated` times or more. Memory: one counter per distinct parent and shape, never the records."""
-    total, minute = 0, collections.Counter()
+    total, minute, first_t = 0, collections.Counter(), None
     parents, shapes = collections.Counter(), {}
     for ev in events:
         total += 1
+        first_t = ev["t"] if first_t is None else min(first_t, ev["t"])
         minute[ev["t"] // 60] += 1
         parents[ev["parent"] or "?"] += 1
         shapes.setdefault(shape(ev["cmd"]) or ev["name"], collections.Counter())[ev["parent"] or "?"] += 1
     peak = max(minute.items(), key=lambda kv: kv[1], default=(0, 0))
     rows = sorted((asker(s, by) for s, by in shapes.items()), key=lambda r: -r["count"])[:top]
-    return {"total": total, "peak": peak[1], "peak_at": time.strftime("%H:%M", time.localtime(peak[0] * 60)) if total else "",
+    return {"total": total, "first_t": first_t, "peak": peak[1], "peak_at": time.strftime("%H:%M", time.localtime(peak[0] * 60)) if total else "",
             "parents": [{"parent": p, "count": n} for p, n in parents.most_common(top)],
             "shapes": rows, "repeated": [r for r in rows if r["count"] >= repeated]}
 
@@ -202,6 +203,9 @@ def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_pa
     out = summarize((ev for ev in map(parse, src) if ev), top=top)
     out.update(source=name, start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[],
                hints=near_start(start, end, boot))
+    if name == "sysmon" and out["total"] and out["first_t"] - start > 120:
+        out["missing"].append("Sysmon's first record is %d minutes after the stretch began: it may have started late, so the "
+                              "count is too low (the Security record 4688 may cover the start)" % ((out["first_t"] - start) // 60))
     if not out["total"]:
         out["missing"].append(
             "Windows kept no program-start record for this stretch (auditing is off, or the log already rolled over): "

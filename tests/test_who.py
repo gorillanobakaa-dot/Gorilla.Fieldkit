@@ -366,3 +366,67 @@ def test_storm_falls_back_to_security_when_sysmon_kept_nothing(monkeypatch):
     name, src = storm.choose_source(T0, T0 + 600, "win32", sysmon=lambda a, b: iter([]))
     assert name == "security 4688" and list(src) == ["x"]
     assert storm.choose_source(T0, T0 + 600, "linux")[0] == "auditd"
+
+
+def test_the_sysmon_script_reads_the_sysmon_log_and_the_default_path_uses_it(monkeypatch):
+    import base64
+    import sys as _sys
+    monkeypatch.setattr(_sys, "platform", "win32")
+    seen = []
+
+    class P:
+        stdout = iter([])
+        def wait(self): pass
+    list(storm.windows_lines(T0, T0 + 60, popen=lambda cmd, **k: seen.append(cmd) or P(), script=storm.PS_SYSMON))
+    text = base64.b64decode(seen[0][-1]).decode("utf-16-le")
+    assert "Microsoft-Windows-Sysmon/Operational" in text and "Id=1;" in text and "Security" not in text
+    assert "$p[4].Value" in text and "$p[10].Value" in text and "$p[20].Value" in text
+    got = []
+    monkeypatch.setattr(storm, "windows_lines", lambda a, b, popen=None, script=storm.PS_4688: got.append(script) or iter(["x"]))
+    storm.choose_source(T0, T0 + 600, "win32")
+    assert got[0] is storm.PS_SYSMON          # the default path asks Sysmon first
+
+
+def test_a_sysmon_that_began_late_says_the_count_is_too_low(tmp_path):
+    late = _line(T0 + 400, "git.exe", "pythonw.exe", "git status")
+    r = storm.storm(minutes=10, at=T0, platform="win32", loops_path=tmp_path / "n.jsonl", sysmon=lambda a, b: iter([late]))
+    assert any("Sysmon's first record" in m and "too low" in m for m in r["missing"])
+    early = _line(T0 + 5, "git.exe", "pythonw.exe", "git status")
+    r = storm.storm(minutes=10, at=T0, platform="win32", loops_path=tmp_path / "n.jsonl", sysmon=lambda a, b: iter([early]))
+    assert not any("Sysmon's first record" in m for m in r["missing"])
+
+
+def test_who_busy_and_memory_name_the_program_that_answers(monkeypatch):
+    from fieldkit.who import answers
+    monkeypatch.setattr(answers, "usable", lambda name, cfg=None: "C:/x/pslist64.exe" if name == "pslist" else None)
+    assert answers.process_source("busy", platform="win32") == {"source": "PsList (Sysinternals)", "path": "C:/x/pslist64.exe"}
+    monkeypatch.setattr(answers, "usable", lambda name, cfg=None: None)          # present but not accepted, or absent: never run
+    assert answers.process_source("busy", platform="win32")["path"] is None
+    assert "Windows' own records" in answers.process_source("busy", platform="win32")["source"]
+    monkeypatch.setattr(answers, "usable", lambda name, cfg=None: "C:/x/rammap.exe")  # RAMMap is a window: memory never runs it
+    assert answers.process_source("memory", platform="win32")["path"] is None
+
+
+def test_linux_names_its_own_programs_and_asks_for_no_windows_one(monkeypatch):
+    from fieldkit.who import answers
+    monkeypatch.setattr(answers, "usable", lambda *a, **k: (_ for _ in ()).throw(AssertionError("asked for a Windows program")))
+    r = answers.process_source("busy", platform="linux", which=lambda n: "/usr/bin/" + n)
+    assert r["path"] is None and "ps" in r["source"] and "pidstat" in r["source"]
+    assert "/proc" in answers.process_source("memory", platform="linux", which=lambda n: None)["source"]
+
+
+def test_pslist_threads_are_read_by_name():
+    out = "Name Pid Pri Thd Hnd Priv CPU Time Elapsed Time\ngit 12 8 5 100 1 0:00 0:01\ngit 13 8 3 90 1 0:00 0:01\njunk\n"
+    assert answers_threads(out) == {"git": 8}
+    assert answers_threads(None, boom=True) == {}
+
+
+def answers_threads(out, boom=False):
+    import types
+    from fieldkit.who import answers
+
+    def run(*a, **k):
+        if boom:
+            raise OSError("gone")
+        return types.SimpleNamespace(stdout=out)
+    return answers.pslist_threads("pslist", run=run)
