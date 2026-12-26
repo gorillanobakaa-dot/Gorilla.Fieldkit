@@ -365,27 +365,42 @@ def job_lines(all_jobs, every=False, status=None, room=0):
     return (out or ["none"]) + tail
 
 
-def render(data, net, inbox, notes=(), every=False, status=None, limit=0):
-    """The anchor's text: whole, or with a `limit` in at most that many characters (each section in its SHARE, the
-    standing orders in all the rest)."""
-    def part(name, rows, newest_last=True):
-        return _fit(rows, LIMIT * SHARE[name] // 100, newest_last) if limit else [r(0) for r in rows]
+def _part(limit, name, rows, newest_last=True):
+    """One section's lines: inside its SHARE of the limit, or whole when no limit is asked."""
+    return _fit(rows, LIMIT * SHARE[name] // 100, newest_last) if limit else [r(0) for r in rows]
+
+
+def _before(data, net, every, status, limit):
+    """What stands above the standing orders: the plans and the open jobs."""
+    part = partial(_part, limit)
+    plans = data["plan"] or ([str(Path(ROOT) / DEFAULT_PLAN)] if (Path(ROOT) / DEFAULT_PLAN).is_file() else [])
+    return ["# Zero anchor", "",
+            "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
+            "## Master plan", *(part("plan", _numbered(plans)) or ["none recorded"]), "",
+            "## Open jobs (session | brief | branch | PR | state)",
+            *job_lines(jobs(data, net), every, status, LIMIT * SHARE["job"] // 100 if limit else 0), "",
+            "## Owner's standing orders"]
+
+
+def _after(data, net, inbox, limit):
+    """What stands below the standing orders: the pending decisions, the inbox and who takes the seat."""
+    part = partial(_part, limit)
 
     def cut(value, empty):
         return _cut(str(value or empty), limit and KEY_CUT)
 
-    plans = data["plan"] or ([str(Path(ROOT) / DEFAULT_PLAN)] if (Path(ROOT) / DEFAULT_PLAN).is_file() else [])
-    before = ["# Zero anchor", "",
-              "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
-              "## Master plan", *(part("plan", _numbered(plans)) or ["none recorded"]), "",
-              "## Open jobs (session | brief | branch | PR | state)",
-              *job_lines(jobs(data, net), every, status, LIMIT * SHARE["job"] // 100 if limit else 0), "",
-              "## Owner's standing orders"]
-    after = ["", "## Pending owner decisions", *(part("decision", _numbered(data["decision"])) or ["none recorded"]),
-             *part("inbox", [partial(_item, "- inbox: ", t) for t in inbox]), "",
-             "## Succession order",
-             f"Seat: {cut(net.get('seat'), 'none')} (epoch {net.get('epoch') or '-'}); 2IC: {cut(net.get('2ic'), 'none named')}",
-             *(part("succession", _numbered(data["succession"]), newest_last=False) or ["no further order recorded"])]
+    return ["", "## Pending owner decisions", *(part("decision", _numbered(data["decision"])) or ["none recorded"]),
+            *part("inbox", [partial(_item, "- inbox: ", t) for t in inbox]), "",
+            "## Succession order",
+            f"Seat: {cut(net.get('seat'), 'none')} (epoch {net.get('epoch') or '-'}); 2IC: {cut(net.get('2ic'), 'none named')}",
+            *(part("succession", _numbered(data["succession"]), newest_last=False) or ["no further order recorded"])]
+
+
+def render(data, net, inbox, notes=(), every=False, status=None, limit=0):
+    """The anchor's text: whole, or with a `limit` in at most that many characters (each section in its SHARE, the
+    standing orders in all the rest)."""
+    before = _before(data, net, every, status, limit)
+    after = _after(data, net, inbox, limit)
     if notes:
         after += ["", *notes]
     orders = _numbered(data["order"])
@@ -613,6 +628,32 @@ def main(argv=None, prog="fieldkit zero anchor"):
         timer.cancel()
 
 
+def _check_verb(sitrep, as_json):
+    """`check`: is every open job named in the sitrep? exit 3 when one is missing."""
+    text = None
+    if sitrep:
+        text = sys.stdin.read() if sitrep == "-" else Path(sitrep).read_text(encoding="utf-8")
+    r = check(text)
+    if as_json:
+        print(json.dumps(r))
+    else:
+        for s in r["missing"]:
+            print(f"MISSING from the sitrep: {s}")
+        print(f"ZERO ANCHOR CHECK: {r['open']} open job(s), {len(r['missing'])} missing" +
+              (f" ({r['net']})" if r["net"] else ""))
+        if r["missing"]:
+            print("NEXT: name each missing job in the sitrep, or close it: fieldkit zero anchor job S --state done")
+    return FINDINGS if r["missing"] else 0
+
+
+def _shown_verb(as_json):
+    """`show --shown`: the text the hook shows and its size; exit 3 over the limit."""
+    text = injection()
+    print(json.dumps({"size": len(text), "limit": LIMIT, "text": text}) if as_json else
+          f"{text}\nSHOWN: {len(text)} of at most {LIMIT} characters")
+    return FINDINGS if len(text) > LIMIT else 0
+
+
 def _main(argv, prog):
     if argv[:1] == ["--hook"]:
         return hook()
@@ -637,25 +678,9 @@ def _main(argv, prog):
     a = ap.parse_args(argv)
     as_json = getattr(a, "json", False)
     if a.verb == "check":
-        text = None
-        if a.sitrep:
-            text = sys.stdin.read() if a.sitrep == "-" else Path(a.sitrep).read_text(encoding="utf-8")
-        r = check(text)
-        if as_json:
-            print(json.dumps(r))
-        else:
-            for s in r["missing"]:
-                print(f"MISSING from the sitrep: {s}")
-            print(f"ZERO ANCHOR CHECK: {r['open']} open job(s), {len(r['missing'])} missing" +
-                  (f" ({r['net']})" if r["net"] else ""))
-            if r["missing"]:
-                print("NEXT: name each missing job in the sitrep, or close it: fieldkit zero anchor job S --state done")
-        return FINDINGS if r["missing"] else 0
+        return _check_verb(a.sitrep, as_json)
     if getattr(a, "shown", False):
-        text = injection()
-        print(json.dumps({"size": len(text), "limit": LIMIT, "text": text}) if as_json else
-              f"{text}\nSHOWN: {len(text)} of at most {LIMIT} characters")
-        return FINDINGS if len(text) > LIMIT else 0
+        return _shown_verb(as_json)
     import contextlib
     from ..method import undo
     # a person's change is journaled; the hooks that call this on every turn (and `show`) never are
