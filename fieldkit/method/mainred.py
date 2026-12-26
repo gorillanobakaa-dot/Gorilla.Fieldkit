@@ -280,6 +280,12 @@ def _bisect_line(b, later=False):
     return []
 
 
+def _failed_line(jobs):
+    if jobs is None:
+        return ["failed jobs: NOT CHECKED (GitHub did not answer); read them with `gh run view`"]
+    return [f"failed jobs of the newest red run ({len(jobs)}), each one is yours to read: " + "; ".join(jobs[:12])] if jobs else []
+
+
 def describe(r):
     if r["state"] != "red":
         return [f"main: {r['state'].upper()}" + (" (a run is in progress)" if r["pending"] else "")]
@@ -288,10 +294,7 @@ def describe(r):
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
-            *([f"failed jobs of the newest red run ({len(r['failed_jobs'])}), each one is yours to read: "
-               + "; ".join(r["failed_jobs"][:12])] if r.get("failed_jobs") else []),
-            *(["failed jobs: NOT CHECKED (GitHub did not answer); read them with `gh run view`"]
-              if r.get("failed_jobs", []) is None else []),
+            *_failed_line(r.get("failed_jobs", [])),
             *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
                f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 
