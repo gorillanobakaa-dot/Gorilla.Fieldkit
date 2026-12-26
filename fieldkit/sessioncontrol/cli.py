@@ -93,8 +93,7 @@ def main(argv=None, ask_fn=None):
         if argv[0] == "hidden":
             from fieldkit.lifecycle import hidden
             return hidden.main(argv[1:])
-        from fieldkit.agentsessions import cli as old
-        return old.main(argv)
+        return engine.agent_sessions_main(argv)
     try:
         args = build_parser().parse_args(argv)
     except SystemExit as exc:
