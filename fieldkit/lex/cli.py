@@ -1,15 +1,17 @@
 """fieldkit lex: UK legislation searched offline, with the legislation.gov.uk address to cite.
 
     fieldkit lex get [--from-source]            fetch the pack (default), or build the index here from legislation.gov.uk
+    fieldkit lex get --act TYPE/YEAR/NUMBER     add ANY Act or statutory instrument of legislation.gov.uk to the index here
     fieldkit lex find WORDS [-n 8] [--act ID] [--json]   word search: the passage and the address of the section
     fieldkit lex silence --asked F --reply F    what a reply left unanswered and which evasion tactics it uses (no model)
+    fieldkit lex thread --me F --them F ...     a whole exchange: every point open, answered or ignored twice (no model)
     fieldkit lex status | sources               what is installed; what is in the pack and what is left out, and why
     fieldkit lex build --out DIR                make the release pack (what the emerge recipe `lex` runs)
 
 The same machinery as `fieldkit win-kb` (fieldkit/winkb: SQLite FTS5 index, sha256-checked pack, release lookup);
 only the source differs: the official XML of each Act, under the Open Government Licence v3.0 (checked at build time,
 fail closed). Standard library only. Exit codes: 0 fine, 1 error, 2 bad usage, 3 nothing found / pack not available.
-Who learns what: `get` talks to GitHub (the pack, like installing Fieldkit); `--from-source` talks to legislation.gov.uk
+Who learns what: `get` talks to GitHub (the pack, like installing Fieldkit); `--from-source` and `--act` talk to legislation.gov.uk
 (one request a second); `find` never leaves the computer. Not legal advice: the text is data to read and cite, and the
 current wording is always the one at the address.
 """
@@ -17,6 +19,7 @@ import argparse
 import json
 import re
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -34,6 +37,7 @@ DB_NAME = "lex.sqlite"
 LEG = "{http://www.legislation.gov.uk/namespaces/legislation}"
 DC = "{http://purl.org/dc/elements/1.1/}"
 MIN_BODY = 40
+ACT_ID = re.compile(r"^[a-z]{2,6}/\d{4}/\d{1,5}$")      # the address of one document: type/year/number
 
 
 def sources():
@@ -152,6 +156,50 @@ def build_db(db, src, get=None, log=say):
     return done
 
 
+def _note_act(con, row):
+    """The index's own list of what it holds (what `status` prints): this document once, the build date kept."""
+    have = con.execute("SELECT value FROM meta WHERE key='repos'").fetchone()
+    repos = [x for x in json.loads(have[0] if have else "[]") if x["id"] != row["id"]] + [row]
+    con.execute("INSERT OR REPLACE INTO meta VALUES('repos',?)", (json.dumps(repos),))
+    con.execute("INSERT OR IGNORE INTO meta VALUES('built',?)", (index.stamp(),))
+
+
+def add_act(db, src, act_id, get=None):
+    """Add (or refresh) ONE Act or statutory instrument in the index on this computer, by its legislation.gov.uk address.
+    The pack carries the Acts of sources.yaml; this reaches every other one the publisher offers. The same checks, fail
+    closed: an address of a listed type, the licence still OGL, a document with provisions. The title is the publisher's
+    own. -> {id, title, articles, licence}."""
+    f, a = src["fetch"], src["attribution"]
+    if not ACT_ID.match(act_id) or act_id.split("/")[0] not in f["types"]:
+        raise RuntimeError(f"{act_id!r} is not an address like ukpga/2019/4 (types taken: {', '.join(f['types'])})")
+    get = get or (lambda u: fetch_text(u, f["user_agent"]))
+    if not licence_ok(get(a["licence_page"]), a["licence_marker"]):
+        raise RuntimeError(f"{a['licence_page']} no longer states the {a['licence_marker']}: nothing is added (fail closed)")
+    source = f"{f['base']}/{act_id}/data.xml"
+    title, rows = parse_act(get(source), act_id)
+    if not title or not rows:
+        raise RuntimeError(f"{act_id}: no provisions found at {f['base']}/{act_id}")
+    con = sqlite3.connect(db) if Path(db).exists() else index.create(db)
+    with con:                                        # one transaction: the index is the old one or the new one
+        con.execute("DELETE FROM docs WHERE repo=?", (act_id,))
+        con.executemany("INSERT INTO docs(repo,path,url,source,title,body) VALUES(?,?,?,?,?,?)",
+                        [(act_id, r["path"], r["url"], source, f"{title}, {r['title']}", r["body"]) for r in rows])
+        con.execute("INSERT INTO fts(fts) VALUES('rebuild')")
+        row = {"id": act_id, "title": title, "articles": len(rows), "licence": a["licence"]}
+        _note_act(con, row)
+    con.close()
+    return row
+
+
+def cmd_add(a):
+    dest = data_dir()
+    dest.mkdir(parents=True, exist_ok=True)
+    row = add_act(dest / DB_NAME, sources(), a.act)
+    say(f"added {row['title']} ({row['id']}): {row['articles']} provisions, from legislation.gov.uk\n"
+        f"NEXT: fieldkit lex find WORDS --act {row['id']}")
+    return 0
+
+
 def make_pack(src, out, get=None, log=say):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -266,11 +314,15 @@ def main(argv=None):
     if argv[:1] == ["silence"]:                      # what a reply did not answer: fieldkit/lex/silence.py
         from . import silence
         return silence.main(argv[1:])
+    if argv[:1] == ["thread"]:                       # a whole exchange as one running state: fieldkit/lex/thread.py
+        from . import thread
+        return thread.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit lex", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("get", help="fetch the pack, or build the index here")
     g.add_argument("--from-source", action="store_true", help="fetch the Acts from legislation.gov.uk and index them here")
-    g.set_defaults(fn=cmd_get)
+    g.add_argument("--act", metavar="TYPE/YEAR/NUMBER", help="add one Act or statutory instrument by its legislation.gov.uk address, for example ukpga/2019/4")
+    g.set_defaults(fn=lambda a: cmd_add(a) if a.act else cmd_get(a))
     f = sub.add_parser("find", help="word search")
     f.add_argument("words", nargs="+")
     f.add_argument("-n", type=int, default=8)
@@ -284,6 +336,12 @@ def main(argv=None):
     sl.add_argument("--reply", required=True, action="append")
     sl.add_argument("--json", action="store_true")
     sl.set_defaults(fn=lambda a: 0)   # the work is silence.main, called before parsing (top of main)
+    th = sub.add_parser("thread", help="a whole exchange: every point open, answered or ignored twice (no model)")
+    th.add_argument("--me", action="append")
+    th.add_argument("--them", action="append")
+    th.add_argument("--judged")
+    th.add_argument("--json", action="store_true")
+    th.set_defaults(fn=lambda a: 0)   # the work is thread.main, called before parsing (top of main)
     b = sub.add_parser("build", help="make the release pack")
     b.add_argument("--out", required=True)
     b.set_defaults(fn=cmd_build)

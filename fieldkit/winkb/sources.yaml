@@ -89,7 +89,7 @@ excluded:
 # The released pack (filled by the maintainer after the pack workflow published it; `get` refuses an asset whose
 # sha256 differs from the one here when this is set).
 pack:
-  repo: gorillanobakaa-dot/Fieldkit
+  repo: gorillanobakaa-dot/Gorilla.Fieldkit
   tag_prefix: win-kb-
   asset: win-kb.sqlite.xz
   manifest: win-kb.manifest.json

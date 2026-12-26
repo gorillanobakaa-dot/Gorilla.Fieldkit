@@ -1,4 +1,4 @@
-# Fieldkit 0.12.4: start-up load bounded, who storm/startup/busy/memory, first-screen questions, plan close
+# Fieldkit 0.12.4: start-up load bounded, who storm/startup/busy/memory, first-screen questions, plan close, lex thread and lex get --act
 
 **Version:** 0.12.4
 **Date:** 2026-12-26
@@ -7,7 +7,7 @@
 
 ## Summary
 
-Root cause of the start-up load: a weekly scheduled task was registered as a logon task, several timers shared one start second, and the loop cost meter counted a loop's own CPU but not the child programs it started. Fix: the weekly task is weekly, timers start apart, a loop pays for the programs it starts (starts, processes and CPU seconds per round, per part), the keeper's folder pass asks git again only when a kept folder changed, and one round asks GitHub once. The diagnosis became commands: `fieldkit who storm`, `who startup`, `who busy`, `who memory`, `who tools`, `who license`. Second theme: every question goes through `fieldkit/asking.py` and `asking.counting(most)` fails a command that prints more than `most` lines above its first question; inbox and review share one key set. Third: `fieldkit/planclose.py` closes a finished master plan into `docs/plan/closed/START--END/` with SHA-256 sums, and finished rows of the open plan live in `docs/plan/done/`. Fourth: the merge queue takes one run lock, merges the newest head of each member, honours the newest reviewer verdict and runs a change's own new tests once at the session's push.
+Root cause of the start-up load: a weekly scheduled task was registered as a logon task, several timers shared one start second, and the loop cost meter counted a loop's own CPU but not the child programs it started. Fix: the weekly task is weekly, timers start apart, a loop pays for the programs it starts (starts, processes and CPU seconds per round, per part), the keeper's folder pass asks git again only when a kept folder changed, and one round asks GitHub once. The diagnosis became commands: `fieldkit who storm`, `who startup`, `who busy`, `who memory`, `who tools`, `who license`. Second theme: every question goes through `fieldkit/asking.py` and `asking.counting(most)` fails a command that prints more than `most` lines above its first question; inbox and review share one key set. Third: `fieldkit/planclose.py` closes a finished master plan into `docs/plan/closed/START--END/` with SHA-256 sums, and finished rows of the open plan live in `docs/plan/done/`. Fourth: the merge queue takes one run lock, merges the newest head of each member, honours the newest reviewer verdict and runs a change's own new tests once at the session's push. Law harness: `pack.repo` in fieldkit/lex/sources.yaml and fieldkit/winkb/sources.yaml named a repository that does not exist, so `lex get` returned HTTP 404 since 2026-12-09, and no lex pack was ever published. Fixed, held by a test against fieldkit/core/release_update.yaml. New: `lex get --act TYPE/YEAR/NUMBER` (one document into the local FTS5 index in one transaction, `fts rebuild`), `lex thread` (dialogue state over `silence.audit`), nine renting documents in the pack, the rental inventory card moved to harness `lawyer`.
 
 ## Known alternatives considered
 
@@ -15,7 +15,7 @@ RAMMap and VMMap were not wired into `who memory`: 'RAMMap and VMMap are windows
 
 ## Architecture impact
 
-Row ids now live in three places: `docs/plan/rows` (open), `docs/plan/done` (finished, open plan) and `docs/plan/closed/*/rows` (closed plans, immutable; push gate `plan-closed`). Every reader of row ids must add `planclose.closed_ids`. The plan line carried by hooks and hand-overs names the open plan only. A license a helper program needs is a labelled line of the signed mandate (push gate `license-line`), never a separate approval. The merge queue is single-run: one lock with holder pid and start time, released only on proof.
+Row ids now live in three places: `docs/plan/rows` (open), `docs/plan/done` (finished, open plan) and `docs/plan/closed/*/rows` (closed plans, immutable; push gate `plan-closed`). Every reader of row ids must add `planclose.closed_ids`. The plan line carried by hooks and hand-overs names the open plan only. A license a helper program needs is a labelled line of the signed mandate (push gate `license-line`), never a separate approval. The merge queue is single-run: one lock with holder pid and start time, released only on proof. Domain `lawyer` (fieldkit/desk/domains.yaml) now owns `/kits/rental_inventory_photos/` and ids `rental-`. The lex index can hold documents that are not in sources.yaml `acts` (added by `--act`); `status` reads them from meta `repos`. A later `lex get` replaces the whole index, added documents included.
 
 ## Toolchain
 
@@ -40,6 +40,9 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 | `fieldkit/planclose.py, fieldkit/planrows.py, fieldkit/masterplan.py` | added | One ever-growing plan; finished and open rows in one folder. | `fieldkit plan master close|closed|verify|left`; finished rows in docs/plan/done; a closed plan is immutable with SHA256SUMS. |
 | `fieldkit/ship/ (batch, train, ci-wait)` | modified | Two queue runs could overlap; a batch merged a stale member head; a sent-back change could merge. | One queue lock; the newest head and the newest verdict decide; a sent-back job holds its PR; an owner-approved guard change merges through ci-wait --merge. |
 | `action.yml, plugins/, docs/outreach/` | modified | The action was not listed; one plugin folder for two stores. | The GitHub Marketplace lists the action; one plugin folder per store; a privacy page. |
+| `fieldkit/lex/cli.py, fieldkit/lex/sources.yaml, fieldkit/winkb/sources.yaml` | modified | `lex get` asked api.github.com for a repository name that does not exist (404). 38 Acts; no way to add one. | `pack.repo` is the real repository. `lex get --act ID` adds any document whose type is in `fetch.types` (ukpga, uksi, asp, ssi, asc, anaw, wsi, nia, nisr, ukla), licence checked at each fetch, fail closed. 47 documents in `acts`. |
+| `fieldkit/lex/thread.py, fieldkit/lex/evasion.py` | added | `lex silence` read one asked text against its replies. One legal pointer in the registry named the wrong Act. | `lex thread --me F --them F ... [--judged F] [--json]`: points keyed by 0.6 word overlap, states open / answered / ignored (two replies), exit 3 on ignored or refused. Registry: phrases for policy shielding, false closure and an imputed withdrawal; the landlord identity pointer is Landlord and Tenant Act 1985 s 1. |
+| `skills/fieldkit-lawyer/, skills/fieldkit-rental-inventory/SKILL.md, README.md, docs/outreach/` | modified | A 35-line law skill; the rental skill had no law; public texts said toolbox and terminal. | One entry skill for law and renting, three procedures, one sanitized walk-through; the rental skill maps each step to a `lex find`; public texts say harness first, terminal as a choice. |
 
 ## Subsystem changes
 
@@ -51,15 +54,17 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 
 **OTHER:** Push gates added: cookbook-audit, license-line, new-tests (a change's own new tests, 12 tests and 60 s at most), plan-closed.
 
+**OTHER:** Harness `lawyer`: cards lex-thread (new), lex-get (input --act), rental-inventory-photos (moved from harness fieldkit); short names law-thread, law-add; cookbook procedure law-pack-missing; rule data.a-download-address-names-the-repository-as-it-is-called.
+
 ## Test coverage
 
-- **Added:** tests/test_who.py, tests/test_asking_first_screen.py, tests/test_one_request.py, tests/test_planclose.py, tests/test_plan_examples.py, tests/test_helpers_told_once.py, tests/test_train_first.py, tests/test_newtests.py, mutation rows for each (asking, planclose, zero anchor).
+- **Added:** tests/test_who.py, tests/test_asking_first_screen.py, tests/test_one_request.py, tests/test_planclose.py, tests/test_plan_examples.py, tests/test_helpers_told_once.py, tests/test_train_first.py, tests/test_newtests.py, mutation rows for each (asking, planclose, zero anchor)., tests/test_lex.py (10 new: add by address, pack address, thread states, reader corrections, one harness, no manual reference or personal detail in the public method), .github/e2e/lex.py (thread, refused address)
 - **Removed:** None stated.
 - **Notes:** Every test gets its own time limit in CI; a memory test over its limit is measured again, the least of three counts; hog registry tables are restored after every test.
 
 ## Security posture
 
-No new network endpoint. Sysinternals downloads come from Microsoft only under the signed mandate line. The Claude store package starts no program. An owner-approved guard change is the only path that merges a guard change. No CVE addressed.
+No new network endpoint. Sysinternals downloads come from Microsoft only under the signed mandate line. The Claude store package starts no program. An owner-approved guard change is the only path that merges a guard change. No CVE addressed. `lex get --act` accepts only `type/year/number` of a listed type and fetches only from www.legislation.gov.uk; the public method files are held by a test to no restricted-manual reference and no personal detail.
 
 ## Deployment
 
@@ -106,6 +111,10 @@ fk undo
 - Cause: The store refused the first package; an appeal is open.
 - Remedy: Use `fieldkit mcp install` as before.
 
+**[low]** `fieldkit lex get`: no lex pack is published yet
+- Cause: The workflow lex-pack (publish=true) has not run for this version.
+- Remedy: `fieldkit lex get --from-source` builds the same index (about 2 minutes, one request a second).
+
 ## Claim sources
 
 | Claim | Basis | Evidence |
@@ -119,6 +128,8 @@ fk undo
 | The newest verdict decides the hold | 📄 stated in input | The newest verdict of a pull request decides its hold, and a refused hold is said (G19.156) |
 | A change's own new tests run once before the push | 📄 stated in input | A change's own new tests run once before the push, and nothing more (G19.159 part 4) |
 | Keeper round medians | 🤖 model inference | *(none — model judgment)* |
+| lex get returned 404 since 2026-12-09 | 📄 stated in input | fieldkit lex get output of 2026-12-26; git history of fieldkit/lex/sources.yaml |
+| 46 Acts, 15279 provisions, 1.2 minutes from source | 📄 stated in input | fieldkit guard -- fieldkit lex get --from-source, owner's laptop, 2026-12-26 |
 
 
 ---

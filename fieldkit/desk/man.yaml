@@ -3335,6 +3335,37 @@ pages:
     see:
     - fk law
     - fk law-sources
+  law-thread:
+    examples:
+    - args:
+      - law-thread
+      - mine.txt
+      - theirs.txt
+      - --show
+      out: 'law-thread = a whole exchange of letters: every point open, answered or ignored twice, and the list
+        for your next message (word overlap, no model) (full command: fieldkit lex thread --me mine.txt --them theirs.txt)'
+    errors:
+    - when: start with a message of your own.
+      next: fk man law-thread
+    - when: no questions, demands or legal points found in your messages.
+      next: fk man law-silence
+    see:
+    - fk law-silence
+    - fk law
+  law-add:
+    examples:
+    - args:
+      - law-add
+      - ukpga/2019/4
+      - --show
+      out: 'law-add = add any Act or statutory instrument of legislation.gov.uk to the index by its address (for
+        example ukpga/2019/4) (full command: fieldkit lex get --act ukpga/2019/4)'
+    errors:
+    - when: is not an address like ukpga/2019/4
+      next: fk law-sources
+    see:
+    - fk law
+    - fk law-get
   doors:
     examples:
     - args:

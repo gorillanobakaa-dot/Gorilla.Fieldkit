@@ -41,10 +41,12 @@ domains:
   lawyer:
     # owner, 2026-12-09: law as a harness: UK legislation (legislation.gov.uk, Open Government Licence) searched offline
     # with the address to cite. The owner's own method and case material are personal and live in local/, never here.
-    title: Law (UK legislation searched offline, with the address to cite)
-    ids: [lex, law-, lawyer]
+    # owner, 2026-12-26: law and renting are ONE harness. Dealing with a letting or estate agency (the inventory, the
+    # photos, the deposit, the agreement, the letters) needs the law beside it, and the law side reaches every Act.
+    title: Law and renting (any UK Act searched offline with the address to cite, letters read point by point, the rental inventory)
+    ids: [lex, law-, lawyer, rental-]
     harness: [lawyer]
-    paths: [/fieldkit/lex/]
+    paths: [/fieldkit/lex/, /kits/rental_inventory_photos/]
   brain:
     # owner, 2026-12-09 (G9.18, G9.20): SECOND.BRAIN came from the VAIO. The data (UK database, brain.db, Chroma, lesson
     # atoms) stays on the owner's disk under local/ or a configured path; only the tools are public.
