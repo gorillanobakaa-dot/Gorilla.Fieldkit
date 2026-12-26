@@ -2404,6 +2404,11 @@ def build_parser():
                                "(get | find WORDS | status | sources)")
     lexp.add_argument("args", nargs=argparse.REMAINDER)
     lexp.set_defaults(fn=lambda a: __import__("fieldkit.lex.cli", fromlist=["main"]).main(a.args))
+    psuap = sub.add_parser("psua", add_help=False,
+                           help="list, back up, pause, remove and restore the plugins and skills of six AI coding "
+                                "programs, and what they cost (list plugins --json | backup | disable | remove | undo)")
+    psuap.add_argument("args", nargs=argparse.REMAINDER)
+    psuap.set_defaults(fn=lambda a: __import__("fieldkit.psua.cli", fromlist=["main"]).main(a.args))
     lm = sub.add_parser("lmstudio-log", add_help=False,
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
@@ -4816,6 +4821,9 @@ def _main(argv=None):
     if args[:1] == ["lex"]:                           # UK legislation searched offline (fieldkit/lex, G9.13)
         from .lex import cli as lex_cli
         return lex_cli.main(args[1:])
+    if args[:1] == ["psua"]:                          # plugins and skills listed, paused, removed, restored (fieldkit/psua)
+        from .psua import cli as psua_cli
+        return psua_cli.main(args[1:])
     if args[:1] == ["trashmenu"]:                     # Windows 11 first-menu Gorilla Trash (fieldkit/desk/trashmenu.py)
         from .desk import trashmenu
         return trashmenu.main(args[1:])

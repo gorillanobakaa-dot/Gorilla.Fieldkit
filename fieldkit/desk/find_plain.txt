@@ -1836,3 +1836,4 @@ command:icons crisp branding|Checks a program has every branding file its source
 command:plan master close|Reviews each unfinished row of the master plan, then closes the plan and starts a blank one.|Revizuiește fiecare rând neterminat al planului principal, apoi închide planul și începe unul gol.
 command:plan master closed|Lists the closed master plans with their counts.|Arată planurile principale închise și numerele lor.
 command:plan master verify|Proves every closed master plan is unchanged.|Arată că fiecare plan principal închis a rămas neschimbat.
+tool:psua|Lists, pauses, removes and restores the plugins and skills of your AI programs.|Listează, pune pe pauză, elimină și restaurează pluginurile și abilitățile programelor AI.

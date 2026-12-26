@@ -95,3 +95,7 @@ fieldkit skills vendor <extracted>/anthropics-skills-<sha> --apply
 
 A strip that no longer matches stops the rebuild (fail closed); a new door fails `fieldkit skills doors` until it is
 stripped or accepted with a reason. Run `fieldkit telemetry scan third_party/anthropic-skills` as well.
+
+## The plugins and skills themselves: `fk psua`
+
+List first, back up, pause before remove, undo: `fieldkit psua list plugins --json` (read-only), `psua backup NAME`, `psua disable NAME`, `psua undo`; `psua remove NAME --yes` only for what is backed up. Try changes on a practice folder with `--sandbox`. Cookbook: `plugins-and-skills`.

@@ -1,0 +1,14 @@
+# PSUA inside Fieldkit (G19.200): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/psua_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_psua.py tests/test_psua_accessible_ui.py tests/test_psua_cost_reporting.py tests/test_psua_managed_plugins.py
+- file: fieldkit/psua/pricing.py
+  swap: ['(max(0, input_tokens) * float(r.get("input", 0.0)))', '(max(0, input_tokens) * float(r.get("output", 0.0)))']
+  why: a scenario is priced with the input rate for input tokens
+- file: fieldkit/psua/actions.py
+  swap: ['or str(Path.home() / ".fieldkit")', 'or str(Path(__file__).resolve().parent)']
+  why: the journal and the preferences live in the Fieldkit home, never beside the code
+- file: fieldkit/psua/tui_theme.py
+  swap: ['DEFAULT_THEME = "psua-amber"', 'DEFAULT_THEME = "psua-amber-copy"']
+  why: the colours are read from the one Fieldkit palette by their id
+- file: fieldkit/psua/icon_gen.py
+  swap: ['    elif not original.is_file():', '    elif False:']
+  why: with no shipped artwork the icon is drawn, so the launchers always have one

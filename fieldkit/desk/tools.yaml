@@ -7856,3 +7856,30 @@ tools:
     linux: e2e-roadmap-linux
     windows: e2e-roadmap-windows
     darwin: e2e-roadmap-darwin
+
+- id: psua
+  doors:
+    tui: [python, -m, fieldkit, psua]
+  title: "Gorilla PSUA: list the plugins and skills of six AI coding programs (Claude, Codex, Gemini, Antigravity and more) with what each costs, back them up, pause, remove and restore them; the screen opens when you type psua alone"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, psua]
+  path: ${FIELDKIT}/fieldkit/psua/cli.py
+  inputs:
+    - {name: words, flag: null, type: list, required: false, help: "list plugins | list skills | analytics 24h | backup NAME | disable NAME | remove NAME --yes | undo; no words opens the screen"}
+    - {name: json, flag: --json, type: bool, required: false, help: "JSON, no colour"}
+    - {name: sandbox, flag: --sandbox, type: str, required: false, help: "a practice folder instead of your real home (fieldkit psua practice-setup makes one)"}
+  effects: [reads-files, writes-files]
+  safety: reversible           # list and analytics read only; backup, pause and remove keep a copy and a journal that undo reads
+  output: own
+  exits: {1: "an action failed", 3: "no screen without a terminal, or remove asked without --yes"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_psua.py"]
+  e2e: {linux: e2e-psua-linux, windows: e2e-psua-windows}
+  skill: skills/fieldkit-skills/SKILL.md
+  person:
+    holds:
+      - "list first: fk psua shows what is installed, read-only"
+      - "pause before remove: a paused plugin comes back"
+      - "undo puts back your last change"
+    twice: "listing again reads the same folders and prints the same list; a second undo restores the change before it"
+  notes: "Brought in from the owner's Desktop copy (version 1.3.0), 2026-12-26 (G19.200). Standard library only. The journal, preferences and practice folder live in FIELDKIT_HOME/psua (default ~/.fieldkit/psua), never beside the code. Colours come from fieldkit/ui/palette.yaml (psua-amber). Prices: fieldkit/psua/pricing.json (one price table under the cost tool: G19.201). Never run remove, disable or keep-only on a real home to try it: use --sandbox."
