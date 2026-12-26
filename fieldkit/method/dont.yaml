@@ -1777,9 +1777,9 @@ rules:
     proof: "tests/planclose_mutations.yaml"
   - id: message.a-new-short-name-is-swept-before-it-merges
     dont: "Merge a new fk short name that prints plan rows without naming it under `content:` in fieldkit/ui/message_rules.yaml, or without a run of the message sweep (tests/test_command_sweep_*.py) on its change."
-    cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Not verified: why the sweep did not run on the change that added the name."
-    do: "A command whose own content is the plan rows gets its line under `content:` with the reason, in the change that adds the short name (as next, rows and progress have). The sweep for a new short name runs before the merge."
-    proof: "tests/test_command_sweep_1.py"
+    cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Cause: tests/testmap.yaml mapped the sweep to fieldkit/aliases.py only, not to fieldkit/desk/aliases.yaml where the names live, so CI skipped it (254 skipped)."
+    do: "A command whose own content is the plan rows gets its line under `content:` with the reason, in the change that adds the short name (as next, rows and progress have). The sweep for a new short name runs before the merge: testmap sends it for the yaml files, a change to the code behind a name runs that name (tests/test_changed_command_sweep.py), and the push gate new-short-name (fieldkit/method/shortname.py) runs each added name through the message rules."
+    proof: "tests/test_new_short_name.py"
 
   - id: loop.a-pass-after-the-reviewers-repair-is-pushed-and-answered
     dont: "Record a pass because the acceptance command passed after the reviewer repaired the work folder, when the repair was never committed, changed no file, or left a point of the review unanswered."
@@ -1787,7 +1787,7 @@ rules:
     do: "roles.fix_itself compares the folder before and after the reviewer (folder_state): files the worker left are no repair. commit_repair commits and pushes the repair and the pass names the commit; no difference is 'nothing was changed'. Each point of the last review needs a POINT line with words (REPAIRED or REASON); a review with no numbers is one point. The report file keeps the verdict, the last review and the repair report whole. A job with no work folder of its own is sent back. `task start` warns when the acceptance command is only `fieldkit integration check`."
     proof: "tests/test_g19171_repair_pass.py"
   - id: ci.a-moved-file-is-searched-in-the-e2e-scripts
-    dont: "Change where a command writes a file (a plan row, a state file, a report) without searching .github/e2e for the old path. A pull request runs only the end-to-end script it changes; every other script first runs on main."
+    dont: "Change where a command writes a file (a plan row, a state file, a report) without searching .github/e2e for the old path. A pull request runs the end-to-end scripts it changes, and the ones that import a file it changes or run a command that file answers (`select` in .github/ci_e2e.py); every other script first runs on main."
     cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
     do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
     proof: ".github/e2e/fast_path.py"

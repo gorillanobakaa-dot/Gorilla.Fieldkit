@@ -419,8 +419,8 @@ def main(argv=None, prog="fieldkit sessions"):
         from ..peers import machine
         return machine.sessions_main(argv[1:])
     if argv[:1] == ["agent-sessions"]:            # merge sessions: agent-sessions -> sessions
-        from ..agentsessions import cli as agentsessions_cli
-        return agentsessions_cli.main(argv[1:])
+        from ..sessioncontrol import engine as sessions_engine    # the Rust reader answers, the old one only as fallback
+        return sessions_engine.agent_sessions_main(argv[1:])
     if argv[:1] == ["sessions-nested"]:           # merge sessions: sessions-nested -> sessions
         from . import nested
         return nested.main(argv[1:])

@@ -198,14 +198,21 @@ def overlay(text, plan, found):
 
 
 def plan_text(rel, root=None):
-    """The plan file with its row files laid over it ('' when the file is not there)."""
+    """The plan file with its row files laid over it ('' when the file is not there). Once a plan was closed, a table
+    line with no row file in the open plan is history and is left out: its old OPEN would open a finished row again."""
     root = Path(root or ROOT)
     try:
         text = (root / rel).read_text(encoding="utf-8")
     except OSError:
         return ""
     rel = str(rel).replace("\\", "/")
-    return overlay(text, rel, load(root)) if rel in PLANS else text
+    if rel not in PLANS:
+        return text
+    found = load(root)
+    from . import planclose
+    if planclose.page(root)["closed"]:
+        text = "\n".join(ln for ln in text.splitlines() if not (m := TABLE_ROW.match(ln)) or m.group(1) in found)
+    return overlay(text, rel, found)
 
 
 def standing_in(cwd=None):

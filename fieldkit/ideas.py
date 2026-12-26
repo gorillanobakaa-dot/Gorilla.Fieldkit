@@ -219,13 +219,15 @@ def _owner_only():
 
 
 def _next_plan_id(data, root):
+    """-> the P number above every one in use: the store, the old table, the row files (open, finished, private) and
+    the closed plans. A finished row's number is never given again (G19.166, G19.167)."""
+    from . import planclose, planrows
     used = [int(m.group(1)) for e in data["ideas"] if e.get("plan_id") and (m := re.fullmatch(r"P(\d+)", e["plan_id"]))]
     p = docs_root(root) / "docs" / "HARNESS-PLAN.md"
     if p.is_file():
         used += [int(x) for x in re.findall(r"^\|\s*P(\d+)\s*\|", p.read_text(encoding="utf-8"), re.M)]
-    rows = docs_root(root) / "docs" / "plan" / "rows"       # P144: the master plan's row files count too
-    used += [int(m.group(1)) for f in (rows.glob("P*.md") if rows.is_dir() else ())
-             if (m := re.fullmatch(r"P(\d+)", f.stem))]
+    ids = {ident for _, ident, *_ in planrows.files(docs_root(root))} | planclose.closed_ids(docs_root(root))
+    used += [int(m.group(1)) for ident in ids if (m := re.fullmatch(r"P(\d+)", ident))]
     return f"P{max(used or [0]) + 1}"
 
 

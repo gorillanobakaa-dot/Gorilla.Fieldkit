@@ -5,9 +5,11 @@ PACKS (2026-12-22). A whole run (main after a merge, nightly, by hand) started o
 jobs filled the account's 40 machines while pull requests waited. A job that is nothing but "check out, Python 3.12,
 one install line, ONE e2e script" (`packable`) now shares a machine with others of the same system, install line and
 check-out depth: `packs` plans them, `.github/ci_e2e_run.py` runs each script by name. Every other job keeps its own
-machine. A pull request is unchanged: it runs the few jobs whose script it changes, each alone; only a pull request
+machine. A pull request runs only the jobs `select` names, each alone; only a pull request
 that changes the pack code itself (`PACK_CODE`) also runs the packs, because they are its proof.
 """
+import ast
+import functools
 import json
 import math
 import os
@@ -74,7 +76,7 @@ def readers(folder=".github/e2e"):
 
 VERB_LINE = re.compile(r'^\s*if args\[:1\] (?:==|in) ([^\n]*?\]\)?):[^\n]*\n((?:(?!\s*if args)[^\n]*\n){0,4})', re.M)
 VERB_HOME = re.compile(r'from \.([\w.]*) import (\w+)|import_module\("\.([\w.]+)\." \+ args\[0\]')
-VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']""")
+VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']|\[\*(?:fk|FK),\s*["']([a-z][\w-]*)["']""")
 
 
 def verb_files(cli="fieldkit/cli.py"):
@@ -100,19 +102,155 @@ def verb_files(cli="fieldkit/cli.py"):
     return out
 
 
+WORDS_TO = re.compile(r"(?:^|_)(?:main|cli)$")
+
+
+def _tree(path):
+    """-> the parsed file, or an empty one: a file that does not parse turns the test jobs red by itself."""
+    try:
+        return ast.parse(Path(path).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, ValueError):
+        return ast.Module(body=[], type_ignores=[])
+
+
+def _imports(node, path):
+    """-> {the name used in the code: (the package file it comes from, the name that was imported)}, also for imports
+    inside a function."""
+    here, out = Path(path).parent.parts, {}
+    for n in ast.walk(node):
+        if not isinstance(n, ast.ImportFrom):
+            continue
+        if n.level:
+            base = "/".join([*here[:len(here) - n.level + 1], *(n.module or "").split(".")]).rstrip("/")
+        elif (n.module or "").split(".")[0] == "fieldkit":
+            base = n.module.replace(".", "/")
+        else:
+            continue
+        for a in n.names:
+            at = (f"{base}/{a.name}.py", f"{base}/{a.name}/__init__.py", f"{base}.py", f"{base}/__init__.py")
+            found = next((p for p in at if Path(p).is_file()), None)
+            if found and found not in ("fieldkit/__init__.py", "fieldkit/cli.py"):
+                out[a.asname or a.name] = (found, a.name)
+    return out
+
+
+def hands_to(path):
+    """-> the package files this file hands the typed words to: it imports them and calls their main or cli
+    (fieldkit/plan.py calls planrows.cli). G19.174: planrows.py holds the row folder; a change of it alone selected no
+    script. Every import would cost ten times as much (docs/plan/rows/G19.174.md has the numbers)."""
+    tree, out = _tree(path), set()
+    names = _imports(tree, path)
+    for c in ast.walk(tree):
+        if isinstance(c, ast.Call):
+            f = c.func
+            if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and WORDS_TO.search(f.attr):
+                out.update(names.get(f.value.id, ())[:1])
+            elif isinstance(f, ast.Name) and f.id in names and WORDS_TO.search(names[f.id][1]):
+                out.add(names[f.id][0])
+    return out - {path}
+
+
+VERB_TABLES = {"METHODS": "fieldkit/method/", "LESSON_TOOLS": ""}
+
+
+def _table_verbs(tree):
+    """-> {verb: file} of the tables of cli.py: `fieldkit ship` is fieldkit/method/ship.py (G19.174)."""
+    out = {}
+    for n in tree.body:
+        table = getattr(n.targets[0], "id", "") if isinstance(n, ast.Assign) else ""
+        if table in VERB_TABLES:
+            for verb, (name, *_) in ast.literal_eval(n.value).items():
+                base = VERB_TABLES[table] + name.replace(".", "/")
+                out.update({verb: p for p in (f"{base}.py", f"{base}/__init__.py") if Path(p).is_file()})
+    return out
+
+
+def _parser_verbs(tree):
+    """-> {verb: files} of the verbs cli.py answers in a function of its own: `st = sub.add_parser("sitrep")`, then
+    `st.set_defaults(fn=cmd_sitrep)`; the files are what that function, and the functions of cli.py it calls, import."""
+    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    calls = sorted((c for c in ast.walk(functions["build_parser"]) if isinstance(c, ast.Call)
+                    and isinstance(c.func, ast.Attribute)), key=lambda c: (c.end_lineno, c.end_col_offset)
+                   ) if "build_parser" in functions else []
+    verb_at = {id(c): c.args[0].value for c in calls if c.func.attr == "add_parser" and c.args
+               and getattr(c.func.value, "id", "") == "sub" and isinstance(c.args[0], ast.Constant)}
+    named = sorted((n.lineno, n.targets[0].id, verb_at.get(id(n.value))) for n in ast.walk(functions.get("build_parser", tree))
+                   if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and isinstance(n.value, ast.Call))
+    out = {}
+    for c in calls:
+        fn = next((k.value.id for k in c.keywords if k.arg == "fn" and isinstance(k.value, ast.Name)), "")
+        if c.func.attr != "set_defaults" or fn not in functions:
+            continue
+        on = c.func.value                                 # the last name given before this line: names are used again
+        verb = verb_at.get(id(on)) or next((v for line, name, v in reversed(named)
+                                            if name == getattr(on, "id", None) and line <= c.lineno), None)
+        if not verb:
+            continue
+        todo, seen = [fn], set()
+        while todo:
+            name = todo.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            out.setdefault(verb, set()).update(f for f, _ in _imports(functions[name], "fieldkit/cli.py").values())
+            todo += [x.func.id for x in ast.walk(functions[name]) if isinstance(x, ast.Call)
+                     and isinstance(x.func, ast.Name) and x.func.id in functions]
+    return out
+
+
+def verb_code(wanted=None, cli="fieldkit/cli.py"):
+    """-> {verb: every file that answers it}: its own file or files, and each file those hand the words to.
+    `wanted`: only these verbs (reading the files of all 220 takes 11 s on a laptop)."""
+    tree = _tree(cli)
+    code = _parser_verbs(tree)
+    code.update({v: {f} for v, f in {**_table_verbs(tree), **verb_files(cli)}.items()})
+    code = {v: files for v, files in code.items() if wanted is None or v in wanted}
+    step = functools.lru_cache(None)(hands_to)
+    for files in code.values():
+        todo = list(files)
+        while todo:
+            new = step(todo.pop()) - files
+            files |= new
+            todo += new
+    return code
+
+
+def _helper_verbs(tree):
+    """-> the verbs a script runs through a helper of its own: `def fk(*args)` that runs
+    `[sys.executable, "-m", "fieldkit", *args]`, called as `fk("plan", "master")` (one_master_plan.py, G19.174)."""
+    out = set()
+    for f in ast.walk(tree):
+        if not isinstance(f, ast.FunctionDef) or not f.args.vararg:
+            continue
+        runs = any(isinstance(a, ast.Constant) and a.value == "fieldkit" and isinstance(b, ast.Starred)
+                   and getattr(b.value, "id", "") == f.args.vararg.arg
+                   for x in ast.walk(f) if isinstance(x, ast.List) for a, b in zip(x.elts, x.elts[1:]))
+        for c in ast.walk(tree) if runs else ():
+            if isinstance(c, ast.Call) and getattr(c.func, "id", "") == f.name:
+                first = c.args[len(f.args.args):][:1]
+                out.update(a.value for a in first if isinstance(a, ast.Constant) and isinstance(a.value, str))
+    return out
+
+
+def verbs_used(script):
+    """-> every verb the script runs, in each of the forms the scripts use."""
+    found = VERB_USE.findall(Path(script).read_text(encoding="utf-8"))
+    return {a or b or c for a, b, c in found} | _helper_verbs(_tree(script))
+
+
 def verb_readers(folder=".github/e2e"):
-    """-> {a file of the package: the e2e scripts that run its command line verb}, from `fieldkit VERB` in each script."""
-    files, out = verb_files(), {}
-    for script in sorted(Path(folder).glob("*.py")):
-        for a, b in VERB_USE.findall(script.read_text(encoding="utf-8")):
-            if files.get(a or b):
-                out.setdefault(files[a or b], set()).add(script.as_posix())
+    """-> {a file of the package: the e2e scripts that run a command line verb it answers}."""
+    used, out = {s.as_posix(): verbs_used(s) for s in sorted(Path(folder).glob("*.py"))}, {}
+    code = verb_code(set().union(*used.values()))
+    for script, verbs in used.items():
+        for f in set().union(*(code.get(v, ()) for v in verbs)):
+            out.setdefault(f, set()).add(script)
     return out
 
 
 def select(paths):
     """A pull request runs the e2e jobs whose own script it adds or changes, so a new proof proves itself before the
-    merge, and the ones whose script imports a file it changes. Every other e2e job runs on main after the merge and
+    merge, and the ones whose script imports a file it changes or runs a command that file answers (verb_code). Every other e2e job runs on main after the merge and
     nightly (the GitHub fast path, G3)."""
     scripts = [p for p in paths or [] if p.startswith(".github/e2e/") and p.endswith(".py")]
     read = {}
