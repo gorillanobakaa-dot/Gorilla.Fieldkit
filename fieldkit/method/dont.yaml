@@ -1946,3 +1946,8 @@ rules:
     cost: "2026-12-26 20:26-20:35: the send-off check of the new cleaner short names started the cleaner in a copy; each start called try_elevate and the owner saw the administrator prompt again and again until Zero stopped the job."
     do: "Asking is a person's choice at a real terminal: opt-in switch --elevate, and the asking function says no when stdin is not a terminal or CI, PYTEST_CURRENT_TEST or FIELDKIT_SWEEP_MARK is set (mapper.may_ask_admin). Cookbook: ai-clean-slate, step A0."
     proof: "tests/test_aiclean_no_admin_prompt.py"
+  - id: gate.the-send-off-check-runs-the-committed-state
+    dont: "Run the send-off check (`fieldkit ship preflight`) before committing a repair: it works on a copy of the COMMITTED state, so an uncommitted repair is not in what it runs."
+    cost: "2026-12-26 20:35-20:43: round two ran the check before committing the repair; the check ran the old committed cleaner, the owner got the administrator prompt again and Zero stopped the job."
+    do: "Commit the repair first, then run the check; after each repair commit again before the next run. Proof: the commit this rule came with."
+    proof: "tests/test_aiclean_no_admin_prompt.py"
