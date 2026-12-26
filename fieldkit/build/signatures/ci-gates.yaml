@@ -1165,3 +1165,11 @@ signatures:
   source: "PR 3435 run 51962731902 on 2026-12-26 14:45, shard (ubuntu-latest, 3) and shard (windows-latest, 8): AssertionError: assert ['lex/thread.py'] == []"
   cause: "A new tool printed its NEXT line with print(..., file=sys.stderr). Every tool's next step on the error stream goes through readable.err, so it stands out at a terminal the same way everywhere."
   fix: "In the file the assertion names, replace print(TEXT, file=sys.stderr) with readable.err(TEXT) for the line that holds NEXT (from .. import readable). Same words, nothing else changes."
+
+- id: ci-cookbook-step-put-between-pinned-steps
+  pattern: "test_a_step_goes_between_two_others: AssertionError: assert \\('Z1', '[^']+', 'C4'\\) == \\('Z1', 'C3', 'C4'\\)"
+  whole_log: true
+  gate: tests/test_cookbook_door.py
+  source: "PR 3446 run 51968247608 on 2026-12-26 15:30, both systems: assert ('Z1', 'C2b', 'C4') == ('Z1', 'C3', 'C4')"
+  cause: "A step was typed by hand between C2 and C3 of the procedure 'change'. A test of the cookbook's own door adds a step after C2 of the real cookbook and expects C3 to follow."
+  fix: "Put the new step where no test names its neighbours (after C4b), or add it with `fieldkit cookbook add ID PROCEDURE --after STEP`. Before a hand edit, search tests/ for the ids of the two steps around it."
