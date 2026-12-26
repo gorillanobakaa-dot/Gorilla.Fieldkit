@@ -90,13 +90,38 @@ def skipped(text: str) -> list:
     return [f"{i} ({(why or 'no reason').strip()[:60]})" for i, why in _SKIPPED.findall(text)]
 
 
-# a test that asks for a console fails where there is none (the merge queue, a service): WinError 50, 6 or 87
-_NO_CONSOLE = re.compile(r"WinError (?:50|6|87)\b|The request is not supported|[Ii]nappropriate ioctl|not a (?:tty|terminal)")
+# a test that asks for a console fails where there is none (the merge queue, a service): the test's own OSError line
+# says WinError 50 or ENOTTY. An assertion that merely says "terminal", or another WinError, is a real failure.
+_NO_CONSOLE = re.compile(r"^E\s+OSError: (?:\[WinError 50\]|\[Errno 25\] Inappropriate ioctl)", re.M)
 
 
 def needs_console(text: str) -> bool:
     """True when the failure is the lack of a console, which no test can answer (G19.172)."""
     return bool(_NO_CONSOLE.search(text))
+
+
+def _first_failed(out: str) -> str:
+    return next((x.split()[1] for x in out.splitlines() if x.startswith(("FAILED ", "ERROR "))), "")
+
+
+def _run_chosen(root, ids, run):
+    """-> (the run that ended the loop, the notes). A test that failed only for lack of a console is named, left out,
+    and the rest runs again inside the same time limit; any other failure ends the loop."""
+    import time
+    end, notes = time.monotonic() + LIMIT_S, []
+    while ids:
+        left = end - time.monotonic()
+        if left <= 0:
+            return None, notes
+        r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left, stdin=subprocess.DEVNULL)
+        out = (r.stdout or "") + (r.stderr or "")
+        bad = _first_failed(out)
+        if r.returncode != 1 or not bad or bad not in ids or not needs_console(out):
+            return r, notes
+        notes.append(f"{bad} (needs a console)")
+        ids = [i for i in ids if i != bad]
+    return None, notes
 
 
 def gate(root, base="main", run=fkproc.run):
@@ -106,21 +131,16 @@ def gate(root, base="main", run=fkproc.run):
     if not ids or importlib.util.find_spec("pytest") is None:
         return None
     try:
-        r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMIT_S,
-                stdin=subprocess.DEVNULL)
+        r, notes = _run_chosen(root, ids, run)
     except (subprocess.TimeoutExpired, OSError):
         return None                                   # slow is not wrong: CI decides
+    note = ("NOTE: not checked on this computer, CI decides: " + "; ".join(notes)) if notes else None
+    if r is None:
+        return note
     if r.returncode == 0 and (left := skipped(r.stdout or "")):
-        return "NOTE: not checked on this computer, CI decides: " + "; ".join(left[:MOST])
+        return "NOTE: not checked on this computer, CI decides: " + "; ".join(notes + left)[:600]
     if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
-        return None
-    return _failed(r)
+        return note
+    return f"a test this change adds or edits fails on this computer: {_failure((r.stdout or '') + (r.stderr or ''))}"
 
 
-def _failed(r):
-    """-> the refusal of a test that failed here; a failure that is only the lack of a console is a NOTE (G19.172)."""
-    out = (r.stdout or "") + (r.stderr or "")
-    if needs_console(out):
-        return f"NOTE: not checked on this computer (it needs a console), CI decides: {_failure(out)[:300]}"
-    return f"a test this change adds or edits fails on this computer: {_failure(out)}"

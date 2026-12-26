@@ -28,18 +28,47 @@ def test_failure_names_an_error_line():
     assert "tests/test_a.py::test_x" in newtests._failure(text)
 
 
-def test_console_test_is_a_note_not_a_failure(monkeypatch, tmp_path):
-    monkeypatch.setattr(newtests, "chosen", lambda *a, **k: ["tests/test_a.py::test_x"])
-    out = "FAILED tests/test_a.py::test_x - OSError: [WinError 50] The request is not supported\nE   OSError: [WinError 50]"
-    run = lambda *a, **k: types.SimpleNamespace(returncode=1, stdout=out, stderr="")
-    said = newtests.gate(tmp_path, run=run)
+def _seq(*outs):
+    it = iter(outs)
+
+    def run(*a, **k):
+        code, out = next(it)
+        return types.SimpleNamespace(returncode=code, stdout=out, stderr="")
+    return run
+
+
+IDS = ["tests/test_a.py::test_x", "tests/test_a.py::test_y"]
+CONSOLE = "FAILED tests/test_a.py::test_x - OSError: [WinError 50]\nE   OSError: [WinError 50] The request is not supported"
+
+
+def _gate(monkeypatch, tmp_path, *outs):
+    monkeypatch.setattr(newtests, "chosen", lambda *a, **k: list(IDS))
+    return newtests.gate(tmp_path, run=_seq(*outs))
+
+
+def test_console_test_is_a_note_and_the_rest_runs(monkeypatch, tmp_path):
+    said = _gate(monkeypatch, tmp_path, (1, CONSOLE), (0, "2 passed"))
     assert said.startswith("NOTE") and "tests/test_a.py::test_x" in said
 
 
+def test_console_failure_then_real_failure_refuses(monkeypatch, tmp_path):
+    real = "FAILED tests/test_a.py::test_y - assert 2 == 1\nE   assert 2 == 1"
+    assert not _gate(monkeypatch, tmp_path, (1, CONSOLE), (1, real)).startswith("NOTE")
+
+
+def test_other_winerror_refuses(monkeypatch, tmp_path):
+    out = "FAILED tests/test_a.py::test_x - OSError: [WinError 87]\nE   OSError: [WinError 87] The parameter is incorrect"
+    assert not _gate(monkeypatch, tmp_path, (1, out)).startswith("NOTE")
+
+
+def test_assertion_about_a_terminal_refuses(monkeypatch, tmp_path):
+    out = "FAILED tests/test_a.py::test_x - AssertionError\nE   AssertionError: this is not a terminal"
+    assert not _gate(monkeypatch, tmp_path, (1, out)).startswith("NOTE")
+
+
 def test_real_failure_still_refuses(monkeypatch, tmp_path):
-    monkeypatch.setattr(newtests, "chosen", lambda *a, **k: ["tests/test_a.py::test_x"])
-    run = lambda *a, **k: types.SimpleNamespace(returncode=1, stdout="FAILED tests/test_a.py::test_x - assert 2 == 1", stderr="")
-    assert not newtests.gate(tmp_path, run=run).startswith("NOTE")
+    out = "FAILED tests/test_a.py::test_x - assert 2 == 1"
+    assert not _gate(monkeypatch, tmp_path, (1, out)).startswith("NOTE")
 
 
 def test_third_equal_refusal_is_told_once(tmp_path, monkeypatch):
