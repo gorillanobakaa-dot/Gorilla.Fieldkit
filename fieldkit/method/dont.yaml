@@ -129,6 +129,11 @@ rules:
     cost: "2026-12-25: one quiet keeper round started 16 `gh` programs (the token 4 times, the open pull requests 5 times, the workflow runs once per status), and each `gh` on Windows starts `tzutil` twice: 46 to 97 programs and 7 to 68 CPU-seconds per round, every 5 minutes, against a budget of 25 and 5."
     do: "Read each list once at the start of the round and hand it to the parts that need it; never reuse an answer after the round changed something on GitHub (a merge, a label, a push)."
     proof: "open: G19.132 (one keeper round reads GitHub once)"
+  - id: loop.a-part-with-the-same-input-starts-nothing
+    dont: "Let a part of a keeper round fetch or ask git again when the files it rests on and GitHub's main are what they were."
+    cost: "2026-12-26: six quiet rounds started 60 to 116 programs against a budget of 25; installed_sync (2 to 74 CPU-seconds) and stale_checkout (2 to 7) fetched and ran several git questions every round; combo_guard asked GitHub two questions per green pull request every round about the same two commits (16 of 41 programs with 8 of them waiting). The first test of the budget ran two parts and never a round, so it could not see that."
+    do: "One cheap question first: `installed.level_with_remote` (HEAD and origin/main read from files, one `git ls-remote` per repository per round, kept in the round only). Level means return at once; any doubt or failed read runs the full work as before. A branch no fetch can give an upstream is not fetched (`sync.never_upstream`). A fact about two commits is kept while both stay the same. A skip needs proof that is current: an old or failed list proves nothing. Count programs over one whole `keeper.tick`, per part, never over chosen parts."
+    proof: "tests/quiet_round_mutations.yaml"
   - id: loop.what-starts-with-the-computer-is-read-by-a-tool
     dont: "Trust that a timer was registered the way the code wrote it, look for a logon start by hand in Task Scheduler, or list a helper program (Autoruns) without ever running it."
     cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."
@@ -1816,6 +1821,11 @@ rules:
     cost: "2026-12-26: Zero checked fifteen finished rows against main; ten had a gap. Four points had no test (a way out of a send-back with one mutation row, a second round that opens no second pull request, a repair gate that never stops a merge, silence that moves no seat), eleven state lines still said \"not merged\" or \"waits for CI\", and one row listed a built part as not built."
     do: "Each built point names its test (file::name) in the row; when the pull request merges, the same job or the next one rewrites the state line with the pull request, the main commit and what is NOT verified."
     proof: "docs/plan/closed/2026-12-11--2026-12-26/rows/G19.161.md"
+  - id: hook.a-shown-note-has-a-budget-per-section
+    dont: "Cut a note at the hook's limit with a slice, so the end of the longest section falls off unseen."
+    cost: "2026-12-26: Zero's anchor was 37,081 characters; the hook cut it inside standing order 15, and every compaction paid for text nobody saw."
+    do: "The file keeps everything. The shown text gives every section a share of the limit (the inbox and the plan too: any list grows in a months-long run) and the most important one all the rest. A list too long keeps its newest rows with their numbers, and one line counts what is shortened and left out with the command that shows it. Measure it: fieldkit zero anchor show --shown (exit 3 over the limit)."
+    proof: tests/test_zero_anchor.py
   - id: message.one-key-set-on-every-list-and-a-dead-key-says-so
     dont: "Give two commands for one job different key sets, close a screen at once after an answer, or let a key that does nothing pass without a word."
     cost: "2026-12-26: `fk review` took a, p, f and `fk inbox list` took a, f, d. After `a` on one request the screen closed at once and the next `a` went to the shell. `a` at a page line turned the page silently. The owner could not tell what approves where."
@@ -1831,3 +1841,8 @@ rules:
     cost: "2026-12-26: the owner approved a guard change at 08:37. Green at 09:32, it was left out by the merge train four times with no next step, while `ci-wait --merge` said three times that the train merges it. An hour later it was still open, and after 45 minutes the waiter would have merged any guard change unread."
     do: "The tool that refuses names the command that takes the change (batch._refused_here). The waiter asks the same rule as the push gate (train.owner_door, ownerfiles.finding): with the owner's yes it merges at once, without it nowhere, and says which file."
     proof: "tests/test_train_first.py"
+  - id: ci.a-count-for-every-agent-is-proved-by-one-fixture-each
+    dont: "Close a row that says every agent is counted after testing two of them, or call a first install fetched because the fetch worked on the laptop that wrote it."
+    cost: "2026-12-26 (row G17.29): the weekly cost was proved for Claude Code and Gorilla OpenCode only; Codex, Antigravity, agy, Claude Desktop and the five stores that are not read had no test, and no CI job fetched the ready program on Linux."
+    do: "Each adapter gets one hand-made fixture (tests/fixtures/agent_stores) and one count test, or a not_read sentence the test holds word for word; a swap row in tests/session_agents_mutations.yaml for each. The fetch runs on a clean ubuntu job (.github/e2e/auditbin_fetch.py); a system with no job (macOS) is named as not proven."
+    proof: "tests/test_session_one_reader.py"

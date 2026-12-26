@@ -437,8 +437,16 @@ class Ports(HookPorts):
     def prs(self):
         g = self.gh()
         self._runs_now = self._unfinished = self._newest = None      # a new list of PRs is a new pass: the rest is asked again
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
+        from . import slotfill
+        for name in ("open_prs", "row_requests"):        # worked out from an older list
+            slotfill.round_forget(name)
+        ask = ("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX), "--json",
+               "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels,statusCheckRollup")
+        try:                                             # G19.132: one list, `row_requests_listed` reads its files
+            rows = g._json(*ask[:-1], ask[-1] + ",files")
+            slotfill.round_keep(("open_prs",), {"rows": rows or []})
+        except Exception:  # noqa: BLE001 - too much for one answer (1,000 requests with their files): the list as before
+            rows = g._json(*ask)
         self._rollups = {r.get("headRefOid"): r.get("statusCheckRollup") for r in rows or []}
         self.train_green = self._train_green(g, rows or [])
         return rows
@@ -483,14 +491,25 @@ class Ports(HookPorts):
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
 
+    def main_head(self):
+        """-> the commit GitHub's main is on, asked once per round and again after a rule changed something; "" unreadable."""
+        from . import slotfill
+        g = self.gh()
+        key = ("remote_main", "head", g.slug)
+        return slotfill.round_kept(key) or slotfill.round_keep(key, g.base_head())
+
     def combo_clash(self, n, head, depth):               # rule combo_guard (F4): -> what main changed that the PR also touches
+        """[] = proven clear for this main and this head; None = GitHub did not say, so nothing is proven."""
         from . import combo
         g = self.gh()
-        main = g.base_head()
+        main = self.main_head()
         base = g.merge_base("main", head) if main else ""
-        if not base or base == main:
+        if not base:
+            return None
+        if base == main:
             return []
-        return combo.clash(g.files(n), g.changed_between(base, main), depth)
+        mine, theirs = g.files(n), g.changed_between(base, main)
+        return combo.clash(mine, theirs, depth) if mine and theirs else None
 
     def master_copy(self):                               # rule master_copy
         from .. import masterplan
@@ -501,6 +520,8 @@ class Ports(HookPorts):
         tree = installed.locate()
         if not tree or not (Path(tree) / ".git").exists():
             return None
+        if installed.level_with_remote(tree):            # G19.132: GitHub's main is what the tree holds: no fetch
+            return {"tree": str(tree), "verdict": "OK", "quick": True}
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
@@ -530,11 +551,14 @@ class Ports(HookPorts):
                         updated_folder(self.repo))
 
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
-        from ..core import sync
+        from ..core import installed, sync
         rows = []
         for r in sync.repos():
             try:
-                row = sync.state(r, fetch=True)
+                if installed.level_with_remote(r):       # G19.132: nothing arrived: no fetch, no git questions
+                    rows.append({"repo": str(r), "ok": True, "verdict": "IN-SYNC", "quick": True})
+                    continue
+                row = sync.never_upstream(r) or sync.state(r, fetch=True)    # no fetch can give this branch an upstream
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
                 rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
@@ -910,11 +934,21 @@ class Ports(HookPorts):
         return jobtruth.lookup(t, {r["url"]: r for r in self.newest_prs()})
 
     def row_requests(self):
-        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them).
-        A parked one holds no row: nobody works on it."""
+        """-> {plan row: number of the open pull request that changes its file}; one question (1.1 s for 39 of them),
+        asked NOW: a start rests on it."""
         g = self.gh()
-        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
-                       "--json", "number,headRefName,files") or []
+        return self._rows_held(g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", str(self.PRS_MAX),
+                                       "--json", "number,headRefName,files") or [])
+
+    def row_requests_listed(self):
+        """The same from the open list this round already read (G19.132); asked when the round keeps none: the read
+        failed, or a rule changed something since."""
+        from . import slotfill
+        kept = slotfill.round_kept(("open_prs",))
+        return self._rows_held(kept["rows"]) if kept else self.row_requests()
+
+    def _rows_held(self, rows):
+        """A parked request holds no row: nobody works on it."""
         return {Path(f["path"]).stem: r["number"] for r in rows if not self.parked(r.get("headRefName") or "")
                 for f in r.get("files") or [] if f["path"].startswith(("docs/plan/rows/", "docs/plan/done/"))}
 
@@ -1508,20 +1542,41 @@ def rule_behind_update(p, cfg, st, ctx):
     return out
 
 
+def _combo_clear(p, st, depth):
+    """-> (GitHub's main now, the record of requests proven clear against that ONE main; a new main or depth starts it empty)."""
+    clear = st.setdefault("combo_clear", {})     # G19.132: two commits never change
+    main_head = getattr(p, "main_head", None)
+    main = main_head() if main_head else ""
+    if clear.get("main") != main or clear.get("depth") != depth:
+        clear.clear()
+        clear.update(main=main, depth=depth, heads=[])
+    return main, clear
+
+
+def _combo_candidate(pr, key, st, ctx):
+    """A CLEAN request with auto-merge on and green CI that was not asked about at this head."""
+    if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
+        return False
+    return key not in st["done"] and ctx["ci"](pr["headRefOid"])[0] == "green"
+
+
 def rule_combo_guard(p, cfg, st, ctx):
     """F4: a CLEAN PR with auto-merge on and green CI whose files (or folders) main changed since its CI ran gets
     update-branch once per head: its CI then tests the real combination before GitHub merges it. Others are not touched."""
     out, depth = [], int(cfg.get("depth", 2))
     for pr in ctx["prs"]:
         n, head = pr["number"], pr["headRefOid"]
-        if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
-            continue
         key = f"combo:{n}:{head}"
-        if key in st["done"] or ctx["ci"](head)[0] != "green":
+        if not _combo_candidate(pr, key, st, ctx):
             continue
+        main, clear = _combo_clear(p, st, depth)
+        if main and head in clear["heads"]:
+            continue                             # 2026-12-26: two questions per green request in every round, same answer
         probe = getattr(p, "combo_clash", None)
         hit = probe(n, head, depth) if probe else []
         if not hit:
+            if main and hit is not None:
+                clear["heads"].append(head)
             continue
         ok, msg = p.update_branch(n, head)
         st["done"][key] = ctx["stamp"]
@@ -2771,7 +2826,7 @@ def refill(p, cfg, st, ctx):
     (2026-12-23, 08:30-10:30: a job lasted 6.5 minutes, a place was filled from the plan once per pass, every 15
     minutes: 286 of 480 place-minutes were used). A repair that found no place in the pass before keeps its turn: until
     one started, a place that comes free is left for it, as before this change."""
-    from . import waiting
+    from . import slotfill, waiting
     if not getattr(p, "free_slots", None):
         return
     newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
@@ -2781,6 +2836,7 @@ def refill(p, cfg, st, ctx):
         rc = cfg["rules"].get(name) or {}
         if not rc.get("enabled") or name not in RULES or (name == "waiting_start" and not waiting.items()):
             continue
+        had = len(ctx["actions"])
         try:
             ctx["led"] = p.ledger()
             if p.free_slots(ctx["led"]) > 0:
@@ -2789,6 +2845,7 @@ def refill(p, cfg, st, ctx):
                 return
         except Exception as e:  # noqa: BLE001 - the pass goes on; the next look or the next pass starts it
             ctx["actions"].append(_act(name, "refill", f"looking for a free place failed: {type(e).__name__}: {str(e)[:120]}", False))
+        slotfill.round_changed(ctx["actions"][had:])     # G19.132
 
 
 def between_rules(p, cfg, st, ctx):
@@ -2811,11 +2868,14 @@ def _look_between(p, cfg, st, ctx):
     rc = cfg["rules"].get("batch_join") or {}
     if not (rc.get("enabled") and rc.get("run", True) and "batch_join" in RULES):
         return
+    from . import slotfill
+    had = len(ctx["actions"])
     try:
         fresh = dict(ctx, prs=p.prs())
         ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
     except Exception as e:  # noqa: BLE001 - GitHub did not answer: the next look asks again
         ctx["actions"].append(_act("batch_join", "between", f"looking for a batch failed: {type(e).__name__}: {str(e)[:120]}", False))
+    slotfill.round_changed(ctx["actions"][had:])         # G19.132: the batch rule changed something, or broke halfway
 
 
 def tick(p=None, cfg=None, now=None, dry=False):
@@ -2888,15 +2948,19 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 # after the ordered jobs have started: this reads the CI of every open PR (2026-12-22: 37 reads one after
                 # another stood before the first start)
                 alarmed = True
+                mark("between")                          # each step has its own name in loops.jsonl (G19.132)
                 refill(p, cfg, st, ctx)                  # a free place is taken before the slow rules (2026-12-23: the
                 looked = time.monotonic()                # first start came 4 min 43 s into the pass, behind plan_flip's 193 s)
+                mark("refill")
                 read_ci(cache, prs, lambda sha: p.ci_state(sha))
+                mark("read_ci")
                 slots_alarm(p, cfg, st, ctx)
+                mark("slots_alarm")
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
                 continue
             mark("between")
-            cpu0, wall0 = time.process_time(), time.monotonic()
+            cpu0, wall0, had = time.process_time(), time.monotonic(), len(ctx["actions"])
             try:
                 new = fn(p, rc, st, ctx)
                 ctx["actions"] += new
@@ -2904,6 +2968,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others
                 ctx["actions"].append(_act(name, name, f"rule failed: {type(e).__name__}: {str(e)[:140]}", False))
+            _sf.round_changed(ctx["actions"][had:])      # G19.132: it did something, or broke halfway: GitHub is asked again
             used = time.process_time() - cpu0
             mark(name)
             if used >= SLOW_RULE_CPU_S:                  # the next profile names the cost without a new run
@@ -2917,6 +2982,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
                 st.get("slow_walls", {}).pop(name, None)
             if name not in STARTS_FIRST and time.monotonic() - looked >= REFILL_EVERY_S:
                 between_rules(p, cfg, st, ctx)
+                mark("look_between")
                 looked = time.monotonic()
         for k in ctx["retry"]:
             st["done"].pop(k, None)
