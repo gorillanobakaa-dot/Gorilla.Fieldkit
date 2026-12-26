@@ -359,6 +359,8 @@ _PHRASES = {
 def main(argv: list[str] | None = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     pos, flags = _extract_flags(raw)
+    if "--help" in pos or "-h" in pos:
+        pos = ["help"]
     if not pos:
         if _no_tty(flags):
             print_help()
