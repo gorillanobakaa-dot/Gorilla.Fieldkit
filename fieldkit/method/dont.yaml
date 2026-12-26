@@ -1881,7 +1881,7 @@ rules:
     cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
     do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
     proof: "tests/test_planrows_duplicates.py"
-  - id: github.a-set-aside-pull-request-is-refused-at-the-merge-door
+  - id: gate.a-set-aside-pull-request-is-refused-at-the-merge-door
     dont: "Let one of several ways to merge read a hold, a set-aside note or a label, and trust the others to leave the pull request alone."
     cost: "2026-12-26: Zero set a pull request aside because it turned a test red in every batch until a repair was on main. The merge train respected it. The keeper's rule for a finished job with a green open pull request started the direct merge 33 minutes later, and that command never read the note. Main carried the change without its repair."
     do: "A hold is checked at the door every merge goes through (train.merge_door reads train.set_aside), never in each caller. The refusal says why and how it goes back: `fieldkit ship ready N`. To find who merged a pull request: its events on GitHub give the minute; state/keeper/keeper.jsonl names the rule and the command at that minute."
