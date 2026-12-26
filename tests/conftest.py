@@ -251,7 +251,8 @@ def loop_parts_empty():
     """A run of a loop is a new process: a test that runs keeper.tick or marks a part (fieldkit.hog.registry) asks for this,
     with `pytestmark = pytest.mark.usefixtures("loop_parts_empty")` (G19.159 part 3). It has a patcher of its own, so a
     test's monkeypatch.undo() cannot put the real tables back mid-test; at the end the real ones are back untouched and the
-    leak guard (tests/conftest.py, after the fixtures) still sees any test that leaks without it."""
+    leak guard (tests/conftest.py, after the fixtures) still sees any test that leaks without it. A test that asks for it must not
+    patch these tables itself with the shared monkeypatch: that one is undone AFTER this fixture and would leave its own value."""
     from fieldkit.hog import registry
     mp = pytest.MonkeyPatch()
     for name in ("_PARTS", "_PART_KIDS"):

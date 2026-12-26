@@ -53,7 +53,6 @@ def test_a_round_names_its_costly_rules(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
     monkeypatch.setattr(keeper, "is_open", lambda *a: False)
     monkeypatch.setattr(keeper, "slots_alarm", lambda *a: None)
-    monkeypatch.setattr(registry, "_PARTS", {})
     clock = [0.0]
     monkeypatch.setattr(time, "process_time", lambda: clock[0])
 
