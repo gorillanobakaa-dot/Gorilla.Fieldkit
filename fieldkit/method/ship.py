@@ -565,7 +565,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         from . import train as _train
         try:                                       # P54: pushing with --auto IS the declaration of "final"
             _train.record_pushed(repo, branch, sha)
-            d = _train.declare(repo, pr["number"], _train.GH(repo, run=run), sha, {})
+            d = _train.declare(repo, pr["number"], _train.GH(repo, run=run), sha, {}, on_train=True)
         except Exception as e:  # noqa: BLE001
             d = {"ok": False, "error": f"{type(e).__name__}: {e}"}
         if not d.get("ok"):

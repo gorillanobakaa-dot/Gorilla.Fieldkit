@@ -97,8 +97,8 @@ class FakeGH:
         self.comments[n].append(body)
         return True, ""
 
-    def label(self, n, add=True):
-        (self._prs[n]["labels"].add if add else self._prs[n]["labels"].discard)(train.LABEL)
+    def label(self, n, add=True, name=None):
+        (self._prs[n]["labels"].add if add else self._prs[n]["labels"].discard)(name or train.LABEL)
         return True, ""
 
     def leave(self, n):
@@ -854,3 +854,33 @@ def test_a_cancelled_run_is_told_apart_from_a_failed_one():
     assert train.ci_verdict(runs(shard="failure", lint="cancelled") + top, "a" * 40)[1].startswith("CI failed")
     assert train.ci_verdict(runs(lint="success") + top, "a" * 40)[1].startswith("CI failed")
     assert train.ci_verdict(runs(shard="cancelled") + top, "a" * 40)[0] == "red", "never green"
+
+
+def test_one_more_commit_then_final_again_goes_back_on_the_train(world):
+    """G19.185 (2026-12-26): `ship ready PR --pending` took the train label off and the next `ship ready PR` put only
+    the declaration back, so a green, declared change waited for ever with no line saying why. A change that was on
+    the train goes back on it; one that never was, or that was withdrawn, does not."""
+    w, gh = world, world["gh"]
+    a = session_pr(w, 1, "feat/a", "b.txt")
+    b = session_pr(w, 2, "feat/b", "y.txt")
+    c = session_pr(w, 3, "feat/c", "q.txt")
+    for n, d in ((1, a), (2, b), (3, c)):
+        assert train.ready(d, n, gh)["state"] == "declared"
+    gh._prs[1]["labels"].add("train")                    # `ship push --auto` put 1 and 3 on the train; 2 never was
+    gh._prs[3]["labels"].add("train")
+    assert train.ready(a, 1, gh, pending="one more commit")["state"] == "not-final"
+    assert train.ready(b, 2, gh, pending="one more commit")["state"] == "not-final"
+    assert train.ready(c, 3, gh, withdraw=True)["state"] == "not-final"
+    assert not {"train", train.LABEL} & (gh._prs[1]["labels"] | gh._prs[2]["labels"] | gh._prs[3]["labels"])
+    for n, d in ((1, a), (2, b), (3, c)):
+        assert train.ready(d, n, gh)["state"] == "declared"
+    assert gh._prs[1]["labels"] == {"train", train.LABEL}, "it was on the train: final again puts it back"
+    assert gh._prs[2]["labels"] == {train.LABEL}, "never on the train: only declared"
+    assert gh._prs[3]["labels"] == {train.LABEL}, "withdrawn on purpose: only declared"
+    gh.label = lambda n, add=True, name=None: (name is None, "label refused")
+    assert train.ready(a, 1, gh, pending="again")["state"] == "not-final"
+    got = train.ready(a, 1, gh)
+    assert got["state"] == "not-on-train" and not got["ok"] and "label refused" in got["error"]
+    gh.markers = lambda n: 1 / 0                         # the comments cannot be read: declared, and said
+    got = train.ready(a, 1, gh)
+    assert got["state"] == "declared" and "could not be read" in got["next"]

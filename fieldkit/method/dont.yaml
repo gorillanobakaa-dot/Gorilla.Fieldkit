@@ -1800,6 +1800,16 @@ rules:
     cost: "2026-12-25 23:50: docs/plan/rows held 853 files, 939,600 characters, about 235,000 tokens read whole; 34 were unfinished (12,300 tokens). The folder grew by about 13 rows a day."
     do: "A finished row moves to docs/plan/done in the change that finishes it (`fieldkit plan row ID --state DONE...`; strays: `fieldkit plan rows --tidy`). A finished plan closes with `fieldkit plan master close` (fk plan-close): a review of each unfinished row, then docs/plan/closed/FIRST--LAST with SHA256SUMS; `fieldkit plan master verify` and the push gate plan-closed keep it unchanged. The close takes every source a reader counts (row files AND the old plan tables), refuses two files of one id or an unreadable row before any change, builds the folder whole before the open plan follows (a close cut short goes on with the same command), and a failed git read is NOT CHECKED (review of PR 3362: 21 left became 155 on a copy of the real plan)."
     proof: "tests/planclose_mutations.yaml"
+  - id: owner.a-question-gets-the-facts-of-this-case-in-the-language-it-was-asked
+    dont: "Answer an owner question that says it is not rhetorical with general causes, or in another language than the one the owner wrote."
+    cost: "2026-12-26 13:40 to 13:52: the owner asked why six small changes took days, four times; three answers gave general causes, one came in Spanish to an English question. About 12 minutes and four messages of the owner's, and their trust."
+    do: "Answer in the language of the owner's message. First line: the answer to the exact question, with this case's numbers (which changes, how many test runs, how many minutes each, which reds). Read the logs first; say NOT verified where no log was read."
+    proof: "open: no program can tell whether an answer fits its question; the reply-language line waits in the owner's rules file (inbox 696)"
+  - id: loop.final-again-goes-back-on-the-train
+    dont: "Take a change off the merge train for one more commit and, when it is declared final again, put back only the declaration."
+    cost: "2026-12-26 12:40: a green, declared change waited with no train label after `ship ready PR --pending` and `ship ready PR`; no batch took it and no line said why, until a person read its labels."
+    do: "`ship ready PR --pending` writes into its comment that the change was on the train; the next `ship ready PR` reads that and puts the label back, or fails with state not-on-train (train._final, train._was_on_train). A change withdrawn on purpose, or never on the train, is only declared."
+    proof: "tests/test_train.py"
   - id: message.a-new-short-name-is-swept-before-it-merges
     dont: "Merge a new fk short name that prints plan rows without naming it under `content:` in fieldkit/ui/message_rules.yaml, or without a run of the message sweep (tests/test_command_sweep_*.py) on its change."
     cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Cause: tests/testmap.yaml mapped the sweep to fieldkit/aliases.py only, not to fieldkit/desk/aliases.yaml where the names live, so CI skipped it (254 skipped)."
