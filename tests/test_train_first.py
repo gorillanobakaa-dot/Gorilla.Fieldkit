@@ -90,10 +90,13 @@ BATCH = (9, "night/batch-1", "batch 1: 4 PRs", "MERGEABLE", ["dont.yaml", "z.py"
 
 
 def test_a_direct_merge_never_goes_under_a_batch_with_the_same_file(monkeypatch):
-    """2026-12-24, batch 3212: green, then refused by GitHub for a file a direct merge had changed meanwhile."""
+    """2026-12-24, batch 3212: green, then refused by GitHub for a file a direct merge had changed meanwhile.
+    G19.178: the direct merge now waits for the batch, shared file or not. A batch that outlasts the wait: the waiter
+    gives up, merges nothing, cancels nothing and names the batch. The wait runs on a made-up clock: with the real
+    one this test slept in CI until the stall watch stopped it (2026-12-26, 291 s without progress)."""
     seen = _cli(monkeypatch, None, ["--merge", "--direct"], under=_Prs([MINE, BATCH]))
-    assert seen["merge"] is False and seen["r"]["train"]["batch"] == 9 and seen["r"]["train"]["files"] == ["dont.yaml"]
-    assert "dont.yaml" in seen["r"]["next"]
+    assert seen["merge"] is False and seen["r"]["train"]["batch"] == 9 and seen["naps"] >= 1
+    assert "batch #9 is in its tests" in seen["r"]["next"] and "stays open" in seen["r"]["next"]
 
 
 @pytest.mark.parametrize("name,rows", [
@@ -105,6 +108,29 @@ def test_a_direct_merge_never_goes_under_a_batch_with_the_same_file(monkeypatch)
 ])
 def test_a_direct_merge_that_breaks_no_batch_goes(name, rows):
     assert train.batch_under(_Prs(rows), 7) is None, name
+
+
+def test_a_direct_merge_waits_for_a_batch_with_other_files_then_merges(monkeypatch):
+    """G19.178: batch 3409 went CONFLICTING when a direct merge moved main under it, files apart."""
+    other = (*BATCH[:4], ["z.py"])
+    assert train.batch_under(_Prs([MINE, other]), 7, any_file=True)["batch"] == 9
+    gh, ticks, seen = _Prs([MINE, other]), [], []
+
+    class A:
+        pr, repo, max_wait = 7, "x/y", 5
+
+    def waited(g, n, w, merge=False):
+        seen.append(merge)
+        return {"ok": True, "state": "green"}
+
+    def nap(s):
+        ticks.append(s)
+        gh.rows.pop(9, None)                       # the batch ends
+
+    monkeypatch.setattr(train, "ci_wait", waited)
+    monkeypatch.setattr(batch, "BatchGH", lambda repo: gh)
+    train._direct_merge(object(), A, sleep=nap, clock=iter(range(0, 1000)).__next__)
+    assert len(ticks) == 1 and seen == [False, True]
 
 
 def test_a_repository_without_the_train_is_never_listed(monkeypatch):
@@ -127,6 +153,12 @@ def _cli(monkeypatch, takes, argv, state="green", under=None):
         return {"pr": n, "branch": "fix/a-change", "head": "a" * 40, "ok": True, "state": "merged" if merge else state,
                 "next": "old next"}
 
+    real, ticks = train._direct_merge, iter(range(0, 10 ** 9, 60))
+
+    def direct(gh, a):                              # the wait for a batch: a made-up clock, never a real sleep
+        return real(gh, a, sleep=lambda s: seen.update(naps=seen.get("naps", 0) + 1), clock=ticks.__next__)
+
+    monkeypatch.setattr(train, "_direct_merge", direct)
     monkeypatch.setattr(train, "ci_wait", waited)
     monkeypatch.setattr(batch, "BatchGH", lambda repo: under or _Prs([]))
     monkeypatch.setattr(train, "emit", lambda r, as_json, lines: seen.update(r=r))
