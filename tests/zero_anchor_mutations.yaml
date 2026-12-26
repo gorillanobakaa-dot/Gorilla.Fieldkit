@@ -43,7 +43,7 @@
   - '    return bool(name) and str(sid or "").startswith(name)'
   why: with no net naming anyone, the listed session still hears that its title is lost
 - file: fieldkit/zero/anchor.py
-  swap: [" and status.get(k) not in ENDED}", "}"]
+  swap: ["        return not (tid in status and status[tid].get(\"status\") in ENDED and not _waits(tid, status))", "        return True"]
   why: "a job whose task ended is not listed"
 - file: fieldkit/zero/anchor.py
   swap: ["left = 0 if every else max(0, len(order) - SHOWN)", "left = 0"]
