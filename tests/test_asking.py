@@ -151,7 +151,7 @@ def test_lines_before_the_first_question_are_counted():
 
 
 def test_a_screen_of_pages_before_the_first_question_fails():
-    with asking.counting(asking.MOST):
+    with asking.counting(asking.MOST + 1):       # the menu's own 'more lines' line is one more
         asking.pick("?", [f"row {i}" for i in range(40)], ask=lambda p: "1", say=print)   # cut to MOST: passes
         asking.question("?", screen=[f"row {i}" for i in range(40)], ask=lambda p: "1")
     with pytest.raises(AssertionError, match="before the first question"):
