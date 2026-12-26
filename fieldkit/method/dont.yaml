@@ -714,7 +714,7 @@ rules:
     dont: "Start a hard job on a cheaper model than the level says and print nothing, or let a short model name mean a model that is not allowed."
     cost: "2026-12-26: `task start --difficulty hard` took the table's opus-5-6 while the mandate allowed opus-5-5; the job ran on sonnet-5-5 in silence, and `--model opus` was refused without the spelling that works."
     do: "jobmodel.decide picks the allowed model of the same family (_allowed_pick), a short family name means that model, and when none is allowed the start prints one line naming the model it uses."
-    proof: "tests/test_jobmodel.py: test_hard_uses_the_allowed_sibling_and_says_so, test_hard_with_nothing_allowed_says_why, test_short_name_means_the_allowed_model_of_the_family"
+    proof: "tests/test_jobmodel.py"
   - id: ci.no-hand-run-test-script
     dont: "Write a script that imports test modules and runs them in the editing process, or keep one as a tool."
     cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."

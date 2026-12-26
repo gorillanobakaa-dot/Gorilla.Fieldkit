@@ -22,7 +22,6 @@ import json
 import os
 import subprocess
 import re
-import sys
 import socket
 import time
 from pathlib import Path
@@ -592,8 +591,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         raise ValueError(dec["reason"])
     if difficulty and not model:
         model = dec["model"]
-        if dec.get("note"):
-            print(dec["note"], file=sys.stderr)               # G19.168: never a silent step down
+        jobmodel.say(dec)                                # G19.168: never a silent step down
         thinking = thinking or dec["thinking"]
         pin = True                                       # the level is the owner's pick: the router does not go below it
     if model and not pin:                                # the owner's ceiling passes the cost guard BEFORE the router

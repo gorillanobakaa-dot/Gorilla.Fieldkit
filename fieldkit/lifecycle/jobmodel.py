@@ -14,6 +14,7 @@ cheaper choice, never up. Every decision writes one line to state/lifecycle/jobm
 Data: profiles.yaml `difficulty:`. Property tests: tests/test_jobmodel.py (also fails if another module picks a model).
 """
 import json
+import sys
 import time
 
 LEVELS = ("normal", "hard", "extreme")
@@ -113,11 +114,7 @@ def decide(job=None, data=None, log=False):
                 why = f"normal: the active mode's {agent} row"
         refused = False
         asked = str(job.get("model") or "").strip()
-        note = ""
-        if not asked and level != "normal":                     # G19.168: the table's pick may not be the allowed one
-            alt, note = _allowed_pick(model, normal["executor"])
-            if alt != model:
-                model, why = alt, f"{level}: {note}"
+        model, why, note = _level_pick(model, why, normal["executor"], level, asked)
         if asked:
             from . import modelnames
             e = modelnames.resolve(asked)
@@ -150,6 +147,19 @@ def decide(job=None, data=None, log=False):
     if log:
         _journal(dec)
     return dec
+
+
+def _level_pick(model, why, fallback, level, asked):
+    """G19.168: the table's hard pick may not be the allowed one; -> (model, why, one plain line or '')."""
+    if asked or level == "normal":
+        return model, why, ""
+    alt, note = _allowed_pick(model, fallback)
+    return (alt, f"{level}: {note}", note) if alt != model else (model, why, "")
+
+
+def say(dec):
+    """Print the one line a start owes when it did not use the table's model (never a silent step down)."""
+    print(dec.get("note") or "", file=sys.stderr, end="\n" if dec.get("note") else "")
 
 
 def _spend_ok(model):
