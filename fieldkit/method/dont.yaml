@@ -1791,6 +1791,11 @@ rules:
     cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
     do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
     proof: ".github/e2e/fast_path.py"
+  - id: loop.a-program-start-stays-where-the-churn-scan-reads-it
+    dont: "Move a program start into a helper that is handed over as a value (a function passed to a cache, a lambda). The churn scan follows only calls it can read, so the start leaves its sight."
+    cost: "2026-12-26 09:26: the login repair passed `_gh_login` to a once-per-round helper. tests/test_hog_churn.py went red on Windows and Linux with 0 new and 1 stale entry: the start was still there and the scan no longer saw it. One CI round lost."
+    do: "Keep the start in the function the allow list names; ask the cache for the kept value first and hand it the answer after (slotfill.round_kept, slotfill.round_keep). A stale entry in churn_allow.yaml is a sign the scan lost a start, never a line to delete."
+    proof: "tests/test_hog_churn.py"
   - id: message.a-page-offers-only-the-keys-that-work-there
     dont: "Show an approve key on a page that reads no key: an item already approved, a closed item, or a window that takes no answer. And never name a cause for a lost yes before reading the item's own record."
     cost: "2026-12-26 08:36: the owner approved two items. Shown again, each page still said `a approve` and `do it by hand`, never said it was approved, read no key, and the a went to the shell. The owner believed nothing was approved. Zero then named a wrong cause (the window) without reading approved_at in the item."

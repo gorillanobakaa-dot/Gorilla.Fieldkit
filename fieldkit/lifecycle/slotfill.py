@@ -770,6 +770,19 @@ def _once(key, fn):
     return _ROUND[key]
 
 
+def round_kept(key):
+    """What this round kept under `key`; None outside a round or when nothing is kept."""
+    return _ROUND.get(key) if _ROUND is not None else None
+
+
+def round_keep(key, value):
+    """Keep a non-empty `value` for the rest of this round, never outside one. -> value. An empty answer (not logged
+    in, a failed read) is never kept: the next ask tries again."""
+    if _ROUND is not None and value:
+        _ROUND[key] = value
+    return value
+
+
 def git_row_hits(repo, row, limit=5):
     return list(_once(("hits", str(repo), row, limit), lambda: _git_row_hits(repo, row, limit)))
 
