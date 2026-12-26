@@ -148,3 +148,22 @@ def test_a_on_page_one_of_a_long_record_approves_it_with_no_page_turned(env, mon
     cli.cmd_inbox(types.SimpleNamespace(action="show", rest=["1"], all=False, json=False))
     assert pressed == ["a"]
     assert inbox.items("done")[0]["approved"] is True
+
+
+def test_an_approved_item_says_so_first_and_offers_no_key(env):
+    """Owner, 2026-12-26: an item approved a minute earlier still said "a approve", read no key, and the a went to the shell."""
+    lines = inbox_card.plain(dict(IT, state="open", approved=True, approved_at="2026-12-26 08:37:38"), root=env)
+    assert lines[0].startswith("YOU APPROVED THIS ON 2026-12-26 08:37:38")
+    assert "a approve" not in "\n".join(lines) and "PRESS a" not in "\n".join(lines)
+
+
+def test_a_window_that_takes_no_answer_says_so_first_and_names_the_command(env):
+    lines = inbox_card.plain(IT, here=False, root=env, can=False)
+    assert lines[0].startswith("YOU CANNOT ANSWER IN THIS WINDOW") and "fk inbox show 9" in lines[0]
+    assert "a approve" not in "\n".join(lines)
+    assert inbox_card.plain(IT, root=env)[0].startswith("PRESS a")          # a person's own window still answers
+
+
+def test_a_closed_item_asks_for_no_answer(env):
+    lines = inbox_card.plain(dict(IT, state="done", approved=True), root=env)
+    assert lines[0].startswith("THIS ITEM IS CLOSED (done)") and "a approve" not in "\n".join(lines)
