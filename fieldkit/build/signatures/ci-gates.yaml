@@ -1133,3 +1133,11 @@ signatures:
   source: "PR 3324 run 51834330157 on 2026-12-25: a Windows test waited for a keyboard, the shard stood 89 minutes, then ci_tests.py crashed on a missing test report"
   cause: A test waited for something nobody could give (a keyboard answer) and passed its own wall limit.
   fix: "Read the TEST-LIMIT line: it names the test and the program it waited for. Make that test pass its answer in (no input, no prompt), or mock the asking. Limit: hang.test_minutes in .github/ci.yaml."
+
+- id: ci-new-short-name-prints-plan-rows
+  pattern: "AssertionError: fk [a-z0-9-]+: \\(exit \\d+\\) internal-code: "
+  whole_log: true
+  gate: tests/test_command_sweep_1.py
+  source: "PR 3364 run 51896072126 on 2026-12-26 04:30, shard (ubuntu-latest, 4): fk plan-close: (exit 0) internal-code: G15.10, on every change that took main after pull request 3362 merged"
+  cause: "A new short name (fk plan-close) lists plan rows as its own content; the message sweep reads a row number as an internal code. The name was not listed under content: in fieldkit/ui/message_rules.yaml."
+  fix: "A command whose content is the plan rows gets its line under content: in fieldkit/ui/message_rules.yaml with the reason (as next, rows, progress); any other command says the thing in plain words instead of the code."
