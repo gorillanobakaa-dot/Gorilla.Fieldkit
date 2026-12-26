@@ -198,7 +198,7 @@ def test_fix_itself_passes_only_when_acceptance_passes_afterwards(tmp_path):
     def fixer(prompt, **kw):
         flag.write_text("x")
         return {"ok": True, "result": {"result": "done", "total_cost_usd": 1.0}}
-    f = roles.fix_itself("t", "r", "why", acc, cwd=str(tmp_path), claude=fixer)
+    f = roles.fix_itself("t", "r", "why", acc, cwd=str(tmp_path), claude=fixer, commit=lambda cwd: ("abc1234567", ""))
     assert f["kind"] == "pass" and f["usd"] == 1.0
 
 
@@ -225,7 +225,8 @@ def test_second_failure_is_fixed_by_the_reviewer_and_then_passes(tmp_path):
         task, result, accept, failures, claude=fake_claude("VERDICT: SEND_BACK no"), cwd=cwd)
     def fixer(task, result, why, accept, cwd=None):
         flag.write_text("x")
-        return roles.fix_itself(task, result, why, accept, cwd=cwd, claude=fake_claude("fixed"))
+        return roles.fix_itself(task, result, why, accept, cwd=cwd, claude=fake_claude("fixed"),
+                                commit=lambda c: ("abc1234567", ""))
     first = tasks.report(t["id"], "done", note="claim 1", reviewer=rev, fixer=fixer)
     assert first["status"] == "failed" and first["verdict"] == "send_back"
     second = tasks.report(t["id"], "done", note="claim 2", reviewer=rev, fixer=fixer)

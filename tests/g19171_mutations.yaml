@@ -1,0 +1,13 @@
+# fieldkit mutate --plan tests/g19171_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19171_repair_pass.py
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    if not sha:', '    if False:']
+  why: a repair that changed no file or was not pushed is not a pass
+  tests: [tests/test_g19171_repair_pass.py::test_no_changed_file_is_not_a_pass]
+- file: fieldkit/lifecycle/roles.py
+  swap: ['    if open_pts:', '    if False:']
+  why: a point of the review with no answer is not a pass
+  tests: [tests/test_g19171_repair_pass.py::test_an_unanswered_point_is_not_a_pass]
+- file: fieldkit/lifecycle/acceptline.py
+  swap: ['    if cmd and GENERAL.match(cmd):', '    if False:']
+  why: the general check as acceptance is named
+  tests: [tests/test_g19171_repair_pass.py::test_the_general_check_as_acceptance_is_said_in_one_line]

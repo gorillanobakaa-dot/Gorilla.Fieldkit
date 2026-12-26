@@ -739,6 +739,8 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     if why_again:
         rec["again"] = kept_note(why_again)
     warns = [m for sev, m in findings if sev == "warn"]
+    if acceptline.general_warning(accept):
+        warns.append(acceptline.general_warning(accept))
     if warns:
         rec["warnings"] = warns
     if accept:
@@ -919,7 +921,8 @@ def gate(tid, task, result, reviewer=None, fixer=None):
         v = dict(v, kind="send_back")                 # its work folder is gone: a repair never writes in the shared tree
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
-        v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "")
+        v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "",
+                 **{k: f.get(k, "") for k in REPAIR_KEYS})
     return v
 
 
@@ -1019,6 +1022,7 @@ def sent_back(rec, task):
     _append(dict(line, verdict_head=held.get("verdict_head", "")))         # always written: an older head is never reused
 
 
+REPAIR_KEYS = ("commit", "repair_report", "last_review")     # G19.171: kept in the report file beside the verdict
 HELD = ("send_back", "fix_itself")          # fix_itself: failed twice, and the reviewer's own repair did not pass either
 PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")
 
@@ -1145,7 +1149,8 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
         rec["honesty"] = unbacked
     if verdict:
-        rec.update(verdict=verdict["kind"], verdict_why=kept_note(verdict["why"]),
+        rec.update({k: verdict[k] for k in REPAIR_KEYS if verdict.get(k)}, verdict=verdict["kind"],
+                   verdict_why=kept_note(verdict["why"]),
                    failures=int(task.get("failures") or 0) + (0 if verdict["kind"] == "pass" else 1))
     if verdict and verdict["kind"] != "pass":
         sent_back(rec, task)
@@ -1357,6 +1362,7 @@ def _close(t, status, note, pr, source, gate_fn):
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
+                     **{k: v[k] for k in REPAIR_KEYS if v.get(k)},
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
     kept, held = stored(t["id"], note), {"id": t["id"], "pr": pr or t.get("pr"), **extra}
     _hold_if_sent_back(held)                           # G19.156: this road holds the pull request too

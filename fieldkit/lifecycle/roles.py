@@ -16,6 +16,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 from fieldkit import proc as fkproc
 import time
 from pathlib import Path
@@ -246,27 +247,88 @@ def verdict_from_checks(checks, failures, data=None):
     return decide(False, None, "; ".join(bad), failures, data)
 
 
-def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None):
+POINT = re.compile(r"^\s*(\d+)[.)]\s", re.M)
+ANSWER = re.compile(r"^\s*POINT\s+(\d+)\s*:\s*(REPAIRED|REASON)\b\s*(.*)$", re.M | re.I)
+
+
+def review_points(text):
+    """G19.171: the numbered points of a review -> [int]."""
+    return sorted({int(n) for n in POINT.findall(text or "")})
+
+
+def point_answers(said):
+    """-> {point: (REPAIRED|REASON, text)} from the reviewer's `POINT n: REPAIRED|REASON text` lines."""
+    return {int(n): (k.upper(), t.strip()) for n, k, t in ANSWER.findall(said or "")}
+
+
+def unanswered(points, answers):
+    return [n for n in points if n not in answers or not (answers[n][1] or answers[n][0] == "REPAIRED")]
+
+
+def commit_repair(cwd, run=fkproc.run, who="reviewer"):
+    """G19.171: commit what the reviewer changed in the job's folder and push it to the job's pull request.
+    -> (sha, why): sha '' with why 'nothing was changed' (no file differs), or a reason it could not be saved."""
+    def git(*a):
+        return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=300)
+    try:
+        st = git("status", "--porcelain")
+        if st.returncode != 0:
+            return "", f"NOT CHECKED: git status failed: {(st.stderr or '').strip()[:200]}"
+        if not st.stdout.strip():
+            return "", "nothing was changed"
+        for cmd in (("add", "-A"), ("commit", "-m", f"Repair by the {who} after the worker failed twice (G19.171)")):
+            r = git(*cmd)
+            if r.returncode != 0:
+                return "", f"the repair could not be committed: {(r.stderr or r.stdout or '').strip()[:200]}"
+        sha = git("rev-parse", "HEAD").stdout.strip()
+        r = run([sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)],
+                capture_output=True, text=True, timeout=1800)
+        if r.returncode != 0:
+            return "", f"the repair {sha[:9]} is committed but not pushed: {(r.stderr or r.stdout or '').strip()[-200:]}"
+        return sha, ""
+    except (OSError, subprocess.SubprocessError) as e:
+        return "", f"NOT CHECKED: git could not run: {e}"
+
+
+def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None,
+               commit=None):
     """The worker failed twice: the reviewer model repairs the work itself, then the acceptance command decides.
     `check` (a callable -> (ok, text)) replaces the acceptance command (the goal path re-runs the job's own checks).
-    -> {kind: pass | fix_itself, why, usd}. Never passes on its own word."""
+    G19.171: with a pull request (no `check`) a pass also needs the repair committed and pushed (`commit(cwd)` ->
+    (sha, why)), a file changed, and each numbered point of the review answered.
+    -> {kind: pass | fix_itself, why, usd, commit, repair_report}. Never passes on its own word."""
     d = data or load()
     if claude is None:
         from ..autopilot.run import claude
     r = d["reviewer"]
     task, result = whole(task, result, d)
-    out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n\nTASK:\n"
+    points = review_points(why)
+    ask = (f"Then end with one line for each numbered point of the review: `POINT n: REPAIRED <what you changed>` or "
+           f"`POINT n: REASON <why it is not repaired>`.\n" if points else "")
+    out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n{ask}\nTASK:\n"
                  f"{task}\n\nLAST RESULT:\n{result}\n\n"
                  f"WHAT IS WRONG:\n{why}\n", cwd=cwd, max_turns=int(r["turns"]) * 4,
                  timeout=_wall(r["wall_minutes"]), model=r["model"], role="reviewer")
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
+    said = str(res.get("result", "") or out.get("stdout", ""))
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
-    kind = "not_finished" if ok == UNFINISHED else "pass" if ok else "fix_itself"
+    usd = res.get("total_cost_usd")
+    base = {"usd": usd, "accept_ok": ok, "commit": "", "repair_report": said[-3000:], "last_review": (why or "")[-3000:]}
     if ok == UNFINISHED:
-        return {"kind": kind, "usd": res.get("total_cost_usd"), "accept_ok": ok, "why": text}
-    return {"kind": kind, "usd": res.get("total_cost_usd"), "accept_ok": ok,
-            "why": "the reviewer fixed it and the acceptance command passed" if ok else
-                   f"the reviewer's fix did not pass acceptance: {text}"}
+        return dict(base, kind="not_finished", why=text)
+    if not ok:
+        return dict(base, kind="fix_itself", why=f"the reviewer's fix did not pass acceptance: {text}")
+    if check:                                           # the goal path: its own checks, no pull request
+        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
+    sha, bad = (commit or commit_repair)(cwd)
+    if not sha:
+        return dict(base, kind="fix_itself", why=f"the reviewer's repair is not a pass: {bad}")
+    open_pts = unanswered(points, point_answers(said))
+    if open_pts:
+        return dict(base, kind="fix_itself", commit=sha,
+                    why=f"repair {sha[:9]} pushed, but no answer for point(s) {', '.join(map(str, open_pts))} of the review")
+    return dict(base, kind="pass", commit=sha,
+                why=f"the reviewer fixed it, commit {sha[:9]} is pushed, and the acceptance command passed")
 
 
 def stamp():

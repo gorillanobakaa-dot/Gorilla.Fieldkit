@@ -1770,3 +1770,9 @@ rules:
     cost: "2026-12-26 04:15: `fk plan-close` merged green; its review list prints plan row numbers, so every change that then took main went red in test_command_sweep_1. Three changes red, one job blocked, the merge queue stopped until the repair. Not verified: why the sweep did not run on the change that added the name."
     do: "A command whose own content is the plan rows gets its line under `content:` with the reason, in the change that adds the short name (as next, rows and progress have). The sweep for a new short name runs before the merge."
     proof: "tests/test_command_sweep_1.py"
+
+  - id: loop.a-pass-after-the-reviewers-repair-is-pushed-and-answered
+    dont: "Record a pass because the acceptance command passed after the reviewer repaired the work folder, when the repair was never committed, changed no file, or left a point of the review unanswered."
+    cost: "2026-12-26 03:40: job T-20261226-023347-a6bdd8 passed with 8 files (185 lines) lying uncommitted in its work folder; job T-20261226-023309-915251 passed with the words of its send-back and no change, and its row stayed open. Zero gave every night job the general check as acceptance, which says nothing about a review."
+    do: "roles.fix_itself commits and pushes the repair (commit_repair), names the commit in the pass, answers 'nothing was changed' as fix_itself, and needs a POINT line (REPAIRED or REASON) for each numbered point of the last review. The report keeps the last review, the repair report and the commit. `task start` warns when the acceptance command is only `fieldkit integration check`."
+    proof: "tests/test_g19171_repair_pass.py"
