@@ -247,12 +247,21 @@ _real_state_root = _settings.state_root
 
 
 @pytest.fixture(autouse=True)
-def _loop_parts_start_empty(monkeypatch):
+def _loop_parts_start_empty():
     """A run of a loop is a new process: the CPU parts of an earlier test are no part of this one (G19.159 part 3;
-    keeper.tick marks fieldkit.hog.registry parts and a test that calls it left them behind)."""
+    keeper.tick marks fieldkit.hog.registry parts and a test that calls it left them behind). A test that calls
+    monkeypatch.undo() puts the real tables back mid-test, so the content is restored at the end, too."""
     from fieldkit.hog import registry
-    monkeypatch.setattr(registry, "_PARTS", {})
-    monkeypatch.setattr(registry, "_PART_KIDS", {})
+    held = (registry._PARTS, registry._PART_KIDS)
+    kept = (dict(held[0]), dict(held[1]))
+    registry._PARTS, registry._PART_KIDS = {}, {}
+    try:
+        yield
+    finally:
+        registry._PARTS, registry._PART_KIDS = held
+        for table, was in zip(held, kept):
+            table.clear()
+            table.update(was)
 
 
 @pytest.fixture(autouse=True)
