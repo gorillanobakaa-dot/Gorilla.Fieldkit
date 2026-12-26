@@ -1635,6 +1635,10 @@ command:flaky list|show the tests that sometimes fail and are skipped in batch c
 command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite
 command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
 command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:plan close|Ends the open plan after asking about each unfinished row, and keeps it unchanged.|Încheie planul deschis după ce întreabă despre fiecare rând neterminat și îl păstrează neschimbat.
+command:plan closed|Lists the closed plans, or checks that none was changed.|Arată planurile închise sau verifică dacă vreunul a fost schimbat.
+command:plan closed list|Lists the closed plans with their counts.|Arată planurile închise cu numerele lor.
+command:plan closed check|Proves that no closed plan was changed, or names the changed file.|Dovedește că niciun plan închis nu a fost schimbat sau numește fișierul schimbat.
 command:plan master|Shows the one master plan and its one left number, writes the owner's copy, and finds a second list.|Arată planul principal și numărul lui rămas, scrie copia proprietarului și găsește o a doua listă.
 command:plan master left|Shows how many plan lines are done, left and dropped.|Arată câte rânduri de plan sunt gata, rămase sau renunțate.
 command:plan master render|Writes the owner's copy of the master plan.|Scrie copia proprietarului a planului principal.

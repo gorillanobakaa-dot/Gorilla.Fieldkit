@@ -437,17 +437,20 @@ def _close_cmd(a, root):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="fieldkit plan close|closed", description=__doc__,
+    """`fieldkit plan close ...` or `fieldkit plan closed [list|check]` (argv starts with close or closed)."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    action = argv.pop(0) if argv[:1] in (["close"], ["closed"]) else "closed"
+    ap = argparse.ArgumentParser(prog=f"fieldkit plan {action}", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["close", "closed"])
-    ap.add_argument("verb", nargs="?", default="list", choices=["list", "check"], help="closed: list or check")
+    if action == "closed":
+        ap.add_argument("verb", nargs="?", default="list", choices=["list", "check"], help="list or check")
     ap.add_argument("--answers", help="close: a file with one answer per row (`ID: carry|finished|dropped`, `*: carry`)")
     ap.add_argument("--who", help="close: the name recorded as the one who answered (default: the terminal or the file)")
     ap.add_argument("--repo", help="the Fieldkit checkout (default: the one you stand in)")
     a = ap.parse_args(argv)
     root = Path(a.repo or planrows.standing_in() or ROOT)
     try:
-        if a.action == "close":
+        if action == "close":
             return _close_cmd(a, root)
         if a.verb == "check":
             rc, lines = check(root)
