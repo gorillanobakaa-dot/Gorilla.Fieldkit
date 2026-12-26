@@ -1941,3 +1941,8 @@ rules:
     cost: "2026-12-26: the cleaner of 83 AI tools (version 30, 13 files) lived in the Toolbox while Fieldkit carried an older cleaner of 10 apps. The names fk ai-map and fk ai-slate worked on one laptop only, no harness was named for cleaning, and a person reading the list never found them. Folding it in (G19.197) took a whole job."
     do: "The day a tool is built beside Fieldkit, open a plan row to fold it in (`fieldkit plan rows`), with the date and the part that is left; the row names the larger tool as the one that wins. Cookbook: ai-clean-slate."
     proof: "tests/test_aiclean.py"
+  - id: tool.a-started-tool-never-raises-an-administrator-prompt
+    dont: "Let a tool that a model, a gate, a send-off check or a test starts ask Windows for administrator rights."
+    cost: "2026-12-26 20:26-20:35: the send-off check of the new cleaner short names started the cleaner in a copy; each start called try_elevate and the owner saw the administrator prompt again and again until Zero stopped the job."
+    do: "Asking is a person's choice at a real terminal: opt-in switch --elevate, and the asking function says no when stdin is not a terminal or CI, PYTEST_CURRENT_TEST or FIELDKIT_SWEEP_MARK is set (mapper.may_ask_admin). Cookbook: ai-clean-slate, step A0."
+    proof: "tests/test_aiclean_no_admin_prompt.py"

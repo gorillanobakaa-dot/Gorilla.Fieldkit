@@ -51,7 +51,7 @@ Levels (each includes the ones above it):
   8  Clean slate       the same as menu choice 2
 
 Command line:  python AI.providers.Cleaner.py [--do NAME | --level N] [--only id,id] [--yes]
-               [--preview] [--older-than 30m|24h|7d|4w] [--lang ro] [--no-elevate]
+               [--preview] [--older-than 30m|24h|7d|4w] [--lang ro] [--elevate]
 """
 
 import argparse
@@ -1029,7 +1029,8 @@ def main(argv=None):
                     help="only items unchanged for this long: 30s 10m 24h 7d 4w 12mo 1y (a plain number = days)")
     ap.add_argument("--yes", action="store_true", help="do it without asking (for scripts)")
     ap.add_argument("--preview", action="store_true", help="only show and write the preview, move nothing")
-    ap.add_argument("--no-elevate", action="store_true")
+    ap.add_argument("--elevate", action="store_true", help="ask for admin rights (off by default)")
+    ap.add_argument("--no-elevate", action="store_true", help="accepted, does nothing")
     ap.add_argument("--pause", action="store_true")
     for hidden in ("--user-home", "--user-appdata", "--user-localappdata", "--user-temp", "--user-sid", "--owner"):
         ap.add_argument(hidden, help=argparse.SUPPRESS)
@@ -1040,7 +1041,7 @@ def main(argv=None):
     if a.capture_undo:                    # the way back needs no map, no menu and no administrator
         return capture_undo(a.capture_undo)
     # Cleaning your own home needs no root; under sudo the Trash and its records would belong to root.
-    if D.OSK == "w" and not (a.no_elevate or a.elevated or D.is_admin()):
+    if D.OSK == "w" and a.elevate and not (a.elevated or D.is_admin()):
         if D.try_elevate(argv, module="fieldkit.aiclean.cleaner"):
             return 10
     D.adopt_user(a)

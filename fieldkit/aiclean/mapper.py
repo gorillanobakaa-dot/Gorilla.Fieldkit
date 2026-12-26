@@ -1460,8 +1460,20 @@ def user_args():
     return args
 
 
+def may_ask_admin():
+    """Asking for administrator rights is a person's choice at a real terminal: never a model's, a gate's or a test's."""
+    if any(os.environ.get(k) for k in ("CI", "PYTEST_CURRENT_TEST", "FIELDKIT_SWEEP_MARK")):
+        return False
+    try:
+        return bool(sys.stdin and sys.stdin.isatty())
+    except (ValueError, OSError):
+        return False
+
+
 def try_elevate(argv, module="fieldkit.aiclean.mapper"):
     """Start an elevated copy. Returns True if it took over (this copy should just exit)."""
+    if not may_ask_admin():
+        return False
     launch = ["-m", module]
     rest = list(argv) + user_args() + ["--elevated"]
     if OSK == "w":
@@ -1541,14 +1553,15 @@ def main(argv=None):
     ap.add_argument("--only")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--merge", nargs="+")
-    ap.add_argument("--no-elevate", action="store_true", help="do not ask for admin rights")
+    ap.add_argument("--elevate", action="store_true", help="ask for admin rights (off unless a person types this at a terminal)")
+    ap.add_argument("--no-elevate", action="store_true", help="accepted, does nothing (asking is off by default)")
     ap.add_argument("--pause", action="store_true", help="wait for Enter at the end (used by the elevated window)")
     for hidden in ("--user-home", "--user-appdata", "--user-localappdata", "--user-temp", "--user-sid", "--owner"):
         ap.add_argument(hidden, help=argparse.SUPPRESS)
     ap.add_argument("--user-env", action="append", help=argparse.SUPPRESS)
     ap.add_argument("--elevated", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
-    if not (a.list or a.merge or a.no_elevate or a.elevated or is_admin()):
+    if a.elevate and not (a.list or a.merge or a.elevated or is_admin()):
         if try_elevate(argv):
             return 10
     adopt_user(a)
