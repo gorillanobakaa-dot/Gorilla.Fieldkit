@@ -115,7 +115,12 @@ def gate(root, base="main", run=fkproc.run):
         return "NOTE: not checked on this computer, CI decides: " + "; ".join(left[:MOST])
     if r.returncode != 1:                             # 0 passed; 2-5: not run or not collected here, CI decides
         return None
+    return _failed(r)
+
+
+def _failed(r):
+    """-> the refusal of a test that failed here; a failure that is only the lack of a console is a NOTE (G19.172)."""
     out = (r.stdout or "") + (r.stderr or "")
-    if needs_console(out):                            # no console here: said in one line, never a failure
+    if needs_console(out):
         return f"NOTE: not checked on this computer (it needs a console), CI decides: {_failure(out)[:300]}"
     return f"a test this change adds or edits fails on this computer: {_failure(out)}"

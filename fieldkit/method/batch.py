@@ -886,25 +886,31 @@ GATES = ("preflight", "integration-gap", "stale-proofs")    # push refusals that
 REPEAT = 3        # the same refusal this many times in a row is said once to Zero (G19.172)
 
 
+def _streak(rows, key):
+    """How many `stopped` rows at the end of ROWS carry this reason; 0 when this streak was told already."""
+    n = 0
+    for r in reversed(rows):
+        if r["kind"] == "told-zero":
+            return 0
+        if r["kind"] != "stopped" or str(r.get("why"))[:200] != key:
+            break
+        n += 1
+    return n
+
+
 def told_zero_once(repo, state, why, tell=None):
     """-> True when this call said it: the last REPEAT journal rows are `stopped` with this same reason and the streak
     was not told yet. One `told-zero` row per streak; a different row (built, merged) ends the streak."""
     key = str(why)[:200]
     rows = [r for r in read_journal(repo, last=REPEAT + 6) if r.get("kind") in ("stopped", "built", "merged", "told-zero")]
-    streak = 0
-    for r in reversed(rows):
-        if r["kind"] == "told-zero":
-            return False
-        if r["kind"] != "stopped" or str(r.get("why"))[:200] != key:
-            break
-        streak += 1
+    streak = _streak(rows, key)
     if streak < REPEAT:
         return False
     text = f"MERGE QUEUE: its push was refused {streak} times in a row with the same reason ({state}): {key}"
     if tell is None and not os.environ.get("PYTEST_CURRENT_TEST"):
         try:
             fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack", text], capture_output=True, text=True,
-                       cwd=str(repo), timeout=30)
+                       cwd=str(repo), timeout=30)   # waiter: a best-effort note, the journal says it was tried
         except Exception:  # noqa: BLE001 - telling is best effort; the journal row says it was tried
             pass
     elif tell:

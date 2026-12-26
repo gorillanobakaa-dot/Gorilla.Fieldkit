@@ -11,20 +11,10 @@ def test_queue_send_asks_at_batch(monkeypatch):
         got.update(kw)
         return {"ok": True}
     monkeypatch.setattr(ship, "push", fake)
-    ship.queue_push("w", "main")
-    assert got.get("at") == "batch"
-
-
-def test_send_passes_its_place_to_preflight(monkeypatch, tmp_path):
     seen = {}
-    monkeypatch.setattr(ship, "sync", lambda r, b: {"ok": True, "branch": "x", "state": "ahead", "local": "a"})
-    monkeypatch.setattr(ship, "join_main", lambda r, b, st: st)
-    monkeypatch.setattr(ship, "stale_lock", lambda r: None)
-
-    def pf(repo, base, at="push"):
-        seen["at"] = at
-        return {"ok": False, "failed": [{"id": "g", "what": "w", "said": "s", "fix": "f"}]}
-    ship.push(str(tmp_path), "main", preflight=pf, at="batch")
+    monkeypatch.setattr(ship, "_preflight", lambda r, b, at="push": seen.update(at=at) or {"ok": True})
+    ship.queue_push("w", "main")
+    got["preflight"]("w", "main")
     assert seen.get("at") == "batch"
 
 

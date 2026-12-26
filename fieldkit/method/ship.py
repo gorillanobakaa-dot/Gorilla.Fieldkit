@@ -234,10 +234,10 @@ def note_push(repo, branch, began):
 
 def queue_push(repo=".", base="main", **kw):
     """The merge queue's push (batch, train, revert): the gates marked `at: push` are a session's own (G19.172)."""
-    return push(repo, base, at="batch", **kw)
+    return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
 
 
-def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight, at="push"):
+def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
     began = time.monotonic()
     lock = stale_lock(repo)
     if lock:
@@ -260,8 +260,7 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, pre
     if not ig["ok"]:
         return dict(st, ok=False, pushed=False, state="integration-gap", error=gate.refusal(ig),
                     next="fix the files named after `fix`, then `fieldkit integration check --repo . --changed " + base + "`")
-    pf = preflight(repo, base) if at == "push" else preflight(repo, base, at=at)   # G19.172: the queue asks at its own place
-    # G11.23: every static gate CI runs, here, in seconds
+    pf = preflight(repo, base)                         # G11.23: every static gate CI runs, here, in seconds
     if not pf.get("ok"):
         from .shippreflight import refusal
         return dict(st, ok=False, pushed=False, state="preflight", error=refusal(pf), preflight=pf,

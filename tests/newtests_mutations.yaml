@@ -18,7 +18,7 @@
   swap: ['shippreflight.preflight(work, base, at="batch")', 'shippreflight.preflight(work, base)']
   why: "the merge queue asks the gates as a push does, new-tests among them"
 - file: fieldkit/method/ship.py
-  swap: ['    return push(repo, base, at="batch", **kw)', '    return push(repo, base, **kw)']
+  swap: ['preflight=lambda r, b: _preflight(r, b, at="batch")', 'preflight=_preflight']
   why: "the queue's send asks the gates of a session's push, new-tests among them"
 - file: fieldkit/method/newtests.py
   swap: ['    if needs_console(out):', '    if False:']
