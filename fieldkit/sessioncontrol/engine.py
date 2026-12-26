@@ -106,7 +106,7 @@ def _knows(audit, exe):
     return _KNOWS[str(exe)]
 
 
-def rust_run(argv, timeout=120):
+def rust_run(argv, timeout=120):  # waiter: callers fall back to the old reader (read-only call, no session is touched)
     """Run `gorilla-audit agent-sessions ARGV...` -> CompletedProcess. Raises RuntimeError when the program is absent,
     too old for the verb, or FIELDKIT_SESSIONS_READER=python (a switch for a person who wants the old reader)."""
     if os.environ.get("FIELDKIT_SESSIONS_READER", "").lower() == "python":
