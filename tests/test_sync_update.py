@@ -65,6 +65,25 @@ def test_detached_linked_worktree_is_left_to_installed(pair, tmp_path):
     assert sync.main_checkout(tmp_path / "wt").resolve() == here.resolve()
 
 
+def test_a_branch_the_fetch_rule_leaves_out_never_gets_an_upstream(pair):
+    """G19.132: the answer without a fetch is the answer after one, and a wider fetch rule ends it."""
+    here, _ = pair
+    assert sync.never_upstream(here) is None, "a detached checkout: the full work"
+    git(here, "checkout", "-q", "main")
+    assert sync.never_upstream(here) is None, "main has an upstream"
+    git(here, "checkout", "-q", "-b", "fix/x")
+    git(here, "push", "-q", "origin", "fix/x")
+    git(here, "update-ref", "-d", "refs/remotes/origin/fix/x")
+    git(here, "config", "branch.fix/x.remote", "origin")
+    git(here, "config", "branch.fix/x.merge", "refs/heads/fix/x")
+    git(here, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main")
+    quick, full = sync.never_upstream(here), sync.state(here)
+    assert quick.pop("quick") and quick == full and full["verdict"] == "NO-UPSTREAM"
+    git(here, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+    assert sync.never_upstream(here) is None, "a fetch can bring it now"
+    assert sync.state(here)["verdict"] == "IN-SYNC"
+
+
 def test_reinstall_only_when_packaging_changed(pair):
     here, _ = pair
     calls = []

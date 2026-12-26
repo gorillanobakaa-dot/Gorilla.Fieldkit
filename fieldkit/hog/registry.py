@@ -227,6 +227,7 @@ def _observe(call, classes, now):
 LOOP_KEEP = 200
 _PARTS = {}
 _PART_KIDS = {}
+_PART_STARTS = {}
 
 
 def mark(part, value=None):
@@ -239,6 +240,10 @@ def mark(part, value=None):
     kids = children_cost(now)["kids_cpu_s"]         # what the programs this part started cost (G19.157)
     _PART_KIDS[part] = round(_PART_KIDS.get(part, 0) + kids - _PART_KIDS.pop("", 0), 2)
     _PART_KIDS[""] = kids
+    from .. import proc
+    begun = int(proc.started)                       # how many programs this part started (G19.132)
+    _PART_STARTS[part] = _PART_STARTS.get(part, 0) + begun - _PART_STARTS.pop("", 0)
+    _PART_STARTS[""] = begun
     return value
 
 
@@ -316,10 +321,13 @@ def children_cost(own_cpu_s):
 
 def _named_parts():
     """The parts of this run worth a line: `parts` = the loop's own CPU seconds per part, `kids_parts` = what the
-    programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named)."""
+    programs each part started cost (2026-12-25: 557 CPU-seconds of started programs and no part named), `starts_parts`
+    = how many each part started (2026-12-26: 47 to 116 per keeper round and no part named)."""
     own = {k: v for k, v in _PARTS.items() if k and v >= 0.1}
     kids = {k: v for k, v in _PART_KIDS.items() if k and v >= 1}
-    return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {})}
+    begun = {k: v for k, v in _PART_STARTS.items() if k and v}
+    return {**({"parts": own} if _PARTS else {}), **({"kids_parts": kids} if kids else {}),
+            **({"starts_parts": begun} if begun else {})}
 
 
 def note_loop(name, started=None):
