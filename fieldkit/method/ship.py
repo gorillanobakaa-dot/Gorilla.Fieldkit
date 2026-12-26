@@ -219,9 +219,9 @@ def join_main(repo, base, st):
     return st
 
 
-def _preflight(repo, base):
+def _preflight(repo, base, at="push"):
     from . import shippreflight
-    return shippreflight.preflight(repo, base)
+    return shippreflight.preflight(repo, base, at=at)
 
 
 def note_push(repo, branch, began):
@@ -230,6 +230,11 @@ def note_push(repo, branch, began):
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "branch": branch, "s": round(time.monotonic() - began, 1)}
     with (mergeproof.state_dir(repo) / "pushes.jsonl").open("a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(row) + "\n")
+
+
+def queue_push(repo=".", base="main", **kw):
+    """The merge queue's push (batch, train, revert): the gates marked `at: push` are a session's own (G19.172)."""
+    return push(repo, base, preflight=lambda r, b: _preflight(r, b, at="batch"), **kw)
 
 
 def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):

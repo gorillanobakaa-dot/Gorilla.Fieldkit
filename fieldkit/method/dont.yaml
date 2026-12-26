@@ -715,6 +715,11 @@ rules:
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
     do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
     proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
+  - id: loop.a-hard-job-names-the-model-it-got
+    dont: "Start a hard job on a cheaper model than the level says and print nothing, or let a short model name mean a model that is not allowed."
+    cost: "2026-12-26: `task start --difficulty hard` took the table's opus-5-6 while only opus-5-5 was allowed (the owner's exception); the job ran on sonnet-5-5 in silence, and `--model opus` was refused without the spelling that works."
+    do: "the level is kept through the start (tasks._start), jobmodel.decide picks the allowed model of the same family (_allowed_pick), a short family name means that model, a refusal names `use --model ID`, and the start prints one line naming the model it uses."
+    proof: "tests/test_hard_start.py"
   - id: ci.no-hand-run-test-script
     dont: "Write a script that imports test modules and runs them in the editing process, or keep one as a tool."
     cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."
@@ -1600,6 +1605,11 @@ rules:
     cost: "2026-12-25 22:51: the merge queue ran new-tests in the keeper's hidden window; two changes green on Windows and Linux (PR 3342, PR 3332) were dropped and needed a new commit. The gate was 14 minutes old."
     do: "Mark the gate `at: push` in preflight.yaml; batch._gate asks with at=batch and leaves it out. The queue's members are green in CI at their head: the tests ran there."
     proof: "tests/test_newtests.py"
+  - id: loop.the-queue-s-own-send-asks-its-own-place
+    dont: "Hand the merge queue's send (batch, train, revert) to `ship.push` with its default place, or let a refusal name only an error line."
+    cost: "2026-12-26 02:40 to 03:51: six sends of the queue were refused by new-tests (WinError 50, no console) after G19.162 had only fixed the queue's own gate list; eight green changes waited an hour."
+    do: "The queue sends with `ship.queue_push` (at=batch); a test that needs a console is a NOTE; `_failure` names FAILED and ERROR lines; `batch.told_zero_once` says the third equal refusal once to Zero and keeps its count in its own file, never in a window of journal rows."
+    proof: "tests/test_g19172_queue_gate.py"
   - id: ci.a-new-test-runs-once-before-it-is-sent
     dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."
     cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
