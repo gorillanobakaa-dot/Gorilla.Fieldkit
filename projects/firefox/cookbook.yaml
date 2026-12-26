@@ -58,7 +58,7 @@ procedures:
          run: "gh workflow run installed-release.yml --repo gorillanobakaa-dot/gorilla-firefox", check: "gh run list --workflow installed-release.yml --repo gorillanobakaa-dot/gorilla-firefox --limit 1", systems: [linux, windows, macos], next: PAGE, enforced_by: [gap:G15.4]}
       - {id: PAGE, does: "Release page: fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md, then fieldkit release-page check on it.", say: {es: "Página de la versión: compón la página con las dos vías y compruébala.", it: "Pagina del rilascio: componi la pagina con le due vie e controllala.", pt: "Página da versão: componha a página com as duas trilhas e verifique.", ro: "Pagina lansării: compune pagina cu cele două căi și verific-o."},
          run: "fieldkit release-page compose --opening releases/notes/v{v}/opening.md --layman releases/notes/v{v}/layman.md --developer releases/notes/v{v}/developer.md --out releases/notes/v{v}/page.md",
-         check: "fieldkit release-page check releases/notes/v{v}/page.md", systems: [linux, windows], next: PUB, enforced_by: [gate:release-gate]}
+         check: "fieldkit release-page check releases/notes/v{v}/page.md", systems: [linux, macos, windows], next: PUB, enforced_by: [gate:release-gate]}
       - {id: PUB, uses: github/publish, with: {tag: "{batch_tag}"}, systems: [linux, windows, macos], next: null}
 
   - id: change
