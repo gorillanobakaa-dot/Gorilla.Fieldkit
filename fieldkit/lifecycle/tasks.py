@@ -921,7 +921,7 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
         v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "",
-                 **{k: f.get(k, "") for k in REPAIR_KEYS})
+                 **dict.fromkeys(REPAIR_KEYS, ""), **{k: f[k] for k in REPAIR_KEYS & f.keys()})
     return v
 
 
@@ -1021,7 +1021,7 @@ def sent_back(rec, task):
     _append(dict(line, verdict_head=held.get("verdict_head", "")))         # always written: an older head is never reused
 
 
-REPAIR_KEYS = ("commit", "repair_report", "last_review")     # G19.171: kept in the report file beside the verdict
+REPAIR_KEYS = frozenset(("commit", "repair_report", "last_review"))     # G19.171: kept in the report file beside the verdict
 HELD = ("send_back", "fix_itself")          # fix_itself: failed twice, and the reviewer's own repair did not pass either
 PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")
 

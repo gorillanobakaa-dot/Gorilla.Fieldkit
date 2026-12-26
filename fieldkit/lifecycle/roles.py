@@ -247,6 +247,8 @@ def verdict_from_checks(checks, failures, data=None):
     return decide(False, None, "; ".join(bad), failures, data)
 
 
+POINT_ASK = ("Then end with one line for each numbered point of the review: `POINT n: REPAIRED <what you changed>` or "
+             "`POINT n: REASON <why it is not repaired>`.\n")
 POINT = re.compile(r"^\s*(\d+)[.)]\s", re.M)
 ANSWER = re.compile(r"^\s*POINT\s+(\d+)\s*:\s*(REPAIRED|REASON)\b\s*(.*)$", re.M | re.I)
 
@@ -266,8 +268,14 @@ def unanswered(points, answers):
 
 
 def _git(run, cwd, *a):
-    # waiter: the reviewer's own call waits for its commit and push; only this waiter gives up, nothing is killed
-    return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=1800)
+    return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
+
+
+def _push(run, cwd, sha):
+    """-> '' when the repair is on the pull request, else why not."""
+    r = run([sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)],
+            capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
+    return "" if r.returncode == 0 else f"the repair {sha[:9]} is committed but not pushed: {(r.stderr or r.stdout)[-200:]}"
 
 
 def commit_repair(cwd, run=fkproc.run, who="reviewer"):
@@ -275,19 +283,14 @@ def commit_repair(cwd, run=fkproc.run, who="reviewer"):
     -> (sha, why): sha '' with why 'nothing was changed' (no file differs), or a reason it could not be saved."""
     try:
         st = _git(run, cwd, "status", "--porcelain")
-        if st.returncode != 0:
-            return "", f"NOT CHECKED: git status failed: {(st.stderr or '').strip()[:200]}"
-        if not st.stdout.strip():
-            return "", "nothing was changed"
+        if st.returncode or not st.stdout.strip():
+            return "", (f"NOT CHECKED: git status failed: {(st.stderr or '').strip()[:200]}" if st.returncode
+                        else "nothing was changed")
         _git(run, cwd, "add", "-A")
         c = _git(run, cwd, "commit", "-m", f"Repair by the {who} after the worker failed twice (G19.171)")
         sha = _git(run, cwd, "rev-parse", "HEAD").stdout.strip()
-        if c.returncode or not sha:
-            return "", f"the repair could not be committed: {(c.stderr or c.stdout or '').strip()[:200]}"
-        r = run([sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)],
-                capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
-        return (sha, "") if r.returncode == 0 else \
-            ("", f"the repair {sha[:9]} is committed but not pushed: {(r.stderr or r.stdout or '').strip()[-200:]}")
+        bad = f"the repair could not be committed: {(c.stderr or c.stdout).strip()[:200]}" if c.returncode else _push(run, cwd, sha)
+        return ("", bad) if bad else (sha, "")
     except (OSError, subprocess.SubprocessError) as e:
         return "", f"NOT CHECKED: git could not run: {e}"
 
@@ -315,8 +318,7 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while
     r = d["reviewer"]
     task, result = whole(task, result, d)
     points = review_points(why)
-    ask = (f"Then end with one line for each numbered point of the review: `POINT n: REPAIRED <what you changed>` or "
-           f"`POINT n: REASON <why it is not repaired>`.\n" if points else "")
+    ask = POINT_ASK * bool(points)
     out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n{ask}\nTASK:\n"
                  f"{task}\n\nLAST RESULT:\n{result}\n\n"
                  f"WHAT IS WRONG:\n{why}\n", cwd=cwd, max_turns=int(r["turns"]) * 4,
@@ -326,10 +328,9 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
     base = {"usd": res.get("total_cost_usd"), "accept_ok": ok, "commit": "", "repair_report": said[-3000:],
             "last_review": (why or "")[-3000:]}
-    if ok == UNFINISHED:
-        return dict(base, kind="not_finished", why=text)
-    if not ok:
-        return dict(base, kind="fix_itself", why=f"the reviewer's fix did not pass acceptance: {text}")
+    if ok is not True:                                  # UNFINISHED is a third value, truthy
+        return dict(base, kind="not_finished" if ok == UNFINISHED else "fix_itself",
+                    why=text if ok == UNFINISHED else f"the reviewer's fix did not pass acceptance: {text}")
     if check:                                           # the goal path: its own checks, no pull request
         return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
     return _saved(base, said, points, commit, cwd)
