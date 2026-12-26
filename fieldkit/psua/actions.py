@@ -99,6 +99,8 @@ def _windows_shell_trash(p: Path) -> bool:
 
 
 def _windows_trash(p: Path) -> tuple[bool, str]:
+    if sys.platform != "win32":
+        return False, "The Windows Recycle Bin is only on Windows."
     if _windows_shell_trash(p):
         return True, f"Sent to Windows Recycle Bin: {p}"
     ps_cmd = (
