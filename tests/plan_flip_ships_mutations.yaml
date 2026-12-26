@@ -26,8 +26,8 @@
   "why": "a scratch folder that cannot be made is said with its reason"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - "            if dest.is_file():\n                dest.write_text(text, encoding=\"utf-8\")\n        title = f\"Plan: "
-  - "            if False:\n                dest.write_text(text, encoding=\"utf-8\")\n        title = f\"Plan: "
+  - "            if dest.is_file():\n                dest.write_text(text, encoding=\"utf-8\")\n        from .. import planclose"
+  - "            if False:\n                dest.write_text(text, encoding=\"utf-8\")\n        from .. import planclose"
   "why": "the plan text is written into the worktree before the commit"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":

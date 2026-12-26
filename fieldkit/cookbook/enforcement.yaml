@@ -9,6 +9,8 @@ hooks:   # something an agent or git runs by itself: no one has to remember
   cookbook-session-start: {file: fieldkit/cookbook/cli.py, needle: "SessionStart", why: "every session starts with the project's brief and cookbook"}
   watchguard:    {file: fieldkit/tokens/rotate.py, needle: "WATCHGUARD", why: "the Stop hook refuses to end a turn while a job this session started has no watcher"}
 gates:   # the command itself refuses to go on
+  closed-plans:     {file: fieldkit/planclose.py, needle: "def closed_gate", why: "a push that changes a file of a closed plan is refused (G19.169)"}
+  finished-row-in-rows: {file: fieldkit/planclose.py, needle: "def stray_gate", why: "a push that leaves a finished row among the open ones is refused (G19.166)"}
   ship-push:        {file: fieldkit/method/ship.py, needle: "REFUSED", why: "the push command refuses without the mandate, and main moves only by PR"}
   ship-preflight:   {file: fieldkit/method/shippreflight.py, needle: "def ", why: "runs the CI static gates before a push"}
   release-gate:     {file: fieldkit/method/releasegate.py, needle: "def ", why: "a release is refused unless main, CI, version and notes agree"}

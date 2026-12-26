@@ -1725,3 +1725,8 @@ rules:
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
     do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
     proof: "tests/old_hw_lifecycle_mutations.yaml"
+  - id: owner.a-finished-plan-is-closed-not-read-again
+    dont: "Leave a finished row in the folder of open work, or change, add or remove a file of a closed plan."
+    cost: "2026-12-25 23:50: docs/plan/rows held 853 files, about 235,000 tokens when read whole; 34 were open (12,300 tokens). A person or a model without Fieldkit read the whole history to find them, and it grew by 13 rows a day."
+    do: "A finished or dropped row moves to docs/plan/done in the change that finishes it (`fieldkit plan row ID --state S` moves it). A plan ends with `fieldkit plan close` (a review per unfinished row) and is kept in docs/plan/closed/FIRST_LAST with SHA256SUMS; `fieldkit plan closed check` exits 3 on a change, and the push gates closed-plans and finished-row-in-rows refuse it."
+    proof: "tests/planclose_mutations.yaml"

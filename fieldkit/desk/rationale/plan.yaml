@@ -6,12 +6,14 @@ analogy: A you are here marker on the campaign map, and the mark on the side of 
   goes down while the tap runs.
 it_term: plan progress resolution and burndown chart with scope tracking (scope creep detection)
 protects_against: Working on the wrong item, and a plan that never finishes because its total keeps growing.
-how_it_works: plan next reads the plan document and shows the current phase and open items; plan progress (fk progress)
-  reads past versions from git history to see if open rows grow or shrink. plan master (fk master) keeps the one master
-  plan, with modes board, next-order, queue, pool, gaps and idle (old names stay aliases),
-  and plan row ID (fk row) shows what already happened to an open row, with the owner's own words about it. No AI model is used.
+how_it_works: plan next shows the current phase; plan progress (fk progress) reads git history to see if open rows grow
+  or shrink; plan master (fk master) keeps the one master plan, with modes board, next-order, queue, pool, gaps and idle,
+  and plan row ID (fk row) shows what already happened to a row, with the owner's own words about it. Finished rows live
+  in docs/plan/done, and plan close (fk close) ends a plan like a sealed notebook put on the shelf, after each unfinished
+  row is answered, with a SHA-256 list that plan closed check and a push gate keep unchanged. No AI model is used.
 limits: It is only as accurate as the plan document is kept. It counts rows, not effort. A renamed row counts as one
-  removed and one added, and main is seen only as of the last fetch.
+  removed and one added, and main is seen only as of the last fetch. The closed-plan check sees a change; someone with
+  write access could rewrite a closed plan and the fingerprint in one commit, which the push gate and git history show.
 owner_words:
 - No double, triple, quadruple freaking list. Only one list ... only one master plan (owner, 2026-12-14)
 - without tools like this, we are dead (owner, 2026-12-10, relayed by Zero)

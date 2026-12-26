@@ -301,6 +301,22 @@ gates:
   fix: "move the edited table line into docs/plan/rows/ (python -m fieldkit plan rows --move origin/main), commit"
   source: "tests.yml 'A plan row is one file' (G4, G12.11 gap hunt: it had no local gate)"
 
+- id: closed-plans
+  what: no file of a closed plan (docs/plan/closed/NAME, there before this branch) is added, edited or removed
+  fn: fieldkit.planclose:closed_gate
+  when: ["docs/plan/closed/**"]
+  fix: "put the named file back as origin/main has it (a closed plan is never changed; `fieldkit plan closed check` names every file)"
+  source: "G19.169 (owner, 2026-12-26 00:23): a closed plan is kept whole and never changed"
+  timeout: 30
+
+- id: finished-row-in-rows
+  what: no row this branch adds or edits in docs/plan/rows says done or dropped (those live in docs/plan/done)
+  fn: fieldkit.planclose:stray_gate
+  when: ["docs/plan/rows/*.md"]
+  fix: "python -m fieldkit plan rows --tidy (moves every finished row to docs/plan/done), commit"
+  source: "G19.166 (owner, 2026-12-25 23:50): the plan folder a person opens holds only unfinished rows"
+  timeout: 30
+
 - id: pages-check
   what: the site pages and llms.txt match what the generator writes
   cmd: [python, -m, fieldkit, pages, check]

@@ -4,6 +4,7 @@
 schema: 1
 project: fieldkit
 params:
+  answers: "a file with one answer per unfinished row, e.g. answers.txt holding G19.3: carry (or *: carry)"
   name: "a short branch name for the change, e.g. cookbook-steps"
   v: "the version being released, e.g. 0.1.174 (no leading v)"
   picture: "the picture of the icon (a plain solid background), from the image model or the user"
@@ -321,3 +322,13 @@ procedures:
     steps:
       - {id: S1, does: "Print where it stands after 15 seconds, then read the stack and repair the loop that does too much work; the repair saves partial work.", say: {es: "Imprime dónde está tras 15 segundos, lee la pila y repara el bucle que trabaja de más.", it: "Stampa dove si trova dopo 15 secondi, leggi lo stack e ripara il ciclo che lavora troppo.", pt: "Imprima onde está após 15 segundos, leia a pilha e conserte o laço que trabalha demais.", ro: "Tipărește unde se află după 15 secunde, citește stiva și repară bucla care muncește prea mult."},
          run: "python -X faulthandler -c \"import faulthandler,sys;faulthandler.dump_traceback_later(15,exit=True);from fieldkit import cli;cli.main(['cards','show','dual-track'])\"", check: "fieldkit cards show dual-track", systems: [linux, windows], next: null, enforced_by: [ci:test_cards_one.py, ci:test_gdocs_releasedocs.py, ci:test_roadmap.py]}
+
+  - id: plan-close
+    title: "The plan folder is full of finished rows, or a plan has to end"
+    steps:
+      - {id: PC1, does: "Move every finished or dropped row out of docs/plan/rows into docs/plan/done in one batch; the count stays the same.", say: {es: "Mueve cada fila terminada o descartada de docs/plan/rows a docs/plan/done de una vez; la cuenta no cambia.", it: "Sposta ogni riga finita o scartata da docs/plan/rows a docs/plan/done in una volta; il conteggio non cambia.", pt: "Mova cada linha terminada ou descartada de docs/plan/rows para docs/plan/done de uma vez; a contagem não muda.", ro: "Mută fiecare rând terminat sau renunțat din docs/plan/rows în docs/plan/done dintr-o dată; numărătoarea nu se schimbă."},
+         run: "fieldkit plan rows --tidy", check: "fieldkit plan master left",
+         systems: [linux, windows, macos], next: PC2, enforced_by: [gate:finished-row-in-rows, ci:test_planclose.py]}
+      - {id: PC2, does: "Close the plan: answer each unfinished row (c carry, f finished, d dropped, A carry all), or give the answers in a file; then prove the closed plan is unchanged.", say: {es: "Cierra el plan: responde cada fila sin terminar (c llevar, f terminada, d descartada, A llevar todas), o da las respuestas en un archivo; luego prueba que el plan cerrado no cambió.", it: "Chiudi il piano: rispondi a ogni riga non finita (c porta, f finita, d scartata, A porta tutte), o dai le risposte in un file; poi prova che il piano chiuso non è cambiato.", pt: "Feche o plano: responda a cada linha por terminar (c levar, f terminada, d descartada, A levar todas), ou dê as respostas num arquivo; depois prove que o plano fechado não mudou.", ro: "Închide planul: răspunde la fiecare rând neterminat (c duce mai departe, f terminat, d renunțat, A duce toate), sau dă răspunsurile într-un fișier; apoi dovedește că planul închis nu s-a schimbat."},
+         run: "fieldkit plan close --answers {answers}", check: "fieldkit plan closed check",
+         systems: [linux, windows, macos], next: null, enforced_by: [gate:closed-plans, ci:test_planclose.py]}

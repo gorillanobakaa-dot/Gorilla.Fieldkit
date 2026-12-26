@@ -6,7 +6,7 @@
   why: a change that names a row and leaves it as it was passes again
 - file: fieldkit/planrows.py
   swap:
-  - '            if row not in seen and has_row(row) and f"{FOLDER}/{row}.md" not in changed:'
+  - '            if row not in seen and has_row(row) and not {f"{OPEN}/{row}.md", f"{DONE}/{row}.md"} & set(changed):'
   - '            if row not in seen and has_row(row):'
   why: a change that did update its row is refused all the same
 - file: fieldkit/planrows.py

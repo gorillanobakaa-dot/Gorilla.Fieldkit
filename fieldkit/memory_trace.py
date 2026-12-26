@@ -17,6 +17,8 @@ def problems(root: Path = ROOT, trace: dict | None = None) -> list[str]:
             out.append(f"{slug}: names no file and token")
             continue
         f = root / e["where"]
+        if not f.is_file() and str(e["where"]).startswith("docs/plan/rows/"):     # planrows.OPEN: a finished row moved
+            f = root / "docs" / "plan" / "done" / Path(e["where"]).name           # to planrows.DONE (G19.166)
         if not f.is_file():
             out.append(f"{slug}: {e['where']} is gone")
         elif e["token"].lower() not in f.read_text(encoding="utf-8", errors="replace").lower():

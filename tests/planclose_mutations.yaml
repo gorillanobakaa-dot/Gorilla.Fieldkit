@@ -1,0 +1,26 @@
+# A plan closes, is kept unchanged, finished rows leave the open folder (G19.166, G19.169); each rule broken once, all must be CAUGHT:
+#   fieldkit mutate --plan tests/planclose_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_planclose.py
+- file: fieldkit/planrows.py
+  swap: ['    return DONE if kind(state) in ("done", "dropped") else OPEN', '    return OPEN']
+  why: a finished row stays among the open work, and every reader pays for it again
+- file: fieldkit/planrows.py
+  swap: ['WHERE = {"open": (OPEN,), "done": (DONE,), "both": (DONE, OPEN)}', 'WHERE = {"open": (OPEN,), "done": (DONE,), "both": (OPEN,)}']
+  why: the left count drops every finished row once they move
+- file: fieldkit/planclose.py
+  swap: ['        if file_sha(folder / rel) != sha:', '        if False:']
+  why: a closed row edited afterwards passes the check
+- file: fieldkit/planclose.py
+  swap: ['        if mark and mark != file_sha(p / SUMS):', '        if False:']
+  why: a closed plan changed together with its SHA256SUMS passes unseen
+- file: fieldkit/planclose.py
+  swap: ['        word = given.get(i) or given.get("*")', '        word = given.get(i) or "carry"']
+  why: a row is carried into the new plan with nobody having answered for it
+- file: fieldkit/planclose.py
+  swap: ['    if not (base / OPEN_PAGE).is_file() or unfinished(base) \', '    if True or unfinished(base) \']
+  why: a plan with nothing left never closes by itself
+- file: fieldkit/planclose.py
+  swap: ["    mb, changed = _branch_changes(root, planrows.CLOSED)\n    if changed is None:\n        return \"NOT", "    mb, changed = _branch_changes(root, planrows.CLOSED)\n    if changed is None:\n        return None and \"NOT"]
+  why: a gate that could not read git says the branch is fine
+- file: fieldkit/planclose.py
+  swap: ['    bad = [c for c in changed if len(c.split("/")) > 4 and', '    bad = [c for c in changed if False and']
+  why: the push lets an edit of a closed plan through

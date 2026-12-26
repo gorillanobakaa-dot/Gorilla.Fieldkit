@@ -1,8 +1,8 @@
 # Proof that tests/test_sync_update.py can fail (2026-12-23: the keeper wrote its note into the installed copy).
 - file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"'
-  - '    path = Path(f(row)) if f else Path(__file__).resolve().parents[2] / planrows.FOLDER / f"{row}.md"'
+  - '    path = Path(f(row)) if f else planrows.path_of(row, repo)'
+  - '    path = Path(f(row)) if f else planrows.path_of(row, Path(__file__).resolve().parents[2])'
   why: the note is written into the folder the code runs from, and that copy then refuses every update
 - file: fieldkit/core/sync.py
   swap: ['    return not (Path(root) / ".git").exists() or not _git(', '    return not _git(']

@@ -81,7 +81,7 @@ def _git(root, *args):
         return 1, ""
     try:
         r = fkproc.run(["git", "-C", str(root), "-c", "color.ui=never", *args], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=120)
+                       encoding="utf-8", errors="replace", timeout=120, moving=True)
     except (OSError, fkproc.subprocess.TimeoutExpired):
         return 1, ""
     return r.returncode, r.stdout
