@@ -546,8 +546,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)
     if push is None:
-        from .ship import push as push_
-        push = push_
+        from .ship import queue_push as push
     p = push(work, base)
     if _out_of_time(p):                                  # G18.130: asked once more, never member by member (6 minutes)
         p = push(work, base)
@@ -562,7 +561,8 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
             return dict(b, refused=[dict(m, why=why) for m, why in bad] + b.get("refused", []))
     if not p.get("ok"):
         return dict(rep, ok=False, state="push-refused", head=head, gate=p.get("state"), error=p.get("error") or p.get("state"),
-                    next=p.get("next", "nothing was forced"))
+                    reasons=_reasons(p), next=p.get("next", "nothing was forced"))
+    refusals_over(repo)
     journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left])
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
 
@@ -884,10 +884,84 @@ def _unmapped_members(gh, members, work):
 GATES = ("preflight", "integration-gap", "stale-proofs")    # push refusals that say the same on the same heads
 
 
-def _stopped(repo, rep, state, error, next_, branch=None, heads=None):
+REPEAT = 3        # the same refusal this many times in a row is said once to Zero (G19.172)
+REFUSALS = "batch-refusals.json"                            # {state: {reason: {"times": n, "told": bool}}}, streaks only
+AFTER_SEND = ("unmapped", "pr-failed", "not-merged")        # refusals that come after a push that worked
+
+
+def _refusals(repo):
+    try:
+        got = json.loads((mp.state_dir(repo) / REFUSALS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
+def _keep_refusals(repo, streaks):
+    p = mp.state_dir(repo) / REFUSALS
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(streaks, sort_keys=True), encoding="utf-8")
+    from ..core import heldfile
+    heldfile.replace(tmp, p, reopen=False)
+
+
+def refusals_over(repo, merged=False):
+    """A push that worked ends the streaks of the build and the push; a merge ends every streak."""
+    if old := _refusals(repo):
+        _keep_refusals(repo, {} if merged else {k: v for k, v in old.items() if k in AFTER_SEND})
+
+
+def _tell_zero(repo, text):
+    """-> True when the note was sent. A test never writes to the real net."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return False
+    try:
+        r = fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack", text], capture_output=True,
+                       text=True, cwd=str(repo), timeout=30)   # waiter: a best-effort note
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _reasons(p):
+    from . import shippreflight
+    return shippreflight.reasons(p.get("preflight") or {})
+
+
+def _due(now):
+    return [k for k, v in now.items() if v["times"] >= REPEAT and not v["told"]]
+
+
+def told_zero_once(repo, state, reasons, tell=None):
+    """-> the reasons this call said to Zero: each stood in the last REPEAT refusals of this STATE and was not said yet.
+    The count has its own small file: 4 to 39 journal rows lie between two refusals, so no window of the journal can
+    hold a streak (G19.172). Each reason counts alone, in full: a second gate that refuses too, or a new reason after
+    a told one, hides nothing. A note that could not be sent is tried again at the next refusal."""
+    if state == "empty":                                    # nothing was ready: no refusal, and no end of a streak
+        return []
+    streaks = _refusals(repo)
+    old = streaks.get(state, {})
+    now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False)} for k in reasons}
+    streaks[state] = now
+    _keep_refusals(repo, streaks)
+    due = _due(now)
+    if not due:
+        return []
+    text = f"MERGE QUEUE: refused {REPEAT} times in a row or more for the same reason ({state}): " + "; ".join(k[:600] for k in due)
+    if not (tell(text) if tell else _tell_zero(repo, text)):
+        return []
+    for k in due:
+        now[k]["told"] = True
+    _keep_refusals(repo, streaks)
+    journal(repo, "told-zero", state=state, why="; ".join(due), times=max(now[k]["times"] for k in due))
+    return due
+
+
+def _stopped(repo, rep, state, error, next_, branch=None, heads=None, reasons=None):
     """A batch that opens no PR says why in the journal: it runs detached and nobody reads its output (2026-12-17 to
     2026-12-19: batches were pushed, none opened a PR, and no file said why)."""
     journal(repo, "stopped", branch=branch, state=state, why=error or next_ or state, **({"heads": heads} if heads else {}))
+    told_zero_once(repo, state, reasons or [str(error or next_ or state)])
     return dict(rep, ok=False, state=state, error=error, next=next_)
 
 
@@ -1122,7 +1196,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         rep["rounds"].append(r)
         if not b["ok"]:
             return _stopped(repo, rep, b["state"], b.get("error"), b.get("next"), b.get("branch"),
-                            heads=sig if b.get("gate") in GATES else None)
+                            heads=sig if b.get("gate") in GATES else None, reasons=b.get("reasons"))
         members = b["members"]
         if not members:                                # everything left in this group conflicts with main now
             continue
@@ -1161,8 +1235,10 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         if res.get("ok"):
             if said := _land(gh, n, b["head"], members):
                 return _stopped(repo, rep, "not-merged", f"GitHub refused the merge of #{n}: {said}",
-                                f"#{n} is green and stays open; its members stay open too", b["branch"])
+                                f"#{n} is green and stays open; its members stay open too", b["branch"],
+                                reasons=[str(said)])         # without the number: it is another one each time
             rep["merged"] += [m["pr"] for m in members]
+            refusals_over(repo, merged=True)
             journal(repo, "merged", pr=n, members=[m["pr"] for m in members], dropped=rep["dropped"])
             r["batch_pr"] = rep["batch_pr"] = n
             continue
@@ -1233,8 +1309,7 @@ def revert_merge(repo, gh, sha, pr, line, push=None, work=None):
         mp._git(work, "revert", "--abort", check=False)
         return {"ok": False, "state": "revert-conflict", "next": f"the revert of #{pr} conflicts: the fix job reads main's log"}
     if push is None:
-        from .ship import push as push_
-        push = push_
+        from .ship import queue_push as push
     p = push(work, "main")
     if not p.get("ok"):
         return {"ok": False, "state": "push-refused", "next": p.get("error") or p.get("state") or "read the refusal"}

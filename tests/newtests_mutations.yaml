@@ -1,9 +1,9 @@
-# fieldkit mutate --plan tests/newtests_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_newtests.py
+# fieldkit mutate --plan tests/newtests_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_newtests.py tests/test_g19172_queue_gate.py
 - file: fieldkit/method/newtests.py
   swap: ['    return ids[:MOST]', '    return ids']
   why: the exception grows past its limit of test functions
 - file: fieldkit/method/newtests.py
-  swap: ['    if r.returncode != 1:', '    if r.returncode == 1:']
+  swap: ['r.returncode not in (0, 1)', 'r.returncode == 1']
   why: a failed new test no longer refuses the push
 - file: fieldkit/method/newtests.py
   swap: ['                if any(top <= n <= (node.end_lineno or node.lineno) for n in lines):', '                if True:']
@@ -23,3 +23,36 @@
 - file: tests/conftest.py
   swap: ['    if marked and not _has_console():', '    if False:']
   why: "a test that needs a console runs in a hidden job and the push is refused for it"
+- file: fieldkit/method/ship.py
+  swap: ['preflight=lambda r, b: _preflight(r, b, at="batch")', 'preflight=_preflight']
+  why: "the queue's send asks the gates of a session's push, new-tests among them"
+- file: fieldkit/method/newtests.py
+  swap: ['and needs_console(out) else ""', 'and False else ""']
+  why: "a test that needs a console is a failure where there is none"
+- file: fieldkit/method/newtests.py
+  swap: ['x.startswith(("FAILED ", "ERROR "))', 'x.startswith("FAILED ")']
+  why: "a refusal names no test, only the error line"
+- file: fieldkit/method/batch.py
+  swap: ['v["times"] >= REPEAT and', 'v["times"] >= 99 and']
+  why: "three equal refusals are never said to Zero"
+- file: fieldkit/method/batch.py
+  swap: ['>= REPEAT and not v["told"]]', '>= REPEAT]']
+  why: "the same streak is said to Zero at every refusal"
+- file: fieldkit/method/batch.py
+  swap: ['for k in reasons}', 'for k in [r[:200] for r in reasons]}']
+  why: "two reasons that differ after 200 characters count as one"
+- file: fieldkit/method/batch.py
+  swap: ['    if state == "empty": ', '    if state == "never": ']
+  why: "a queue with nothing to do is reported to Zero as refused"
+- file: fieldkit/method/batch.py
+  swap: ['{k: v for k, v in old.items() if k in AFTER_SEND}', 'old']
+  why: "a push that worked does not end the streak"
+- file: fieldkit/method/batch.py
+  swap: ['{k: v for k, v in old.items() if k in AFTER_SEND}', '{}']
+  why: "a merge GitHub refuses every round is never said to Zero: each push that worked forgets it"
+- file: fieldkit/method/shippreflight.py
+  swap: ['{_tail(f)}" for f in', '{_tail(f)[:200]}" for f in']
+  why: "the reason is cut out of what two refusals are compared by"
+- file: fieldkit/method/newtests.py
+  swap: ['(?:\[WinError 50\]|\[Errno 25\] Inappropriate ioctl)', '(?:\[WinError \d+\]|\[Errno 25\] Inappropriate ioctl|.*not a terminal)']
+  why: "a pattern wide enough to excuse a real failure"

@@ -625,9 +625,11 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
     from . import routing
     from . import modelexception as _mx                  # G10.5: the owner's standing worker choice (models allow)
     st = _mx.standing(now)
+    from . import jobmodel                               # P78: the ONE decision; a grant is permission, never a choice
+    difficulty = jobmodel.level_in(difficulty, text)     # G19.168: the level is known before any model is filled in
+    model = typed = jobmodel.typed_model(model)          # only a typed model counts as asked; `opus` = the allowed one
     if st and not model and agent in (None, st["agent"]):
-        from . import jobmodel as _jm                    # P78: a grant never picks the model; jobmodel.decide does
-        model = _jm.decide({"agent": agent or st["agent"]})["model"]
+        model = jobmodel.decide({"agent": agent or st["agent"], "difficulty": difficulty})["model"]
         if require_choice:
             agent, thinking = agent or st["agent"], thinking or st["thinking"]
     if require_choice or agent is not None or thinking is not None:
@@ -663,15 +665,12 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         if waits:
             routing.log({"id": tid, "action": "deferred", "why": waits})
             raise routing.ModeRefused(waits)             # nothing is dropped: the brief stays, the keeper asks again in 5 min
-    from . import jobmodel                               # P78: the ONE decision; a grant is permission, never a choice
-    if not difficulty:
-        mm = re.search(r"^difficulty:\s*(normal|hard|extreme)\s*$", "\n".join(text.splitlines()[:40]), re.M | re.I)
-        difficulty = mm.group(1).lower() if mm else None
-    dec = jobmodel.decide({"agent": agent, "model": model, "thinking": thinking, "difficulty": difficulty}, log=True)
+    dec = jobmodel.decide({"agent": agent, "model": typed, "thinking": thinking, "difficulty": difficulty}, log=True)
     if dec["refused"]:
         raise ValueError(dec["reason"])
-    if difficulty and not model:
+    if difficulty and not typed:
         model = dec["model"]
+        jobmodel.say(dec)                                # G19.168: never a silent step down
         thinking = thinking or dec["thinking"]
         pin = True                                       # the level is the owner's pick: the router does not go below it
     if model and not pin:                                # the owner's ceiling passes the cost guard BEFORE the router
