@@ -1871,3 +1871,8 @@ rules:
     cost: "2026-12-26: a keeper round of 309 CPU-seconds rested 43 minutes; nothing else started the merge train, so nothing merged for 51 minutes with 10 pull requests queued."
     do: "The step others wait for runs during the rest as a small loop of its own (keeper.train_look), with its own name and cost in loops.jsonl."
     proof: "tests/test_keeper_train_look.py"
+  - id: ci.a-size-cap-is-kept-by-the-code-not-by-short-data
+    dont: "Keep a size limit by hoping the live data stays short, or let a test's pass depend on text of the real repository that every merge changes."
+    cost: "2026-12-26: a hand-over brief for Antigravity has a cap of 4096 characters and carried the plan's one line, which is as long as the next open row's name. A keeper job added a row with a 46-character name; the brief was 4131 characters on Windows and a batch of eight pull requests went red on a test none of them touched. The margin before was 10 characters. The line also said the row's name twice."
+    do: "The code keeps the cap: a capped brief gives up the plan line when it has no room (rotate._plan_line, BRIEF_MAX). The plan line names a row once (plan.master_next). The test sets the line itself, short and long, and never reads the real plan. To find such a red: measure what the test reads on the batch commit and on main (`fieldkit plan next` in each tree)."
+    proof: "tests/test_antigravity_rotate_300k.py"

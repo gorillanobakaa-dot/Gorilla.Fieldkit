@@ -183,6 +183,15 @@ def test_next_reads_the_master_plan_not_the_history_file(tmp_path):
     assert "HARNESS-PLAN" not in r["line"]
 
 
+def test_a_row_that_opens_with_its_own_name_is_named_once_in_the_line(tmp_path):
+    """G19.188: a row written by `fk gaps` starts with its 46-character name; the line said the name twice."""
+    rows, name = tmp_path / "docs" / "plan" / "rows", "G1.4-task-some-long-name-2ba28d"
+    rows.mkdir(parents=True)
+    (rows / f"{name}.md").write_text(f"---\nstate: OPEN\n---\n{name}: this computer has a task\n", encoding="utf-8")
+    line = plan.next_(tmp_path)["line"]
+    assert line.count(name) == 1 and f"Next: {name}: this computer has a task" in line
+
+
 def test_the_plan_line_rides_a_prompt_and_never_a_tool_call(monkeypatch):
     from fieldkit.autopilot import room
     monkeypatch.setattr(plan, "line", lambda live=False: "PLAN: phase 3")

@@ -664,3 +664,27 @@ def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp
     gemini.write_text("# no rule here\n", encoding="utf-8")
     again = rotate.handover(str(tp), "Work B2", "Finish B2", done="Finished B1", job_id="cap-job", plan_file=plan)
     assert protocol.brief_tail().strip() in again["brief"]
+
+
+def test_a_capped_brief_gives_up_the_plan_line_before_it_passes_the_cap(tmp_path, monkeypatch):
+    """G19.188: one plan row with a 46-character name made the brief 4131 of 4096 characters on Windows, in a batch."""
+    from fieldkit import plan as harness_plan
+    from fieldkit.lifecycle import protocol
+    gemini = tmp_path / "GEMINI.md"
+    gemini.write_text(protocol.RULE_BEGIN + "\n", encoding="utf-8")
+    monkeypatch.setitem(rotate.RULE_FILES, "antigravity", gemini)
+    plan = tmp_path / "plan.md"
+    plan.write_text("# Master Plan\n\n## B1\nDo B1\n", encoding="utf-8")
+    tp = _make_transcript(tmp_path / "home", "sess0001-aaaa-bbbb-cccc-dddddddddddd", tokens=120_000, cwd=str(tmp_path))
+    short, long = "MASTER PLAN: 1 left. Next: B1: do it. Type: fk master", "MASTER PLAN: " + "y" * 4000
+
+    def brief(line):
+        monkeypatch.setattr(harness_plan, "line", lambda **k: line)
+        return rotate.handover(str(tp), "Work B1", "Finish B1", done="Began B1", job_id="cap-line", plan_file=plan)["brief"]
+
+    assert short in brief(short)
+    capped = brief(long)
+    assert long not in capped and len(capped) < rotate.BRIEF_MAX
+    used = rotate.BRIEF_MAX - len(short) - 2
+    assert rotate._plan_line("antigravity", used - 1) == f"\n{short}\n" and rotate._plan_line("antigravity", used) == ""
+    assert rotate._plan_line("claude-code", used) == f"\n{short}\n"          # an agent with no cap keeps the line
