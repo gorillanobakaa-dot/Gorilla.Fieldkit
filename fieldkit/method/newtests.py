@@ -114,7 +114,7 @@ def _run_chosen(root, ids, run):
         if left <= 0:
             return None, notes
         r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left, stdin=subprocess.DEVNULL)
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left if notes else LIMIT_S, stdin=subprocess.DEVNULL)
         out = (r.stdout or "") + (r.stderr or "")
         bad = _first_failed(out)
         if r.returncode != 1 or not bad or bad not in ids or not needs_console(out):

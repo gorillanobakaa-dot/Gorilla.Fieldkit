@@ -545,7 +545,6 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     head = mp.rev(work, "HEAD")
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)
-    from . import shippreflight
     if push is None:
         from .ship import queue_push as push
     p = push(work, base)
@@ -562,7 +561,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
             return dict(b, refused=[dict(m, why=why) for m, why in bad] + b.get("refused", []))
     if not p.get("ok"):
         return dict(rep, ok=False, state="push-refused", head=head, gate=p.get("state"), error=p.get("error") or p.get("state"),
-                    reasons=shippreflight.reasons(p.get("preflight") or {}), next=p.get("next", "nothing was forced"))
+                    reasons=_reasons(p), next=p.get("next", "nothing was forced"))
     refusals_over(repo)
     journal(repo, "built", branch=branch, head=head, members=[m["pr"] for m in joined], left=[x["pr"] for x in left])
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
@@ -917,10 +916,19 @@ def _tell_zero(repo, text):
         return False
     try:
         r = fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack", text], capture_output=True,
-                       text=True, cwd=str(repo), timeout=30)
+                       text=True, cwd=str(repo), timeout=30)   # waiter: a best-effort note
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+def _reasons(p):
+    from . import shippreflight
+    return shippreflight.reasons(p.get("preflight") or {})
+
+
+def _due(now):
+    return [k for k, v in now.items() if v["times"] >= REPEAT and not v["told"]]
 
 
 def told_zero_once(repo, state, reasons, tell=None):
@@ -935,7 +943,7 @@ def told_zero_once(repo, state, reasons, tell=None):
     now = {k: {"times": old.get(k, {}).get("times", 0) + 1, "told": old.get(k, {}).get("told", False)} for k in reasons}
     streaks[state] = now
     _keep_refusals(repo, streaks)
-    due = [k for k, v in now.items() if v["times"] >= REPEAT and not v["told"]]
+    due = _due(now)
     if not due:
         return []
     text = f"MERGE QUEUE: refused {REPEAT} times in a row or more for the same reason ({state}): " + "; ".join(k[:600] for k in due)
