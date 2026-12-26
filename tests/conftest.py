@@ -755,27 +755,6 @@ def _no_real_pycache_side_effects(monkeypatch):
     yield
 
 
-# A test that names a real plan row as its example (G15.4, G12.6) must not depend on what main holds today. On
-# 2026-12-26 the plan close moved those rows to docs/plan/closed; every such test stayed green before the merge,
-# because brieflint.upstream_rows read the rows of the OLD origin/main, and went red right after it. For this
-# repository the tests therefore get the rows of the closed plans, which never change, and git is not asked; any
-# other folder (a test's own plan in tmp_path) keeps the real reader. tests/test_plan_examples.py proves both.
-@pytest.fixture(autouse=True)
-def _row_examples_come_from_closed_plans(monkeypatch):
-    from fieldkit import planclose as _planclose
-    from fieldkit.lifecycle import brieflint as _brieflint
-    here = Path(__file__).resolve().parents[1]
-    real = _brieflint.upstream_rows
-
-    def rows(root):
-        if Path(root).resolve() != here:
-            return real(root)
-        return _planclose.closed_ids(here)
-
-    monkeypatch.setattr(_brieflint, "upstream_rows", rows)
-    yield
-
-
 # Tests never write the real task ledger (2026-11-10: two "[TEST-LNX] PLAN ITEM: P23" rows reached
 # state/lifecycle/tasks.jsonl from tasks.start in a test and showed as started jobs). A test may set its own.
 @pytest.fixture(autouse=True)
