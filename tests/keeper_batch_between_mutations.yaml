@@ -11,3 +11,6 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ['if not (rc.get("enabled") and rc.get("run", True) and', 'if not (rc.get("enabled") and']
   why: a rule that only watches starts a batch
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    try:\n        fresh = dict(ctx, prs=p.prs())", "    if not ctx[\"prs\"]:\n        return\n    try:\n        fresh = dict(ctx, prs=p.prs())"]
+  why: a first list that could not be read ends every look of the pass (G19.132)

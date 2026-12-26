@@ -1,5 +1,5 @@
 # G19.132: a quiet keeper round starts at most 25 programs and trusts no old answer; each fault must be CAUGHT.
-#   fieldkit mutate --plan tests/quiet_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_quiet_round.py
+#   fieldkit mutate --plan tests/quiet_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_quiet_round.py tests/test_sync_update.py
 - file: fieldkit/lifecycle/keeper.py
   swap:
   - "        if installed.level_with_remote(tree):"
@@ -110,3 +110,18 @@
   - "ref, check=False) != ref:"
   - "ref, check=False) == '':"
   why: "a branch that has an upstream is never fetched again"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "        fresh = dict(ctx, prs=p.prs())"
+  - "        p.prs()\n        fresh = dict(ctx, prs=p.prs())"
+  why: "one look between the rules reads the open list twice"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "    last = float((st.get(\"done\") or {}).get(\"tidy_status_at\") or 0)\n    if last and (ctx[\"now\"] - last) < every_s:"
+  - "    last = float((st.get(\"done\") or {}).get(\"tidy_status_at\") or 0)\n    if last:"
+  why: "tidy looked once and never looks again"
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "    last = float((st.get(\"done\") or {}).get(\"tidy_status_at\") or 0)\n    if last and (ctx[\"now\"] - last) < every_s:"
+  - "    last = float((st.get(\"done\") or {}).get(\"tidy_status_at\") or 0)\n    if False:"
+  why: "tidy forgets its two hours and looks in every round"

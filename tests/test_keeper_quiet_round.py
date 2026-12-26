@@ -40,6 +40,36 @@ def test_a_whole_quiet_round_starts_at_most_25_programs(world):
     assert len(world.asked("get-url")) == 1 and not world.asked("--quiet", "fetch"), world.table()
 
 
+@pytest.mark.parametrize("slow", ["plan_flip", "installed_sync"])
+def test_a_quiet_round_with_one_look_between_the_rules_stays_in_the_budget(world, monkeypatch, slow):
+    """A rule of over a minute is followed by a look, and main is fetched again. After `plan_flip`, early in the pass, every
+    later part could ask again what the look forgot; `installed_sync` is the slowest rule on the laptop."""
+    now = time.time()
+    _tick(world, now)
+    _tick(world, now + 240)
+    real_rule, real_look, looks = keeper.RULES[slow], keeper.between_rules, []
+
+    def a_minute_passes(p, rc, st, ctx):
+        monkeypatch.setattr(keeper, "REFILL_EVERY_S", 0)
+        p._fetched_at -= 61
+        return real_rule(p, rc, st, ctx)
+
+    def look(*a):
+        monkeypatch.setattr(keeper, "REFILL_EVERY_S", 60)
+        looks.append(slow)
+        return real_look(*a)
+    monkeypatch.setitem(keeper.RULES, slow, a_minute_passes)
+    monkeypatch.setattr(keeper, "between_rules", look)
+    r = _tick(world, now + 480)
+    assert [a for a in r["actions"] if a["rule"] != "timer"] == [], f"the round is not quiet: {r['actions']}"
+    table = world.table()
+    assert looks == [slow] and table.get("look_between"), f"exactly one look, and it is counted: {table}"
+    assert len(world.starts) <= BUDGET, f"{len(world.starts)} programs: {json.dumps(table)}"
+    assert len(world.asked("pr", "list", "open")) == 2, f"the list of the pass and the list of the look: {table}"
+    rest = [tuple(s) for part, s in zip(world.parts, world.starts) if part != "look_between" and (s[0] == "gh" or "ls-remote" in s)]
+    assert len(set(rest)) == len(rest), f"a part after the look asked GitHub again: {table}"
+
+
 def _do_nothing(p, rc, st, ctx):
     return []
 
