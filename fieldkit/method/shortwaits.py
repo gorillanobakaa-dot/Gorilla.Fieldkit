@@ -18,21 +18,18 @@ def _short(node):
             and not isinstance(node.value, bool) and node.value <= SHORT)
 
 
+def _waits(call):
+    """How many short fixed waits one call holds: a short `timeout=`, `.wait(N)` or `_wait_file(path, N)`."""
+    f, args = call.func, call.args
+    n = sum(1 for kw in call.keywords if kw.arg == "timeout" and _short(kw.value))
+    n += isinstance(f, ast.Attribute) and f.attr == "wait" and bool(args) and _short(args[0])
+    n += isinstance(f, ast.Name) and f.id == "_wait_file" and len(args) > 1 and _short(args[1])
+    return int(n)
+
+
 def short_waits(src):
     """Pure: the line numbers of short fixed waits in a test file's source."""
-    out = []
-    for n in ast.walk(ast.parse(src)):
-        if not isinstance(n, ast.Call):
-            continue
-        for kw in n.keywords:
-            if kw.arg == "timeout" and _short(kw.value):
-                out.append(n.lineno)
-        f = n.func
-        if isinstance(f, ast.Attribute) and f.attr == "wait" and n.args and _short(n.args[0]):
-            out.append(n.lineno)
-        if isinstance(f, ast.Name) and f.id == "_wait_file" and len(n.args) > 1 and _short(n.args[1]):
-            out.append(n.lineno)
-    return out
+    return [n.lineno for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) for _ in range(_waits(n))]
 
 
 def allowances(root):

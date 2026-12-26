@@ -9,5 +9,5 @@
   swap: ["    if allowed is None or r.returncode:", "    if r.returncode:"]
   why: a repository without the count is left to CI, never refused
 - file: fieldkit/method/shortwaits.py
-  swap: ['            if kw.arg == "timeout" and _short(kw.value):', '            if kw.arg == "timeout" and False:']
+  swap: ['if kw.arg == "timeout" and _short(kw.value))', 'if kw.arg == "timeout" and False)']
   why: a short fixed timeout is seen by the detector
