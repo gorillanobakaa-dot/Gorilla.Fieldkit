@@ -1715,6 +1715,11 @@ rules:
     cost: "2026-12-25: `cards show` printed nothing for minutes; each call started `all_cards()` again from zero."
     do: "`cards.all_cards` saves the finished cards every few seconds and when interrupted, in one step; the next call builds only the rest. Test the real loop, never a stand-in for it."
     proof: "tests/test_cards_one.py"
+  - id: owner.a-program-with-a-license-joins-the-list-with-its-name-in-the-mandate-line
+    dont: "Add a program that has a license to who.yaml without its name in the mandate's license line, or raise the count in the test that compares the two."
+    cost: "2026-12-25: a job added five Sysinternals programs alone; under the person's one yes `who tools install` and `who license accept` would have covered ten programs while the signed line names five. CI said so after two other red tests, hours after the push."
+    do: "`fieldkit ship push` refuses it in a second (gate license-line). Name the program in the line in the same change; the line is the owner's, so ask first with `fieldkit inbox add`; the yes comes at the next mandate renewal."
+    proof: "tests/who_license_mutations.yaml"
   - id: ci.a-memory-peak-over-its-limit-is-measured-again
     dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."

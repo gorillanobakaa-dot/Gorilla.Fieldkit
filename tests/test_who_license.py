@@ -96,9 +96,10 @@ def test_the_mandate_shows_the_license_as_one_plain_line():
     line = next(x for x in M.doors(m) if license.ENTRY in x)
     assert line.startswith("YOUR YES IS NEEDED FOR: the Sysinternals programs to work"), "what the yes is for comes first"
     assert "undo: fieldkit mandate prereqs undo sysinternals-license" in line
-    for name in ("Handle", "ProcDump", "Autoruns", "Sysmon", "TCPView"):
+    for name in ("Handle", "ProcDump", "Autoruns", "Sysmon", "TCPView", "PsList", "RAMMap", "VMMap", "Coreinfo", "Procmon"):
         assert name in e["what"], name
-    assert len(license.keys()) == 5, "who.yaml and the mandate line name the same five programs"
+    assert len(license.keys()) == 10, "who.yaml and the mandate line name the same ten programs (owner 2026-12-25, inbox 689)"
+    assert license.unnamed(None, e["what"]) == [], "every program with a license is named in the line the person reads"
 
 
 def test_the_renew_screen_shows_what_the_yes_adds_first():
@@ -219,3 +220,22 @@ def test_the_mandate_shows_the_install_as_its_own_plain_line_before_the_license(
     assert "Microsoft" in e["cost"] and "sees" in e["cost"], "who learns what is said"
     line = next(x for x in M.doors(m) if "sysinternals-installed" in x)
     assert line.startswith("YOUR YES IS NEEDED FOR: the Sysinternals programs to be on this computer")
+
+
+def test_a_program_with_a_license_the_mandate_line_does_not_name_is_refused_at_the_push(tmp_path):
+    """2026-12-25: five programs with a license joined who.yaml alone; CI said so after the push, three runs later."""
+    assert license.gate(settings.ROOT) is None, "the shipped list and the shipped line name the same programs"
+    line = "YOU ACCEPT the terms for Handle, Autoruns and Sysmon"
+    more = {"tools": {**CFG["tools"], "sysmon": {"eula": r"Software\Sysinternals\System Monitor"},
+                      "pslist": {"eula": r"Software\Sysinternals\PsList"}}}
+    assert license.unnamed(more, line) == ["pslist"], "Sysmon is named by its who.yaml name; a program with no license is not asked"
+    assert license.unnamed({"tools": {"tcpvcon": {"eula": r"Software\Sysinternals\TCPView"}}}, "for TCPView") == []
+    for sub in ("fieldkit/who", "fieldkit/mandate"):
+        (tmp_path / sub).mkdir(parents=True)
+    (tmp_path / "fieldkit/who/who.yaml").write_text(yaml.safe_dump(more), encoding="utf-8")
+    pre = {"machine_prerequisites": [{"id": license.ENTRY, "what": line}]}
+    (tmp_path / "fieldkit/mandate/owner-wide.prereqs.yaml").write_text(yaml.safe_dump(pre), encoding="utf-8")
+    said = license.gate(tmp_path)
+    assert "pslist" in said and "sysmon" not in said and "does not name" in said
+    (tmp_path / "fieldkit/mandate/owner-wide.prereqs.yaml").write_text(yaml.safe_dump({}), encoding="utf-8")
+    assert "no line sysinternals-license" in license.gate(tmp_path)

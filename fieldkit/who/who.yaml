@@ -68,6 +68,11 @@ tools:
   autoruns:  {exe: [autorunsc64.exe, autorunsc.exe], eula: 'Software\Sysinternals\Autoruns', answers: startup}
   sysmon:    {exe: [Sysmon64.exe, Sysmon.exe], eula: 'Software\Sysinternals\System Monitor', answers: started}
   tcpvcon:   {exe: [tcpvcon64.exe, tcpvcon.exe], eula: 'Software\Sysinternals\TCPView', answers: talks}
+  pslist:    {exe: [pslist64.exe, pslist.exe], eula: 'Software\Sysinternals\PsList', answers: busy}
+  rammap:    {exe: [RAMMap64.exe, RAMMap.exe], eula: 'Software\Sysinternals\RamMap', answers: memory}
+  vmmap:     {exe: [vmmap64.exe, vmmap.exe], eula: 'Software\Sysinternals\VMMap', answers: memory}
+  coreinfo:  {exe: [Coreinfo64.exe, Coreinfo.exe], eula: 'Software\Sysinternals\Coreinfo', answers: busy}
+  procmon:   {exe: [Procmon64.exe, Procmon.exe], eula: 'Software\Sysinternals\Process Monitor', answers: started}
   appcrashview: {exe: [AppCrashView.exe], eula: '', answers: crashed}
   lms:       {exe: [lms.exe, lms], eula: '', answers: memory}
   powertoys: {exe: [PowerToys.exe], eula: '', answers: locks}

@@ -17,6 +17,7 @@ Linux has no such license: every answer there is "nothing to accept".
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -37,6 +38,30 @@ def keys(cfg=None) -> dict:
     from . import answers
     tools = (cfg or answers.config()).get("tools", {})
     return {name: t["eula"] for name, t in tools.items() if t.get("eula")}
+
+
+def unnamed(cfg, what) -> list:
+    """The licensed programs of who.yaml that the mandate's license line does not name, by their name in who.yaml or
+    the last part of their registry key (the line says Sysmon, the key says System Monitor)."""
+    said = set(re.findall(r"[a-z0-9]+", str(what).lower()))
+    return sorted(name for name, key in keys(cfg).items()
+                  if not {name.lower(), key.rsplit("\\", 1)[-1].lower()} & said)
+
+
+def gate(root="."):
+    """The push gate (preflight.yaml license-line): None, or the programs with a license the line does not name.
+    2026-12-25: a job added five programs with a license to who.yaml; `who tools install` and `who license accept` run
+    under the person's one yes, so the yes would have covered programs the signed line does not show."""
+    from ..core.settings import load_yaml
+    root = Path(root)
+    cfg = load_yaml((root / "fieldkit" / "who" / "who.yaml").read_text(encoding="utf-8")) or {}
+    pre = load_yaml((root / "fieldkit" / "mandate" / "owner-wide.prereqs.yaml").read_text(encoding="utf-8")) or {}
+    line = next((e for e in pre.get("machine_prerequisites") or [] if isinstance(e, dict) and e.get("id") == ENTRY), None)
+    if line is None:
+        return f"the mandate has no line {ENTRY}, and who.yaml has programs with a license" if keys(cfg) else None
+    gone = unnamed(cfg, line.get("what"))
+    return (f"who.yaml gives {', '.join(gone)} a license key, but the mandate's license line ({ENTRY}) does not name "
+            "them: the person's one yes would cover programs the line does not show") if gone else None
 
 
 def covered(in_force=None, load=None, entry=ENTRY) -> str:
