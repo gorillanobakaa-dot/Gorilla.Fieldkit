@@ -1816,3 +1816,8 @@ rules:
     cost: "2026-12-26: the first close of the master plan was refused at the push. A row of 2026-12-11 names a command removed later; gate named-commands asked to reword it, gate plan-closed forbids it. The owner had waited ten hours for the close."
     do: "A folder a gate freezes is left out of every reader that asks for a rewording, in the same change that creates the folder (cmdtree.CLOSED_PLANS beside cmdtree.FROZEN). Close a plan once on a copy before telling the owner it works."
     proof: "tests/test_signature_commands.py"
+  - id: ci.a-door-that-refuses-names-the-door-that-takes
+    dont: "Let one tool refuse a change and a second tool answer that the first one takes it. And never let a waiting rule merge a guard file without reading the owner's yes."
+    cost: "2026-12-26: the owner approved a guard change at 08:37. Green at 09:32, it was left out by the merge train four times with no next step, while `ci-wait --merge` said three times that the train merges it. An hour later it was still open, and after 45 minutes the waiter would have merged any guard change unread."
+    do: "The tool that refuses names the command that takes the change (batch._refused_here). The waiter asks the same rule as the push gate (train.owner_door, ownerfiles.finding): with the owner's yes it merges at once, without it nowhere, and says which file."
+    proof: "tests/test_train_first.py"
