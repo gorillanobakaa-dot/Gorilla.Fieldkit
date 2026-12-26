@@ -124,7 +124,8 @@ def _git(repo, *a, check=True, env=None):
 
 
 def _slug(repo):
-    url = _git(repo, "remote", "get-url", "origin")
+    from ..lifecycle import slotfill                     # one keeper round asks once per repository (G19.132)
+    url = slotfill._once(("origin", str(repo)), lambda: _git(repo, "remote", "get-url", "origin"))
     url = url.split("@github.com")[-1] if "@github.com" in url else url.split("github.com")[-1]
     return url.lstrip(":/").removesuffix(".git")
 
@@ -200,6 +201,26 @@ def ci_green(slug, sha, run=fkproc.run, public=_public_check_runs):
     if missing:
         return False, f"CI for {sha[:10]} has no {', '.join(missing)} job"
     return True, f"CI green on {', '.join(NEED_OS)} for {sha[:10]} ({len(runs)} check runs)"
+
+
+def never_upstream(repo):
+    """G19.132: -> the NO-UPSTREAM row `state` would give, without the network, or None on any doubt. Git itself answers
+    from its settings, one local program: this branch has no upstream, or the repository's fetch rule leaves it out (a
+    checkout that fetches only `master` and stands on a repair branch). No fetch can change that answer."""
+    from . import installed
+    gitdir = installed._gitdirs(repo)[0]
+    try:
+        top = (gitdir / "HEAD").read_text(encoding="utf-8").strip() if gitdir else ""
+    except OSError:
+        return None
+    if not top.startswith("ref: refs/heads/"):
+        return None
+    ref = top[5:].strip()
+    if _git(repo, "for-each-ref", "--format=%(refname) %(upstream)", ref, check=False) != ref:
+        return None
+    branch = ref.removeprefix("refs/heads/")
+    return {"repo": str(repo), "ok": False, "branch": branch, "verdict": "NO-UPSTREAM",
+            "why": f"{branch} tracks no remote branch", "quick": True}
 
 
 def state(repo, fetch=True):
