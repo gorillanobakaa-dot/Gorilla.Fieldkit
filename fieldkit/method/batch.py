@@ -213,7 +213,7 @@ def company_wait(repo, pr, pol=None, now=None):
 READERS = 8        # CI answers read side by side (2026-12-23: 66 requests one after another took 5 minutes, 143 calls)
 
 
-def _not_wanted(pr, pol, parked):
+def _not_wanted(pr, pol, parked, back=None):
     """Why this request is not for a batch, from the list alone; "" when its CI decides."""
     if pr.get("isDraft"):
         return "draft"
@@ -221,10 +221,26 @@ def _not_wanted(pr, pol, parked):
         return "a batch branch itself"
     if not (pr.get("autoMergeRequest") or in_train(pr, pol)):
         return "not declared final (no auto-merge, no train label)"
+    if pr["number"] in (back or {}):
+        return f"its job was sent back by the reviewer: {back[pr['number']]}"
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
+def sent_back_prs(slug):
+    """G19.156: {pull request number: why} for every pull request of `slug` whose newest verdict sends it back, whatever its
+    label says (the job's own next push sets the label again). A second round is a new job on the same pull request, so
+    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger."""
+    from fieldkit.lifecycle import tasks
+    newest = {}
+    for t in tasks.ledger().values():
+        at, held = tasks.pr_address(t.get("pr")), tasks.stands_sent_back(t)
+        if at and at[0] == slug.lower() and held is not None:
+            why = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
+            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why))   # same second: held
+    return {n: why for n, (_, held, why) in newest.items() if held}
+
+
+def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
     """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub.
     `only` (--only N ...) is applied before any CI read: 2026-12-09 main went red because `build --only 0` still read
     the CI of every open PR and GitHub answered "slow down" (secondary rate limit) to the e2e jobs."""
@@ -237,10 +253,11 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
+    back = sent_back(gh.slug)
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
-        why = _not_wanted(pr, pol, parked)
+        why = _not_wanted(pr, pol, parked, back)
         leave(pr, why) if why else rest.append(pr)
     need = pol.get("need_checks") or train.NEED_OS
     with ThreadPoolExecutor(READERS) as pool:

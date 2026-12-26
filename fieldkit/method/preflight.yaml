@@ -120,6 +120,15 @@ gates:
   source: "PR 3324 (2026-12-25): tests saying `2 == 1` and `34 > 14 + 30` were sent three times by repair jobs; CI needed half an hour each time. Owner's yes the same day (plan G19.159 part 4)"
   timeout: 75
 
+- id: license-line
+  what: every helper program with a license in who.yaml is named in the mandate's license line, so the person's one yes covers only what the line shows
+  fn: fieldkit.who.license:gate
+  when: ["fieldkit/who/who.yaml", "fieldkit/mandate/owner-wide.prereqs.yaml", "fieldkit/who/license.py"]
+  reads: ["fieldkit/who/who.yaml", "fieldkit/mandate/owner-wide.prereqs.yaml"]
+  fix: "take the program the finding names out of fieldkit/who/who.yaml, or name it in the `what` of the line sysinternals-license in fieldkit/mandate/owner-wide.prereqs.yaml in the same change; that line is the owner's: ask with `fieldkit inbox add` first"
+  source: "PR 3328 (2026-12-25): five programs with a license were added to who.yaml alone; tests/test_who_license.py said so in CI, behind two other red tests, hours after the push"
+  timeout: 20
+
 - id: cookbook-audit
   what: every cookbook step has its shape (one sentence, one command) and is enforced by something that exists (a test file under tests/, a gate, a keeper rule)
   fn: fieldkit.cookbook.audit:gate

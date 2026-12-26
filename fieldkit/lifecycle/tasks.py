@@ -930,23 +930,69 @@ def sent_back(rec, task):
     so the job keeps its place and its pull request until that process ends (settle() then judges it again). Written
     as failed while it worked, it was counted as a free place and a second job started on the same work (2026-12-22)."""
     _append(dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else rec)
-    hold_pr(rec)
+    _hold_if_sent_back(dict(rec, pr=rec.get("pr") or task.get("pr")))      # a report may leave out what an earlier one named
+
+
+HELD = ("send_back", "fix_itself")          # fix_itself: failed twice, and the reviewer's own repair did not pass either
+PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")
+
+
+def pr_address(pr):
+    """-> (OWNER/NAME in small letters, number) of a pull request's address, or None: a number alone names no repository."""
+    m = PR_URL.search(str(pr or ""))
+    return (m.group(1).lower(), int(m.group(2))) if m else None
+
+
+def stands_sent_back(t):
+    """-> True (the job's newest verdict sends it back), False (it passed) or None (not judged). A check that did not end
+    (`not_finished`) judges nothing: a job that failed before it is still sent back."""
+    v = t.get("verdict")
+    if v == "not_finished":
+        return True if int(t.get("failures") or 0) else None
+    return True if v in HELD else False if v == "pass" else None
+
+
+def _hold_if_sent_back(rec):
+    """Both roads that record a verdict end here (G19.156): hold the pull request and say in one room line what came of
+    it, a refused hold too."""
+    said = hold_pr(rec) if rec.get("verdict") in HELD else ""
+    if said:
+        _room(f"task:{rec['id']}", f"pull request {rec.get('pr')} " + (said if said.startswith("NOT held") else f"not final: {said}"))
+
+
+def _gh_of(slug):
+    """GitHub for the repository `slug`; ValueError for one of another owner: a verdict is never written on a stranger's page."""
+    from ..method import train
+    gh = train.GH(Path(__file__).resolve().parents[2])
+    if slug.split("/")[0] != gh.slug.lower().split("/")[0]:
+        raise ValueError(f"{slug} belongs to another owner")
+    gh.slug = slug
+    return gh
 
 
 def hold_pr(rec, gh=None):
     """G19.156: the reviewer sent the job back, so its pull request is not final: the same step as `fieldkit ship ready
-    PR --pending TEXT`, so the merge queue leaves it. -> one line (why) or "" when there is no pull request to hold."""
-    m = re.search(r"(\d+)\s*$", str(rec.get("pr") or ""))
-    if not m or (gh is None and os.environ.get("PYTEST_CURRENT_TEST")):   # a test never calls the real GitHub
+    PR --pending TEXT`, in the repository its address names, so the merge queue leaves it. -> one line: why, or "NOT held:
+    ..." when GitHub did not do it; "" when there is no pull request to hold."""
+    if not rec.get("pr") or (gh is None and os.environ.get("PYTEST_CURRENT_TEST")):   # a test never calls the real GitHub
         return ""
+    at = pr_address(rec["pr"])
+    if not at:
+        return f"NOT held: {rec['pr']} is no pull request address (OWNER/NAME is missing)"
     why = "sent back by its reviewer: " + " ".join(str(rec.get("verdict_why") or "the job's claim failed").split())[:160]
     try:
-        from ..method import train
-        gh = gh or train.GH(Path(__file__).resolve().parents[2])
-        train.ready(gh.repo, int(m.group(1)), gh, pending=why)
+        return _hold_at(at, why, gh or _gh_of(at[0]))
     except Exception as e:  # noqa: BLE001 - the ledger line is written; a failed hold is said, not hidden
         return f"NOT held: {type(e).__name__}: {e}"
-    return why
+
+
+def _hold_at(at, why, gh):
+    """Hold pull request `at` (repository, number) on GitHub. -> `why`, or "NOT held: ..." with what GitHub said."""
+    from ..method import train
+    if gh.slug.lower() != at[0]:
+        return f"NOT held: it is in {at[0]}, not in {gh.slug}"
+    r = train.ready(gh.repo, at[1], gh, pending=why)
+    return why if r["ok"] else f"NOT held: {r['state']}: {r.get('error') or r['next']}"
 
 
 def not_finished(tid, task, branch, pr, source, note):
@@ -1223,10 +1269,11 @@ def _close(t, status, note, pr, source, gate_fn):
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    kept = stored(t["id"], note)
+    kept, known = stored(t["id"], note), pr or t.get("pr")
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
+    _hold_if_sent_back({"id": t["id"], "pr": known, **extra})      # G19.156: this road holds the pull request too
     return True
 
 
