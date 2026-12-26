@@ -860,20 +860,23 @@ class Leftovers(unittest.TestCase):
 
     def test_pip_launchers_stay_and_browser_data_names_its_site(self):
         py = os.path.join(self.tmp, "Python312")
-        sc = os.path.join(py, "Scripts")
-        di = os.path.join(py, "Lib", "site-packages", "huggingface_hub-1.0.dist-info")
+        scripts, lib = ("Scripts", "Lib") if os.name == "nt" else ("bin", "lib")      # where pip puts launchers here
+        sc = os.path.join(py, scripts)
+        di = os.path.join(py, lib, "site-packages", "huggingface_hub-1.0.dist-info")
         os.makedirs(sc)
         os.makedirs(di)
         open(os.path.join(sc, "hf.exe"), "w").close()
         open(os.path.join(sc, "loose.exe"), "w").close()
         with open(os.path.join(di, "RECORD"), "w") as fh:
-            fh.write("../../Scripts/hf.exe,sha256=x,1\nhuggingface_hub/__init__.py,sha256=y,2\n")
+            fh.write("../../%s/hf.exe,sha256=x,1\nhuggingface_hub/__init__.py,sha256=y,2\n" % scripts)
         C._PIP.clear()
         self.assertEqual(C.pip_owner(os.path.join(sc, "hf.exe")), "huggingface_hub")
         self.assertIsNone(C.pip_owner(os.path.join(sc, "loose.exe")))
-        self.assertEqual(C._site(r"C:\x\IndexedDB\https_build.nvidia.com_0.indexeddb.leveldb"), "build.nvidia.com")
-        self.assertEqual(C._site(r"C:\x\models\Qwen4"), "")
+        self.assertEqual(C._site(os.path.join(self.tmp, "IndexedDB", "https_build.nvidia.com_0.indexeddb.leveldb")),
+                         "build.nvidia.com")
+        self.assertEqual(C._site(os.path.join(self.tmp, "models", "Qwen4")), "")
 
+    @unittest.skipUnless(os.name == "nt", "a Microsoft Store package is removed by Windows' own command")
     def test_store_app_left_in_windowsapps_gets_windows_own_removal_as_admin(self):
         p = dict(id="ms-copilot", registry=[], found=[
             {"path": r"C:\Program Files\WindowsApps\Microsoft.Copilot_0.4.2.0_neutral__8wekyb3d8bbwe", "role": "B"}])

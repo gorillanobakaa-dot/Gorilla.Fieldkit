@@ -293,7 +293,7 @@ def run(rows, title, T, c=lambda s, _c: s, read=None, write=None, size=None, cop
     try:
         while True:
             cols, lines = size()
-            write("\x1b[H\x1b[2J" + "\r\n".join(st.render(cols, lines, T, c)))
+            write("\x1b[H" + "\x1b[K\r\n".join(st.render(cols, lines, T, c)) + "\x1b[K\x1b[0J")   # in place: no flash on a key
             done = st.key(read())
             st.note = ""
             if done == "safe":
