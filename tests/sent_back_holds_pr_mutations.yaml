@@ -12,5 +12,11 @@
   swap: ['if at and at[0] == slug.lower() and held is not None:', 'if at and held is not None:']
   why: a sent-back job of another repository blocks the pull request with the same number here
 - file: fieldkit/method/batch.py
-  swap: ['for n, (_, held, why) in newest.items() if held}', 'for n, (_, held, why) in newest.items()}']
-  why: a repaired pull request stays blocked for ever
+  swap: ['if held and not _repaired(heads, n, head)}', 'if held}']
+  why: "a change sent back once waits for ever, also after a repair (Zero, 2026-12-25)"
+- file: fieldkit/method/batch.py
+  swap: ['return bool(heads and judged and heads.get', 'return bool(heads and heads.get']
+  why: "a verdict whose commit was not read must hold: nothing proves that the work changed"
+- file: fieldkit/method/batch.py
+  swap: ['if held and not _repaired', 'if True or _repaired']
+  why: a repaired pull request (second round passed) stays blocked for ever
