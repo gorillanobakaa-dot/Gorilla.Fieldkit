@@ -961,8 +961,10 @@ def sent_back(rec, task):
     """The ledger line of a job whose `done` was refused. Its worker reads the refusal and goes on in the same process,
     so the job keeps its place and its pull request until that process ends (settle() then judges it again). Written
     as failed while it worked, it was counted as a free place and a second job started on the same work (2026-12-22)."""
-    _append(dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else rec)
-    _hold_if_sent_back(dict(rec, pr=rec.get("pr") or task.get("pr")))      # a report may leave out what an earlier one named
+    held = dict(rec, pr=rec.get("pr") or task.get("pr"))                   # a report may leave out what an earlier one named
+    _hold_if_sent_back(held)                    # first: the hold writes the judged commit (verdict_head), as _close does
+    line = dict(rec, status="started", sent_back=rec["reported"]) if still_works(task) else dict(rec)
+    _append(dict(line, verdict_head=held.get("verdict_head", "")))         # always written: an older head is never reused
 
 
 HELD = ("send_back", "fix_itself")          # fix_itself: failed twice, and the reviewer's own repair did not pass either

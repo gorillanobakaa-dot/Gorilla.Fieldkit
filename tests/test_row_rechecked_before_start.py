@@ -42,10 +42,10 @@ def state(env, word):
 
 def test_a_row_is_taken_while_a_job_runs_on_it(env, tmp_path):
     led = {"J1": job(tmp_path, "14:09:09", status="started")}
-    assert slotfill.taken_now(env, led, "F4") == slotfill.WAITS_RUNNING
+    assert slotfill.taken_now(env, led, "F4") == f"{slotfill.WAITS_RUNNING}: J1"
     assert slotfill.taken_now(env, led, "F5") == ""
     assert slotfill.taken_now(env, {"J1": {"status": "started", "plan": "F4", "at": "2026-11-12 14:09:09"}}, "F4") \
-        == slotfill.WAITS_RUNNING, "a job Zero started by hand with the row as its plan id holds the row too"
+        == f"{slotfill.WAITS_RUNNING}: J1", "a job Zero started by hand with the row as its plan id holds the row too"
 
 
 def test_a_row_is_taken_while_its_pull_request_is_open_whatever_later_jobs_with_no_pull_request_said(env, tmp_path):
@@ -127,7 +127,7 @@ def test_a_row_that_got_a_job_while_the_pass_ran_is_not_started_twice(env, tmp_p
     env.led = {"J9": job(tmp_path, "15:16:00", status="started")}
     st = run(env, {}, {})
     assert [b.name for b, _ in env.started] == ["row-F5.md"]
-    assert st["slot_waits"]["F4"] == slotfill.WAITS_RUNNING
+    assert st["slot_waits"]["F4"] == f"{slotfill.WAITS_RUNNING}: J9"
 
 
 def test_a_row_whose_job_runs_when_the_pass_begins_is_not_even_a_candidate(env, tmp_path):

@@ -579,8 +579,9 @@ def taken_now(p, led, row, since=0):
     done and its pull request is still OPEN. A job that failed, was blocked or was stopped after it frees the row (the
     next job continues that pull request). `since`: jobs started before it do not count (`fk queue retry` wins)."""
     jobs = jobs_of_row(led, row)
-    if any(t.get("status") == "started" for t in jobs):
-        return WAITS_RUNNING
+    running = next((t for t in jobs if t.get("status") == "started"), None)
+    if running:
+        return f"{WAITS_RUNNING}: {next((i for i, t in led.items() if t is running), '?')}"          # G19.161: the reason names the job
     for t in (t for t in jobs if _epoch(t.get("at")) > since):
         if t.get("status") != "done":
             return ""
@@ -901,6 +902,7 @@ def idle_reasons(p, st, ctx):
             k = "refused, waits"
         else:
             k = "other"
+        k = WAITS_RUNNING if k.startswith(WAITS_RUNNING) else k      # one count for every job; the ids are in slot_waits
         c[k] = c.get(k, 0) + 1
     return ", ".join(f"{n} {k}" for k, n in sorted(c.items(), key=lambda x: -x[1]))
 
@@ -1085,6 +1087,10 @@ def rule_slot_fill(p, cfg, st, ctx):
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
             if not (live or mine.get("closed") or _live(ctx["led"], r["row"])) and owned_by_named_plan(ctx["led"], r.get("what")):
                 waits[r["row"]] = WAITS_NAMED_PLAN
+            elif live or _live(ctx["led"], r["row"]):
+                why = taken_now(p, ctx["led"], r["row"], mine.get("reset_at", 0))
+                if why.startswith(WAITS_RUNNING):
+                    waits[r["row"]] = why                # the rule pass names the job too
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
