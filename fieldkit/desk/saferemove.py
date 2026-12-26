@@ -167,7 +167,12 @@ def save_orphan(facts, run=fkproc.run):
     if held.strip():
         return "", ""
     name = "kept/" + re.sub(r"[^A-Za-z0-9._-]+", "-", p.name).strip("-")
-    rc, err = _git(facts["main"], "branch", "--force", name, head, run=run)
+    rc, have = _git(facts["main"], "rev-parse", "--verify", "--quiet", f"refs/heads/{name}", run=run)
+    if rc == 0 and have.strip() != head:                # an earlier kept/ branch holds other work: never move it
+        name += "-" + head[:8]
+    rc, err = _git(facts["main"], "branch", name, head, run=run)
+    if rc != 0 and _git(facts["main"], "rev-parse", f"refs/heads/{name}", run=run) == (0, head):
+        rc = 0                                          # the same commit is already named so
     return (name, "") if rc == 0 else ("", f"could not name branch {name} for {head[:10]}: {err[:150]}")
 
 

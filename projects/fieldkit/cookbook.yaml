@@ -293,6 +293,13 @@ procedures:
          run: "python -m pytest -q tests/test_old_hw_lifecycle.py -k memory_peak", check: "python -m pytest -q tests/test_old_hw_lifecycle.py -k memory_peak",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_old_hw_lifecycle.py]}
 
+  - id: license-line
+    title: "A helper program with a license joins the list"
+    steps:
+      - {id: L1, does: "Name the program in the mandate's license line in the same change that adds it to who.yaml, after the owner said yes to the wider line; the push check refuses the program alone.", say: {es: "Nombra el programa en la línea de licencia del mandato en el mismo cambio que lo añade a who.yaml, después del sí del dueño a la línea más amplia; la comprobación del envío rechaza el programa solo.", it: "Nomina il programma nella riga di licenza del mandato nella stessa modifica che lo aggiunge a who.yaml, dopo il sì del proprietario alla riga più ampia; il controllo dell'invio rifiuta il programma da solo.", pt: "Nomeia o programa na linha de licença do mandato na mesma alteração que o junta a who.yaml, depois do sim do dono à linha mais larga; a verificação do envio recusa o programa sozinho.", ro: "Numește programul în linia de licență a mandatului în aceeași schimbare care îl adaugă în who.yaml, după da-ul proprietarului pentru linia mai largă; verificarea de la trimitere refuză programul singur."},
+         uses: github/preflight, check: "fieldkit ship preflight",
+         systems: [linux, windows, macos], next: null, enforced_by: [ci:test_who_license.py]}
+
   - id: first-screen-question
     title: "A command asks its question on the first screen"
     steps:

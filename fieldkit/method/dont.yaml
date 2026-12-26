@@ -1628,7 +1628,7 @@ rules:
   - id: loop.a-sent-back-job-holds-its-pr-and-a-failed-job-keeps-its-commit
     dont: "Leave a pull request final after its reviewer sent the job back, or remove a job's folder while its newest commit is on no branch."
     cost: "2026-12-25 19:27: two green declared pull requests (half-done work) waited for the merge queue after send_back; at 19:17 a failed job's commit fda232389 was on no branch and not on GitHub when its folder went."
-    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job."
+    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job. Both roads that record send_back hold it (`tasks._close` too); a verdict fix_itself holds like send_back; a hold GitHub refused is one room line (NOT held), never silence; the address names the repository, a number alone never does; `batch.collect` leaves a pull request whose newest verdict over ALL its jobs sends it back, whatever its label says, and takes it again after a later pass; save_orphan never moves an earlier kept/ branch (a second one gets -SHA)."
     proof: "tests/test_sent_back_holds_pr.py"
   - id: loop.the-batch-merges-the-newest-head
     dont: "Close a batch member as merged on the head read when the list was collected."
@@ -1715,6 +1715,11 @@ rules:
     cost: "2026-12-25: `cards show` printed nothing for minutes; each call started `all_cards()` again from zero."
     do: "`cards.all_cards` saves the finished cards every few seconds and when interrupted, in one step; the next call builds only the rest. Test the real loop, never a stand-in for it."
     proof: "tests/test_cards_one.py"
+  - id: owner.a-program-with-a-license-joins-the-list-with-its-name-in-the-mandate-line
+    dont: "Add a program that has a license to who.yaml without its name in the mandate's license line, or raise the count in the test that compares the two."
+    cost: "2026-12-25: a job added five Sysinternals programs alone; under the person's one yes `who tools install` and `who license accept` would have covered ten programs while the signed line names five. CI said so after two other red tests, hours after the push."
+    do: "`fieldkit ship push` refuses it in a second (gate license-line). Name the program in the line in the same change; the line is the owner's, so ask first with `fieldkit inbox add`; the yes comes at the next mandate renewal."
+    proof: "tests/who_license_mutations.yaml"
   - id: ci.a-memory-peak-over-its-limit-is-measured-again
     dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."

@@ -96,3 +96,13 @@
   - '    licensed = [t for t in gone if cfg["tools"][t].get("eula")]'
   - '    licensed = list(gone)'
   why: the install is promised for a program no mandate line covers
+- file: fieldkit/who/license.py
+  swap:
+  - '    return sorted(name for name, key in keys(cfg).items()'
+  - '    return sorted(name for name, key in list(keys(cfg).items())[:0]'
+  why: a program with a license the mandate line does not name passes the push (2026-12-25, five programs)
+- file: fieldkit/who/license.py
+  swap:
+  - '    if line is None:'
+  - '    if line is None and not keys(cfg):'
+  why: with the license line gone from the mandate, the gate crashes or passes instead of saying so
