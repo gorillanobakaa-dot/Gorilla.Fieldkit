@@ -671,7 +671,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.3
+      - uses: gorillanobakaa-dot/Gorilla.Fieldkit@v0.12.4
 ```
 
 A finding makes the check red. It names the file and the line, and hides the secret itself:
