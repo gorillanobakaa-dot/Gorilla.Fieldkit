@@ -125,7 +125,7 @@ steps:
     run: "fieldkit models jobmodel --difficulty hard"
     check: 'git grep -q "_allowed_pick" -- fieldkit/lifecycle/jobmodel.py'
     systems: [linux, windows, macos]
-    enforced_by: [test:tests/test_jobmodel.py]
+    enforced_by: [ci:test_jobmodel.py]
   github/publish:
     does: "Publish the release through the one release door."
     say:
