@@ -59,3 +59,9 @@
   - '            if not k.isalnum() or k in LIVE:'
   - '            if True:'
   why: a letter that does nothing at a page line says so and turns no page
+
+- file: fieldkit/review.py
+  swap:
+  - '    if sys.stdout.isatty() and text:'
+  - '    if False:'
+  why: a printed page says on a screen that it ended
