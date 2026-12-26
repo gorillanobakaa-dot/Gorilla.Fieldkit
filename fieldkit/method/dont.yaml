@@ -1884,5 +1884,5 @@ rules:
   - id: github.a-set-aside-pull-request-is-refused-at-the-merge-door
     dont: "Let one of several ways to merge read a hold, a set-aside note or a label, and trust the others to leave the pull request alone."
     cost: "2026-12-26: Zero set a pull request aside because it turned a test red in every batch until a repair was on main. The merge train respected it. The keeper's rule for a finished job with a green open pull request started the direct merge 33 minutes later, and that command never read the note. Main carried the change without its repair."
-    do: "A hold is checked at the door every merge goes through (train.merge_when_registered reads train.set_aside), never in each caller. The refusal says why and how it goes back: `fieldkit ship ready N`. To find who merged a pull request: its events on GitHub give the minute; state/keeper/keeper.jsonl names the rule and the command at that minute."
+    do: "A hold is checked at the door every merge goes through (train.merge_door reads train.set_aside), never in each caller. The refusal says why and how it goes back: `fieldkit ship ready N`. To find who merged a pull request: its events on GitHub give the minute; state/keeper/keeper.jsonl names the rule and the command at that minute."
     proof: "tests/test_ci_wait.py"
