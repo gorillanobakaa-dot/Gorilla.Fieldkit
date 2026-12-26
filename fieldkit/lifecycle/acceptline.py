@@ -28,6 +28,19 @@ def refusal():
             "must exit 0 is not. Add one line to the brief, or pass --accept CMD. Example: " + EXAMPLE)
 
 
+# fieldkit, fk, a full path to either, or PYTHON -m fieldkit (each may stand in quotes)
+GENERAL = re.compile(r"""^\s*(?:(?:"[^"]*"|\S+)(?:\s+-(?!m\s)\S+)*\s+-m\s+fieldkit|"[^"]*\b(?:fieldkit|fk)(?:\.\w+)?"|"""
+                     r"""(?:\S*[\\/])?(?:fieldkit|fk)(?:\.\w+)?)\s+integration\s+check\b""", re.I)
+
+
+def general_warning(cmd):
+    """G19.171: -> one line when the acceptance command is only the general check (it says nothing about the row), else ''."""
+    if cmd and GENERAL.match(cmd):
+        return (f"the acceptance command `{cmd.strip()}` is only the general check: it proves nothing about this row; "
+                "name a command that fails until the row's own point is built")
+    return ""
+
+
 def run(cmd, cwd=None, runner=None, timeout=900):
     """-> (ok, text). `file PATH exists` is checked directly; anything else runs through roles.run_acceptance."""
     m = FILE.match(cmd.strip())

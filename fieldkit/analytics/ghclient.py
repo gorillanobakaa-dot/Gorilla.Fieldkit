@@ -89,13 +89,20 @@ def _token():
     for name in ("GH_ANALYTICS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         if os.environ.get(name):
             return os.environ[name].strip()
+    # One start per keeper round, kept in memory only (G19.132, inbox 692). The program starts HERE, in this function:
+    # the churn scan (tests/test_hog_churn.py) follows the calls it can read, and a start handed over as a value
+    # left its sight (2026-12-26: 16 reachable, 0 new, 1 stale).
+    from fieldkit.lifecycle import slotfill
+    kept = slotfill.round_kept(("gh-login",))
+    if kept:
+        return kept
     from fieldkit import proc as fkproc
     try:
         r = fkproc.run(["gh", "auth", "token"], capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=30)
     except (OSError, ValueError):
         return ""
-    return (r.stdout or "").strip() if r.returncode == 0 else ""
+    return slotfill.round_keep(("gh-login",), (r.stdout or "").strip() if r.returncode == 0 else "")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

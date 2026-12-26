@@ -102,4 +102,4 @@ def test_check_folder_a_repair_never_writes_in_the_shared_tree(tmp_path):
     task = {"accept": "x", "worktree": str(tmp_path / "gone"), "accept_cwd": str(tmp_path), "failures": 2}
     asks = lambda *a, **k: {"kind": "fix_itself", "why": "one line is missing"}
     v = tasks.gate("T1", task, "r", reviewer=asks, fixer=lambda *a, **k: pytest.fail("repaired in the shared tree"))
-    assert v["kind"] == "send_back" and v["why"] == "one line is missing"
+    assert v["kind"] == "send_back" and v["why"].startswith("one line is missing\n") and "gone is gone" in v["why"]
