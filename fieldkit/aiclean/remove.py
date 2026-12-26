@@ -33,7 +33,7 @@ NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 def _run(cmd, timeout=120):
     """Run a read-only query; return its output, or "" if the command is missing or fails."""
     try:
-        r = fkproc.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN)
+        r = fkproc.run(cmd, capture_output=True, text=True, timeout=timeout, moving=True, creationflags=NOWIN)
         return r.stdout if r.returncode == 0 else ""
     except Exception:
         return ""
@@ -368,7 +368,7 @@ def orphan_actions(D):
 
 def run_action(a):
     """Run one package/uninstall command in the open window, so its questions and progress are visible."""
-    r = fkproc.run(a["cmd"], shell=a["shell"], timeout=3600)
+    r = fkproc.run(a["cmd"], shell=a["shell"], timeout=3600, moving=True)
     if r.returncode != 0:
         raise OSError("exit code %s" % r.returncode)
 
