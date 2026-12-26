@@ -207,24 +207,62 @@ def jobs(data, net):
     return out
 
 
-def open_jobs(all_jobs):
-    return {k: v for k, v in all_jobs.items() if str(v.get("state") or "").split(" ")[0].lower() not in CLOSED}
+ENDED = ("done", "failed", "cancelled", "merged", "stopped")   # a task that ended; "blocked" still waits on Zero
+SHOWN = 30                                                    # job lines in the anchor; the rest is counted
+
+
+def task_status():
+    """-> {task id: last status} from every task ledger file (the old one too), read line by line."""
+    from ..lifecycle import tasks
+    out = {}
+    for f in tasks.ledger_files():
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    try:
+                        r = json.loads(line)
+                        if r.get("status"):
+                            out[r["id"]] = r["status"]
+                    except (ValueError, KeyError, AttributeError):
+                        continue
+        except OSError:
+            continue
+    return out
+
+
+def open_jobs(all_jobs, status=None):
+    """The jobs not closed. A task whose ledger status ended (proof of the end, never age) is left out."""
+    status = task_status() if status is None else status
+    return {k: v for k, v in all_jobs.items()
+            if str(v.get("state") or "").split(" ")[0].lower() not in CLOSED and status.get(k) not in ENDED}
 
 
 def _numbered(items, empty):
     return [f"{i}. {t}" for i, t in enumerate(items, 1)] or [empty]
 
 
-def render(data, net, inbox, notes=(), clip=0):
+def render(data, net, inbox, notes=(), clip=0, every=False, status=None):
     cut = (lambda t: t if not clip or len(t) <= clip else t[:clip - 3] + "...")
     plans = data["plan"] or ([str(Path(ROOT) / DEFAULT_PLAN)] if (Path(ROOT) / DEFAULT_PLAN).is_file() else [])
     out = ["# Zero anchor", "",
            "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
            "## Master plan", *_numbered(plans, "none recorded"), "",
            "## Open jobs (session | brief | branch | PR | state)"]
-    rows = open_jobs(jobs(data, net))
-    out += [f"- {s} | {cut(str(j.get('brief') or '-'))} | {j.get('branch') or '-'} | {j.get('pr') or '-'} | "
-            f"{j.get('state') or '-'}" for s, j in sorted(rows.items())] or ["none"]
+    status = task_status() if status is None else status
+    rows = open_jobs(jobs(data, net), status)
+    unknown = sorted(k for k in rows if k.startswith("T-") and k not in status)
+    for k in unknown:
+        rows.pop(k)
+    order = sorted(rows, reverse=True)                                # newest first (task ids carry their date)
+    left = 0 if every else max(0, len(order) - SHOWN)
+    order = order[:len(order) - left]
+    out += [f"- {s} | {cut(str(rows[s].get('brief') or '-'))} | {rows[s].get('branch') or '-'} | "
+            f"{rows[s].get('pr') or '-'} | {rows[s].get('state') or '-'}" for s in order] or ["none"]
+    if left:
+        out.append(f"- {left} older job(s) left out: `fieldkit zero anchor show --all`")
+    if unknown:
+        out.append(f"- UNKNOWN: no task record: {len(unknown)} job(s) (`fieldkit zero anchor show --all` names them)"
+                   if not every else f"- UNKNOWN: no task record: {len(unknown)} job(s): {', '.join(unknown)}")
     out += ["", "## Owner's standing orders", *_numbered(data["order"], "none recorded"), "",
             "## Pending owner decisions", *_numbered(data["decision"], "none recorded")]
     out += [f"- inbox: {cut(t)}" for t in inbox]
@@ -236,13 +274,13 @@ def render(data, net, inbox, notes=(), clip=0):
     return "\n".join(out) + "\n"
 
 
-def write(clip=0):
+def write(clip=0, every=False):
     """Rewrite ANCHOR.md from the facts. -> its text."""
     data = load()
     net, e1 = _try(net_facts, {})
     inbox, e2 = _try(inbox_titles, [])
     notes = [f"{what} {e}" for what, e in (("agent net", e1), ("owner inbox", e2)) if e]
-    text = render(data, net, inbox, notes, clip)
+    text = render(data, net, inbox, notes, clip, every)
     _write(folder() / "ANCHOR.md", text)
     return text
 
@@ -459,7 +497,7 @@ def _main(argv, prog):
     ap = argparse.ArgumentParser(prog=prog, description="What Zero must never forget, kept on disk.",
                                  epilog="check [--sitrep FILE|-]: every open job named in the sitrep? exit 3 if not")
     sub = ap.add_subparsers(dest="verb")
-    sub.add_parser("show", help="write the anchor and print it")
+    sub.add_parser("show", help="write the anchor and print it").add_argument("--all", action="store_true", help="every job line")
     for verb in ("add", "drop"):
         p = sub.add_parser(verb, help=f"{verb} a plan, standing order, pending decision or successor")
         p.add_argument("kind", choices=KINDS)
@@ -510,7 +548,7 @@ def _main(argv, prog):
                     job = data["job"].setdefault(a.session, {"state": "open"})
                     job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
                 save(data)
-        text = write()
+        text = write(every=bool(getattr(a, "all", False)))
     print(json.dumps({"anchor": str(folder() / "ANCHOR.md"), "text": text}) if as_json else text.rstrip())
     return 0
 

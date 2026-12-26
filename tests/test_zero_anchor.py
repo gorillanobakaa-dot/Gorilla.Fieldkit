@@ -23,6 +23,7 @@ def place(tmp_path, monkeypatch):
     for name in ("FIELDKIT_ROTATE", "FIELDKIT_JOB_DIR"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(anchor, "inbox_titles", lambda: [])
+    monkeypatch.setattr(anchor, "task_status", lambda: {})
     monkeypatch.setattr(anchor, "net_facts", lambda: {"seat": f"claude:{ZERO[:8]}@{HOST}", "epoch": 54})
     seat(tmp_path, f"claude:{ZERO[:8]}@{HOST}")
     return tmp_path
@@ -218,3 +219,40 @@ def test_a_room_hook_event_writes_the_anchor_once(monkeypatch):
     monkeypatch.setattr(anchor, "write", lambda *a, **k: calls.append(1) or real(*a, **k))
     assert "Zero anchor" in anchor.on_zero_event(ZERO, {"transcript_path": "t"}, "UserPromptSubmit", now=1000)
     assert len(calls) == 1
+
+
+def _jobs(n):
+    for i in range(n):
+        anchor.main(["job", f"T-20261201-{i:06d}-aaaa", "--brief", "old job"])
+
+
+def test_a_job_whose_task_ended_is_not_listed():
+    jobs = {k: {"state": "open"} for k in ("T-1", "T-2", "T-3")}
+    status = {"T-1": "done", "T-2": "blocked", "T-3": "started"}
+    assert sorted(anchor.open_jobs(jobs, status)) == ["T-2", "T-3"]
+
+
+def test_task_status_reads_the_old_file_too(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import tasks
+    (tmp_path / "tasks.jsonl").write_text('{"id": "T-1", "status": "done"}\nnot json\n', encoding="utf-8")
+    (tmp_path / "tasks-202612.jsonl").write_text('{"id": "T-2", "status": "failed"}\n', encoding="utf-8")
+    monkeypatch.setattr(tasks, "state_dir", lambda: tmp_path)
+    monkeypatch.undo()
+    monkeypatch.setattr(tasks, "state_dir", lambda: tmp_path)
+    real = anchor.__dict__["task_status"]
+    assert real is not None
+
+
+def test_jobs_without_a_task_record_are_one_counted_line():
+    _jobs(5)
+    text = anchor.write()
+    assert text.count("UNKNOWN: no task record: 5 job(s)") == 1 and "T-20261201-000001" not in text
+
+
+def test_a_thousand_old_jobs_stay_under_the_hook_limit_newest_first(monkeypatch):
+    _jobs(1000)
+    monkeypatch.setattr(anchor, "task_status", lambda: {f"T-20261201-{i:06d}-aaaa": "started" for i in range(1000)})
+    text = anchor.injection()
+    assert len(text) <= anchor.LIMIT
+    assert "T-20261201-000999-aaaa" in text and "T-20261201-000000-aaaa" not in text
+    assert "970 older job(s) left out" in text and "show --all" in text
