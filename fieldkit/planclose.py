@@ -429,6 +429,16 @@ def _finish(root, folder):
     return {"name": folder.name, "sha": sha, **counts, "kept": kept, "repointed": repointed}
 
 
+def _tracked(root):
+    """-> the files a re-point may rewrite: tracked (or, with no repository, found) outside the plan's own folders."""
+    rc, out = _git(root, "ls-files", "-z")
+    if rc:                                                   # no repository (a plain folder): walk the folder itself
+        out = "\0".join(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
+                        for d, ds, fs in os.walk(root) if ".git" not in Path(d).parts for f in fs)
+    skip = (CLOSED + "/", "docs/plan/rows/", "docs/plan/done/")
+    return [r for r in out.split("\0") if r and not r.startswith(skip)]
+
+
 def repoint(root, folder, went):
     """Every tracked file outside the closed plans that names a row which moved (docs/plan/rows|done/ID.md) now names
     the closed copy (G19.179). Carried rows stay where they are. -> the files rewritten."""
@@ -436,16 +446,11 @@ def repoint(root, folder, went):
     moved = [i for i, k in went.items() if k != "carried"]
     if not moved:
         return []
-    rc, out = _git(root, "ls-files", "-z")
-    if rc:                                                   # no repository (a plain folder): walk the folder itself
-        out = "\0".join(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
-                        for d, ds, fs in os.walk(root) if ".git" not in Path(d).parts for f in fs)
+    names = _tracked(root)
     pat = re.compile(r"docs/plan/(?:rows|done)/(" + "|".join(re.escape(i) for i in sorted(moved, key=len, reverse=True)) + r")\.md")
     new = f"{CLOSED}/{folder.name}/rows/"
     done = []
-    for rel in out.split("\0"):
-        if not rel or rel.startswith(CLOSED + "/") or rel.startswith("docs/plan/rows/") or rel.startswith("docs/plan/done/"):
-            continue
+    for rel in names:
         path = root / rel
         try:
             text = path.read_bytes().decode("utf-8")
