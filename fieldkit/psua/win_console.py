@@ -45,38 +45,52 @@ _SPECIAL_KEYS = {
 }
 
 
+def _mouse_key(mouse) -> str:
+    if mouse.flags == _MOUSE_WHEELED and mouse.modifiers & _CTRL_PRESSED:
+        delta = ct.c_short(mouse.buttons >> 16).value
+        return {1: "ZOOM_IN", -1: "ZOOM_OUT"}.get((delta > 0) - (delta < 0), "")
+    return ""
+
+
+def _ctrl_key(key) -> str:
+    """The name of a Ctrl+key chord, or "" when the chord means nothing here."""
+    shift = bool(key.modifiers & _SHIFT_PRESSED)
+    if key.vk == 0x41:
+        return "SELECT_TEXT" if shift else "MARK_ALL"
+    if key.vk == 0x43 and shift:
+        return "COPY_TEXT"
+    if key.vk == 0x5A:
+        return "UNDO"
+    if key.vk in (0x6B, 0xBB) or key.char in ("+", "="):
+        return "ZOOM_IN"
+    if key.vk in (0x6D, 0xBD) or key.char in ("-", "_"):
+        return "ZOOM_OUT"
+    return ""
+
+
 def decode(record: _Record, preserve_case: bool = False) -> str:
     if record.type == _WINDOW_BUFFER_SIZE_EVENT:
         return "RESIZE"
     if record.type == _MOUSE_EVENT:
-        mouse = record.data.mouse
-        if mouse.flags == _MOUSE_WHEELED and mouse.modifiers & _CTRL_PRESSED:
-            delta = ct.c_short(mouse.buttons >> 16).value
-            return {1: "ZOOM_IN", -1: "ZOOM_OUT"}.get((delta > 0) - (delta < 0), "")
-        return ""
+        return _mouse_key(record.data.mouse)
     if record.type != _KEY_EVENT or not record.data.key.down:
         return ""
     key = record.data.key
-    if key.modifiers & _CTRL_PRESSED:
-        if key.vk == 0x41:
-            return "SELECT_TEXT" if key.modifiers & _SHIFT_PRESSED else "MARK_ALL"
-        if key.vk == 0x43 and key.modifiers & _SHIFT_PRESSED:
-            return "COPY_TEXT"
-        if key.vk == 0x5A:
-            return "UNDO"
-        if key.vk in (0x6B, 0xBB) or key.char in ("+", "="):
-            return "ZOOM_IN"
-        if key.vk in (0x6D, 0xBD) or key.char in ("-", "_"):
-            return "ZOOM_OUT"
+    if key.modifiers & _CTRL_PRESSED and _ctrl_key(key):
+        return _ctrl_key(key)
     if key.vk == 0x09:
         return "SHIFT_TAB" if key.modifiers & _SHIFT_PRESSED else "TAB"
     if key.vk in _SPECIAL_KEYS:
         return _SPECIAL_KEYS[key.vk]
-    if key.char == "\x03":
+    return _printable(key.char, preserve_case)
+
+
+def _printable(char: str, preserve_case: bool) -> str:
+    if char == "\x03":
         raise KeyboardInterrupt
-    if not key.char.isprintable():
+    if not char.isprintable():
         return ""
-    return key.char if preserve_case else key.char.lower()
+    return char if preserve_case else char.lower()
 
 
 class ConsoleInput:

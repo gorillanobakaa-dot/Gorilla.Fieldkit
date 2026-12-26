@@ -18,18 +18,18 @@ _TEXT_ROLES = ("surface", "body", "info", "muted", "success", "warning", "error"
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
 
 
+def _valid_theme(row: dict) -> bool:
+    """A theme has a pair of colours for each filled role and a #RRGGBB for each text role."""
+    if not all(isinstance(row.get(role), list) and len(row[role]) == 2 for role in _FILLED):
+        return False
+    colors = [row.get(role) for role in _TEXT_ROLES]
+    colors.extend(color for role in _FILLED for color in row[role])
+    return all(isinstance(color, str) and _HEX.fullmatch(color) for color in colors)
+
+
 def _load_catalog() -> dict:
     from fieldkit.ui.theme import themes
-    result = {}
-    for row in themes().values():
-        if not all(isinstance(row.get(role), list) and len(row[role]) == 2 for role in _FILLED):
-            continue
-        text_roles = _TEXT_ROLES
-        colors = [row.get(role) for role in text_roles]
-        colors.extend(color for role in _FILLED for color in row[role])
-        if all(isinstance(color, str) and _HEX.fullmatch(color) for color in colors):
-            result[row["id"]] = row
-    return result
+    return {row["id"]: row for row in themes().values() if _valid_theme(row)}
 
 
 THEMES = _load_catalog()

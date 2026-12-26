@@ -442,30 +442,36 @@ def _windows_desktop() -> Path | None:
             free(value)
 
 
+def _windows_desktop_dir(home: Path) -> Path | None:
+    if home == Path.home().resolve():
+        try:
+            desktop = _windows_desktop()
+            if desktop is not None and desktop.is_dir():
+                return desktop
+        except OSError:
+            pass
+    return next((cand for cand in (home / "OneDrive" / "Desktop", home / "Desktop") if cand.exists()), None)
+
+
+def _linux_desktop_dir() -> Path | None:
+    if not shutil.which("xdg-user-dir"):
+        return None
+    try:
+        out = fkproc.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip()
+    except Exception:
+        return None
+    return Path(out) if out and Path(out).exists() else None
+
+
 def resolve_desktop_dir(user_home: Path | None = None) -> Path:
     """Resolve the real Desktop directory across Windows (including OneDrive), macOS, and Linux."""
     home = (user_home or Path.home()).resolve()
+    found = None
     if sys.platform == "win32":
-        if home == Path.home().resolve():
-            try:
-                desktop = _windows_desktop()
-                if desktop is not None and desktop.is_dir():
-                    return desktop
-            except OSError:
-                pass
-        for cand in (home / "OneDrive" / "Desktop", home / "Desktop"):
-            if cand.exists():
-                return cand
+        found = _windows_desktop_dir(home)
     elif sys.platform.startswith("linux"):
-        if shutil.which("xdg-user-dir"):
-            try:
-                proc = fkproc.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True)
-                out = proc.stdout.strip()
-                if out and Path(out).exists():
-                    return Path(out)
-            except Exception:
-                pass
-    return home / "Desktop"
+        found = _linux_desktop_dir()
+    return found or home / "Desktop"
 
 
 def _build_windows_native_exe(app_root: Path, ico_path: Path) -> str:
@@ -548,73 +554,81 @@ def _create_windows_shortcut(lnk_path: Path, target_path: Path, icon_path: Path,
     return False, proc.stderr.strip() or "Failed to create .lnk shortcut"
 
 
+def _install_windows(app_root: Path, bundle: dict[str, Any], desktop: Path) -> list[str]:
+    exe_str = bundle.get("windows_exe", "")
+    target = Path(exe_str) if exe_str and Path(exe_str).exists() else Path(bundle["windows_launcher"])
+    ico = Path(exe_str) if exe_str and Path(exe_str).exists() else Path(bundle["assets"]["ico"])
+    wanted = [app_root / "Click Here - Start PSUA.lnk"]
+    if desktop.exists():
+        wanted.append(desktop / "PSUA - Gorilla Plugin Manager.lnk")
+    made = [_create_windows_shortcut(lnk, target, ico, app_root) for lnk in wanted]
+    return [msg for ok, msg in made if ok]
+
+
+def _install_macos(app_root: Path, bundle: dict[str, Any], desktop: Path, home: Path) -> list[str]:
+    (home / ".psua_portable_root").write_text(str(app_root), encoding="utf-8")
+    if not desktop.exists():
+        return []
+    desk_app = desktop / "PSUA.app"
+    if desk_app.exists():
+        shutil.rmtree(desk_app, ignore_errors=True)
+    shutil.copytree(bundle["macos_app"], desk_app)
+    return [str(desk_app)]
+
+
+def _install_linux(app_root: Path, bundle: dict[str, Any], desktop: Path, home: Path) -> list[str]:
+    desktop_entry = (
+        "[Desktop Entry]\n"
+        "Version=1.0\n"
+        "Type=Application\n"
+        "Name=Gorilla PSUA - Plugin Manager\n"
+        "Comment=Check, Backup, Pause or Recycle AI Plugins & View Dollar Costs\n"
+        f'Exec="{bundle["linux_launcher"]}"\n'
+        f"Icon={bundle['assets']['png']}\n"
+        f"Path={app_root}\n"
+        "Terminal=false\n"
+        "StartupWMClass=GorillaPSUA\n"
+        "Categories=Utility;Development;\n"
+    )
+    targets = [app_root / "PSUA.desktop"]
+    if desktop.exists():
+        targets.append(desktop / "PSUA.desktop")
+    apps_dir = home / ".local" / "share" / "applications"
+    if apps_dir.exists() or (home / ".local").exists():
+        targets.append(apps_dir / "psua.desktop")
+    for t in targets:
+        _write_lf(t, desktop_entry, executable=True)
+    if shutil.which("gio"):
+        many.run([["gio", "set", str(t), "metadata::trusted", "true"] for t in targets])
+    return [str(t) for t in targets]
+
+
+def _install_shim(home: Path) -> str:
+    """A `psua` command in ~/.local/bin that runs `fieldkit psua`; "" when that folder is missing or not writable."""
+    local_bin = home / ".local" / "bin"
+    if not (local_bin.exists() and os.access(local_bin, os.W_OK)):
+        return ""
+    if sys.platform == "win32":
+        shim = local_bin / "psua.cmd"
+        _write_crlf(shim, '@echo off\npython -m fieldkit psua %*\n')
+    else:
+        shim = local_bin / "psua"
+        _write_lf(shim, '#!/usr/bin/env sh\nexec python3 -m fieldkit psua "$@"\n', executable=True)
+    return str(shim)
+
+
 def install_desktop_icon(app_root: Path, user_home: Path | None = None) -> dict[str, Any]:
     """Create portable launchers AND place a clickable Gorilla icon on the current user's Desktop & ~/.local/bin."""
     home = (user_home or Path.home()).resolve()
     bundle = write_portable_launchers(app_root)
     desktop = resolve_desktop_dir(home)
-    desktop_shortcuts: list[str] = []
-
     if sys.platform == "win32":
-        exe_str = bundle.get("windows_exe", "")
-        target = Path(exe_str) if exe_str and Path(exe_str).exists() else Path(bundle["windows_launcher"])
-        ico = Path(exe_str) if exe_str and Path(exe_str).exists() else Path(bundle["assets"]["ico"])
-        local_lnk = app_root / "Click Here - Start PSUA.lnk"
-        ok1, msg1 = _create_windows_shortcut(local_lnk, target, ico, app_root)
-        if ok1:
-            desktop_shortcuts.append(msg1)
-        if desktop.exists():
-            desk_lnk = desktop / "PSUA - Gorilla Plugin Manager.lnk"
-            ok2, msg2 = _create_windows_shortcut(desk_lnk, target, ico, app_root)
-            if ok2:
-                desktop_shortcuts.append(msg2)
-
+        desktop_shortcuts = _install_windows(app_root, bundle, desktop)
     elif sys.platform == "darwin":
-        (home / ".psua_portable_root").write_text(str(app_root), encoding="utf-8")
-        if desktop.exists():
-            desk_app = desktop / "PSUA.app"
-            if desk_app.exists():
-                shutil.rmtree(desk_app, ignore_errors=True)
-            shutil.copytree(bundle["macos_app"], desk_app)
-            desktop_shortcuts.append(str(desk_app))
-
+        desktop_shortcuts = _install_macos(app_root, bundle, desktop, home)
     else:
-        desktop_entry = (
-            "[Desktop Entry]\n"
-            "Version=1.0\n"
-            "Type=Application\n"
-            "Name=Gorilla PSUA - Plugin Manager\n"
-            "Comment=Check, Backup, Pause or Recycle AI Plugins & View Dollar Costs\n"
-            f'Exec="{bundle["linux_launcher"]}"\n'
-            f"Icon={bundle['assets']['png']}\n"
-            f"Path={app_root}\n"
-            "Terminal=false\n"
-            "StartupWMClass=GorillaPSUA\n"
-            "Categories=Utility;Development;\n"
-        )
-        targets = [app_root / "PSUA.desktop"]
-        if desktop.exists():
-            targets.append(desktop / "PSUA.desktop")
-        apps_dir = home / ".local" / "share" / "applications"
-        if apps_dir.exists() or (home / ".local").exists():
-            targets.append(apps_dir / "psua.desktop")
-        for t in targets:
-            _write_lf(t, desktop_entry, executable=True)
-            desktop_shortcuts.append(str(t))
-        if shutil.which("gio"):
-            many.run([["gio", "set", str(t), "metadata::trusted", "true"] for t in targets])
-
-    shim_installed = ""
-    local_bin = home / ".local" / "bin"
-    if local_bin.exists() and os.access(local_bin, os.W_OK):
-        if sys.platform == "win32":
-            shim = local_bin / "psua.cmd"
-            _write_crlf(shim, f'@echo off\npython -m fieldkit psua %*\n')
-            shim_installed = str(shim)
-        else:
-            shim = local_bin / "psua"
-            _write_lf(shim, f'#!/usr/bin/env sh\nexec python3 -m fieldkit psua "$@"\n', executable=True)
-            shim_installed = str(shim)
+        desktop_shortcuts = _install_linux(app_root, bundle, desktop, home)
+    shim_installed = _install_shim(home)
 
     return {
         "ok": True,

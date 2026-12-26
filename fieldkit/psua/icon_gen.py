@@ -24,90 +24,67 @@ def _encode_rgba_png(width: int, height: int, rgba_rows: list[bytearray]) -> byt
     )
 
 
+def _in_head(nx: float, ny: float) -> bool:
+    head_d = ((nx - 0.42) ** 2 / (0.23**2) + (ny - 0.44) ** 2 / (0.24**2)) ** 0.5
+    ear_l = ((nx - 0.20) ** 2 + (ny - 0.42) ** 2) ** 0.5 < 0.065
+    ear_r = ((nx - 0.64) ** 2 + (ny - 0.42) ** 2) ** 0.5 < 0.065
+    return head_d <= 1.0 or ear_l or ear_r
+
+
+def _gorilla_rgb(nx: float, ny: float, inv: float) -> tuple[int, int, int] | None:
+    """The head pixel at (nx, ny), or None outside the head. The later features paint over the earlier ones."""
+    gx = 0.42
+    if not _in_head(nx, ny):
+        return None
+    if 0.36 <= nx <= 0.48 and 0.53 <= ny <= 0.57:
+        return (176, 190, 197)                                 # nostrils / muzzle bar
+    eye_rad = max(0.032, 0.9 * inv)
+    if ((nx - 0.35) ** 2 + (ny - 0.42) ** 2) ** 0.5 <= eye_rad or ((nx - 0.49) ** 2 + (ny - 0.42) ** 2) ** 0.5 <= eye_rad:
+        return (0, 229, 255)                                   # bright friendly eyes
+    if 0.28 <= nx <= 0.56 and 0.31 <= ny <= 0.37:
+        return (236, 239, 241)                                 # brow
+    face_d = ((nx - gx) ** 2 / (0.16**2) + (ny - 0.47) ** 2 / (0.16**2)) ** 0.5
+    return (45, 58, 68) if face_d <= 1.0 else (207, 216, 220)  # inner face mask, else fur
+
+
+def _bars_rgb(nx: float, ny: float) -> tuple[int, int, int] | None:
+    """The rising analytics bars (bottom-right) and the status accent bar, or None."""
+    if 0.56 <= nx <= 0.65 and 0.64 <= ny <= 0.82:
+        return (255, 214, 0)       # bar 1: amber
+    if 0.68 <= nx <= 0.77 and 0.52 <= ny <= 0.82:
+        return (0, 176, 255)       # bar 2: cyan
+    if 0.80 <= nx <= 0.89 and 0.38 <= ny <= 0.82:
+        return (0, 230, 118)       # bar 3: emerald
+    if 0.16 <= nx <= 0.50 and 0.76 <= ny <= 0.82:
+        return (0, 230, 118)       # bottom status accent bar
+    return None
+
+
+def _icon_pixel(nx: float, ny: float, inv: float) -> tuple[int, int, int, int]:
+    """One RGBA pixel of the badge at (nx, ny) in 0..1."""
+    margin = 0.06
+    rad = 0.20
+    dx = max(0.0, abs(nx - 0.5) - (0.5 - margin - rad))
+    dy = max(0.0, abs(ny - 0.5) - (0.5 - margin - rad))
+    dist = (dx * dx + dy * dy) ** 0.5
+    if dist > rad:
+        return (0, 0, 0, 0)                                    # transparent outside the badge
+    if dist > rad - max(0.045, 1.4 * inv):
+        return (0, 229, 255, 255)                              # border ring, bright cyan
+    rgb = _bars_rgb(nx, ny) or _gorilla_rgb(nx, ny, inv)
+    if rgb is None:                                            # deep navy, a subtle vertical gradient
+        rgb = (int(17 + 12 * ny), int(24 + 18 * ny), int(39 + 26 * ny))
+    return (*rgb, 255)
+
+
 def _render_icon_rgba(size: int) -> list[bytearray]:
     """Render a crisp Gorilla + Analytics Shield icon natively at `size` x `size`."""
     rows: list[bytearray] = []
-    s = float(size)
-    inv = 1.0 / s
-
+    inv = 1.0 / float(size)
     for y in range(size):
         row = bytearray(size * 4)
-        ny = (y + 0.5) * inv  # 0.0 .. 1.0
         for x in range(size):
-            nx = (x + 0.5) * inv
-            off = x * 4
-
-            # Rounded square badge bounds
-            margin = 0.06
-            rad = 0.20
-            dx = max(0.0, abs(nx - 0.5) - (0.5 - margin - rad))
-            dy = max(0.0, abs(ny - 0.5) - (0.5 - margin - rad))
-            dist = (dx * dx + dy * dy) ** 0.5
-
-            if dist > rad:
-                # Transparent outside badge
-                row[off : off + 4] = b"\x00\x00\x00\x00"
-                continue
-
-            # Border ring (bright cyan #00E5FF)
-            border_w = max(0.045, 1.4 * inv)
-            if dist > rad - border_w:
-                r, g, b, a = (0, 229, 255, 255)
-            else:
-                # Deep navy background (#111827 -> #1B263B subtle vertical gradient)
-                r = int(17 + 12 * ny)
-                g = int(24 + 18 * ny)
-                b = int(39 + 26 * ny)
-                a = 255
-
-                # Gorilla head silhouette (upper-left / center)
-                gx, gy = 0.42, 0.44
-                head_d = ((nx - gx) ** 2 / (0.23**2) + (ny - gy) ** 2 / (0.24**2)) ** 0.5
-                ear_l = ((nx - 0.20) ** 2 + (ny - 0.42) ** 2) ** 0.5 < 0.065
-                ear_r = ((nx - 0.64) ** 2 + (ny - 0.42) ** 2) ** 0.5 < 0.065
-                brow = 0.28 <= nx <= 0.56 and 0.31 <= ny <= 0.37
-
-                if head_d <= 1.0 or ear_l or ear_r:
-                    # Outer gorilla fur (warm slate-silver #CFD8DC)
-                    r, g, b = (207, 216, 220)
-                    # Inner face mask (#37474F)
-                    face_d = ((nx - gx) ** 2 / (0.16**2) + (ny - 0.47) ** 2 / (0.16**2)) ** 0.5
-                    if face_d <= 1.0:
-                        r, g, b = (45, 58, 68)
-                    if brow:
-                        r, g, b = (236, 239, 241)
-
-                    # Bright friendly eyes (#00E5FF)
-                    eye_rad = max(0.032, 0.9 * inv)
-                    eye_l = ((nx - 0.35) ** 2 + (ny - 0.42) ** 2) ** 0.5 <= eye_rad
-                    eye_r = ((nx - 0.49) ** 2 + (ny - 0.42) ** 2) ** 0.5 <= eye_rad
-                    if eye_l or eye_r:
-                        r, g, b = (0, 229, 255)
-
-                    # Nostrils / muzzle bar
-                    muzzle = 0.36 <= nx <= 0.48 and 0.53 <= ny <= 0.57
-                    if muzzle:
-                        r, g, b = (176, 190, 197)
-
-                # Rising analytics bars (bottom-right badge)
-                # Bar 1: Amber (#FFD600)
-                if 0.56 <= nx <= 0.65 and 0.64 <= ny <= 0.82:
-                    r, g, b = (255, 214, 0)
-                # Bar 2: Cyan (#00B0FF)
-                elif 0.68 <= nx <= 0.77 and 0.52 <= ny <= 0.82:
-                    r, g, b = (0, 176, 255)
-                # Bar 3: Emerald Green (#00E676)
-                elif 0.80 <= nx <= 0.89 and 0.38 <= ny <= 0.82:
-                    r, g, b = (0, 230, 118)
-
-                # Bottom status accent bar
-                elif 0.16 <= nx <= 0.50 and 0.76 <= ny <= 0.82:
-                    r, g, b = (0, 230, 118)
-
-            row[off] = r
-            row[off + 1] = g
-            row[off + 2] = b
-            row[off + 3] = a
+            row[x * 4 : x * 4 + 4] = bytes(_icon_pixel((x + 0.5) * inv, (y + 0.5) * inv, inv))
         rows.append(row)
     return rows
 
