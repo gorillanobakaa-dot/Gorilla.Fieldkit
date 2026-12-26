@@ -37,7 +37,7 @@
   why: review never runs review
 - file: fieldkit/autopilot/inbox_card.py
   swap:
-  - '    out += in_short(it, what, appr, leave, here, keys)'
+  - '    out += in_short(it, what, appr, leave, keys, answers)'
   - '    out += []'
   why: page one has no abstract and no keys
 - file: fieldkit/autopilot/inbox_card.py

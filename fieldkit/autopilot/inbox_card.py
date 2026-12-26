@@ -108,6 +108,12 @@ def settled(it, can=True):
     return None
 
 
+def top(it, here=True, can=True):
+    """-> (first line, key bar, True when a key answers on this page)."""
+    fixed = settled(it, can)
+    return (*fixed, False) if fixed else (action_line(it, here), key_bar(here), True)
+
+
 def key_bar(here=True) -> str:
     return ("KEYS:  a approve  |  f forget  |  d done  |  q back (nothing changes)  |  Up/Down scroll" if here else
             "KEYS:  a approve  |  f forget  |  Enter keep it waiting")
@@ -121,7 +127,7 @@ def short(text, chars=150) -> str:
     return whole[:chars].rsplit(" ", 1)[0] + " ..."
 
 
-def in_short(it, what, appr, leave, here=True, keys=None) -> list:
+def in_short(it, what, appr, leave, keys, answers=True) -> list:
     """The abstract and the keys: all a person needs for a yes or a no, on the first page of any record."""
     from . import inbox
     silent = "the item does not say"
@@ -130,8 +136,8 @@ def in_short(it, what, appr, leave, here=True, keys=None) -> list:
                         ("WORST CASE", it.get("worst_case") or silent), ("CAN IT BE UNDONE", it.get("undo") or silent),
                         ("ZERO ADVISES", it.get("recommend") or "no advice written yet")):
         out += [(r, "") for r in inbox._wrap(f"{label}: {short(text)}", "  ", "    ")]
-    rest = "The rest is the full record, for reading." if keys else "You can answer now. The rest is the full record, for checking."
-    return out + [("", ""), (keys or key_bar(here), "keys"), (rest, ""), ("", "")]
+    rest = "You can answer now. The rest is the full record, for checking." if answers else "The rest is the full record, for reading."
+    return out + [("", ""), (keys, "keys"), (rest, ""), ("", "")]
 
 
 def where_lines(it) -> list:
@@ -237,9 +243,9 @@ def card(it, here=True, root=None, can=True) -> list:
     if review.left_to_owner(it):
         appr = "It stays open, marked APPROVED; nothing is run. `fk inbox done " + str(it["n"]) + "` closes it."
     leave = it.get("leave_effect") or words["if_leave"]
-    first, keys = settled(it, can) or (action_line(it, here), None)
+    first, keys, answers = top(it, here, can)
     out = [(first, "action"), ("", "")]
-    out += in_short(it, what, appr, leave, here, keys)
+    out += in_short(it, what, appr, leave, keys, answers)
     out += how_lines(it, here) + [("", "")]
     out += [(f"ITEM {it['n']}" + ("  [at the laptop]" if inbox.at_laptop(it) else ""), "head")]
     out += [(r, "head") for r in inbox._wrap(it["title"])] + [("", "")]
@@ -271,7 +277,7 @@ def card(it, here=True, root=None, can=True) -> list:
         out += [("", "")]
     else:
         out += line("9. LISTED HERE:", "the item names no idea or plan row.")
-    out += [(keys or key_bar(here), "keys")]
+    out += [(keys, "keys")]
     return out
 
 
