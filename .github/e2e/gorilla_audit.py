@@ -29,7 +29,8 @@ subprocess.run([*limits, "memory", "gorilla-audit-read", built, "read", "."], cw
 import yaml  # noqa: E402
 sys.path.insert(0, str(ROOT / "rust" / "gorilla-audit"))
 import parity_check  # noqa: E402
-proofs = parity_check.proof_files(yaml.safe_load((ROOT / "rust" / "gorilla-audit" / "parity.yaml").read_text(encoding="utf-8")))
+# G17.29: the count of every agent (adapters, one fixture each) is proved against the built program too
+proofs = sorted({*parity_check.proof_files(yaml.safe_load((ROOT / "rust" / "gorilla-audit" / "parity.yaml").read_text(encoding="utf-8"))), "tests/test_session_one_reader.py"})
 ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", *proofs],
                      cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
 print(ran.stdout + ran.stderr)

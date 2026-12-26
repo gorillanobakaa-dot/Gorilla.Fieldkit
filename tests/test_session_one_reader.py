@@ -126,3 +126,67 @@ def test_gorilla_opencode_is_in_the_cost_of_the_week_once(tmp_path):
     assert relapse.opencode_line("2026-12-18", "2026-12-24", tmp_path / "nobody") == ""
     b.write_text("not a database", encoding="utf-8")
     assert "not read" in relapse.opencode_line("2026-12-18", "2026-12-24", tmp_path)
+
+
+# G17.29 point 3: every agent the adapters name is counted once, or says in its own words why it is not read.
+STORES = ROOT / "tests" / "fixtures" / "agent_stores"
+ADAPTERS = CRATE / "adapters"
+COUNTED = {   # agent id -> (fixture, where it sits under a made-up home, label in cost.csv, dollars of the fixture)
+    "codex": ("codex/rollout.jsonl", ".codex/sessions/2026/12/12/rollout.jsonl", "Codex", 1.00),
+    "antigravity": ("antigravity/transcript.jsonl", ".gemini/antigravity/brain/c1/transcript.jsonl", "Antigravity IDE", 3.00),
+    "agy": ("agy/transcript.jsonl", ".gemini/antigravity-cli/brain/c1/transcript.jsonl", "agy (Antigravity CLI)", 4.50),
+}
+DESKTOP_ROOT = {"win32": "AppData/Roaming/Claude/local-agent-mode-sessions", "darwin": "Library/Application Support/Claude/local-agent-mode-sessions"}
+NOT_READ = {  # agent id -> a file of its own shape, so that the store is found and the reason is said
+    "gemini": ".gemini/tmp/x/chat.json", "chatgpt": "Downloads/chatgpt-export/conversations.json", "ibm-bob": ".bob/sessions/s1/session.json",
+    "kiro": ".kiro/sessions/s1/session.json", "copilot": ".copilot/session-state/s1/events.jsonl",
+}
+
+
+def _put(home, rel, source):
+    to = home / rel
+    to.parent.mkdir(parents=True, exist_ok=True)
+    to.write_bytes(source.read_bytes())
+
+
+def _week_of_every_agent(engine, tmp_path):
+    import csv
+    import sys
+
+    home, out = tmp_path / "home", tmp_path / "out"
+    for fixture, rel, _label, _usd in COUNTED.values():
+        _put(home, rel, STORES / fixture)
+    _put(home, ".claude/projects/p/session.jsonl", STORES / "claude-code" / "session.jsonl")
+    _put(home, DESKTOP_ROOT.get(sys.platform, ".config/Claude/local-agent-mode-sessions") + "/p/session.jsonl", STORES / "claude-desktop" / "session.jsonl")
+    for rel in NOT_READ.values():
+        _put(home, rel, STORES / "not-read" / "store.json")
+    r = subprocess.run([str(engine), "relapse", "cost", "--from", "2026-12-10", "--to", "2026-12-20", "--home", str(home), "--out", str(out),
+                        "--prices", str(relapse.PRICES)], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    rows = list(csv.DictReader((out / "cost.csv").read_text(encoding="utf-8-sig").splitlines()))
+    return r.stdout, json.loads((out / "cost.json").read_text(encoding="utf-8")), rows
+
+
+def test_every_agent_that_has_a_reader_is_counted_once(engine, tmp_path):
+    import yaml
+
+    _stdout, data, rows = _week_of_every_agent(engine, tmp_path)
+    assert {a: yaml.safe_load((ADAPTERS / f"{a}.yaml").read_text(encoding="utf-8")).get("not_read") for a in COUNTED} == dict.fromkeys(COUNTED), "a counted agent has no not_read"
+    for agent, (_f, _rel, _label, usd) in COUNTED.items():
+        mine = [x for x in rows if x["agent"] == agent]
+        assert mine, f"{agent}: no row in cost.csv; agents seen: {sorted({x['agent'] for x in rows})}"
+        assert round(sum(float(x["usd"]) for x in mine), 2) == usd, (agent, mine)
+    claude = [x for x in rows if x["agent"].startswith("claude-")]
+    assert round(sum(float(x["usd"]) for x in claude), 2) == 6.00 and sum(int(x["messages"]) for x in claude) == 2, claude   # the same message in both stores: once
+    assert data["duplicates_dropped"] == 1, data["duplicates_dropped"]
+    assert not any("NO PRICE" in x["usd"] for x in rows)
+
+
+def test_every_agent_with_no_reader_says_why(engine, tmp_path):
+    import yaml
+
+    stdout, _data, _rows = _week_of_every_agent(engine, tmp_path)
+    for agent in NOT_READ:
+        card = yaml.safe_load((ADAPTERS / f"{agent}.yaml").read_text(encoding="utf-8"))
+        assert card["not_read"].strip(), f"{agent}: the adapter holds no sentence that says why it is not read"
+        assert f"{card['label']}: not read: {card['not_read']}" in stdout, (agent, stdout)
