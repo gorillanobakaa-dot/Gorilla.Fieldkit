@@ -1802,7 +1802,7 @@ def train(repo=".", gh=None, base="main", dry_run=False, only=None, max_wait_s=3
     mandate = mandate or _mandate
     may_update = may_update or _may_update
     if push is None:
-        from .ship import push as push
+        from .ship import queue_push as push
     st = load_state(repo)
     made = st.setdefault("made", {})
     rows = plan(repo, gh, base, only, gens, stations, made)

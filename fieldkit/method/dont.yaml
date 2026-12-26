@@ -715,6 +715,11 @@ rules:
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
     do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
     proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
+  - id: loop.a-hard-job-names-the-model-it-got
+    dont: "Start a hard job on a cheaper model than the level says and print nothing, or let a short model name mean a model that is not allowed."
+    cost: "2026-12-26: `task start --difficulty hard` took the table's opus-5-6 while only opus-5-5 was allowed (the owner's exception); the job ran on sonnet-5-5 in silence, and `--model opus` was refused without the spelling that works."
+    do: "the level is kept through the start (tasks._start), jobmodel.decide picks the allowed model of the same family (_allowed_pick), a short family name means that model, a refusal names `use --model ID`, and the start prints one line naming the model it uses."
+    proof: "tests/test_hard_start.py"
   - id: ci.no-hand-run-test-script
     dont: "Write a script that imports test modules and runs them in the editing process, or keep one as a tool."
     cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."
@@ -1600,6 +1605,11 @@ rules:
     cost: "2026-12-25 22:51: the merge queue ran new-tests in the keeper's hidden window; two changes green on Windows and Linux (PR 3342, PR 3332) were dropped and needed a new commit. The gate was 14 minutes old."
     do: "Mark the gate `at: push` in preflight.yaml; batch._gate asks with at=batch and leaves it out. The queue's members are green in CI at their head: the tests ran there."
     proof: "tests/test_newtests.py"
+  - id: loop.the-queue-s-own-send-asks-its-own-place
+    dont: "Hand the merge queue's send (batch, train, revert) to `ship.push` with its default place, or let a refusal name only an error line."
+    cost: "2026-12-26 02:40 to 03:51: six sends of the queue were refused by new-tests (WinError 50, no console) after G19.162 had only fixed the queue's own gate list; eight green changes waited an hour."
+    do: "The queue sends with `ship.queue_push` (at=batch); a test that needs a console is a NOTE; `_failure` names FAILED and ERROR lines; `batch.told_zero_once` says the third equal refusal once to Zero and keeps its count in its own file, never in a window of journal rows."
+    proof: "tests/test_g19172_queue_gate.py"
   - id: ci.a-new-test-runs-once-before-it-is-sent
     dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."
     cost: "2026-12-25: tests saying `2 == 1` and `34 > 14 + 30` reached CI three times, half an hour each; the owner allowed the one run \"as long as it doesn't scope creep\"."
@@ -1753,7 +1763,7 @@ rules:
   - id: ci.a-memory-peak-over-its-limit-is-measured-again
     dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
-    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
+    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`peak(fn, limit)` in tests/memhelp.py, the one place a test starts tracemalloc; a test file that starts it by hand fails test_no_test_file_starts_tracemalloc_outside_the_shared_helper). A reader that holds the whole file is over each time."
     proof: "tests/old_hw_lifecycle_mutations.yaml"
   - id: loop.a-second-round-reads-its-reason-and-keeps-its-branch
     dont: "Keep the reason of `task start --again WHY` only in the ledger, and start the second round from main in a new folder."
@@ -1776,3 +1786,8 @@ rules:
     cost: "2026-12-26 03:40: job T-20261226-023347-a6bdd8 passed with 8 files (185 lines) lying uncommitted in its work folder; job T-20261226-023309-915251 passed with the words of its send-back and no change, and its row stayed open. Zero gave every night job the general check as acceptance, which says nothing about a review."
     do: "roles.fix_itself compares the folder before and after the reviewer (folder_state): files the worker left are no repair. commit_repair commits and pushes the repair and the pass names the commit; no difference is 'nothing was changed'. Each point of the last review needs a POINT line with words (REPAIRED or REASON); a review with no numbers is one point. The report file keeps the verdict, the last review and the repair report whole. A job with no work folder of its own is sent back. `task start` warns when the acceptance command is only `fieldkit integration check`."
     proof: "tests/test_g19171_repair_pass.py"
+  - id: ci.a-moved-file-is-searched-in-the-e2e-scripts
+    dont: "Change where a command writes a file (a plan row, a state file, a report) without searching .github/e2e for the old path. A pull request runs only the end-to-end script it changes; every other script first runs on main."
+    cost: "2026-12-26 04:15 to 07:30: the plan close-out moved a finished row to docs/plan/done; .github/e2e/fast_path.py still added docs/plan/rows/QZ1.1.md, so git add failed (128) and main stood red for over three hours. Zero repaired the other red test at 04:40 and did not read the second failed job."
+    do: "Before the push: `git grep OLD-PATH -- .github/e2e tests`, and repair each hit in the same change. After a main repair merges, read EVERY failed job of the next main run (`fk mainred`), not only the first."
+    proof: ".github/e2e/fast_path.py"

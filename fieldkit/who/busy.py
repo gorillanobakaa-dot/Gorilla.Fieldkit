@@ -10,7 +10,7 @@ import os
 import sys
 import time
 
-from .answers import loaded_models
+from .answers import loaded_models, process_source, pslist_threads
 from .started import chain, config, live_table, server_of, session_of, _env
 
 ACTIVE_CPU, ACTIVE_MB = 0.5, 0.1      # below both, a process is only open, not working
@@ -198,14 +198,25 @@ def busy(top=8, seconds=3.0, pattern="", cfg=None) -> dict:
     use = rates(before, after, elapsed, psutil.cpu_count() or 1, started_at)
     shown = groups(use, table, cfg, top=top, pattern=pattern, schedulers=scheduler_pids())
     models = servers(use, table, cfg, loaded_models(cfg))
-    res = {"line": one_line(total, shown, models), "cpu": total, "seconds": round(elapsed, 1), "top": shown,
+    src = process_source("busy", cfg)
+    res = {"source": src["source"], "line": one_line(total, shown, models), "cpu": total, "seconds": round(elapsed, 1), "top": shown,
            "models": models, "missing": []}
-    unseen = total - sum(u["cpu"] for u in use.values())
-    if unseen >= 10:
-        res["missing"].append(f"{unseen:.0f}% of the CPU is in no listed program: programs that started and ended "
-                              "inside the sample, or ones this user may not read")
-    if any(s["read"] is None for s in after.values()):
-        res["missing"].append("disk numbers of some programs cannot be read by this user")
+    if src["path"]:                           # PsList is present and accepted: it adds each program's threads
+        threads = pslist_threads(src["path"])
+        for g in shown:
+            g["threads"] = threads.get(_base(g["name"]).lower())
+    res["missing"] = unseen_notes(total, use, after)
     if pattern and not shown:
         res["line"] = f"CPU {total:.0f}%: no running program matches {pattern}"
     return res
+
+
+def unseen_notes(total, use, after) -> list:
+    """What the two readings could not see, in words."""
+    notes, unseen = [], total - sum(u["cpu"] for u in use.values())
+    if unseen >= 10:
+        notes.append(f"{unseen:.0f}% of the CPU is in no listed program: programs that started and ended "
+                     "inside the sample, or ones this user may not read")
+    if any(s["read"] is None for s in after.values()):
+        notes.append("disk numbers of some programs cannot be read by this user")
+    return notes

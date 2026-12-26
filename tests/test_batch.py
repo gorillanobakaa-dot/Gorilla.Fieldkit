@@ -1393,6 +1393,53 @@ def test_status_of_a_repository_without_a_remote_asks_nobody(tmp_path, capsys):
     assert "NOT CHECKED" not in capsys.readouterr().out
 
 
+def test_a_member_the_push_gates_dropped_is_asked_again_when_the_gate_list_changed():
+    """G19.162 part 3: a drop for a gate waits for a new gate list; a drop for a red test waits for a new commit."""
+    rows = [{"kind": "dropped", "pr": 1, "head": "a", "how": batch.GATE_DROP, "gates": "old"},
+            {"kind": "dropped", "pr": 2, "head": "b", "how": batch.GATE_DROP},                    # an old row: no signature
+            {"kind": "dropped", "pr": 3, "head": "c", "how": "bisect", "gates": "old"},
+            {"kind": "dropped", "pr": 4, "head": "d", "how": batch.GATE_DROP, "gates": "now"}]
+    assert batch._dropped_heads(rows, "now") == {(3, "c"), (4, "d")}
+    assert batch._dropped_heads(rows) == {(1, "a"), (2, "b"), (3, "c"), (4, "d")}
+
+
+def _gate_dropped_repo(tmp_path):
+    """A repo with a gate list, one member dropped by the push gates through drop_member; -> (repo, member, gate list)."""
+    git(tmp_path, "init", "-q")
+    gates = tmp_path / "fieldkit" / "method" / "preflight.yaml"
+    gates.parent.mkdir(parents=True)
+    gates.write_text("gates: [a]\n", encoding="utf-8")
+
+    class GH:
+        def comment(self, n, text):
+            pass
+    member = {"pr": 7, "head": "h7", "branch": "b7"}
+    batch.drop_member(str(tmp_path), GH(), {"dropped": []}, member, None, {"how": batch.GATE_DROP, "runs": 0}, ["x"])
+    return str(tmp_path), member, gates
+
+
+def test_drop_member_writes_the_gate_signature_and_both_callers_ask_again_when_it_changes(tmp_path, monkeypatch):
+    """G19.162 part 3: through drop_member and both callers (run, newly_green), not on hand-made rows."""
+    repo, member, gates = _gate_dropped_repo(tmp_path)
+    assert batch.read_journal(repo)[-1]["gates"] == batch.gates_sig(repo) != ""
+    member = dict(member, auto=True)
+    monkeypatch.setattr(batch, "collect", lambda *a, **k: {"take": [member], "left": []})
+    monkeypatch.setattr(batch, "_open_batch", lambda *a, **k: "")
+
+    class GH:
+        def batch_prs(self):
+            return [{"number": 7}]
+
+    def asked():                                      # each caller answers alone: joined, one could hide the other
+        run_left = batch.run(repo, GH(), pol={"max": 5}, max_n=5)["left"]
+        new = batch.newly_green(repo, GH(), {"max": 5}, 5, None, {"collected": [], "left": []}, [])
+        return [x["pr"] for x in run_left], [m["pr"] for m in new]
+
+    assert asked() == ([7], [])                       # same gate list: both callers wait for a new commit
+    gates.write_text("gates: [a, b]\n", encoding="utf-8")
+    assert asked() == ([], [7])                       # gate list changed: both callers ask again
+
+
 @pytest.mark.parametrize("head, now, held", [
     ("aaa", "aaa", True),     # no commit since the verdict: held
     ("aaa", "bbb", False),    # a commit came after the verdict: the way out

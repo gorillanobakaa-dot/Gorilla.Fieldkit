@@ -14,6 +14,8 @@ cheaper choice, never up. Every decision writes one line to state/lifecycle/jobm
 Data: profiles.yaml `difficulty:`. Property tests: tests/test_jobmodel.py (also fails if another module picks a model).
 """
 import json
+import re
+import sys
 import time
 
 LEVELS = ("normal", "hard", "extreme")
@@ -113,10 +115,12 @@ def decide(job=None, data=None, log=False):
                 why = f"normal: the active mode's {agent} row"
         refused = False
         asked = str(job.get("model") or "").strip()
+        model, why, note = _level_pick(model, why, normal["executor"], level, asked)
         if asked:
             from . import modelnames
             e = modelnames.resolve(asked)
             cand = (e or {}).get("id") or asked
+            cand = _family_pick(asked, cand)                      # a short name: the allowed model of the family
             known = cand in d["models"]
             if not known:
                 why = f"{asked!r} is not a known model: the cheaper {level} choice {model} is used"
@@ -134,7 +138,7 @@ def decide(job=None, data=None, log=False):
         c = _cost(model, d)
         dec = {"model": model, "helper": helper, "agent": agent, "level": level, "refused": refused,
                "thinking": str(job.get("thinking") or cfg["thinking"].get(level) or "medium").strip().lower(),
-               "tier": _tier(c, d), "reason": why, "allowed_by": _grant(model) or (
+               "tier": _tier(c, d), "reason": why, "note": note, "allowed_by": _grant(model) or (
                    "table" if _within_ceiling(model, agent, d) else "none")}
     except Exception as e:  # noqa: BLE001 - broken data: the cheapest known choice, never up
         dec = {"model": "claude-sonnet-5-5", "helper": "claude-haiku-5-5", "agent": "claude", "level": "normal",
@@ -143,6 +147,70 @@ def decide(job=None, data=None, log=False):
     if log:
         _journal(dec)
     return dec
+
+
+def _level_pick(model, why, fallback, level, asked):
+    """G19.168: the table's hard pick may not be the allowed one; -> (model, why, one plain line or '')."""
+    from . import profiles
+    if asked or level == "normal" or profiles.above_ceiling(model):   # above the ceiling: the refusal path says it
+        return model, why, ""
+    alt, note = _allowed_pick(model, fallback)
+    return (alt, f"{level}: {note}", note) if alt != model else (model, why, "")
+
+
+def say(dec):
+    """Print the one line a level start owes: the model it uses, and why when it is not the table's (never silent)."""
+    if dec.get("level") != "normal":
+        print(f"{dec['level']} job starts on {dec['model']}" + (f" ({dec['note']})" if dec.get("note") else ""),
+              file=sys.stderr)
+
+
+def level_in(difficulty, text):
+    """The level asked on the command line, else the `difficulty:` line in the first 40 lines of the brief, else None."""
+    mm = re.search(r"^difficulty:\s*(normal|hard|extreme)\s*$", "\n".join(text.splitlines()[:40]), re.M | re.I)
+    return difficulty or (mm.group(1).lower() if mm else None)
+
+
+def typed_model(name):
+    """A typed model: a bare family name (`opus`) becomes the allowed model of that family; an exact id stays as typed."""
+    from . import modelnames
+    if not (name and modelnames.is_family(name)):
+        return name
+    first = modelnames.resolve(name)["id"]
+    alt = _family_pick(name, first)
+    return alt if alt != first else name                    # nothing else allowed: the name stays as typed
+
+
+def sibling_hint(model):
+    """-> ' use --model ID' when another model of the same family is allowed to a worker, else ''."""
+    alt, _ = _allowed_pick(model, model)
+    return f"; use --model {alt}" if alt != model else ""
+
+
+def _family_pick(asked, cand):
+    from . import modelnames
+    return _allowed_pick(cand, cand)[0] if modelnames.is_family(asked) else cand
+
+
+def _spend_ok(model):
+    from . import models
+    return models.check_model(model, "worker", log=False, hint=False)["ok"]
+
+
+def _allowed_pick(model, fallback):
+    """-> (model, one plain line). `model` when the spend guard allows it, else the allowed model of the same family
+    (G19.168: the table says opus-5-6, the owner's exception allows opus-5-5), else `fallback` with the reason said."""
+    try:
+        from . import modelnames
+        if _spend_ok(model):
+            return model, ""
+        e = modelnames.resolve(model)
+        for s in modelnames.entries():
+            if e and s["family"] == e["family"] and s["agent"] == e["agent"] and _spend_ok(s["id"]):
+                return s["id"], f"{model} is not allowed; the allowed {s['family']} {s['id']} is used"
+        return fallback, f"no stronger model is allowed ({model} is not); {fallback} is used"
+    except Exception:  # noqa: BLE001 - unreadable: the cheaper choice
+        return fallback, f"the allowed models could not be read; {fallback} is used"
 
 
 def _within_ceiling(model, agent, d):
@@ -163,7 +231,8 @@ def _cheaper_in_ceiling(model, agent, d):
     try:
         from . import profiles
         c = profiles.ceiling(agent, d)
-        return c if _cost(c, d) <= _cost(model, d) else model
+        c = c if _cost(c, d) <= _cost(model, d) else model
+        return _allowed_pick(c, d["difficulty"]["levels"]["normal"][agent]["executor"])[0]
     except Exception:  # noqa: BLE001
         return "claude-sonnet-5-5"
 

@@ -4,7 +4,9 @@ Owner, 2026-12-25: ten minutes after logon the laptop was at 60% processor. 3,76
 git, and it took a model about ten hand-written probes of the Windows process records to name the three causes. This
 is those probes as one command: a person with no model reads the same answer.
 
-Three sources, each said by name when it is absent:
+Sources, each said by name when it is absent (the answer names the one it used):
+  sysmon    Windows: Sysmon event 1 when Sysmon runs and kept records for the stretch; it keeps parents and command
+            lines without the Security audit setting, so it is asked first.
   loops     state/hog/loops.jsonl: what every Fieldkit loop paid per round, the programs it started included. Every
             system, no rights.
   starts    Windows: Security record 4688 (a program start, with its command line and its parent), read for the
@@ -69,13 +71,19 @@ def parse(line):
     return {"t": int(part[0]), "name": base(part[1]), "parent": base(part[2]), "cmd": part[3]}
 
 
-def windows_lines(start, end, popen=None):
-    """The 4688 records of the stretch, one line at a time (the whole stretch is never held in memory)."""
+# Sysmon event 1 properties: 4 Image, 10 CommandLine, 20 ParentImage. Same tab-separated line as PS_4688.
+PS_SYSMON = PS_4688.replace("LogName='Security';Id=4688", "LogName='Microsoft-Windows-Sysmon/Operational';Id=1") \
+    .replace("$p[5]", "$p[4]").replace("$p[13]", "$p[20]").replace("$p[8]", "$p[10]")
+
+
+def windows_lines(start, end, popen=None, script=PS_4688):
+    """The 4688 records of the stretch (or Sysmon's, with `script=PS_SYSMON`), one line at a time (the whole stretch is
+    never held in memory)."""
     import base64
     from fieldkit import proc as fkproc
     if sys.platform != "win32":                       # PowerShell is the Windows path; Linux reads auditd (audit_lines)
         return
-    script = PS_4688.replace("%FROM%", str(int(start))).replace("%TO%", str(int(end)))
+    script = script.replace("%FROM%", str(int(start))).replace("%TO%", str(int(end)))
     enc = base64.b64encode(script.encode("utf-16-le")).decode()
     p = (popen or fkproc.Popen)(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", enc],
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
@@ -114,16 +122,17 @@ def audit_lines(start, end, run=None, which=None):
 def summarize(events, top=TOP, repeated=REPEATED) -> dict:
     """Pure: count a stream of starts. -> total, the busiest minute, the parents, the shapes, and the shapes one
     parent started `repeated` times or more. Memory: one counter per distinct parent and shape, never the records."""
-    total, minute = 0, collections.Counter()
+    total, minute, first_t = 0, collections.Counter(), None
     parents, shapes = collections.Counter(), {}
     for ev in events:
         total += 1
+        first_t = ev["t"] if first_t is None else min(first_t, ev["t"])
         minute[ev["t"] // 60] += 1
         parents[ev["parent"] or "?"] += 1
         shapes.setdefault(shape(ev["cmd"]) or ev["name"], collections.Counter())[ev["parent"] or "?"] += 1
     peak = max(minute.items(), key=lambda kv: kv[1], default=(0, 0))
     rows = sorted((asker(s, by) for s, by in shapes.items()), key=lambda r: -r["count"])[:top]
-    return {"total": total, "peak": peak[1], "peak_at": time.strftime("%H:%M", time.localtime(peak[0] * 60)) if total else "",
+    return {"total": total, "first_t": first_t, "peak": peak[1], "peak_at": time.strftime("%H:%M", time.localtime(peak[0] * 60)) if total else "",
             "parents": [{"parent": p, "count": n} for p, n in parents.most_common(top)],
             "shapes": rows, "repeated": [r for r in rows if r["count"] >= repeated]}
 
@@ -171,28 +180,52 @@ def loops(start, end, path=None) -> list[dict]:
     return sorted(({"loop": k, **v} for k, v in seen.items()), key=lambda r: -(r["starts"] or 0))
 
 
+def choose_source(start, end, plat, sysmon=None):
+    """-> (name, lines): on Windows Sysmon's records when it kept any for the stretch, else Security 4688 (Windows) or
+    auditd (Linux). Only the first Sysmon line is read to decide; the rest streams."""
+    import itertools
+    if plat == "win32":
+        it = iter((sysmon or (lambda a, b: windows_lines(a, b, script=PS_SYSMON)))(start, end))
+        first = next(it, None)
+        if first is not None:
+            return "sysmon", itertools.chain([first], it)
+        return "security 4688", windows_lines(start, end)
+    return "auditd", audit_lines(start, end)
+
+
 def records(start, end, platform=None):
-    """The program starts this computer kept for the stretch, as tab-separated lines."""
-    return windows_lines(start, end) if (platform or sys.platform) == "win32" else audit_lines(start, end)
+    """The program starts this computer kept for the stretch, as tab-separated lines (Sysmon's first when it kept any)."""
+    return choose_source(start, end, platform or sys.platform)[1]
 
 
-def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_path=None, now=None, boot=None) -> dict:
+def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_path=None, now=None, boot=None,
+          sysmon=None) -> dict:
     """The answer for one stretch: `minutes` long, ending now, or starting at `at` (seconds since 1970)."""
     plat = platform or sys.platform
     start = float(at) if at is not None else (now or time.time()) - minutes * 60
     end = start + minutes * 60
-    src = lines if lines is not None else records(start, end, plat)
+    name, src = ("given", lines) if lines is not None else choose_source(start, end, plat, sysmon)
     out = summarize((ev for ev in map(parse, src) if ev), top=top)
-    out.update(start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[],
+    out.update(source=name, start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[],
                hints=near_start(start, end, boot))
+    out["missing"] = absent(out, name, start, plat)
+    return out
+
+
+def absent(out, name, start, plat) -> list:
+    """What is missing from the answer, in words: a late Sysmon, no start record, no loop cost."""
+    miss = []
+    if name == "sysmon" and out["total"] and out["first_t"] - start > 120:
+        miss.append("Sysmon's first record is %d minutes after the stretch began: it may have started late, so the "
+                    "count is too low (the Security record 4688 may cover the start)" % ((out["first_t"] - start) // 60))
     if not out["total"]:
-        out["missing"].append(
+        miss.append(
             "Windows kept no program-start record for this stretch (auditing is off, or the log already rolled over): "
             "fieldkit who setup" if plat == "win32" else
             "this system kept no program-start records (auditd is not installed): the loops table is the answer")
     if not out["loops"]:
-        out["missing"].append("no Fieldkit loop wrote its cost in this stretch (state/hog/loops.jsonl)")
-    return out
+        miss.append("no Fieldkit loop wrote its cost in this stretch (state/hog/loops.jsonl)")
+    return miss
 
 
 def near_start(start, end, boot=None) -> list:
@@ -244,6 +277,7 @@ def say(r, out=print):
     span = f"{time.strftime('%H:%M', time.localtime(r['start']))} to {time.strftime('%H:%M', time.localtime(r['end']))}"
     out(f"{r['total']} programs started from {span}" + (f"; the busiest minute, {r['peak_at']}, had {r['peak']}"
                                                          if r["total"] else ""))
+    out(f"  Source: {r.get('source', '?')}")
     table(out, "Which Fieldkit loop paid for them (rounds, CPU seconds of the dearest round, programs in one round):",
           [loop_text(x) for x in r["loops"]])
     table(out, "Who started them:", [f"{x['count']:>5}  {x['parent']}" for x in r["parents"]])
