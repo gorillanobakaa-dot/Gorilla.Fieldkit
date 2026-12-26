@@ -52,7 +52,7 @@ def test_no_step_reads_fieldkits_own_groups():
 def test_the_write_check_fails_on_starting_text_and_passes_when_filled(tmp_path):
     starter.new("demo", tmp_path, goal="Sort photos by date")
     d = tmp_path / "demo"
-    assert starter.check(d)["findings"] == [] or all("not written" not in f for f in starter.check(d)["findings"])
+    assert not [f for f in starter.check(d)["findings"] if "not written" in f]   # plain check: starting text is allowed
     assert len([f for f in starter.check(d, written=True)["findings"] if "not written" in f]) == 2
     for n in ("FOR-EVERYONE.md", "FOR-DEVELOPERS.md"):
         p = d / "docs" / n
@@ -64,7 +64,8 @@ def test_the_command_printed_in_a_new_project_runs(tmp_path):
     starter.new("demo", tmp_path, goal="g")
     text = (tmp_path / "demo" / "docs" / "FOR-EVERYONE.md").read_text(encoding="utf-8")
     assert "fieldkit cookbook next fieldkit document-two-tracks" in text
-    assert cli.registry.by_id("fieldkit") and "document-two-tracks" in (ROOT / "projects/fieldkit/cookbook.yaml").read_text(encoding="utf-8")
+    book = yaml.safe_load((ROOT / "projects/fieldkit/cookbook.yaml").read_text(encoding="utf-8"))
+    assert "document-two-tracks" in [p["id"] for p in book["procedures"]]   # the project the line names has the procedure
 
 
 def test_the_skeleton_for_a_new_cookbook_has_the_procedure():

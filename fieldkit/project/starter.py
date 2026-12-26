@@ -87,6 +87,16 @@ def _vision_state(folder):
 STARTING = "STATUS: starting text"
 
 
+def _unwritten(folder):
+    """-> a finding for each two-track document that still says it is starting text."""
+    out = []
+    for rel in ("docs/FOR-EVERYONE.md", "docs/FOR-DEVELOPERS.md"):
+        p = Path(folder) / rel
+        if p.is_file() and STARTING in p.read_text(encoding="utf-8", errors="replace"):
+            out.append(f"not written: {rel} still says `{STARTING}`; fill it, then delete that line")
+    return out
+
+
 def check(folder, public=False, written=False):
     """-> {"missing": [...], "empty": [...], "vision": state, "findings": [text]}. Pure read. `written` (G19.203): a
     two-track document that still says it is starting text is a finding."""
@@ -102,10 +112,8 @@ def check(folder, public=False, written=False):
     findings = [f"missing: {m}" for m in missing] + [f"empty: {e}" for e in empty]
     if state in ("missing", "empty"):
         findings.append(f"EMPTY VISION: {why} (run the interview, or `fk project draft`)")
-    for rel in (("docs/FOR-EVERYONE.md", "docs/FOR-DEVELOPERS.md") if written else ()):
-        p = folder / rel
-        if p.is_file() and STARTING in p.read_text(encoding="utf-8", errors="replace"):
-            findings.append(f"not written: {rel} still says `{STARTING}`; fill it, then delete that line")
+    if written:
+        findings += _unwritten(folder)
     return {"missing": missing, "empty": empty, "vision": state, "findings": findings}
 
 
