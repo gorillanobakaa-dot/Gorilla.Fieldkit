@@ -119,8 +119,9 @@ def plan_row_problem(command, root=None):
     if not ids:
         return ""
     try:
-        from .. import plan, planrows
+        from .. import plan, planclose, planrows
         known = set(plan.items(planrows.plan_text(plan.PLAN, root or plan.ROOT))) | set(planrows.load(root or plan.ROOT))
+        known |= planclose.closed_ids(root or plan.ROOT)
     except Exception:  # noqa: BLE001 - the plan is a check, never a stop
         return ""
     missing = [i for i in ids if i not in known]
@@ -246,6 +247,15 @@ def recommended(it):
     return next((o for o in it.get("options") or () if o.get("recommended")), None)
 
 
+def _plan_row_ids(root):
+    """-> every row id the plan knows: its row files, its closed plans and the rows of the old tables."""
+    from .. import planclose, planrows
+    ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)
+    for rel in planrows.PLANS:
+        ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
+    return ids
+
+
 def command_problem(command, root=None):
     """G15.31 -> why an item's COMMAND cannot work (not in the command tree, a plan row that does not exist, the
     review itself), else "". Checked before filing so the owner is never shown a command that fails."""
@@ -278,10 +288,7 @@ def command_problem(command, root=None):
                 return "the command is not complete: " + "; ".join(needs)
             rest = words
         if rest[:2] == ["plan", "row"] and len(rest) > 2 and planrows.ID.match(rest[2]):
-            ids = set(planrows.load(root))
-            for rel in planrows.PLANS:
-                ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
-            if rest[2] not in ids:
+            if rest[2] not in _plan_row_ids(root):
                 return f"the plan has no row {rest[2]}"
     except Exception:          # a broken checker never blocks filing
         return ""

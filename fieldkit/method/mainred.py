@@ -224,9 +224,10 @@ def _commit_files(gh, sha):
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
-                    "status,conclusion,headSha,url,event,attempt") or []
+                    "status,conclusion,headSha,url,event,attempt,databaseId") or []
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"] = []
+    out.update(_failed_jobs_when_red(gh, runs, out))        # also when no green run is among the last 200
     if out["state"] == "red" and out["last_green"]:
         cmp_ = gh._json("api", f"repos/{gh.slug}/compare/{out['last_green']}...{out['first_red']}") or {}
         for c in cmp_.get("commits") or []:
@@ -249,6 +250,28 @@ def read(gh):
     return out
 
 
+def _failed_jobs_when_red(gh, runs, out):
+    return {"failed_jobs": failed_jobs_of(gh, runs, out["newest_red"])} if out["state"] == "red" else {}
+
+
+def failed_jobs_of(gh, runs, sha):
+    """-> the names of EVERY failed job of the newest red run of main (G19.174, 2026-12-26: a repair of one red test
+    merged at 04:40 and the second failed job, the fast-path e2e, stood unread until 06:55). None = NOT CHECKED: no run
+    of that commit was found, or GitHub did not answer. A cancelled run counts here because judge() names one as the
+    newest red only on a recorded failure (cancel_rest)."""
+    rid = next((r.get("databaseId") for r in runs if r.get("headSha") == sha and r.get("event") != "pull_request"
+                and r.get("conclusion") in (*RED, "cancelled")), None)
+    if not rid:
+        return None
+    try:
+        data = gh._json("run", "view", str(rid), "-R", gh.slug, "--json", "jobs")
+    except Exception:  # noqa: BLE001 - GitHub did not answer this one question; the rest of the red is still told
+        return None
+    if not data:
+        return None
+    return sorted(j.get("name", "") for j in data.get("jobs") or [] if j.get("conclusion") in RED)
+
+
 def later_red(r):
     """Pure: did a newer commit fail too? Then the first red may be repaired already and the newest may have another
     cause (2026-12-22: #2339 broke main at 10:05 and was repaired by #2366; the red of 11:51 came from #2343, while this
@@ -266,6 +289,18 @@ def _bisect_line(b, later=False):
     return []
 
 
+def _failed_line(r):
+    """-> the line of the failed jobs, [] when `r` does not carry them (a state that was not read from GitHub)."""
+    if "failed_jobs" not in r:
+        return []
+    jobs = r["failed_jobs"]
+    if jobs is None:
+        return ["failed jobs: NOT CHECKED (GitHub did not answer); read them with `gh run view`"]
+    if not jobs:
+        return ["failed jobs: GitHub names none in this red run (it can fail before a job starts); open the run"]
+    return [f"failed jobs of the newest red run ({len(jobs)}), each one is yours to read: " + "; ".join(jobs)]
+
+
 def describe(r):
     if r["state"] != "red":
         return [f"main: {r['state'].upper()}" + (" (a run is in progress)" if r["pending"] else "")]
@@ -274,6 +309,7 @@ def describe(r):
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
+            *_failed_line(r),
             *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
                f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 
@@ -353,14 +389,31 @@ def rerun_due(r, seen):
     return m.group(1) if m and f"rerun:{m.group(1)}" not in seen else ""
 
 
+def _say_failed_jobs(r, seen, ctx):
+    """G19.174: ONE line to Zero per red run of main, with EVERY failed job, also while a fix job runs: a fix of one
+    job does not repair the other (2026-12-26: the second failed job stood unread for two hours). A run GitHub did not
+    answer for is said as NOT CHECKED, and once more when its jobs can be read."""
+    sha = r.get("newest_red")
+    if not sha or "failed_jobs" not in r:
+        return
+    key = f"run:{sha}" + (":unread" if r["failed_jobs"] is None else "")
+    if f"told:{key}" in seen or f"told:run:{sha}" in seen:
+        return
+    seen[f"told:{key}"] = ctx["now"]
+    ctx["wake"].append({"key": f"mainred-jobs:{key}", "state": "RED", "whole": True,
+                        "line": f"main is red at {sha[:8]}; " + _failed_line(r)[0],
+                        "next": "fieldkit ci mainred; read each failed job, one fix may not cover them all"})
+
+
 def _said_red(r, cfg, seen, ctx):
     """G12.2: main red for over said_after_min (15) with no fix job started: ONE line to Zero per streak (2026-12-19/20:
     main was red 7 h and nobody was told). Said only; the fix job rule below acts. A green main forgets the streak."""
     key = f"since:{r.get('first_red') or ''}"
     if r["state"] != "red":
-        for k in [k for k in seen if str(k).startswith(("since:", "told:since:"))]:
+        for k in [k for k in seen if str(k).startswith(("since:", "told:"))]:
             seen.pop(k)
         return
+    _say_failed_jobs(r, seen, ctx)
     t0 = seen.setdefault(key, ctx["now"])
     if ctx["now"] - t0 < float(cfg.get("said_after_min", 15)) * 60 or f"told:{key}" in seen:
         return

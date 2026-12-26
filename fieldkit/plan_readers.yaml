@@ -6,11 +6,11 @@
 # longer touches one.
 readers:
   fieldkit/autopilot/hardlines.py: {needs: both, why: "planrows.load: an open row named in a brief; a finished one closes the item"}
-  fieldkit/autopilot/inbox.py: {needs: both, why: "planrows.load: is the row a command names known at all"}
+  fieldkit/autopilot/inbox.py: {needs: both, why: "planrows.load: is the row a command names known at all; closed plans too (planclose.closed_ids)"}
   fieldkit/core/sync.py: {needs: both, why: "uncommitted row edits in either folder do not block a fast-forward"}
   fieldkit/gaps/__init__.py: {needs: open, why: "writes a new open row"}
   fieldkit/github/wherecheck.py: {needs: both, why: "rows that say DONE with no proof live in docs/plan/done"}
-  fieldkit/ideas.py: {needs: open, why: "an accepted idea becomes a new open row"}
+  fieldkit/ideas.py: {needs: both, why: "an accepted idea becomes a new open row; its number is above every row in rows, done and the closed plans"}
   fieldkit/lifecycle/__init__.py: {needs: open, why: "help text only: the plan item of a brief"}
   fieldkit/lifecycle/brieflint.py: {needs: both, why: "is the brief's plan id a row of the plan"}
   fieldkit/lifecycle/donegate.py: {needs: open, why: "old open rows only"}

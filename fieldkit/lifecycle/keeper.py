@@ -2246,6 +2246,13 @@ def rule_prompt_hung(p, cfg, st, ctx):
                             "next": "none: the next tick starts it again with the current code"})
     return [_act("prompt_hung", f"hung:{h['pid']}", f"stopped pid {h['pid']}: {h['proof']}", bool(h.get("stopped"))) for h in done]
 
+def _wake_note(new):
+    """Pure: the one note to Zero for up to 5 findings, each cut at 140 characters. A finding marked `whole` comes first
+    and is not cut: the failed jobs of main are a list Zero must read to its end (G19.174)."""
+    first = sorted(new, key=lambda f: not f.get("whole"))[:5]
+    return "WAKE (keeper): " + " | ".join(f["line"] if f.get("whole") else f["line"][:140] for f in first)
+
+
 def rule_wake(p, cfg, st, ctx):
     """Whatever a rule could not decide, plus watch's findings no rule handled. Said at once; a headless job when old."""
     out, found = [], list(ctx["wake"])
@@ -2267,7 +2274,7 @@ def rule_wake(p, cfg, st, ctx):
         poke = getattr(p, "wake_zero", None)          # item 3: a hook file is read only when Zero takes a turn; the net note starts one
         if poke:
             try:
-                poke("WAKE (keeper): " + " | ".join(f["line"][:140] for f in new[:5]))
+                poke(_wake_note(new))
             except Exception as e:  # noqa: BLE001 - no Zero on the net: said once; the headless job below is the real waker
                 out.append(_act("wake", "poke:" + new[0]["key"], f"Zero could not be reached ({type(e).__name__}: {str(e)[:80]}): "
                                 "a headless job starts when the finding is old enough", False))
