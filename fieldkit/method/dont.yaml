@@ -1816,3 +1816,8 @@ rules:
     cost: "2026-12-26: the owner approved a guard change at 08:37. Green at 09:32, it was left out by the merge train four times with no next step, while `ci-wait --merge` said three times that the train merges it. An hour later it was still open, and after 45 minutes the waiter would have merged any guard change unread."
     do: "The tool that refuses names the command that takes the change (batch._refused_here). The waiter asks the same rule as the push gate (train.owner_door, ownerfiles.finding): with the owner's yes it merges at once, without it nowhere, and says which file."
     proof: "tests/test_train_first.py"
+  - id: ci.a-count-for-every-agent-is-proved-by-one-fixture-each
+    dont: "Close a row that says every agent is counted after testing two of them, or call a first install fetched because the fetch worked on the laptop that wrote it."
+    cost: "2026-12-26 (row G17.29): the weekly cost was proved for Claude Code and Gorilla OpenCode only; Codex, Antigravity, agy, Claude Desktop and the five stores that are not read had no test, and no CI job fetched the ready program on Linux."
+    do: "Each adapter gets one hand-made fixture (tests/fixtures/agent_stores) and one count test, or a not_read sentence the test holds word for word; a swap row in tests/session_agents_mutations.yaml for each. The fetch runs on a clean ubuntu job (.github/e2e/auditbin_fetch.py); a system with no job (macOS) is named as not proven."
+    proof: "tests/test_session_one_reader.py"
