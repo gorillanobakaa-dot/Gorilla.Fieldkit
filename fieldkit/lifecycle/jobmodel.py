@@ -174,7 +174,11 @@ def level_in(difficulty, text):
 def typed_model(name):
     """A typed model: a bare family name (`opus`) becomes the allowed model of that family; an exact id stays as typed."""
     from . import modelnames
-    return _family_pick(name, modelnames.resolve(name)["id"]) if name and modelnames.is_family(name) else name
+    if not (name and modelnames.is_family(name)):
+        return name
+    first = modelnames.resolve(name)["id"]
+    alt = _family_pick(name, first)
+    return alt if alt != first else name                    # nothing else allowed: the name stays as typed
 
 
 def sibling_hint(model):
