@@ -75,6 +75,7 @@
   also: true
   tests:
     - tests/test_asking.py
+    - tests/test_asking_first_screen.py
     - tests/test_cmdtree.py
     - tests/test_command_strings.py
     - tests/test_compaction_automatic.py
