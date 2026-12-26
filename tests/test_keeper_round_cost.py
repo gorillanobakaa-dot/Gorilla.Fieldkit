@@ -9,6 +9,9 @@ import pytest
 from fieldkit.lifecycle import keeper, tasks
 from tests.test_lifecycle_keeper import CFG, NOW, Fake
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 LINES = 7200
 
 

@@ -2,6 +2,9 @@ import inspect
 
 from fieldkit.lifecycle import cmd_task, watchguard
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def _env(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_WATCHGUARD_DIR", str(tmp_path))

@@ -12,6 +12,9 @@ import pytest
 from fieldkit.core import lowprio, privacy, settings
 from fieldkit.desk import findstart
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
