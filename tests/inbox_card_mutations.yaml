@@ -2,8 +2,8 @@
 #   fieldkit mutate --plan tests/inbox_card_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_card.py
 - file: fieldkit/autopilot/inbox_card.py
   swap:
-  - '    out = [(action_line(it, here), "action"), ("", "")]'
-  - '    out = [("", ""), (action_line(it, here), "action")]'
+  - '    out = [(first, "action"), ("", "")]'
+  - '    out = [("", ""), (first, "action")]'
   why: the ACTION line comes first
 - file: fieldkit/autopilot/inbox_card.py
   swap:
@@ -37,7 +37,7 @@
   why: review never runs review
 - file: fieldkit/autopilot/inbox_card.py
   swap:
-  - '    out += in_short(it, what, appr, leave, here)'
+  - '    out += in_short(it, what, appr, leave, here, keys)'
   - '    out += []'
   why: page one has no abstract and no keys
 - file: fieldkit/autopilot/inbox_card.py
@@ -60,3 +60,18 @@
   - '        if short(text, 260) != text:'
   - '        if False:'
   why: the text cut on the first screen is nowhere in the record
+- file: fieldkit/autopilot/inbox_card.py
+  swap:
+  - '    if it.get("approved"):'
+  - '    if False:'
+  why: an approved item offers "a approve" again and never says it was approved
+- file: fieldkit/autopilot/inbox_card.py
+  swap:
+  - '    if not can:'
+  - '    if False:'
+  why: a window that takes no answer still shows the approve key
+- file: fieldkit/autopilot/inbox_card.py
+  swap:
+  - '    if it.get("state", "open") != "open":'
+  - '    if False:'
+  why: a closed item still asks for an answer
