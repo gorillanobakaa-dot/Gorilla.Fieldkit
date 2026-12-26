@@ -210,6 +210,11 @@
   tests: [tests/test_cards_distill.py]
 - {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py, tests/test_kits_batch2.py]}
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}
+# G19.180 (2026-12-26): the plan line is carried by every hand-over and hook; a line 59 characters longer put
+# tests/test_antigravity_rotate_300k.py 49 over its cap and the pull request had not chosen it.
+- {glob: "fieldkit/masterplan.py", tests: [tests/test_antigravity_rotate_300k.py, tests/test_antigravity_reads.py, tests/test_handover_starts_first_time.py, tests/test_antigravity_hooks_and_choice.py], also: true}
+- {glob: "fieldkit/plan.py", tests: [tests/test_antigravity_rotate_300k.py, tests/test_antigravity_reads.py, tests/test_handover_starts_first_time.py, tests/test_antigravity_hooks_and_choice.py], also: true}
+- {glob: "fieldkit/master_words.yaml", tests: [tests/test_antigravity_rotate_300k.py, tests/test_antigravity_reads.py, tests/test_handover_starts_first_time.py, tests/test_antigravity_hooks_and_choice.py], also: true}
 - {glob: "fieldkit/masterplan_allow.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "fieldkit/plan_labels.yaml", tests: [tests/test_masterplan.py]}
 - {glob: "docs/release/defaults/**", tests: [tests/test_release_defaults.py]}
