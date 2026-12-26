@@ -790,6 +790,12 @@ def round_forget(name):
             del _ROUND[k]
 
 
+def round_changed(actions):
+    """A rule of the round did something (a merge, a label, a push may be in it): what the round kept about GitHub's main goes."""
+    if actions:
+        round_forget("remote_main")
+
+
 def git_row_hits(repo, row, limit=5):
     return list(_once(("hits", str(repo), row, limit), lambda: _git_row_hits(repo, row, limit)))
 

@@ -20,10 +20,10 @@
   - '    remote = slotfill.round_kept(key)'
   - '    remote = None'
   why: each part asks GitHub again in the same round
-- file: fieldkit/lifecycle/keeper.py
+- file: fieldkit/lifecycle/slotfill.py
   swap:
-  - '                    _sf.round_forget("remote_main")'
-  - '                    pass'
+  - '        round_forget("remote_main")'
+  - '        pass'
   why: a kept answer is used again after a rule changed something in the round
 - file: fieldkit/lifecycle/keeper.py
   swap:

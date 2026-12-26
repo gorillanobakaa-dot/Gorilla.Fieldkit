@@ -2908,8 +2908,7 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             try:
                 new = fn(p, rc, st, ctx)
                 ctx["actions"] += new
-                if new:
-                    _sf.round_forget("remote_main")      # G19.132: a rule did something: GitHub's main is asked again
+                _sf.round_changed(new)                   # G19.132: a rule did something: GitHub's main is asked again
                 if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others

@@ -83,7 +83,7 @@ def test_a_part_with_a_change_does_its_full_work_and_a_kept_answer_dies_with_the
         _parts(p, run)
         quiet = len(run.starts)
         run.remote = "b" * 40                            # main moved inside the round; a rule did something
-        slotfill.round_forget("remote_main")             # what `_tick` does after a rule's actions
+        slotfill.round_changed([{"what": "merged"}])     # what `_tick` does after a rule's actions
         _parts(p, run)
     finally:
         slotfill.round_end()
@@ -118,8 +118,8 @@ def test_the_look_between_reads_no_list_when_the_pass_list_has_nothing_to_batch(
 
     cfg = {"rules": {"batch_join": {"enabled": True, "run": True}}}
     monkeypatch.setitem(keeper.RULES, "batch_join", lambda *a: [])
-    keeper._look_between(P(), cfg, {}, {"prs": []})
+    keeper._look_between(P(), cfg, {}, {"prs": [], "actions": []})
     assert P.asked == 0
     waiting = [{"number": 1, "headRefName": "x", "autoMergeRequest": {"enabledAt": "t"}, "isDraft": False}]
-    keeper._look_between(P(), cfg, {}, {"prs": waiting})
+    keeper._look_between(P(), cfg, {}, {"prs": waiting, "actions": []})
     assert P.asked == 1, "a pass list with waiting requests must be read again: a batch may have closed"
