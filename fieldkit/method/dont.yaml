@@ -650,6 +650,11 @@ rules:
     cost: "Two tests gave a child program 6 and 8 seconds to write its first file; on a loaded Windows CI machine it took longer, and a whole run went red for a change that touched neither test (run 51171872160, 2026-12-22)."
     do: "Wait for the program's own sign (a file, a line) with a deadline far above any load (25 s there), and measure the hang the test is about only after that sign."
     proof: tests/test_liveness.py
+  - id: words.harness-first-terminal-second
+    dont: "Describe Fieldkit to the public as a terminal tool, a command line or a toolbox a person types into."
+    cost: "The first 4 outreach emails (2026-12-25), the README opening and seven listing texts said 'you type short commands' and 'still a terminal tool'. The owner, 2026-12-26: that sells the wrong thing to people who should never have to open a terminal."
+    do: "Say what it is first: a harness an AI (large or small) runs for the person, unseen. Then say the terminal gives full control to whoever wants it: a choice, never a requirement."
+    proof: tests/test_outreach_g16_10.py
   - id: gate.one-finding-one-file
     dont: "Make a push gate read every file when its finding belongs to one file."
     cost: "Measured 2026-12-22 on the laptop, one gate at a time: the console gate took 12.1 s and the loop gate 6.4 s of a 54 s push check for a change of 4 files. With the list of changed files they take 0.3 s and 0.2 s."

@@ -6,8 +6,9 @@ No account is created by this job. Every external act uses the owner's existing 
 The one line every listing carries (the README claim, checked December 2026 across agent harnesses, local agent
 apps and neurodivergent AI add-ons; if someone knows a counter-example, we correct the line):
 
-> Fieldkit: a free, offline toolbox of tested tools for people with ADHD, autism, dyslexia or bipolar disorder, people with no IT
-> background, and people with no money. It runs on old laptops, with a small local AI or with no AI at all.
+> Fieldkit: a free, offline AI harness for people with ADHD, autism, dyslexia or bipolar disorder, people with no IT
+> background, and people with no money. An AI, large or small, runs its tested tools for you, unseen; a person can
+> also take full control from the terminal. It runs on old laptops, with a small local AI or with no AI at all.
 
 Facts used (from this repository): licence AGPL-3.0-or-later, Python 3.11+, Windows and Debian, MCP interface over
 stdio (`python -m fieldkit mcp`: tools `discover`, `describe`, `run`, `undo`, `next`, `readiness` and more),
@@ -53,7 +54,7 @@ state this in the PyPI description.
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.<login>/fieldkit",
-  "description": "Free offline toolbox of 400+ tools for people with ADHD, autism, dyslexia or bipolar disorder.",
+  "description": "Free offline AI harness, 400+ tested tools, for people with ADHD, autism, dyslexia or bipolar.",
   "repository": { "url": "https://github.com/<login>/Gorilla.Fieldkit", "source": "github" },
   "version": "<release version>",
   "packages": [
@@ -185,7 +186,7 @@ was not readable in this pass).
 - Entry line (category: the closest one, "Developer Tools" or "Other Tools", chosen when the file is read):
 
 ```
-- [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit) 🐍 🏠 🪟 🐧 - Free offline toolbox of tested tools for people with ADHD, autism, dyslexia or bipolar disorder and people with no IT background; works with a small local model or none.
+- [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit) 🐍 🏠 🪟 🐧 - Free offline AI harness: an agent runs its tested tools, unseen, for people with ADHD, autism, dyslexia or bipolar disorder and people with no IT background; works with a small local model or none, and a person can take control from the terminal.
 ```
 
   The icon legend (language, local, OS) must be checked against the list's README when the PR is made.
@@ -198,7 +199,7 @@ was not readable in this pass).
   one resource at a time.
 - So Zero cannot do this one. It is a form the owner fills in by hand; the text below is for pasting.
 - Fields (paste): Name `Fieldkit`; Link the repository; Description:
-  `A free offline toolbox of tested tools, with an MCP interface, built for people with ADHD, autism, dyslexia or bipolar disorder. Claude Code runs the same commands a person can run alone, with no model and no network.`
+  `A free offline harness of tested tools, with an MCP interface, built for people with ADHD, autism, dyslexia or bipolar disorder. Claude Code does the work through it, unseen; a person can run the same commands alone, with no model and no network.`
 
 ### List 3. e2b-dev/awesome-ai-agents
 
@@ -209,7 +210,7 @@ was not readable in this pass).
 
 ```markdown
 ## [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit)
-A free offline toolbox that lets any AI agent, or a person alone, run tested tools
+A free offline harness: any AI agent does the work through its tested tools, unseen, and a person alone can run them too
 
 <details>
 
@@ -237,7 +238,7 @@ General purpose, Accessibility
 - Entry line:
 
 ```
-* [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit) - Free offline toolbox of tested tools for any agent, built for people with ADHD, autism, dyslexia or bipolar disorder; runs on 2010-era laptops with a small local model or none.
+* [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit) - Free offline harness of tested tools that any agent works through, built for people with ADHD, autism, dyslexia or bipolar disorder; runs on 2010-era laptops with a small local model or none.
 ```
 
 ### List 5. lukeslp/awesome-accessibility
@@ -249,7 +250,7 @@ General purpose, Accessibility
 - Entry line:
 
 ```
-- [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit) - A toolbox of tested tools with result-first screens, plain words and colour themes you choose, for people with ADHD, autism, dyslexia or bipolar disorder; works offline with no account. Open source (AGPL-3.0).
+- [Fieldkit](https://github.com/<login>/Gorilla.Fieldkit) - An AI harness of tested tools that works unseen under an assistant, with result-first screens, plain words and colour themes you choose when you look, for people with ADHD, autism, dyslexia or bipolar disorder; works offline with no account. Open source (AGPL-3.0).
 ```
 
 ## Order and what each yes unlocks
