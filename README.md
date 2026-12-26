@@ -6,8 +6,13 @@
 
 ## The safety net under your AI.
 
-It runs quietly under any AI agent and makes it work the same careful way every time: it checks results, undoes
-mistakes and asks before anything risky. You can also use every tool yourself from the terminal, with no AI at all.
+Fieldkit is a harness: the working layer your AI runs on. Your AI, a large one in the cloud or a small one on your
+own laptop, does the work through it, quietly, in the background. The harness makes it work the same careful way
+every time: it checks results, undoes mistakes and asks before anything risky. You say what you need in plain
+words. You never have to open a terminal.
+
+**And when you want control, you have all of it.** Every part of the harness also answers to you from the
+terminal, with no AI at all. That is your choice, never a requirement, and no other harness we found offers it.
 
 ### For people with ADHD, autism, dyslexia or bipolar disorder, people with no IT background, and people with no money. We looked, and nothing else like it exists.
 
@@ -34,8 +39,8 @@ who think like them. The manuals assume you already know. The error messages mak
 cost money every time you use them. If your brain works differently, if you never studied IT, or if your wallet
 is thin, the door is closed before you reach it.
 
-**Fieldkit holds that door open.** It is a free toolbox that does the hard, boring, exact parts of computer work
-with tested scripts, so you (or a small AI on your own laptop) only have to pick the right tool.
+**Fieldkit holds that door open.** It is a free harness: tested scripts do the hard, boring, exact parts of computer
+work, so the AI on your own laptop (or you, when you want to) only has to pick the right tool.
 
 ### Who this is for
 
@@ -63,7 +68,8 @@ with tested scripts, so you (or a small AI on your own laptop) only have to pick
 For most people the bars are jargon and assumed experience. Our rule is simple: **if a person cannot understand
 it, it is not finished.** A feature without a plain explanation is a feature that is not done.
 
-**Honestly:** today Fieldkit is still a terminal tool, and it still has rough edges. When someone hits one (a
+**Honestly:** today the part of Fieldkit you can see and steer yourself is the terminal: there are no buttons to
+click yet. And it still has rough edges. When someone hits one (a
 screen with no way forward, a page that says nothing useful), we treat it as a defect and fix it, not as the
 user's fault.
 
@@ -98,7 +104,7 @@ its own result, and answers in plain JSON. The model only has to choose the righ
 
 ## Fieldkit at a glance
 
-**Fieldkit is one command line for running, building, shipping and guarding software with AI helpers, on your own computers.**
+**Fieldkit is the harness your AI helpers work in: it runs, builds, ships and guards work on your own computers, unseen. One command line gives you control of all of it, when you want it.**
 
 ### Why it exists
 

@@ -90,6 +90,12 @@ def test_a_failed_push_is_not_a_pass(repo):
     assert f["kind"] == "fix_itself" and "committed but not pushed: no network" in f["why"]
 
 
+def test_a_gate_refusal_names_the_gate_and_the_command_that_pushes(repo):
+    f = fix(repo, edit(repo), run=functools.partial(shell, push=3))
+    assert f["kind"] == "fix_itself" and "committed but not pushed" in f["why"]
+    assert "the push check refused it" in f["why"] and "fieldkit ship push --auto --repo" in f["why"]
+
+
 # ---- point 2: no file changed is no pass ------------------------------------------------------------------------------
 
 def test_no_changed_file_is_not_a_pass(repo):

@@ -558,3 +558,20 @@ def test_a_new_idea_never_takes_the_number_of_a_finished_row(tmp_path, monkeypat
     r = pc.close(tmp_path, {i: "carry" for i in pc.unfinished(tmp_path)}, "t", end="2026-12-26")
     assert (tmp_path / pc.CLOSED / r["name"] / "rows" / "P9.md").read_bytes() == before
     assert ideas._next_plan_id({"ideas": []}, tmp_path) == "P10"
+
+
+def test_a_close_repoints_a_note_that_names_a_moved_row_and_gates_run(tmp_path, capsys, monkeypatch):
+    plan(tmp_path)
+    proof = tmp_path / "proofs.yaml"
+    proof.write_text("- row: docs/plan/done/G1.1.md\n- row: docs/plan/rows/G1.3.md\n- row: docs/plan/rows/G1.4.md\n",
+                     encoding="utf-8", newline="\n")
+    assert "docs/plan/done/G1.1.md" in proof.read_text(encoding="utf-8")         # the case is there
+    monkeypatch.setattr(pc, "_gates", lambda root: "")
+    r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "dropped"}, "a", end="2026-12-26")
+    base = "docs/plan/closed/2026-12-01--2026-12-26/rows/"
+    assert r["repointed"] == ["proofs.yaml"]
+    assert proof.read_text(encoding="utf-8") == (
+        f"- row: {base}G1.1.md\n- row: docs/plan/rows/G1.3.md\n- row: {base}G1.4.md\n")   # carried row stays
+    monkeypatch.setattr(pc, "_gates", lambda root: "gate x refused")
+    assert pc._said({**r, "root": tmp_path}, print) == 3
+    assert "NOT CLOSED CLEAN" in capsys.readouterr().out
