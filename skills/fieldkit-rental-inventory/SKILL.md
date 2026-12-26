@@ -19,6 +19,29 @@ Tool: `rental-inventory-photos`, once called `photokit` (card in `fieldkit/desk/
 Run it with `python -I`. It writes only into the OUT folder you name and never touches originals.
 First used 2026-10-12: 136 photos, one bedroom, 13 report items, about 2 hours including building the tool.
 
+## The law that goes with it (one harness with `fieldkit lex`)
+
+The inventory is evidence. What it is evidence for is in the law, and the law is one command away, offline
+(skill `fieldkit-lawyer`; first time: `fieldkit lex get`). General information, not legal advice.
+
+| When | Run | Where the index points |
+|---|---|---|
+| Before you pay anything | `fieldkit lex find holding deposit must repay` | Tenant Fees Act 2019, Schedule 2 |
+| The deposit: how much, and is it protected? | `fieldkit lex find tenancy deposit authorised scheme initial requirements` | Housing Act 2004, section 213; Tenant Fees Act 2019, Schedule 1 |
+| The draft agreement has a one-sided term | `fieldkit lex find unfair term not binding on the consumer` | Consumer Rights Act 2015, section 62 |
+| Who repairs what | `fieldkit lex find keep in repair installations space heating` | Landlord and Tenant Act 1985, section 11 |
+| They want to come in | `fieldkit lex find enter premises 24 hours notice in writing` | Landlord and Tenant Act 1985, section 11 |
+| Pressure to leave | `fieldkit lex find unlawful eviction harassment residential occupier` | Protection from Eviction Act 1977, section 1 |
+| The agency does not answer | `fieldkit lex thread --me MINE.txt --them THEIRS.txt` | every point open, answered or ignored twice |
+| Where a complaint goes after the agency | `fieldkit lex find redress scheme lettings agency work` | the redress scheme order of 2014 |
+
+Any other Act: `fieldkit lex get --act TYPE/YEAR/NUMBER`. A whole dispute with an agency, start to finish:
+`skills/fieldkit-lawyer/walkthrough-holding-deposit.md`.
+
+Why the inventory matters in law: at the end of the tenancy the report is the agency's record of the room. Your
+photos with their time stamps, sorted by the report's own item numbers, and your comments sent to the clerk in
+writing while the tenancy starts, are your record. Keep the clerk's reply, or note the date when none came.
+
 ## What the owner wants out of it
 
 - Every photo sorted under the report item it shows (door, walls, ceiling, window, bed...).
