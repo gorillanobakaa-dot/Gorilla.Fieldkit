@@ -13,6 +13,8 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from fieldkit import asking
+
 from .actions import _app_root, apply_action, list_undo, undo_operation
 from .analytics import REPORT_FORMATS, compute_analytics, format_api_estimate, save_report, summarize_report
 from .desktop_launcher import resolve_desktop_dir
@@ -1114,6 +1116,7 @@ def run_tui(sandbox: Path | None = None, user_home: Path | None = None) -> int:
                 _WINDOWS_INPUT = ConsoleInput()
             except OSError:
                 _WINDOWS_INPUT = None
+        asking.flush_typed()  # a key pressed before the screen stood there chooses nothing
         _enter_alt_screen()
         set_console_font_size(_CURRENT_FONT_PX)
         return _run_tui_loop(sandbox=sandbox, user_home=user_home, use_color=use_color)

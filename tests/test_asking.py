@@ -19,6 +19,7 @@ ALLOWED = {
     "zero/anchor.py": "`-`: a sitrep", "send/core.py": "piped text", "voice/hook.py": "a hook's JSON", "zero/hooks.py": "a hook's JSON",
     "pager.py": "the page key, not an answer",
     "inbox_index.py": "full-screen keys, emptied before the screen by its own flush",
+    "psua/ui.py": "full-screen keys, emptied before the screen by asking.flush_typed",
     "ui/theme.py": "picker keys, emptied by asking.flush_typed", "sessioncontrol/pick.py": "picker keys, emptied by asking.flush_typed",
     "kits/hdmi_harness/fix.py": "keep or revert keys, emptied by asking.flush_typed",
 }
