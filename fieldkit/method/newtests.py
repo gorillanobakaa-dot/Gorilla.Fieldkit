@@ -104,6 +104,12 @@ def _first_failed(out: str) -> str:
     return next((x.split()[1] for x in out.splitlines() if x[:6] in ("FAILED", "ERROR ")), "")
 
 
+def _console_only(r, ids, out):
+    """-> the test that failed only for lack of a console, else ''."""
+    bad = _first_failed(out)
+    return bad if r.returncode == 1 and bad in ids and needs_console(out) else ""
+
+
 def _run_chosen(root, ids, run):
     """-> (the run that ended the loop, the notes). A test that failed only for lack of a console is named, left out,
     and the rest runs again inside the same time limit; any other failure ends the loop."""
@@ -116,8 +122,8 @@ def _run_chosen(root, ids, run):
         r = run([sys.executable, "-m", "pytest", "-v", "-x", "-p", "no:cacheprovider", *ids], cwd=str(root),
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=left if notes else LIMIT_S, stdin=subprocess.DEVNULL)
         out = (r.stdout or "") + (r.stderr or "")
-        bad = _first_failed(out)
-        if r.returncode != 1 or not bad or bad not in ids or not needs_console(out):
+        bad = _console_only(r, ids, out)
+        if not bad:
             return r, notes
         notes.append(f"{bad} (needs a console)")
         ids = [i for i in ids if i != bad]
