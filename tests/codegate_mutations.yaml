@@ -12,3 +12,12 @@
 - file: fieldkit/method/codegate.py
   swap: ['    return f"{said.strip()}\n\n{count}"', '    return said.strip()']
   why: a new pull request says its lines
+- file: fieldkit/method/codegate.py
+  swap: ['    moved_in = old is None and bool(proven) and path.startswith(tuple(proven))', '    moved_in = bool(proven) and path.startswith(tuple(proven))']
+  why: proven code may not grow after it arrived
+- file: fieldkit/method/codegate.py
+  swap: ['all(str(r.get(k) or "").strip() for k in PROOF)]', 'True]']
+  why: a half-filled entry of the proven list is no entry
+- file: fieldkit/method/codegate.py
+  swap: ['    return ([] if moved_in else _long(path, old, new)) + _unused(path, old, new, new_src)', '    return _long(path, old, new) + _unused(path, old, new, new_src)']
+  why: a proven tool moved in whole is not judged for length

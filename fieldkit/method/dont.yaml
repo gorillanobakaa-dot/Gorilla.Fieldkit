@@ -444,8 +444,18 @@ rules:
   - id: code.a-function-fits-one-head
     dont: "Let a function grow branch by branch, or switch a complexity limit on for the whole repository in one day."
     cost: "2026-12-23, measured: 3,021 of 15,897 functions in fieldkit/ (19 %) hold more than 10 branches, 107 more than 50, the largest 811 (buildh/cli.py run). A whole-repository limit of 10 would refuse every push the day it lands."
-    do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first."
+    do: "A new or changed function stays at 10 branches or fewer, or is split by what it decides. The gate judges only what the change touches; old code is cut down by trim rows, largest first. The limit is there to stop convoluted new code where a short one does the job. A proven tool moved in whole comes in as it was built: the owner lists its folder in codegate_proven.yaml with four facts (clean, sane, working, was a simpler way tried)."
     proof: "tests/test_codegate.py"
+  - id: code.a-proven-tool-is-never-rewritten-to-pass-a-limit
+    dont: "Rewrite a proven tool, above all one that deletes files, so that it passes a length limit."
+    cost: "2026-12-26: to pass the 10-branch limit two jobs split 98 functions of the owner's AI cleaner in under 20 minutes. About 830 working parts changed where a pure move changes none; review found 2 faults at once (the picker lost its copy and open keys, the remover could lose the names it deleted). The owner asked why his tool was being changed at all."
+    do: "Answer four questions with facts: is the code clean, is it sane, does it work, was a simpler way tried. If it stands, the owner lists it in codegate_proven.yaml and it comes in byte for byte. Shorten later, one function at a time, each compared before and after, only where a simpler way is shown."
+    proof: "tests/test_codegate.py"
+  - id: owner.a-rule-put-to-the-owner-says-what-of-theirs-it-will-refuse
+    dont: "Ask the owner to approve a rule, limit or check and say only what it is meant to improve."
+    cost: "2026-12-23 the 10-branch limit was approved as a way to prune code. Nobody said it would refuse the owner's own proven cleaner; on 2026-12-26 it did, and a night went into rewriting a tool that worked. A person who is handed a list of approvals cannot see that on their own."
+    do: "Every rule put to the owner names, counted, which of their existing tools and files it will refuse the day it lands, and what happens to them. No count, no approval item. Plan row G19.205 makes the inbox refuse such an item."
+    proof: "docs/plan/rows/G19.205.md"
   - id: code.standard-library-first
     dont: "Add a package or a crate for what the standard library does in under 50 lines, or leave a crate's default features on."
     cost: "What it protects, measured 2026-12-23: 6 of the 7 Rust tools have no outside crate and build with no network. Every dependency is download and build minutes on every CI run and one more party that can change what runs (rules: THREAT MODEL)."

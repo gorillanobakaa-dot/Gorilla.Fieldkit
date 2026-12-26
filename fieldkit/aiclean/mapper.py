@@ -39,11 +39,9 @@ import bisect
 import functools
 import codecs
 import datetime as _dt
-import fnmatch
 import glob
 import json
 import os
-import platform
 import re
 import shutil
 import stat
