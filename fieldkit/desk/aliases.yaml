@@ -196,6 +196,9 @@ aliases:
   status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   master:       {run: "plan master", does: "the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)"}
+  plan-close:   {run: "plan master close", does: "end the master plan: review each unfinished row (carry, finished, dropped), then --apply keeps it unchanged in docs/plan/closed and starts a blank plan"}
+  plans-closed: {run: "plan master closed", does: "list the closed master plans with their counts, no network"}
+  plan-verify:  {run: "plan master verify", does: "prove every closed master plan is unchanged (exit 3 names the changed file)"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   relapse:      {run: "audit relapse", does: "which failures came back after a promise to repair them, read from a session log"}
   flaky:        {run: "ci flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}

@@ -41,7 +41,8 @@ def rounds(rows, last=12):
 def done_without_proof(rows_dir):
     """-> [row id] of rows whose state line says DONE and holds no PR, commit or check."""
     out = []
-    for p in sorted(Path(rows_dir).glob("*.md")):
+    done = Path(rows_dir).parent / "done"              # finished rows live in docs/plan/done (G19.166)
+    for p in sorted([*Path(rows_dir).glob("*.md"), *done.glob("*.md")]):
         try:
             with open(p, encoding="utf-8") as f:
                 head = [next(f, "") for _ in range(4)]

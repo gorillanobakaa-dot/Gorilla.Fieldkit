@@ -778,7 +778,7 @@ def _git_row_hits(repo, row, limit=5):
     named = _log_ids(repo, "-E", "--grep=" + row_pattern(row), f"-n{limit + 1}")
     if not named:
         return []
-    born = _log_ids(repo, "--diff-filter=A", "--", f"docs/plan/rows/{row}.md")
+    born = _log_ids(repo, "--diff-filter=A", "--", f"docs/plan/rows/{row}.md", f"docs/plan/done/{row}.md")
     return [c for c in named if c not in born][:limit]
 
 

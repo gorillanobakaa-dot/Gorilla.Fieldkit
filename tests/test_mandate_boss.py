@@ -8,6 +8,9 @@ import pytest
 from fieldkit.mandate import boss, jobs
 from fieldkit.mandate import mandate as M
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def test_the_rule_is_always_on_then_memory_then_the_cable():
     laptop = {"host": "laptop", "always_on": False, "mem_gb": 32, "cable": True}

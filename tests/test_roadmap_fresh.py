@@ -9,6 +9,9 @@ import pytest
 
 from fieldkit.roadmap import cli, core
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ROWS = {"G1.1": "DONE: shipped", "G1.2": "PARTLY: half", "G1.3": "OPEN: not started", "G1.4": "PARKED: later", "G1.5": "DROPPED: no"}
 PLAN_CFG = {"name": "P", "language": "en", "sources": {"git": True, "plan_rows": True}}
 CFG = {"name": "Toy", "language": "en", "sources": {"git": True}, "stages": [{"id": "A", "title": "Parse"}]}

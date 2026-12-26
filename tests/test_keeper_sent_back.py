@@ -5,6 +5,9 @@ import pytest
 from fieldkit.lifecycle import keeper
 from tests.test_lifecycle_keeper import CFG, NOW, Fake, ledger_row
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 SCFG = dict(CFG, rules=dict(CFG["rules"], sent_back={"enabled": True, "max_rounds": 1}))
 WHY = "tests/heat_wait_mutations.yaml has only two of the three required mutations"
 

@@ -3,6 +3,9 @@ import pytest
 
 from fieldkit.lifecycle import keeper, slotfill
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def test_a_start_is_saved_before_the_pass_ends(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
@@ -50,7 +53,6 @@ def test_a_round_names_its_costly_rules(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
     monkeypatch.setattr(keeper, "is_open", lambda *a: False)
     monkeypatch.setattr(keeper, "slots_alarm", lambda *a: None)
-    monkeypatch.setattr(registry, "_PARTS", {})
     clock = [0.0]
     monkeypatch.setattr(time, "process_time", lambda: clock[0])
 
