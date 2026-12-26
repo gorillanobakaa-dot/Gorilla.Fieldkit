@@ -1,7 +1,11 @@
-"""G19.132: a keeper round in which nothing changed starts at most 25 programs. The two parts that fetched on every round
-(installed_sync, stale_checkout) first ask ONE shared question: is GitHub's main the sha this tree already holds."""
+"""G19.132: a keeper round in which nothing changed starts at most 25 programs. Every program start of the parts goes
+through `fieldkit.proc.run`; this test counts them there (nothing between is replaced), per part.
+Counted on fakes, not on the laptop."""
+import subprocess
+
 import pytest
 
+from fieldkit import proc as fkproc
 from fieldkit.core import installed, sync
 from fieldkit.lifecycle import keeper, slotfill
 
@@ -19,67 +23,103 @@ def tree(tmp_path):
     return tmp_path
 
 
-class _Counter:
-    def __init__(self, remote):
-        self.remote, self.starts = remote, []
+class _Programs:
+    """Answers each program the parts may start and writes down who started it."""
 
-    def git(self, tree, *a):
-        self.starts.append(a)
-        if a[0] == "ls-remote":
-            return (0, f"{self.remote}\trefs/heads/main", "") if self.remote else (1, "", "offline")
-        return 1, "", "no"
+    def __init__(self, remote):
+        self.remote, self.part, self.starts = remote, "", []
+
+    def __call__(self, argv, *a, **k):
+        self.starts.append((self.part, tuple(argv[3:] if argv[1:2] == ["-C"] else argv)))
+        git = list(argv)
+        out = ""
+        if "ls-remote" in git:
+            out = f"{self.remote}\trefs/heads/main" if self.remote else ""
+        elif "rev-list" in git:
+            out = "0\t0"
+        elif "rev-parse" in git:
+            out = SHA
+        return subprocess.CompletedProcess(argv, 0 if (out or "ls-remote" not in git) else 1, out, "")
+
+    def per_part(self):
+        out = {}
+        for part, _ in self.starts:
+            out[part] = out.get(part, 0) + 1
+        return out
 
 
 def _wire(monkeypatch, tree, remote):
-    c, full = _Counter(remote), []
-    monkeypatch.setattr(installed, "_git", c.git)
+    run = _Programs(remote)
+    monkeypatch.setattr(fkproc, "run", run)
     monkeypatch.setattr(installed, "locate", lambda *a, **k: str(tree))
     monkeypatch.setattr(sync, "repos", lambda *a, **k: [tree])
-    monkeypatch.setattr(installed, "inspect", lambda t, fetch=False: full.append("inspect") or {"verdict": "BEHIND", "fetched": True})
-    monkeypatch.setattr(installed, "sync", lambda *a, **k: {"verdict": "SYNCED", "ok": True, "action": "moved"})
-    monkeypatch.setattr(sync, "state", lambda r, fetch=True: full.append("state") or {"repo": str(r), "verdict": "BEHIND"})
-    monkeypatch.setattr(sync, "apply", lambda row: row)
-    return c, full
+    return run
+
+
+def _parts(p, run):
+    for part, call in (("installed_sync", p.installed_sync), ("stale_checkout", p.checkout_rows)):
+        run.part = part
+        call()
 
 
 def test_a_quiet_round_starts_at_most_25_programs_and_asks_github_once(tree, monkeypatch):
-    c, full = _wire(monkeypatch, tree, SHA)
+    run = _wire(monkeypatch, tree, SHA)
     p = keeper.Ports(repo=str(tree))
     slotfill.round_begin()
     try:
         for _ in range(3):                               # every part that reads the tree asks in the same round
-            p.installed_sync()
-            p.checkout_rows()
+            _parts(p, run)
     finally:
         slotfill.round_end()
-    assert full == [], f"a part did the full work with nothing changed: {full}"
-    assert len(c.starts) <= 25 and len(c.starts) == 1, c.starts
+    assert len(run.starts) <= 25, f"starts per part: {run.per_part()}: {run.starts}"
+    assert run.per_part() == {"installed_sync": 1}, f"a part fetched or asked git with nothing changed: {run.starts}"
 
 
-def test_a_change_on_github_is_never_answered_from_a_kept_answer(tree, monkeypatch):
-    c, full = _wire(monkeypatch, tree, SHA)
+def test_a_part_with_a_change_does_its_full_work_and_a_kept_answer_dies_with_the_change(tree, monkeypatch):
+    run = _wire(monkeypatch, tree, SHA)
     p = keeper.Ports(repo=str(tree))
     slotfill.round_begin()
-    p.installed_sync()
-    slotfill.round_end()
-    assert full == []
-    c.remote = "b" * 40                                  # main moved before the next round
-    slotfill.round_begin()
     try:
-        p.installed_sync()
-        p.checkout_rows()
+        _parts(p, run)
+        quiet = len(run.starts)
+        run.remote = "b" * 40                            # main moved inside the round; a rule did something
+        slotfill.round_forget("remote_main")             # what `_tick` does after a rule's actions
+        _parts(p, run)
     finally:
         slotfill.round_end()
-    assert full.count("inspect") == 1 and full.count("state") == 1, full
+    assert quiet == 1
+    assert any("fetch" in c for _, c in run.starts[quiet:]), f"a moved main was answered from a kept answer: {run.starts}"
 
 
 def test_a_failed_read_or_a_feature_branch_does_the_full_work(tree, monkeypatch):
-    c, full = _wire(monkeypatch, tree, "")
+    run = _wire(monkeypatch, tree, "")
     p = keeper.Ports(repo=str(tree))
+    run.part = "installed_sync"
     p.installed_sync()
-    assert full == ["inspect"], "an unreadable remote is not proof of anything"
-    c.remote = SHA
+    assert any("fetch" in c for _, c in run.starts), "an unreadable remote is not proof of anything"
+    run.remote = SHA
     (tree / ".git" / "HEAD").write_text("ref: refs/heads/feature\n")
-    full.clear()
+    run.starts.clear()
+    run.part = "stale_checkout"
     p.checkout_rows()
-    assert full == ["state"]
+    assert any("fetch" in c for _, c in run.starts)
+
+
+def test_the_look_between_reads_no_list_when_the_pass_list_has_nothing_to_batch(monkeypatch):
+    class P:
+        asked = 0
+
+        def parked(self, b):
+            return False
+
+        def prs(self):
+            P.asked += 1
+            return []
+
+    cfg = {"rules": {"batch_join": {"enabled": True, "run": True}}}
+    monkeypatch.setitem(keeper.RULES, "batch_join", lambda *a: [])
+    keeper._look_between(P(), cfg, {}, {"prs": []})
+    assert P.asked == 0
+    waiting = [{"number": 1, "headRefName": "x", "autoMergeRequest": {"enabledAt": "t"}, "isDraft": False}]
+    keeper._look_between(P(), cfg, {}, {"prs": waiting})
+    assert P.asked == 1, "a pass list with waiting requests must be read again: a batch may have closed"

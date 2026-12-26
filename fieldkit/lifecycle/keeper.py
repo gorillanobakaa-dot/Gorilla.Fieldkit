@@ -2816,6 +2816,9 @@ def _look_between(p, cfg, st, ctx):
     rc = cfg["rules"].get("batch_join") or {}
     if not (rc.get("enabled") and rc.get("run", True) and "batch_join" in RULES):
         return
+    from ..method import batchwatch
+    if not batchwatch.waiting_of(ctx.get("prs") or [], p.parked):     # G19.132: the pass's own list shows nothing a batch could take
+        return
     try:
         fresh = dict(ctx, prs=p.prs())
         ctx["actions"] += RULES["batch_join"](p, rc, st, fresh)
@@ -2905,6 +2908,8 @@ def _tick(p=None, cfg=None, now=None, dry=False):
             try:
                 new = fn(p, rc, st, ctx)
                 ctx["actions"] += new
+                if new:
+                    _sf.round_forget("remote_main")      # G19.132: a rule did something: GitHub's main is asked again
                 if any(a.get("ok") and "start" in str(a.get("what", "")) for a in new or ()):
                     save_state(st)                       # G17.94: a pass cut off later still remembers this start
             except Exception as e:  # noqa: BLE001 - one broken rule never stops the others

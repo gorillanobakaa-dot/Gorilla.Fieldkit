@@ -783,6 +783,13 @@ def round_keep(key, value):
     return value
 
 
+def round_forget(name):
+    """Drop every answer this round kept under a key whose first part is `name`: the round changed something."""
+    if _ROUND is not None:
+        for k in [k for k in _ROUND if isinstance(k, tuple) and k and k[0] == name]:
+            del _ROUND[k]
+
+
 def git_row_hits(repo, row, limit=5):
     return list(_once(("hits", str(repo), row, limit), lambda: _git_row_hits(repo, row, limit)))
 
