@@ -161,6 +161,14 @@ def join(ledger, results):
     return known, bad
 
 
+def lost(picked, results):
+    """-> a row for every picked plan that has no result: the machine that ran it died before it could say. 2026-12-26:
+    one part of 24 lost its machine, seven plans were never judged, and the verdict said '173 run' of 180 picked."""
+    seen = {r["plan"] for r in results}
+    return [{**r, "state": "lost", "lines": ["no result: the machine that ran this plan was lost before it could say"]}
+            for r in picked if r["plan"] not in seen]
+
+
 def results_of(folder):
     """-> one row a plan from the shards' files. A second look (proofs-wN.json, read last) replaces the first."""
     out = {}
@@ -193,6 +201,7 @@ def _run(a):
     done, cmap = [], _load(a.covmap) if a.covmap else {}
     rows = [r for r in results_of(a.weak) if r.get("weak")] if a.weak else _load(a.picked)
     for row in rows[a.shard - 1::a.of]:
+        print(f"START    {row['plan']}", flush=True)          # a machine that dies has named its plan in the log
         done.append(look_again(row, lambda _rule: row["tests"]) if a.weak else
                     look_again(prove(row), lambda rule: others(rule, row["tests"], cmap)))
         print(f"{done[-1]['state'].upper():9}{row['plan']}  {done[-1].get('seconds', 0)} s", flush=True)
@@ -204,12 +213,13 @@ def _run(a):
 
 def _join(a):
     results = results_of(a.folder)
+    results += lost(_load(Path(a.folder) / "picked.json") or [], results)       # the picked list comes with the results
     known, bad = join({k: v for k, v in _load(a.ledger).items() if (ROOT / k).is_file()}, results)
     _write(a.ledger, known)
     print(f"PROOFS {len(results)} run: {len(results) - len(bad)} clean, {len(bad)} not")
     for r in sorted(bad, key=lambda r: (r["state"], r["plan"])):
         print(f"::warning file={r['plan']}::{r['state']}: {' | '.join(r['lines'])[:900]}")
-    return 3 if any(r["state"] in ("survived", "refused") for r in bad) else 0
+    return 3 if any(r["state"] in ("survived", "refused", "lost") for r in bad) else 0
 
 
 def main(argv=None):

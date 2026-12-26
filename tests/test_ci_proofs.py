@@ -84,6 +84,25 @@ def test_only_a_clean_plan_is_remembered_and_a_survivor_turns_the_run_red(tmp_pa
     assert proofs.main(["join", "--ledger", str(ledger), str(tmp_path / "got")]) == 0
 
 
+def test_a_plan_whose_machine_was_lost_turns_the_run_red_and_is_named(tmp_path, capsys):
+    """2026-12-26: part 20 of 24 lost its machine after two hours; seven plans had no result and the verdict counted 173."""
+    picked = [{"plan": "tests/a_mutations.yaml", "key": "1", "tests": ["tests/test_a.py"]},
+              {"plan": "tests/b_mutations.yaml", "key": "2", "tests": ["tests/test_b.py"]}]
+    done = [{**picked[0], "state": "clean", "lines": []}]
+    gone = proofs.lost(picked, done)
+    assert [(r["plan"], r["state"]) for r in gone] == [("tests/b_mutations.yaml", "lost")] and proofs.lost(picked[:1], done) == []
+    got, ledger = tmp_path / "got", tmp_path / "proofs.json"
+    got.mkdir()
+    (got / "proofs-1.json").write_text(json.dumps(done), encoding="utf-8")
+    (got / "picked.json").write_text(json.dumps(picked), encoding="utf-8")
+    assert proofs.main(["join", "--ledger", str(ledger), str(got)]) == 3
+    said = capsys.readouterr().out
+    assert "PROOFS 2 run: 1 clean, 1 not" in said and "::warning file=tests/b_mutations.yaml::lost" in said
+    assert "tests/b_mutations.yaml" not in json.loads(ledger.read_text(encoding="utf-8"))     # never remembered as proven
+    (got / "picked.json").unlink()                         # a run that kept no picked list is judged as before
+    assert proofs.main(["join", "--ledger", str(ledger), str(got)]) == 0
+
+
 def test_every_plan_of_this_repository_names_a_test_that_exists():
     assert [r["plan"] for r in proofs.pick({}) if not r["tests"]] == []
 

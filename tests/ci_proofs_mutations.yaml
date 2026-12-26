@@ -36,3 +36,12 @@
 - file: .github/ci_proofs.py
   swap: ["        inside = sorted(p.rglob(\"*.py\")) if p.is_dir() else [p]", "        inside = [p]"]
   why: "a changed test inside a named folder starts the proof again"
+- file: .github/ci_proofs.py
+  swap: ['            for r in picked if r["plan"] not in seen]', '            for r in picked if False]']
+  why: "a plan whose machine was lost is never judged and the run can still be green"
+- file: .github/ci_proofs.py
+  swap: ['("survived", "refused", "lost")', '("survived", "refused")']
+  why: "a lost plan is named and the run stays green"
+- file: .github/ci_proofs.py
+  swap: ['    results += lost(', '    lost(']
+  why: "the verdict never hears of the plans that have no result"

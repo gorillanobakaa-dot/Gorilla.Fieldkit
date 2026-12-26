@@ -1931,6 +1931,11 @@ rules:
     cost: "2026-12-26 18:40: Zero joined the short-waits change into the release notes change while the merge train already carried the first in a batch. When the batch merged, the second had two merge bases: `ship update` refused it, GitHub called it conflicting, and it took a hand merge and a third test run, about 25 minutes, with a release waiting."
     do: "Changes of one job that must land together are pushed as one from the start: `fieldkit ship push --auto --job NAME --hold` on each, without --hold on the last. A change the train already holds is left to the train."
     proof: "tests/test_train.py"
+  - id: ci.a-part-that-died-is-red-and-named
+    dont: "Count only the results that arrived, so a part whose machine died is missing from the verdict and nobody is told which lists were never judged."
+    cost: "2026-12-26: part 20 of 24 of the test audit lost its machine after 2 h 08 min. Its seven lists (costguard, heldfile, liveness, parity_map, releasecandidate, ship_overlap_live, triage_kind) had no result; the verdict said '173 run' of 180 picked and would have turned green without them once the weak tests were repaired. The repair of the same day (stop what a test started) was in that run and the machine was still lost."
+    do: "The verdict lays the picked list beside the results: a picked plan with no result is 'lost', red, and named (ci_proofs.lost). Each plan prints START and its name before it runs. Cookbook: release-held-by-a-red-run, step H4."
+    proof: "tests/test_ci_proofs.py"
   - id: ci.a-red-run-is-read-to-its-last-line-before-anyone-is-told-when
     dont: "Find one cause of a red run, repair it, and tell the owner the release follows the next run, without reading what the run's own verdict printed."
     cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
