@@ -34,7 +34,9 @@ def test_a_change_of_a_python_reader_compares_it_with_its_rust_twin(monkeypatch)
     """2026-12-22: lifecycle/roundup.py changed alone, merged green, and main turned red."""
     monkeypatch.chdir(ROOT)
     both = ["e2e-gorilla-audit-linux", "e2e-gorilla-audit-windows"]
-    assert e2e.select(["fieldkit/lifecycle/roundup.py"])["e2e_l15"] == both
+    got = e2e.select(["fieldkit/lifecycle/roundup.py"])["e2e_l15"]
+    assert set(both) <= set(got), got
+    assert "e2e-roundup-linux" in got, "the script that runs `fieldkit roundup` runs too (G19.174)"
     assert e2e.select(["fieldkit/lifecycle/roles.yaml"])["e2e_l15"] == both, "a settings file built into the program"
     assert all((ROOT / p).is_file() for p in e2e.twins())
     assert e2e.select(["docs/VISION.md"]) == {"e2e": [], "e2e_l15": []}
