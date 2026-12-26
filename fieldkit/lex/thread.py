@@ -23,6 +23,7 @@ import json
 import sys
 from pathlib import Path
 
+from .. import readable
 from . import silence
 from .evasion import PLAYBOOK, keyword_sweep
 
@@ -177,7 +178,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.turns or a.turns[0][0] != "me":
-        print("error: start with a message of your own.\nNEXT: fieldkit lex thread --me mine.txt --them theirs.txt", file=sys.stderr)
+        readable.err("error: start with a message of your own.\nNEXT: fieldkit lex thread --me mine.txt --them theirs.txt")
         return 2
     try:
         turns, judged = _read(a)
