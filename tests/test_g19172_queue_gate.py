@@ -71,21 +71,94 @@ def test_real_failure_still_refuses(monkeypatch, tmp_path):
     assert not _gate(monkeypatch, tmp_path, (1, out)).startswith("NOTE")
 
 
-def test_third_equal_refusal_is_told_once(tmp_path, monkeypatch):
+NEW_TESTS = "new-tests: a test this change adds or edits fails on this computer: "
+NO_CONSOLE = NEW_TESTS + "E       OSError: [WinError 50] The request is not supported"
+BAD_HANDLE = NEW_TESTS + ("FAILED tests/test_batch.py::test_drop_member_writes_the_gate_signature_and_both_callers_ask_"
+                          "again_when_it_changes; E       OSError: [WinError 6] The handle is invalid")
+ROW_PLACE = "plan-rows-place: a finished row lies in the open plan: docs/plan/rows/G17.117.md"
+
+
+def _queue(monkeypatch, tmp_path, works=True):
+    """-> (refuse, told): the queue's own `_stopped`, with a journal in TMP_PATH and Zero as a list."""
     monkeypatch.setattr(batch.mp, "state_dir", lambda repo: tmp_path)
     told = []
-    for _ in range(2):
-        batch.journal("r", "stopped", state="refused", why="same")
-        assert not batch.told_zero_once("r", "refused", "same", tell=told.append)
-    batch.journal("r", "stopped", state="refused", why="same")
-    assert batch.told_zero_once("r", "refused", "same", tell=told.append)
-    batch.journal("r", "stopped", state="refused", why="same")
-    assert not batch.told_zero_once("r", "refused", "same", tell=told.append)
-    assert len(told) == 1 and "same" in told[0]
+    monkeypatch.setattr(batch, "_tell_zero", lambda repo, text: told.append(text) or works)
+
+    def refuse(*reasons, state="push-refused", between=0):
+        for _ in range(between):                      # what a real round writes between two refusals
+            batch.journal("r", "joined", pr=1)
+        batch._stopped("r", {}, state, "; ".join(reasons), "next", reasons=list(reasons))
+    return refuse, told
 
 
-def test_other_reason_breaks_the_streak(tmp_path, monkeypatch):
-    monkeypatch.setattr(batch.mp, "state_dir", lambda repo: tmp_path)
-    for why in ("a", "b", "a"):
-        batch.journal("r", "stopped", state="s", why=why)
-    assert not batch.told_zero_once("r", "s", "a", tell=lambda t: None)
+def test_the_night_of_the_fault_is_told_once(monkeypatch, tmp_path):
+    """The refusals of 2026-12-26 with the number of journal rows that really lay before each one."""
+    refuse, told = _queue(monkeypatch, tmp_path)
+    refuse(NO_CONSOLE, between=13)                    # 02:40
+    batch.refusals_over("r")                          # 02:44: a push worked
+    refuse(NO_CONSOLE, between=30)                    # 03:05
+    refuse(BAD_HANDLE, between=13)                    # 03:16: another reason
+    refuse(NO_CONSOLE, ROW_PLACE, between=13)         # 03:25: a second gate refused too
+    refuse(NO_CONSOLE, between=19)                    # 03:42
+    assert told == []
+    refuse(NO_CONSOLE, between=13)                    # 03:51: the third in a row
+    assert len(told) == 1 and "WinError 50" in told[0]
+
+
+def test_a_long_streak_is_told_once(monkeypatch, tmp_path):
+    refuse, told = _queue(monkeypatch, tmp_path)
+    for _ in range(30):
+        refuse(NO_CONSOLE, between=13)
+    assert len(told) == 1
+
+
+def test_a_new_reason_after_a_told_one_is_told(monkeypatch, tmp_path):
+    refuse, told = _queue(monkeypatch, tmp_path)
+    for reason in [NO_CONSOLE] * 3 + [BAD_HANDLE] * 3:
+        refuse(reason)
+    assert len(told) == 2 and "WinError 6]" in told[1]
+
+
+def test_reasons_that_differ_only_at_the_end_are_two_reasons(monkeypatch, tmp_path):
+    refuse, told = _queue(monkeypatch, tmp_path)
+    for end in ("one", "two", "three"):
+        refuse("x" * 900 + end)
+    assert told == []
+
+
+def test_a_push_that_worked_ends_the_streak_and_an_empty_round_does_not(monkeypatch, tmp_path):
+    refuse, told = _queue(monkeypatch, tmp_path)
+    for _ in range(4):
+        refuse("no PR could be joined", state="empty")
+    refuse(NO_CONSOLE)
+    refuse(NO_CONSOLE)
+    batch.refusals_over("r")
+    refuse(NO_CONSOLE)
+    refuse("no PR could be joined", state="empty")
+    refuse(NO_CONSOLE)
+    assert told == []
+    refuse(NO_CONSOLE)
+    assert len(told) == 1
+
+
+def test_a_refused_merge_is_counted_across_pushes_that_worked(monkeypatch, tmp_path):
+    refuse, told = _queue(monkeypatch, tmp_path)
+    for _ in range(3):
+        batch.refusals_over("r")
+        refuse("not mergeable", state="not-merged")
+    assert len(told) == 1
+    batch.refusals_over("r", merged=True)
+    assert batch._refusals("r") == {}
+
+
+def test_a_note_that_was_not_sent_is_tried_again(monkeypatch, tmp_path):
+    refuse, told = _queue(monkeypatch, tmp_path, works=False)
+    for _ in range(4):
+        refuse(NO_CONSOLE)
+    assert len(told) == 2
+    assert not [r for r in batch.read_journal("r") if r["kind"] == "told-zero"]
+
+
+def test_reasons_name_each_gate_uncut():
+    rep = {"failed": [{"id": "a", "said": "y" * 500 + "END"}, {"id": "b", "said": "no"}]}
+    assert shippreflight.reasons(rep) == ["a: " + "y" * 500 + "END", "b: no"]

@@ -27,8 +27,26 @@
   swap: ['x.startswith(("FAILED ", "ERROR "))', 'x.startswith("FAILED ")']
   why: "a refusal names no test, only the error line"
 - file: fieldkit/method/batch.py
-  swap: ['    if streak < REPEAT:', '    if streak < 99:']
+  swap: ['v["times"] >= REPEAT and', 'v["times"] >= 99 and']
   why: "three equal refusals are never said to Zero"
+- file: fieldkit/method/batch.py
+  swap: ['>= REPEAT and not v["told"]]', '>= REPEAT]']
+  why: "the same streak is said to Zero at every refusal"
+- file: fieldkit/method/batch.py
+  swap: ['for k in reasons}', 'for k in [r[:200] for r in reasons]}']
+  why: "two reasons that differ after 200 characters count as one"
+- file: fieldkit/method/batch.py
+  swap: ['    if state == "empty": ', '    if state == "never": ']
+  why: "a queue with nothing to do is reported to Zero as refused"
+- file: fieldkit/method/batch.py
+  swap: ['{k: v for k, v in old.items() if k in AFTER_SEND}', 'old']
+  why: "a push that worked does not end the streak"
+- file: fieldkit/method/batch.py
+  swap: ['{k: v for k, v in old.items() if k in AFTER_SEND}', '{}']
+  why: "a merge GitHub refuses every round is never said to Zero: each push that worked forgets it"
+- file: fieldkit/method/shippreflight.py
+  swap: ['{_tail(f)}" for f in', '{_tail(f)[:200]}" for f in']
+  why: "the reason is cut out of what two refusals are compared by"
 - file: fieldkit/method/newtests.py
   swap: ['(?:\[WinError 50\]|\[Errno 25\] Inappropriate ioctl)', '(?:\[WinError \d+\]|\[Errno 25\] Inappropriate ioctl|.*not a terminal)']
   why: "a pattern wide enough to excuse a real failure"

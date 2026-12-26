@@ -1603,7 +1603,7 @@ rules:
   - id: loop.the-queue-s-own-send-asks-its-own-place
     dont: "Hand the merge queue's send (batch, train, revert) to `ship.push` with its default place, or let a refusal name only an error line."
     cost: "2026-12-26 02:40 to 03:51: six sends of the queue were refused by new-tests (WinError 50, no console) after G19.162 had only fixed the queue's own gate list; eight green changes waited an hour."
-    do: "The queue sends with `ship.queue_push` (at=batch); a test that needs a console is a NOTE; `_failure` names FAILED and ERROR lines; `batch.told_zero_once` says the third equal refusal once to Zero."
+    do: "The queue sends with `ship.queue_push` (at=batch); a test that needs a console is a NOTE; `_failure` names FAILED and ERROR lines; `batch.told_zero_once` says the third equal refusal once to Zero and keeps its count in its own file, never in a window of journal rows."
     proof: "tests/test_g19172_queue_gate.py"
   - id: ci.a-new-test-runs-once-before-it-is-sent
     dont: "Send a test you wrote or edited to CI without one run, or widen that one run past the change's own test functions."

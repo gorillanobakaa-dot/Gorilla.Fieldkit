@@ -194,12 +194,20 @@ def preflight(repo=".", base="main", everything=False, gates=None, files=None, r
     return {"ok": not failed, "ran": ran, "failed": failed, "skipped": skipped, "files": len(files)}
 
 
+def _tail(f):
+    return " | ".join(x for x in (f.get("said") or "").splitlines()[-3:] if x.strip())
+
+
+def reasons(rep):
+    """-> `gate: its last words` for each failed gate, uncut: what two refusals are compared by (G19.172)."""
+    return [f"{f.get('id', 'gate')}: {_tail(f)}" for f in rep.get("failed") or []]
+
+
 def refusal(rep):
     """One plain block for a refused push: each failed gate, its last words and the exact fix."""
     out = []
     for f in rep["failed"]:
-        tail = " | ".join(x for x in f["said"].splitlines()[-3:] if x.strip())
-        out.append(f"{f['id']} ({f['what']}): {tail[:300]} -> FIX: {f['fix']}")
+        out.append(f"{f['id']} ({f['what']}): {_tail(f)[:300]} -> FIX: {f['fix']}")
     return "; ".join(out)
 
 
