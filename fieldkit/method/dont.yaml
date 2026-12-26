@@ -1715,6 +1715,11 @@ rules:
     cost: "2026-12-26: the first close made that line 59 characters longer; a hand-over went 49 over its 4,096 cap and the merge train's full run refused the close. The owner had ordered the old plan out of sight."
     do: "The carried line (plan.next_) names the open plan only; `fieldkit plan master left` adds the earlier plans when asked."
     proof: "tests/test_planclose.py"
+  - id: data.a-test-never-reads-what-main-holds-today
+    dont: "Let a test's answer depend on origin/main or on the open plan: a real row id as an example that the program looks up in the rows of main."
+    cost: "2026-12-26 12:02: the plan close moved the old rows; some twenty test files name G15.4 or G12.6. They were green before the merge, because the reader took the rows of the OLD origin/main, and red right after it on every pull request. One hour of the merge queue."
+    do: "tests/conftest.py gives this repository's tests the rows of the closed plans, which never change, and starts no git; a test of another plan builds its rows in tmp_path. Cookbook: green-before-merge-red-after."
+    proof: "tests/test_plan_examples.py"
   - id: loop.one-queue-run-at-a-time
     dont: "Start `ship batch run` and `ship train` as two runs that both join the same pull requests."
     cost: "2026-12-25 18:43: the keeper started both in one round; each reported errors that were the other run's work."
