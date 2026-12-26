@@ -53,6 +53,15 @@ def test_counts_only_what_the_days_asked_added(tmp_path):
     assert wide["rules"]["total"] == 2 and wide["tests"]["total"] == 2
 
 
+def test_a_signature_file_is_read_under_its_own_name_not_under_the_first_list(tmp_path):
+    """2026-12-26: `fk learned --days 2` said 0 signatures on a day that added three: the files open with `success: []`."""
+    root = _repo(tmp_path)
+    _write(root, "fieldkit/build/signatures/ci.yaml", "success: []\nsignatures:\n- id: ci-one\n  pattern: x\n- id: ci-two\n  pattern: y\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "two signatures")
+    assert learned.learned(days=2, root=root)["kinds"]["signatures"]["total"] == 2
+
+
 TESTS = learned.KINDS["tests"][1]
 
 

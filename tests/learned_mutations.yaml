@@ -14,3 +14,9 @@
 - file: fieldkit/method/learned.py
   swap: ['self.not_checked = [] if ok and self.domains else [NOT_READ]', 'self.not_checked = []']
   why: an unreadable domain map is said, not read as empty
+- file: fieldkit/method/learned.py
+  swap: ['data.get(kind) or next(', 'next(']
+  why: a file's rows are the list under the kind's own name, not the first list it meets (G19.191)
+- file: fieldkit/method/learned.py
+  swap: ['for r in _gate_rows(data, kind) if "id" in r}', 'for r in _gate_rows(data) if "id" in r}']
+  why: the kind that is counted is the kind that is read (G19.191)

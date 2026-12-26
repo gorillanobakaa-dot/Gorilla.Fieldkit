@@ -1896,3 +1896,8 @@ rules:
     cost: "2026-12-26: Zero set a pull request aside because it turned a test red in every batch until a repair was on main. The merge train respected it. The keeper's rule for a finished job with a green open pull request started the direct merge 33 minutes later, and that command never read the note. Main carried the change without its repair."
     do: "A hold is checked at the door every merge goes through (train.merge_door reads train.set_aside), never in each caller. The refusal says why and how it goes back: `fieldkit ship ready N`. To find who merged a pull request: its events on GitHub give the minute; state/keeper/keeper.jsonl names the rule and the command at that minute."
     proof: "tests/test_ci_wait.py"
+  - id: data.a-reader-takes-the-list-by-its-name
+    dont: "Read 'the first list in the file' or 'the first value that looks right' from a YAML file, or accept a new report because its tests pass on a made-up file that is simpler than the real ones."
+    cost: "2026-12-26: `fk learned` took the first list of each signature file. The real files open with `success: []`, so it read 14 of 305 signatures and said 0 new ones on a day that added three. The made-up file in its tests held one list only, so every test passed and the batch merged it."
+    do: "Take the list by its key (learned._gate_rows: rules, gates, signatures). Before a new report is shown to anyone, run it on the real repository for two spans and hold each count against something counted another way (`grep -c '^- id:' FILE`)."
+    proof: "tests/test_learned.py"
