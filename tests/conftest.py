@@ -247,6 +247,15 @@ _real_state_root = _settings.state_root
 
 
 @pytest.fixture(autouse=True)
+def _loop_parts_start_empty(monkeypatch):
+    """A run of a loop is a new process: the CPU parts of an earlier test are no part of this one (G19.159 part 3;
+    keeper.tick marks fieldkit.hog.registry parts and a test that calls it left them behind)."""
+    from fieldkit.hog import registry
+    monkeypatch.setattr(registry, "_PARTS", {})
+    monkeypatch.setattr(registry, "_PART_KIDS", {})
+
+
+@pytest.fixture(autouse=True)
 def _no_leaked_state_root():
     """A module first imported while a test patches settings.state_root gets the real one back (tests/_patchleak.py)."""
     import sys as _sys
