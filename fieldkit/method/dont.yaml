@@ -1797,7 +1797,7 @@ rules:
     do: "Keep the start in the function the allow list names; ask the cache for the kept value first and hand it the answer after (slotfill.round_kept, slotfill.round_keep). A stale entry in churn_allow.yaml is a sign the scan lost a start, never a line to delete."
     proof: "tests/test_hog_churn.py"
   - id: message.a-page-offers-only-the-keys-that-work-there
-    dont: "Show an approve key on a page that reads no key: an item already approved, a closed item, or a window that takes no answer. And never name a cause for a lost yes before reading the item's own record."
+    dont: "Show an approve key on a page that reads no key: an item already approved, a closed item, or a window that takes no answer. Never let a printed page end without saying so: its key line still names keys, and the next key goes to the command line. And never name a cause for a lost yes before reading the item's own record."
     cost: "2026-12-26 08:36: the owner approved two items. Shown again, each page still said `a approve` and `do it by hand`, never said it was approved, read no key, and the a went to the shell. The owner believed nothing was approved. Zero then named a wrong cause (the window) without reading approved_at in the item."
     do: "The first line of an item page says its state (approved on DATE, closed, cannot answer in this window) and the key bar names only keys that work there (inbox_card.settled). For a lost yes follow the cookbook said-yes-nothing-happened: read `fieldkit inbox show N --json` first."
     proof: "tests/test_inbox_card.py"
