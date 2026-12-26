@@ -1921,3 +1921,18 @@ rules:
     cost: "2026-12-22: main was red into the next day because a new test file held two short fixed waits and the count ran only in CI. 2026-12-26: the same count turned the proof tool repair red for half an hour while a release waited on it. The failure had a signature since the first time and no gate."
     do: "The same detector runs at the push on the files the change touches, in milliseconds (push gate short-waits, fieldkit/method/shortwaits.py); the count over every file stays in CI. A failure seen twice gets its gate in the change that repairs the second one."
     proof: "tests/test_shortwaits_gate.py"
+  - id: ci.an-outage-is-known-in-every-wording-a-reader-prints
+    dont: "Write an outage signature from the words of one program (gh) and call the outage known; another reader of the same service says it in other words."
+    cost: "2026-12-26 19:04: main went red on the release commit with every test green. One end-to-end check read GitHub's newest release with Python's own reader, GitHub refused it for the rate limit, and the line said 'HTTP Error 403: rate limit exceeded' with no 'API' before it. The signature from 2026-12-10 did not match, the wait said RED instead of re-running, and the release waited for a re-run by hand."
+    do: "The second wording goes into the same signature with the run it came from and a test line copied from the log (ci-github-rate-limit, tests/test_cilocal.py); a red with a failed test stays a test failure."
+    proof: "tests/test_cilocal.py"
+  - id: session.a-branch-the-train-already-holds-is-not-joined-into-another
+    dont: "Merge a branch into a second pull request after it was pushed with --auto, to save one test run."
+    cost: "2026-12-26 18:40: Zero joined the short-waits change into the release notes change while the merge train already carried the first in a batch. When the batch merged, the second had two merge bases: `ship update` refused it, GitHub called it conflicting, and it took a hand merge and a third test run, about 25 minutes, with a release waiting."
+    do: "Changes of one job that must land together are pushed as one from the start: `fieldkit ship push --auto --job NAME --hold` on each, without --hold on the last. A change the train already holds is left to the train."
+    proof: "tests/test_train.py"
+  - id: ci.a-red-run-is-read-to-its-last-line-before-anyone-is-told-when
+    dont: "Find one cause of a red run, repair it, and tell the owner the release follows the next run, without reading what the run's own verdict printed."
+    cost: "2026-12-26: the release check refused 0.12.4 because the nightly test audit (proofs) was red. Zero found that one job lost its machine each night, the owner approved the repair, it merged, and Zero promised the release after the next run. The verdict of each red night had also printed 17 test lists with a line no test notices; nobody had read it. Three hours later the new run showed 24 of them. The owner had been told a time that could not be kept."
+    do: "Read the verdict job of the red run first (`fieldkit gh log RUN`, the lines it prints before its exit code) and count every reason; say a time only for all of them. Cookbook: release-held-by-a-red-run, step H3."
+    proof: "tests/test_redleft.py"

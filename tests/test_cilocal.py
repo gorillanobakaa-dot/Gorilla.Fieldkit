@@ -57,6 +57,17 @@ def test_github_api_rate_limit_red_is_infra():
     assert C.classify(done("failure"), ["FAILED tests/test_x.py::test_y", "API rate limit exceeded"])[0] == "test"
 
 
+def test_the_rate_limit_in_pythons_own_words_is_infra_too():
+    """Main, run 51993689932 (2026-12-26): an e2e read the newest release with urllib; GitHub refused with 403 and the
+    line holds no 'API' before 'rate limit exceeded'. Every test shard had passed; the release waited on a re-run by hand."""
+    log = ["AssertionError: the fetch failed: could not read the newest release: HTTP Error 403: rate limit exceeded",
+           "FAILED-E2E [e2e-l15 / e2e-auditbin-fetch-linux] exit 1 after 0 s: python .github/e2e/auditbin_fetch.py"]
+    v, why = C.classify(done("failure"), log)
+    assert v == "infra" and why.startswith("ci-github-rate-limit")
+    assert C.classify(done("failure"), ["FAILED tests/test_x.py::test_y", log[0]])[0] == "test"
+    assert C.classify(done("failure"), ["HTTP Error 403: Forbidden"])[0] == "test"      # another 403 is not this outage
+
+
 def test_windows_dll_init_failure_is_infra():
     """PR 1002, run 48531889286: `git init` on the L15 runner died with 0xC0000142 before anything was tested."""
     log = ["Traceback (most recent call last):",
