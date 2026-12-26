@@ -495,10 +495,12 @@ def main(argv=None, prog="fieldkit lessons"):
         try:
             res = learned.learned(days=a.days)
         except RuntimeError as e:
-            print(f"NOT CHECKED: {e}\nNEXT: run it inside the Fieldkit checkout")
+            nxt = "run it inside the Fieldkit checkout"
+            print(json.dumps({"error": str(e), "not_checked": True, "next": nxt}) if a.json
+                  else f"NOT CHECKED: {e}\nNEXT: {nxt}")
             return 3
         print(json.dumps(res) if a.json else "\n".join(learned.lines(res)))
-        return 0
+        return 3 if res["not_checked"] else 0
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:

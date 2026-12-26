@@ -1,7 +1,16 @@
 # fieldkit mutate --plan tests/learned_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_learned.py
 - file: fieldkit/method/learned.py
-  swap: ['m.group(1) not in gone and ', '']
+  swap: ['for n in removed - set(added):', 'for n in ():']
   why: a test that was only moved is not counted as new
 - file: fieldkit/method/learned.py
   swap: ['f"--since={int(days)}.days.ago"', '"--since=1000.days.ago"']
   why: only the days asked are counted
+- file: fieldkit/method/learned.py
+  swap: ['if (p, n) not in was]', 'if n not in {b for _p, b in was}]']
+  why: a step id that repeats in two procedures or projects counts once each
+- file: fieldkit/method/learned.py
+  swap: ['"--src-prefix=a/", "--dst-prefix=b/", ', '']
+  why: the diff form is fixed on the command line
+- file: fieldkit/method/learned.py
+  swap: ['self.not_checked = [] if ok and self.domains else [NOT_READ]', 'self.not_checked = []']
+  why: an unreadable domain map is said, not read as empty
