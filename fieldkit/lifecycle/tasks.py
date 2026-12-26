@@ -921,7 +921,7 @@ def gate(tid, task, result, reviewer=None, fixer=None):
     if v["kind"] == "fix_itself":
         f = (fixer or roles.fix_itself)(brief, result, v["why"], task["accept"], cwd=cwd)
         v = dict(v, kind=f["kind"], why=f["why"], fixed_by=roles.reviewer_model() if f["kind"] == "pass" else "",
-                 **dict.fromkeys(REPAIR_KEYS, ""), **{k: f[k] for k in REPAIR_KEYS & f.keys()})
+                 **repair_fields(f))
     return v
 
 
@@ -1022,6 +1022,13 @@ def sent_back(rec, task):
 
 
 REPAIR_KEYS = frozenset(("commit", "repair_report", "last_review"))     # G19.171: kept in the report file beside the verdict
+
+
+def repair_fields(v):
+    """G19.171: the repair commit, the repair report and the last review of a verdict, kept in the report file."""
+    return {k: v[k] for k in REPAIR_KEYS if v.get(k)}
+
+
 HELD = ("send_back", "fix_itself")          # fix_itself: failed twice, and the reviewer's own repair did not pass either
 PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")
 
@@ -1148,7 +1155,7 @@ def _report(tid, status, branch, pr, note, source, reviewer, fixer):
     if unbacked:                                      # rule HONESTY: a DONE note's claims against the job's own log
         rec["honesty"] = unbacked
     if verdict:
-        rec.update({k: verdict[k] for k in REPAIR_KEYS if verdict.get(k)}, verdict=verdict["kind"],
+        rec.update(repair_fields(verdict), verdict=verdict["kind"],
                    verdict_why=kept_note(verdict["why"]),
                    failures=int(task.get("failures") or 0) + (0 if verdict["kind"] == "pass" else 1))
     if verdict and verdict["kind"] != "pass":
@@ -1361,7 +1368,7 @@ def _close(t, status, note, pr, source, gate_fn):
             status, note = "failed", f"verdict {v['kind']}: {v['why']} | worker said: {note}"
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
-                     **{k: v[k] for k in REPAIR_KEYS if v.get(k)},
+                     **repair_fields(v),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
     kept, held = stored(t["id"], note), {"id": t["id"], "pr": pr or t.get("pr"), **extra}
     _hold_if_sent_back(held)                           # G19.156: this road holds the pull request too

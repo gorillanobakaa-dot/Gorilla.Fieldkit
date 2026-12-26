@@ -305,6 +305,16 @@ def _saved(base, said, points, commit, cwd):
     return dict(base, kind="pass" if sha and not open_pts else "fix_itself", commit=sha, why=why)
 
 
+def _after(base, ok, text, check, said, points, commit, cwd):
+    """What the acceptance command said after the repair. UNFINISHED is a third value, truthy."""
+    if ok is not True:
+        return dict(base, kind="not_finished" if ok == UNFINISHED else "fix_itself",
+                    why=text if ok == UNFINISHED else f"the reviewer's fix did not pass acceptance: {text}")
+    if check:                                           # the goal path: its own checks, no pull request
+        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
+    return _saved(base, said, points, commit, cwd)
+
+
 def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None,
                commit=None):
     """The worker failed twice: the reviewer model repairs the work itself, then the acceptance command decides.
@@ -327,13 +337,8 @@ def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while
     said = str(res.get("result", "") or out.get("stdout", ""))
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
     base = {"usd": res.get("total_cost_usd"), "accept_ok": ok, "commit": "", "repair_report": said[-3000:],
-            "last_review": (why or "")[-3000:]}
-    if ok is not True:                                  # UNFINISHED is a third value, truthy
-        return dict(base, kind="not_finished" if ok == UNFINISHED else "fix_itself",
-                    why=text if ok == UNFINISHED else f"the reviewer's fix did not pass acceptance: {text}")
-    if check:                                           # the goal path: its own checks, no pull request
-        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
-    return _saved(base, said, points, commit, cwd)
+            "last_review": str(why)[-3000:]}
+    return _after(base, ok, text, check, said, points, commit, cwd)
 
 
 def stamp():
