@@ -501,6 +501,8 @@ class Ports(HookPorts):
         tree = installed.locate()
         if not tree or not (Path(tree) / ".git").exists():
             return None
+        if installed.level_with_remote(tree):            # G19.132: GitHub's main is what the tree holds: no fetch
+            return {"tree": str(tree), "verdict": "OK", "quick": True}
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
 
@@ -530,10 +532,13 @@ class Ports(HookPorts):
                         updated_folder(self.repo))
 
     def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
-        from ..core import sync
+        from ..core import installed, sync
         rows = []
         for r in sync.repos():
             try:
+                if installed.level_with_remote(r):       # G19.132: nothing arrived: no fetch, no git questions
+                    rows.append({"repo": str(r), "ok": True, "verdict": "IN-SYNC", "quick": True})
+                    continue
                 row = sync.state(r, fetch=True)
                 rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
             except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others

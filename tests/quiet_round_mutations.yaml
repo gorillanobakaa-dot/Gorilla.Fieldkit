@@ -1,0 +1,22 @@
+# G19.132: a quiet keeper round asks GitHub once and fetches nothing; each fault must be CAUGHT.
+#   fieldkit mutate --plan tests/quiet_round_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_keeper_quiet_round.py
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if installed.level_with_remote(tree):'
+  - '        if False:'
+  why: installed_sync forgets its question and fetches in a quiet round
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '                if installed.level_with_remote(r):'
+  - '                if False:'
+  why: stale_checkout forgets its question and fetches in a quiet round
+- file: fieldkit/core/installed.py
+  swap:
+  - '    return remote == heads[1]'
+  - '    return True'
+  why: a moved main is called level
+- file: fieldkit/core/installed.py
+  swap:
+  - '    remote = slotfill.round_kept(key)'
+  - '    remote = None'
+  why: each part asks GitHub again in the same round
