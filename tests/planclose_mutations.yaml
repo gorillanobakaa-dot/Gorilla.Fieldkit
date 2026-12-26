@@ -87,3 +87,6 @@
 - file: fieldkit/ideas.py
   swap: [" | planclose.closed_ids(docs_root(root))", ""]
   why: a new idea takes the number of a closed row (third review, 2)
+- file: fieldkit/plan.py
+  swap: ["masterplan.left_line(root, earlier=False)", "masterplan.left_line(root)"]
+  why: every hook line and hand-over carries the counts of the closed plans again (found by the merge train, 2026-12-26)

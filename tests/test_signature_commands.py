@@ -69,6 +69,17 @@ def test_the_push_gate_wakes_on_every_file_the_reader_reads():
     assert not [f for f in files if not any(fnmatch.fnmatch(f, w) for w in g["when"])]
 
 
+def test_a_closed_plan_is_history_and_no_command_is_taken_from_it(tmp_path):
+    """2026-12-26: the first close of the master plan was refused at the push. A row written on 2026-12-11 names a
+    command that was removed later, and a closed plan may never be edited (gate plan-closed)."""
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    for rel in ("docs/plan/closed/2026-12-11--2026-12-26/rows/G11.31.md", "docs/plan/rows/G19.1.md", "docs/guide.md"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("run `fieldkit desk` now\n", encoding="utf-8")
+    assert sorted(cmdtree.naming_files(tmp_path)) == ["docs/guide.md", "docs/plan/rows/G19.1.md"]
+
+
 def test_a_folder_that_cannot_be_listed_is_not_a_pass(tmp_path):
     import pytest
     (tmp_path / ".git").write_text("gitdir: nowhere\n", encoding="utf-8")       # git refuses this folder
