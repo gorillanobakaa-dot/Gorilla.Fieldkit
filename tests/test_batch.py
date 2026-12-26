@@ -43,6 +43,8 @@ def regen(repo):
 
 
 class FakeGH:
+    slug = "o/r"
+
     def __init__(self, bare):
         self.bare, self.prs_, self.ci, self.closed, self.comments, self.merged = bare, {}, {}, [], [], []
         self.next_n, self.batch_prs_made, self.auto = 100, {}, []
@@ -1228,6 +1230,51 @@ def test_the_next_round_leaves_out_a_member_merged_during_the_last_one(world):
         return inner(n)
     batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=wait, finder=finder_with(tmap))
     assert [x["members"] for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"] == [[1]]
+
+
+def test_collect_leaves_a_pr_whose_job_was_sent_back_whatever_its_label_says(world):
+    """G19.156: the batch took a green declared PR while its reviewer's verdict stood at send_back."""
+    w, gh = world, world["gh"]
+    w["pr"](1, "feat/p1", card="p1.txt")
+    w["pr"](2, "feat/p2", card="p2.txt")
+    c = batch.collect(gh, POL, parked=no_parked, sent_back=lambda slug: {2: "half done"})
+    assert [m["pr"] for m in c["take"]] == [1]
+    assert [(x["pr"], x["why"]) for x in c["left"]] == [(2, "its job was sent back by the reviewer: half done")]
+
+
+def _job(verdict, at, repo="o/r", n=5, **kw):
+    return {"pr": f"https://github.com/{repo}/pull/{n}", "verdict": verdict, "verdict_why": f"{verdict} at {at}",
+            "reported": f"2026-12-25 {at}:00", **kw}
+
+
+@pytest.mark.parametrize("jobs, held", [
+    ([_job("send_back", "10:00"), _job("pass", "12:00")], {}),                                # the second round passed
+    ([_job("pass", "12:00"), _job("send_back", "10:00")], {}),                                # the order in the file is no order
+    ([_job("pass", "10:00"), _job("send_back", "12:00")], {5: "send_back at 12:00"}),
+    ([_job("send_back", "10:00"), _job("", "12:00", status="started")], {5: "send_back at 10:00"}),   # not judged yet
+    ([_job("fix_itself", "10:00")], {5: "fix_itself at 10:00"}),
+    ([_job("not_finished", "10:00", failures=1)], {5: "not_finished at 10:00"}),              # sent back before, not judged since
+    ([_job("not_finished", "10:00", failures=0)], {}),
+    ([_job("send_back", "10:00", repo="o/OTHER")], {}),                                       # the same number elsewhere
+    ([_job("send_back", "10:00", repo="O/R"), _job("pass", "12:00", repo="o/OTHER")], {5: "send_back at 10:00"}),
+])
+def test_the_newest_verdict_of_a_pull_request_decides(monkeypatch, jobs, held):
+    from fieldkit.lifecycle import tasks
+    monkeypatch.setattr(tasks, "ledger", lambda: {f"T-{i}": t for i, t in enumerate(jobs)})
+    assert batch.sent_back_prs("o/r") == held
+
+
+def test_a_repaired_pull_request_is_taken_and_a_sent_back_one_is_left(world, monkeypatch):
+    from fieldkit.lifecycle import tasks
+    w, gh = world, world["gh"]
+    w["pr"](1, "feat/p1", card="p1.txt")
+    w["pr"](2, "feat/p2", card="p2.txt")
+    monkeypatch.setattr(tasks, "ledger", lambda: {
+        "T-1": _job("send_back", "10:00", n=1), "T-2": _job("pass", "12:00", n=1),
+        "T-3": _job("pass", "10:00", n=2), "T-4": _job("send_back", "12:00", n=2)})
+    c = batch.collect(gh, POL, parked=no_parked)
+    assert [m["pr"] for m in c["take"]] == [1]
+    assert [(x["pr"], x["why"]) for x in c["left"]] == [(2, "its job was sent back by the reviewer: send_back at 12:00")]
 
 
 def test_build_merges_the_head_of_the_moment_not_the_one_collect_read(world):

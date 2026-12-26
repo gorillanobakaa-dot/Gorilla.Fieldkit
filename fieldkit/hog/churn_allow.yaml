@@ -2,6 +2,12 @@
 # Key: module:function:callee. A key with no reason is ignored. A stale key (no longer reached) is reported.
 # Add a key only when the call is gated (SessionStart only, cached, rare); otherwise make it in-process.
 allow:
+  "fieldkit.analytics.ghclient:_token:subprocess.run": >-
+    Only through tasks.hold_pr, which runs once when a reviewer records send_back (G19.156), never per prompt.
+  "fieldkit.core.sync:_git:subprocess.run": >-
+    Only through tasks.hold_pr, which runs once when a reviewer records send_back (G19.156), never per prompt.
+  "fieldkit.method.mergeproof:_git:subprocess.run": >-
+    Only through tasks.hold_pr, which runs once when a reviewer records send_back (G19.156), never per prompt.
   "fieldkit.core.installed:_git:subprocess.run": >-
     SessionStart only, and only on a cache miss: inspect_cached reads HEAD, origin/main and the index from the
     .git files and reuses the last verdict while they are unchanged (6 h at most); measured 0 children when warm.

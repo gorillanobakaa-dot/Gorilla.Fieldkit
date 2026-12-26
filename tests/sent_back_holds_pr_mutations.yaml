@@ -1,0 +1,16 @@
+# fieldkit mutate --plan tests/sent_back_holds_pr_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sent_back_holds_pr.py tests/test_batch.py -k "sent_back or hold or held or newest_verdict or repaired or roads"
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['HELD = ("send_back", "fix_itself")', 'HELD = ("send_back",)']
+  why: a job that failed twice is guarded less than one that failed once
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['    if gh.slug.lower() != at[0]:', '    if False:']
+  why: the pull request with the same number in this repository is held for a job of another one
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['return why if r["ok"] else f"NOT held:', 'return why if True else f"NOT held:']
+  why: a hold GitHub refused reads as done
+- file: fieldkit/method/batch.py
+  swap: ['if at and at[0] == slug.lower() and held is not None:', 'if at and held is not None:']
+  why: a sent-back job of another repository blocks the pull request with the same number here
+- file: fieldkit/method/batch.py
+  swap: ['for n, (_, held, why) in newest.items() if held}', 'for n, (_, held, why) in newest.items()}']
+  why: a repaired pull request stays blocked for ever

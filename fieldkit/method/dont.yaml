@@ -1628,7 +1628,7 @@ rules:
   - id: loop.a-sent-back-job-holds-its-pr-and-a-failed-job-keeps-its-commit
     dont: "Leave a pull request final after its reviewer sent the job back, or remove a job's folder while its newest commit is on no branch."
     cost: "2026-12-25 19:27: two green declared pull requests (half-done work) waited for the merge queue after send_back; at 19:17 a failed job's commit fda232389 was on no branch and not on GitHub when its folder went."
-    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job."
+    do: "tasks.sent_back sets the pull request not-final (hold_pr, same as `ship ready --pending`); saferemove.delete names a local branch kept/FOLDER for a commit no branch holds, and refuses when git cannot say. `fieldkit refusals list --job ID` reads the refused commands of one job. Both roads that record send_back hold it (`tasks._close` too); a verdict fix_itself holds like send_back; a hold GitHub refused is one room line (NOT held), never silence; the address names the repository, a number alone never does; `batch.collect` leaves a pull request whose newest verdict over ALL its jobs sends it back, whatever its label says, and takes it again after a later pass; save_orphan never moves an earlier kept/ branch (a second one gets -SHA)."
     proof: "tests/test_sent_back_holds_pr.py"
   - id: loop.the-batch-merges-the-newest-head
     dont: "Close a batch member as merged on the head read when the list was collected."
