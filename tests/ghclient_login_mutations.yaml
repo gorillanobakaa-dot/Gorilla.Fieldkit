@@ -1,0 +1,17 @@
+# The GitHub login is read once per keeper round (G19.132, inbox 692); each fault must be CAUGHT.
+#   fieldkit mutate --plan tests/ghclient_login_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghclient_login_once.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if _ROUND is not None and _ROUND.get(key):'
+  - '    if False and _ROUND.get(key):'
+  why: the login is asked again inside the round
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    if _ROUND is not None and out:'
+  - '    if out:'
+  why: a login read outside a round is kept (and fails with no round)
+- file: fieldkit/analytics/ghclient.py
+  swap:
+  - '    return slotfill.once_per_round(("gh-login",), _gh_login)'
+  - '    return _gh_login()'
+  why: every reader starts its own login program

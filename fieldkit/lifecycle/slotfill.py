@@ -770,6 +770,16 @@ def _once(key, fn):
     return _ROUND[key]
 
 
+def once_per_round(key, fn):
+    """Like _once, but an empty answer (not logged in, a failed read) is never kept: the next ask tries again."""
+    if _ROUND is not None and _ROUND.get(key):
+        return _ROUND[key]
+    out = fn()
+    if _ROUND is not None and out:
+        _ROUND[key] = out
+    return out
+
+
 def git_row_hits(repo, row, limit=5):
     return list(_once(("hits", str(repo), row, limit), lambda: _git_row_hits(repo, row, limit)))
 

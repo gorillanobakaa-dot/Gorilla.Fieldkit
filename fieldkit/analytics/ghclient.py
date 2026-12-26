@@ -89,6 +89,12 @@ def _token():
     for name in ("GH_ANALYTICS_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         if os.environ.get(name):
             return os.environ[name].strip()
+    from fieldkit.lifecycle import slotfill
+    return slotfill.once_per_round(("gh-login",), _gh_login)
+
+
+def _gh_login():
+    """The login program, one start. Kept in memory for one keeper round only (G19.132, inbox 692)."""
     from fieldkit import proc as fkproc
     try:
         r = fkproc.run(["gh", "auth", "token"], capture_output=True, text=True, encoding="utf-8", errors="replace",
