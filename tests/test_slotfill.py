@@ -1454,3 +1454,14 @@ def test_an_answered_row_whose_text_changed_is_new_work(env):
 def test_a_job_that_says_the_row_is_still_open_answered_nothing(env):
     _run(env, _answered_once(env, "ROWS: F4=open"), 60)
     assert _f4(env)
+
+
+def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_path):
+    rows = [{"row": "F1", "what": "a row read from the files", "state": "OPEN"}]
+    gone = tmp_path / "moved" / "plan.md"
+    say = slotfill.plan_problem(str(gone), rows)
+    assert say.startswith("the master plan file is missing or moved") and str(gone) in say
+    here = tmp_path / "plan.md"
+    here.write_text("x", encoding="utf-8")
+    assert slotfill.plan_problem(str(here), rows) == ""
+    assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
