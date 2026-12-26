@@ -67,8 +67,38 @@
   swap: ["split(\" \")[0].rstrip(\":;,.\").lower() in CLOSED", "split(\" \")[0].lower() in CLOSED"]
   why: "a state like done: PR merged counts as closed"
 - file: fieldkit/zero/anchor.py
-  swap: ["        if used + len(line) + 1 > room:\n            return out", "        if False:\n            return out"]
-  why: "standing orders get a share of the limit, the rest is counted"
+  swap: ["        if room < 0:", "        if False:"]
+  why: "rows that do not fit are left out and counted, never let past the limit"
+  tests: [tests/test_zero_anchor.py::test_orders_that_do_not_fit_keep_the_newest_with_their_numbers]
 - file: fieldkit/zero/anchor.py
-  swap: ["        if room and used + len(line) + 1 > room:", "        if False:"]
+  swap: ["LIMIT * SHARE[\"job\"] // 100 if limit else 0", "LIMIT if limit else 0"]
   why: "job lines get a share of the limit"
+  tests: [tests/test_zero_anchor.py::test_long_job_lines_stay_in_their_share_newest_first]
+- file: fieldkit/zero/anchor.py
+  swap: ["LIMIT * SHARE[name] // 100, newest_last", "LIMIT, newest_last"]
+  why: "the plan, the decisions, the inbox and the succession get a share of the limit"
+  tests: [tests/test_zero_anchor.py::test_every_section_grown_at_once_stays_under_the_limit]
+- file: fieldkit/zero/anchor.py
+  swap: ["limit - _size(before + after)", "limit"]
+  why: "the standing orders get only the room the other sections leave"
+  tests: [tests/test_zero_anchor.py::test_a_hundred_orders_with_long_first_sentences_all_keep_a_line]
+- file: fieldkit/zero/anchor.py
+  swap: ["    while low < high:", "    while False:"]
+  why: "the orders use the room the other sections do not"
+  tests: [tests/test_zero_anchor.py::test_a_hundred_orders_with_long_first_sentences_all_keep_a_line]
+- file: fieldkit/zero/anchor.py
+  swap: ["reversed(pairs) if newest_last else pairs", "pairs"]
+  why: "a list too long to fit keeps its newest rows"
+  tests: [tests/test_zero_anchor.py::test_orders_that_do_not_fit_keep_the_newest_with_their_numbers]
+- file: fieldkit/zero/anchor.py
+  swap: ["sum(line != was for line, was in kept)", "0"]
+  why: "a shortened section says how many it shortened"
+  tests: [tests/test_zero_anchor.py::test_a_thousand_jobs_and_sixty_long_orders_show_whole_under_the_limit]
+- file: fieldkit/zero/anchor.py
+  swap: ["render(*_facts(), every=every)", "render(*_facts(), every=every, limit=LIMIT)"]
+  why: "the file keeps every order word for word"
+  tests: [tests/test_zero_anchor.py::test_the_file_keeps_every_order_word_for_word]
+- file: fieldkit/zero/anchor.py
+  swap: ["return FINDINGS if len(text) > LIMIT else 0", "return 0"]
+  why: "show --shown fails when the shown text is over the limit"
+  tests: [tests/test_zero_anchor.py::test_show_shown_measures_the_hook_text_and_fails_over_the_limit]

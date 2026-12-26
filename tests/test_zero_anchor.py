@@ -223,9 +223,13 @@ def test_a_room_hook_event_writes_the_anchor_once(monkeypatch):
     assert len(calls) == 1
 
 
-def _jobs(n):
-    for i in range(n):
-        anchor.main(["job", f"T-20261201-{i:06d}-aaaa", "--brief", "old job"])
+def _record(**facts):
+    """Put facts in the ledger in one write (one `anchor add` each would write the file a thousand times)."""
+    anchor.save({**anchor.load(), **facts})
+
+
+def _jobs(n, **fields):
+    _record(job={T(i): {"state": "open", "brief": "old job", **fields} for i in range(n)})
 
 
 def T(n):
@@ -258,7 +262,7 @@ def test_a_key_holding_a_pasted_line_is_matched_by_its_task_id():
     key = f"{T(7)} | GitHub runner limits | started"
     assert anchor.task_id(key) == T(7)
     assert anchor.open_jobs({key: {"state": "open"}}, {T(7): {"status": "done"}}) == {}
-    assert "UNKNOWN" not in "\n".join(anchor.job_lines({key: {"state": "open"}}, str, status={T(7): {"status": "blocked"}}))
+    assert "UNKNOWN" not in "\n".join(anchor.job_lines({key: {"state": "open"}}, status={T(7): {"status": "blocked"}}))
 
 
 def test_jobs_without_a_task_record_are_one_counted_line():
@@ -270,7 +274,7 @@ def test_jobs_without_a_task_record_are_one_counted_line():
 def test_a_task_of_today_comes_before_forty_undated_jobs():
     jobs = {f"waiting-{i}": {"state": "open"} for i in range(40)}
     jobs["T-20261226-010000-bbbb"] = {"state": "open"}
-    lines = anchor.job_lines(jobs, str, status={"T-20261226-010000-bbbb": {"status": "blocked"}})
+    lines = anchor.job_lines(jobs, status={"T-20261226-010000-bbbb": {"status": "blocked"}})
     assert lines[0].startswith("- T-20261226-010000-bbbb") and any("11 older job(s) left out" in x for x in lines)
 
 
@@ -280,7 +284,8 @@ def test_a_thousand_old_jobs_stay_under_the_hook_limit_newest_first(monkeypatch)
     text = anchor.injection()
     assert len(text) <= anchor.LIMIT
     assert T(999) in text and T(0) not in text
-    assert "970 older job(s) left out" in text and "show --all" in text
+    shown = text.count("- T-20261201-")
+    assert 20 < shown <= anchor.SHOWN and f"0 shortened, {1000 - shown} older job(s) left out: `fieldkit zero anchor show --all`" in text
 
 
 def test_an_earlier_done_task_does_not_hide_a_later_sent_back_one():
@@ -305,35 +310,105 @@ def test_a_job_recorded_now_comes_before_older_jobs():
     data["job"]["waiting-old"].pop("at")
     anchor.save(data)
     anchor.main(["job", "waiting-new", "--brief", "x"])
-    lines = anchor.job_lines(anchor.load()["job"], str, status={"T-20261201-000001-aaaa": {"status": "started"}})
+    lines = anchor.job_lines(anchor.load()["job"], status={"T-20261201-000001-aaaa": {"status": "started"}})
     assert lines[0].startswith("- waiting-new")
 
 
-def _orders(n):
-    for i in range(n):
-        anchor.main(["add", "order", f"Order {i} says one thing. " + "More words about it. " * 40])
+CMD = "`fieldkit zero anchor show --all`"
+
+
+def _orders(n, first="says one thing."):
+    orders = [f"Order {i} {first} " + "More words about it. " * 40 for i in range(1, n + 1)]
+    _record(order=orders)
+    return orders
+
+
+def _section(text, title):
+    """The lines under one heading, up to the next empty line."""
+    lines = text.splitlines()
+    start = next(i for i, x in enumerate(lines) if x.startswith(f"## {title}")) + 1
+    return lines[start:lines.index("", start)] if "" in lines[start:] else lines[start:]
+
+
+def _started(monkeypatch, n):
+    monkeypatch.setattr(anchor, "task_status", lambda: {T(i): {"status": "started"} for i in range(n)})
 
 
 def test_a_thousand_jobs_and_sixty_long_orders_show_whole_under_the_limit(monkeypatch):
     _jobs(1000)
     _orders(60)
-    monkeypatch.setattr(anchor, "task_status", lambda: {T(i): {"status": "started"} for i in range(1000)})
+    _started(monkeypatch, 1000)
     text = anchor.injection()
     assert len(text) <= anchor.LIMIT
-    assert "1. Order 0 says one thing." in text and "60. Order 59 says one thing." in text
+    assert _section(text, "Owner's") == [f"{i}. Order {i} says one thing." for i in range(1, 61)] + [
+        f"- 60 shortened, 0 left out: {CMD}"]
     assert "Succession order" in text
 
 
-def test_the_file_keeps_every_order_word_for_word(monkeypatch):
-    _orders(60)
-    anchor.injection()
-    assert all(o in anchor.load()["order"] for o in [f"Order {i} says one thing. " + "More words about it. " * 40
-                                                      for i in range(60)])
-    assert "More words about it." in anchor.write(every=True)
+def test_the_file_keeps_every_order_word_for_word():
+    orders = _orders(60)
+    assert len(anchor.injection()) <= anchor.LIMIT
+    on_disk = (anchor.folder() / "ANCHOR.md").read_text(encoding="utf-8").split("\n")
+    for i, order in enumerate(orders, 1):
+        assert f"{i}. {order}" in on_disk
 
 
-def test_orders_that_do_not_fit_are_counted_with_the_command(monkeypatch):
+def test_a_hundred_orders_with_long_first_sentences_all_keep_a_line():
+    _orders(103, "says " + "a long thing and " * 8 + "stops.")
+    text = anchor.injection()
+    shown = _section(text, "Owner's")
+    assert [x.split(" ")[0] for x in shown[:-1]] == [f"{i}." for i in range(1, 104)]
+    assert shown[-1] == f"- 103 shortened, 0 left out: {CMD}"
+    assert anchor.LIMIT - 200 < len(text) <= anchor.LIMIT, "the orders get all the room the other sections leave"
+
+
+def test_orders_that_do_not_fit_keep_the_newest_with_their_numbers():
     _orders(400)
     text = anchor.injection()
+    *shown, count = _section(text, "Owner's")
+    assert len(text) <= anchor.LIMIT and 0 < len(shown) < 400
+    assert shown == [f"{i}. Order {i} says one thing." for i in range(401 - len(shown), 401)]
+    assert count == f"- {len(shown)} shortened, {400 - len(shown)} left out: {CMD}"
+
+
+def test_every_section_grown_at_once_stays_under_the_limit(monkeypatch):
+    _jobs(1000, brief="b" * 300)
+    _orders(400)
+    _record(plan=["p" * 3000] * 20, decision=["d" * 500] * 50, succession=["s" * 500] * 50)
+    _started(monkeypatch, 1000)
+    monkeypatch.setattr(anchor, "inbox_titles", lambda: [f"title {i} " + "t" * 100 for i in range(200)])
+    text = anchor.injection()
     assert len(text) <= anchor.LIMIT
-    assert "more left out: `fieldkit zero anchor show --all`" in text and "1. Order 0 says one thing." in text
+    assert f"Seat: claude:{ZERO[:8]}@{HOST}" in text
+    for title, counts in (("Master plan", 1), ("Open jobs", 1), ("Owner's", 1), ("Pending", 2), ("Succession", 1)):
+        assert sum("left out: " + CMD in x for x in _section(text, title)) == counts, title
+    assert "- inbox: title 199 " in text and "- inbox: title 0 " not in text
+
+
+def test_long_job_lines_stay_in_their_share_newest_first(monkeypatch):
+    _jobs(100, branch="fix/" + "b" * 90, pr="https://github.com/someone/Some.Repo/pull/3413", state="started " + "s" * 200)
+    _started(monkeypatch, 100)
+    _orders(60)
+    *shown, count = _section(anchor.injection(), "Open jobs")
+    assert sum(len(x) + 1 for x in [*shown, count]) <= anchor.LIMIT * anchor.SHARE["job"] // 100
+    assert [x.split(" ")[1] for x in shown] == [T(99 - i) for i in range(len(shown))] and shown
+    assert all("Some.Repo#3413" in x for x in shown)
+    assert count == f"- {len(shown)} shortened, {100 - len(shown)} older job(s) left out: {CMD}"
+
+
+def test_the_shown_text_says_which_source_was_not_read(monkeypatch):
+    def broken():
+        raise OSError
+    monkeypatch.setattr(anchor, "inbox_titles", broken)
+    _orders(60)
+    assert "owner inbox NOT READ: OSError" in anchor.injection()
+
+
+def test_show_shown_measures_the_hook_text_and_fails_over_the_limit(monkeypatch, capsys):
+    _orders(60)
+    assert anchor.main(["show", "--shown", "--json"]) == 0
+    got = json.loads(capsys.readouterr().out)
+    assert got["text"] == anchor.injection() and got["size"] == len(got["text"]) <= got["limit"] == anchor.LIMIT
+    monkeypatch.setattr(anchor, "injection", lambda: "x" * (anchor.LIMIT + 1))
+    assert anchor.main(["show", "--shown"]) == 3
+    assert f"SHOWN: {anchor.LIMIT + 1} of at most {anchor.LIMIT} characters" in capsys.readouterr().out

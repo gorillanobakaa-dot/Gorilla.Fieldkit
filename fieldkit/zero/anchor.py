@@ -1,7 +1,8 @@
 # Version: 1.0.0 · updated 26-12-10
 """The Zero anchor: what the coordinator must never forget, on disk, put back into its context. Deterministic.
 
-    fieldkit zero anchor show                       the anchor as it is now (written first)
+    fieldkit zero anchor show [--all]               the anchor as it is now (written first); --all: every job line
+    fieldkit zero anchor show --shown               the text the hook shows, and its size; exit 3 over the limit
     fieldkit zero anchor add plan|order|decision|succession TEXT
     fieldkit zero anchor drop plan|order|decision|succession N      N as `show` numbers it
     fieldkit zero anchor job SESSION [--brief T] [--branch B] [--pr P] [--state S]      add or update one job
@@ -24,6 +25,7 @@ import json
 import os
 import sys
 import time
+from functools import partial
 from pathlib import Path
 
 from ..core.settings import ROOT, state_root
@@ -267,89 +269,124 @@ def job_time(key, job):
     return task_id(key)[2:17] if task_id(key) else str(job.get("at") or "")
 
 
-def _numbered(items, empty):
-    return [f"{i}. {t}" for i, t in enumerate(items, 1)] or [empty]
+SHOW_ALL = "`fieldkit zero anchor show --all`"
+# The shown text: each section's share of LIMIT in percent. The standing orders have none: they get all that is left.
+SHARE = {"plan": 10, "job": 15, "decision": 8, "inbox": 6, "succession": 6}
+READABLE = 40                   # a shown text is never cut shorter than this; items are left out and counted instead
+KEY_CUT = 80                    # a job key may be a whole pasted line
 
 
-def _job_line(s, j, cut):
-    return (f"- {s} | {cut(str(j.get('brief') or '-'))} | {j.get('branch') or '-'} | {j.get('pr') or '-'} | "
-            f"{j.get('state') or '-'}")
+def _cut(text, width):
+    return text if not width or len(text) <= width else text[:width - 3] + "..."
 
 
-def _counted(left, unknown, every):
-    """The lines that say what the list leaves out."""
-    out = [f"- {left} older job(s) left out: `fieldkit zero anchor show --all`"] if left else []
-    if unknown:
-        names = f": {', '.join(unknown)}" if every else " (`fieldkit zero anchor show --all` names them)"
-        out.append(f"- UNKNOWN: no task record: {len(unknown)} job(s){names}")
-    return out
+def _item(prefix, text, width=0):
+    """One line; with a `width`, the text's first sentence cut to it."""
+    if not width:
+        return prefix + text
+    return prefix + _cut(" ".join(re.split(r"(?<=[.!?])\s", text.strip(), maxsplit=1)[0].split()), width)
 
 
-def _first(t, clip):
-    """An order's first sentence, cut to `clip` characters."""
-    t = re.split(r"(?<=[.!?])\s", t.strip(), maxsplit=1)[0]
-    return t if len(t) <= clip else t[:clip - 3] + "..."
+def _numbered(items):
+    return [partial(_item, f"{i}. ", str(t)) for i, t in enumerate(items, 1)]
 
 
-def _fit(items, clip, room, empty):
-    """Numbered items as written; with a `clip`, the first sentences that fit in `room` characters, the rest counted."""
-    if not clip:
-        return _numbered(items, empty)
-    out, used = [], 0
-    for i, t in enumerate(items, 1):
-        line = f"{i}. {_first(t, clip)}"
-        if used + len(line) + 1 > room:
-            return out + [f"- {len(items) - i + 1} more left out: `fieldkit zero anchor show --all`"]
-        out.append(line)
-        used += len(line) + 1
-    return out or [empty]
+def _job_line(s, j, width=0):
+    """One job; with a `width`, each field cut to it and a pull request address as REPO#N."""
+    brief, branch, pr, state = (str(j.get(f) or "-") for f in ("brief", "branch", "pr", "state"))
+    if width:
+        pr = re.sub(r"^https://github\.com/[^/]+/([^/]+)/pull/(\d+)$", r"\1#\2", pr)
+    return " | ".join([f"- {_cut(s, width and KEY_CUT)}", *(_cut(t, width) for t in (brief, branch, pr, state))])
 
 
-def job_lines(all_jobs, cut, every=False, status=None, room=0):
-    """The job lines: living jobs newest first (task ids carry their date), the older ones counted."""
+def _count_line(shortened, left, what=""):
+    return [f"- {shortened} shortened, {left}{what} left out: {SHOW_ALL}"] if shortened or left else []
+
+
+def _size(lines):
+    return sum(len(x) + 1 for x in lines)
+
+
+def _fit(rows, room, newest_last=True, left=0, what=""):
+    """The lines of `rows` (each a function of a width, 0 = whole) in at most `room` characters, the count line included.
+    Whole when they fit; else the widest cut at which every row keeps its line; else, at READABLE, the rows of the kept
+    end (the newest), the rest counted. `left`: rows the caller already left out."""
+    whole = [r(0) for r in rows]
+    if _size(whole + _count_line(0, left, what)) <= room:
+        return whole + _count_line(0, left, what)
+    room -= _size(_count_line(len(rows), len(rows) + left, what))
+    low, high = READABLE, LIMIT
+    while low < high:
+        mid = (low + high + 1) // 2
+        low, high = (mid, high) if _size(r(mid) for r in rows) <= room else (low, mid - 1)
+    pairs = [(r(low), w) for r, w in zip(rows, whole)]
+    kept = []
+    for line, was in reversed(pairs) if newest_last else pairs:
+        room -= len(line) + 1
+        if room < 0:
+            break
+        kept.append((line, was))
+    if newest_last:
+        kept.reverse()
+    return [line for line, _ in kept] + _count_line(sum(line != was for line, was in kept), left + len(rows) - len(kept), what)
+
+
+def job_lines(all_jobs, every=False, status=None, room=0):
+    """The job lines: living jobs newest first (task ids carry their date), the older ones counted. With a `room`, all
+    of it in that many characters."""
     status = task_status() if status is None else status
     rows = open_jobs(all_jobs, status)
     unknown = sorted(k for k in rows if task_id(k) and task_id(k) not in status)
     order = sorted((k for k in rows if k not in unknown), key=lambda k: (job_time(k, rows[k]), k), reverse=True)
     left = 0 if every else max(0, len(order) - SHOWN)
-    out, used = [], 0
-    for k in order[:len(order) - left]:
-        line = _job_line(k, rows[k], cut)
-        if room and used + len(line) + 1 > room:
-            left += len(order) - left - len(out)
-            break
-        out.append(line)
-        used += len(line) + 1
-    out = out or ["none"]
-    return out + _counted(left, unknown, every)
+    lines = [partial(_job_line, k, rows[k]) for k in order[:len(order) - left]]
+    names = f": {', '.join(unknown)}" if every else f" ({SHOW_ALL} names them)"
+    tail = [f"- UNKNOWN: no task record: {len(unknown)} job(s){names}"] if unknown else []
+    what = " older job(s)"
+    out = (_fit(lines, room - _size(tail), newest_last=False, left=left, what=what) if room
+           else [r(0) for r in lines] + _count_line(0, left, what))
+    return (out or ["none"]) + tail
 
 
-def render(data, net, inbox, notes=(), clip=0, every=False, status=None):
-    cut = (lambda t: t if not clip or len(t) <= clip else t[:clip - 3] + "...")
+def render(data, net, inbox, notes=(), every=False, status=None, limit=0):
+    """The anchor's text: whole, or with a `limit` in at most that many characters (each section in its SHARE, the
+    standing orders in all the rest)."""
+    def part(name, rows, newest_last=True):
+        return _fit(rows, LIMIT * SHARE[name] // 100, newest_last) if limit else [r(0) for r in rows]
+
+    def cut(value, empty):
+        return _cut(str(value or empty), limit and KEY_CUT)
+
     plans = data["plan"] or ([str(Path(ROOT) / DEFAULT_PLAN)] if (Path(ROOT) / DEFAULT_PLAN).is_file() else [])
-    out = ["# Zero anchor", "",
-           "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
-           "## Master plan", *_numbered(plans, "none recorded"), "",
-           "## Open jobs (session | brief | branch | PR | state)"]
-    out += job_lines(jobs(data, net), cut, every, status, LIMIT * 35 // 100 if clip else 0)
-    out += ["", "## Owner's standing orders", *_fit(data["order"], clip, LIMIT * 30 // 100, "none recorded"), "",
-            "## Pending owner decisions", *_fit(data["decision"], clip, LIMIT * 10 // 100, "none recorded")]
-    out += [f"- inbox: {cut(t)}" for t in inbox]
-    out += ["", "## Succession order",
-            f"Seat: {net.get('seat') or 'none'} (epoch {net.get('epoch') or '-'}); 2IC: {net.get('2ic') or 'none named'}",
-            *_numbered(data["succession"], "no further order recorded")]
+    before = ["# Zero anchor", "",
+              "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
+              "## Master plan", *(part("plan", _numbered(plans)) or ["none recorded"]), "",
+              "## Open jobs (session | brief | branch | PR | state)",
+              *job_lines(jobs(data, net), every, status, LIMIT * SHARE["job"] // 100 if limit else 0), "",
+              "## Owner's standing orders"]
+    after = ["", "## Pending owner decisions", *(part("decision", _numbered(data["decision"])) or ["none recorded"]),
+             *part("inbox", [partial(_item, "- inbox: ", t) for t in inbox]), "",
+             "## Succession order",
+             f"Seat: {cut(net.get('seat'), 'none')} (epoch {net.get('epoch') or '-'}); 2IC: {cut(net.get('2ic'), 'none named')}",
+             *(part("succession", _numbered(data["succession"]), newest_last=False) or ["no further order recorded"])]
     if notes:
-        out += ["", *notes]
-    return "\n".join(out) + "\n"
+        after += ["", *notes]
+    orders = _numbered(data["order"])
+    orders = _fit(orders, limit - _size(before + after)) if limit else [r(0) for r in orders]
+    return "\n".join(before + (orders or ["none recorded"]) + after) + "\n"
 
 
-def write(clip=0, every=False):
-    """Rewrite ANCHOR.md from the facts. -> its text."""
+def _facts():
+    """-> what render() is made from: the ledger, the net, the inbox titles, and a note for each one not read."""
     data = load()
     net, e1 = _try(net_facts, {})
     inbox, e2 = _try(inbox_titles, [])
-    notes = [f"{what} {e}" for what, e in (("agent net", e1), ("owner inbox", e2)) if e]
-    text = render(data, net, inbox, notes, clip, every)
+    return data, net, inbox, [f"{what} {e}" for what, e in (("agent net", e1), ("owner inbox", e2)) if e]
+
+
+def write(every=False):
+    """Rewrite ANCHOR.md from the facts. -> its text."""
+    text = render(*_facts(), every=every)
     _write(folder() / "ANCHOR.md", text)
     return text
 
@@ -366,15 +403,14 @@ def after_action(env=None):
 
 
 def injection(text=None):
-    """The anchor as it goes into a context: whole, long lines shortened only when the whole would be cut.
+    """The anchor as it goes into a context: whole, or in at most LIMIT characters with what is left out counted.
     `text` is what write() just returned: a caller that wrote it does not make write() read the net and inbox again."""
     path = folder() / "ANCHOR.md"
     text = write() if text is None else text
     if len(text) <= LIMIT:
         return text
-    short = render(load(), _try(net_facts, {})[0], _try(inbox_titles, [])[0], clip=80)
     head = f"The anchor is longer than a context line allows. The whole of it is in {path}.\n"
-    return head + short
+    return head + render(*_facts(), limit=LIMIT - len(head))
 
 
 def _seen(sid):
@@ -566,7 +602,9 @@ def _main(argv, prog):
     ap = argparse.ArgumentParser(prog=prog, description="What Zero must never forget, kept on disk.",
                                  epilog="check [--sitrep FILE|-]: every open job named in the sitrep? exit 3 if not")
     sub = ap.add_subparsers(dest="verb")
-    sub.add_parser("show", help="write the anchor and print it").add_argument("--all", action="store_true", help="every job line")
+    p = sub.add_parser("show", help="write the anchor and print it").add_mutually_exclusive_group()
+    p.add_argument("--all", action="store_true", help="every job line")
+    p.add_argument("--shown", action="store_true", help="the text the hook shows, and its size; exit 3 over the limit")
     for verb in ("add", "drop"):
         p = sub.add_parser(verb, help=f"{verb} a plan, standing order, pending decision or successor")
         p.add_argument("kind", choices=KINDS)
@@ -596,6 +634,11 @@ def _main(argv, prog):
             if r["missing"]:
                 print("NEXT: name each missing job in the sitrep, or close it: fieldkit zero anchor job S --state done")
         return FINDINGS if r["missing"] else 0
+    if getattr(a, "shown", False):
+        text = injection()
+        print(json.dumps({"size": len(text), "limit": LIMIT, "text": text}) if as_json else
+              f"{text}\nSHOWN: {len(text)} of at most {LIMIT} characters")
+        return FINDINGS if len(text) > LIMIT else 0
     import contextlib
     from ..method import undo
     # a person's change is journaled; the hooks that call this on every turn (and `show`) never are
