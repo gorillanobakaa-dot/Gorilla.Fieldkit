@@ -1,0 +1,34 @@
+# Every module that reads or writes the plan folders names the folder it needs (plan G19.166 point 3, G19.167 point 13).
+#   open    docs/plan/rows only: unfinished rows (work to start, rows to write)
+#   both    docs/plan/rows and docs/plan/done: every row of the open plan (counts, lookups by id, history)
+#   closed  docs/plan/closed: the closed plans, read only
+# tests/test_planclose.py fails on a module that touches a plan folder and is not here, and on a line here that no
+# longer touches one.
+readers:
+  fieldkit/autopilot/hardlines.py: {needs: both, why: "planrows.load: an open row named in a brief; a finished one closes the item"}
+  fieldkit/autopilot/inbox.py: {needs: both, why: "planrows.load: is the row a command names known at all"}
+  fieldkit/core/sync.py: {needs: both, why: "uncommitted row edits in either folder do not block a fast-forward"}
+  fieldkit/gaps/__init__.py: {needs: open, why: "writes a new open row"}
+  fieldkit/github/wherecheck.py: {needs: both, why: "rows that say DONE with no proof live in docs/plan/done"}
+  fieldkit/ideas.py: {needs: open, why: "an accepted idea becomes a new open row"}
+  fieldkit/lifecycle/__init__.py: {needs: open, why: "help text only: the plan item of a brief"}
+  fieldkit/lifecycle/brieflint.py: {needs: both, why: "is the brief's plan id a row of the plan"}
+  fieldkit/lifecycle/donegate.py: {needs: open, why: "old open rows only"}
+  fieldkit/lifecycle/jobcard.py: {needs: both, why: "the title of one row by id (planrows.path_of)"}
+  fieldkit/lifecycle/keeper.py: {needs: both, why: "open rows to start; a pull request that changes a row file in either folder holds it"}
+  fieldkit/lifecycle/nextorder.py: {needs: both, why: "the master text is built from both folders; its signature reads both"}
+  fieldkit/lifecycle/slotfill.py: {needs: open, why: "open rows get a brief; the commit that wrote a row is looked up in both"}
+  fieldkit/lifecycle/tasks.py: {needs: both, why: "is the row of a job still open"}
+  fieldkit/lifecycle/watch.py: {needs: both, why: "the state of one row by id (planrows.path_of)"}
+  fieldkit/masterplan.py: {needs: both, why: "the one count and the owner's copy; the copy lists closed plans as one line each"}
+  fieldkit/method/mergedriver.py: {needs: both, why: "a row file merges field by field in either folder"}
+  fieldkit/method/orderrows.py: {needs: both, why: "does an owner order name a row that exists"}
+  fieldkit/method/takesback.py: {needs: both, why: "a row's state moves on; it is not an undo"}
+  fieldkit/one_list_check.py: {needs: both, why: "row files are not a second list"}
+  fieldkit/plan.py: {needs: both, why: "fk next and plan row|rows"}
+  fieldkit/plan_progress.py: {needs: both, why: "the burndown counts open and finished rows from git history"}
+  fieldkit/planclose.py: {needs: closed, why: "closes the open plan, lists, verifies and finds rows of closed plans"}
+  fieldkit/planrows.py: {needs: both, why: "the one reader: path_of, load, put, tidy"}
+  fieldkit/review.py: {needs: both, why: "the plain title of a row the owner's screen names"}
+  fieldkit/roadmap/core.py: {needs: both, why: "the roadmap counts every row of the open plan"}
+  fieldkit/rowhistory.py: {needs: both, why: "the history of one row, wherever its file lies"}

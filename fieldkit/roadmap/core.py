@@ -146,10 +146,10 @@ def rows_at(repo, ref="origin/main"):
     """-> ({id: state}, where). The plan as origin/main has it (what the team sees), else the folder: the rows `fk master`
     counts, in the row files and in the plan's own tables, and those kept on this computer only."""
     from fieldkit import masterplan, planrows
-    folder = planrows.FOLDER.replace("\\", "/")
-    try:
-        names = [n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, folder + "/"], repo, 15).splitlines()
-                 if n.endswith(".md") and planrows.ID.match(Path(n).stem)]
+    try:                                       # finished rows first: a row file in the open folder wins (G19.166)
+        names = sorted((n for n in _run(["git", "ls-tree", "-r", "--name-only", ref, planrows.DONE_FOLDER + "/",
+                                         planrows.FOLDER + "/"], repo, 15).splitlines()
+                        if n.endswith(".md") and planrows.ID.match(Path(n).stem)), key=lambda n: n.startswith(planrows.FOLDER + "/"))
         rows, blobs = {}, _git_blobs(repo, ref, [*names, *masterplan.PLAN_FILES])
         for n in names:
             try:
@@ -176,7 +176,7 @@ def _closed_today(repo, ref, rows):
     try:
         midnight = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))
         touched = {Path(n).stem: n for n in _run(["git", "log", f"--since={int(midnight)}", "--format=", "--name-only", ref, "--",
-                                                  "docs/plan/rows"], repo, 15).split() if n.endswith(".md")}
+                                                  "docs/plan/rows", "docs/plan/done"], repo, 15).split() if n.endswith(".md")}
         touched = {k: v for k, v in touched.items() if row_class(rows.get(k)) == "done"}
         base = _run(["git", "rev-list", "-1", f"--before={int(midnight)}", ref], repo, 10).strip()
         if not touched or not base:
@@ -425,7 +425,8 @@ def _keys(src, cfg, repo):
     if src.get("plan_rows"):
         from fieldkit import masterplan, planrows
         keys["main"] = _sha(repo, "origin/main")
-        files = [f for d in (Path(repo) / planrows.FOLDER, planrows.private_dir(repo)) if d.is_dir() for f in sorted(d.glob("*.md"))]
+        files = [f for d in (Path(repo) / planrows.FOLDER, Path(repo) / planrows.DONE_FOLDER, planrows.private_dir(repo))
+                 if d.is_dir() for f in sorted(d.glob("*.md"))]
         files += [f for f in (Path(repo) / x for x in masterplan.PLAN_FILES) if f.is_file()]
         keys["rows"] = [(str(f), st.st_size, st.st_mtime_ns) for f in files for st in [f.stat()]]
     p = src.get("parity")

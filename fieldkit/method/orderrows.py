@@ -14,8 +14,10 @@ ROW = re.compile(r"\b[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?\b")
 
 def known_rows(root=None):
     """-> set of plan row ids (one docs/plan/rows/ID.md each), or None when that folder is not here (shape only then)."""
-    folder = Path(root or Path(__file__).resolve().parents[2]) / "docs" / "plan" / "rows"
-    return {p.stem for p in folder.glob("*.md")} if folder.is_dir() else None
+    plan = Path(root or Path(__file__).resolve().parents[2]) / "docs" / "plan"
+    if not (plan / "rows").is_dir():
+        return None
+    return {p.stem for d in ("rows", "done") for p in (plan / d).glob("*.md")}     # open and finished rows (G19.166)
 
 
 def _sections(text):

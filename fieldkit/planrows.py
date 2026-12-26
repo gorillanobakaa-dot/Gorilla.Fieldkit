@@ -28,7 +28,8 @@ from fieldkit import proc as fkproc
 from .core import heldfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDER = "docs/plan/rows"
+FOLDER = "docs/plan/rows"              # the OPEN plan: unfinished rows only (G19.166)
+DONE_FOLDER = "docs/plan/done"         # finished and dropped rows of the open plan; nothing is deleted (G19.166)
 MARK = f"{FOLDER}/README.md"          # a branch started from a main that has this file must use row files
 DEFAULT = "docs/P53-ACTION-PLAN.md"
 PLANS = (DEFAULT, "docs/HARNESS-PLAN.md")
@@ -77,10 +78,21 @@ def kind(state):
     return next((k for k in ("done", "dropped", "parked") if u.startswith(k.upper())), "open")
 
 
+def folder_for(state):
+    """-> the folder a row with this state lives in: finished and dropped rows in docs/plan/done (G19.166)."""
+    return DONE_FOLDER if kind(state) in ("done", "dropped") else FOLDER
+
+
 def path_of(ident, root=None):
+    """-> the row's file: in docs/plan/rows, else in docs/plan/done, else where a new row goes (docs/plan/rows)."""
     if not ID.match(ident):
         raise RowError(f"{ident!r} is not a row id (G11.44, P59, A4.3)")
-    return Path(root or ROOT) / FOLDER / f"{ident}.md"
+    root = Path(root or ROOT)
+    here = root / FOLDER / f"{ident}.md"
+    if here.is_file():
+        return here
+    done = root / DONE_FOLDER / f"{ident}.md"
+    return done if done.is_file() else here
 
 
 PRIVATE_FOLDER = "local/plan/rows"    # P77: rows with private content; git-ignored, read the same way as the public ones
@@ -92,11 +104,14 @@ def private_dir(root=None):
     return state_root(Path(root or ROOT)) / PRIVATE_FOLDER
 
 
-def files(root=None, private=True):
-    """-> [(path, id, private, size, changed)] of the row files, private ones first. Asks the folder, opens no file."""
-    out = []
-    for folder, mine in ((private_dir(root), True), (Path(root or ROOT) / FOLDER, False)) if private \
-            else ((Path(root or ROOT) / FOLDER, False),):
+def files(root=None, private=True, done=True):
+    """-> [(path, id, private, size, changed)] of the row files, private ones first, then the finished ones
+    (docs/plan/done), then the open ones: a row file in docs/plan/rows wins over one of the same id in done.
+    `done=False` names the open plan only. Asks the folder, opens no file."""
+    out, root = [], Path(root or ROOT)
+    folders = ([(private_dir(root), True)] if private else []) + ([(root / DONE_FOLDER, False)] if done else []) \
+        + [(root / FOLDER, False)]
+    for folder, mine in folders:
         try:
             with os.scandir(folder) as found:
                 rows = sorted((e.name, e.path, e.stat()) for e in found if e.name.endswith(".md") and ID.match(e.name[:-3]))
@@ -115,12 +130,12 @@ def settled(changed, now=None):
 _READ = {}        # path -> (size, changed, row): one keeper round read the same 850 files four times (2026-12-24)
 
 
-def load(root=None, private=True):
+def load(root=None, private=True, done=True):
     """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan.
     Rows in local/plan/rows (never published) are read too; a public row file of the same id wins.
     A file is read again in the same process only when its size or its time changed."""
     out = {}
-    for path, ident, mine, size, changed in files(root, private):
+    for path, ident, mine, size, changed in files(root, private, done):
         kept = _READ.get(path)
         if not kept or kept[:2] != (size, changed):
             try:
@@ -207,14 +222,70 @@ def standing_in(cwd=None):
 
 
 def put(ident, state=None, text=None, plan=None, root=None):
-    """Write one row file. -> (path, row). A row already in a table needs only --state."""
+    """Write one row file. -> (path, row). A row already in a table needs only --state.
+    A finished or dropped row moves to docs/plan/done in the same change, an open one back to docs/plan/rows
+    (G19.166); the last row finished closes the plan when docs/plan/OPEN.md is there (G19.167)."""
     p = path_of(ident, root)
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
-    p.parent.mkdir(parents=True, exist_ok=True)
-    heldfile.write_text(p, render(row), newline="\n")
-    return p, row
+    target = Path(root or ROOT) / folder_for(row["state"]) / f"{ident}.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    heldfile.write_text(target, render(row), newline="\n")
+    if target != p and p.is_file():
+        p.unlink()                                   # moved, not deleted: the new file holds the whole row
+    if kind(row["state"]) in ("done", "dropped"):
+        from . import planclose
+        planclose.close_when_empty(Path(root or ROOT))
+    return target, row
+
+
+def misplaced(rels, root=None):
+    """-> [(rel, folder it belongs in)] of the given row files (repository paths) that lie in the wrong folder."""
+    root, out = Path(root or ROOT), []
+    for rel in rels:
+        rel = str(rel).replace("\\", "/")
+        folder, _, name = rel.rpartition("/")
+        if folder not in (FOLDER, DONE_FOLDER) or not ID.match(name[:-3]) or not name.endswith(".md"):
+            continue
+        try:
+            want = folder_for(parse((root / rel).read_text(encoding="utf-8"))["state"])
+        except (OSError, RowError, UnicodeError):
+            continue
+        if want != folder:
+            out.append((rel, want))
+    return out
+
+
+def tidy(root=None):
+    """Move every row to the folder its state names, in this one process. -> [(from, to)]. Nothing is deleted:
+    a file whose id already lies in the other folder is left and named (two copies of one row)."""
+    root, moved = Path(root or ROOT), []
+    rels = [f"{folder}/{Path(path).name}" for folder in (FOLDER, DONE_FOLDER)
+            for path, *_ in files(root, private=False, done=True) if Path(path).parent == root / folder]
+    for rel, want in misplaced(rels, root):
+        dest = root / want / Path(rel).name
+        if dest.exists():
+            moved.append((rel, f"NOT MOVED: {want}/{dest.name} is there too"))
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(root / rel, dest)
+        moved.append((rel, f"{want}/{dest.name}"))
+    return moved
+
+
+def place_gate(root, base="main", run=fkproc.run):
+    """Preflight gate plan-rows-place: a row file this branch writes lies in the folder its state names (G19.166)."""
+    rc, out = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=AM", f"origin/{base}...HEAD", "--",
+                   FOLDER, DONE_FOLDER, run=run)
+    if rc:
+        return f"plan rows: git diff against origin/{base} failed: NOT CHECKED (is origin/{base} fetched?)"
+    bad = misplaced(out.split(), root)
+    if not bad:
+        return None
+    return ("a finished row lies in the open plan, or an open row in docs/plan/done: "
+            + "; ".join(f"{r} belongs in {w}" for r, w in bad[:5])
+            + ". Run `python -m fieldkit plan rows --tidy`, then commit")
 
 
 # -- a branch that still edits the tables ------------------------------------------------------------------------------
@@ -375,6 +446,12 @@ def cli(verb, rest, a):
                     print(f"{rel}: {line}")
                     _print_history(rest, root)
                     return 0
+            from . import planclose
+            kept = planclose.find(rest, root)           # a row of a closed plan (G19.167): read, never changed
+            if kept:
+                print(f"closed plan {kept[0]} (read only; verify: fieldkit plan master verify)")
+                _print_row(kept[1])
+                return 0
             raise RowError(f"no row {rest}")
         if getattr(a, "dups", False):
             rc, lines = check_plans(root)
@@ -384,6 +461,11 @@ def cli(verb, rest, a):
             rc, lines = check(a.check, root)
             print("\n".join(lines))
             return rc
+        if getattr(a, "tidy", False):
+            moved = tidy(root)
+            print("\n".join(f"{f} -> {t}" for f, t in moved) + f"\nmoved {len(moved)} row(s)\nNEXT: git add -A {FOLDER} {DONE_FOLDER}"
+                  if moved else "plan rows: every row lies in the folder its state names")
+            return 0
         if a.move:
             written = move(a.move, root)
             print("\n".join(written) + f"\nmoved {len(written)} row(s)\nNEXT: commit" if written else "nothing to move")

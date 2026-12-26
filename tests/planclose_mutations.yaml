@@ -1,0 +1,29 @@
+# A finished plan closes and stays unchanged (G19.166, G19.167). Every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/planclose_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_planclose.py
+- file: fieldkit/planrows.py
+  swap: ["    return DONE_FOLDER if kind(state) in (\"done\", \"dropped\") else FOLDER", "    return FOLDER"]
+  why: a finished row stays in the folder a person opens
+- file: fieldkit/planrows.py
+  swap: ["    if target != p and p.is_file():\n        p.unlink()", "    if False:\n        p.unlink()"]
+  why: a moved row is left twice
+- file: fieldkit/planclose.py
+  swap: ["        raise CloseError(f\"{len(missing)} unfinished row(s) have no answer", "        print(f\"{len(missing)} unfinished row(s) have no answer"]
+  why: a row is carried without the review
+- file: fieldkit/planclose.py
+  swap: ["        elif sha256_file(folder / rel) != listed.pop(rel):", "        elif listed.pop(rel) is None:"]
+  why: an edited file of a closed plan passes the check
+- file: fieldkit/planclose.py
+  swap: ["    out += [f\"{folder.name}/{rel}: removed\" for rel in listed]", "    out += []"]
+  why: a removed file of a closed plan passes the check
+- file: fieldkit/planclose.py
+  swap: ["    bad = sorted({p for p in changed if p.split(\"/\")[3:4] and p.split(\"/\")[3] in kept})", "    bad = []"]
+  why: the push gate lets an edit of a closed plan through
+- file: fieldkit/planclose.py
+  swap: ["    if not (root / OPEN_PAGE).is_file() or unfinished(root):", "    if True:"]
+  why: the last finished row never closes the plan
+- file: fieldkit/planclose.py
+  swap: ["        if said == \"A\":", "        if said == \"never\":"]
+  why: one key does not carry all
+- file: fieldkit/masterplan.py
+  swap: ["    return line + (uilang.say(words, \"lifetime\", **life) if life[\"plans\"] else \"\")", "    return line"]
+  why: the lifetime count is lost

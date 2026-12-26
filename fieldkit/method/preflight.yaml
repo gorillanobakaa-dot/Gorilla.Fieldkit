@@ -301,6 +301,23 @@ gates:
   fix: "move the edited table line into docs/plan/rows/ (python -m fieldkit plan rows --move origin/main), commit"
   source: "tests.yml 'A plan row is one file' (G4, G12.11 gap hunt: it had no local gate)"
 
+- id: plan-closed
+  what: a closed master plan is never changed (no file added, edited or removed in docs/plan/closed; no line of docs/plan/OPEN.md taken back)
+  fn: fieldkit.planclose:closed_gate
+  when: ["docs/plan/closed/**", "docs/plan/OPEN.md"]
+  fix: "take the closed-plan files of origin/main back into the branch (git restore --source origin/main docs/plan/closed docs/plan/OPEN.md), commit; a closed plan is read, never edited"
+  source: "G19.167 (owner 2026-12-26 00:23): a closed plan is the record a small company or an auditor trusts"
+  timeout: 30
+
+- id: plan-rows-place
+  what: a row file the branch writes lies where its state says (finished and dropped rows in docs/plan/done)
+  fn: fieldkit.planrows:place_gate
+  when: ["docs/plan/rows/*", "docs/plan/done/*"]
+  at: push              # an older pull request that wrote DONE into docs/plan/rows still merges; tidy moves it later
+  fix: "python -m fieldkit plan rows --tidy, then commit"
+  source: "G19.166 (owner 2026-12-25 23:50): the folder a person opens holds only unfinished rows"
+  timeout: 30
+
 - id: pages-check
   what: the site pages and llms.txt match what the generator writes
   cmd: [python, -m, fieldkit, pages, check]

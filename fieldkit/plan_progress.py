@@ -115,8 +115,13 @@ def _replay(root, commits, plans, run):
                 if path in plans:
                     texts[path] = kept.get(blob)
                 else:
-                    files[path.rsplit("/", 1)[1][:-3]] = _row(kept.get(blob))
-            yield at, sha, texts, {i: r for i, r in files.items() if r}
+                    files[path] = _row(kept.get(blob))       # by path: a row moved to docs/plan/done is one delete, one add
+            yield at, sha, texts, {p.rsplit("/", 1)[1][:-3]: r for p, r in sorted(files.items(), key=_open_last) if r}
+
+
+def _open_last(item):
+    """The open folder last: a row file in docs/plan/rows wins over one of the same id in docs/plan/done (G19.166)."""
+    return item[0].startswith(planrows.FOLDER + "/"), item[0]
 
 
 def _row(text):
@@ -148,8 +153,8 @@ def _commits(root, key, extra, folder, run):
     if _git(root, ["rev-parse", "--is-shallow-repository"], run).decode().strip() == "true":
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
-                      ref, "--", key, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
-    commits = _told(log, lambda path: path in (key, *extra) or (folder and path.startswith(folder + "/")
+                      ref, "--", key, *extra, *(folder or ())], run).decode("utf-8", "replace").split("\n")
+    commits = _told(log, lambda path: path in (key, *extra) or (folder and path.startswith(tuple(d + "/" for d in folder))
                                                                 and path.endswith(".md")))
     if not commits:
         raise ProgressError(f"{key} has no history on {ref}")
@@ -186,7 +191,7 @@ def history(root, plan=PLAN, run=fkproc.run, since=None):
     the three moments the one line needs: the start, the plan as it was then, and now. Every version was read each hour,
     931 of them on 2026-12-24 and more with every commit; old laptops paid for it, longer each week."""
     key = str(plan).replace("\\", "/")
-    folder = planrows.FOLDER if key in planrows.PLANS else None
+    folder = (planrows.FOLDER, planrows.DONE_FOLDER) if key in planrows.PLANS else None     # open and finished rows
     extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
     commits = _commits(root, key, extra, folder, run)
     samples = _samples(root, commits, key, extra, folder, run)

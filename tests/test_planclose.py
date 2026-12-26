@@ -1,0 +1,253 @@
+"""G19.166 (finished rows apart) and G19.167 (a finished plan closes, is kept unchanged and readable, a blank plan starts)."""
+import re
+import subprocess
+import time
+import tracemalloc
+from pathlib import Path
+
+import pytest
+
+from fieldkit import masterplan as mp
+from fieldkit import planclose as pc
+from fieldkit import planrows
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=test", "-c",
+                           "core.autocrlf=false", *args], check=True, capture_output=True, text=True).stdout
+
+
+def row(root, ident, state, text="what the row asks for"):
+    folder = root / planrows.folder_for(state)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{ident}.md").write_text(planrows.render({"state": state, "plan": f"plain line of {ident}", "text": text}),
+                                        encoding="utf-8", newline="\n")
+
+
+def plan(tmp_path, page=True):
+    row(tmp_path, "G1.1", "DONE (PR #1)")
+    row(tmp_path, "G1.2", "DROPPED: not needed")
+    row(tmp_path, "G1.3", "OPEN")
+    row(tmp_path, "G1.4", "OPEN")
+    if page:
+        pc.write_page(tmp_path, "2026-12-01", [])
+    return tmp_path
+
+
+# -- G19.166 -----------------------------------------------------------------------------------------------------------
+def test_a_finished_row_moves_to_done_and_an_open_one_comes_back(tmp_path):
+    plan(tmp_path, page=False)
+    p, _ = planrows.put("G1.3", state="DONE (PR #9)", root=tmp_path)
+    assert p == tmp_path / planrows.DONE_FOLDER / "G1.3.md"
+    assert not (tmp_path / planrows.FOLDER / "G1.3.md").exists()
+    p, _ = planrows.put("G1.3", state="OPEN: reopened", root=tmp_path)
+    assert p == tmp_path / planrows.FOLDER / "G1.3.md" and not (tmp_path / planrows.DONE_FOLDER / "G1.3.md").exists()
+
+
+def test_counts_and_lookups_read_both_folders(tmp_path):
+    plan(tmp_path, page=False)
+    assert mp.counts(tmp_path) == {"total": 4, "done": 1, "dropped": 1, "parked": 0, "left": 2, "private": 0}
+    assert planrows.path_of("G1.1", tmp_path) == tmp_path / planrows.DONE_FOLDER / "G1.1.md"
+    assert set(planrows.load(tmp_path, private=False, done=False)) == {"G1.3", "G1.4"}
+
+
+def test_tidy_moves_strays_and_keeps_counts(tmp_path):
+    plan(tmp_path, page=False)
+    (tmp_path / planrows.FOLDER / "G2.1.md").write_text(planrows.render({"state": "DONE (PR #3)", "plan": "x", "text": "t"}),
+                                                       encoding="utf-8")
+    before = mp.counts(tmp_path)
+    assert planrows.misplaced([f"{planrows.FOLDER}/G2.1.md"], tmp_path) == [(f"{planrows.FOLDER}/G2.1.md", planrows.DONE_FOLDER)]
+    moved = planrows.tidy(tmp_path)
+    assert moved == [(f"{planrows.FOLDER}/G2.1.md", f"{planrows.DONE_FOLDER}/G2.1.md")]
+    assert mp.counts(tmp_path) == before and planrows.tidy(tmp_path) == []
+
+
+def test_place_gate_refuses_a_finished_row_in_the_open_folder(tmp_path):
+    plan(tmp_path, page=False)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert planrows.place_gate(tmp_path) is None
+    p = tmp_path / planrows.FOLDER / "G1.3.md"
+    p.write_text(p.read_text(encoding="utf-8").replace("state: OPEN", "state: DONE (PR #4)"), encoding="utf-8")
+    git(tmp_path, "commit", "-qam", "finish by hand")
+    found = planrows.place_gate(tmp_path)
+    assert found and "G1.3.md belongs in docs/plan/done" in found and "--tidy" in found
+
+
+def test_an_older_pull_request_follows_the_move(tmp_path):
+    """Done when 2: an edit made before the move lands in docs/plan/done by git's rename detection; nothing conflicts."""
+    row(tmp_path, "G1.1", "OPEN", text="line one\nline two\nline three\nline four\nline five")
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    git(tmp_path, "switch", "-q", "-c", "old")
+    p = tmp_path / planrows.FOLDER / "G1.1.md"
+    p.write_text(p.read_text(encoding="utf-8") + "- a note from an older pull request\n", encoding="utf-8")
+    git(tmp_path, "commit", "-qam", "old note")
+    git(tmp_path, "switch", "-q", "main")
+    planrows.put("G1.1", state="DONE (PR #5)", root=tmp_path)
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "move")
+    git(tmp_path, "merge", "-q", "--no-edit", "old")
+    done = (tmp_path / planrows.DONE_FOLDER / "G1.1.md").read_text(encoding="utf-8")
+    assert "older pull request" in done and "DONE (PR #5)" in done
+    assert not (tmp_path / planrows.FOLDER / "G1.1.md").exists()
+
+
+def test_every_reader_of_the_plan_folders_names_its_folder():
+    from fieldkit.core.settings import load_yaml
+    table = load_yaml((REPO / "fieldkit" / "plan_readers.yaml").read_text(encoding="utf-8"))["readers"]
+    marker = re.compile(r'docs/plan/rows|docs/plan/done|planrows\.(FOLDER|DONE_FOLDER|files|load|path_of)|ROWS_REL|"plan" / "rows"')
+    touching = {p.relative_to(REPO).as_posix() for p in (REPO / "fieldkit").rglob("*.py")
+                if marker.search(p.read_text(encoding="utf-8", errors="replace"))}
+    touching.add("fieldkit/planclose.py")
+    assert sorted(touching - set(table)) == [], "a reader names no folder: add it to fieldkit/plan_readers.yaml"
+    assert sorted(set(table) - touching) == [], "a line in fieldkit/plan_readers.yaml names a module that reads no plan folder"
+    assert {v["needs"] for v in table.values()} <= {"open", "both", "closed"}
+
+
+def test_the_readme_says_where_rows_are_for_a_person_alone():
+    text = (REPO / "docs" / "plan" / "README.md").read_text(encoding="utf-8")
+    for words in ("docs/plan/rows", "docs/plan/done", "docs/plan/closed", "fieldkit plan master left"):
+        assert words in text
+
+
+# -- G19.167: the close ------------------------------------------------------------------------------------------------
+def test_the_review_shows_each_unfinished_row(tmp_path):
+    plan(tmp_path)
+    blocks = pc.review_lines(tmp_path, pc.unfinished(tmp_path))
+    assert list(blocks) == ["G1.3", "G1.4"]
+    assert blocks["G1.3"][0].startswith("G1.3: plain line of G1.3")
+    assert "written" in blocks["G1.3"][1] and "proof:" in blocks["G1.3"][2]
+
+
+def test_no_row_is_carried_without_an_answer(tmp_path):
+    plan(tmp_path)
+    with pytest.raises(pc.CloseError, match="G1.4"):
+        pc.close(tmp_path, {"G1.3": "carry"}, "test")
+    assert not (tmp_path / pc.CLOSED).exists()
+
+
+def test_answers_file_words():
+    assert pc.read_answers("G1.3: carry\nG1.4: f  # done in PR 7\n\nG1.5: d") == {"G1.3": "carry", "G1.4": "finished",
+                                                                                    "G1.5": "dropped"}
+    with pytest.raises(pc.CloseError):
+        pc.read_answers("G1.3: maybe")
+
+
+def test_one_key_carries_all():
+    blocks = {"G1.3": ["G1.3: x"], "G1.4": ["G1.4: y"], "G1.5": ["G1.5: z"]}
+    said = iter(["f", "A"])
+    assert pc.ask_each(blocks, ask=lambda _p: next(said), say=lambda *_: None) == {
+        "G1.3": "finished", "G1.4": "carry", "G1.5": "carry"}
+
+
+def test_close_keeps_the_plan_and_starts_a_blank_one(tmp_path):
+    plan(tmp_path)
+    r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "dropped"}, "answers file a.txt", end="2026-12-26")
+    folder = tmp_path / pc.CLOSED / "2026-12-01--2026-12-26"
+    assert r["name"] == folder.name and (r["done"], r["dropped"], r["carried"]) == (1, 2, 1)
+    assert sorted(p.name for p in (folder / "rows").iterdir()) == ["G1.1.md", "G1.2.md", "G1.3.md", "G1.4.md"]
+    sums = (folder / pc.SUMS).read_text(encoding="utf-8").splitlines()
+    assert len(sums) == 5 and all(re.match(r"^[0-9a-f]{64}  \S+$", s) for s in sums)
+    page = (folder / pc.PAGE).read_text(encoding="utf-8")
+    assert "start: 2026-12-01" in page and "end: 2026-12-26" in page and "carried: 1" in page
+    assert "| G1.3 | carried | answers file a.txt |" in page and "| G1.1 | done | finished inside the plan |" in page
+    assert sorted(p.name for p in (tmp_path / planrows.FOLDER).iterdir()) == ["G1.3.md"]    # the carried row keeps its name
+    assert not any((tmp_path / planrows.DONE_FOLDER).iterdir())
+    got = pc.page(tmp_path)
+    assert got["started"] == "2026-12-26" and got["closed"][0]["sha"] == r["sha"]
+    assert pc.verify(tmp_path)[0] == 0
+
+
+@pytest.mark.parametrize("harm", ["edit", "add", "remove", "sums"])
+def test_verify_names_a_changed_closed_plan(tmp_path, harm):
+    plan(tmp_path)
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    folder = tmp_path / pc.CLOSED / "2026-12-01--2026-12-26"
+    target = folder / "rows" / "G1.1.md"
+    if harm == "edit":
+        target.write_text(target.read_text(encoding="utf-8") + "x\n", encoding="utf-8")
+    elif harm == "add":
+        (folder / "rows" / "G9.9.md").write_text("new", encoding="utf-8")
+    elif harm == "remove":
+        target.unlink()
+    else:
+        (folder / pc.SUMS).write_text("0" * 64 + "  PLAN.md\n", encoding="utf-8")
+    rc, lines = pc.verify(tmp_path)
+    assert rc == 3 and "CHANGED" in lines[0]
+    assert {"edit": "G1.1.md: changed", "add": "G9.9.md: added", "remove": "G1.1.md: removed", "sums": "SHA256SUMS"}[harm] in "\n".join(lines)
+
+
+def test_the_push_gate_refuses_a_change_to_a_closed_plan(tmp_path):
+    plan(tmp_path)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "close")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD~1")
+    assert pc.closed_gate(tmp_path) is None                  # the close itself: a new, whole folder
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    p = tmp_path / pc.CLOSED / "2026-12-01--2026-12-26" / "rows" / "G1.2.md"
+    p.write_text("rewritten history\n", encoding="utf-8")
+    git(tmp_path, "commit", "-qam", "edit the past")
+    found = pc.closed_gate(tmp_path)
+    assert found and "G1.2.md belongs to a closed plan" in found
+
+
+def test_the_last_row_finished_closes_the_plan_in_the_same_step(tmp_path):
+    plan(tmp_path)
+    planrows.put("G1.3", state="DONE (PR #6)", root=tmp_path)
+    assert not (tmp_path / pc.CLOSED).exists()
+    planrows.put("G1.4", state="DONE (PR #7)", root=tmp_path)
+    assert len(pc.page(tmp_path)["closed"]) == 1 and pc.verify(tmp_path)[0] == 0
+
+
+def test_no_close_without_the_page_of_the_open_plan(tmp_path):
+    plan(tmp_path, page=False)
+    planrows.put("G1.3", state="DONE", root=tmp_path)
+    planrows.put("G1.4", state="DONE", root=tmp_path)
+    assert not (tmp_path / pc.CLOSED).exists()
+
+
+def test_left_shows_the_open_plan_first_and_lifetime_from_stored_counts(tmp_path, monkeypatch):
+    plan(tmp_path)
+    pc.write_page(tmp_path, "2026-12-26", [{"name": "2026-11-01--2026-12-01", "sha": "a" * 64, "rows": 900, "done": 850,
+                                            "dropped": 30, "carried": 20}])
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "en")
+    line = mp.left_line(tmp_path)
+    assert line.index("2 left") < line.index("earlier plans: 1 closed (850 done")     # no closed folder exists at all
+
+
+def test_a_row_of_a_closed_plan_is_found_and_listed(tmp_path, capsys):
+    plan(tmp_path)
+    pc.close(tmp_path, {"G1.3": "finished", "G1.4": "finished"}, "t", end="2026-12-26")
+    assert pc.find("G1.2", tmp_path)[0] == "2026-12-01--2026-12-26"
+    assert pc.listing(tmp_path)[0].startswith("2026-12-01--2026-12-26: 4 rows, 3 done, 1 dropped, 0 carried")
+    a = type("A", (), {"repo": str(tmp_path), "state": None, "text": None})()
+    assert planrows.cli("row", "G1.2", a) == 0
+    assert "closed plan 2026-12-01--2026-12-26" in capsys.readouterr().out
+
+
+def test_close_of_5000_rows_time_and_peak_memory(tmp_path):
+    """Done when 12. Measured on the L15 (2026-12-26): see docs/plan/rows/G19.167.md for the numbers."""
+    for n in range(5000):
+        row(tmp_path, f"Q{n // 100}.{n % 100}", "DONE (PR #1)" if n % 10 else "OPEN")
+    pc.write_page(tmp_path, "2026-01-01", [])
+    answers = {i: "carry" for i in pc.unfinished(tmp_path)}
+    tracemalloc.start()
+    t = time.perf_counter()
+    r = pc.close(tmp_path, answers, "t", end="2026-12-26")
+    seconds = time.perf_counter() - t
+    peak = tracemalloc.get_traced_memory()[1] / 2**20
+    tracemalloc.stop()
+    print(f"close of 5000 rows: {seconds:.2f} s, peak {peak:.1f} MB")
+    assert r["rows"] == 5000 and r["carried"] == 500
+    assert peak < 80                                          # the loop budget (loop.a-history-is-read-in-portions)
+    assert pc.verify(tmp_path)[0] == 0
