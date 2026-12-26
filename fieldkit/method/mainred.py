@@ -227,8 +227,7 @@ def read(gh):
                     "status,conclusion,headSha,url,event,attempt,databaseId") or []
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"] = []
-    if out["state"] == "red":                               # also when no green run is among the last 200
-        out["failed_jobs"] = failed_jobs_of(gh, runs, out["newest_red"])
+    out.update(_failed_jobs_when_red(gh, runs, out))        # also when no green run is among the last 200
     if out["state"] == "red" and out["last_green"]:
         cmp_ = gh._json("api", f"repos/{gh.slug}/compare/{out['last_green']}...{out['first_red']}") or {}
         for c in cmp_.get("commits") or []:
@@ -249,6 +248,10 @@ def read(gh):
             # G18.47: a newer head is on main while its run is pending: its result decides, not the old red
             out["newer_head"] = bool(after.get("commits"))
     return out
+
+
+def _failed_jobs_when_red(gh, runs, out):
+    return {"failed_jobs": failed_jobs_of(gh, runs, out["newest_red"])} if out["state"] == "red" else {}
 
 
 def failed_jobs_of(gh, runs, sha):
@@ -286,7 +289,11 @@ def _bisect_line(b, later=False):
     return []
 
 
-def _failed_line(jobs):
+def _failed_line(r):
+    """-> the line of the failed jobs, [] when `r` does not carry them (a state that was not read from GitHub)."""
+    if "failed_jobs" not in r:
+        return []
+    jobs = r["failed_jobs"]
     if jobs is None:
         return ["failed jobs: NOT CHECKED (GitHub did not answer); read them with `gh run view`"]
     if not jobs:
@@ -302,7 +309,7 @@ def describe(r):
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
-            *(_failed_line(r["failed_jobs"]) if "failed_jobs" in r else []),
+            *_failed_line(r),
             *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
                f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 
@@ -394,7 +401,7 @@ def _say_failed_jobs(r, seen, ctx):
         return
     seen[f"told:{key}"] = ctx["now"]
     ctx["wake"].append({"key": f"mainred-jobs:{key}", "state": "RED", "whole": True,
-                        "line": f"main is red at {sha[:8]}; " + _failed_line(r["failed_jobs"])[0],
+                        "line": f"main is red at {sha[:8]}; " + _failed_line(r)[0],
                         "next": "fieldkit ci mainred; read each failed job, one fix may not cover them all"})
 
 

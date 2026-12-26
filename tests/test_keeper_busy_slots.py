@@ -92,9 +92,10 @@ def test_3b_the_failed_jobs_of_main_reach_zero_uncut(env):
                               "last_green": "b" * 40, "url": "u", "merges": [], "failed_jobs": jobs}
     cfg = {**CFG, "rules": {**CFG["rules"], "main_red": {"enabled": True, "cancel_rest": False}}}
     keeper.tick(env, cfg, NOW)
-    assert len(notes) == 1 and all(j in notes[0] for j in jobs), notes
+    said = [n for n in notes if "main is red at" in n]           # other rules may say something of their own
+    assert len(said) == 1 and all(j in said[0] for j in jobs), notes
     keeper.tick(env, cfg, NOW + 300)
-    assert len(notes) == 1, "said once for one run"
+    assert len([n for n in notes if "main is red at" in n]) == 1, "said once for one run"
 
 
 def test_4_a_died_job_whose_checkpoint_says_done_is_never_restarted(env, tmp_path):
