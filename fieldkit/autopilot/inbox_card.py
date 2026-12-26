@@ -93,6 +93,27 @@ def action_line(it, here=True) -> str:
     return f"PRESS a TO APPROVE  {zero}" if here else f"TYPE a THEN Enter TO APPROVE  {zero}"
 
 
+def settled(it, can=True):
+    """-> (first line, key bar) when no key answers this page: the item is closed, already approved, or shown in a
+    window that takes no answer; None when the reader can answer (owner 2026-12-26: an approved item still said
+    "a approve", read no key, and never said it was approved)."""
+    if it.get("state", "open") != "open":
+        return (f"THIS ITEM IS CLOSED ({it['state']}). NOTHING TO ANSWER.", "KEYS:  none: the item is closed  |  q leave")
+    if it.get("approved"):
+        return (f"YOU APPROVED THIS ON {it.get('approved_at') or 'a date that was not recorded'}. NOTHING MORE FOR YOU: "
+                "Zero does the work and closes it.", "KEYS:  none: you already approved this  |  q leave")
+    if not can:
+        return ("YOU CANNOT ANSWER IN THIS WINDOW: an AI program opened it. IN YOUR OWN TERMINAL WINDOW TYPE: "
+                f"fk inbox show {it['n']}  THEN a", "KEYS:  none in this window  |  q leave")
+    return None
+
+
+def top(it, here=True, can=True):
+    """-> (first line, key bar, True when a key answers on this page)."""
+    fixed = settled(it, can)
+    return (*fixed, False) if fixed else (action_line(it, here), key_bar(here), True)
+
+
 def key_bar(here=True) -> str:
     return ("KEYS:  a approve  |  f forget  |  d done  |  q back (nothing changes)  |  Up/Down scroll" if here else
             "KEYS:  a approve  |  f forget  |  Enter keep it waiting")
@@ -106,7 +127,7 @@ def short(text, chars=150) -> str:
     return whole[:chars].rsplit(" ", 1)[0] + " ..."
 
 
-def in_short(it, what, appr, leave, here=True) -> list:
+def in_short(it, what, appr, leave, keys, answers=True) -> list:
     """The abstract and the keys: all a person needs for a yes or a no, on the first page of any record."""
     from . import inbox
     silent = "the item does not say"
@@ -115,7 +136,8 @@ def in_short(it, what, appr, leave, here=True) -> list:
                         ("WORST CASE", it.get("worst_case") or silent), ("CAN IT BE UNDONE", it.get("undo") or silent),
                         ("ZERO ADVISES", it.get("recommend") or "no advice written yet")):
         out += [(r, "") for r in inbox._wrap(f"{label}: {short(text)}", "  ", "    ")]
-    return out + [("", ""), (key_bar(here), "keys"), ("You can answer now. The rest is the full record, for checking.", ""), ("", "")]
+    rest = "You can answer now. The rest is the full record, for checking." if answers else "The rest is the full record, for reading."
+    return out + [("", ""), (keys, "keys"), (rest, ""), ("", "")]
 
 
 def where_lines(it) -> list:
@@ -210,7 +232,7 @@ def _numbered_passthrough(rows):
     return rows
 
 
-def card(it, here=True, root=None) -> list:
+def card(it, here=True, root=None, can=True) -> list:
     """The whole screen for one item: [(text, style)], blank lines between blocks."""
     from . import inbox
     from .. import review
@@ -221,8 +243,9 @@ def card(it, here=True, root=None) -> list:
     if review.left_to_owner(it):
         appr = "It stays open, marked APPROVED; nothing is run. `fk inbox done " + str(it["n"]) + "` closes it."
     leave = it.get("leave_effect") or words["if_leave"]
-    out = [(action_line(it, here), "action"), ("", "")]
-    out += in_short(it, what, appr, leave, here)
+    first, keys, answers = top(it, here, can)
+    out = [(first, "action"), ("", "")]
+    out += in_short(it, what, appr, leave, keys, answers)
     out += how_lines(it, here) + [("", "")]
     out += [(f"ITEM {it['n']}" + ("  [at the laptop]" if inbox.at_laptop(it) else ""), "head")]
     out += [(r, "head") for r in inbox._wrap(it["title"])] + [("", "")]
@@ -254,9 +277,9 @@ def card(it, here=True, root=None) -> list:
         out += [("", "")]
     else:
         out += line("9. LISTED HERE:", "the item names no idea or plan row.")
-    out += [(key_bar(here), "keys")]
+    out += [(keys, "keys")]
     return out
 
 
-def plain(it, here=True, root=None) -> list:
-    return [t for t, _ in card(it, here, root)]
+def plain(it, here=True, root=None, can=True) -> list:
+    return [t for t, _ in card(it, here, root, can)]

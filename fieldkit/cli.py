@@ -1609,7 +1609,9 @@ def cmd_inbox(a):
             print(json.dumps(its, indent=1, ensure_ascii=False))
         elif its:
             from .autopilot import inbox_card
-            page = inbox_card.painted(inbox_card.card(its[0], here=False), inbox_card.use_color())
+            from . import review
+            page = inbox_card.painted(inbox_card.card(its[0], here=False, can=not review.no_answer_here()),
+                                      inbox_card.use_color())
             if its[0].get("state") == "open":
                 _answer_inbox(its[0]["n"], page)         # paged by the answer path: `a` on page 1 is the yes
             else:

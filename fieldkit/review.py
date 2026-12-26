@@ -1076,11 +1076,21 @@ def can_ask():
     return bool(task.owner_terminal() and sys.stdout.isatty())
 
 
-def _only_print(text, numbered, say):
-    """Nobody can answer here, or nothing waits: the page is printed and nothing is asked."""
+def no_answer_here():
+    """True when a person may be reading this screen in a window that takes no answer: an AI program opened it."""
+    from .buildh import task
+    return bool(sys.stdout.isatty() and not task.owner_terminal())
+
+
+def _only_print(text, numbered, say, one=False):
+    """Nobody can answer here, or nothing waits: the page is printed and nothing is asked. A person who reads it in
+    a window that takes no answer is told so FIRST (owner 2026-12-26); the page of `one` item says it itself."""
+    told = bool(numbered) and no_answer_here()
+    if told and not one:
+        say(_w("not_here"))
     if text:
         say("\n".join(text))
-    if numbered:
+    if numbered and not told:
         say(_w("not_asked"))
     return []
 
@@ -1091,7 +1101,7 @@ def answer_inbox(n=None, root=None, ask=asking.read, say=print, text=None, key=N
     numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
     from . import pager
     if not numbered or not can_ask():
-        return _only_print(text, numbered, say)
+        return _only_print(text, numbered, say, one=n is not None)
     _owner_only()
     pager.fresh_page()                  # the question is never on a hidden page
     from . import inbox_index
