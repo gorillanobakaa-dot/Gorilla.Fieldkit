@@ -3,7 +3,7 @@ from pathlib import Path
 
 import yaml
 
-from fieldkit.method import ciplan
+from fieldkit.method import ciplan, workflowgates
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,22 +45,22 @@ def test_every_workflow_cancels_superseded_pull_request_runs_and_never_others():
     assert flows
     for f in flows:
         doc = yaml.safe_load(f.read_text(encoding="utf-8"))
-        c = doc.get("concurrency")
-        assert c, f"{f.name} has no concurrency block"
-        assert "pull_request" in str(c["cancel-in-progress"]), f.name
-        assert "== 'pull_request'" in str(c["cancel-in-progress"]), f.name
+        assert doc.get("concurrency"), f"{f.name} has no concurrency block"
+        assert workflowgates.concurrency_problems(f.name, doc) == []
 
 
 def test_a_run_that_is_not_a_pull_request_is_never_replaced_by_a_newer_one():
     """GitHub keeps ONE pending run per concurrency group and cancels the older pending one, even with
     cancel-in-progress off: on main, three quick merges cancelled the middle run (cecaf4a0, 2026-12-12), and sync and
     mainred went blind to it. Only a pull request shares a group (its own number); every other run has its own."""
-    for f in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
-        group = str(yaml.safe_load(f.read_text(encoding="utf-8"))["concurrency"]["group"])
-        if f.name == "tests.yml":                  # batched on purpose, see the next test
-            group = group.replace("(github.event_name == 'push' && 'main') || ", "")
-        assert "github.run_id" in group, f"{f.name}: a main, tag or schedule run must get its own group: {group}"
-        assert "github.ref }}" not in group and "github.sha" not in group, f"{f.name}: {group}"
+    def said(group, name="x.yml"):
+        doc = {"concurrency": {"group": group, "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"}}
+        return workflowgates.concurrency_problems(name, doc)
+    own = "x-${{ github.event.pull_request.number || github.run_id }}"
+    batched = "x-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main') || github.run_id }}"
+    assert said(own) == [] and said(batched, "tests.yml") == []      # tests.yml is batched on purpose, see the next test
+    for shared in ("pages", "x-${{ github.ref }}", own + "-${{ github.sha }}"):
+        assert any("must get its own group" in p for p in said(shared)), shared
 
 
 def test_main_pushes_of_the_full_suite_are_batched_and_nightly_and_manual_runs_are_not():
