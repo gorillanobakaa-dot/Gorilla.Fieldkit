@@ -1,0 +1,13 @@
+# fieldkit mutate --plan tests/g19173_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_new_short_name.py
+- file: fieldkit/method/shortname.py
+  swap: ['    return sorted(_names(new) - _names(old))', '    return sorted(_names(new))']
+  why: every name is run, not only the new ones
+  tests: [tests/test_new_short_name.py::test_added_names_are_the_new_ones_only]
+- file: fieldkit/method/shortname.py
+  swap: ['        return f"NOT CHECKED: {e}"', '        return None']
+  why: a failed git read passes as clean
+  tests: [tests/test_new_short_name.py::test_a_failed_git_read_is_not_checked]
+- file: fieldkit/method/shortname.py
+  swap: ['    if not bad:', '    if True:']
+  why: a name with a message problem passes
+  tests: [tests/test_new_short_name.py::test_the_gate_names_a_new_name_with_a_problem]

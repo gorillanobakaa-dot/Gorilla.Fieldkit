@@ -163,6 +163,16 @@ gates:
   fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record NAME); name a method in docs/METHODS.md"
   source: "PRs 977 982 990 (2026-12-07..10): test_alias_coverage, test_man, test_methods, test_fk_front red"
 
+- id: new-short-name
+  what: each short name the branch adds to fieldkit/desk/aliases.yaml is run once and its output passes the message rules (the sweep's own check)
+  fn: fieldkit.method.shortname:gate
+  when: ["fieldkit/desk/aliases.yaml", "fieldkit/ui/message_rules.yaml", "fieldkit/method/shortname.py"]
+  reads: ["fieldkit/desk/aliases.yaml", "fieldkit/ui/message_rules.yaml", "fieldkit/method/shortname.py"]
+  fix: "a command whose content is plan rows gets its line under content: in fieldkit/ui/message_rules.yaml; any other says the thing in plain words (cookbook new-short-name)"
+  source: "G19.173, 2026-12-26: fk plan-close merged green and turned main red for 25 minutes; the sweep never ran on its change"
+  at: push
+  timeout: 90
+
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]

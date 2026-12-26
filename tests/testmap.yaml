@@ -63,6 +63,11 @@
 - {glob: "fieldkit/cli.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/__main__.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/aliases.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+# a short name lives in the yaml, not in aliases.py: a change to it runs the sweep (G19.173: fk plan-close merged unswept)
+- {glob: "fieldkit/desk/aliases.yaml", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/desk/aliases_generated.yaml", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/ui/message_rules.yaml", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
+- {glob: "fieldkit/desk/tester_skip.yaml", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/autopilot/inbox.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/ui/message.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
 - {glob: "fieldkit/core/settings.py", tests: [tests/test_command_sweep_1.py, tests/test_command_sweep_2.py, tests/test_command_sweep_3.py, tests/test_command_sweep_4.py], also: true}
