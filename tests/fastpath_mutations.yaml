@@ -72,3 +72,45 @@
 - file: .github/ci_e2e.py
   swap: ["if args\\[:1\\] (?:==|in) (", "if args\\[:1\\] (?:==) ("]
   why: a dispatch line that names several verbs ties each of them to its file (fieldkit trim, 2026-12-23)
+- file: .github/ci_e2e.py
+  swap: ["|\\[\\*(?:fk|FK),\\s*", "|\\[\\*(?:zz),\\s*"]
+  why: a script that runs a verb as a list ([*fk, "plan", ...]) is selected by the verb's file (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ['if j.get("conclusion") in RED)', 'if j.get("conclusion") == "zz")']
+  why: main red names every failed job of the newest red run (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ["    if not data:\n        return None", "    if not data:\n        return []"]
+  why: a run GitHub could not read is NOT CHECKED, never an empty list (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ["    if not rid:\n        return None", "    if not rid:\n        return []"]
+  why: a run that was not found is NOT CHECKED, never "no failed job" (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ["    except Exception:  # noqa: BLE001 - GitHub did not answer this one question", "    except KeyError:  # noqa: BLE001 - GitHub did not answer this one question"]
+  why: a refused jobs read never hides the rest of the red (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ['out["newest_red"])} if out["state"] == "red" else {}', 'out["newest_red"])} if out["state"] == "red" and out["last_green"] else {}']
+  why: the failed jobs are read also when no green run is among the last 200 (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ['+ "; ".join(jobs)]', '+ "; ".join(jobs[:12])]']
+  why: a list that promises every failed job is never cut (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ["    _say_failed_jobs(r, seen, ctx)\n", "    pass\n"]
+  why: Zero is told each failed job of a red run, also while a fix job runs (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ['    if f"told:{key}" in seen or f"told:run:{sha}" in seen:', "    if False:"]
+  why: one line per red run, never one per keeper pass (G19.174)
+- file: .github/ci_e2e.py
+  swap: ["step(todo.pop()) - files", "set() if todo.pop() else set()"]
+  why: a verb is tied to each file its words are handed to, like planrows.py behind plan.py (G19.174)
+- file: .github/ci_e2e.py
+  swap: ["WORDS_TO.search(f.attr):", "True:"]
+  why: a file that is only used selects nothing; every import costs far more (G19.174)
+- file: .github/ci_e2e.py
+  swap: ["{**_table_verbs(tree), **verb_files(cli)}", "{**verb_files(cli)}"]
+  why: a verb of the METHODS table (fieldkit ship) has its file (G19.174)
+- file: .github/ci_e2e.py
+  swap: ["and x.func.id in functions]", "and False]"]
+  why: a verb answered in cli.py is tied to what the functions it calls import (sitrep state, G19.174)
+- file: .github/ci_e2e.py
+  swap: ["for a, b, c in found} | _helper_verbs(_tree(script))", "for a, b, c in found}"]
+  why: a helper that passes its words on names the verb (one_master_plan.py, G19.174)

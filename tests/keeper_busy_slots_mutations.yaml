@@ -7,3 +7,6 @@
   swap: ["        if sid not in paths or retired(sid) or is_seat(sid):", "        if sid not in paths or retired(sid) or is_zero(sid):"]
 - file: fieldkit/github/findings.py
   swap: ["    return 3 if (late or alarm) else 0", "    return 3 if late else 0"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['f["line"] if f.get("whole") else f["line"][:140]', 'f["line"][:140]']
+  why: the list of main's failed jobs reaches Zero uncut (G19.174)
