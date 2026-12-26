@@ -221,7 +221,7 @@ def process_source(question, cfg=None, platform=None, which=None) -> dict:
 def pslist_threads(path, run=None) -> dict:
     """-> {program name: threads} from `pslist -nobanner` (columns: Name Pid Pri Thd Hnd ...), {} when it cannot be read."""
     try:
-        r = (run or fkproc.run)([path, "-nobanner"], capture_output=True, text=True, timeout=60)
+        r = (run or fkproc.run)([path, "-nobanner"], capture_output=True, text=True, timeout=60, moving=True)
     except (OSError, subprocess.SubprocessError):
         return {}
     out = {}

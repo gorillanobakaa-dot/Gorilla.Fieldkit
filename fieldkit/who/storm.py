@@ -203,17 +203,24 @@ def storm(minutes=MINUTES, at=None, top=TOP, platform=None, lines=None, loops_pa
     out = summarize((ev for ev in map(parse, src) if ev), top=top)
     out.update(source=name, start=start, end=end, minutes=minutes, loops=loops(start, end, loops_path), missing=[],
                hints=near_start(start, end, boot))
+    out["missing"] = absent(out, name, start, plat)
+    return out
+
+
+def absent(out, name, start, plat) -> list:
+    """What is missing from the answer, in words: a late Sysmon, no start record, no loop cost."""
+    miss = []
     if name == "sysmon" and out["total"] and out["first_t"] - start > 120:
-        out["missing"].append("Sysmon's first record is %d minutes after the stretch began: it may have started late, so the "
-                              "count is too low (the Security record 4688 may cover the start)" % ((out["first_t"] - start) // 60))
+        miss.append("Sysmon's first record is %d minutes after the stretch began: it may have started late, so the "
+                    "count is too low (the Security record 4688 may cover the start)" % ((out["first_t"] - start) // 60))
     if not out["total"]:
-        out["missing"].append(
+        miss.append(
             "Windows kept no program-start record for this stretch (auditing is off, or the log already rolled over): "
             "fieldkit who setup" if plat == "win32" else
             "this system kept no program-start records (auditd is not installed): the loops table is the answer")
     if not out["loops"]:
-        out["missing"].append("no Fieldkit loop wrote its cost in this stretch (state/hog/loops.jsonl)")
-    return out
+        miss.append("no Fieldkit loop wrote its cost in this stretch (state/hog/loops.jsonl)")
+    return miss
 
 
 def near_start(start, end, boot=None) -> list:

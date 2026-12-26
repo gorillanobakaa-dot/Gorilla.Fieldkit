@@ -205,12 +205,18 @@ def busy(top=8, seconds=3.0, pattern="", cfg=None) -> dict:
         threads = pslist_threads(src["path"])
         for g in shown:
             g["threads"] = threads.get(_base(g["name"]).lower())
-    unseen = total - sum(u["cpu"] for u in use.values())
-    if unseen >= 10:
-        res["missing"].append(f"{unseen:.0f}% of the CPU is in no listed program: programs that started and ended "
-                              "inside the sample, or ones this user may not read")
-    if any(s["read"] is None for s in after.values()):
-        res["missing"].append("disk numbers of some programs cannot be read by this user")
+    res["missing"] = unseen_notes(total, use, after)
     if pattern and not shown:
         res["line"] = f"CPU {total:.0f}%: no running program matches {pattern}"
     return res
+
+
+def unseen_notes(total, use, after) -> list:
+    """What the two readings could not see, in words."""
+    notes, unseen = [], total - sum(u["cpu"] for u in use.values())
+    if unseen >= 10:
+        notes.append(f"{unseen:.0f}% of the CPU is in no listed program: programs that started and ended "
+                     "inside the sample, or ones this user may not read")
+    if any(s["read"] is None for s in after.values()):
+        notes.append("disk numbers of some programs cannot be read by this user")
+    return notes
