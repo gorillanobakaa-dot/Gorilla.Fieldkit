@@ -493,3 +493,54 @@ def test_a_failed_build_can_be_tried_again_in_the_same_process(tmp_path, monkeyp
     monkeypatch.setattr(pc, "write_sums", real)
     r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
     assert [d.name for d in pc._plans(tmp_path)] == [r["name"]] and pc.verify(tmp_path)[0] == 0
+
+
+def test_the_commit_guard_never_takes_a_closed_table_row_as_open(tmp_path, monkeypatch):
+    """Third review, 1: P22 is DONE in its row file and PLANNED in the old table. The close moves the row file away; a
+    brief that names P22 still opens no guard file, a carried row still does, and the inbox still knows P22."""
+    import json
+    from fieldkit import plan as harness_plan
+    from fieldkit.autopilot import hardlines, inbox
+    plan(tmp_path)
+    row(tmp_path, "P22", "DONE (PR #22)")
+    row(tmp_path, "P24", "OPEN")
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text(
+        "| Row | What | State |\n|---|---|---|\n| P22 | finished | PLANNED |\n| P23 | only in the table | PLANNED |\n"
+        "| P24 | has a row file | PLANNED |\n", encoding="utf-8")
+    monkeypatch.setattr(harness_plan, "ROOT", tmp_path)
+
+    def item(ident):
+        t = tmp_path / f"{ident}.jsonl"
+        t.write_text(json.dumps({"type": "user", "message": {"content": f"Work on plan item {ident}."}}) + "\n",
+                     encoding="utf-8")
+        return hardlines.plan_item(str(t))
+
+    def check():
+        assert [item(i) for i in ("P22", "P23", "P24")] == [None, "P23", "P24"]
+        for problem in (inbox.plan_row_problem, inbox.command_problem):
+            assert problem("fieldkit plan row P22", tmp_path) == ""
+            assert "P99" in problem("fieldkit plan row P99", tmp_path)
+    check()
+    pc.close(tmp_path, {i: "carry" for i in pc.unfinished(tmp_path)}, "t", end="2026-12-26")
+    assert not (tmp_path / planrows.DONE_FOLDER / "P22.md").exists()
+    check()
+
+
+def test_a_new_idea_never_takes_the_number_of_a_finished_row(tmp_path, monkeypatch):
+    """Third review, 2: with an empty idea store the next number is above docs/plan/done and above a closed plan."""
+    from fieldkit import ideas
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "owner_terminal", lambda: True)
+    plan(tmp_path)
+    row(tmp_path, "P5", "OPEN")
+    row(tmp_path, "P9", "DONE (PR #9)", text="the finished words")
+    done = tmp_path / planrows.DONE_FOLDER / "P9.md"
+    before = done.read_bytes()
+    assert ideas._next_plan_id({"ideas": []}, tmp_path) == "P10"
+    ideas.add("A new idea", "it helps", root=tmp_path)
+    assert ideas.set_status(["I-01"], "accepted", tmp_path)[0]["plan_id"] == "P10"
+    assert done.read_bytes() == before and not (tmp_path / planrows.FOLDER / "P9.md").exists()
+    (tmp_path / planrows.FOLDER / "P10.md").unlink()             # P9 is the highest number again
+    r = pc.close(tmp_path, {i: "carry" for i in pc.unfinished(tmp_path)}, "t", end="2026-12-26")
+    assert (tmp_path / pc.CLOSED / r["name"] / "rows" / "P9.md").read_bytes() == before
+    assert ideas._next_plan_id({"ideas": []}, tmp_path) == "P10"

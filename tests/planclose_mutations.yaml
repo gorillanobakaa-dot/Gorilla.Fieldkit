@@ -72,3 +72,18 @@
 - file: fieldkit/planclose.py
   swap: ["    while stage.exists():                                    # a try cut short in this process left its own copy", "    while False:"]
   why: a failed build blocks a retry in the same process (second review, E)
+- file: fieldkit/planrows.py
+  swap: ["    if planclose.page(root)[\"closed\"]:", "    if False:"]
+  why: after a close the commit guard takes a finished table row as open work (third review, 1)
+- file: fieldkit/autopilot/inbox.py
+  swap: ["        known |= planclose.closed_ids(root or plan.ROOT)", "        known |= set()"]
+  why: the inbox refuses a command that reads a row of a closed plan (third review, 1)
+- file: fieldkit/autopilot/inbox.py
+  swap: ["            ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)", "            ids = set(planrows.load(root))"]
+  why: the inbox command check does not know a row of a closed plan (third review, 1)
+- file: fieldkit/ideas.py
+  swap: ["planrows.files(docs_root(root))}", "planrows.files(docs_root(root), done=False)}"]
+  why: a new idea overwrites a finished row of the open plan (third review, 2)
+- file: fieldkit/ideas.py
+  swap: [" | planclose.closed_ids(docs_root(root))", ""]
+  why: a new idea takes the number of a closed row (third review, 2)

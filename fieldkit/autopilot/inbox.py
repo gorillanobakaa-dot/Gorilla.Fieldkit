@@ -119,8 +119,9 @@ def plan_row_problem(command, root=None):
     if not ids:
         return ""
     try:
-        from .. import plan, planrows
+        from .. import plan, planclose, planrows
         known = set(plan.items(planrows.plan_text(plan.PLAN, root or plan.ROOT))) | set(planrows.load(root or plan.ROOT))
+        known |= planclose.closed_ids(root or plan.ROOT)
     except Exception:  # noqa: BLE001 - the plan is a check, never a stop
         return ""
     missing = [i for i in ids if i not in known]
@@ -260,7 +261,7 @@ def command_problem(command, root=None):
         return "the command is the review itself: the review never runs the review (it needs a person at the keyboard)"
     try:
         import shlex
-        from .. import planrows
+        from .. import planclose, planrows
         from ..core import cmdtree
         from ..gdocs import checks
         words = checks._tokens(cmd)[1:]
@@ -278,7 +279,7 @@ def command_problem(command, root=None):
                 return "the command is not complete: " + "; ".join(needs)
             rest = words
         if rest[:2] == ["plan", "row"] and len(rest) > 2 and planrows.ID.match(rest[2]):
-            ids = set(planrows.load(root))
+            ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)
             for rel in planrows.PLANS:
                 ids |= set(planrows.table_rows(planrows.plan_text(rel, root)))
             if rest[2] not in ids:
