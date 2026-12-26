@@ -21,7 +21,7 @@
   swap: ['preflight=lambda r, b: _preflight(r, b, at="batch")', 'preflight=_preflight']
   why: "the queue's send asks the gates of a session's push, new-tests among them"
 - file: fieldkit/method/newtests.py
-  swap: ['not needs_console(out)', 'False']
+  swap: ['and needs_console(out) else ""', 'and False else ""']
   why: "a test that needs a console is a failure where there is none"
 - file: fieldkit/method/newtests.py
   swap: ['x.startswith(("FAILED ", "ERROR "))', 'x.startswith("FAILED ")']
