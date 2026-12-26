@@ -106,17 +106,21 @@ def _storm(a) -> int:
     return 0 if r["total"] or r["loops"] else 3
 
 
+def _running_lines(x):
+    for one in x["live"]:
+        print(one["line"])
+        if one.get("cmd"):
+            print(f"  command: {one['cmd']}")
+    if x["running"] > len(x["live"]):
+        print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
+
+
 def _many_lines(r):
     found = [x for x in r["targets"] if x["live"]]
     gone = [x["target"] for x in r["targets"] if not x["live"]]
     print(f"{sum(x['running'] for x in found)} running of: {' '.join(x['target'] for x in r['targets'])}")
     for x in found:
-        for one in x["live"]:
-            print(one["line"])
-            if one.get("cmd"):
-                print(f"  command: {one['cmd']}")
-        if x["running"] > len(x["live"]):
-            print(f"  (+{x['running'] - len(x['live'])} more {x['target']} running)")
+        _running_lines(x)
     if gone:
         print(f"not running now: {' '.join(gone)}")
     print("NEXT: fieldkit who busy  (what is using the processor)" if found else
