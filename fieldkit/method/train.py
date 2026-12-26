@@ -634,15 +634,19 @@ def _not_final(n, gh, rep, why, train=False):
     return dict(rep, ok=True, state="not-final", why=why, next=f"declare it again when it is final: fieldkit ship ready {n}")
 
 
+def _set_aside(n, gh, rep, pr, pending):
+    """--pending TEXT (one more commit: it goes back on the train later) or --withdraw (pending None: it does not)."""
+    from . import batch
+    return _not_final(n, gh, rep, pending or "withdrawn", train=pending is not None and batch.in_train(pr))
+
+
 def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     pr = gh.pr(n)
     rep = {"pr": n, "branch": pr["headRefName"], "head": pr["headRefOid"]}
     if pr.get("state", "OPEN") != "OPEN":
         return dict(rep, ok=False, state="not-open", next="only an open PR can be declared")
     if pending is not None or withdraw:
-        from . import batch
-        on_train = batch.train_label() in [x.get("name") for x in pr.get("labels") or []]
-        return _not_final(n, gh, rep, pending or "withdrawn", train=on_train and not withdraw)
+        return _set_aside(n, gh, rep, pr, pending)
     if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout
         ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
         if not ok:
