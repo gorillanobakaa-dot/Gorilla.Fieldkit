@@ -138,7 +138,8 @@ def _first_seen(path, run=_run, cwd=None):
     return min(ts) if ts else None
 
 
-def old_rows(changed, rows_dir="docs/plan/rows",          # planrows.OPEN: only unfinished rows can be old now=None, age_days=AGE_DAYS, first_seen=_first_seen, cwd=None):
+def old_rows(changed, rows_dir="docs/plan/rows",          # planrows.OPEN: only unfinished rows can be old
+             now=None, age_days=AGE_DAYS, first_seen=_first_seen, cwd=None):
     """-> [(row id, age in days, first line)] of rows still open (not DONE/DROPPED/OWNER/HELD/PARKED...) whose file is
     older than age_days and whose text names a file this change touched. Oldest first. Reads files and git only."""
     import time

@@ -51,7 +51,7 @@ def upstream_rows(root):
 
     from fieldkit import proc
     try:
-        out = proc.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/", "docs/plan/done/"]   # planrows.OPEN, DONE,
+        out = proc.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/", "docs/plan/done/"],   # planrows.OPEN, DONE
                              capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.SubprocessError):
         return set()

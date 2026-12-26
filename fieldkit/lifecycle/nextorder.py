@@ -309,7 +309,8 @@ class Ports:
 
     def plan_text(self, rel):
         if rel == MASTER:
-            return master_text(self.cwd if self.cwd and (Path(self.cwd) / "docs/plan/rows").is_dir()   # planrows.OPEN marks a checkout else ROOT)
+            return master_text(self.cwd if self.cwd and (Path(self.cwd) / "docs/plan/rows").is_dir()   # planrows.OPEN marks a checkout
+                               else ROOT)
         base = Path(self.cwd) if self.cwd and (Path(self.cwd) / rel).is_file() else ROOT
         from .. import planrows
         return planrows.plan_text(rel, base)
