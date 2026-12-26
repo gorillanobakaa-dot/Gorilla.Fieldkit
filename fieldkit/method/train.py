@@ -1324,12 +1324,17 @@ def set_aside(gh, n):
 
 
 def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time.sleep, clock=time.monotonic, tries=3):
-    """gh.merge, but only after the required checks exist and passed on `head`; a "required status checks are
-    expected" refusal is recorded and retried after the wait. A PR that was set aside is not merged. -> (ok, msg)."""
-    ok, msg = False, ""
+    """The door of every direct merge: a PR that was set aside is not merged; any other goes to `_merge_registered`."""
     aside = set_aside(gh, n)
     if aside:
         return False, f"set aside, so not merged: {aside}. Put it back on the list to merge: fieldkit ship ready {n}"
+    return _merge_registered(gh, n, head, base, max_wait_s, record, sleep, clock, tries)
+
+
+def _merge_registered(gh, n, head, base, max_wait_s, record, sleep, clock, tries):
+    """gh.merge, but only after the required checks exist and passed on `head`; a "required status checks are
+    expected" refusal is recorded and retried after the wait. -> (ok, msg)."""
+    ok, msg = False, ""
     for _ in range(tries):
         state, why = wait_required(gh, head, base, max_wait_s, sleep, clock)
         if state != "ok":
