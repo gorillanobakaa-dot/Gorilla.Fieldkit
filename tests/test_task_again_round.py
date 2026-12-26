@@ -36,3 +36,19 @@ def test_again_branch_says_one_line_when_unusable(monkeypatch):
     monkeypatch.setattr(worktrees, "_git", lambda wt, *a, **k: (1, "no such ref"))
     why = tasks.again_branch("wt", "feat/x")
     assert "\n" not in why and "feat/x" in why and "starts from main" in why
+
+
+def test_a_second_round_opens_no_second_pull_request(monkeypatch):
+    """The order names the first round's pull request and forbids a new one, and the folder stands on the first branch,
+    so the push of round two goes to that branch and its open request."""
+    from fieldkit.lifecycle import worktrees
+    prev = {"branch": "feat/x", "pr": "3362", "hash": "h", "at": "2026-12-26 01:00:00"}
+    monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": prev})
+    text, found = tasks.again_apply("BODY", "five mistakes", "h", "")
+    assert found is prev
+    assert "push to pull request 3362" in text and "Open no second pull request" in text
+    calls = []
+    monkeypatch.setattr(worktrees, "_git", lambda wt, *a, **k: (calls.append(a), (0, ""))[1])
+    rec = {}
+    tasks.again_start(rec, "wt", found)
+    assert ("checkout", "-B", "feat/x", "FETCH_HEAD") in calls and "again_branch_why" not in rec

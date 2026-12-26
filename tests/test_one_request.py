@@ -169,3 +169,16 @@ def test_the_answer_of_one_request_stays_on_screen_until_a_key(three, monkeypatc
     shown = out.getvalue()
     assert "YOUR ANSWER IS RECORDED" in shown and "Enter or q = leave" in shown
     assert "[ x ] does nothing here" in shown and list(left) == ["a"], "it waited for Enter and read no further key"
+
+
+@pytest.mark.parametrize("screen", [True, False])
+def test_a_printed_page_says_on_a_screen_that_it_ended(monkeypatch, screen):
+    """Owner, 2026-12-26: the page of an approved request ended, its key line still said `q leave`, and the next key
+    went to the command line. On a screen the last line says so; in a pipe or a job nothing is added."""
+    monkeypatch.setattr(review.sys.stdout, "isatty", lambda: screen, raising=False)
+    said = []
+    assert review._only_print(["PAGE"], [], said.append, one=True) == []
+    assert said == (["PAGE", review._w("page_end")] if screen else ["PAGE"])
+    assert "command line" in review._w("page_end")
+    said.clear()
+    assert review._only_print([], [], said.append) == [] and said == []

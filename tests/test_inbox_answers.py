@@ -84,5 +84,6 @@ def test_a_person_in_a_window_that_takes_no_answer_is_told_first(box, monkeypatc
     monkeypatch.setattr(review.sys.stdout, "isatty", lambda: True, raising=False)
     said = []
     assert review.answer_inbox(root=root, ask=lambda *_: pytest.fail("asked"), say=said.append, text=["INBOX"]) == []
-    assert said == [review._w("not_here"), "INBOX"] and "YOU CANNOT ANSWER IN THIS WINDOW" in said[0]
+    assert said == [review._w("not_here"), "INBOX", review._w("page_end")]
+    assert "YOU CANNOT ANSWER IN THIS WINDOW" in said[0] and "END OF PAGE" in said[-1]
     assert not ran and {s[0] for s in _states().values()} == {"open"}

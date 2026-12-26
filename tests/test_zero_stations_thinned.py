@@ -248,3 +248,15 @@ def test_a_zero_that_holds_its_lease_or_another_addressee_adds_no_line():
     registry(**{NEW: (T0, {"via": "hook"})})
     assert to_zero(T0 + 60)["zero_silence"] == ""
     assert net.send(ZERO, "x", to=NEW, now=T0 + 90)["zero_silence"] == ""
+
+
+def test_silence_alone_moves_no_seat():
+    """G19.149: a Zero that wrote and read nothing for days is said to the sender and the owner, and keeps its seat."""
+    now = T0 + 5 * DAY
+    registry()
+    before = net.zero_of(net.load_net())
+    assert before
+    assert "NO PROOF OF A LIVE ZERO" in to_zero(now)["zero_silence"]
+    for t in (now + 60, now + 3600, now + DAY):
+        net.check(heal=False, now=t, inbox_add=lambda *a: None, board=False)
+    assert net.zero_of(net.load_net()) == before

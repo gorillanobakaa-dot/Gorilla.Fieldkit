@@ -1084,7 +1084,8 @@ def no_answer_here():
 
 def _only_print(text, numbered, say, one=False):
     """Nobody can answer here, or nothing waits: the page is printed and nothing is asked. A person who reads it in
-    a window that takes no answer is told so FIRST (owner 2026-12-26); the page of `one` item says it itself."""
+    a window that takes no answer is told so FIRST (owner 2026-12-26); the page of `one` item says it itself. On a
+    screen the LAST line says the page ended: the next key goes to the command line, not to the page (G19.175)."""
     told = bool(numbered) and no_answer_here()
     if told and not one:
         say(_w("not_here"))
@@ -1092,6 +1093,8 @@ def _only_print(text, numbered, say, one=False):
         say("\n".join(text))
     if numbered and not told:
         say(_w("not_asked"))
+    if sys.stdout.isatty() and text:
+        say(_w("page_end"))
     return []
 
 
