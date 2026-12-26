@@ -7,6 +7,9 @@ import pytest
 
 from fieldkit.core import preflight
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 GB = 1024 ** 3
 
 

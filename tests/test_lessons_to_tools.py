@@ -13,6 +13,9 @@ from fieldkit.lifecycle import tasks
 from fieldkit.lifecycle import worktrees
 from fieldkit.lifecycle.worktrees import Refused, make as real_make, reap as real_reap   # before conftest stubs them
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 NOW = 1_790_000_000
 NOGIT = lambda *a, **k: type("R", (), {"returncode": 1, "stdout": ""})()                 # noqa: E731
 

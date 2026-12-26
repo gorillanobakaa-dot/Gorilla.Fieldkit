@@ -1,6 +1,9 @@
 """G17.50: a words table lacking a language, a word, or a {blank}, or adding a language outside the five, fails."""
 from fieldkit.core import uilang, uilang_tables as t
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 GOOD = {c: {"hi": "x {name}", "bye": "y"} for c in uilang.LANGUAGES}
 
 

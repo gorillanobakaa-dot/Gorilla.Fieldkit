@@ -4,6 +4,9 @@ from test_keeper_refill_rows import _Ports, _setup
 
 from fieldkit.lifecycle import keeper
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 OLD, NOW = [{"number": 1, "isDraft": True}], [{"number": 2, "isDraft": True}]
 
 
