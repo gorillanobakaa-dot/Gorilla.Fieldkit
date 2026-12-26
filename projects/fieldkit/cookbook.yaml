@@ -303,7 +303,7 @@ procedures:
     title: "A command now writes a file somewhere else"
     steps:
       - {id: E1, does: "Before the push, search the end-to-end scripts and the tests for the old path, and repair each hit in the same change; after a main repair merges, read EVERY failed job of the next main run (`fk mainred` lists them), not only the first.", say: {es: "Antes del push, busca la ruta antigua en los scripts e2e y en las pruebas y repara cada coincidencia en el mismo cambio; tras un arreglo de main, lee TODOS los trabajos fallidos de la siguiente ejecución.", it: "Prima del push, cerca il vecchio percorso negli script e2e e nei test e ripara ogni risultato nella stessa modifica; dopo una riparazione di main, leggi TUTTI i lavori falliti della prossima esecuzione.", pt: "Antes do push, procure o caminho antigo nos scripts e2e e nos testes e repare cada ocorrência na mesma alteração; depois de um reparo de main, leia TODOS os trabalhos falhados da próxima execução.", ro: "Înainte de push, caută vechea cale în scripturile e2e și în teste și repară fiecare apariție în aceeași schimbare; după o reparație a lui main, citește TOATE joburile eșuate ale rulării următoare."},
-         run: "fieldkit ship preflight", check: "fieldkit mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_fastpath.py]}
+         uses: github/preflight, check: "fieldkit mainred", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_fastpath.py]}
 
   - id: memory-test-red
     title: "A memory test is red on a change that did not touch it"
