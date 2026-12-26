@@ -1,0 +1,14 @@
+# Help questions joined on one line (inbox 691, G19.155): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/hardlines_help_join_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_autopilot_hardlines.py
+- file: fieldkit/autopilot/hardlines.py
+  swap: ["    return not SUBST.search(cmd) and all(SHIP_HELP.fullmatch(p) and _one_statement(p) for p in parts)", "    return not SUBST.search(cmd) and any(SHIP_HELP.fullmatch(p) and _one_statement(p) for p in parts)"]
+  why: one part that is not help keeps the whole line refused
+- file: fieldkit/autopilot/hardlines.py
+  swap: ['HELP_JOIN = re.compile(r";|&&|\|\||\r?\n")', 'HELP_JOIN = re.compile(r";|&&|\r?\n")']
+  why: a help question joined by || is judged part by part
+- file: fieldkit/autopilot/hardlines.py
+  swap: ['HELP_JOIN = re.compile(r";|&&|\|\||\r?\n")', 'HELP_JOIN = re.compile(r"&&|\|\||\r?\n")']
+  why: a semicolon joiner is split into parts
+- file: fieldkit/autopilot/hardlines.py
+  swap: ["    return not SUBST.search(cmd) and all(", "    return all("]
+  why: a substitution inside a help line is refused

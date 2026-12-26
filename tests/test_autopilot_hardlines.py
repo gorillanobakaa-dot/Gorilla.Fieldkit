@@ -665,6 +665,25 @@ def test_ship_help_never_opens_a_real_push(cmd, nostop):
     assert d("Bash", {"command": cmd}, nostop) == "deny"
 
 
+@pytest.mark.parametrize("cmd", [
+    "fieldkit ship push --help; fieldkit ship --help", "fieldkit ship push --help && fieldkit ship merge -h",
+    "fieldkit ship push --help || fieldkit ship release --help", "fieldkit ship push --help\nfieldkit ship prune -h",
+    "fieldkit ship --help; fieldkit ship push -h; fieldkit ship gh-release --help",
+])
+def test_ship_help_questions_joined_are_allowed(cmd, nostop):
+    assert d("Bash", {"command": cmd}, nostop) == "allow"
+
+
+@pytest.mark.parametrize("joiner", [";", " &&", " ||", "\n"])
+@pytest.mark.parametrize("real", [
+    "fieldkit ship push", "fieldkit ship release v1.0.0", "git " + "push origin main", "fieldkit ship gh-release v1.0.0",
+])
+def test_ship_help_joined_with_a_publish_is_refused_in_each_order(joiner, real, nostop):
+    h = "fieldkit ship push --help"
+    assert d("Bash", {"command": f"{h}{joiner} {real}"}, nostop) == "deny"
+    assert d("Bash", {"command": f"{real}{joiner} {h}"}, nostop) == "deny"
+
+
 def test_g1546_commit_note_naming_a_publish_is_a_note(nostop):
     """G15.46 (527): a commit note that names a publish was refused; a real one chained after it still is."""
     word = "pu" + "sh"
