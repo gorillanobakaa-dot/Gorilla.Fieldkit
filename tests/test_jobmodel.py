@@ -22,6 +22,8 @@ def _iso(monkeypatch, tmp_path):
     monkeypatch.setattr(profiles, "read_active", lambda: None)
     monkeypatch.setattr(me, "active", lambda m, now=None: None)
     monkeypatch.setattr(jobmodel, "_journal", lambda dec: None)
+    from fieldkit.lifecycle import models
+    monkeypatch.setattr(models, "check_model", lambda m, *x, **k: {"ok": True})   # tests of the table: all allowed
 
 
 def grant_opus(monkeypatch):
@@ -138,3 +140,26 @@ def test_the_e2e_proof_passes_on_todays_model_table():
                        env=dict(os.environ, PYTHONPATH=str(root)), stdin=subprocess.DEVNULL)
     assert r.returncode == 0, r.stdout + r.stderr
 
+
+
+def _only_allowed(monkeypatch, allowed):
+    from fieldkit.lifecycle import models
+    monkeypatch.setattr(models, "check_model", lambda m, *a, **k: {"ok": m in allowed or m == SONNET})
+
+
+def test_hard_uses_the_allowed_sibling_and_says_so(monkeypatch):
+    # G19.168: the table says opus-5-6, only opus-5-5 is allowed: the job gets 5-5, with one line
+    _only_allowed(monkeypatch, {"claude-opus-5-5"})
+    dec = jobmodel.decide({"difficulty": "hard"})
+    assert dec["model"] == "claude-opus-5-5" and "claude-opus-5-5" in dec["note"]
+
+
+def test_hard_with_nothing_allowed_says_why(monkeypatch):
+    _only_allowed(monkeypatch, set())
+    dec = jobmodel.decide({"difficulty": "hard"})
+    assert dec["model"] == SONNET and "no stronger model is allowed" in dec["note"]
+
+
+def test_short_name_means_the_allowed_model_of_the_family(monkeypatch):
+    _only_allowed(monkeypatch, {"claude-opus-5-5"})
+    assert jobmodel.decide({"model": "opus"})["model"] == "claude-opus-5-5"

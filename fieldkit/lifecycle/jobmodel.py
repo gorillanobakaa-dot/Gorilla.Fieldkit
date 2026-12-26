@@ -113,10 +113,17 @@ def decide(job=None, data=None, log=False):
                 why = f"normal: the active mode's {agent} row"
         refused = False
         asked = str(job.get("model") or "").strip()
+        note = ""
+        if not asked and level != "normal":                     # G19.168: the table's pick may not be the allowed one
+            alt, note = _allowed_pick(model, normal["executor"])
+            if alt != model:
+                model, why = alt, f"{level}: {note}"
         if asked:
             from . import modelnames
             e = modelnames.resolve(asked)
             cand = (e or {}).get("id") or asked
+            if modelnames.is_family(asked):                     # a short name means the allowed model of that family
+                cand = _allowed_pick(cand, cand)[0]
             known = cand in d["models"]
             if not known:
                 why = f"{asked!r} is not a known model: the cheaper {level} choice {model} is used"
@@ -134,7 +141,7 @@ def decide(job=None, data=None, log=False):
         c = _cost(model, d)
         dec = {"model": model, "helper": helper, "agent": agent, "level": level, "refused": refused,
                "thinking": str(job.get("thinking") or cfg["thinking"].get(level) or "medium").strip().lower(),
-               "tier": _tier(c, d), "reason": why, "allowed_by": _grant(model) or (
+               "tier": _tier(c, d), "reason": why, "note": note, "allowed_by": _grant(model) or (
                    "table" if _within_ceiling(model, agent, d) else "none")}
     except Exception as e:  # noqa: BLE001 - broken data: the cheapest known choice, never up
         dec = {"model": "claude-sonnet-5-5", "helper": "claude-haiku-5-5", "agent": "claude", "level": "normal",
@@ -143,6 +150,27 @@ def decide(job=None, data=None, log=False):
     if log:
         _journal(dec)
     return dec
+
+
+def _spend_ok(model):
+    from . import models
+    return models.check_model(model, "worker", log=False)["ok"]
+
+
+def _allowed_pick(model, fallback):
+    """-> (model, one plain line). `model` when the spend guard allows it, else the allowed model of the same family
+    (G19.168: the table says opus-5-6, the mandate allows opus-5-5), else `fallback` with the reason said."""
+    try:
+        from . import modelnames
+        if _spend_ok(model):
+            return model, ""
+        e = modelnames.resolve(model)
+        for s in modelnames.entries():
+            if e and s["family"] == e["family"] and s["agent"] == e["agent"] and _spend_ok(s["id"]):
+                return s["id"], f"{model} is not allowed; the allowed {s['family']} {s['id']} is used"
+        return fallback, f"no stronger model is allowed ({model} is not); {fallback} is used"
+    except Exception:  # noqa: BLE001 - unreadable: the cheaper choice
+        return fallback, f"the allowed models could not be read; {fallback} is used"
 
 
 def _within_ceiling(model, agent, d):

@@ -115,6 +115,17 @@ steps:
     check: 'git grep -q "echo old" -- .github'
     systems: [linux, windows, macos]
     enforced_by: [gate:release-gate]
+  github/hard-job-model:
+    does: "Before a hard job: read `fieldkit models allowed`, start with `fieldkit task start BRIEF --difficulty hard`, and read the line it prints: the model used is the strongest allowed one, or the line says why not."
+    say:
+      es: "Antes de un trabajo difícil: lee `fieldkit models allowed`, arráncalo con `--difficulty hard` y lee la línea: el modelo es el más fuerte permitido, o la línea dice por qué no."
+      it: "Prima di un lavoro difficile: leggi `fieldkit models allowed`, avvialo con `--difficulty hard` e leggi la riga: il modello è il più forte consentito, o la riga dice perché no."
+      pt: "Antes de um trabalho difícil: leia `fieldkit models allowed`, inicie com `--difficulty hard` e leia a linha: o modelo é o mais forte permitido, ou a linha diz por quê não."
+      ro: "Înainte de o lucrare grea: citește `fieldkit models allowed`, pornește cu `--difficulty hard` și citește linia: modelul e cel mai puternic permis, sau linia spune de ce nu."
+    run: "fieldkit models jobmodel --difficulty hard"
+    check: 'git grep -q "_allowed_pick" -- fieldkit/lifecycle/jobmodel.py'
+    systems: [linux, windows, macos]
+    enforced_by: [test:tests/test_jobmodel.py]
   github/publish:
     does: "Publish the release through the one release door."
     say:
