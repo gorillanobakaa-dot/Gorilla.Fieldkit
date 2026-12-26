@@ -36,6 +36,7 @@ improvements-publish-when-all-done: {where: rules/CORE.md, token: "DONE", how: r
 improvements-scope-only: {where: rules/CORE.md, token: "ONE SOURCE OF TRUTH", how: rule}
 inbox-items-auditor-readable: {where: fieldkit/sitrep/rules.yaml, token: "fk review", how: sitrep check}
 long-horizon-idle-not-dead: {where: rules/CORE.md, token: "LONG HORIZON", how: rule}
+license-and-installs-go-in-the-mandate: {where: fieldkit/method/dont.yaml, token: "a-license-is-one-labelled-line-of-the-mandate", how: don't-list rule}
 macbook-air-ssh-only: {where: docs/FIREFOX-COOKBOOK.md, token: "MacBook Air", how: rule}
 merge-the-parts: {where: rules/principles.yaml, token: "merge", how: principle}
 milestone-aar-unprompted: {where: rules/CORE.md, token: "aar", how: rule}
