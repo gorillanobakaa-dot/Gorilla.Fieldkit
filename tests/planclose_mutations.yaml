@@ -79,7 +79,7 @@
   swap: ["        known |= planclose.closed_ids(root or plan.ROOT)", "        known |= set()"]
   why: the inbox refuses a command that reads a row of a closed plan (third review, 1)
 - file: fieldkit/autopilot/inbox.py
-  swap: ["            ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)", "            ids = set(planrows.load(root))"]
+  swap: ["    ids = set(planrows.load(root)) | planclose.closed_ids(root or planrows.ROOT)", "    ids = set(planrows.load(root))"]
   why: the inbox command check does not know a row of a closed plan (third review, 1)
 - file: fieldkit/ideas.py
   swap: ["planrows.files(docs_root(root))}", "planrows.files(docs_root(root), done=False)}"]
