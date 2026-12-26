@@ -1790,3 +1790,8 @@ rules:
     cost: "2026-12-26 08:36: the owner approved two items. Shown again, each page still said `a approve` and `do it by hand`, never said it was approved, read no key, and the a went to the shell. The owner believed nothing was approved. Zero then named a wrong cause (the window) without reading approved_at in the item."
     do: "The first line of an item page says its state (approved on DATE, closed, cannot answer in this window) and the key bar names only keys that work there (inbox_card.settled). For a lost yes follow the cookbook said-yes-nothing-happened: read `fieldkit inbox show N --json` first."
     proof: "tests/test_inbox_card.py"
+  - id: ui.one-key-set-on-every-list-and-a-dead-key-says-so
+    dont: "Give two commands for one job different key sets, close a screen at once after an answer, or let a key that does nothing pass without a word."
+    cost: "2026-12-26: `fk review` took a, p, f and `fk inbox list` took a, f, d. After `a` on one request the screen closed at once and the next `a` went to the shell. `a` at a page line turned the page silently. The owner could not tell what approves where."
+    do: "One key set on every list (inbox_index.KEYS). The answer of one request stays on screen with its time until Enter (OneView.recorded). A key that does nothing writes one line (inbox_index.dead, pager.Budget._live_key)."
+    proof: "tests/test_inbox_index.py"

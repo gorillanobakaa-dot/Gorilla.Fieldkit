@@ -28,6 +28,7 @@ WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver"
          "watch", "ci-wait", "wait", "slate"}
 DASHES = re.compile(r"^\s*-{3,}\s*$")
 END_PATIENCE = 20                # Enter pressed 20 times at THE END: the reader means to leave
+LIVE = ("q", "b")                # the letters that do something at a page line; Enter and Space turn the page
 
 
 def _w(key, **blanks):
@@ -278,10 +279,7 @@ class Budget:
                 line = _w("of_stop", i=i + 1, n=self.total)
             if end and i < len(seen) - 1:
                 line = _w("of_leave", i=i + 1, n=len(seen))
-            self.stream.write(line)
-            self.stream.flush()
-            k = _waiting(self.key).lower()
-            self.stream.write("\r" + " " * len(line) + "\r")
+            k = self._live_key(line)
             if end and k in ("q", "\x03"):
                 return
             if end and k != "b" and i == len(seen) - 1:
@@ -301,6 +299,20 @@ class Budget:
             else:
                 i += 1
             self.stream.write("\n".join(seen[i]) + "\n")
+
+    def _live_key(self, line) -> str:
+        """Show the page line and read a key. A letter or digit that does nothing here says so and waits again (owner
+        2026-12-26: `a` turned the page without a word). A key held down is given up on after END_PATIENCE."""
+        k = ""
+        for _ in range(END_PATIENCE):
+            self.stream.write(line)
+            self.stream.flush()
+            k = _waiting(self.key).lower()
+            self.stream.write("\r" + " " * len(line) + "\r")
+            if not k.isalnum() or k in LIVE:
+                break
+            self.stream.write(_w("dead", k=k) + "\n")
+        return k
 
     def flush(self):
         # a partial line is a prompt (input()): show it at once

@@ -39,3 +39,23 @@
   - '    t = re.sub(r"^([apf])\1+$", r"\1", text.strip().lower())'
   - '    t = text.strip().lower()'
   why: a key pressed twice is one answer
+- file: fieldkit/inbox_index.py
+  swap:
+  - '        if self.view.stays and said:'
+  - '        if False:'
+  why: the answer of one request stays on screen until a key (owner 2026-12-26)
+- file: fieldkit/inbox_index.py
+  swap:
+  - '        if action == "d" and idea:'
+  - '        if False:'
+  why: d on an idea never forgets it
+- file: fieldkit/inbox_index.py
+  swap:
+  - '    if not key or key in live:'
+  - '    if True:'
+  why: a key that does nothing says so
+- file: fieldkit/pager.py
+  swap:
+  - '            if not k.isalnum() or k in LIVE:'
+  - '            if True:'
+  why: a letter that does nothing at a page line says so and turns no page

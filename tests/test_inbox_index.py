@@ -174,7 +174,7 @@ def test_review_lists_ideas_and_inbox_together_newest_first(both):
     ix.loop()
     shown = _frame(out)
     assert shown.index("New reboot") < shown.index("[idea] Middle") < shown.index("Old release")
-    assert "p keep" in shown and "d done" not in shown and "\x1b[2J" not in out.getvalue()
+    assert "d done" in shown and "p keep" not in shown and "\x1b[2J" not in out.getvalue()
 
 
 def test_review_reads_an_idea_and_p_and_d_change_nothing(both):
@@ -338,3 +338,40 @@ def test_a_heading_paints_its_words_plus_one_space_each_side(box, monkeypatch):
     ix, out = _index(box, ["enter", "pgdn", "pgdn", "pgdn", "pgdn", "pgdn", "q", "q"], size=(160, 30))
     ix.loop()
     assert re.search(r"48;[0-9;]*m 3. WHAT IT IS \x1b\[", out.getvalue())
+
+
+def test_inbox_and_review_are_one_list_with_the_same_keys(both):
+    """Owner 2026-12-26: two commands, two key sets, and nobody knew which one approves."""
+    inbox_list, _ = _index(both, ["q"])
+    review_list, _ = _review(both, ["q"])
+    assert inbox_list.view.keys == review_list.view.keys == inbox_index.KEYS
+    assert inbox_list.view.view_keys == review_list.view.view_keys and inbox_list.view.actions == review_list.view.actions
+    frames = []
+    for ix, out in (_index(both, ["q"]), _review(both, ["q"])):
+        ix.loop()
+        frames.append(_frame(out).split("-" * 20)[-1])
+    assert frames[0] == frames[1] and "a approve" in frames[0], "the key line under the list is the same line"
+
+
+def test_one_key_answers_the_selected_request_without_opening_it(both):
+    ix, out = _review(both, ["f", "q"])
+    first = ix.items[0]["ref"]
+    ix.loop()
+    assert first not in [e["ref"] for e in ix.items], "answered from the list, it left the list"
+    assert "IF YOU APPROVE IT" not in out.getvalue(), "the request was never opened"
+
+
+def test_a_key_that_does_nothing_says_so_in_the_list_and_inside_a_request(both):
+    ix, out = _review(both, ["x", "enter", "z", "q", "q"])
+    before = (_idea(both), _states())
+    ix.loop()
+    shown = out.getvalue()
+    assert "[ x ] does nothing here" in shown and "[ z ] does nothing here" in shown
+    assert (_idea(both), _states()) == before and not RAN.calls
+
+
+def test_d_on_an_idea_changes_nothing_and_says_why(both):
+    ix, out = _review(both, ["j", "d", "q"])
+    assert ix.items[1]["type"] == "idea"
+    ix.loop()
+    assert _idea(both) == "parked" and "is an idea: a = build it, f = forget it" in out.getvalue()
