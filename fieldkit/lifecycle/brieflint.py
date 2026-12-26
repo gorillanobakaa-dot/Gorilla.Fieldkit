@@ -61,11 +61,14 @@ def upstream_rows(root):
 
 def plan_ids(root):
     """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, the row files of
-    docs/plan/rows and the dotted rows of the master plans; none when none is there."""
+    docs/plan/rows, docs/plan/done and every closed plan, and the dotted rows of the master plans; none when none is
+    there."""
     p = Path(root) / "docs" / "HARNESS-PLAN.md"
     # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
     rows = {f.stem for d in ("rows", "done") for f in (Path(root) / "docs" / "plan" / d).glob("*.md") if f.stem != "README"}
     rows |= upstream_rows(root)
+    from .. import planclose      # a standing duty (keeper.yaml: main_red, wake) names a row a closed plan keeps
+    rows |= planclose.closed_ids(root)
     live = master_ids(root) | rows
     if live:                    # G18.26: the retired plan is history; its ids no longer say a row is open
         return live, str(Path(root) / "docs" / "plan" / "rows")
