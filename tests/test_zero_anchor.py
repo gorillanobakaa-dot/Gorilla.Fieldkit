@@ -307,3 +307,26 @@ def test_a_job_recorded_now_comes_before_older_jobs():
     anchor.main(["job", "waiting-new", "--brief", "x"])
     lines = anchor.job_lines(anchor.load()["job"], str, status={"T-20261201-000001-aaaa": {"status": "started"}})
     assert lines[0].startswith("- waiting-new")
+
+
+def _orders(n):
+    for i in range(n):
+        anchor.main(["add", "order", f"Order {i} says one thing. " + "More words about it. " * 40])
+
+
+def test_a_thousand_jobs_and_sixty_long_orders_show_whole_under_the_limit(monkeypatch):
+    _jobs(1000)
+    _orders(60)
+    monkeypatch.setattr(anchor, "task_status", lambda: {T(i): {"status": "started"} for i in range(1000)})
+    text = anchor.injection()
+    assert len(text) <= anchor.LIMIT
+    assert "1. Order 0 says one thing." in text and "more left out" in text and "show --all" in text
+    assert "Succession order" in text
+
+
+def test_the_file_keeps_every_order_word_for_word(monkeypatch):
+    _orders(60)
+    anchor.injection()
+    assert all(o in anchor.load()["order"] for o in [f"Order {i} says one thing. " + "More words about it. " * 40
+                                                      for i in range(60)])
+    assert "More words about it." in anchor.write(every=True)

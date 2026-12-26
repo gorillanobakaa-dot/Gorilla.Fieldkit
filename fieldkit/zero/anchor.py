@@ -285,14 +285,42 @@ def _counted(left, unknown, every):
     return out
 
 
-def job_lines(all_jobs, cut, every=False, status=None):
+def _first(t, clip):
+    """An order's first sentence, cut to `clip` characters."""
+    t = re.split(r"(?<=[.!?])\s", t.strip(), maxsplit=1)[0]
+    return t if len(t) <= clip else t[:clip - 3] + "..."
+
+
+def _fit(items, clip, room, empty):
+    """Numbered items as written; with a `clip`, the first sentences that fit in `room` characters, the rest counted."""
+    if not clip:
+        return _numbered(items, empty)
+    out, used = [], 0
+    for i, t in enumerate(items, 1):
+        line = f"{i}. {_first(t, clip)}"
+        if used + len(line) + 1 > room:
+            return out + [f"- {len(items) - i + 1} more left out: `fieldkit zero anchor show --all`"]
+        out.append(line)
+        used += len(line) + 1
+    return out or [empty]
+
+
+def job_lines(all_jobs, cut, every=False, status=None, room=0):
     """The job lines: living jobs newest first (task ids carry their date), the older ones counted."""
     status = task_status() if status is None else status
     rows = open_jobs(all_jobs, status)
     unknown = sorted(k for k in rows if task_id(k) and task_id(k) not in status)
     order = sorted((k for k in rows if k not in unknown), key=lambda k: (job_time(k, rows[k]), k), reverse=True)
     left = 0 if every else max(0, len(order) - SHOWN)
-    out = [_job_line(s, rows[s], cut) for s in order[:len(order) - left]] or ["none"]
+    out, used = [], 0
+    for k in order[:len(order) - left]:
+        line = _job_line(k, rows[k], cut)
+        if room and used + len(line) + 1 > room:
+            left += len(order) - left - len(out)
+            break
+        out.append(line)
+        used += len(line) + 1
+    out = out or ["none"]
     return out + _counted(left, unknown, every)
 
 
@@ -303,9 +331,9 @@ def render(data, net, inbox, notes=(), clip=0, every=False, status=None):
            "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
            "## Master plan", *_numbered(plans, "none recorded"), "",
            "## Open jobs (session | brief | branch | PR | state)"]
-    out += job_lines(jobs(data, net), cut, every, status)
-    out += ["", "## Owner's standing orders", *_numbered(data["order"], "none recorded"), "",
-            "## Pending owner decisions", *_numbered(data["decision"], "none recorded")]
+    out += job_lines(jobs(data, net), cut, every, status, LIMIT * 35 // 100 if clip else 0)
+    out += ["", "## Owner's standing orders", *_fit(data["order"], clip, LIMIT * 30 // 100, "none recorded"), "",
+            "## Pending owner decisions", *_fit(data["decision"], clip, LIMIT * 10 // 100, "none recorded")]
     out += [f"- inbox: {cut(t)}" for t in inbox]
     out += ["", "## Succession order",
             f"Seat: {net.get('seat') or 'none'} (epoch {net.get('epoch') or '-'}); 2IC: {net.get('2ic') or 'none named'}",
@@ -346,7 +374,7 @@ def injection(text=None):
         return text
     short = render(load(), _try(net_facts, {})[0], _try(inbox_titles, [])[0], clip=80)
     head = f"The anchor is longer than a context line allows. The whole of it is in {path}.\n"
-    return head + short[:LIMIT - len(head)]
+    return head + short
 
 
 def _seen(sid):

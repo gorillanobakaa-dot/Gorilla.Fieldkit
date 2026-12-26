@@ -52,7 +52,9 @@ procedures:
       - {id: J4, uses: github/wait, systems: [linux, windows], next: J5}
       - {id: J5, uses: github/main, systems: [linux, windows], next: J6}
       - {id: J6, does: "Set the plan row and the Zero anchor from the merged commit, then tell the owner in plain words.", say: {es: "Fija la fila del plan y el ancla de Zero desde el commit unido, y cuéntaselo al dueño en palabras sencillas.", it: "Imposta la riga del piano e l'ancora di Zero dal commit unito, poi dillo al proprietario con parole semplici.", pt: "Defina a linha do plano e a âncora do Zero a partir do commit junto, e conte ao dono em palavras simples.", ro: "Setează rândul din plan și ancora lui Zero din commitul îmbinat, apoi spune-i proprietarului în cuvinte simple."},
-         run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows], next: null, enforced_by: [gap:G15.4]}
+         run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows], next: J7, enforced_by: [gap:G15.4]}
+      - {id: J7, does: "Measure the text the hook shows from the anchor: it must fit whole under the hook's limit; the file keeps everything.", say: {es: "Mide el texto que el hook muestra del ancla: debe caber entero bajo el limite del hook; el archivo lo guarda todo.", it: "Misura il testo che l'hook mostra dell'ancora: deve stare intero sotto il limite dell'hook; il file tiene tutto.", pt: "Meca o texto que o hook mostra da ancora: deve caber inteiro sob o limite do hook; o arquivo guarda tudo.", ro: "Masoara textul pe care hook-ul il arata din ancora: trebuie sa incapa intreg sub limita hook-ului; fisierul pastreaza tot."},
+         run: "fieldkit zero anchor show", check: "fieldkit zero anchor show", systems: [linux, windows], next: null, enforced_by: [ci:test_zero_anchor.py]}
 
   - id: stop-job
     title: "Stop one job and nothing else"
