@@ -1753,7 +1753,7 @@ rules:
   - id: ci.a-memory-peak-over-its-limit-is-measured-again
     dont: "Judge a memory limit in a test from one tracemalloc measure, or repair a red memory test by raising its limit."
     cost: "2026-12-25: a 240 KB limit read 272 KB on a change that touched neither the reader nor the test; the change stayed red and a model job was started to decide whose fault it was. 2026-12-24 the same class cost a red run (5 KB a look from the guard)."
-    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`_peak(fn, limit)` in tests/test_old_hw_lifecycle.py). A reader that holds the whole file is over each time."
+    do: "tracemalloc counts every thread of the test process and another thread only adds: measure again while over the limit, three times at most, and take the least (`peak(fn, limit)` in tests/memhelp.py, the one place a test starts tracemalloc; a test file that starts it by hand fails test_no_test_file_starts_tracemalloc_outside_the_shared_helper). A reader that holds the whole file is over each time."
     proof: "tests/old_hw_lifecycle_mutations.yaml"
   - id: loop.a-second-round-reads-its-reason-and-keeps-its-branch
     dont: "Keep the reason of `task start --again WHY` only in the ledger, and start the second round from main in a new folder."

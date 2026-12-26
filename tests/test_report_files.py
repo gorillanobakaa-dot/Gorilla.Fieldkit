@@ -1,7 +1,6 @@
 """G17.52: a job's full report has its own file; the ledger keeps a short line; a month has its own ledger file."""
 import json
 import time
-import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -54,15 +53,23 @@ def test_read_with_100000_old_jobs_touches_only_the_current_file(life):
         for i in range(100_000):
             f.write(json.dumps({"id": f"T-{i}", "status": "done", "note": "n" * 60}) + "\n")
         f.write(json.dumps({"id": "LIVE", "status": "started"}) + "\n")
-    tracemalloc.start()
-    t0 = time.perf_counter()
-    first = tasks.ledger()                                              # the one read that carries over
-    tasks._CACHE.clear()
-    t1 = time.perf_counter()
-    again = tasks.ledger()                                              # an ordinary call afterwards
-    t2 = time.perf_counter()
-    peak = tracemalloc.get_traced_memory()[1] / 1e6
-    tracemalloc.stop()
+    from memhelp import peak as _peak
+    t = []
+
+    def both():
+        tasks._CACHE.clear()
+        t.append(time.perf_counter())
+        first = tasks.ledger()                                          # the one read that carries over
+        tasks._CACHE.clear()
+        t.append(time.perf_counter())
+        again = tasks.ledger()                                          # an ordinary call afterwards
+        t.append(time.perf_counter())
+        return first, again
+
+    out = []
+    peak = _peak(lambda: out.append(both()), 250e6) / 1e6
+    first, again = out[-1]
+    t0, t1, t2 = t[-3:]
     print(f"carry-over {t1 - t0:.2f}s, ordinary read {t2 - t1:.4f}s, peak {peak:.0f} MB")
     assert set(first) == set(again) == {"LIVE"}
     assert t2 - t1 < 0.5

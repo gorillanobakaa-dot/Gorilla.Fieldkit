@@ -331,8 +331,8 @@ print("RETURNED")
 """
 
 
-@pytest.mark.parametrize("wait", ["stdin", pytest.param("console", marks=pytest.mark.skipif(
-    _sys.platform != "win32", reason="CONIN$ is the Windows console"))])
+@pytest.mark.parametrize("wait", ["stdin", pytest.param("console", marks=[pytest.mark.needs_console, pytest.mark.skipif(
+    _sys.platform != "win32", reason="CONIN$ is the Windows console")])])
 def test_a_process_that_waits_at_its_own_keyboard_is_named_and_ended(tmp_path, wait):
     """PR 3324, 2026-12-25: the test itself stood at the keyboard, with no program below it that could be ended."""
     import subprocess

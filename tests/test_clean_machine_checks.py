@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LINUX = sys.platform.startswith("linux")
 
 
-def _run(args, home, extra_path="", stdin=None):
+def _run(args, home, extra_path="", stdin=subprocess.DEVNULL):
     env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home), "PYTHONPATH": ROOT}
     if extra_path:
         env["PATH"] = extra_path + os.pathsep + env["PATH"]

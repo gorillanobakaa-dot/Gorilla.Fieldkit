@@ -151,20 +151,16 @@ def test_a_window_that_windows_terminal_took_over_belongs_to_the_program_that_op
 def test_looking_a_hundred_times_leaves_nothing_behind():
     """2026-12-24: 5 KB of garbage a look; the memory test of another file failed while the guard watched."""
     import gc
-    import tracemalloc
+    from memhelp import peak
     flash.visible()
     was = gc.isenabled()
     gc.disable()
-    tracemalloc.start()
     try:
-        for _ in range(100):
-            flash.visible()
-        peak = tracemalloc.get_traced_memory()[1]
+        got = peak(lambda: [flash.visible() for _ in range(100)], 100_000)
     finally:
-        tracemalloc.stop()
         if was:
             gc.enable()
-    assert peak < 100_000, peak
+    assert got < 100_000, got
 
 
 def test_a_copy_that_cannot_be_read_is_never_called_old():
