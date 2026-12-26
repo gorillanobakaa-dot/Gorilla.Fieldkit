@@ -1315,10 +1315,21 @@ class merge_lock:
             self.f.close()
 
 
+def set_aside(gh, n):
+    """-> why this PR was set aside (`ship ready N --pending TEXT`, or --withdraw), "" when it was not. The newest
+    declaration decides; a PR nobody declared was never set aside. 2026-12-26: Zero set PR 3444 aside until a repair was
+    on main; 33 minutes later the keeper's `ci-wait --merge` merged it, because only the train read the note (G19.190)."""
+    marks = gh.markers(n) if hasattr(gh, "markers") else []
+    return (marks[-1].get("why") or "withdrawn") if marks and marks[-1]["kind"] != "ready" else ""
+
+
 def merge_when_registered(gh, n, head, base, max_wait_s, record=None, sleep=time.sleep, clock=time.monotonic, tries=3):
     """gh.merge, but only after the required checks exist and passed on `head`; a "required status checks are
-    expected" refusal is recorded and retried after the wait. -> (ok, msg)."""
+    expected" refusal is recorded and retried after the wait. A PR that was set aside is not merged. -> (ok, msg)."""
     ok, msg = False, ""
+    aside = set_aside(gh, n)
+    if aside:
+        return False, f"set aside, so not merged: {aside}. Put it back on the list to merge: fieldkit ship ready {n}"
     for _ in range(tries):
         state, why = wait_required(gh, head, base, max_wait_s, sleep, clock)
         if state != "ok":

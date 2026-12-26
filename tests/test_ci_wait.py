@@ -57,6 +57,18 @@ def test_red_carries_the_failed_log_and_never_merges():
     assert "FAILED tests/test_x.py::test_y" in r["log"]
 
 
+def test_a_pull_request_set_aside_is_not_merged_and_the_answer_says_how_it_goes_back():
+    """2026-12-26: PR 3444 was set aside (`ship ready 3444 --pending WHY`); the keeper's `ci-wait --merge` merged it 33 min later."""
+    gh = GH(["green"])
+    gh.markers = lambda n: [{"kind": "ready", "sha": "a" * 40}, {"kind": "not-ready", "why": "waits for the brief repair"}]
+    r = train.ci_wait(gh, 166, merge=True, sleep=lambda s: None)
+    assert not r["ok"] and r["state"] == "not-merged" and gh.merges == []
+    assert "set aside" in r["why"] and "waits for the brief repair" in r["why"] and "fieldkit ship ready 166" in r["why"]
+    gh.markers = lambda n: [{"kind": "not-ready", "why": "x"}, {"kind": "ready", "sha": "a" * 40}]    # declared again
+    r = train.ci_wait(gh, 166, merge=True, sleep=lambda s: None)
+    assert r["ok"] and r["state"] == "merged" and gh.merges == ["a" * 40]
+
+
 def test_green_with_merge_merges_the_head_it_waited_on():
     gh = GH(["green"])
     r = train.ci_wait(gh, 166, merge=True, sleep=lambda s: None)

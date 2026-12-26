@@ -61,3 +61,9 @@
   - '    if state == "UNPROVEN" or (result.get("ok") and result.get("train")):'
   - '    if state == "UNPROVEN":'
   why: a green wait on a train PR hands it over, so the end-of-turn check does not stop the turn again
+- file: fieldkit/method/train.py
+  swap: ["    if aside:\n        return False, f\"set aside, so not merged", "    if False:\n        return False, f\"set aside, so not merged"]
+  why: a pull request that was set aside is not merged by the direct merge (G19.190)
+- file: fieldkit/method/train.py
+  swap: ["if marks and marks[-1][\"kind\"] != \"ready\" else \"\"", "if marks and marks[0][\"kind\"] != \"ready\" else \"\""]
+  why: the newest declaration decides, so a pull request declared again merges (G19.190)
