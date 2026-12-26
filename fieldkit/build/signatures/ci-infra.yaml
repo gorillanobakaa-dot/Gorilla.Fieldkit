@@ -33,10 +33,10 @@ signatures:
   fix: Re-run the failed jobs; never a strike.
 
 - id: ci-github-rate-limit
-  pattern: "(?:API|secondary) rate limit exceeded|exceeded a secondary rate limit|For more on scraping GitHub"
+  pattern: "(?:API|secondary) rate limit exceeded|exceeded a secondary rate limit|HTTP Error (?:403|429): rate limit exceeded|For more on scraping GitHub"
   check: null
   whole_log: true
-  source: "PR 1002 e2e-ship-batch-collect-linux, run 48510016884 job 149030457348, 2026-12-10 09:13 (gh api runs?head_sha=... refused)"
+  source: "PR 1002 e2e-ship-batch-collect-linux, run 48510016884 job 149030457348, 2026-12-10 09:13 (gh api runs?head_sha=... refused); main run 51993689932 job 160759053773, 2026-12-26 19:04 (e2e-auditbin-fetch-linux: Python's own reader says 'HTTP Error 403: rate limit exceeded', with no 'API' before it)"
   cause: GitHub refused the job's API calls for a while (rate limit, shared by every PR running at once); the change was not tested.
   fix: Re-run the failed jobs after the limit resets; never a strike.
 

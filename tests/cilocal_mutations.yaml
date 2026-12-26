@@ -52,6 +52,11 @@
   why: GitHub's rate-limit refusal (PR 1002 run 48510016884) is infrastructure, re-run by itself and never a strike
 - file: fieldkit/build/signatures/ci-infra.yaml
   swap:
+  - '|HTTP Error (?:403|429): rate limit exceeded|For more'
+  - '|For more'
+  why: the same refusal in Python's own words (main run 51993689932, no "API" before it) is infrastructure too
+- file: fieldkit/build/signatures/ci-infra.yaml
+  swap:
   - 'returned non-zero exit status (?:3221225794|-1073741502)'
   - 'returned non-zero exit status (?:-1073741502)'
   why: a Windows program that could not start (0xC0000142, PR 1002 run 48531889286) is infrastructure, re-run by itself
