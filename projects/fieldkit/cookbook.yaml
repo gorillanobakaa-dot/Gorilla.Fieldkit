@@ -304,6 +304,12 @@ procedures:
       - {id: R1, does: "Before you change anything, run each red test's body alone with a 60 second time limit and quote what it printed; a test that passes alone leaks state, so look for the module value another test left behind.", say: {es: "Antes de cambiar nada, ejecuta sola la prueba roja con un límite de 60 segundos y cita lo que imprimió; si pasa sola, otra prueba dejó un valor de módulo, búscalo.", it: "Prima di cambiare qualsiasi cosa, esegui da solo il test rosso con un limite di 60 secondi e cita ciò che ha stampato; se passa da solo, un altro test ha lasciato un valore di modulo, cercalo.", pt: "Antes de mudar qualquer coisa, execute o teste vermelho sozinho com limite de 60 segundos e cite o que ele imprimiu; se passar sozinho, outro teste deixou um valor de módulo, procure-o.", ro: "Înainte să schimbi ceva, rulează singur testul roșu cu limita de 60 de secunde și citează ce a scris; dacă trece singur, alt test a lăsat o valoare de modul, caut-o."},
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_g19159_open_parts.py]}
 
+  - id: quiet-round
+    title: "A loop part whose input did not change starts no program"
+    steps:
+      - {id: Q1, does: "Give each part of a loop round one cheap question first (did my input change: installed.level_with_remote reads the files and asks GitHub once per round); when nothing changed it returns at once, and a failed or doubtful answer runs the full work. Read `kids_parts` in state/hog/loops.jsonl before and after, and test a quiet round at 25 programs or fewer.", say: {es: "Cada parte de una ronda hace primero una pregunta barata: ¿cambió mi entrada? Si no, vuelve de inmediato y no inicia ningún programa.", it: "Ogni parte di un giro fa prima una domanda economica: il mio input è cambiato? Se no, torna subito e non avvia programmi.", pt: "Cada parte de uma rodada faz primeiro uma pergunta barata: minha entrada mudou? Se não, volta logo e não inicia programa.", ro: "Fiecare parte a unei runde pune întâi o întrebare ieftină: s-a schimbat intrarea mea? Dacă nu, se întoarce îndată și nu pornește niciun program."},
+         uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_keeper_quiet_round.py]}
+
   - id: moved-file-e2e
     title: "A command now writes a file somewhere else"
     steps:

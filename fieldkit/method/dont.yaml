@@ -129,6 +129,11 @@ rules:
     cost: "2026-12-25: one quiet keeper round started 16 `gh` programs (the token 4 times, the open pull requests 5 times, the workflow runs once per status), and each `gh` on Windows starts `tzutil` twice: 46 to 97 programs and 7 to 68 CPU-seconds per round, every 5 minutes, against a budget of 25 and 5."
     do: "Read each list once at the start of the round and hand it to the parts that need it; never reuse an answer after the round changed something on GitHub (a merge, a label, a push)."
     proof: "open: G19.132 (one keeper round reads GitHub once)"
+  - id: loop.a-part-with-the-same-input-starts-nothing
+    dont: "Let a part of a keeper round fetch or ask git again when the files it rests on and GitHub's main are what they were."
+    cost: "2026-12-26: six quiet rounds started 60 to 116 programs against a budget of 25; installed_sync (2 to 74 CPU-seconds) and stale_checkout (2 to 7) fetched and ran several git questions every round."
+    do: "One cheap question first: `installed.level_with_remote` (HEAD and origin/main read from files, one `git ls-remote` per repository per round, kept in the round only). Level means return at once; any doubt or failed read runs the full work as before."
+    proof: "tests/quiet_round_mutations.yaml"
   - id: loop.what-starts-with-the-computer-is-read-by-a-tool
     dont: "Trust that a timer was registered the way the code wrote it, look for a logon start by hand in Task Scheduler, or list a helper program (Autoruns) without ever running it."
     cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."

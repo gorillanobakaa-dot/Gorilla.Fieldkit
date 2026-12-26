@@ -246,6 +246,30 @@ def inspect_cached(tree, env=None, now=None):
     return row
 
 
+def level_with_remote(tree):
+    """G19.132: -> True only on proof that nothing arrived: this tree stands on main, its HEAD equals its last fetched
+    origin/main (read from the files, no program), and GitHub's main is that same sha (ONE `git ls-remote` for all
+    trees of one repository in one keeper round, kept in the round only). False on any doubt: the caller then fetches
+    as before. A failed read is not kept, so the next ask tries again."""
+    gd, cd = _gitdirs(tree)
+    heads = read_heads(tree)
+    if not gd or not heads or heads[0] != heads[1]:
+        return False
+    try:
+        top = (gd / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    if top.startswith("ref:") and top[4:].strip() != f"refs/heads/{BRANCH}":
+        return False
+    from fieldkit.lifecycle import slotfill
+    key = ("remote_main", os.path.normcase(str(cd)))
+    remote = slotfill.round_kept(key)
+    if not remote:
+        code, out, _ = _git(tree, "ls-remote", "origin", f"refs/heads/{BRANCH}")
+        remote = slotfill.round_keep(key, out.split()[0] if code == 0 and out.split() else "")
+    return remote == heads[1]
+
+
 def inspect(tree, fetch=False):
     """-> a dict: tree, head, main (origin/main sha), behind, ahead, dirty, ff, fetched (True / False / None when not
     asked), age_h (hours since the last fetch), verdict OK / BEHIND / DIVERGED / DIRTY / NOT-FOUND / ERROR."""
