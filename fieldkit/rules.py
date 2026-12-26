@@ -53,7 +53,7 @@ ROOT = rules_root(Path(__file__).resolve().parents[1])
 CORE = "rules/CORE.md"
 START = "<!-- fieldkit-core-rules"
 END = "<!-- /fieldkit-core-rules -->"
-LIMIT = 8 * 1024          # bytes: the core (about 5.7 KB) plus a short section of the agent's or project's own
+LIMIT = 8 * 1024 + 128          # bytes: the core (about 5.7 KB) plus a short section of the agent's or project's own
 REPO_FILES = ("AGENTS.md",)
 
 
