@@ -84,11 +84,16 @@ PUBLISH = [
     (r"\bfieldkit\b[^\n]*\brelease-cycle\s+\S+\s+run\b", "publishing a release (fieldkit release-cycle run)"),
 ]
 
+#: `clean` and `rebase` as words of their own, never as part of a name: `git switch -c ci/clean-machine-checks` is no
+#: `git clean` (G19.155: that branch was refused and the job could not push). A name glues the word to `/`, `.`, a
+#: letter, or a `-` between letters; ` clean `, `--rebase` and `filter-branch` stay caught.
+_OWN_WORD = r"(?<![\w/.])(?<![a-z0-9]-)(?:%s)(?![\w/.]|-\w)"
+
 DELETE = re.compile(
     r"\brm\b[^\n]*\s-[a-z]*r|\brmdir\b|\brd\b[^\n]*/s|\bdel\b[^\n]*/s|remove-item[^\n]*-recurse|shutil\.rmtree|"
-    r"\bformat\b\s+[a-z]:|\bgit\b[^\n]*\bclean\b|\bgit\b[^\n]*\breset\b[^\n]*--hard|"
+    r"\bformat\b\s+[a-z]:|\bgit\b[^\n]*" + _OWN_WORD % "clean" + r"|\bgit\b[^\n]*\breset\b[^\n]*--hard|"
     r"\bgit\b[^\n]*\bcheckout\b[^\n]*(\s--\s|\s\.\s*$)|\bgit\b[^\n]*\bstash\b[^\n]*\b(drop|clear)\b|"
-    r"\bgit\b[^\n]*\b(rebase|filter-branch|filter-repo)\b|\bgit\b[^\n]*\bcommit\b[^\n]*--amend|"
+    r"\bgit\b[^\n]*" + _OWN_WORD % "rebase|filter-branch|filter-repo" + r"|\bgit\b[^\n]*\bcommit\b[^\n]*--amend|"
     r"\bgit\b[^\n]*\bbranch\b[^\n]*\s-D\b|--no-verify\b|core\.hookspath",
     re.I)
 
