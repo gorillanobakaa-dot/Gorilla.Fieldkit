@@ -289,6 +289,13 @@ class TestPsuaInsideFieldkit(unittest.TestCase):
         self.assertTrue(set(THEMES) <= set(theme.themes()))
         self.assertFalse((Path(__file__).resolve().parent.parent / "fieldkit" / "psua" / "palette_proposals.json").exists())
 
+    def test_help_at_any_depth_runs_nothing(self) -> None:
+        from fieldkit.psua import cli
+        for line in (["undo", "--help"], ["undo", "-h"], ["list", "--help"]):
+            with patch.object(cli, "undo_operation") as undo, patch("builtins.print"):
+                self.assertEqual(cli.main(line), 0)
+            undo.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
