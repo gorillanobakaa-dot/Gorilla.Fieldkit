@@ -1181,3 +1181,11 @@ signatures:
   source: "batch 3447 run 51968981444 on 2026-12-26 15:50, shard (windows-latest, 4) only: assert 4131 < 4096"
   cause: "The Antigravity hand-over brief carried the real plan's one line. A new plan row with a 46-character name made the line 215 characters instead of 170. Linux stayed under the cap because its temporary paths are shorter."
   fix: "rotate._plan_line leaves the plan line out of a capped brief that has no room. Set aside the pull request that added the long row (fieldkit ship ready PR --pending WHY) and declare it again after the repair is on main."
+
+- id: ci-proof-job-lost-its-runner-on-a-program-left-spinning
+  pattern: "with this swap the test never ends \\(stopped after [0-9]+ s\\)"
+  whole_log: true
+  gate: tests/test_mutate_stops_what_a_test_started.py
+  source: "proofs runs of 2026-12-24, 12-25 and 12-26 (the newest: 51935215910): one prove job of 24 each night, two hours, then GitHub's line that the hosted runner lost communication"
+  cause: "A proof broke the rule that stops a program; the program the test started kept spinning, held the test's output open and a processor busy. The runner started the test with a limit that stops only the test process."
+  fix: "mutate.run_test stops every program below the test at the limit and after its end. A row that still says the test never ends needs a swap that lets the test end, or a bound in the test itself."

@@ -1,0 +1,17 @@
+# G19.189: the proof runner stops what a test started. Every row must be CAUGHT:
+#   fieldkit mutate --plan tests/mutate_stops_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mutate_stops_what_a_test_started.py
+- file: fieldkit/method/mutate.py
+  swap: ["                below.stop()\n                proc.kill()", "                proc.kill()"]
+  why: a test stopped at its bound leaves its spinning program on the machine
+- file: fieldkit/method/mutate.py
+  swap: ["    below.stop()\n    return proc.returncode == 0", "    return proc.returncode == 0"]
+  why: a program a finished test left running is never stopped
+- file: fieldkit/method/mutate.py
+  swap: ["            below.look()\n            if proc.poll() is not None:", "            if proc.poll() is not None:"]
+  why: nothing is written down while the test runs, so after its end nothing can be found
+- file: fieldkit/method/mutate.py
+  swap: ["            if proc.poll() is not None:        # the test ended", "            if False:        # the test ended"]
+  why: a finished test whose leftover holds its output open is waited for until the bound and proves nothing
+- file: fieldkit/method/mutate.py
+  swap: ["            elif time.monotonic() >= end:\n                below.stop()", "            elif False:\n                below.stop()"]
+  why: a test that never ends is waited for without a bound
