@@ -130,24 +130,33 @@ def _verb_first(argv):
     return argv
 
 
+def _ask_rust(argv):
+    """-> the finished Rust answer, None when Rust did no work (absent, too old, cannot start, unknown option), or an
+    int exit code when Rust started and failed (never run the work a second time)."""
+    try:
+        r = rust_run(argv, timeout=None)              # a person's command: never killed on the clock (slow disk, `find --text`)
+    except (RuntimeError, OSError) as exc:
+        log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
+        return None
+    except Exception as exc:
+        log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
+        sys.stderr.write(f"agent-sessions {argv[0]}: the reader stopped ({type(exc).__name__}); nothing was run twice\n")
+        return 1
+    return None if r.returncode == 2 and "unknown option" in (r.stderr or "") else r
+
+
 def agent_sessions_main(argv):
-    """The one front of `fk agent-sessions` (G17.29): the Rust reader answers; the old Python reader only when the
-    program is absent, too old, or does not take an option. Returns the exit code."""
+    """The one front of `fk agent-sessions` (G17.29): the Rust reader answers; the old Python reader only when Rust did
+    no work. Returns the exit code."""
     argv = _verb_first(list(argv))
     if argv[:1] and argv[0] in RUST_VERBS and "control" not in argv[:2]:
-        try:
-            r = rust_run(argv, timeout=None)          # a person's command: never killed on the clock (slow disk, `find --text`)
-        except (RuntimeError, OSError) as exc:        # Rust did no work (absent, too old, switched off, cannot start): old reader
-            log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
-        except Exception as exc:                      # Rust started and failed: never run the work a second time
-            log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
-            sys.stderr.write(f"agent-sessions {argv[0]}: the reader stopped ({type(exc).__name__}); nothing was run twice\n")
-            return 1
-        else:
-            if not (r.returncode == 2 and "unknown option" in (r.stderr or "")):
-                sys.stdout.write(r.stdout or "")
-                sys.stderr.write(r.stderr or "")
-                return r.returncode
+        r = _ask_rust(argv)
+        if isinstance(r, int):
+            return r
+        if r is not None:
+            sys.stdout.write(r.stdout or "")
+            sys.stderr.write(r.stderr or "")
+            return r.returncode
     from fieldkit.agentsessions import cli as old
     return old.main(argv)
 
