@@ -715,6 +715,11 @@ rules:
     cost: "2026-12-22: a job's answer to 'the model table still names Opus 5.5' swapped the model in 21 lines of fieldkit/lifecycle/profiles.yaml (roles, ceilings, the ladder steps), the day the owner said he finds the new model worse."
     do: "The name and price tables learn a new model id. Which model a profile chooses is one owner yes/no in the inbox."
     proof: "open: no gate refuses a changed roles, ceiling or pairs line in profiles.yaml without the owner's signature"
+  - id: loop.a-hard-job-names-the-model-it-got
+    dont: "Start a hard job on a cheaper model than the level says and print nothing, or let a short model name mean a model that is not allowed."
+    cost: "2026-12-26: `task start --difficulty hard` took the table's opus-5-6 while only opus-5-5 was allowed (the owner's exception); the job ran on sonnet-5-5 in silence, and `--model opus` was refused without the spelling that works."
+    do: "the level is kept through the start (tasks._start), jobmodel.decide picks the allowed model of the same family (_allowed_pick), a short family name means that model, a refusal names `use --model ID`, and the start prints one line naming the model it uses."
+    proof: "tests/test_hard_start.py"
   - id: ci.no-hand-run-test-script
     dont: "Write a script that imports test modules and runs them in the editing process, or keep one as a tool."
     cost: "2026-12-22: the same hand-run script was written four times in one day (door, dont, song, a general one), and the last wrote test rows into the real job ledger because the tests expect a runner that points them at a temp folder."
