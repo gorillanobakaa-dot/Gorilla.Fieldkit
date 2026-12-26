@@ -1,0 +1,9 @@
+problem: The owner asked whether experience is added to the harness and could not see it; a session had to count git by hand.
+without_it: Lessons pile up as rules and steps that nobody sees, so nobody can tell whether the harness learns.
+analogy: A shop's ledger of new tools and new safety notes added this week, read in one glance.
+it_term: read-only git history aggregation over the rule, cookbook, test, gate and signature files
+protects_against: A harness that grows unseen, and hand counts that differ from one session to the next.
+how_it_works: One git log per file class lists what was added in the days asked; moved tests are not counted; counts are grouped by harness and the newest five of each kind are shown with the date.
+limits: It counts additions in git, not whether a rule works; a harness that no domain names shows as other.
+owner_words:
+- Is any experience added to the harness? (owner 2026-12-26, asked, could not see it)

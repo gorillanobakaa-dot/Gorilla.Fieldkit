@@ -6143,6 +6143,26 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "G15.4 (owner 2026-12-19): the same check also reads the mistake registry fieldkit/method/mistakes.yaml (fk mistake ID records one; a mistake seen twice needs every barrier or a written reason; tests/test_mistakes.py). Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
 
+- id: lessons-learned
+  title: "What the harness learned in the last days: new rules, cookbook steps, tests, gates and signatures by harness, the newest five of each, from git alone (fk learned --days N)"
+  harness: fieldkit
+  doors: {tui: null, tui_why: "it prints one short screen of counts and names"}
+  entry: [python, -m, fieldkit, lessons, learned]
+  path: ${FIELDKIT}/fieldkit/method/learned.py
+  inputs: [{name: days, flag: --days, type: int, required: false, help: "how many days back (default 7)"}, {name: json, flag: --json, type: flag, required: false, help: "JSON"}]
+  effects: []
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  exits: {3: "git could not be read: the line says NOT CHECKED"}
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_learned.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  person:
+    holds: ["whether the harness learns anything", "how many days back to look"]
+    twice: "the second run prints the same answer; it only reads git"
+  notes: "Born 2026-12-26: the owner could not see whether experience reaches the harness. One git log per file class, never per commit; a test that was only moved is not counted. Mutation plan tests/learned_mutations.yaml. NOT verified: the count on Linux outside CI."
+
 - id: lessons-add
   title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
   harness: fieldkit

@@ -1881,3 +1881,8 @@ rules:
     cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
     do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-count-the-owner-asks-for-is-one-command
+    dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
+    cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."
+    do: "`fk learned --days N` (fieldkit/method/learned.py) counts new rules, steps, tests, gates and signatures by harness from one git log per file class, no model, no network."
+    proof: "tests/test_learned.py"

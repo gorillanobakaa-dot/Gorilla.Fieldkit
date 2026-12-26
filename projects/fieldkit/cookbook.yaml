@@ -119,6 +119,11 @@ procedures:
       - {id: S2, does: "Add moving=True to that fieldkit.proc.run call, so only standing still ends it, and catch TimeoutExpired so the rest of the work goes on.", say: {es: "Añade moving=True a esa llamada de fieldkit.proc.run, para que solo la pare estar quieta, y captura TimeoutExpired para que siga el resto del trabajo.", it: "Aggiungi moving=True a quella chiamata di fieldkit.proc.run, così la ferma solo lo stare immobile, e cattura TimeoutExpired perché il resto del lavoro continui.", pt: "Adicione moving=True a essa chamada de fieldkit.proc.run, para que só ficar parada a encerre, e capture TimeoutExpired para o resto do trabalho seguir.", ro: "Adaugă moving=True la acel apel fieldkit.proc.run, ca doar statul pe loc să îl oprească, și prinde TimeoutExpired ca restul muncii să meargă mai departe."},
          uses: github/preflight, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_proc_idle.py]}
 
+  - id: what-was-learned
+    title: "The owner asks what the harness learned: count it from git, never by hand"
+    steps:
+      - {id: W1, does: "Run the one command for the days asked: new rules, cookbook steps, tests, gates and signatures by harness, the newest five of each.", run: "fieldkit lessons learned --days 2", check: "fieldkit lessons learned --days 2", systems: [linux, windows], next: null, enforced_by: [ci:test_learned.py]}
+
   - id: keeper-silent
     title: "The keeper is on but does nothing: see whether it rests, and what the last round cost"
     steps:

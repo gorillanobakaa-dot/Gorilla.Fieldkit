@@ -426,11 +426,38 @@ def collect(folder=None, globs=None):
     return sorted(out, key=lambda r: -r["modified"])
 
 
+def _cmd_collect(a):
+    rows = collect()
+    total = sum(r["lessons"] for r in rows)
+    if a.json:
+        print(json.dumps({"files": rows, "lessons": total, "shared": str(notes_dir())}))
+    else:
+        for r in rows:
+            print(f"{r['lessons']:4d}  {r['source']:6s}  {r['file']}")
+        print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
+              + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
+                 'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
+    return 0
+
+
+def _cmd_learned(a):
+    from . import learned
+    try:
+        res = learned.learned(days=a.days)
+    except RuntimeError as e:
+        nxt = "run it inside the Fieldkit checkout"
+        print(json.dumps({"error": str(e), "not_checked": True, "next": nxt}) if a.json
+              else f"NOT CHECKED: {e}\nNEXT: {nxt}")
+        return 3
+    print(json.dumps(res) if a.json else "\n".join(learned.lines(res)))
+    return 3 if res["not_checked"] else 0
+
+
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck", "slip", "mistake",
-                                           "dont"])
+                                           "dont", "learned"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -453,17 +480,7 @@ def main(argv=None, prog="fieldkit lessons"):
         print(json.dumps({"file": str(p)}) if a.json else f"LESSON KEPT in {p}\nNEXT: fieldkit lessons collect")
         return 0
     if a.action == "collect":
-        rows = collect()
-        total = sum(r["lessons"] for r in rows)
-        if a.json:
-            print(json.dumps({"files": rows, "lessons": total, "shared": str(notes_dir())}))
-        else:
-            for r in rows:
-                print(f"{r['lessons']:4d}  {r['source']:6s}  {r['file']}")
-            print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
-                  + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
-                     'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
-        return 0
+        return _cmd_collect(a)
     if a.action == "slip":
         if len(a.text) != 1:
             ap.error("slip takes one signature id (fieldkit lessons slip ID --evidence TEXT)")
@@ -486,6 +503,8 @@ def main(argv=None, prog="fieldkit lessons"):
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
         return 0
+    if a.action == "learned":
+        return _cmd_learned(a)
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:
