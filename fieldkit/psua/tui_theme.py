@@ -10,26 +10,37 @@ from tempfile import NamedTemporaryFile
 
 from fieldkit.core import heldfile
 
-DEFAULT_THEME = "psua-amber"  # the colours live once, in fieldkit/ui/palette.yaml
+DEFAULT_THEME = "psua-amber"
 
+# The default remains usable in a copied installation that lacks the catalog.
+_AMBER = {
+    "id": DEFAULT_THEME, "name": "PSUA Amber", "surface": "#0F1117", "body": "#E8EDF5",
+    "masthead": ("#F8FAFC", "#123157"), "section": ("#FFFFFF", "#1D6FD1"),
+    "command": ("#F8FAFC", "#183451"), "primary_focus": ("#111827", "#F59E0B"),
+    "control_focus": ("#0F172A", "#38BDF8"), "row_focus": ("#000000", "#FFAFD7"),
+    "info": "#93C5FD", "muted": "#A7B3C5", "success": "#86EFAC", "warning": "#FCD34D",
+    "error": "#FCA5A5", "protected": "#E9D5FF", "divider": "#7288A2",
+}
 _FILLED = {"masthead", "section", "command", "primary_focus", "control_focus", "row_focus"}
 _BOLD = _FILLED - {"row_focus"} | {"body_bold"}
-_TEXT_ROLES = ("surface", "body", "info", "muted", "success", "warning", "error", "protected", "divider")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
 
 
-def _valid_theme(row: dict) -> bool:
-    """A theme has a pair of colours for each filled role and a #RRGGBB for each text role."""
-    if not all(isinstance(row.get(role), list) and len(row[role]) == 2 for role in _FILLED):
-        return False
-    colors = [row.get(role) for role in _TEXT_ROLES]
-    colors.extend(color for role in _FILLED for color in row[role])
-    return all(isinstance(color, str) and _HEX.fullmatch(color) for color in colors)
-
-
 def _load_catalog() -> dict:
-    from fieldkit.ui.theme import themes
-    return {row["id"]: row for row in themes().values() if _valid_theme(row)}
+    from fieldkit.ui.theme import themes  # the colours live once, in fieldkit/ui/palette.yaml
+    rows = list(themes().values())
+    result = {DEFAULT_THEME: _AMBER}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not isinstance(row.get("name"), str):
+            continue
+        if not all(isinstance(row.get(role), list) and len(row[role]) == 2 for role in _FILLED):
+            continue
+        text_roles = _AMBER.keys() - _FILLED - {"id", "name"}
+        colors = [row.get(role) for role in text_roles]
+        colors.extend(color for role in _FILLED for color in row[role])
+        if all(isinstance(color, str) and _HEX.fullmatch(color) for color in colors):
+            result[row["id"]] = row
+    return result
 
 
 THEMES = _load_catalog()
