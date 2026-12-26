@@ -1427,11 +1427,11 @@ def test_drop_member_writes_the_gate_signature_and_both_callers_ask_again_when_i
         def batch_prs(self):
             return [{"number": 7}]
 
-    def held():
+    def asked():                                      # each caller answers alone: joined, one could hide the other
         run_left = batch.run(repo, GH(), pol={"max": 5}, max_n=5)["left"]
         new = batch.newly_green(repo, GH(), {"max": 5}, 5, None, {"collected": [], "left": []}, [])
-        return [x["pr"] for x in run_left] == [7] and new == []
+        return [x["pr"] for x in run_left], [m["pr"] for m in new]
 
-    assert held()                                     # same gate list: waits for a new commit, in both callers
+    assert asked() == ([7], [])                       # same gate list: both callers wait for a new commit
     gates.write_text("gates: [a, b]\n", encoding="utf-8")
-    assert not held()                                 # gate list changed: asked again, in both callers
+    assert asked() == ([], [7])                       # gate list changed: both callers ask again
