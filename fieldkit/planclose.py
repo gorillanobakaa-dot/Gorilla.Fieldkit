@@ -392,7 +392,7 @@ def _finish(root, folder):
     k = list(went.values())
     counts = {"rows": len(k) - k.count("alias"), "done": k.count("done"), "dropped": k.count("dropped"), "carried": k.count("carried")}
     sha = hashlib.sha256((folder / SUMS).read_bytes()).hexdigest()
-    end = re.sub(r"-\d+$", "", folder.name.split("--")[-1])
+    end = folder.name.split("--")[-1][:10]                  # YYYY-MM-DD, without a -2 of a second close that day
     write_page(root, end, page(root)["closed"] + [{"name": folder.name, "sha": sha, **counts}])
     return {"name": folder.name, "sha": sha, **counts}
 
@@ -443,7 +443,7 @@ def close(root, answers, by, end=None):
     went = _build(root, stage, answers, by)
     _write_plan_page(stage, name, start, end, went, answers, by)
     write_sums(stage)
-    os.replace(stage, root / CLOSED / name)
+    stage.rename(root / CLOSED / name)                      # a folder, to a name that is free: one step
     return _finish(root, root / CLOSED / name)
 
 
