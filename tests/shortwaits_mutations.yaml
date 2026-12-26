@@ -1,0 +1,13 @@
+# fieldkit mutate --plan tests/shortwaits_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_shortwaits_gate.py tests/test_slow_first_sign.py
+- file: fieldkit/method/shortwaits.py
+  swap: ["        if n > allowed.get(f.name, 0):\n            out[rel]", "        if False:\n            out[rel]"]
+  why: a test file over its allowance is named at the push
+- file: fieldkit/method/shortwaits.py
+  swap: ["            out[rel] = (n, allowed.get(f.name, 0))", "            out[rel] = (n, 0)"]
+  why: the finding says how many the file may keep
+- file: fieldkit/method/shortwaits.py
+  swap: ["    if allowed is None or r.returncode:", "    if r.returncode:"]
+  why: a repository without the count is left to CI, never refused
+- file: fieldkit/method/shortwaits.py
+  swap: ['if kw.arg == "timeout" and _short(kw.value))', 'if kw.arg == "timeout" and False)']
+  why: a short fixed timeout is seen by the detector
