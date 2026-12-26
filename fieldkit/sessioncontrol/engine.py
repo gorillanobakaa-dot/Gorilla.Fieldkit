@@ -106,10 +106,9 @@ def _knows(audit, exe):
     return _KNOWS[str(exe)]
 
 
-def rust_reader(home=None):
-    """-> (rows, problems) from `gorilla-audit agent-sessions list --json`, the same rows the old reader gives.
-    Raises when the program is absent, too old for the verb, slow, or answers something unreadable.
-    FIELDKIT_SESSIONS_READER=python keeps the old reader (a switch for a person who wants it)."""
+def rust_run(argv, timeout=120):  # waiter: callers fall back to the old reader (read-only call, no session is touched)
+    """Run `gorilla-audit agent-sessions ARGV...` -> CompletedProcess. Raises RuntimeError when the program is absent,
+    too old for the verb, or FIELDKIT_SESSIONS_READER=python (a switch for a person who wants the old reader)."""
     if os.environ.get("FIELDKIT_SESSIONS_READER", "").lower() == "python":
         raise RuntimeError("FIELDKIT_SESSIONS_READER=python")
     from fieldkit import proc as fkproc
@@ -117,8 +116,55 @@ def rust_reader(home=None):
     exe = next((c for c in audit.binaries() if _knows(audit, c)), None)
     if exe is None:
         raise RuntimeError("no gorilla-audit here that knows agent-sessions")
-    cmd = [str(exe), "agent-sessions", "list", "--json"] + (["--home", str(home)] if home else [])
-    r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)  # waiter: the board reader gives up and falls back to the old reader (a read-only call, no session is touched)
+    return fkproc.run([str(exe), "agent-sessions", *argv], capture_output=True, text=True, encoding="utf-8",
+                      errors="replace", timeout=timeout)  # waiter: callers fall back to the old reader (read-only call)
+
+
+RUST_VERBS = ("agents", "list", "find", "read", "export", "export-all", "table", "current")
+
+
+def _verb_first(argv):
+    """`--json list` -> `list --json`: the verb is the first word that is not an option (the Rust reader takes it first)."""
+    if argv[:1] == ["--json"] and len(argv) > 1 and argv[1] in RUST_VERBS:
+        return [argv[1], "--json", *argv[2:]]
+    return argv
+
+
+def _ask_rust(argv):
+    """-> the finished Rust answer, None when Rust did no work (absent, too old, cannot start, unknown option), or an
+    int exit code when Rust started and failed (never run the work a second time)."""
+    try:
+        r = rust_run(argv, timeout=None)              # a person's command: never killed on the clock (slow disk, `find --text`)
+    except (RuntimeError, OSError) as exc:
+        log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
+        return None
+    except Exception as exc:
+        log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
+        sys.stderr.write(f"agent-sessions {argv[0]}: the reader stopped ({type(exc).__name__}); nothing was run twice\n")
+        return 1
+    return None if r.returncode == 2 and "unknown option" in (r.stderr or "") else r
+
+
+def agent_sessions_main(argv):
+    """The one front of `fk agent-sessions` (G17.29): the Rust reader answers; the old Python reader only when Rust did
+    no work. Returns the exit code."""
+    argv = _verb_first(list(argv))
+    if argv[:1] and argv[0] in RUST_VERBS and "control" not in argv[:2]:
+        r = _ask_rust(argv)
+        if isinstance(r, int):
+            return r
+        if r is not None:
+            sys.stdout.write(r.stdout or "")
+            sys.stderr.write(r.stderr or "")
+            return r.returncode
+    from fieldkit.agentsessions import cli as old
+    return old.main(argv)
+
+
+def rust_reader(home=None):
+    """-> (rows, problems) from `gorilla-audit agent-sessions list --json`, the same rows the old reader gives.
+    Raises when the program is absent, too old for the verb, slow, or answers something unreadable."""
+    r = rust_run(["list", "--json"] + (["--home", str(home)] if home else []))
     if r.returncode != 0:
         raise RuntimeError(f"exit {r.returncode}: {(r.stderr or '').strip()[:200]}")
     data = json.loads(r.stdout)

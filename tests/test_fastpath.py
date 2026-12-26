@@ -418,8 +418,114 @@ def test_g19_174_main_red_names_every_failed_job_of_the_newest_red_run():
                      {"name": "linux-test-history-1", "conclusion": "failure"}]}
     assert mainred.failed_jobs_of(GH(jobs), runs, "a" * 40) == ["linux-test-history-1", "windows-test-history-1"]
     assert mainred.failed_jobs_of(GH(None), runs, "a" * 40) is None, "GitHub did not answer: not an empty list"
+    assert mainred.failed_jobs_of(GH(jobs), runs, "c" * 40) is None, "no run found: nobody checked, so not 'no failed job'"
     r = {"state": "red", "pending": False, "first_red": "a" * 40, "last_green": "b" * 40, "url": "u", "merges": [],
          "failed_jobs": ["linux-test-history-1", "windows-test-history-1"]}
     assert "windows-test-history-1" in "\n".join(mainred.describe(r))
     r["failed_jobs"] = None
     assert "NOT CHECKED" in "\n".join(mainred.describe(r))
+
+
+def _package(root, files):
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+
+
+def test_g19_174_a_verb_is_tied_to_each_file_its_words_are_handed_to(tmp_path, monkeypatch):
+    """planrows.py holds the row folder and answers `plan row`, but only plan.py was tied to the verb."""
+    _package(tmp_path, {
+        "fieldkit/cli.py": 'def main(args):\n    if args[:1] == ["plan"]:\n        from . import plan\n        return plan.main(args[1:])\n',
+        "fieldkit/plan.py": "from . import rows, plumbing\nplumbing.run()\ndef main(argv):\n    return rows.cli(argv)\n",
+        "fieldkit/rows.py": "def cli(argv):\n    from .closing import main as close\n    return close(argv)\n",
+        "fieldkit/closing.py": "def main(argv):\n    return 0\n", "fieldkit/plumbing.py": "def run():\n    pass\n",
+        ".github/e2e/one.py": 'run([sys.executable, "-m", "fieldkit", "plan", "row"])\n'})
+    monkeypatch.chdir(tmp_path)
+    assert e2e.verb_readers() == {f"fieldkit/{n}.py": {".github/e2e/one.py"} for n in ("plan", "rows", "closing")}, \
+        "a file that is only used (plumbing.py) selects nothing: following every import costs far more"
+
+
+def test_g19_174_a_verb_of_a_table_and_a_verb_with_a_parser_have_their_files(tmp_path, monkeypatch):
+    _package(tmp_path, {
+        "fieldkit/cli.py": 'METHODS = {"default-terminal": ("default_terminal", "text")}\n'
+                           'LESSON_TOOLS = {"ff-x": ("fieldkit.firefox.x", "text")}\n'
+                           "def _state(a):\n    from .reports import jobstate\n"
+                           "def cmd_sitrep(a):\n    from . import sitrep\n    return _state(a)\n"
+                           "def cmd_other(a):\n    from . import other\n"
+                           "def build_parser():\n"
+                           '    st = sub.add_parser("sitrep")\n    st.set_defaults(fn=cmd_sitrep)\n'
+                           '    st = sub.add_parser("other")\n    st.set_defaults(fn=cmd_other)\n'
+                           '    sub.add_parser("third").set_defaults(fn=cmd_other)\n',
+        **{f"fieldkit/{n}.py": "" for n in ("method/default_terminal", "firefox/x", "reports/jobstate", "sitrep", "other")}})
+    monkeypatch.chdir(tmp_path)
+    assert e2e.verb_code() == {
+        "default-terminal": {"fieldkit/method/default_terminal.py"}, "ff-x": {"fieldkit/firefox/x.py"},
+        "sitrep": {"fieldkit/sitrep.py", "fieldkit/reports/jobstate.py"}, "other": {"fieldkit/other.py"},
+        "third": {"fieldkit/other.py"}}
+    assert set(e2e.verb_code({"other"})) == {"other"}
+
+
+def test_g19_174_a_helper_that_passes_its_words_on_names_the_verb(tmp_path):
+    script = tmp_path / "s.py"
+    script.write_text('def fk(env, *args):\n    run([sys.executable, "-m", "fieldkit", *args], env)\n'
+                      'def git(*args):\n    run(["git", *args])\n'
+                      'fk({}, "plan", "master")\ngit("push")\n', encoding="utf-8")
+    assert e2e.verbs_used(script) == {"plan"}
+
+
+def test_g19_174_the_files_behind_plan_select_both_scripts_that_run_it(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    want = {f"e2e-{s}-{o}" for s in ("fast-path", "one-master-plan") for o in ("linux", "windows")}
+    monkeypatch.setattr(e2e, "readers", dict)                   # by the command alone, not by an import
+    ties = e2e.verb_readers()
+    monkeypatch.setattr(e2e, "verb_readers", lambda: ties)
+    for name in ("plan", "planrows", "planclose", "plan_progress", "masterplan"):
+        got = e2e.select([f"fieldkit/{name}.py"])
+        assert want <= set(got["e2e"]) | set(got["e2e_l15"]), name
+    for script, file in (("ship_preflight", "method/shippreflight"), ("sitrep_state", "reports/jobstate"),
+                         ("lessons", "method/lessons"), ("powertoys", "method/powertoys"), ("mcp_remote", "method/mcp_remote"),
+                         ("default_terminal", "method/default_terminal"), ("installer_test", "buildh/cli")):
+        assert f".github/e2e/{script}.py" in ties.get(f"fieldkit/{file}.py", ()), script
+
+
+def _red(sha, jobs):
+    return {"state": "red", "pending": False, "first_red": "a" * 40, "newest_red": sha * 40, "last_green": "b" * 40,
+            "url": "u", "merges": [], "failed_jobs": jobs}
+
+
+def test_g19_174_zero_is_told_every_failed_job_once_per_red_run_also_while_a_fix_job_runs():
+    jobs = [f"job-{i:02d}" for i in range(15)]
+    seen = {"mainred:x": {"at": 0, "job": "T-1", "n": 1}}         # a fix job exists: it was silent then
+    ctx = {"now": 100, "wake": []}
+    mainred._said_red(_red("a", jobs), {}, seen, ctx)
+    mainred._said_red(_red("a", jobs), {}, seen, ctx)
+    assert len(ctx["wake"]) == 1, "said once for one run"
+    assert all(j in ctx["wake"][0]["line"] for j in jobs), "none is cut off"
+    mainred._said_red(_red("c", ["the-second-one"]), {}, seen, ctx)       # the next run of main, after the repair merged
+    assert len(ctx["wake"]) == 2 and "the-second-one" in ctx["wake"][1]["line"]
+    mainred._said_red(_red("d", None), {}, seen, ctx)
+    mainred._said_red(_red("d", None), {}, seen, ctx)
+    assert len(ctx["wake"]) == 3 and "NOT CHECKED" in ctx["wake"][2]["line"]
+    mainred._said_red(_red("d", ["read-later"]), {}, seen, ctx)
+    mainred._said_red(_red("d", None), {}, seen, ctx)
+    assert len(ctx["wake"]) == 4 and "read-later" in ctx["wake"][3]["line"], "names once GitHub answers, then quiet"
+    mainred._said_red(dict(_red("d", []), state="green"), {}, seen, ctx)
+    assert not [k for k in seen if k.startswith("told:")], "a green main forgets the streak"
+
+
+def test_g19_174_the_failed_jobs_are_read_when_no_green_run_is_known_and_when_github_refuses():
+    class GH:
+        slug, jobs = "o/r", {"jobs": [{"name": "x", "conclusion": "failure"}]}
+
+        def _json(self, *a):
+            if a[:2] == ("run", "list"):
+                return [{"status": "completed", "conclusion": "failure", "headSha": "a" * 40, "event": "push", "databaseId": 7}]
+            if self.jobs is None:
+                raise RuntimeError("gh run view: 502")
+            return self.jobs
+    gh = GH()
+    r = mainred.read(gh)
+    assert not r["last_green"] and r["failed_jobs"] == ["x"]
+    gh.jobs = None
+    assert mainred.read(gh)["failed_jobs"] is None
+    assert "names none" in "\n".join(mainred.describe(dict(r, failed_jobs=[])))

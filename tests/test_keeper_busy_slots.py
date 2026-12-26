@@ -83,6 +83,20 @@ def test_3_a_wake_reaches_zero_by_note_and_a_red_pr_is_started_by_the_keeper_whe
     assert len(env.started) == 1
 
 
+def test_3b_the_failed_jobs_of_main_reach_zero_uncut(env):
+    """G19.174: the note to Zero cut each line at 140 characters, so the second failed job of main was lost there."""
+    notes, jobs = [], [f"windows-test-history-{i}" for i in range(20)]
+    env.wake_zero = notes.append
+    env.status.write_text(rows_status(0), encoding="utf-8")
+    env.main_state = lambda: {"state": "red", "pending": True, "newer_head": True, "first_red": "a" * 40, "newest_red": "a" * 40,
+                              "last_green": "b" * 40, "url": "u", "merges": [], "failed_jobs": jobs}
+    cfg = {**CFG, "rules": {**CFG["rules"], "main_red": {"enabled": True, "cancel_rest": False}}}
+    keeper.tick(env, cfg, NOW)
+    assert len(notes) == 1 and all(j in notes[0] for j in jobs), notes
+    keeper.tick(env, cfg, NOW + 300)
+    assert len(notes) == 1, "said once for one run"
+
+
 def test_4_a_died_job_whose_checkpoint_says_done_is_never_restarted(env, tmp_path):
     brief, wt = tmp_path / "b.md", tmp_path / "wt"
     brief.write_text("# job\nPLAN ITEM: G15.4\n", encoding="utf-8")
