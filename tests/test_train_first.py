@@ -90,10 +90,13 @@ BATCH = (9, "night/batch-1", "batch 1: 4 PRs", "MERGEABLE", ["dont.yaml", "z.py"
 
 
 def test_a_direct_merge_never_goes_under_a_batch_with_the_same_file(monkeypatch):
-    """2026-12-24, batch 3212: green, then refused by GitHub for a file a direct merge had changed meanwhile."""
+    """2026-12-24, batch 3212: green, then refused by GitHub for a file a direct merge had changed meanwhile.
+    G19.178: the direct merge now waits for the batch, shared file or not. A batch that outlasts the wait: the waiter
+    gives up, merges nothing, cancels nothing and names the batch. The wait runs on a made-up clock: with the real
+    one this test slept in CI until the stall watch stopped it (2026-12-26, 291 s without progress)."""
     seen = _cli(monkeypatch, None, ["--merge", "--direct"], under=_Prs([MINE, BATCH]))
-    assert seen["merge"] is False and seen["r"]["train"]["batch"] == 9 and seen["r"]["train"]["files"] == ["dont.yaml"]
-    assert "dont.yaml" in seen["r"]["next"]
+    assert seen["merge"] is False and seen["r"]["train"]["batch"] == 9 and seen["naps"] >= 1
+    assert "batch #9 is in its tests" in seen["r"]["next"] and "stays open" in seen["r"]["next"]
 
 
 @pytest.mark.parametrize("name,rows", [
@@ -150,6 +153,12 @@ def _cli(monkeypatch, takes, argv, state="green", under=None):
         return {"pr": n, "branch": "fix/a-change", "head": "a" * 40, "ok": True, "state": "merged" if merge else state,
                 "next": "old next"}
 
+    real, ticks = train._direct_merge, iter(range(0, 10 ** 9, 60))
+
+    def direct(gh, a):                              # the wait for a batch: a made-up clock, never a real sleep
+        return real(gh, a, sleep=lambda s: seen.update(naps=seen.get("naps", 0) + 1), clock=ticks.__next__)
+
+    monkeypatch.setattr(train, "_direct_merge", direct)
     monkeypatch.setattr(train, "ci_wait", waited)
     monkeypatch.setattr(batch, "BatchGH", lambda repo: under or _Prs([]))
     monkeypatch.setattr(train, "emit", lambda r, as_json, lines: seen.update(r=r))
