@@ -18,6 +18,7 @@ diagnosis-method-is-part-of-the-repair: {where: fieldkit/method/dont.yaml, token
 dual-use-human-and-model: {where: rules/CORE.md, token: "dual use", how: rule}
 economy-default-model-profiles: {where: rules/CORE.md, token: "Workers on Sonnet", how: rule}
 emergency-repair-all-projects: {where: AGENTS.md, token: "emerge repair", how: rule}
+every-question-on-the-first-screen: {where: fieldkit/method/dont.yaml, token: "the-question-is-on-the-first-screen", how: don't-list rule}
 explain-adhd-layman: {where: rules/CORE.md, token: "ADHD", how: rule}
 explain-in-romanian: {where: fieldkit/academic/languages.yaml, token: "romanian", how: rule}
 fan-failsafe-max: {where: fieldkit/capture/corrections.yaml, token: "fan failsafe to max", how: correction gate}
