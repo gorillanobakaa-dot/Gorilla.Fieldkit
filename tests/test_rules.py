@@ -55,7 +55,7 @@ def test_size_and_repeats_fail(tmp_path):
     block = rules.core_block(ROOT)
     big = tmp_path / "CLAUDE.md"
     big.write_text(block + "\n" + "x" * rules.LIMIT, encoding="utf-8")
-    assert "over the 8192 limit" in rules.check_file(big, block, "global")["problems"][0]
+    assert "over the 8320 limit" in rules.check_file(big, block, "global")["problems"][0]
     proj = tmp_path / "AGENTS.md"
     proj.write_text("# project\n" + rules._core_lines(block)[3] + "\n", encoding="utf-8")
     assert "repeats the core (1 line(s))" in rules.check_file(proj, block, "project")["problems"][0]
@@ -205,7 +205,7 @@ def test_core_block_leaves_room_for_each_agent_own_section():
 
 def test_every_installed_global_file_leaves_room_for_the_local_block(home):
     """G11.45: core + agent tail + lifecycle + rotate, as installed, must leave 340 bytes under the limit
-    for the machine's local block (owner and devices, about 336 bytes), or Codex/Gemini/Kiro pass 8192."""
+    for the machine's local block (owner and devices, about 336 bytes), or Codex/Gemini/Kiro pass 8320."""
     for p in rules.global_files(home).values():
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text("", encoding="utf-8")
@@ -216,7 +216,7 @@ def test_every_installed_global_file_leaves_room_for_the_local_block(home):
 
 
 def test_crlf_never_pushes_an_installed_file_over_the_limit(tmp_path, monkeypatch):
-    """G11.45: a Windows file kept its CRLF and went over 8192 bytes where a fresh (LF) install fits; install writes LF
+    """G11.45: a Windows file kept its CRLF and went over 8320 bytes where a fresh (LF) install fits; install writes LF
     then. A file that fits with CRLF keeps CRLF."""
     home = tmp_path / "home"
     (home / ".codex").mkdir(parents=True)
