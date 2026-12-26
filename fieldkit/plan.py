@@ -158,7 +158,7 @@ def master_next(root):
 def next_(root=None, run=fkproc.run):
     """-> {"phase", "open", "done", "line", ...}: the first phase with an open item, and the plan's one line."""
     root = Path(root or ROOT)
-    if (root / planrows.FOLDER).is_dir():            # the ONE master plan (fk master); HARNESS-PLAN.md is history
+    if (root / planrows.OPEN).is_dir():            # the ONE master plan (fk master); HARNESS-PLAN.md is history
         return master_next(root)
     p = root / PLAN
     if not p.is_file():
@@ -252,6 +252,9 @@ def main(argv=None):
     if argv[:1] == ["master"]:                        # P77: the one master plan (count, generated copy, second-list gate)
         from . import masterplan
         return masterplan.main(argv[1:])
+    if argv[:1] in (["close"], ["closed"]):           # G19.169: a plan ends, is kept unchanged, a blank plan starts
+        from . import planclose
+        return planclose.main(argv)
     if argv[:1] == ["board"]:
         from . import lifecycle
         return lifecycle.main(["board", *argv[1:]])
@@ -272,12 +275,13 @@ def main(argv=None):
         return idle.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit plan", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["next", "progress", "row", "rows", "master", "board", "next-order", "queue", "pool", "gaps", "idle"])
+    ap.add_argument("action", choices=["next", "progress", "row", "rows", "master", "close", "closed", "board", "next-order", "queue", "pool", "gaps", "idle"])
     ap.add_argument("id", nargs="?", help="row: the row id, e.g. G11.44")
     ap.add_argument("--state", help="row: the new state, e.g. 'DONE (PR #12)'")
     ap.add_argument("--text", help="row: what the row asks for")
     ap.add_argument("--check", metavar="BASE", help="rows: exit 3 when this branch edits rows inside a plan table")
     ap.add_argument("--move", metavar="BASE", help="rows: move those edits into row files")
+    ap.add_argument("--tidy", action="store_true", help="rows: move every finished or dropped row from docs/plan/rows to docs/plan/done")
     ap.add_argument("--dups", action="store_true", help="rows: exit 3 when a plan table holds one row id twice")
     ap.add_argument("--write", action="store_true", help="mark the items merges finished DONE in the plan file")
     ap.add_argument("--repo", help="the Fieldkit checkout (default: the one you stand in for row and rows, else this one)")

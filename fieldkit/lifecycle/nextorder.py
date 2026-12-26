@@ -309,7 +309,7 @@ class Ports:
 
     def plan_text(self, rel):
         if rel == MASTER:
-            return master_text(self.cwd if self.cwd and (Path(self.cwd) / "docs/plan/rows").is_dir() else ROOT)
+            return master_text(self.cwd if self.cwd and (Path(self.cwd) / "docs/plan/rows").is_dir()   # planrows.OPEN marks a checkout else ROOT)
         base = Path(self.cwd) if self.cwd and (Path(self.cwd) / rel).is_file() else ROOT
         from .. import planrows
         return planrows.plan_text(rel, base)
@@ -345,7 +345,7 @@ def _master_sig(root, masterplan, planrows):
     h = hashlib.sha256()
     try:
         files = [Path(root) / rel for rel in masterplan.PLAN_FILES]
-        for d in (planrows.private_dir(root), Path(root) / planrows.FOLDER):
+        for d in (planrows.private_dir(root), *(Path(root) / x for x in planrows.WHERE["both"])):
             files += sorted(d.glob("*.md"))
         for f in files:
             try:

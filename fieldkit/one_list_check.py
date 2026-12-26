@@ -8,6 +8,8 @@ a table of three or more plan rows outside docs/plan/rows, a checklist of six or
 says `master-plan: merged` in a comment; a file that is not a list goes in tools/one_list_allow.txt (one glob per line).
 """
 import fnmatch
+from .planrows import OPEN, DONE, CLOSED
+PLAN_FOLDERS = (f"{OPEN}/", f"{DONE}/", f"{CLOSED}/")   # every row of the plan, open, done or closed
 import re
 import subprocess
 import sys
@@ -37,7 +39,7 @@ def second_lists(root):
         allow = []
     out = []
     for rel in files:
-        if not rel.endswith((".md", ".txt", ".yaml", ".yml")) or rel in ONE or rel.startswith("docs/plan/rows/") \
+        if not rel.endswith((".md", ".txt", ".yaml", ".yml")) or rel in ONE or rel.startswith(PLAN_FOLDERS) \
                 or any(fnmatch.fnmatchcase(rel, g) for g in allow):
             continue
         try:

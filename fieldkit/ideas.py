@@ -223,9 +223,10 @@ def _next_plan_id(data, root):
     p = docs_root(root) / "docs" / "HARNESS-PLAN.md"
     if p.is_file():
         used += [int(x) for x in re.findall(r"^\|\s*P(\d+)\s*\|", p.read_text(encoding="utf-8"), re.M)]
-    rows = docs_root(root) / "docs" / "plan" / "rows"       # P144: the master plan's row files count too
-    used += [int(m.group(1)) for f in (rows.glob("P*.md") if rows.is_dir() else ())
-             if (m := re.fullmatch(r"P(\d+)", f.stem))]
+    for rel in planrows.WHERE["both"]:                     # P144: the master plan's row files count too, done ones as well
+        rows = docs_root(root) / rel
+        used += [int(m.group(1)) for f in (rows.glob("P*.md") if rows.is_dir() else ())
+                 if (m := re.fullmatch(r"P(\d+)", f.stem))]
     return f"P{max(used or [0]) + 1}"
 
 
@@ -294,13 +295,13 @@ def _write_row(e, root, partly=()):
     if partly:
         text += f" - partly built in PR {', '.join(partly)}"
     p, _ = planrows.put(e["plan_id"], state="OPEN", text=text, root=root)
-    return f"{planrows.FOLDER}/{p.name}"
+    return f"{planrows.OPEN}/{p.name}"
 
 def _write_brief(e, root, partly=()):
     d = store_dir(root) / "briefs"
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{e['plan_id']}.md"
-    row = e.get("row") or f"docs/plan/rows/{e['plan_id']}.md"
+    row = e.get("row") or f"{planrows.OPEN}/{e['plan_id']}.md"
     p.write_text(
         f"# Plan item {e['plan_id']}: {e['title']}\n\n"
         f"The owner accepted idea {e['id']} on {e['decided']}. Its row of the master plan is {row} (state OPEN, "

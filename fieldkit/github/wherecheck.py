@@ -61,7 +61,7 @@ def main(argv):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.what == "rows":
-        bad = done_without_proof(Path(a.repo) / "docs" / "plan" / "rows")
+        bad = done_without_proof(Path(a.repo) / "docs" / "plan" / "done")      # planrows.DONE: where finished rows live
         print(json.dumps({"done_without_proof": bad}) if a.json else
               "\n".join([f"{len(bad)} rows say DONE with no pull request, commit or check named (source: docs/plan/rows)"]
                         + [f"  {r}" for r in bad[:50]]))

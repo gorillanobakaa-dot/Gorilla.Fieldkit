@@ -39,7 +39,7 @@ def _open(state):
 ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
 # G15.2: a gap row of `fieldkit gaps` (G11.45-<kind>-<key>-<hash>) is a plan row too, so the keeper starts it
 GAP_ROW_ID = re.compile(r"^G11\.45-[a-z0-9-]+$")
-ROWS_REL = "docs/plan/rows"
+ROWS_REL = "docs/plan/rows"         # planrows.OPEN; main_file_rows reads planrows.DONE too
 MAX_TRIES = 4               # owner 2026-12-14: try 1 on the triaged model, every later try on opus at once
 AGAIN_AFTER_TRIES_S = 86400  # past MAX_TRIES a row is never dropped: tried again once a day, Zero told once
 REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
@@ -778,7 +778,7 @@ def _git_row_hits(repo, row, limit=5):
     named = _log_ids(repo, "-E", "--grep=" + row_pattern(row), f"-n{limit + 1}")
     if not named:
         return []
-    born = _log_ids(repo, "--diff-filter=A", "--", f"docs/plan/rows/{row}.md")
+    born = _log_ids(repo, "--diff-filter=A", "--", f"docs/plan/rows/{row}.md", f"docs/plan/done/{row}.md")   # planrows.WHERE both
     return [c for c in named if c not in born][:limit]
 
 
@@ -818,10 +818,12 @@ def _git_main_text(repo, path):
 
 
 def main_file_rows(repo, rel=None):
-    return _once(("rowfiles", str(repo), rel or ROWS_REL), lambda: _main_file_rows(repo, rel or ROWS_REL))
+    from .. import planrows
+    rels = (rel,) if rel else planrows.WHERE["both"]       # G19.166: done rows first, an open row of the same id wins
+    return _once(("rowfiles", str(repo), *rels), lambda: _main_file_rows(repo, rels))
 
 
-def _main_file_rows(repo, rel):
+def _main_file_rows(repo, rels):
     """The row files as origin/main has them -> rows, or None when origin/main cannot be read (no remote, no git): then
     the caller falls back to the files of the checkout. Two git calls whatever the number of rows: the list of files,
     then every text through one `git cat-file --batch`. Read from the checkout, a row merged DONE an hour ago was
@@ -829,7 +831,8 @@ def _main_file_rows(repo, rel):
     import subprocess
     from fieldkit import proc as fkproc
     try:
-        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main", str(rel).replace("\\", "/").rstrip("/") + "/"],
+        ls = fkproc.run(["git", "-C", str(repo), "ls-tree", "origin/main",
+                         *(str(r).replace("\\", "/").rstrip("/") + "/" for r in rels)],
                         capture_output=True, text=True, stdin=subprocess.DEVNULL)   # no clock: a slow disk only takes longer
         if ls.returncode != 0:
             return None
@@ -1419,7 +1422,7 @@ def _part_note(p, row, n, text, pend=None):
     line = f"- {m.group(0).lower() if m else 'part'} merged, PR {n}: the row stays open until the rest is done."
     f = getattr(p, "row_file", None)
     repo = Path(getattr(p, "repo", "") or ".")
-    path = Path(f(row)) if f else repo / planrows.FOLDER / f"{row}.md"
+    path = Path(f(row)) if f else planrows.path_of(row, repo)
     t = pend.held.get(str(path)) if pend is not None else None
     if t is None and not f:
         t = git_main_text(repo, path)                  # main's text: the local checkout may be behind or lack the row
@@ -1439,7 +1442,7 @@ def _mark_done(p, pend, row, master, cell):
     fell behind main (2026-12-22, three rows in one night). -> True when a mark was made or main already has it."""
     from .. import planrows
     repo = Path(getattr(p, "repo", "") or ".")
-    f = repo / planrows.FOLDER / f"{row}.md"
+    f = planrows.path_of(row, repo)
     if hasattr(p, "ship_flips"):
         try:
             text = pend.held.get(str(f)) or git_main_text(repo, f) or pend.read(f)

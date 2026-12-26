@@ -28,7 +28,8 @@ from fieldkit.core.settings import load_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = Path(__file__).with_name("gaps.yaml")
-ROWS = ROOT / "docs" / "plan" / "rows"
+ROWS = ROOT / "docs" / "plan" / "rows"       # planrows.OPEN: a new gap row is unfinished
+DONE_ROWS = ROOT / "docs" / "plan" / "done"  # planrows.DONE: a gap row that was finished is not written again
 
 
 def by_design():
@@ -281,7 +282,7 @@ def rows_here(cwd=None):
     """-> the plan rows of the Fieldkit checkout the caller stands in, else this program's own. 2026-12-24: a job in its
     worktree ran `fieldkit gaps rows --write`; the row landed beside the program, in the installed copy, three times."""
     here = Path(cwd or Path.cwd()).resolve()
-    return next((d / "docs" / "plan" / "rows" for d in (here, *here.parents)
+    return next((d / "docs" / "plan" / "rows" for d in (here, *here.parents)      # planrows.OPEN
                  if (d / "fieldkit" / "gaps" / "__init__.py").is_file()), ROWS)
 
 
@@ -361,7 +362,7 @@ def daily(state_dir, now=None, every_h=24, home=None):
     (d / "rows").mkdir(exist_ok=True)
     found = scan(home)
     closed = close_gone(d, {g["id"] for g in found})
-    new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
+    new = [g for g in found if not (ROWS / f"{g['id']}.md").exists() and not (DONE_ROWS / f"{g['id']}.md").exists() and not (d / "rows" / f"{g['id']}.md").exists()]
     for g in new:
         (d / "rows" / f"{g['id']}.md").write_text(public_text(row_text(g), home), encoding="utf-8")   # a job copies it into git
     stamp.write_text(json.dumps({"at": now, "gaps": len(new), "closed": closed}), encoding="utf-8")

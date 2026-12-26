@@ -26,6 +26,7 @@ from pathlib import Path
 from .core import heldfile
 
 from . import planrows
+from . import planclose
 from . import proc as fkproc
 from fieldkit.core.settings import load_yaml
 
@@ -132,6 +133,13 @@ def left_line(root=None):
     return uilang.say(Path(__file__).with_name("master_words.yaml"), "left", **{k: c[k] for k in ("left", "done", "dropped", "total")})
 
 
+def lifetime_line(root=None):
+    """-> one line over every closed plan, from the counts each CLOSED.md stored; '' when no plan was closed."""
+    life = planclose.lifetime(root or ROOT)
+    return (f"closed plans: {life['plans']}, {life['rows']} rows, {life['done']} done, {life['dropped']} dropped "
+            "(fieldkit plan closed)") if life["plans"] else ""
+
+
 # -- the generated copy ------------------------------------------------------------------------------------------------
 LABELS = Path(__file__).with_name("plan_labels.yaml")
 
@@ -164,6 +172,9 @@ def render(root=None):
             "by `fk master adopt`.", "",
             "Only the rows left are listed: a done or dropped row is taken off this copy (owner 2026-12-18); "
             "`fk row ID` still shows it.", ""]
+    for p, h in planclose.closed_plans(root or ROOT):        # G19.169: one line per closed plan, its rows stay there
+        body.append(f"- Closed plan {p.name}: {h.get('rows', '?')} rows, {h.get('done', '?')} done, "
+                    f"{h.get('dropped', '?')} dropped, {h.get('carried', '?')} carried ({planrows.CLOSED}/{p.name})")
     stage = None
     for i in sorted(rows, key=planrows.natural):
         if kind(rows[i]["state"]) != "open":
@@ -406,15 +417,15 @@ def _sources(root):
             continue
         for i, (what, state) in table_entries(text).items():
             out.setdefault(i, []).append((rel, what, state, False))
-    for private in (False, True):
-        folder = planrows.private_dir(root) if private else root / planrows.FOLDER
+    places = [(root / rel, rel, False) for rel in planrows.WHERE["both"]] + [(planrows.private_dir(root), "local/plan/rows", True)]
+    for folder, where, private in places:
         for f in sorted(folder.glob("*.md")):
             if planrows.ID.match(f.stem):
                 try:
                     r = planrows.parse(f.read_text(encoding="utf-8"))
                 except (OSError, planrows.RowError, UnicodeError):
                     continue
-                out.setdefault(f.stem, []).append((f"local/plan/rows/{f.name}" if private else f"{planrows.FOLDER}/{f.name}", r["text"], r["state"], private))
+                out.setdefault(f.stem, []).append((f"{where}/{f.name}", r["text"], r["state"], private))
     return out
 
 
@@ -424,7 +435,7 @@ def id_clashes(root=None):
     out = {}
     moved = [(r.get("was"), r["text"]) for r in planrows.load(root or ROOT).values() if r.get("was")]
     for i, src in _sources(root or ROOT).items():
-        win = min(src, key=lambda s: (0 if s[0].startswith(planrows.FOLDER) else 1 if s[3] else 2 if s[0] == planrows.DEFAULT else 3))
+        win = min(src, key=lambda s: (0 if s[0].startswith((planrows.OPEN, planrows.DONE)) else 1 if s[3] else 2 if s[0] == planrows.DEFAULT else 3))
         rest = [s for s in src if s is not win and s[1] and win[1] and not same_title(s[1], win[1])
                 and not any(w == i and same_title(t, s[1]) for w, t in moved)]
         if rest:
@@ -447,7 +458,7 @@ def resolve_clashes(root=None):
 
 
 def _write_row(root, ident, state, text, private=False, plan=None, was=None):
-    folder = planrows.private_dir(root) if private else Path(root) / planrows.FOLDER
+    folder = planrows.private_dir(root) if private else Path(root) / planrows.home_of(state)    # G19.166: rows or done
     p = folder / f"{ident}.md"
     keep = planrows.parse(p.read_text(encoding="utf-8")) if p.is_file() else {"alias": ""}
     folder.mkdir(parents=True, exist_ok=True)
@@ -498,7 +509,7 @@ def second_lists(root=None, files=None):
     out = []
     for rel in files if files is not None else _files(root):
         rel = rel.replace("\\", "/")
-        if rel in PLAN_FILES or rel.startswith(planrows.FOLDER + "/") or ok(rel):
+        if rel in PLAN_FILES or rel.startswith(tuple(f"{x}/" for x in (planrows.OPEN, planrows.DONE, planrows.CLOSED))) or ok(rel):
             continue
         try:
             text = (root / rel).read_text(encoding="utf-8")
@@ -592,7 +603,9 @@ def main(argv=None):
     root = Path(a.repo)
     try:
         if a.verb == "left":
-            print(json.dumps(counts(root)) if a.json else left_line(root))
+            life = lifetime_line(root)       # G19.169 point 10: the open plan first, closed plans from their stored counts
+            print(json.dumps({**counts(root), "closed": planclose.lifetime(root)}) if a.json
+                  else left_line(root) + (f"\n{life}" if life else ""))
             print("NEXT: fk master render (the owner's copy), fk master check (a second list?)")
             return 0
         if a.verb == "render":

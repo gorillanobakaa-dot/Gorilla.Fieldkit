@@ -12,6 +12,7 @@ import json
 from .roles import ends as _ends
 
 from fieldkit import proc as fkproc
+from fieldkit import planrows
 
 PUSH = "fieldkit ship push --auto"
 NO_CODE = "No code changed? Send the same report without --branch"
@@ -105,7 +106,7 @@ def open_row_refusal(task, branch="", pr="", note="", repo=None, main_text=None)
     for rid in rows:
         if said.get(rid, ("done", ""))[0] != "done":
             continue
-        text = read(repo, repo / "docs" / "plan" / "rows" / f"{rid}.md")
+        text = read(repo, planrows.path_of(rid, repo))          # docs/plan/rows, else docs/plan/done (G19.166)
         if text and slotfill.startable([slotfill.row_of_text(rid, text)]):
             still.append(rid)
     if not still:
@@ -137,7 +138,7 @@ def _first_seen(path, run=_run, cwd=None):
     return min(ts) if ts else None
 
 
-def old_rows(changed, rows_dir="docs/plan/rows", now=None, age_days=AGE_DAYS, first_seen=_first_seen, cwd=None):
+def old_rows(changed, rows_dir="docs/plan/rows",          # planrows.OPEN: only unfinished rows can be old now=None, age_days=AGE_DAYS, first_seen=_first_seen, cwd=None):
     """-> [(row id, age in days, first line)] of rows still open (not DONE/DROPPED/OWNER/HELD/PARKED...) whose file is
     older than age_days and whose text names a file this change touched. Oldest first. Reads files and git only."""
     import time

@@ -6,6 +6,7 @@
     fieldkit plan rows                                  every row file
     fieldkit plan rows --check BASE                     does this branch still edit rows inside the plan tables?
     fieldkit plan rows --move BASE                      move those edits into row files and restore the tables
+    fieldkit plan rows --tidy                           move finished and dropped rows to docs/plan/done (G19.166)
 
 Why: every pull request edited docs/P53-ACTION-PLAN.md (125 commits in 3 days). GitHub never runs our merge drivers,
 so those pull requests conflicted with each other and waited. A row is now docs/plan/rows/<ID>.md; two pull requests
@@ -29,6 +30,10 @@ from .core import heldfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "docs/plan/rows"
+OPEN = FOLDER                          # G19.166: the unfinished rows of the open plan, and nothing else
+DONE = "docs/plan/done"                # G19.166: the finished and dropped rows of the open plan
+CLOSED = "docs/plan/closed"            # G19.169: one folder per closed plan, kept unchanged (fieldkit plan closed check)
+WHERE = {"open": (OPEN,), "done": (DONE,), "both": (DONE, OPEN)}   # a reader names which folder it needs
 MARK = f"{FOLDER}/README.md"          # a branch started from a main that has this file must use row files
 DEFAULT = "docs/P53-ACTION-PLAN.md"
 PLANS = (DEFAULT, "docs/HARNESS-PLAN.md")
@@ -78,9 +83,16 @@ def kind(state):
 
 
 def path_of(ident, root=None):
+    """-> the row's file in the open plan: docs/plan/rows, else docs/plan/done (G19.166); a new row goes to rows."""
     if not ID.match(ident):
         raise RowError(f"{ident!r} is not a row id (G11.44, P59, A4.3)")
-    return Path(root or ROOT) / FOLDER / f"{ident}.md"
+    base = Path(root or ROOT)
+    done = base / DONE / f"{ident}.md"
+    return done if done.is_file() and not (base / OPEN / f"{ident}.md").is_file() else base / OPEN / f"{ident}.md"
+
+def home_of(state):
+    """-> the folder a row with this state belongs in: finished and dropped rows in DONE, the rest in OPEN."""
+    return DONE if kind(state) in ("done", "dropped") else OPEN
 
 
 PRIVATE_FOLDER = "local/plan/rows"    # P77: rows with private content; git-ignored, read the same way as the public ones
@@ -92,11 +104,13 @@ def private_dir(root=None):
     return state_root(Path(root or ROOT)) / PRIVATE_FOLDER
 
 
-def files(root=None, private=True):
-    """-> [(path, id, private, size, changed)] of the row files, private ones first. Asks the folder, opens no file."""
-    out = []
-    for folder, mine in ((private_dir(root), True), (Path(root or ROOT) / FOLDER, False)) if private \
-            else ((Path(root or ROOT) / FOLDER, False),):
+def files(root=None, private=True, which="both"):
+    """-> [(path, id, private, size, changed)] of the row files, private ones first, then docs/plan/done, then
+    docs/plan/rows (a row in rows wins over a copy in done). `which` names the folder: open, done or both (G19.166).
+    Asks the folder, opens no file."""
+    out, base = [], Path(root or ROOT)
+    public = [(base / rel, False) for rel in WHERE[which]]
+    for folder, mine in ([(private_dir(root), True)] if private else []) + public:
         try:
             with os.scandir(folder) as found:
                 rows = sorted((e.name, e.path, e.stat()) for e in found if e.name.endswith(".md") and ID.match(e.name[:-3]))
@@ -115,12 +129,12 @@ def settled(changed, now=None):
 _READ = {}        # path -> (size, changed, row): one keeper round read the same 850 files four times (2026-12-24)
 
 
-def load(root=None, private=True):
+def load(root=None, private=True, which="both"):
     """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan.
     Rows in local/plan/rows (never published) are read too; a public row file of the same id wins.
     A file is read again in the same process only when its size or its time changed."""
     out = {}
-    for path, ident, mine, size, changed in files(root, private):
+    for path, ident, mine, size, changed in files(root, private, which):
         kept = _READ.get(path)
         if not kept or kept[:2] != (size, changed):
             try:
@@ -212,9 +226,32 @@ def put(ident, state=None, text=None, plan=None, root=None):
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
            "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
-    p.parent.mkdir(parents=True, exist_ok=True)
-    heldfile.write_text(p, render(row), newline="\n")
-    return p, row
+    home = Path(root or ROOT) / home_of(row["state"]) / f"{ident}.md"
+    home.parent.mkdir(parents=True, exist_ok=True)
+    heldfile.write_text(home, render(row), newline="\n")
+    if home != p and p.is_file():
+        p.unlink()          # G19.166: the row moved between rows and done; git sees a rename, nothing is lost
+    from . import planclose
+    planclose.close_when_finished(Path(root or ROOT))       # G19.169 point 9: the step that finishes the last row closes
+    return home, row
+
+def stray(root=None, paths=None):
+    """-> [(path, state)] of rows in docs/plan/rows whose state says done or dropped (G19.166 point 5). `paths` limits
+    the look to those files (the push gate); None reads the whole folder."""
+    base, out = Path(root or ROOT), []
+    names = [Path(x).name for x in paths] if paths is not None else \
+        [Path(f[0]).name for f in files(base, private=False, which="open")]
+    for name in names:
+        f = base / OPEN / name
+        if not (name.endswith(".md") and ID.match(name[:-3]) and f.is_file()):
+            continue
+        try:
+            state = parse(f.read_text(encoding="utf-8"))["state"]
+        except (OSError, RowError, UnicodeError):
+            continue
+        if home_of(state) == DONE:
+            out.append((f"{OPEN}/{name}", state))
+    return out
 
 
 # -- a branch that still edits the tables ------------------------------------------------------------------------------
@@ -280,7 +317,7 @@ def named_unchanged(subjects, changed, has_row):
     out, seen = [], set()
     for s in subjects:
         for row in named_rows(s):
-            if row not in seen and has_row(row) and f"{FOLDER}/{row}.md" not in changed:
+            if row not in seen and has_row(row) and not {f"{OPEN}/{row}.md", f"{DONE}/{row}.md"} & set(changed):
                 seen.add(row)
                 out.append((row, s))
     return out
@@ -375,7 +412,19 @@ def cli(verb, rest, a):
                     print(f"{rel}: {line}")
                     _print_history(rest, root)
                     return 0
+            from . import planclose
+            hit = planclose.find(rest, root)               # G19.169 point 11: a row of a closed plan, no network
+            if hit:
+                print(f"{hit.relative_to(root).as_posix()} (a closed plan, kept unchanged)")
+                _print_row(hit.read_text(encoding="utf-8"))
+                return 0
             raise RowError(f"no row {rest}")
+        if getattr(a, "tidy", False):                   # G19.166: finished rows leave the open folder, in one batch
+            from . import planclose
+            moved = planclose.tidy(root)
+            planclose._git(root, "add", "-A", "--", OPEN, DONE)
+            print(f"moved {len(moved)} finished or dropped row(s) to {DONE}" + ("\nNEXT: commit" if moved else ""))
+            return 0
         if getattr(a, "dups", False):
             rc, lines = check_plans(root)
             print("\n".join(lines))

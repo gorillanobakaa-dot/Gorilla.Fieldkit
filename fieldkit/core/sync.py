@@ -322,7 +322,7 @@ def default_ci(slug):
     return ci
 
 
-ROW_DIR = "docs/plan/rows/"
+ROW_DIR = ("docs/plan/rows/", "docs/plan/done/")     # planrows.OPEN and planrows.DONE: a row edit moves it between the two
 
 
 def _rows_only(repo):

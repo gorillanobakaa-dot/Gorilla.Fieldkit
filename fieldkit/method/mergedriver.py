@@ -60,7 +60,8 @@ FILES = {
     # fieldkit/method/dont.yaml"; that PR then waits a whole further batch)
     "fieldkit/method/dont.yaml": "dont",
     # two jobs each write the state of one plan row (2026-12-24: 5 of the 6 pull requests a batch would leave out)
-    "docs/plan/rows/*.md": "planrow",
+    "docs/plan/rows/*.md": "planrow",          # planrows.OPEN
+    "docs/plan/done/*.md": "planrow",          # G19.166: a finished row lives here; the same row, the same merge
     # every lesson adds a line at the end (2026-12-25: PR 3308, alone in the queue, so nothing merged for 50 minutes)
     "rules/memory_trace.yaml": "trace",
 }

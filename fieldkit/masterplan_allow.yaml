@@ -2,6 +2,8 @@
 # here with its WHY (what it is instead). Anything else the gate finds is merged with `fk master merge FILE`.
 allow:
   - {path: "docs/plan/rows/README.md", why: "how the row files work"}
+  - {path: "docs/plan/README.md", why: "where the open, finished and closed rows are (G19.166)"}
+  - {path: "docs/plan/OPEN.md", why: "the open plan's first day and the fingerprints of the closed plans (G19.169)"}
   - {path: "docs/P53-ACTION-PLAN.md", why: "a source table of the one plan, read by the one reader"}
   - {path: "fieldkit/desk/rationale/*", why: "tool rationale cards named after a tool (plan, task), not lists"}
   - {path: "fieldkit/project/templates/*", why: "the empty plan files a NEW project starts from; they are the one plan of that project"}

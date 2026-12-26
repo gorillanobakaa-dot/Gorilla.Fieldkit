@@ -382,7 +382,8 @@ def row_still_open(plan, root=None):
     for base in (Path(root) if root else None, Path(__file__).resolve().parents[2]):
         if base is None:
             continue
-        f = base / "docs" / "plan" / "rows" / f"{plan}.md"
+        f = base / "docs" / "plan" / "rows" / f"{plan}.md"            # planrows.OPEN; a finished row is in DONE
+        f = f if f.is_file() else base / "docs" / "plan" / "done" / f"{plan}.md"
         try:
             text = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
