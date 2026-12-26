@@ -6,6 +6,9 @@ from test_lifecycle_keeper import NOW, Fake, ledger_row
 
 from fieldkit.lifecycle import keeper, slotfill
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 CFG = {"every_min": 5, "hours": 24, "rules": {
     "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True, "rows_per_job": 1}, "plan_flip": {"enabled": True}}}
 

@@ -81,7 +81,7 @@ def _tables():
         m = sys.modules.get(mod)
         for name, v in list(vars(m).items()) if m else []:
             if isinstance(v, (list, dict, set)):
-                out[f"{mod}.{name}"] = (v, type(v)(v) if not isinstance(v, dict) else dict(v))
+                out[f"{mod}.{name}"] = (v, type(v)(v) if not isinstance(v, dict) else dict(v))   # the object and its content now
     return out
 
 
@@ -130,9 +130,14 @@ def leaks(before, grace_s=1.0):
 
 
 def _tables_left(before):
-    """-> one line per STATE_HOLDERS table the test left changed."""
-    return [f"left {n} changed (put it back, or patch it with monkeypatch.setattr)"
-            for n, (live, copy) in before.get("tables", {}).items() if live != copy]
+    """-> one line per STATE_HOLDERS table the test left changed: its content, or the module's attribute rebound to another object."""
+    out = []
+    for n, (live, copy) in before.get("tables", {}).items():
+        mod, _, attr = n.rpartition(".")
+        now = getattr(sys.modules.get(mod), attr, live)
+        if live != copy or now is not live:
+            out.append(f"left {n} changed (put it back, or patch it with monkeypatch.setattr)")
+    return out
 
 
 def report(test, lines):

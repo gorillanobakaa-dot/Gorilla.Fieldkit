@@ -14,6 +14,9 @@ from fieldkit.hog import probe, registry, rules
 from fieldkit.lifecycle import keeper
 from fieldkit.zero import net
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 @pytest.fixture(autouse=True)
 def _state(tmp_path, monkeypatch):

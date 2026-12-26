@@ -19,6 +19,9 @@ GEN = """import hashlib, json, pathlib
 cards = sorted(p.name for p in pathlib.Path("cards").glob("*.txt"))
 out = json.dumps({"cards": cards}, indent=1) + "\\n"
 import sys
+
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
 if "--write" in sys.argv:
     pathlib.Path("index.json").write_text(out, encoding="utf-8", newline="\\n")
 else:

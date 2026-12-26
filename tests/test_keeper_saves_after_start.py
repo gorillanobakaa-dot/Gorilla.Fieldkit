@@ -3,6 +3,9 @@ import pytest
 
 from fieldkit.lifecycle import keeper, slotfill
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def test_a_start_is_saved_before_the_pass_ends(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))

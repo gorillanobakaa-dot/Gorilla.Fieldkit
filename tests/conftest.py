@@ -246,22 +246,21 @@ from fieldkit.core import settings as _settings  # noqa: E402
 _real_state_root = _settings.state_root
 
 
-@pytest.fixture(autouse=True)
-def _loop_parts_start_empty():
-    """A run of a loop is a new process: the CPU parts of an earlier test are no part of this one (G19.159 part 3;
-    keeper.tick marks fieldkit.hog.registry parts and a test that calls it left them behind). A test that calls
-    monkeypatch.undo() puts the real tables back mid-test, so the content is restored at the end, too."""
+@pytest.fixture
+def loop_parts_empty():
+    """A run of a loop is a new process: a test that runs keeper.tick or marks a part (fieldkit.hog.registry) asks for this,
+    with `pytestmark = pytest.mark.usefixtures("loop_parts_empty")` (G19.159 part 3). It has a patcher of its own, so a
+    test's monkeypatch.undo() cannot put the real tables back mid-test; at the end the real ones are back untouched and the
+    leak guard (tests/conftest.py, after the fixtures) still sees any test that leaks without it."""
     from fieldkit.hog import registry
-    held = (registry._PARTS, registry._PART_KIDS, registry._KIDS)   # _KIDS: Windows count_children() keeps its job here
-    kept = tuple(dict(t) for t in held)
-    registry._PARTS, registry._PART_KIDS = {}, {}
+    mp = pytest.MonkeyPatch()
+    for name in ("_PARTS", "_PART_KIDS"):
+        mp.setattr(registry, name, {})
+    mp.setattr(registry, "_KIDS", {"job": None})   # Windows count_children() keeps its job handle here
     try:
         yield
     finally:
-        registry._PARTS, registry._PART_KIDS, registry._KIDS = held
-        for table, was in zip(held, kept):
-            table.clear()
-            table.update(was)
+        mp.undo()
 
 
 @pytest.fixture(autouse=True)

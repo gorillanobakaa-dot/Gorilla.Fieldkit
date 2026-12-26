@@ -9,6 +9,9 @@ from test_slotfill import SlotFake
 from fieldkit.autopilot import checkpoint
 from fieldkit.lifecycle import costguard, keeper, slotfill
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 CFG = {"every_min": 5, "hours": 24, "model_jobs_per_day": 4, "rules": {
     "queue_start": {"enabled": True, "file": "q"}, "slot_fill": {"enabled": True, "rows_per_job": 1},
     "red_fix": {"enabled": True}, "died_restart": {"enabled": True, "max_restarts": 1},

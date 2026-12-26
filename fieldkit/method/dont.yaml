@@ -1608,7 +1608,7 @@ rules:
   - id: ci.a-test-puts-back-the-module-values-it-changed
     dont: "Let a test leave a changed module-level list or table behind (hog.registry parts), because it passed alone."
     cost: "2026-12-25: a test passed alone and failed in CI's order; three CI runs of one change."
-    do: "The leak guard names every STATE_HOLDERS table a test left changed (fieldkit/method/leakguard.py); put it back or patch it with monkeypatch. Add the module to the list when another test breaks that way."
+    do: "The leak guard names every STATE_HOLDERS table a test left changed (fieldkit/method/leakguard.py); put it back where the leak starts (a test that runs keeper.tick asks for the fixture `loop_parts_empty`, or patches with monkeypatch); a global fixture that restores the tables before the guard looks blinds it. Rebinding the module's attribute counts too. Add the module to the list when another test breaks that way."
     proof: "tests/test_g19159_open_parts.py"
   - id: loop.a-second-repair-round-runs-the-test-body-first
     dont: "Start a second repair round on the same red test by repeating the last guess."
@@ -1623,7 +1623,7 @@ rules:
   - id: gate.a-file-only-test-lists-itself-until-it-has-a-gate
     dont: "Keep a CI test that only reads repository files with no push gate and no one counting it."
     cost: "2026-12-25: six red runs for mistakes a check of seconds would have named."
-    do: "`fieldkit ship preflight --audit` lists each such test file; each gets a gate in preflight.yaml or a written reason."
+    do: "`fieldkit ship preflight --audit` lists each such test file; each gets a gate in preflight.yaml or a reason in `file_only_reasons:`; a file with neither is a GAP and the audit exits 3."
     proof: "tests/test_g19159_open_parts.py"
   - id: gate.a-check-of-seconds-is-a-push-gate-not-only-a-ci-test
     dont: "Leave a check that only reads files (a cookbook step's test path, a list's shape, a row's format) as a CI test alone."

@@ -6,6 +6,9 @@ import os
 
 from fieldkit.lifecycle import keeper
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 ORDER = ["main_red", "waiting_start", "plan_flip", "job_truth", "red_fix", "died_restart", "queue_start", "wake"]
 
 

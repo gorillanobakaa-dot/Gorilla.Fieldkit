@@ -106,13 +106,24 @@ def _file_only(f, named):
 
 
 def file_only_tests(root="."):
-    """-> the CI test files (tests/test_*.py) that only read repository files (no temp folder, patch, process or
-    network, and they open a file of the repository) and that no gate of preflight.yaml names. Each gets a gate in
+    """-> the CI test files (tests/**/test_*.py, as `subfolder/test_x.py` relative to tests/) that only read repository
+    files (no temp folder, patch, process or network, and they open a file of the repository) and that neither a gate of
+    preflight.yaml names nor `file_only_reasons:` (path -> why no gate can do it) explains. Each gets a gate in
     preflight.yaml (`fn: module:gate`, `when:`) or a written reason (G19.159 part 2, 2026-12-25)."""
     root = Path(root)
     spec = root / "fieldkit" / "method" / "preflight.yaml"
-    named = spec.read_text(encoding="utf-8", errors="replace") if spec.is_file() else ""
-    return [f.name for f in sorted((root / "tests").glob("test_*.py")) if _file_only(f, named)]
+    text = spec.read_text(encoding="utf-8", errors="replace") if spec.is_file() else ""
+    reasons = _reasons(text)
+    tests = root / "tests"
+    return [rel for rel in sorted(f.relative_to(tests).as_posix() for f in tests.rglob("test_*.py"))
+            if rel not in reasons and _file_only(tests / rel, text)]
+
+
+def _reasons(text):
+    """-> {test path: reason} from the `file_only_reasons:` table of preflight.yaml (an empty reason is no reason)."""
+    from fieldkit.core.settings import load_yaml
+    table = (load_yaml(text) or {}).get("file_only_reasons") or {} if text else {}
+    return {k: v for k, v in table.items() if isinstance(v, str) and v.strip()}
 
 
 def main(argv=None, prog="fieldkit ship preflight --audit"):
@@ -121,18 +132,15 @@ def main(argv=None, prog="fieldkit ship preflight --audit"):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    found = audit(a.repo)
-    only = file_only_tests(a.repo)
+    found = audit(a.repo) + [f"CI test file tests/{t} only reads repository files: give it a gate in preflight.yaml "
+                             "(`fn: module:gate`, `when:`) or a reason in `file_only_reasons:`" for t in file_only_tests(a.repo)]
     if a.json:
         import json
-        print(json.dumps({"ok": not found, "findings": found, "tests_without_gate": only}, indent=1))
+        print(json.dumps({"ok": not found, "findings": found}, indent=1))
     else:
         print(f"PREFLIGHT AUDIT {'FAIL' if found else 'PASS'}: {len(found)} gap(s)")
         for f in found:
             print("  GAP " + f)
-        if only:
-            print(f"  {len(only)} CI test file(s) only read repository files and have no push gate (each needs a gate in "
-                  "preflight.yaml or a written reason): " + ", ".join(only[:12]) + (" ..." if len(only) > 12 else ""))
         print("NEXT: " + ("fix each GAP as it says, then run `fk preflight-audit` again" if found else "fk preflight"))
     return 3 if found else 0
 
