@@ -440,6 +440,19 @@ def _cmd_collect(a):
     return 0
 
 
+def _cmd_learned(a):
+    from . import learned
+    try:
+        res = learned.learned(days=a.days)
+    except RuntimeError as e:
+        nxt = "run it inside the Fieldkit checkout"
+        print(json.dumps({"error": str(e), "not_checked": True, "next": nxt}) if a.json
+              else f"NOT CHECKED: {e}\nNEXT: {nxt}")
+        return 3
+    print(json.dumps(res) if a.json else "\n".join(learned.lines(res)))
+    return 3 if res["not_checked"] else 0
+
+
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
@@ -491,16 +504,7 @@ def main(argv=None, prog="fieldkit lessons"):
             layout.say(mistakes.dont_lines(words, rules))
         return 0
     if a.action == "learned":
-        from . import learned
-        try:
-            res = learned.learned(days=a.days)
-        except RuntimeError as e:
-            nxt = "run it inside the Fieldkit checkout"
-            print(json.dumps({"error": str(e), "not_checked": True, "next": nxt}) if a.json
-                  else f"NOT CHECKED: {e}\nNEXT: {nxt}")
-            return 3
-        print(json.dumps(res) if a.json else "\n".join(learned.lines(res)))
-        return 3 if res["not_checked"] else 0
+        return _cmd_learned(a)
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:

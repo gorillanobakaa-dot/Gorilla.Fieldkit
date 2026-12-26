@@ -3,7 +3,7 @@
   swap: ['for n in removed - set(added):', 'for n in ():']
   why: a test that was only moved is not counted as new
 - file: fieldkit/method/learned.py
-  swap: ['f"--since={int(days)}.days.ago"', '"--since=1000.days.ago"']
+  swap: ['f"--since={int(days)}.days.ago", "--format=\\x01%cs"', '"--since=1000.days.ago", "--format=\\x01%cs"']
   why: only the days asked are counted
 - file: fieldkit/method/learned.py
   swap: ['if (p, n) not in was]', 'if n not in {b for _p, b in was}]']
