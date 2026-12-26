@@ -182,3 +182,16 @@ def test_a_test_marked_needs_console_is_skipped_where_there_is_none():
     with mock.patch.object(conftest, "_has_console", return_value=True):
         conftest._skip_without_console([item])
     assert item.add_marker.call_count == 0
+
+
+def test_the_gate_asks_for_the_skip_report_prints_one_line_and_never_refuses(tmp_path, capsys):
+    """G19.162 part 2, through gate(): the skip lines exist only when pytest is asked for them (-rfEs)."""
+    diff = fake_repo(tmp_path)
+    def run(argv, **kw):
+        if argv[0] == "git":
+            return said(0, diff)
+        skip = "-rfEs" in argv
+        return said(0, "SKIPPED [1] tests/test_a.py:3: no console here: test_n0[console]\n1 skipped" if skip else "1 skipped")
+    assert newtests.gate(tmp_path, run=run) is None
+    err = capsys.readouterr().err.strip().splitlines()
+    assert len(err) == 1 and "test_n0[console]" in err[0] and "1 skipped here" in err[0]
