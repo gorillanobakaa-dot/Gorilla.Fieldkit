@@ -350,19 +350,23 @@ def _build(root, stage, answers, by):
             row["text"] = row["text"] or table.get(ident, {}).get("text", "")      # a state-only file keeps its words
             data = planrows.render(row).encode("utf-8")
         (stage / "rows" / f"{ident}.md").write_bytes(data)
-    have = {i for _, i, *_ in files}
+    _build_tables(root, stage, table, {i for _, i, *_ in files}, answers, by, went)
+    named = _named(root)                                     # an alias id is kept as a file, counted once (as its row)
+    went.update({i: "alias" for i in went if i not in named})
+    (stage / READ).write_bytes("".join(read).encode("utf-8"))
+    return went
+
+
+def _build_tables(root, stage, table, have, answers, by, went):
+    """The table rows with no row file close too (review mistake 1); the old tables are kept whole, as history."""
     for ident, r in table.items():                           # table rows close too (review mistake 1)
         if ident not in have:
             row = {"state": r["state"], "plan": r["plan"], "text": r["text"], "alias": "", "was": ""}
             went[ident] = _went(row, answers.get(ident), by)
             (stage / "rows" / f"{ident}.md").write_bytes(planrows.render(row).encode("utf-8"))
-    named = _named(root)                                     # an alias id is kept as a file, counted once (as its row)
-    went.update({i: "alias" for i in went if i not in named})
-    for rel in table_texts(root):                            # the old tables are kept whole, as history
+    for rel in table_texts(root):
         (stage / "tables").mkdir(exist_ok=True)
         (stage / "tables" / Path(rel).name).write_bytes((root / rel).read_bytes())
-    (stage / READ).write_bytes("".join(read).encode("utf-8"))
-    return went
 
 
 def _record(folder):

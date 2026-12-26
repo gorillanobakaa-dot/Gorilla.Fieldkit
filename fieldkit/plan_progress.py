@@ -211,22 +211,28 @@ def _samples(root, commits, key, extra, folder, run):
     """Yield (epoch, sha, {id: status}) after each commit, from the action plan's own first table on."""
     plans, started = (key, *extra, OPEN_PAGE), False
     for at, sha, now_, live in _replay(root, commits, plans, run):
-        found = {}
         if planclose.tables_closed(now_.get(OPEN_PAGE)):    # a closed plan holds the old tables: rows only (G19.167)
             yield at, sha, {i: r["state"] for i, r in live.items()}
             continue
-        text = now_.get(key)
-        for f in extra:
-            t = now_.get(f)
-            if t is not None:                         # a row file wins over the table, whatever plan it names
-                found.update(rows(planrows.overlay(t, f, live)))
-        mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
+        found, mine = _tables(now_, key, extra, live)
         started = started or bool(mine)
-        found.update(mine)
         if folder and key == PLAN:                    # a row file that names no plan file is a row of the plan too
             found.update({i: r["state"] for i, r in live.items() if i not in found})
         if started:
             yield at, sha, found
+
+
+def _tables(now_, key, extra, live):
+    """-> (every table row with the row files laid over it, the rows of the key plan's own tables)."""
+    found = {}
+    for f in extra:
+        t = now_.get(f)
+        if t is not None:                             # a row file wins over the table, whatever plan it names
+            found.update(rows(planrows.overlay(t, f, live)))
+    text = now_.get(key)
+    mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
+    found.update(mine)
+    return found, mine
 
 
 def parse_since(text, now):
