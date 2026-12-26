@@ -160,3 +160,25 @@ def test_the_shipped_new_tests_gate_is_only_for_a_push_and_the_queue_asks_as_the
     asked = {}
     monkeypatch.setattr(shippreflight, "preflight", lambda work, base, **kw: asked.update(kw) or {"ok": True})
     assert batch._gate("w", "main") == (True, "") and asked == {"at": "batch"}
+
+
+def test_a_skipped_test_is_named_in_one_line_and_never_refuses():
+    text = "SKIPPED [1] tests/test_cihang.py:331: no console here (hidden or headless job): test_x[console]\n1 skipped"
+    line = newtests.skipped_line(text)
+    assert "1 skipped here" in line and "test_x[console]" in line and "\n" not in line
+    assert newtests.skipped_line("2 passed") == ""
+
+
+def test_a_test_marked_needs_console_is_skipped_where_there_is_none():
+    import conftest
+    from unittest import mock
+    item = mock.Mock(name="item")
+    item.name = "test_x[console]"
+    item.get_closest_marker.return_value = object()
+    with mock.patch.object(conftest, "_has_console", return_value=False):
+        conftest._skip_without_console([item])
+    assert item.add_marker.call_count == 1
+    item.add_marker.reset_mock()
+    with mock.patch.object(conftest, "_has_console", return_value=True):
+        conftest._skip_without_console([item])
+    assert item.add_marker.call_count == 0

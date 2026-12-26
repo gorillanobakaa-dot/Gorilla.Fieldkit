@@ -980,7 +980,8 @@ def drop_member(repo, gh, rep, bad, n, found, log):
                           f"joins a later batch. Brief: {brief.name} in the clone's git folder (fieldkit/)"   # never a local path
                           "\n\n```\n" + "\n".join(log[-25:]) + "\n```")
     rep["dropped"].append({"pr": bad["pr"], "how": found.get("how"), "runs": found.get("runs", 0), "brief": str(brief)})
-    journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0))
+    journal(repo, "dropped", pr=bad["pr"], head=bad["head"], batch=n, how=found.get("how"), runs=found.get("runs", 0),
+            gates=gates_sig(repo))
 
 
 def _land(gh, n, head, members):
@@ -1003,8 +1004,22 @@ def _land(gh, n, head, members):
     return ""
 
 
-def _dropped_heads(rows):
-    return {(x.get("pr"), x.get("head")) for x in rows if x["kind"] == "dropped" and x.get("head")}
+GATE_DROP = "each member asked alone"      # the `how` of a member the push gates refused alone
+
+
+def gates_sig(repo):
+    """A short hash of the push gate list (fieldkit/method/preflight.yaml); "" when it cannot be read."""
+    try:
+        return hashlib.sha256((Path(repo) / "fieldkit/method/preflight.yaml").read_bytes()).hexdigest()[:12]
+    except OSError:
+        return ""
+
+
+def _dropped_heads(rows, gates=None):
+    """{(pr, head)} that wait for a new commit. G19.162: a member dropped by the push gates is asked again when the gate
+    list is not the one that dropped it (`gates` given; a drop with no signature is an old one, asked again once)."""
+    return {(x.get("pr"), x.get("head")) for x in rows if x["kind"] == "dropped" and x.get("head")
+            and not (gates and x.get("how") == GATE_DROP and x.get("gates") != gates)}
 
 
 def newly_green(repo, gh, pol, max_n, only, rep, group):
@@ -1012,7 +1027,7 @@ def newly_green(repo, gh, pol, max_n, only, rep, group):
     takes them too. A PR this run has already seen never comes in again, so the run still ends.
     2026-12-24: a batch was rebuilt with 2 members while 18 green PRs waited for the run after it."""
     room = (max_n or pol.get("max") or 50) - len(group)
-    bad = _dropped_heads(read_journal(repo))
+    bad = _dropped_heads(read_journal(repo), gates_sig(repo))
     new = [m for m in collect(gh, pol, max_n, only=only)["take"]
            if m["pr"] not in rep["collected"] and (m["pr"], m["head"]) not in bad][:max(0, room)]
     rep["collected"] += [m["pr"] for m in new]
@@ -1052,7 +1067,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     c = collect(gh, pol, max_n, only=only)
     # a PR dropped at this head waits for a new commit: the same head would only fail again
     rows = read_journal(repo)
-    bad_heads = _dropped_heads(rows)
+    bad_heads = _dropped_heads(rows, gates_sig(repo))
     take = [m for m in c["take"] if (m["pr"], m["head"]) not in bad_heads]
     rep["left"] = list(c["left"]) + [{"pr": m["pr"], "why": "dropped from a batch at this head: it needs a new commit"}
                                      for m in c["take"] if (m["pr"], m["head"]) in bad_heads]
@@ -1087,7 +1102,7 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
         b = (builder or build)(repo, group, base=base, pol=pol, push=push, work=work,
                                name=pol.get("branch", "night/batch-{stamp}").format(stamp=made) + (f"-r{rnd}" if rnd > 1 else ""))
         for x in b.get("refused", []):                 # G18.94: out at this head, told on its own PR with the gate's words
-            drop_member(repo, gh, rep, x, None, {"how": "each member asked alone", "runs": 0, "failed": ["none: a gate of the push"],
+            drop_member(repo, gh, rep, x, None, {"how": GATE_DROP, "runs": 0, "failed": ["none: a gate of the push"],
                                                  "what": "alone on today's main the gates a push runs refuse it"}, x["why"].split("; "))
         rep["left"] += [x for x in b.get("left", []) if x not in rep["left"]]
         r = {"round": rnd, "branch": b.get("branch"), "state": b.get("state")}

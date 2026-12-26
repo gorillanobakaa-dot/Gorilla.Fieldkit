@@ -1388,3 +1388,13 @@ def test_status_of_a_repository_without_a_remote_asks_nobody(tmp_path, capsys):
     git(tmp_path, "init", "-q")
     assert batch.main(["status", "--repo", str(tmp_path)]) == 0
     assert "NOT CHECKED" not in capsys.readouterr().out
+
+
+def test_a_member_the_push_gates_dropped_is_asked_again_when_the_gate_list_changed():
+    """G19.162 part 3: a drop for a gate waits for a new gate list; a drop for a red test waits for a new commit."""
+    rows = [{"kind": "dropped", "pr": 1, "head": "a", "how": batch.GATE_DROP, "gates": "old"},
+            {"kind": "dropped", "pr": 2, "head": "b", "how": batch.GATE_DROP},                    # an old row: no signature
+            {"kind": "dropped", "pr": 3, "head": "c", "how": "bisect", "gates": "old"},
+            {"kind": "dropped", "pr": 4, "head": "d", "how": batch.GATE_DROP, "gates": "now"}]
+    assert batch._dropped_heads(rows, "now") == {(3, "c"), (4, "d")}
+    assert batch._dropped_heads(rows) == {(1, "a"), (2, "b"), (3, "c"), (4, "d")}
