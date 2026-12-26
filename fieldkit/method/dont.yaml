@@ -1379,7 +1379,7 @@ rules:
     dont: "Report an error found on the way as 'told Zero' or 'not repaired' and leave it on no list."
     cost: "2026-12-25: three roadblocks (the merge queue crash, two runs at once, a mandate ending in three days) were sent to a Zero that had written nothing for 12 hours and stood in no plan; the owner learned it from a report."
     do: "Write the plan row in the same turn (docs/plan/rows), then repair it or name who does. A note to Zero is extra, never the record."
-    proof: "docs/plan/rows/G19.149.md"
+    proof: "docs/plan/closed/2026-12-11--2026-12-26/rows/G19.149.md"
   - id: owner.judge-an-item-before-saying-it-waits
     dont: "Say 'N items wait for you' from the length of the list, without reading each one against today's code."
     cost: "2026-12-24: 15 items stood in the list; 12 were out of date or not worth a question, and one command could not have run at all."
@@ -1710,6 +1710,11 @@ rules:
     cost: "2026-12-25: the page said 6 left, `plan master left` said 15; stages read `E8. E8`."
     do: "The page calls masterplan.counts and shows each stage by the row's plain line."
     proof: "tests/test_cards_one.py"
+  - id: data.a-line-carried-everywhere-names-only-the-open-plan
+    dont: "Add the counts of closed plans to the plan line that every hook and hand-over carries."
+    cost: "2026-12-26: the first close made that line 59 characters longer; a hand-over went 49 over its 4,096 cap and the merge train's full run refused the close. The owner had ordered the old plan out of sight."
+    do: "The carried line (plan.next_) names the open plan only; `fieldkit plan master left` adds the earlier plans when asked."
+    proof: "tests/test_planclose.py"
   - id: loop.one-queue-run-at-a-time
     dont: "Start `ship batch run` and `ship train` as two runs that both join the same pull requests."
     cost: "2026-12-25 18:43: the keeper started both in one round; each reported errors that were the other run's work."
@@ -1805,12 +1810,17 @@ rules:
     dont: "Write BUILT, DONE or MERGED in a plan row's state line, or list a point as built, without the test file and test name that proves it, or leave a state line saying \"not merged\" after the pull request merged."
     cost: "2026-12-26: Zero checked fifteen finished rows against main; ten had a gap. Four points had no test (a way out of a send-back with one mutation row, a second round that opens no second pull request, a repair gate that never stops a merge, silence that moves no seat), eleven state lines still said \"not merged\" or \"waits for CI\", and one row listed a built part as not built."
     do: "Each built point names its test (file::name) in the row; when the pull request merges, the same job or the next one rewrites the state line with the pull request, the main commit and what is NOT verified."
-    proof: "docs/plan/rows/G19.161.md"
+    proof: "docs/plan/closed/2026-12-11--2026-12-26/rows/G19.161.md"
   - id: message.one-key-set-on-every-list-and-a-dead-key-says-so
     dont: "Give two commands for one job different key sets, close a screen at once after an answer, or let a key that does nothing pass without a word."
     cost: "2026-12-26: `fk review` took a, p, f and `fk inbox list` took a, f, d. After `a` on one request the screen closed at once and the next `a` went to the shell. `a` at a page line turned the page silently. The owner could not tell what approves where."
     do: "One key set on every list (inbox_index.KEYS). The answer of one request stays on screen with its time until Enter (OneView.recorded). A key that does nothing writes one line (inbox_index.dead, pager.Budget._live_key)."
     proof: "tests/test_inbox_index.py"
+  - id: gate.a-file-nobody-may-edit-is-read-by-no-gate-that-asks-for-an-edit
+    dont: "Build an archive that a gate forbids to edit and leave it in the reach of gates that ask for an edit."
+    cost: "2026-12-26: the first close of the master plan was refused at the push. A row of 2026-12-11 names a command removed later; gate named-commands asked to reword it, gate plan-closed forbids it. The owner had waited ten hours for the close."
+    do: "A folder a gate freezes is left out of every reader that asks for a rewording, in the same change that creates the folder (cmdtree.CLOSED_PLANS beside cmdtree.FROZEN). Close a plan once on a copy before telling the owner it works."
+    proof: "tests/test_signature_commands.py"
   - id: ci.a-door-that-refuses-names-the-door-that-takes
     dont: "Let one tool refuse a change and a second tool answer that the first one takes it. And never let a waiting rule merge a guard file without reading the owner's yes."
     cost: "2026-12-26: the owner approved a guard change at 08:37. Green at 09:32, it was left out by the merge train four times with no next step, while `ci-wait --merge` said three times that the train merges it. An hour later it was still open, and after 45 minutes the waiter would have merged any guard change unread."

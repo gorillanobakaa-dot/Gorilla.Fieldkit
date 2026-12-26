@@ -81,7 +81,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## cost
 
-- `fieldkit/tokens/cost_daily.py` is named by 8 card(s), workflow(s) or page(s): `docs/plan/rows/G19.19.md`, `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/meter/daily.rs`, `tests/cost_cable_keep_mutations.yaml`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml` and 2 more
+- `fieldkit/tokens/cost_daily.py` is named by 8 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G19.19.md`, `fieldkit/desk/tools.yaml`, `rust/gorilla-audit/src/meter/daily.rs`, `tests/cost_cable_keep_mutations.yaml`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml` and 2 more
 - `fieldkit/tokens/cost_report.py` is named by 5 card(s), workflow(s) or page(s): `rust/gorilla-audit/src/meter.rs`, `tests/cost_cable_mutations.yaml`, `tests/tokens_mutations.yaml`, `tests/unpriced_parity_mutations.yaml`, `tests/unpriced_upper_bound_mutations.yaml`
 
 | row | Python function | callers outside the command | test files | verdict | reason |
@@ -120,7 +120,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## session-cost
 
-- `fieldkit/tokens/session_cost.py` is named by 14 card(s), workflow(s) or page(s): `docs/plan/rows/G19.26.md`, `fieldkit/tokens/surfaces.yaml`, `releases/notes/v0.10.18/developer.md`, `releases/notes/v0.10.18/page.md`, `rust/gorilla-audit/src/meter.rs`, `rust/gorilla-audit/src/meter/antigravity.rs` and 8 more
+- `fieldkit/tokens/session_cost.py` is named by 14 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G19.26.md`, `fieldkit/tokens/surfaces.yaml`, `releases/notes/v0.10.18/developer.md`, `releases/notes/v0.10.18/page.md`, `rust/gorilla-audit/src/meter.rs`, `rust/gorilla-audit/src/meter/antigravity.rs` and 8 more
 - hook: cost guard: brake and idle retire (`fieldkit/lifecycle/costguard.py`, keep-python)
 - hook: autopilot budget and checkpoint (`fieldkit/autopilot/budget.py`, keep-python)
 
@@ -192,9 +192,9 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## rotate
 
-- `fieldkit/tokens/rotate.py` is named by 50 card(s), workflow(s) or page(s): `docs/LONG-HORIZON-TIMERS.md`, `docs/plan/evidence/G15.5-old-reports.md`, `docs/plan/rows/G18.32.25.md`, `docs/plan/rows/G19.23.md`, `fieldkit/cookbook/enforcement.yaml`, `fieldkit/desk/tools.yaml` and 44 more
-- `fieldkit/tokens/rotate_stop.py` is named by 9 card(s), workflow(s) or page(s): `docs/plan/rows/G18.32.9.md`, `docs/plan/rows/G19.24.md`, `rules/proofs.yaml`, `rust/gorilla-audit/src/rotate_w4.rs`, `rust/gorilla-audit/src/rotate_w4f.rs`, `rust/gorilla-audit/src/rotate_w4m.rs` and 3 more
-- `fieldkit/tokens/rotate_window.py` is named by 4 card(s), workflow(s) or page(s): `docs/plan/rows/G19.25.md`, `rust/gorilla-audit/src/rotate_w4l.rs`, `tests/rotate_mutations.yaml`, `tests/rotate_window_cwd_mutations.yaml`
+- `fieldkit/tokens/rotate.py` is named by 50 card(s), workflow(s) or page(s): `docs/LONG-HORIZON-TIMERS.md`, `docs/plan/evidence/G15.5-old-reports.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.32.25.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G19.23.md`, `fieldkit/cookbook/enforcement.yaml`, `fieldkit/desk/tools.yaml` and 44 more
+- `fieldkit/tokens/rotate_stop.py` is named by 9 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.32.9.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G19.24.md`, `rules/proofs.yaml`, `rust/gorilla-audit/src/rotate_w4.rs`, `rust/gorilla-audit/src/rotate_w4f.rs`, `rust/gorilla-audit/src/rotate_w4m.rs` and 3 more
+- `fieldkit/tokens/rotate_window.py` is named by 4 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G19.25.md`, `rust/gorilla-audit/src/rotate_w4l.rs`, `tests/rotate_mutations.yaml`, `tests/rotate_window_cwd_mutations.yaml`
 - hook: rotate stop hook (Claude Code Stop) (`fieldkit/hookd/server.py`, keep-python)
 - hook: rotate check at session start and per turn (`fieldkit/hookd/client.py`, keep-python)
 - hook: Antigravity PreInvocation / PostInvocation (`fieldkit/antigravity/hooks.py`, keep-python)
@@ -358,7 +358,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## sessions
 
-- `fieldkit/lifecycle/__init__.py` is named by 22 card(s), workflow(s) or page(s): `docs/plan/rows/G14.104.md`, `docs/plan/rows/G18.115.md`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.11.1/page.md` and 16 more
+- `fieldkit/lifecycle/__init__.py` is named by 22 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G14.104.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.115.md`, `fieldkit/desk/tools.yaml`, `fieldkit/hog/churn_allow.yaml`, `fieldkit/method/preflight.yaml`, `releases/notes/v0.11.1/page.md` and 16 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -582,7 +582,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## refusals
 
-- `fieldkit/refusals.py` is named by 11 card(s), workflow(s) or page(s): `docs/plan/rows/G18.32.22.md`, `docs/plan/rows/G18.32.7.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml`, `fieldkit/refusals_policy.yaml`, `releases/notes/v0.9.2/developer.md` and 5 more
+- `fieldkit/refusals.py` is named by 11 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.32.22.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.32.7.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml`, `fieldkit/refusals_policy.yaml`, `releases/notes/v0.9.2/developer.md` and 5 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|
@@ -606,7 +606,7 @@ Written by `python rust/gorilla-audit/parity_callers.py` from `parity.yaml` and 
 
 ## kpi
 
-- `fieldkit/github/kpi.py` is named by 12 card(s), workflow(s) or page(s): `docs/plan/rows/G18.120.md`, `docs/plan/rows/G18.60.md`, `docs/plan/rows/G18.85.md`, `docs/plan/rows/G19.97.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml` and 6 more
+- `fieldkit/github/kpi.py` is named by 12 card(s), workflow(s) or page(s): `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.120.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.60.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G18.85.md`, `docs/plan/closed/2026-12-11--2026-12-26/rows/G19.97.md`, `fieldkit/desk/tools.yaml`, `fieldkit/method/preflight.yaml` and 6 more
 
 | row | Python function | callers outside the command | test files | verdict | reason |
 |---|---|---|---|---|---|

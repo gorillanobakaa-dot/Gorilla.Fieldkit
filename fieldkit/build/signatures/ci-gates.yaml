@@ -539,7 +539,7 @@ signatures:
   pattern: "docs/plan/rows/[A-Za-z0-9.-]+\\.md:\\d+: line \\d+: `fieldkit [^`]*`: unknown verb"
   whole_log: true
   gate: tests/test_cmdtree.py
-  source: "main red 2026-12-23 03:50 (b05da9339): docs/plan/rows/G17.88.md line 5 named a command with a hyphen where the tree has two words. Seen as a red on pull request 2588, which does not touch the row."
+  source: "main red 2026-12-23 03:50 (b05da9339): docs/plan/closed/2026-12-11--2026-12-26/rows/G17.88.md line 5 named a command with a hyphen where the tree has two words. Seen as a red on pull request 2588, which does not touch the row."
   cause: "A plan row file is a document that no test names, so the pull request that added it selected no test; tests/test_cmdtree.py reads every row and failed in each later pull request that selected it."
   fix: "write the command as the tree has it (`fieldkit cmd check --file docs/plan/rows/ID.md` before the push). tests/testmap.yaml now runs tests/test_cmdtree.py for every changed row file."
 - id: ci-vision-goal-tests-heading-renamed
