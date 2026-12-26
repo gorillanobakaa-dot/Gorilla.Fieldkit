@@ -175,3 +175,23 @@ def test_a_test_marked_needs_console_is_skipped_where_there_is_none():
     with mock.patch.object(conftest, "_has_console", return_value=True):
         conftest._skip_without_console([item])
     assert item.add_marker.call_count == 0
+
+
+def test_a_skipped_new_test_is_named_in_a_note_by_a_real_run(tmp_path):
+    """pytest -v prints `id SKIPPED (reason)`; with -q the line is a bare dot and nothing could be named."""
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t",
+                        "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+    (tmp_path / "tests").mkdir()
+    test = tmp_path / "tests" / "test_skip.py"
+    test.write_text("def test_kept():\n    pass\n", encoding="utf-8")
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "--no-verify", "-m", "base")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    test.write_text(test.read_text(encoding="utf-8")
+                    + "\n\nimport pytest\n\n\n" + "@" + "pytest.mark.skip(reason='no xdist here')\ndef test_gone():\n    pass\n", encoding="utf-8")
+    git("commit", "-q", "--no-verify", "-am", "a skipped test")
+    assert newtests.chosen(tmp_path) == ["tests/test_skip.py::test_gone"]
+    note = newtests.gate(tmp_path)
+    assert note and note.startswith("NOTE") and "test_skip.py::test_gone" in note and "no xdist here" in note, note
