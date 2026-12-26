@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-from fieldkit import planrows
+from fieldkit import planclose, planrows
 from fieldkit import proc as fkproc
 from .core import heldfile
 
@@ -32,6 +32,7 @@ from .core.settings import state_root
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "docs/P53-ACTION-PLAN.md"
 EXTRA = ("docs/HARNESS-PLAN.md",)                  # the master plan: counted with the action plan (P59)
+OPEN_PAGE = planclose.OPEN_PAGE                 # names each closed plan: from then on the tables are history (G19.167)
 ROW_ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
 SEPARATOR = re.compile(r"^\|[\s:|-]+\|?\s*$")
 STALE_S = 3600
@@ -153,8 +154,8 @@ def _commits(root, key, extra, folder, run):
     if _git(root, ["rev-parse", "--is-shallow-repository"], run).decode().strip() == "true":
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
-                      ref, "--", key, *extra, *(folder or ())], run).decode("utf-8", "replace").split("\n")
-    commits = _told(log, lambda path: path in (key, *extra) or (folder and path.startswith(tuple(d + "/" for d in folder))
+                      ref, "--", key, *extra, *(folder or ()), *([OPEN_PAGE] if folder else ())], run).decode("utf-8", "replace").split("\n")
+    commits = _told(log, lambda path: path in (key, *extra, OPEN_PAGE) or (folder and path.startswith(tuple(d + "/" for d in folder))
                                                                 and path.endswith(".md")))
     if not commits:
         raise ProgressError(f"{key} has no history on {ref}")
@@ -191,7 +192,8 @@ def history(root, plan=PLAN, run=fkproc.run, since=None):
     the three moments the one line needs: the start, the plan as it was then, and now. Every version was read each hour,
     931 of them on 2026-12-24 and more with every commit; old laptops paid for it, longer each week."""
     key = str(plan).replace("\\", "/")
-    folder = (planrows.FOLDER, planrows.DONE_FOLDER) if key in planrows.PLANS else None     # open and finished rows
+    folder = (planrows.FOLDER, planrows.DONE_FOLDER, planclose.CLOSED) if key in planrows.PLANS else None     # open, finished
+    # and closed rows: a closed plan's rows keep the totals after a close; a row file of the open plan wins (_open_last)
     extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
     commits = _commits(root, key, extra, folder, run)
     samples = _samples(root, commits, key, extra, folder, run)
@@ -207,9 +209,12 @@ def history(root, plan=PLAN, run=fkproc.run, since=None):
 
 def _samples(root, commits, key, extra, folder, run):
     """Yield (epoch, sha, {id: status}) after each commit, from the action plan's own first table on."""
-    plans, started = (key, *extra), False
+    plans, started = (key, *extra, OPEN_PAGE), False
     for at, sha, now_, live in _replay(root, commits, plans, run):
         found = {}
+        if planclose.tables_closed(now_.get(OPEN_PAGE)):    # a closed plan holds the old tables: rows only (G19.167)
+            yield at, sha, {i: r["state"] for i, r in live.items()}
+            continue
         text = now_.get(key)
         for f in extra:
             t = now_.get(f)

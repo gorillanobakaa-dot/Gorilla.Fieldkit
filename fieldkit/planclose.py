@@ -191,14 +191,6 @@ def table_texts(root):
     return out
 
 
-def _table_only(root, have):
-    """-> {id: row} of the table lines with no row file (a row file always wins, as in masterplan.merged)."""
-    from .masterplan import merged
-    texts = table_texts(root)
-    return {i: {"state": r["state"], "plan": r["plan"], "text": r["text"], "alias": "", "was": ""}
-            for i, r in merged(texts, {}).items() if i not in have} if texts else {}
-
-
 def _named(root):
     """-> {id: row} of the public plan as `fk master` counts it: row files over table lines, minus alias ids."""
     from .masterplan import merged
@@ -302,7 +294,8 @@ def ask_each(blocks, ask=None, say=print):
 
 
 # -- the close ---------------------------------------------------------------------------------------------------------
-STAGE = ".closing"          # .closing.PID: the plan is built here, renamed into place only when whole (git-ignored)
+STAGE = ".closing"          # .closing.PID.N: the plan is built here, renamed into place only when whole (git-ignored)
+READ = "READ.sha256"        # the open-plan files the close read, with their SHA-256 (part of the closed plan)
 
 
 def first_day(root):
@@ -342,24 +335,33 @@ def _went(row, answer, by):
 
 
 def _build(root, stage, answers, by):
-    """Write the whole closed plan into `stage`, one row at a time; the open plan is not touched. -> {id: went}."""
+    """Write the whole closed plan into `stage`, one row at a time; the open plan is not touched. -> {id: went}.
+    READ.sha256 names each open-plan file read and its SHA-256: the open plan follows only files still unchanged."""
+    from .masterplan import merged
     (stage / "rows").mkdir(parents=True)
-    went, files = {}, planrows.files(root, private=False, done=True)
+    went, files, read = {}, planrows.files(root, private=False, done=True), []
+    table = merged(table_texts(root), {})
     for path, ident, *_ in files:                            # each row file is read once
         data = Path(path).read_bytes()
+        read.append(f"{hashlib.sha256(data).hexdigest()}  {Path(path).relative_to(root).as_posix()}\n")
         row = planrows.parse(data.decode("utf-8"))
         went[ident] = _went(row, answers.get(ident), by)
-        if ident in answers:
+        if ident in answers or (not row["text"] and table.get(ident, {}).get("text")):
+            row["text"] = row["text"] or table.get(ident, {}).get("text", "")      # a state-only file keeps its words
             data = planrows.render(row).encode("utf-8")
         (stage / "rows" / f"{ident}.md").write_bytes(data)
-    for ident, row in _table_only(root, {i for _, i, *_ in files}).items():   # table rows close too (mistake 1)
-        went[ident] = _went(row, answers.get(ident), by)
-        (stage / "rows" / f"{ident}.md").write_bytes(planrows.render(row).encode("utf-8"))
-    named = _named(root)                                     # a finished alias id is kept, counted once (as its row)
-    went.update({i: "alias" for i, k in went.items() if k != "carried" and i not in named})
+    have = {i for _, i, *_ in files}
+    for ident, r in table.items():                           # table rows close too (review mistake 1)
+        if ident not in have:
+            row = {"state": r["state"], "plan": r["plan"], "text": r["text"], "alias": "", "was": ""}
+            went[ident] = _went(row, answers.get(ident), by)
+            (stage / "rows" / f"{ident}.md").write_bytes(planrows.render(row).encode("utf-8"))
+    named = _named(root)                                     # an alias id is kept as a file, counted once (as its row)
+    went.update({i: "alias" for i in went if i not in named})
     for rel in table_texts(root):                            # the old tables are kept whole, as history
         (stage / "tables").mkdir(exist_ok=True)
         (stage / "tables" / Path(rel).name).write_bytes((root / rel).read_bytes())
+    (stage / READ).write_bytes("".join(read).encode("utf-8"))
     return went
 
 
@@ -373,34 +375,68 @@ def _record(folder):
     return out
 
 
+def _read_at_build(folder):
+    """-> {repository path: SHA-256} of the open-plan files the close read."""
+    out = {}
+    for line in (folder / READ).read_text(encoding="utf-8").splitlines():
+        digest, _, rel = line.partition("  ")
+        out[rel] = digest
+    return out
+
+
+def _unchanged(root, rel, read, kept):
+    """The file is the one the close read, or already the closed plan's copy (a resumed close wrote it)."""
+    digest = sha256_file(root / rel)
+    return digest == read.get(rel) or digest == sha256_file(kept)
+
+
+def _follow(root, folder, ident, k, read):
+    """One row of the open plan follows the closed plan. A file changed since the close read it stays as it is.
+    -> the path left because it changed, or None."""
+    rels = [f"{planrows.FOLDER}/{ident}.md", f"{planrows.DONE_FOLDER}/{ident}.md"]
+    copy = folder / "rows" / f"{ident}.md"
+    changed = [r for r in rels if (root / r).is_file() and not _unchanged(root, r, read, copy)]
+    if changed:
+        return changed[0]                                    # finished, reopened or edited in between: never undone
+    if k == "carried":                                       # the closed copy: same state, a table's words kept
+        target = root / rels[0]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        heldfile.write_text(target, copy.read_text(encoding="utf-8"), newline="\n")
+        rels = rels[1:]
+    for r in rels:
+        try:
+            (root / r).unlink(missing_ok=True)               # the closed plan holds the whole row
+        except OSError as e:
+            raise CloseError(f"{r} cannot be moved ({e}); close it, then run the close again: it goes on") from e
+    return None
+
+
 def _finish(root, folder):
-    """The open plan follows a closed plan that is whole on disk: a finished row leaves, a carried row stays or is
-    written as its row file, then the fingerprint line. Safe to run again after any interruption. -> the close."""
-    went = _record(folder)
-    for ident, k in sorted(went.items()):
-        here = [root / planrows.FOLDER / f"{ident}.md", root / planrows.DONE_FOLDER / f"{ident}.md"]
-        if k == "carried":
-            if not here[0].is_file():                        # a table row: it gets its file in the new plan
-                here[0].parent.mkdir(parents=True, exist_ok=True)
-                heldfile.write_text(here[0], (folder / "rows" / f"{ident}.md").read_text(encoding="utf-8"), newline="\n")
-            here = here[1:]
-        for p in here:
-            try:
-                p.unlink(missing_ok=True)                    # the closed plan holds the whole row
-            except OSError as e:
-                raise CloseError(f"{p} cannot be moved ({e}); close it, then run the close again: it goes on") from e
+    """The open plan follows a closed plan that is whole on disk, then the fingerprint line. Safe to run again after
+    any interruption. -> the close, with `kept`: open-plan files left because they changed after the close read them."""
+    went, read = _record(folder), _read_at_build(folder)
+    kept = [r for r in (_follow(root, folder, i, k, read) for i, k in sorted(went.items())) if r]
     k = list(went.values())
     counts = {"rows": len(k) - k.count("alias"), "done": k.count("done"), "dropped": k.count("dropped"), "carried": k.count("carried")}
     sha = hashlib.sha256((folder / SUMS).read_bytes()).hexdigest()
     end = folder.name.split("--")[-1][:10]                  # YYYY-MM-DD, without a -2 of a second close that day
     write_page(root, end, page(root)["closed"] + [{"name": folder.name, "sha": sha, **counts}])
-    return {"name": folder.name, "sha": sha, **counts}
+    return {"name": folder.name, "sha": sha, **counts, "kept": kept}
 
 
 def _plans(root):
-    """-> the folders of closed plans (a .closing.PID build is none)."""
+    """-> the folders of closed plans (a .closing.PID.N build is none)."""
     base = Path(root) / CLOSED
     return sorted(d for d in base.iterdir() if d.is_dir() and not d.name.startswith(".")) if base.is_dir() else []
+
+
+def closed_ids(root):
+    """-> every row id a closed plan holds (a new row never takes one of these numbers)."""
+    out = set()
+    for d in _plans(root):
+        with os.scandir(d / "rows") as found:
+            out |= {e.name[:-3] for e in found if e.name.endswith(".md")}
+    return out
 
 
 def interrupted(root):
@@ -439,7 +475,10 @@ def close(root, answers, by, end=None):
     name, n = f"{start}--{end}", 2
     while (root / CLOSED / name).exists():
         name, n = f"{start}--{end}-{n}", n + 1
-    stage = root / CLOSED / f"{STAGE}.{os.getpid()}"
+    stage, n = root / CLOSED / f"{STAGE}.{os.getpid()}.1", 1
+    while stage.exists():                                    # a try cut short in this process left its own copy
+        n += 1
+        stage = root / CLOSED / f"{STAGE}.{os.getpid()}.{n}"
     went = _build(root, stage, answers, by)
     _write_plan_page(stage, name, start, end, went, answers, by)
     write_sums(stage)
@@ -541,6 +580,8 @@ def run_close(root, answers_file=None, apply=False, ask=None, say=print):
 def _said(r, say):
     say(f"closed plan {r['name']}: {r['rows']} rows ({r['done']} done, {r['dropped']} dropped, {r['carried']} carried); "
         f"fingerprint {r['sha'][:16]} in {OPEN_PAGE}")
+    if r.get("kept"):
+        say(f"left as they are (changed after the close read them): {' '.join(r['kept'][:12])}")
     say(f"NEXT: git add -A docs/plan && git commit -m \"G19.167: close plan {r['name']}\"")
     return 0
 

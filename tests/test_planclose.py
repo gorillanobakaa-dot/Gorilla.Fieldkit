@@ -141,7 +141,7 @@ def test_close_keeps_the_plan_and_starts_a_blank_one(tmp_path):
     assert r["name"] == folder.name and (r["done"], r["dropped"], r["carried"]) == (1, 2, 1)
     assert sorted(p.name for p in (folder / "rows").iterdir()) == ["G1.1.md", "G1.2.md", "G1.3.md", "G1.4.md"]
     sums = (folder / pc.SUMS).read_text(encoding="utf-8").splitlines()
-    assert len(sums) == 5 and all(re.match(r"^[0-9a-f]{64}  \S+$", s) for s in sums)
+    assert len(sums) == 6 and all(re.match(r"^[0-9a-f]{64}  \S+$", s) for s in sums)
     page = (folder / pc.PAGE).read_text(encoding="utf-8")
     assert "start: 2026-12-01" in page and "end: 2026-12-26" in page and "carried: 1" in page
     assert "| G1.3 | carried | answers file a.txt |" in page and "| G1.1 | done | finished inside the plan |" in page
@@ -384,3 +384,112 @@ def test_the_roadmap_drops_the_tables_of_a_closed_plan_only():
     assert set(pc.open_tables(blobs)) == {"docs/HARNESS-PLAN.md"}
     blobs[pc.OPEN_PAGE] = f"closed: 2026-12-01--2026-12-26 sha256={'a' * 64} rows=1 done=1 dropped=0 carried=0\n"
     assert pc.open_tables(blobs) == {}
+
+
+# -- the second review of PR 3362 (A to E) -----------------------------------------------------------------------------
+def test_after_a_close_the_old_tables_clash_with_nothing(tmp_path):
+    """A: one id with two texts in the two tables, hidden by a state-only row file: after the close `check` is 0 and
+    a new row never takes a closed row's number."""
+    plan(tmp_path)
+    docs = tmp_path / "docs"
+    (docs / "HARNESS-PLAN.md").write_text("| Row | What | State |\n|---|---|---|\n| C1 | one text | DONE |\n", encoding="utf-8")
+    (docs / "P53-ACTION-PLAN.md").write_text("| Row | What | State |\n|---|---|---|\n| C1 | quite another thing | DONE |\n",
+                                             encoding="utf-8")
+    (tmp_path / planrows.DONE_FOLDER / "C1.md").write_text(planrows.render({"state": "DONE", "plan": "p", "text": ""}),
+                                                          encoding="utf-8")
+    row(tmp_path, "X1", "DONE (PR #4)")
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    assert mp.id_clashes(tmp_path) == {}
+    assert mp.free_id(tmp_path) == "X2"                                       # X1 lives only in the closed plan
+
+
+def test_fk_plan_progress_does_not_reopen_the_tables_of_a_closed_plan(tmp_path):
+    """B: a table line OPEN whose file says DONE, committed, closed, committed: the newest sample's open rows are the
+    carried rows and the finished rows still count."""
+    from fieldkit import plan_progress as pp
+    plan(tmp_path)
+    (tmp_path / "docs" / "P53-ACTION-PLAN.md").write_text(
+        "| Row | What | State |\n|---|---|---|\n| G1.1 | the table says open | OPEN |\n| G5.1 | table only | DONE |\n",
+        encoding="utf-8")
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "close")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    samples = pp.history(tmp_path)
+    before, after = pp.counts(samples[0][2], samples[0][2]), pp.counts(samples[-1][2], samples[0][2])
+    assert before["open"] == 2 and after["open"] == 2
+    assert after["done"] == before["done"] == 2 and after["dropped"] == 1
+
+
+def test_a_carried_state_only_row_keeps_the_words_of_its_table(tmp_path):
+    """C: the row file holds only a state; its words are in the table. After the close both files have them."""
+    plan(tmp_path)
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text(
+        "| Row | What | State |\n|---|---|---|\n| P38 | the words of P38 | OPEN |\n| P39 | the words of P39 | OPEN |\n",
+        encoding="utf-8")
+    for i, state in (("P38", "OPEN"), ("P39", "DONE")):
+        (tmp_path / planrows.folder_for(state) / f"{i}.md").write_text(
+            planrows.render({"state": state, "plan": "docs/HARNESS-PLAN.md", "text": ""}), encoding="utf-8")
+    r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry", "P38": "carry"}, "t", end="2026-12-26")
+    folder = tmp_path / pc.CLOSED / r["name"] / "rows"
+    for p in (tmp_path / planrows.FOLDER / "P38.md", folder / "P38.md", folder / "P39.md"):
+        assert "the words of P" in planrows.parse(p.read_text(encoding="utf-8"))["text"]
+    assert mp.entries(tmp_path)["P38"]["text"] == "the words of P38"
+    assert planrows.parse((tmp_path / planrows.FOLDER / "P38.md").read_text(encoding="utf-8"))["state"] == "OPEN"
+
+
+@pytest.mark.parametrize("between", ["finished", "reopened"])
+def test_resuming_a_close_keeps_what_changed_in_between(tmp_path, monkeypatch, between):
+    """D: the close stops before its line in OPEN.md; a row is finished (or reopened) the normal way; the close goes on
+    and leaves that row exactly as it is now."""
+    plan(tmp_path)
+    real = pc.write_page
+
+    def broken(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(pc, "write_page", broken)
+    with pytest.raises(OSError):
+        pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    monkeypatch.setattr(pc, "write_page", real)
+    if between == "finished":
+        planrows.put("G1.3", state="DONE: merged PR 9", root=tmp_path)
+        want = (planrows.DONE_FOLDER, "DONE: merged PR 9")
+    else:
+        planrows.put("G1.1", state="OPEN: reopened", root=tmp_path)
+        want = (planrows.FOLDER, "OPEN: reopened")
+    ident = "G1.3" if between == "finished" else "G1.1"
+    r = pc.close(tmp_path, {}, "t", end="2026-12-26")
+    p = tmp_path / want[0] / f"{ident}.md"
+    assert planrows.parse(p.read_text(encoding="utf-8"))["state"] == want[1]
+    assert r["kept"] == [f"{want[0]}/{ident}.md"]
+
+
+def test_an_old_open_alias_is_not_carried_as_work(tmp_path):
+    """E: G1.1 DONE with alias P7, a table line P7 OPEN: 0 left before, 0 left after, P7 kept as a file."""
+    plan(tmp_path)
+    (tmp_path / planrows.DONE_FOLDER / "G1.1.md").write_text(
+        planrows.render({"state": "DONE", "plan": "p", "text": "t", "alias": "P7"}), encoding="utf-8")
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text("| Row | What | State |\n|---|---|---|\n| P7 | old | OPEN |\n",
+                                                      encoding="utf-8")
+    left = mp.counts(tmp_path)["left"]
+    r = pc.close(tmp_path, {"G1.3": "finished", "G1.4": "finished"}, "t", end="2026-12-26")
+    assert left == 2 and mp.counts(tmp_path)["left"] == 0 and r["carried"] == 0
+    assert (tmp_path / pc.CLOSED / r["name"] / "rows" / "P7.md").is_file()
+
+
+def test_a_failed_build_can_be_tried_again_in_the_same_process(tmp_path, monkeypatch):
+    """E: no fake PID: the second try in the same process builds in a fresh folder."""
+    plan(tmp_path)
+    real = pc.write_sums
+
+    def broken(folder):
+        raise OSError("disk full")
+    monkeypatch.setattr(pc, "write_sums", broken)
+    with pytest.raises(OSError):
+        pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    monkeypatch.setattr(pc, "write_sums", real)
+    r = pc.close(tmp_path, {"G1.3": "carry", "G1.4": "carry"}, "t", end="2026-12-26")
+    assert [d.name for d in pc._plans(tmp_path)] == [r["name"]] and pc.verify(tmp_path)[0] == 0

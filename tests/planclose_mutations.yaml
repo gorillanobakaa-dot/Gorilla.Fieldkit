@@ -31,7 +31,7 @@
   swap: ["    return any(LINE.match(line) for line in (page_text or \"\").splitlines())", "    return False"]
   why: the old table lines of a closed plan count as open again (review of PR 3362, mistake 1)
 - file: fieldkit/planclose.py
-  swap: ["    for ident, row in _table_only(root, {i for _, i, *_ in files}).items():", "    for ident, row in {}.items():"]
+  swap: ["    for ident, r in table.items():                           # table rows close too (review mistake 1)", "    for ident, r in {}.items():"]
   why: a finished row kept only in a table never closes (mistake 1)
 - file: fieldkit/planclose.py
   swap: ["    left = interrupted(root)", "    left = None"]
@@ -51,3 +51,24 @@
 - file: fieldkit/planclose.py
   swap: ["    return {} if tables_closed(blobs.get(OPEN_PAGE)) else {rel: blobs[rel] for rel in PLAN_FILES if blobs.get(rel)}", "    return {rel: blobs[rel] for rel in PLAN_FILES if blobs.get(rel)}"]
   why: the roadmap page counts the table lines of a closed plan as open (mistake 1)
+- file: fieldkit/masterplan.py
+  swap: ["    for rel, text in planclose.table_texts(root).items():", "    for rel, text in {r: (Path(root) / r).read_text(encoding='utf-8') for r in PLAN_FILES if (Path(root) / r).is_file()}.items():"]
+  why: after a close the two old tables clash and `fieldkit plan master check` goes red (second review, A)
+- file: fieldkit/masterplan.py
+  swap: ["    used |= planclose.closed_ids(root)", "    used |= set()"]
+  why: a new row takes the number of a closed row (second review, A)
+- file: fieldkit/plan_progress.py
+  swap: ["        if planclose.tables_closed(now_.get(OPEN_PAGE)):    # a closed plan holds the old tables: rows only (G19.167)", "        if False:"]
+  why: fk plan progress reopens the table rows of a closed plan (second review, B)
+- file: fieldkit/planclose.py
+  swap: ["            row[\"text\"] = row[\"text\"] or table.get(ident, {}).get(\"text\", \"\")      # a state-only file keeps its words", "            pass"]
+  why: a carried state-only row loses its words (second review, C)
+- file: fieldkit/planclose.py
+  swap: ["        return changed[0]                                    # finished, reopened or edited in between: never undone", "        pass"]
+  why: resuming a close turns a row finished in between back to OPEN (second review, D)
+- file: fieldkit/planclose.py
+  swap: ["    went.update({i: \"alias\" for i in went if i not in named})", "    went.update({i: \"alias\" for i in went if i not in named and went[i] != \"carried\"})"]
+  why: an old open alias comes back as open work (second review, E)
+- file: fieldkit/planclose.py
+  swap: ["    while stage.exists():                                    # a try cut short in this process left its own copy", "    while False:"]
+  why: a failed build blocks a retry in the same process (second review, E)

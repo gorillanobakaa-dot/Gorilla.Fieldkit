@@ -390,6 +390,8 @@ def free_id(root, have=(), taken=()):
             used |= set(table_entries((Path(root) / rel).read_text(encoding="utf-8")))
         except OSError:
             pass
+    from . import planclose                      # a closed row's number is never given again (G19.167)
+    used |= planclose.closed_ids(root)
     n = 0
     while True:
         n += 1
@@ -399,13 +401,10 @@ def free_id(root, have=(), taken=()):
 
 def _sources(root):
     """-> {id: [(where, text, state, private)]}: every place a row id is defined, before one hides another."""
+    from . import planclose                      # after a close the old tables are history: they clash with nothing
     root = Path(root)
     out = {}
-    for rel in PLAN_FILES:
-        try:
-            text = (root / rel).read_text(encoding="utf-8")
-        except OSError:
-            continue
+    for rel, text in planclose.table_texts(root).items():
         for i, (what, state) in table_entries(text).items():
             out.setdefault(i, []).append((rel, what, state, False))
     for folder, private in ((root / planrows.DONE_FOLDER, False), (root / planrows.FOLDER, False), (planrows.private_dir(root), True)):
