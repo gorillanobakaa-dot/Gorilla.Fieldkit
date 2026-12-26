@@ -256,8 +256,11 @@ class GH:
         rc, _, err = self._gh("pr", "comment", str(n), "-R", self.slug, "--body", body)
         return rc == 0, err.strip()[-200:]
 
-    def label(self, n, add=True):
+    def label(self, n, add=True, name=None):
         flag = "--add-label" if add else "--remove-label"
+        if name:                                    # the train's own label: it exists, a batch took it off this PR
+            rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, flag, name)
+            return rc == 0, err.strip()[-200:]
         rc, _, err = self._gh("pr", "edit", str(n), "-R", self.slug, flag, LABEL)
         if add and rc != 0:                         # label missing: make it once, then add
             self._gh("label", "create", LABEL, "-R", self.slug, "--color", "0E8A16",
@@ -582,9 +585,28 @@ def pushed_head(repo, branch):
         return None
 
 
-def _final(n, gh, rep, next_):
-    """The label and the end of the draft state, together: a declared draft waited for ever (2026-12-22, PR 2368)."""
+def _was_on_train(gh, n):
+    """-> True / False from the last "not final" comment, None when the comments could not be read (G19.185)."""
+    try:
+        back = [m for m in gh.markers(n) if m["kind"] == "not-ready"]
+    except Exception:  # noqa: BLE001 - a failed read never blocks a declaration; _final says it instead
+        return None
+    return bool(back and back[-1].get("train"))
+
+
+def _final(n, gh, rep, next_, on_train=False):
+    """The label and the end of the draft state, together: a declared draft waited for ever (2026-12-22, PR 2368).
+    `on_train`: the caller just put it on the merge train (ship push --auto), so nothing is read back."""
     gh.label(n, add=True)
+    was = False if on_train else _was_on_train(gh, n)
+    if was:                                         # "one more commit" took it off the train: final again puts it back
+        from . import batch
+        ok, err = gh.label(n, add=True, name=batch.train_label())
+        if not ok:
+            return dict(rep, ok=False, state="not-on-train", error=err or "the train label was refused",
+                        next=f"it would wait for ever: fieldkit ship ready {n} again, or fieldkit ship push --auto")
+    if was is None:
+        next_ += "; its comments could not be read: if it was on the merge train, fieldkit ship push --auto puts it back"
     ok, err = gh.undraft(n)
     if not ok:
         return dict(rep, ok=False, state="still-draft", error=err or "gh pr ready failed",
@@ -592,21 +614,30 @@ def _final(n, gh, rep, next_):
     return dict(rep, ok=True, state="declared", next=next_)
 
 
-def declare(repo, n, gh, sha, rep):
+def declare(repo, n, gh, sha, rep, on_train=False):
     """Write the final declaration for exactly sha (comment + label)."""
     ok, err = gh.comment(n, marker("ready", sha=sha, by=_who()))
     if not ok:
         return dict(rep, ok=False, state="refused", error=err, next="the declaration was not written")
-    return _final(n, gh, rep, f"the train merges exactly {sha[:10]}; any later push withdraws it until you declare again")
+    return _final(n, gh, rep, f"the train merges exactly {sha[:10]}; any later push withdraws it until you declare again",
+                  on_train=on_train)
 
 
-def _not_final(n, gh, rep, why):
-    """The comment and the labels, both tried; a refusal of either is carried up, never read as done (G19.156)."""
-    said, left = gh.comment(n, marker("not-ready", sha=rep["head"], why=why, by=_who())), gh.leave(n)
+def _not_final(n, gh, rep, why, train=False):
+    """The comment and the labels, both tried; a refusal of either is carried up, never read as done (G19.156).
+    `train`: the PR was on the merge train; the comment keeps that, so the next declaration puts it back (G19.185)."""
+    note = marker("not-ready", sha=rep["head"], why=why, by=_who(), **({"train": True} if train else {}))
+    said, left = gh.comment(n, note), gh.leave(n)
     bad = [err or "refused" for ok, err in (said, left) if not ok]
     if bad:
         return dict(rep, ok=False, state="refused", error="; ".join(bad), next="it may still be merged: run it again")
     return dict(rep, ok=True, state="not-final", why=why, next=f"declare it again when it is final: fieldkit ship ready {n}")
+
+
+def _set_aside(n, gh, rep, pr, pending):
+    """--pending TEXT (one more commit: it goes back on the train later) or --withdraw (pending None: it does not)."""
+    from . import batch
+    return _not_final(n, gh, rep, pending or "withdrawn", train=pending is not None and batch.in_train(pr))
 
 
 def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
@@ -615,7 +646,7 @@ def ready(repo, n, gh, pending=None, withdraw=False, remote=False):
     if pr.get("state", "OPEN") != "OPEN":
         return dict(rep, ok=False, state="not-open", next="only an open PR can be declared")
     if pending is not None or withdraw:
-        return _not_final(n, gh, rep, pending or "withdrawn")
+        return _set_aside(n, gh, rep, pr, pending)
     if remote:                    # G15.46 item 6: the keeper declares a PR whose job ended done, from any checkout
         ok, err = gh.comment(n, marker("ready", sha=pr["headRefOid"], by=_who()))
         if not ok:

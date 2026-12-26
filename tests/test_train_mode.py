@@ -31,7 +31,8 @@ def test_ship_push_auto_labels_in_a_train_repository_instead_of_auto_merge(monke
     monkeypatch.setattr(batch, "keeper_runs_train", lambda slug, root=None: True)
     declared = []                                   # P54: push --auto declares final; no real checkout or GitHub here
     monkeypatch.setattr(train, "record_pushed", lambda repo, branch, sha: None)
-    monkeypatch.setattr(train, "declare", lambda repo, n, gh, sha, rep: declared.append((n, sha)) or {"ok": True})
+    monkeypatch.setattr(train, "declare", lambda repo, n, gh, sha, rep, on_train=False:
+                        declared.append((n, sha, on_train)) or {"ok": True})
     calls = []
 
     class G(Gh):
@@ -47,7 +48,7 @@ def test_ship_push_auto_labels_in_a_train_repository_instead_of_auto_merge(monke
     assert r["ok"] and r["train"] is on
     if on:
         assert ["pr", "edit", "7", "--add-label", "train"] in calls and merges == [["7", "--disable-auto"]]
-        assert declared == [(7, SHA)]
+        assert declared == [(7, SHA, True)]         # it labelled the PR itself: the declaration reads nothing back
     else:
         assert not calls and merges == [["7", "--auto", "--merge", "--match-head-commit", SHA]]
         assert not declared
@@ -182,7 +183,7 @@ def test_a_push_creates_the_label_only_when_adding_it_failed(monkeypatch):
     monkeypatch.setattr(batch, "train_on", lambda slug, pol=None: True)
     monkeypatch.setattr(batch, "keeper_runs_train", lambda slug, root=None: True)
     monkeypatch.setattr(train, "record_pushed", lambda repo, branch, sha: None)
-    monkeypatch.setattr(train, "declare", lambda repo, n, gh, sha, rep: {"ok": True})
+    monkeypatch.setattr(train, "declare", lambda repo, n, gh, sha, rep, on_train=False: {"ok": True})
     seen = {"label": []}
     sp = __import__("subprocess")
 

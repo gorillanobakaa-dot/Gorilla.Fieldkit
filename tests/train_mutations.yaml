@@ -139,8 +139,8 @@
   why: a PR declared final is no draft (PR 2368 waited for ever)
 - file: fieldkit/method/train.py
   swap:
-  - 'by=_who())), gh.leave(n)'
-  - 'by=_who())), gh.label(n, add=False)'
+  - 'gh.comment(n, note), gh.leave(n)'
+  - 'gh.comment(n, note), gh.label(n, add=False)'
   why: a withdrawn PR keeps the train label and the next batch merges it
 - file: fieldkit/method/train.py
   swap:
@@ -163,3 +163,11 @@
 - file: fieldkit/method/train.py
   swap: ['    number = link[2] if link else (text or "").removeprefix("#")', '    number = (text or "").removeprefix("#")']
   why: the address a report prints is accepted as it is
+- file: fieldkit/method/train.py
+  swap: ['    was = False if on_train else _was_on_train(gh, n)', '    was = False']
+  why: a change set aside for one more commit never goes back on the train when it is final again (G19.185)
+  tests: [tests/test_train.py::test_one_more_commit_then_final_again_goes_back_on_the_train]
+- file: fieldkit/method/train.py
+  swap: ['train=pending is not None and batch.in_train(pr))', 'train=batch.in_train(pr))']
+  why: a change withdrawn on purpose comes back on the train with the next declaration (G19.185)
+  tests: [tests/test_train.py::test_one_more_commit_then_final_again_goes_back_on_the_train]
