@@ -123,19 +123,31 @@ def rust_run(argv, timeout=120):  # waiter: callers fall back to the old reader 
 RUST_VERBS = ("agents", "list", "find", "read", "export", "export-all", "table", "current")
 
 
+def _verb_first(argv):
+    """`--json list` -> `list --json`: the verb is the first word that is not an option (the Rust reader takes it first)."""
+    if argv[:1] == ["--json"] and len(argv) > 1 and argv[1] in RUST_VERBS:
+        return [argv[1], "--json", *argv[2:]]
+    return argv
+
+
 def agent_sessions_main(argv):
     """The one front of `fk agent-sessions` (G17.29): the Rust reader answers; the old Python reader only when the
     program is absent, too old, or does not take an option. Returns the exit code."""
-    argv = list(argv)
+    argv = _verb_first(list(argv))
     if argv[:1] and argv[0] in RUST_VERBS and "control" not in argv[:2]:
         try:
-            r = rust_run(argv)
+            r = rust_run(argv, timeout=None)          # a person's command: never killed on the clock (slow disk, `find --text`)
+        except (RuntimeError, OSError) as exc:        # Rust did no work (absent, too old, switched off, cannot start): old reader
+            log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
+        except Exception as exc:                      # Rust started and failed: never run the work a second time
+            log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
+            sys.stderr.write(f"agent-sessions {argv[0]}: the reader stopped ({type(exc).__name__}); nothing was run twice\n")
+            return 1
+        else:
             if not (r.returncode == 2 and "unknown option" in (r.stderr or "")):
                 sys.stdout.write(r.stdout or "")
                 sys.stderr.write(r.stderr or "")
                 return r.returncode
-        except Exception as exc:                      # never silent: one line in the log, then the old reader
-            log_fallback(f"agent-sessions {argv[0]}: {type(exc).__name__}: {exc}")
     from fieldkit.agentsessions import cli as old
     return old.main(argv)
 

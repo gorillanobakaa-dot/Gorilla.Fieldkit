@@ -88,3 +88,47 @@ def test_send_list_local_falls_back(monkeypatch, old_reader):
     monkeypatch.setattr(engine, "log_fallback", lambda why: None)
     from fieldkit.send import core
     assert core.list_local() == [] and old_reader == ["sessions_of"]
+
+
+@pytest.mark.parametrize("argv", [["export-all", "--into", "out"], ["find", "words", "--text"]])
+def test_front_never_kills_slow_work_or_runs_it_twice(monkeypatch, capsys, old_reader, argv):
+    seen = []
+
+    def slow(a, timeout=120):
+        seen.append(timeout)
+        raise subprocess.TimeoutExpired("gorilla-audit", 1)
+    monkeypatch.setattr(engine, "rust_run", slow)
+    monkeypatch.setattr(engine, "log_fallback", lambda why: None)
+    assert engine.agent_sessions_main(argv) == 1
+    assert old_reader == [] and seen == [None]          # no fixed kill limit, the old reader never repeats the work
+    assert "nothing was run twice" in capsys.readouterr().err
+
+
+def test_front_failed_output_write_does_not_start_old_reader(monkeypatch, old_reader):
+    monkeypatch.setattr(engine, "rust_run", lambda a, timeout=120: _cp("answer\n"))
+
+    class Broken:
+        def write(self, text):
+            raise OSError("closed pipe")
+    monkeypatch.setattr(engine.sys, "stdout", Broken())
+    with pytest.raises(OSError):
+        engine.agent_sessions_main(["list"])
+    assert old_reader == []
+
+
+def test_json_before_the_verb_goes_through_the_front(monkeypatch, old_reader):
+    got = []
+    monkeypatch.setattr(engine, "rust_run", lambda a, timeout=120: got.append(a) or _cp("{}\n"))
+    assert engine.agent_sessions_main(["--json", "list"]) == 0
+    assert got == [["list", "--json"]] and old_reader == []
+
+
+def test_the_parser_entry_is_the_front(monkeypatch, old_reader):
+    seen = []
+    monkeypatch.setattr(engine, "agent_sessions_main", lambda argv: seen.append(list(argv)) or 0)
+    from fieldkit import cli as fkcli
+    parser = fkcli.build_parser() if hasattr(fkcli, "build_parser") else None
+    if parser is None:
+        pytest.skip("no build_parser")
+    args = parser.parse_args(["agent-sessions", "list"])
+    assert args.fn(args) == 0 and seen == [["list"]]

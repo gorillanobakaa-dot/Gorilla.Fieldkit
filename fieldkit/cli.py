@@ -2391,7 +2391,7 @@ def build_parser():
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
     asn.add_argument("args", nargs=argparse.REMAINDER)
-    asn.set_defaults(fn=lambda a: __import__("fieldkit.agentsessions.cli", fromlist=["main"]).main(a.args))
+    asn.set_defaults(fn=lambda a: __import__("fieldkit.sessioncontrol.engine", fromlist=["x"]).agent_sessions_main(a.args))
     wkb = sub.add_parser("win-kb", add_help=False,
                          help="Microsoft's own Windows documentation, searched offline, with the learn.microsoft.com "
                               "address to cite (get | find WORDS | status | sources)")
