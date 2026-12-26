@@ -3,10 +3,11 @@
 One `git log -p` call per file class, never one per commit. No model, no network: the same history gives the same answer.
 """
 import re
-import subprocess
 from pathlib import Path
 
 import yaml
+
+from fieldkit import proc as fkproc
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOW = 5
@@ -46,7 +47,7 @@ def harness_of(kind, path, name, domains):
 def _git_log(root, days, paths):
     cmd = ["git", "-C", str(root), "log", f"--since={int(days)}.days.ago", "--format=\x01%cs", "-p", "-U0",
            "--no-color", "--no-ext-diff", "--diff-filter=AM", "--"] + paths
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = fkproc.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         raise RuntimeError(f"git log failed: {r.stderr.strip()[:200]}")
     return r.stdout

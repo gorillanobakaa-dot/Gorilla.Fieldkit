@@ -426,6 +426,20 @@ def collect(folder=None, globs=None):
     return sorted(out, key=lambda r: -r["modified"])
 
 
+def _cmd_collect(a):
+    rows = collect()
+    total = sum(r["lessons"] for r in rows)
+    if a.json:
+        print(json.dumps({"files": rows, "lessons": total, "shared": str(notes_dir())}))
+    else:
+        for r in rows:
+            print(f"{r['lessons']:4d}  {r['source']:6s}  {r['file']}")
+        print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
+              + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
+                 'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
+    return 0
+
+
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
@@ -453,17 +467,7 @@ def main(argv=None, prog="fieldkit lessons"):
         print(json.dumps({"file": str(p)}) if a.json else f"LESSON KEPT in {p}\nNEXT: fieldkit lessons collect")
         return 0
     if a.action == "collect":
-        rows = collect()
-        total = sum(r["lessons"] for r in rows)
-        if a.json:
-            print(json.dumps({"files": rows, "lessons": total, "shared": str(notes_dir())}))
-        else:
-            for r in rows:
-                print(f"{r['lessons']:4d}  {r['source']:6s}  {r['file']}")
-            print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
-                  + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
-                     'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
-        return 0
+        return _cmd_collect(a)
     if a.action == "slip":
         if len(a.text) != 1:
             ap.error("slip takes one signature id (fieldkit lessons slip ID --evidence TEXT)")
