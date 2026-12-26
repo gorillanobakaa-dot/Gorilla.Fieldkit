@@ -3042,7 +3042,7 @@ tools:
 # --- Media kits (kits/): photos and phone video, offline -----------------------
 - id: rental-inventory-photos
   title: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow (steps in plain words, sheets, duplicate candidates, compare, check, sort, fetch, doctor)"
-  harness: fieldkit
+  harness: lawyer
   doors: {tui: null, tui_why: "the person sorts the photos in the photo folder itself and writes comments in one file; no menu stands between"}
   entry: [python, -I, "${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py"]
   path: ${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py
@@ -3053,6 +3053,7 @@ tools:
   platforms: [windows, linux]
   e2e: {linux: e2e-rental-inventory-photos-linux, windows: e2e-rental-inventory-photos-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rental_inventory_photos.py", -p, "no:cacheprovider"]
+  skill: skills/fieldkit-rental-inventory/SKILL.md
   notes: "For people who cannot type long text (ADHD, older people with arthritis in their fingers): the agent does the whole rental inventory for them. Proven 2026-10-12: 136 photos sorted by report item, one factual comment per item, 106 uploaded through Claude in Chrome, the clerk email drafted. Writes only into the OUT folder named; never moves or deletes originals. dupes only proposes: decide duplicates by looking (compare). Finish step: the separate signed-in Chrome profile is reported, then signed out by the owner or recycled with fieldkit size recycle after the owner's yes. Old name: photokit (still runs). Procedure: skill fieldkit-rental-inventory."
 
 - id: profilefix
@@ -6938,12 +6939,13 @@ tools:
 - id: lex-get
   doors:
     tui_why: "it downloads or builds the legislation index and prints progress; a one-time install run, not a choice"
-  title: Install the UK legislation index on this computer (download the verified pack, or build it from legislation.gov.uk)
+  title: Install the UK legislation index on this computer (download the verified pack, or build it from legislation.gov.uk), and add any other Act or statutory instrument of legislation.gov.uk by its address
   harness: lawyer
   entry: [python, -m, fieldkit, lex, get]
   path: ${FIELDKIT}/fieldkit/lex/cli.py
   inputs:
     - {name: from_source, flag: --from-source, type: bool, required: false, help: "fetch the listed Acts from legislation.gov.uk (one request a second) and index them here"}
+    - {name: act, flag: --act, type: str, required: false, help: "add ONE Act or statutory instrument by its legislation.gov.uk address (ukpga/2019/4, uksi/2014/2359) to the index here"}
   effects: [network, writes-files]
   safety: reversible
   output: own
@@ -6952,7 +6954,7 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_lex.py"]
   e2e: {linux: e2e-lex-linux, windows: e2e-lex-windows}
   skill: skills/fieldkit-lawyer/SKILL.md
-  notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml."
+  notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml. --act reaches every Act and statutory instrument the publisher offers under the Open Government Licence (types in sources.yaml fetch.types; EU-derived documents are refused), with the same licence check at each fetch."
 
 - id: lex-silence
   doors:
@@ -6974,6 +6976,34 @@ tools:
   e2e: {linux: e2e-lex-linux, windows: e2e-lex-windows}
   skill: skills/fieldkit-lawyer/SKILL.md
   notes: "Deterministic first pass by shared words and the tactic keyword registry (fieldkit/lex/evasion.py): no model, no network, nothing stored. A person checks each flag; it is not a legal conclusion. Give it your own correspondence as files; nothing is kept by the tool."
+
+- id: lex-thread
+  doors:
+    tui_why: "it reads the letters of one exchange in the order sent and prints the list of points; the answer is the report"
+  title: Keep a whole exchange of letters or emails as one list (every question, demand and legal point you raised; open, answered, refused or ignored by two or more replies), name the stalling tactics per reply, and print the points to repeat in your next message
+  harness: lawyer
+  entry: [python, -m, fieldkit, lex, thread]
+  path: ${FIELDKIT}/fieldkit/lex/thread.py
+  inputs:
+    - {name: me, flag: --me, type: str, required: true, help: "text file: a message you wrote; repeat --me and --them in the order the messages were sent"}
+    - {name: them, flag: --them, type: str, required: false, help: "text file: a reply you got; repeat, in the order sent"}
+    - {name: judged, flag: --judged, type: str, required: false, help: "JSON file: a reader's corrections, point number -> {resolution: resolved|refused|partial|ignored, why}"}
+    - {name: json, flag: --json, type: bool, required: false, help: "JSON: points with their history, per-reply tactics, open / answered / ignored, the list for the next message"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {2: "no file, no message of your own first, or no points found", 3: "at least one point ignored by two or more replies, or refused"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_lex.py"]
+  e2e: {linux: e2e-lex-linux, windows: e2e-lex-windows}
+  skill: skills/fieldkit-lawyer/SKILL.md
+  person:
+    holds:
+      - "each message is one plain text file"
+      - "give them in the order they were sent, yours first"
+      - "IGNORED TWICE means two replies skipped that point"
+    twice: "running it again reads the same files and prints the same list; it changes and stores nothing"
+  notes: "The state a careful lawyer keeps by hand, as one command: a point raised again is the same point, a partial answer keeps it open, ignored once is an oversight and twice a choice. Deterministic first pass by shared words (fieldkit/lex/silence.py) and the tactic registry (fieldkit/lex/evasion.py): no model, no network, nothing stored. A reader corrects it with --judged. Not a legal conclusion."
 
 - id: task-adapters
   title: "One registry for the jobs of every coding agent (Claude Code, Codex, Gemini, OpenCode, Gorilla OpenCode incl. LM Studio/Ollama, Antigravity, agy, Kiro, IBM Bob, Aggie, generic contract): installed / not-installed / unsupported per agent; `task stop ID [--on PEER]` and `peers link stop JOB` stop a job by PID only (polite stop, grace, PID-guarded kill), keep its branch and worktree, refuse another station's job unless the owner orders it; `task status --on PEER` lists peer jobs"

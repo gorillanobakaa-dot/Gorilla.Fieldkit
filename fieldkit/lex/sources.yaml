@@ -22,6 +22,10 @@ fetch:
   base: https://www.legislation.gov.uk
   user_agent: fieldkit-lex
   pause_seconds: 1.0          # one request a second: polite to the publisher
+  # What `fieldkit lex get --act TYPE/YEAR/NUMBER` may add to the index on a person's own computer: Acts of the UK,
+  # Scottish, Welsh and Northern Ireland legislatures and their statutory instruments, all published by
+  # legislation.gov.uk under the same licence (checked at each fetch). EU-derived documents stay out (other licence).
+  types: [ukpga, uksi, asp, ssi, asc, anaw, wsi, nia, nisr, ukla]
 # Acts in the pack: type/year/number as in the address. `title` is checked against the publisher's title at build
 # (a wrong number fails the build instead of indexing the wrong Act).
 acts:
@@ -58,6 +62,17 @@ acts:
   - {id: ukpga/1988/50, title: Housing Act 1988}
   - {id: ukpga/2004/34, title: Housing Act 2004}
   - {id: ukpga/1985/70, title: Landlord and Tenant Act 1985}
+  # Renting a home (owner, 2026-12-26: the law and the renting tools are one harness; titles checked at the publisher)
+  - {id: ukpga/2019/4, title: Tenant Fees Act 2019}
+  - {id: ukpga/1977/43, title: Protection from Eviction Act 1977}
+  - {id: ukpga/1987/31, title: Landlord and Tenant Act 1987}
+  - {id: ukpga/2018/34, title: Homes (Fitness for Human Habitation) Act 2018}
+  - {id: ukpga/2015/20, title: Deregulation Act 2015}
+  - {id: ukpga/2014/22, title: Immigration Act 2014}
+  - {id: ukpga/2016/22, title: Housing and Planning Act 2016}
+  - {id: ukpga/2025/26, title: Renters Rights Act 2025}
+  # a letting agent must belong to a redress scheme: where a complaint goes when the agency's own stages end
+  - {id: uksi/2014/2359, title: Redress Schemes for Lettings Agency Work and Property Management Work}
   - {id: ukpga/1989/41, title: Children Act 1989}
   - {id: ukpga/2005/9, title: Mental Capacity Act 2005}
   - {id: ukpga/2014/23, title: Care Act 2014}
@@ -68,11 +83,11 @@ excluded:
   - {id: caselaw, why: "Judgments (caselaw.nationalarchives.gov.uk, Find Case Law) are published under the Open Justice Licence, not the OGL, and i.AI Lex itself keeps case law switched off pending that licence. Left out until the owner decides the licence terms; add a source with its own licence check, never under the OGL line."}
   - {id: field-manuals, why: "Not public data by default: a manual enters a pack only when its own text states Distribution A / approved for public release, checked per manual. Checked 2026-12-09 on the owner's set: some state it, some are restricted to US government use, some state nothing; none is in the pack, and the owner's use of them stays private in local/."}
   - {id: owner-method, why: "The owner's method, notes and case material are personal: they live in local/ (git-ignored), never in a pack or in the repository."}
-  - {id: eu-retained, why: "Content derived from EUR-Lex carries a different licence; only UK Acts (ukpga) are taken."}
+  - {id: eu-retained, why: "Content derived from EUR-Lex carries a different licence; the pack takes UK Acts and the one instrument listed above; `lex get --act` takes the types of fetch.types, never EU-derived ones."}
 # The released pack (filled by the maintainer after the pack workflow published it; `get` refuses an asset whose
 # sha256 differs from the one here when this is set).
 pack:
-  repo: gorillanobakaa-dot/Fieldkit
+  repo: gorillanobakaa-dot/Gorilla.Fieldkit
   tag_prefix: lex-
   asset: lex.sqlite.xz
   manifest: lex.manifest.json
