@@ -213,6 +213,17 @@ def test_left_shows_the_open_plan_first_and_lifetime_from_stored_counts(tmp_path
     assert line.index("2 left") < line.index("earlier plans: 1 closed (850 done")     # no closed folder exists at all
 
 
+def test_the_line_every_hook_and_brief_carries_names_only_the_open_plan(tmp_path, monkeypatch):
+    from fieldkit import plan as carried
+    plan(tmp_path)
+    pc.write_page(tmp_path, "2026-12-26", [{"name": "2026-11-01--2026-12-01", "sha": "a" * 64, "rows": 900, "done": 850,
+                                            "dropped": 30, "carried": 20}])
+    monkeypatch.setenv("FIELDKIT_SCREEN_LANG", "en")
+    line = carried.next_(tmp_path)["line"]
+    assert "2 left" in line and "earlier plans" not in line        # 49 characters too many broke a hand-over's size cap
+    assert "earlier plans: 1 closed" in mp.left_line(tmp_path)     # the command that is asked still says them
+
+
 def test_a_row_of_a_closed_plan_is_found_and_listed(tmp_path, capsys):
     plan(tmp_path)
     pc.close(tmp_path, {"G1.3": "finished", "G1.4": "finished"}, "t", end="2026-12-26")

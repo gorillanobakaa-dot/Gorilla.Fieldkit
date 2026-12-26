@@ -20,3 +20,9 @@
   - '    if r.returncode:'
   - '    if False:'
   why: a folder git cannot list gives no files, and no files means the gate passes
+
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - 'if f != FROZEN and not f.startswith(CLOSED_PLANS)'
+  - 'if f != FROZEN'
+  why: a closed plan is history, no command is taken from it
