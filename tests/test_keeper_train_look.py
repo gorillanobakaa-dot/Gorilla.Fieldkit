@@ -10,7 +10,7 @@ class Port:
 
     def prs(self):
         return [{"number": n, "headRefOid": str(n) * 8, "headRefName": f"fix/{n}", "baseRefName": "main",
-                 "autoMergeRequest": {}, "mergeStateStatus": "BEHIND", "labels": []} for n in (1, 2)]
+                 "autoMergeRequest": {"mergeMethod": "MERGE"}, "mergeStateStatus": "BEHIND", "labels": []} for n in (1, 2)]
 
     def ci_state(self, sha):
         return ("green", "")

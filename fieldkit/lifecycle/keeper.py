@@ -1252,26 +1252,31 @@ def train_look(p=None, cfg=None, now=None):
     now = time.time() if now is None else now
     if not (rc.get("enabled") and rc.get("run", True)):
         return []
-    from ..method import batchwatch
     p = p or Ports()
     with lock(now) as held:
         if not held:
             return []
-        st, prs, cache = load_state(), p.prs(), {}
-
-        def ci(sha):
-            if sha not in cache:
-                cache[sha] = p.ci_state(sha)[0]
-            return cache[sha]
-        d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
-                              green=lambda sha: ci(sha) == "green", red=lambda sha: ci(sha) == "red")
-        if d["action"] != "run":
-            return []
-        out = _batch_go(p, rc, st, d, batchwatch.waiting_of(prs, p.parked), now)
+        st = load_state()
+        d, waiting = _green_waiting(p, now)
+        out = _batch_go(p, rc, st, d, waiting, now) if d["action"] == "run" else []
         if out:
             save_state(st)
             journal(p, out, now)
         return out
+
+
+def _green_waiting(p, now):
+    """-> (what batchwatch decides for the open pull requests, those that wait). Each head's CI is read once."""
+    from ..method import batchwatch
+    prs, cache = p.prs(), {}
+
+    def ci(sha):
+        if sha not in cache:
+            cache[sha] = p.ci_state(sha)[0]
+        return cache[sha]
+    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
+                          green=lambda sha: ci(sha) == "green", red=lambda sha: ci(sha) == "red")
+    return d, batchwatch.waiting_of(prs, p.parked)
 
 
 def _resting_look():
