@@ -73,6 +73,13 @@ procedures:
          run: "fieldkit gh log {run}", check: "fieldkit gh log {run}", systems: [linux, windows, macos], next: W2, enforced_by: [ci:test_cihang.py]}
       - {id: W2, does: "Give that test its answer without a keyboard (pass it in or mock the asking), and push.", say: {es: "Dale a esa prueba su respuesta sin teclado y sube el cambio.", it: "Dai a quel test la risposta senza tastiera e pubblica.", pt: "Dê a esse teste a resposta sem teclado e envie.", ro: "Dă testului răspunsul fără tastatură și trimite."},
          uses: github/merge, check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_cihang.py]}
+  - id: red-twice-on-different-tests
+    title: "A pull request is red again on a different test: get every failure in one run"
+    steps:
+      - {id: R1, does: "Start one whole test run on the branch, which does not stop at the first failure the way a pull request's run does.", say: {es: "Inicia una ejecución completa de pruebas en la rama, que no se detiene en el primer fallo.", it: "Avvia un'esecuzione completa dei test sul ramo, che non si ferma al primo errore.", pt: "Inicie uma execução completa dos testes no ramo, que não para na primeira falha.", ro: "Pornește o rulare completă a testelor pe ramură, care nu se oprește la prima eroare."},
+         run: "gh workflow run tests.yml --ref {branch}", check: "fieldkit gh pr {pr}", systems: [linux, windows, macos], next: R2, enforced_by: [{none: "a model or a person starts the run; the don't list names when"}]}
+      - {id: R2, does: "Wait for that run in the background, then repair everything it names in one push.", say: {es: "Espera esa ejecución en segundo plano y repara todo lo que nombra en un solo envío.", it: "Attendi quell'esecuzione in background e ripara tutto ciò che nomina in un solo invio.", pt: "Aguarde essa execução em segundo plano e repare tudo o que ela nomeia em um só envio.", ro: "Așteaptă rularea în fundal și repară tot ce numește într-o singură trimitere."},
+         run: "fieldkit ship ci-wait --run {run}", check: "fieldkit ship preflight", systems: [linux, windows, macos], next: null, enforced_by: [{none: "the wait reports; the repair is the model's work"}]}
   - id: check-said-fine-without-looking
     title: "A check said OK and had read nothing: find the failed read and make it speak"
     steps:
