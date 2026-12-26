@@ -18,6 +18,9 @@ tests/testmap.yaml merge=fieldkit-generated
 tests/*mutations*.yaml merge=fieldkit-generated
 fieldkit/method/dont.yaml merge=fieldkit-generated
 docs/plan/rows/*.md merge=fieldkit-generated
+docs/plan/done/*.md merge=fieldkit-generated
+# a closed plan is kept byte for byte: its SHA256SUMS prove it (G19.167)
+docs/plan/closed/** -text
 rules/memory_trace.yaml merge=fieldkit-generated
 launchers/*.cmd text eol=crlf
 launchers/*.sh text eol=lf

@@ -209,6 +209,7 @@ groups:
       - philosophy_check.py
       - plan.py
       - plan_progress.py
+      - planclose.py
       - planrows.py
       - proc.py
       - readable.py

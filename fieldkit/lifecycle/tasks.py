@@ -383,6 +383,8 @@ def row_still_open(plan, root=None):
         if base is None:
             continue
         f = base / "docs" / "plan" / "rows" / f"{plan}.md"
+        if not f.is_file():
+            f = base / "docs" / "plan" / "done" / f"{plan}.md"       # a finished row (G19.166)
         try:
             text = f.read_text(encoding="utf-8", errors="replace")
         except OSError:

@@ -8,6 +8,9 @@ from fieldkit.method import train
 from tests.test_lifecycle_keeper import NOW
 from tests.test_train_by_itself import TCFG, TFake, ready
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 HEAD, BASE_NOW, FORK = "a" * 40, "b" * 40, "c" * 40
 OWN = ["FAILED tests/test_mine.py::test_x - AssertionError"]
 MAINS = ["FAILED tests/test_mains.py::test_y - AssertionError"]

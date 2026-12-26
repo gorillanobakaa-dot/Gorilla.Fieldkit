@@ -127,7 +127,7 @@
   "why": "a parked pull request holds its row for good"
 - "file": "fieldkit/lifecycle/keeper.py"
   "swap":
-  - " if f[\"path\"].startswith(\"docs/plan/rows/\")}"
+  - " if f[\"path\"].startswith((\"docs/plan/rows/\", \"docs/plan/done/\"))}"
   - "}"
   "why": "any changed file counts as a plan row"
 - file: fieldkit/lifecycle/slotfill.py

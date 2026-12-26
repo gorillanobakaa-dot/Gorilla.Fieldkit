@@ -9,6 +9,9 @@ from fieldkit.lifecycle import keeper
 from fieldkit.method import mainred, train
 from tests.test_lifecycle_keeper import CFG, NOW, Fake, pr
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 TCFG = {"every_min": 5, "hours": 24, "rules": dict(CFG["rules"], train_run={"enabled": True, "again_after_min": 30})}
 
 
