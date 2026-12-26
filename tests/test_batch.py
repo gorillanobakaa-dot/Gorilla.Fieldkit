@@ -1240,7 +1240,7 @@ def test_collect_leaves_a_pr_whose_job_was_sent_back_whatever_its_label_says(wor
     w, gh = world, world["gh"]
     w["pr"](1, "feat/p1", card="p1.txt")
     w["pr"](2, "feat/p2", card="p2.txt")
-    c = batch.collect(gh, POL, parked=no_parked, sent_back=lambda slug: {2: "half done"})
+    c = batch.collect(gh, POL, parked=no_parked, sent_back=lambda slug, heads=None: {2: "half done"})
     assert [m["pr"] for m in c["take"]] == [1]
     assert [(x["pr"], x["why"]) for x in c["left"]] == [(2, "its job was sent back by the reviewer: half done")]
 
@@ -1438,3 +1438,16 @@ def test_drop_member_writes_the_gate_signature_and_both_callers_ask_again_when_i
     assert asked() == ([7], [])                       # same gate list: both callers wait for a new commit
     gates.write_text("gates: [a, b]\n", encoding="utf-8")
     assert asked() == ([], [7])                       # gate list changed: both callers ask again
+
+
+@pytest.mark.parametrize("head, now, held", [
+    ("aaa", "aaa", True),     # no commit since the verdict: held
+    ("aaa", "bbb", False),    # a commit came after the verdict: the way out
+    ("", "bbb", True),        # the judged commit was not read: held until a new verdict
+])
+def test_a_commit_after_the_verdict_frees_a_sent_back_pr(monkeypatch, head, now, held):
+    """G19.161: a change sent back once waited for ever, also after a repair by hand."""
+    from fieldkit.lifecycle import tasks
+    monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": _job("send_back", "10:00", verdict_head=head)})
+    assert bool(batch.sent_back_prs("o/r", {5: now})) is held
+    assert bool(batch.sent_back_prs("o/r")) is True       # no heads read: the old, safe answer
