@@ -42,7 +42,9 @@ def getter(page=HOME, title="Test Act 1900"):
 def test_sources_are_ogl_every_exclusion_is_explained_and_no_act_is_listed_twice():
     s = cli.sources()
     ids = [a["id"] for a in s["acts"]]
-    assert len(ids) == len(set(ids)) and all(re.fullmatch(r"ukpga/\d{4}/\d+", i) for i in ids)
+    # an address of a document type the fetch takes (an Act, or since 2026-12-26 a statutory instrument), never a bare word
+    assert len(ids) == len(set(ids)) and all(cli.ACT_ID.match(i) and i.split("/")[0] in s["fetch"]["types"] for i in ids)
+    assert not cli.ACT_ID.match("eur/2016") and "eur" not in s["fetch"]["types"]
     assert s["attribution"]["licence"] == "Open Government Licence v3.0"
     assert {x["id"] for x in s["excluded"]} >= {"caselaw", "field-manuals", "owner-method"}
     assert all(x["why"] for x in s["excluded"])
