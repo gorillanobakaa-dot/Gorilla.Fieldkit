@@ -14,6 +14,7 @@ cheaper choice, never up. Every decision writes one line to state/lifecycle/jobm
 Data: profiles.yaml `difficulty:`. Property tests: tests/test_jobmodel.py (also fails if another module picks a model).
 """
 import json
+import re
 import sys
 import time
 
@@ -158,8 +159,28 @@ def _level_pick(model, why, fallback, level, asked):
 
 
 def say(dec):
-    """Print the one line a start owes when it did not use the table's model (never a silent step down)."""
-    print(dec.get("note") or "", file=sys.stderr, end="\n" if dec.get("note") else "")
+    """Print the one line a level start owes: the model it uses, and why when it is not the table's (never silent)."""
+    if dec.get("level") != "normal":
+        print(f"{dec['level']} job starts on {dec['model']}" + (f" ({dec['note']})" if dec.get("note") else ""),
+              file=sys.stderr)
+
+
+def level_in(difficulty, text):
+    """The level asked on the command line, else the `difficulty:` line in the first 40 lines of the brief, else None."""
+    mm = re.search(r"^difficulty:\s*(normal|hard|extreme)\s*$", "\n".join(text.splitlines()[:40]), re.M | re.I)
+    return difficulty or (mm.group(1).lower() if mm else None)
+
+
+def typed_model(name):
+    """A typed model: a bare family name (`opus`) becomes the allowed model of that family; an exact id stays as typed."""
+    from . import modelnames
+    return _family_pick(name, modelnames.resolve(name)["id"]) if name and modelnames.is_family(name) else name
+
+
+def sibling_hint(model):
+    """-> ' use --model ID' when another model of the same family is allowed to a worker, else ''."""
+    alt, _ = _allowed_pick(model, model)
+    return f"; use --model {alt}" if alt != model else ""
 
 
 def _family_pick(asked, cand):
@@ -169,7 +190,7 @@ def _family_pick(asked, cand):
 
 def _spend_ok(model):
     from . import models
-    return models.check_model(model, "worker", log=False)["ok"]
+    return models.check_model(model, "worker", log=False, hint=False)["ok"]
 
 
 def _allowed_pick(model, fallback):
@@ -206,7 +227,8 @@ def _cheaper_in_ceiling(model, agent, d):
     try:
         from . import profiles
         c = profiles.ceiling(agent, d)
-        return c if _cost(c, d) <= _cost(model, d) else model
+        c = c if _cost(c, d) <= _cost(model, d) else model
+        return _allowed_pick(c, d["difficulty"]["levels"]["normal"][agent]["executor"])[0]
     except Exception:  # noqa: BLE001
         return "claude-sonnet-5-5"
 

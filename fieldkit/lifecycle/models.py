@@ -102,7 +102,12 @@ def _append(rec, data):
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
-def check_model(model, role="worker", origin="local", device=None, today=None, data=None, log=True, effort=None):
+def _sibling_hint(model):
+    from . import jobmodel
+    return jobmodel.sibling_hint(model)
+
+
+def check_model(model, role="worker", origin="local", device=None, today=None, data=None, log=True, effort=None, hint=True):
     """-> {ok, model, tier, verdict, why}. model None/empty: the cheap default. Never raises on a refusal."""
     d = data or load()
     asked = (model or "").strip()
@@ -127,7 +132,7 @@ def check_model(model, role="worker", origin="local", device=None, today=None, d
             if not ok:
                 known = tier == "review" or any(str(n).lower() in model.lower() for n in d["premium"])
                 why = (f"{model} is {'a reviewer-only' if tier == 'review' else 'a premium' if known else 'an unknown'}"
-                       f" model for a {role}: {why}")
+                       f" model for a {role}: {why}{_sibling_hint(model) if hint else ''}")
     verdict = "allowed" if ok else "refused"
     out = {"ok": ok, "model": model, "canonical": modelnames.canonical(model), "tier": tier, "verdict": verdict,
            "why": why}
