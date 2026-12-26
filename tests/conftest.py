@@ -252,13 +252,13 @@ def _loop_parts_start_empty():
     keeper.tick marks fieldkit.hog.registry parts and a test that calls it left them behind). A test that calls
     monkeypatch.undo() puts the real tables back mid-test, so the content is restored at the end, too."""
     from fieldkit.hog import registry
-    held = (registry._PARTS, registry._PART_KIDS)
-    kept = (dict(held[0]), dict(held[1]))
+    held = (registry._PARTS, registry._PART_KIDS, registry._KIDS)   # _KIDS: Windows count_children() keeps its job here
+    kept = tuple(dict(t) for t in held)
     registry._PARTS, registry._PART_KIDS = {}, {}
     try:
         yield
     finally:
-        registry._PARTS, registry._PART_KIDS = held
+        registry._PARTS, registry._PART_KIDS, registry._KIDS = held
         for table, was in zip(held, kept):
             table.clear()
             table.update(was)
