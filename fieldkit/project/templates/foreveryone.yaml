@@ -1,0 +1,36 @@
+id: foreveryone
+path: docs/FOR-EVERYONE.md
+purpose: 'The plain-language document: what it is and how to use it, for a person who is not a developer.'
+read_by: every person who uses the project
+public_only: false
+sections: []
+body: '# {name}: for everyone
+
+
+  STATUS: starting text. Fill each part in short plain sentences, then follow `fieldkit cookbook next {name} document-two-tracks`.
+
+
+  ## What it is
+
+
+  {goal}
+
+
+  ## Who it helps
+
+
+  (one or two sentences, no jargon)
+
+
+  ## How to use it
+
+
+  1. (first step)
+
+
+  ## If something goes wrong
+
+
+  (what you see, what to do)
+
+  '

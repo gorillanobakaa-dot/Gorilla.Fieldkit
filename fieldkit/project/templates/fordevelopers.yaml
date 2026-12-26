@@ -1,0 +1,36 @@
+id: fordevelopers
+path: docs/FOR-DEVELOPERS.md
+purpose: 'The developer document: how it is built, run, tested and changed.'
+read_by: every developer and agent
+public_only: false
+sections: []
+body: '# {name}: for developers
+
+
+  STATUS: starting text. Fill each part, then follow `fieldkit cookbook next {name} document-two-tracks`.
+
+
+  ## What it does
+
+
+  {goal}
+
+
+  ## Build and run
+
+
+  (the commands, one per line)
+
+
+  ## Test
+
+
+  (the commands, and where the tests run)
+
+
+  ## How it is organized
+
+
+  (folders and what each holds)
+
+  '

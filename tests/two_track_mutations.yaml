@@ -1,0 +1,8 @@
+# Two-track documentation in every project (G19.203): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/two_track_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_two_track_every_project.py
+- file: fieldkit/cookbook/cli.py
+  swap: ['    text += TWO_TRACKS_LINE.format(id=proj["id"])', '    text += ""']
+  why: the session-start brief names the procedure for every project
+- file: fieldkit/project/templates/fordevelopers.yaml
+  swap: ['path: docs/FOR-DEVELOPERS.md', 'path: docs/FOR-DEV.md']
+  why: a new project gets the developer document under the name the cookbook step writes
