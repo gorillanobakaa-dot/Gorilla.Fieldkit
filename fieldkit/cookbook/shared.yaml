@@ -115,6 +115,17 @@ steps:
     check: 'git grep -q "echo old" -- .github'
     systems: [linux, windows, macos]
     enforced_by: [gate:release-gate]
+  github/agent-count-and-fetch:
+    does: "Before closing a row that says every agent is counted: give each agent in rust/gorilla-audit/adapters one fixture and one count test (or a not_read sentence the test holds), and run the fetch of the ready program on a clean Linux machine."
+    say:
+      es: "Antes de cerrar una fila que dice que se cuenta cada agente: da a cada agente de rust/gorilla-audit/adapters un caso y una prueba de recuento (o una frase not_read que la prueba sostenga), y haz la descarga del programa listo en un Linux limpio."
+      it: "Prima di chiudere una riga che dice che ogni agente viene contato: dai a ogni agente di rust/gorilla-audit/adapters un caso e una prova di conteggio (o una frase not_read che la prova regga), ed esegui il download del programma pronto su un Linux pulito."
+      pt: "Antes de fechar uma linha que diz que cada agente é contado: dê a cada agente de rust/gorilla-audit/adapters um caso e um teste de contagem (ou uma frase not_read que o teste sustente), e faça o download do programa pronto num Linux limpo."
+      ro: "Înainte de a închide un rând care spune că fiecare agent este numărat: dă fiecărui agent din rust/gorilla-audit/adapters un caz și un test de numărare (sau o frază not_read pe care testul o ține), și rulează descărcarea programului gata pe un Linux curat."
+    run: "git grep -n test_every_agent_with_no_reader_says_why -- tests"
+    check: "git grep -q test_every_agent_that_has_a_reader_is_counted_once -- tests"
+    systems: [linux, windows, macos]
+    enforced_by: [gate:release-gate]
   github/hard-job-model:
     does: "Before a hard job: read `fieldkit models allowed`, start with `fieldkit task start BRIEF --difficulty hard`, and read the line it prints: the model used is the strongest allowed one, or the line says why not."
     say:

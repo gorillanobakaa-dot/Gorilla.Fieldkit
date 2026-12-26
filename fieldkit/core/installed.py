@@ -45,12 +45,14 @@ BRANCH = "main"
 
 
 # a fetch ends itself when nothing at all arrives for two minutes; a slow line that still moves is never cut off
-FETCH = ("-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=120", "fetch", "--quiet", "origin", BRANCH)
+STALL = ("-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=120")      # for every git command here that uses the network
+FETCH = (*STALL, "fetch", "--quiet", "origin", BRANCH)
 
 
 def _git(repo, *a):
     """No time limit: at a fixed 60 seconds the update was killed in the middle of a checkout on a busy disk
-    (2026-12-22 19:00), and an old hard disk needs longer than that every time. Git on local files always ends."""
+    (2026-12-22 19:00), and an old hard disk needs longer than that every time. Git on local files always ends; a
+    command that uses the network carries STALL."""
     r = fkproc.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
@@ -244,6 +246,30 @@ def inspect_cached(tree, env=None, now=None):
         c["verdict"] = {"tree": str(tree), "key": list(after), "ts": now, "row": row}
         _cache_write(c, env)
     return row
+
+
+def level_with_remote(tree):
+    """G19.132: -> True only on proof that nothing arrived: this tree stands on main, its HEAD equals its last fetched
+    origin/main (read from the files, no program), and GitHub's main is that same sha (ONE `git ls-remote` for all
+    trees of one repository in one keeper round, kept in the round only). False on any doubt: the caller then fetches
+    as before. A failed read is not kept, so the next ask tries again."""
+    gd, cd = _gitdirs(tree)
+    heads = read_heads(tree)
+    if not gd or not heads or heads[0] != heads[1]:
+        return False
+    try:
+        top = (gd / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    if top.startswith("ref:") and top[4:].strip() != f"refs/heads/{BRANCH}":
+        return False
+    from fieldkit.lifecycle import slotfill
+    key = ("remote_main", os.path.normcase(str(cd)))
+    remote = slotfill.round_kept(key)
+    if not remote:
+        code, out, _ = _git(tree, *STALL, "ls-remote", "origin", f"refs/heads/{BRANCH}")
+        remote = slotfill.round_keep(key, out.split()[0] if code == 0 and out.split() else "")
+    return remote == heads[1]
 
 
 def inspect(tree, fetch=False):

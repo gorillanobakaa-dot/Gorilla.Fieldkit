@@ -1,0 +1,30 @@
+# G17.29 point 3: each swap must make tests/test_session_one_reader.py fail. The adapters are built into the program,
+# so each run builds it first (cargo is the only program needed):
+#   fieldkit mutate --plan tests/session_agents_mutations.yaml -- sh -c 'cd rust/gorilla-audit && cargo build --release -q && cd ../.. && python -m pytest -q -x -p no:cacheprovider tests/test_session_one_reader.py'
+- file: rust/gorilla-audit/adapters/codex.yaml
+  swap: ["  cumulative: \"true\"", "  cumulative: \"false\""]
+  why: "a running total is added up as if each line were new: the week costs several times too much"
+- file: rust/gorilla-audit/adapters/claude-desktop.yaml
+  swap: ["  id: message.id", "  id: message.idx"]
+  why: "a message found in Claude Code and in Claude Desktop is counted twice"
+- file: rust/gorilla-audit/adapters/antigravity.yaml
+  swap: ["  usage_when: type=PLANNER_RESPONSE", "  usage_when: type=NO_SUCH_REPLY"]
+  why: "Antigravity IDE sessions drop out of the week with no word"
+- file: rust/gorilla-audit/adapters/agy.yaml
+  swap: ["  usage_when: type=PLANNER_RESPONSE", "  usage_when: type=NO_SUCH_REPLY"]
+  why: "agy sessions drop out of the week with no word"
+- file: rust/gorilla-audit/adapters/gemini.yaml
+  swap: ["not_read: \"chat files hold no token counts; there is nothing to price\"", "not_read: \"\""]
+  why: "gemini is left out of the week and the output no longer says why"
+- file: rust/gorilla-audit/adapters/chatgpt.yaml
+  swap: ["not_read: \"an export you download yourself (conversations.json); no token counts\"", "not_read: \"\""]
+  why: "chatgpt is left out of the week and the output no longer says why"
+- file: rust/gorilla-audit/adapters/ibm-bob.yaml
+  swap: ["not_read: \"store format not yet measured on a real machine\"", "not_read: \"\""]
+  why: "ibm-bob is left out of the week and the output no longer says why"
+- file: rust/gorilla-audit/adapters/kiro.yaml
+  swap: ["not_read: \"session.json holds metadata only, no token counts\"", "not_read: \"\""]
+  why: "kiro is left out of the week and the output no longer says why"
+- file: rust/gorilla-audit/adapters/copilot.yaml
+  swap: ["not_read: \"the log has no token counts; there is nothing to price\"", "not_read: \"\""]
+  why: "copilot is left out of the week and the output no longer says why"

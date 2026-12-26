@@ -539,7 +539,7 @@ signatures:
   pattern: "docs/plan/rows/[A-Za-z0-9.-]+\\.md:\\d+: line \\d+: `fieldkit [^`]*`: unknown verb"
   whole_log: true
   gate: tests/test_cmdtree.py
-  source: "main red 2026-12-23 03:50 (b05da9339): docs/plan/rows/G17.88.md line 5 named a command with a hyphen where the tree has two words. Seen as a red on pull request 2588, which does not touch the row."
+  source: "main red 2026-12-23 03:50 (b05da9339): docs/plan/closed/2026-12-11--2026-12-26/rows/G17.88.md line 5 named a command with a hyphen where the tree has two words. Seen as a red on pull request 2588, which does not touch the row."
   cause: "A plan row file is a document that no test names, so the pull request that added it selected no test; tests/test_cmdtree.py reads every row and failed in each later pull request that selected it."
   fix: "write the command as the tree has it (`fieldkit cmd check --file docs/plan/rows/ID.md` before the push). tests/testmap.yaml now runs tests/test_cmdtree.py for every changed row file."
 - id: ci-vision-goal-tests-heading-renamed
@@ -1149,3 +1149,11 @@ signatures:
   source: "main run 51909626559 on 2026-12-26 06:35, e2e-pack (linux-test-history-1) and (windows-test-history-1): AssertionError: (['git', 'add', 'docs/plan/rows/QZ1.1.md'], 128), red since pull request 3362 merged at 04:15"
   cause: "An end-to-end script adds a file by a fixed path; the command it tests now writes that file somewhere else (a finished plan row lives in docs/plan/done). The script did not run on the pull request that moved the file, only on main."
   fix: "In the script, add the folder the command writes to (git add docs/plan), or read the path from the command's own output. Then search .github/e2e for the same old path."
+
+- id: ci-row-of-a-closed-plan-refused
+  pattern: "BriefRefused: plan id [A-Z][0-9.]+[a-z]? is not a row of the master plan"
+  whole_log: true
+  gate: tests/test_plan_examples.py
+  source: "batch run 51945073511 on 2026-12-26 12:04, five Linux shards and one Windows shard, 29 tests: fieldkit.lifecycle.tasks.BriefRefused: plan id G15.4 is not a row of the master plan; red on every change that took main after the plan close merged at 12:02"
+  cause: "Rows moved to a closed plan and one reader of row ids (brieflint.plan_ids) read only the old folders. Before the merge it was green: the reader took the rows of the old origin/main."
+  fix: "The reader adds planclose.closed_ids(root). Search for every other reader of row ids, and add a test that empties the read of origin/main."
