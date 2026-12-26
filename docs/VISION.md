@@ -53,8 +53,8 @@ The work is ordinary life first, and it must feel seamless:
 - a form to fill in, such as a job application, one step at a time;
 - a small project of their own on GitHub. Some are students, some study IT, some build a first program.
 
-Every harness inside Fieldkit serves this and nothing else: the GitHub harness, Gorilla OpenCode, Gorilla Firefox, the
-kernel harness, and each smaller workflow and procedure. A decision that makes the harness cleverer for its own sake,
+Every harness built on Fieldkit serves this and nothing else: the one for GitHub, the one for the coding agent, the
+one for the browser, the one that builds an operating system, and each smaller workflow and procedure. A decision that makes the harness cleverer for its own sake,
 and slower, dearer or harder to follow for these people, is a wrong decision. Ask before each one: does this give the
 person more freedom and more peace of mind, or less?
 
