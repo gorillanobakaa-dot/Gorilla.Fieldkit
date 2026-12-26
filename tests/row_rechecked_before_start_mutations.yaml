@@ -7,7 +7,7 @@
   "why": "GitHub is asked about the same pull request again for every row of the pass"
 - "file": "fieldkit/lifecycle/slotfill.py"
   "swap":
-  - "    if any(t.get(\"status\") == \"started\" for t in jobs):"
+  - "    if running:"
   - "    if False:"
   "why": "a row that got a job while the pass ran gets a second one"
 - "file": "fieldkit/lifecycle/slotfill.py"

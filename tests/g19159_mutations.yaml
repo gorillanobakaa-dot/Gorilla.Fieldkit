@@ -31,3 +31,19 @@
   swap: ['    if said.startswith(NOTE):                       # a pass that says what it did not check (G19.159 part 6)', '    if False:']
   why: a gate that passes with a NOTE of what it did not check is a pass, not a finding
   tests: [tests/test_g19159_open_parts.py::test_a_gate_that_answers_with_a_note_passes_and_a_finding_does_not]
+- file: fieldkit/method/workflowgates.py
+  swap: ['if not u.startswith("./") and not SHA.search(u)]', 'if False]']
+  why: the push gate names an action on a moving tag
+  tests: [tests/test_g19159_open_parts.py::test_the_pinned_gate_names_a_moving_tag_and_passes_a_full_sha]
+- file: fieldkit/method/workflowgates.py
+  swap: ['p.suffix in (".yml", ".yaml")', 'p.suffix == ".yml"']
+  why: the push gate reads both spellings of a YAML file name
+  tests: [tests/test_g19159_open_parts.py::test_the_pinned_gate_names_a_moving_tag_and_passes_a_full_sha]
+- file: fieldkit/method/workflowgates.py
+  swap: ['    if "github.run_id" not in group or', '    if False and']
+  why: a workflow whose main runs share one group is refused at the push
+  tests: [tests/test_g19159_open_parts.py::test_the_slots_gate_names_a_workflow_with_no_or_a_shared_group_and_a_budget_over_the_slots]
+- file: fieldkit/method/workflowgates.py
+  swap: ['    found = ciplan.slot_problems(cfg) + ciplan.slot_problems(ciplan.for_event(cfg, "pull_request"))', '    found = []']
+  why: a runner budget over the project's slots is refused at the push
+  tests: [tests/test_g19159_open_parts.py::test_the_slots_gate_names_a_workflow_with_no_or_a_shared_group_and_a_budget_over_the_slots]
