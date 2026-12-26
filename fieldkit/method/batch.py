@@ -226,18 +226,22 @@ def _not_wanted(pr, pol, parked, back=None):
     return "parked: its own CI failures beat every model allowed now" if parked(pr["headRefName"]) else ""
 
 
-def sent_back_prs(slug):
+def sent_back_prs(slug, heads=None):
     """G19.156: {pull request number: why} for every pull request of `slug` whose newest verdict sends it back, whatever its
     label says (the job's own next push sets the label again). A second round is a new job on the same pull request, so
-    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger."""
+    the verdict reported last decides over all its jobs; a job with no verdict decides nothing. One read of the ledger.
+    G19.161, the way out: with `heads` ({number: head now}), a request whose head is not the commit the verdict judged
+    is free (a repair came after it). A verdict whose commit was not read holds until a new verdict."""
     from fieldkit.lifecycle import tasks
     newest = {}
     for t in tasks.ledger().values():
         at, held = tasks.pr_address(t.get("pr")), tasks.stands_sent_back(t)
         if at and at[0] == slug.lower() and held is not None:
             why = " ".join(str(t.get("verdict_why") or "its job was sent back").split())[:120]
-            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why))   # same second: held
-    return {n: why for n, (_, held, why) in newest.items() if held}
+            newest[at[1]] = max(newest.get(at[1], ("",)), (str(t.get("reported") or ""), held, why,
+                                                           str(t.get("verdict_head") or "")))   # same second: held
+    return {n: why for n, (_, held, why, head) in newest.items()
+            if held and not (heads and head and heads.get(n) not in (None, head))}
 
 
 def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent_back=sent_back_prs):
@@ -253,8 +257,9 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None, sent
 
     def leave(pr, why):
         left.append({"pr": pr["number"], "branch": pr["headRefName"], "why": why})
-    back = sent_back(gh.slug)
-    for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
+    prs = gh.batch_prs()
+    back = sent_back(gh.slug, {p["number"]: p["headRefOid"] for p in prs})
+    for pr in sorted(prs, key=lambda p: (p.get("createdAt") or "", p["number"])):
         if only and pr["number"] not in only:         # an empty --only means every PR, as before
             continue                                  # not asked for: no CI read, not listed
         why = _not_wanted(pr, pol, parked, back)

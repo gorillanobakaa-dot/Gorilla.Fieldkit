@@ -392,6 +392,26 @@ def row_still_open(plan, root=None):
     return False
 
 
+ROW_IN_TEXT = re.compile(r"(?<![\w.])([A-Z]{1,3}\d+\.\d+[a-z]?)(?![\w.])")
+
+
+def rows_named(text, root=None):
+    """G19.161: -> the open plan rows (ids, in order) a brief's text names. A row with no file or already DONE is only a
+    mention. Two jobs once built the same row because the brief named it and `--plan` did not."""
+    seen = []
+    for m in ROW_IN_TEXT.finditer(text or ""):
+        if m.group(1) not in seen and row_still_open(m.group(1), root):
+            seen.append(m.group(1))
+    return seen
+
+
+def unnamed_rows_refusal(brief_path, text, plans, root=None):
+    """-> one line with the whole command when the brief's text names an open plan row that --plan leaves out, else "". """
+    out = [r for r in rows_named(text, root) if r not in plans] if plans else []
+    return (f"the brief names plan row(s) {', '.join(out)} that --plan leaves out: two jobs would build the same row. "
+            f"Run: fieldkit task start {brief_path} --plan {','.join(plans + out)}") if out else ""
+
+
 def _edited_since(brief, t):
     """True when the brief file was changed after the finished job `t` started: new words are new work, not a repeat."""
     try:
@@ -506,6 +526,11 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
         raise Parked(strikes.refusal(hits))
     from . import brieflint
     root = cwd or os.getcwd()
+    plans = [x for x in re.split(r"[,\s]+", plan or "") if x]      # --plan A,B: every row the brief serves (G19.161)
+    plan = plans[0] if plans else plan
+    left_out = unnamed_rows_refusal(brief_path, text, plans, root)
+    if left_out:
+        raise BriefRefused(left_out)
     missing = brieflint.start_refusals(text, root, plan, title, accept, need_question, need_accept, p)
     if missing:                                        # all of them in one message, never one per try
         raise BriefRefused(brieflint.refusal_text(missing))
@@ -650,6 +675,7 @@ def _start(brief_path, on=None, cwd=None, wall=0, title=None, call=None, launch=
            "status": "started", "hash": h, "wall": int(wall), "agent": chosen_agent, "model": model,
            "thinking": thinking or "",
            "plan": plan or (re.search(r"PLAN ITEM:\s*([A-Z]\d+(?:\.\d+[a-z]?)?)", text) or [None, ""])[1]}
+    rec["rows"] = list(dict.fromkeys(plans[:1] + plans[1:] + rows_named(text, root)))   # every row it works on: the keeper and status read this
     roots = [Path(cwd or os.getcwd()).resolve(), jobcard.REPO]
     rec["part_of"] = jobcard.part_of(plain, rec["plan"], text, roots)
     rec["by"] = jobcard.started_by(by)
@@ -981,17 +1007,20 @@ def hold_pr(rec, gh=None):
         return f"NOT held: {rec['pr']} is no pull request address (OWNER/NAME is missing)"
     why = "sent back by its reviewer: " + " ".join(str(rec.get("verdict_why") or "the job's claim failed").split())[:160]
     try:
-        return _hold_at(at, why, gh or _gh_of(at[0]))
+        return _hold_at(at, why, gh or _gh_of(at[0]), rec)
     except Exception as e:  # noqa: BLE001 - the ledger line is written; a failed hold is said, not hidden
         return f"NOT held: {type(e).__name__}: {e}"
 
 
-def _hold_at(at, why, gh):
-    """Hold pull request `at` (repository, number) on GitHub. -> `why`, or "NOT held: ..." with what GitHub said."""
+def _hold_at(at, why, gh, rec=None):
+    """Hold pull request `at` (repository, number) on GitHub. -> `why`, or "NOT held: ..." with what GitHub said. The
+    commit the hold judged goes into `rec["verdict_head"]`: a later commit frees the request (G19.161)."""
     from ..method import train
     if gh.slug.lower() != at[0]:
         return f"NOT held: it is in {at[0]}, not in {gh.slug}"
     r = train.ready(gh.repo, at[1], gh, pending=why)
+    if rec is not None:
+        rec["verdict_head"] = r.get("head") or ""
     return why if r["ok"] else f"NOT held: {r['state']}: {r.get('error') or r['next']}"
 
 
@@ -1269,11 +1298,12 @@ def _close(t, status, note, pr, source, gate_fn):
         if v:
             extra = {"verdict": v["kind"], "verdict_why": kept_note(v.get("why")),
                      "failures": int(t.get("failures") or 0) + (0 if v["kind"] == "pass" else 1)}
-    kept, known = stored(t["id"], note), pr or t.get("pr")
+    kept, held = stored(t["id"], note), {"id": t["id"], "pr": pr or t.get("pr"), **extra}
+    _hold_if_sent_back(held)                           # G19.156: this road holds the pull request too
+    extra = dict(extra, verdict_head=held["verdict_head"]) if held.get("verdict_head") else extra
     t.update(status=status, pr=pr, source=source, reported=time.strftime("%Y-%m-%d %H:%M:%S"), **kept, **extra)
     _append({"id": t["id"], "status": status, "branch": t.get("branch", ""), "pr": pr, **kept,
              "source": source, "reported": t["reported"], **extra})
-    _hold_if_sent_back({"id": t["id"], "pr": known, **extra})      # G19.156: this road holds the pull request too
     return True
 
 
@@ -1468,6 +1498,17 @@ def elapsed_cell(t, now):
     return _w("ran_of", age=max(age, 0), wall=wall) if wall else _w("ran", age=max(age, 0))
 
 
+def twin_row_lines(live):
+    """G19.161: one line for each plan row that two running jobs both name: they build the same work twice."""
+    by = {}
+    for t in live:
+        if t.get("status") == "started":
+            for r in dict.fromkeys([t.get("plan") or "", *(t.get("rows") or ())]):
+                if r:
+                    by.setdefault(r, []).append(t["id"])
+    return [f"TWO JOBS ON ROW {r}: {', '.join(ids)}; stop one with `fieldkit task stop JOB`" for r, ids in by.items() if len(ids) > 1]
+
+
 def lines(tasks, everything=True, roots=None, now=None, alive=None):
     """One entry per job: live ones on top, each group newest first, with the plain title and the PART OF line.
     `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
@@ -1490,4 +1531,5 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
                  + "\n    " + _w("part_of", part=part))
     if hidden:
         L.append(_w("hidden", n=hidden))
+    L += twin_row_lines(live)
     return L or [_w("none")]

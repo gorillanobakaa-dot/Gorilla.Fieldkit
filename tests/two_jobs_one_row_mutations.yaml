@@ -1,0 +1,11 @@
+# G19.161: each mutation must make tests/test_two_jobs_one_row.py fail
+#   python -m fieldkit mutate --plan tests/two_jobs_one_row_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_two_jobs_one_row.py
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ['            or row in (t.get("rows") or ())]', '            ]']
+  why: the keeper starts a second job on a row a running job names in its text
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['out = [r for r in rows_named(text, root) if r not in plans] if plans else []', 'out = []']
+  why: a row in the text and not after --plan starts without a word
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['return [f"TWO JOBS ON ROW {r}: {\', \'.join(ids)}; stop one with `fieldkit task stop JOB`" for r, ids in by.items() if len(ids) > 1]', 'return []']
+  why: status does not say two running jobs build one row

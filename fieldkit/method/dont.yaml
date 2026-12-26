@@ -1635,6 +1635,11 @@ rules:
     cost: "2026-12-25: batch 3344 closed pull request 3343 as merged without its newest commit b560cbaee (head read 22 s too early)."
     do: "batch.build merges each member at the head read at build time and records both heads; _land leaves a member whose head moved open with one comment; `ship batch status` lists LOST closed pull requests, and NOT CHECKED for what it could not read."
     proof: "tests/test_batch.py"
+  - id: loop.two-jobs-never-build-one-row
+    dont: "Start a job whose brief text names a plan row that --plan leaves out, or fill a place with a row a running job names; or hold a sent-back pull request after a commit came since the verdict."
+    cost: "2026-12-25 22:38: two jobs built the same three repairs of rows G19.160 and G19.156 (about 15 minutes, one job stopped); a change sent back once waited for ever."
+    do: "tasks.unnamed_rows_refusal refuses the start with the whole command (--plan A,B); the job record carries `rows`; slotfill.jobs_of_row reads them; tasks.twin_row_lines marks two running jobs on one row in `task status`; the verdict records verdict_head and batch.sent_back_prs frees a request whose head moved."
+    proof: "tests/test_two_jobs_one_row.py"
   - id: data.a-fake-writer-hides-what-the-real-one-overwrites
     dont: "Hand a row writer a field it sets itself (`at`), and test the reader with a fake of that writer."
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."

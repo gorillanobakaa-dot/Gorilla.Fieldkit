@@ -560,7 +560,8 @@ def pr_of_row(t, row):
 def jobs_of_row(led, row):
     """-> the jobs whose brief or plan field names `row`, newest first."""
     mine = [t for t in led.values()
-            if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row]
+            if row in _row_ids_cached(str(t.get("brief") or "")) or (t.get("plan") or "") == row
+            or row in (t.get("rows") or ())]
     return sorted(mine, key=lambda t: t.get("at") or "", reverse=True)
 
 
