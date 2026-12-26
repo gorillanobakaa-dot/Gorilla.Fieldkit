@@ -22,7 +22,7 @@
 - file: fieldkit/lifecycle/roles.py
   swap: ['    unknown = before[2] or after[2]', '    unknown = ""']
   why: 'a folder git cannot read is not a pass'
-  tests: [tests/test_g19171_repair_pass.py::test_a_folder_git_does_not_know_is_not_a_pass]
+  tests: [tests/test_g19171_repair_pass.py::test_a_state_that_was_not_read_is_never_a_repair]
 - file: fieldkit/lifecycle/roles.py
   swap: ['if found else ([1],', 'if found else ([],']
   why: 'a review with no numbers is one point, never none'

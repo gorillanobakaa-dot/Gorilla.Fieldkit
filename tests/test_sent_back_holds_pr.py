@@ -123,7 +123,7 @@ def test_close_records_the_commit_the_verdict_judged(monkeypatch):
     wrote = []
     monkeypatch.setattr(tasks, "_hold_if_sent_back", lambda rec: rec.update(verdict_head="aaa111"))
     monkeypatch.setattr(tasks, "_append", wrote.append)
-    monkeypatch.setattr(tasks, "stored", lambda tid, note: {"note": note})
+    monkeypatch.setattr(tasks, "stored", lambda tid, note, verdict: {"note": note})
     t = {"id": "T-1", "accept": "x"}
     tasks._close(t, "done", "n", "https://github.com/o/r/pull/9", "s", lambda *a: {"kind": "send_back", "why": "no"})
     assert wrote[0]["verdict_head"] == "aaa111"

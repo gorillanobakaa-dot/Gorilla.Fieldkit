@@ -129,6 +129,15 @@ def test_a_folder_git_does_not_know_is_not_a_pass(tmp_path):
     assert f["kind"] == "fix_itself" and "NOT CHECKED" in f["why"]
 
 
+@pytest.mark.parametrize("which", [0, 1])
+def test_a_state_that_was_not_read_is_never_a_repair(repo, which):
+    """A look that failed once (a locked file) and worked the other time: the two differ, and that proves nothing."""
+    edit(repo)()
+    states = [roles.folder_state(repo), roles.folder_state(repo)]
+    states[which] = ("", "", "NOT CHECKED: a file was locked")
+    assert roles.commit_repair(repo, *states, run=shell) == ("", "NOT CHECKED: a file was locked")
+
+
 def test_looking_at_the_folder_leaves_its_index_alone(repo):
     (repo / "new.py").write_text("x\n", encoding="utf-8")
     first = roles.folder_state(repo)
