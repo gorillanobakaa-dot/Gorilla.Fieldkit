@@ -19,9 +19,14 @@ def branch_point(repo, base):
 
 
 def last_tag(repo):
-    r = fkproc.run(["git", "-C", str(repo), "describe", "--tags", "--abbrev=0"], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
-    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+    """-> the last VERSION tag (v1.2.3) before HEAD; a project that never tagged a version: its last tag; else None.
+    A data tag made after the version (lex-2026-12-26, the law pack) is not a release of the program (G19.193)."""
+    for match in (["--match", "v[0-9]*"], []):
+        r = fkproc.run(["git", "-C", str(repo), "describe", "--tags", "--abbrev=0", *match], capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return None
 
 
 def guard(repo=".", base=None, since=None):

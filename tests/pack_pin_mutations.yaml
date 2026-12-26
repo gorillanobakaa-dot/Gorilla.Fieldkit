@@ -1,0 +1,8 @@
+# A pinned pack is read by its tag (G19.194): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/pack_pin_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_winkb.py
+- file: fieldkit/winkb/cli.py
+  swap: ['+ (f"/tags/{tag}" if tag else "?per_page=30"),', '+ "?per_page=30",']
+  why: a pinned pack is asked for by its name, not looked for among the 30 newest releases
+- file: fieldkit/winkb/cli.py
+  swap: ['    return [got] if tag else got', '    return got']
+  why: the answer for one tag is one release, read as one

@@ -154,14 +154,23 @@ def fetch(url, dest):
         shutil.copyfileobj(r, f, 1 << 20)
 
 
-def release_assets(src):
-    """-> (tag, {asset name: url}) of the newest release with the pack's tag prefix, or (None, {}) when none is published."""
-    p = src["pack"]
-    req = urllib.request.Request(f"https://api.github.com/repos/{p['repo']}/releases?per_page=30",
+def _releases(p):
+    """The one release a pinned pack names (pack.tag: read by its name, however many releases came after it), else the
+    30 newest releases (G19.194)."""
+    tag = p.get("tag")
+    req = urllib.request.Request(f"https://api.github.com/repos/{p['repo']}/releases"
+                                 + (f"/tags/{tag}" if tag else "?per_page=30"),
                                  headers={"User-Agent": "fieldkit-win-kb", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        rels = json.load(r)
-    for rel in rels:
+        got = json.load(r)
+    return [got] if tag else got
+
+
+def release_assets(src):
+    """-> (tag, {asset name: url}) of the pinned release, else of the newest release with the pack's tag prefix, or
+    (None, {}) when none is published."""
+    p = src["pack"]
+    for rel in _releases(p):
         if rel["tag_name"].startswith(p["tag_prefix"]) and not rel.get("draft"):
             urls = {a["name"]: a["browser_download_url"] for a in rel["assets"]}
             if p["asset"] in urls and p["manifest"] in urls:

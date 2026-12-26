@@ -1906,6 +1906,16 @@ rules:
     cost: "2026-12-24 to 2026-12-26: the nightly proofs run was red three times; each night one job of 24 ran two hours and GitHub said the runner lost communication. A proof breaks one rule and runs the test; when the broken rule is the one that stops a program, the program is left spinning, holds the test's output open and keeps a processor busy. The wait never ended. The release gate rightly refused v0.12.4 on it."
     do: "The code that starts a test writes down every program below it while it runs and stops them at the limit and after the test ends (mutate.run_test, _Below). A test that ended and left a program behind is read as ended. To find such a red: `fieldkit gh log RUN` names the one failed job; lay the lists of what each job ran side by side for two nights (`gh run download RUN -n proofs-picked`): the plan the dying jobs share is the cause."
     proof: "tests/test_mutate_stops_what_a_test_started.py"
+  - id: data.the-last-version-is-the-last-version-tag
+    dont: "Ask git for 'the last tag' when the last VERSION is meant, or publish a release page without reading the line that says what it was compared against."
+    cost: "2026-12-26: the law pack got its own tag (lex-2026-12-26) an hour before the release notes were made. The release page asked for the last tag, got the pack, and said '0 new or changed tools, 400 unchanged' for a release with 7; its check passed, because the page was well formed. Seen only because the composed page was read."
+    do: "Readers of 'the version before this one' ask for a version tag (gate.last_tag: --match v[0-9]*, the same as redleft and shiprelease). After composing, read the line 'new or changed since TAG (N)': TAG is a version and N is not 0 when cards changed. A new kind of tag in a repository means every reader of 'the last tag' is checked the same day: `git grep -n 'describe' -- fieldkit`."
+    proof: "tests/test_releasepage.py"
+  - id: data.a-pinned-download-is-asked-for-by-its-name
+    dont: "Pin a download's checksum while the code still takes 'the newest one', or look for a known item on the first page of a list that grows."
+    cost: "2026-12-26, found before it cost anyone: the law pack's checksum was about to be pinned while `fieldkit lex get` took the newest lex- release among the 30 newest releases. The next pack would have made every installed version refuse it, and 30 program releases later every version would have said 'no pack is published yet'."
+    do: "A pin is the name and the checksum together (sources.yaml pack.tag + pack.sha256); the pinned item is read by its name in one request (winkb._releases: /releases/tags/TAG). A list read to find one item asks for that item."
+    proof: "tests/test_winkb.py"
   - id: gate.a-count-over-every-file-also-runs-at-the-push-on-the-changed-files
     dont: "Leave a check that counts something across every file of a kind to CI alone, or call a failure known because it has a signature while nothing stops it before the push."
     cost: "2026-12-22: main was red into the next day because a new test file held two short fixed waits and the count ran only in CI. 2026-12-26: the same count turned the proof tool repair red for half an hour while a release waited on it. The failure had a signature since the first time and no gate."
