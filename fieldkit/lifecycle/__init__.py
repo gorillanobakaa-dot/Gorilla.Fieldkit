@@ -259,6 +259,10 @@ def cmd_task(argv):
         print(json.dumps(rec, indent=1, ensure_ascii=False) if a.json else
               f"TASK {rec['id']}  {rec['status']} on {rec['on']} model {rec.get('model') or '-'} ({rec.get('how')}): "
               f"{rec.get('answer') or rec.get('log') or rec.get('runbook') or ''}")
+        from . import acceptline                       # G19.171: said to whoever starts the job, not only kept in its record
+        weak = acceptline.general_warning(rec.get("accept"))
+        if weak and not a.json:
+            print(f"WARNING  {weak}")
         if rec["status"] == "started":
             try:
                 from . import watchguard

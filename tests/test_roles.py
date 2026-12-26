@@ -197,16 +197,16 @@ def test_fix_itself_passes_only_when_acceptance_passes_afterwards(tmp_path):
     assert roles.fix_itself("t", "r", "why", acc, cwd=str(tmp_path), claude=fake_claude("I fixed it"))["kind"] == "fix_itself"
     def fixer(prompt, **kw):
         flag.write_text("x")
-        return {"ok": True, "result": {"result": "done", "total_cost_usd": 1.0}}
-    f = roles.fix_itself("t", "r", "why", acc, cwd=str(tmp_path), claude=fixer, commit=lambda cwd: ("abc1234567", ""))
+        return {"ok": True, "result": {"result": "POINT 1: REPAIRED the flag", "total_cost_usd": 1.0}}
+    f = roles.fix_itself("t", "r", "why", acc, cwd=str(tmp_path), claude=fixer, commit=lambda *a: ("abc1234567", ""))
     assert f["kind"] == "pass" and f["usd"] == 1.0
 
 
 # ---- C3b: a task is done on a passing verdict only ----------------------------------------------------------------
 
-def start_gated(tmp_path, accept):
+def start_gated(tmp_path, accept, folder=None):
     return tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 2 ** 22 + 1, "log": "L"}, now=NOW,   # no such process: 7 runs on Linux
-                       accept=accept, worktree=lambda repo, tid: (None, "none"))
+                       accept=accept, worktree=lambda repo, tid: (folder, "none"))
 
 
 def test_done_without_a_passing_verdict_is_not_done_and_counts_a_failure(tmp_path):
@@ -220,13 +220,13 @@ def test_done_without_a_passing_verdict_is_not_done_and_counts_a_failure(tmp_pat
 
 def test_second_failure_is_fixed_by_the_reviewer_and_then_passes(tmp_path):
     flag = tmp_path / "ok"
-    t = start_gated(tmp_path, f"{PY} -c \"import sys,pathlib; sys.exit(0 if pathlib.Path(r'{flag}').exists() else 1)\"")
+    t = start_gated(tmp_path, f"{PY} -c \"import sys,pathlib; sys.exit(0 if pathlib.Path(r'{flag}').exists() else 1)\"", tmp_path)
     rev = lambda task, result, accept, failures, cwd=None: roles.review(          # noqa: E731
         task, result, accept, failures, claude=fake_claude("VERDICT: SEND_BACK no"), cwd=cwd)
     def fixer(task, result, why, accept, cwd=None):
         flag.write_text("x")
-        return roles.fix_itself(task, result, why, accept, cwd=cwd, claude=fake_claude("fixed"),
-                                commit=lambda c: ("abc1234567", ""))
+        return roles.fix_itself(task, result, why, accept, cwd=cwd, claude=fake_claude("POINT 1: REPAIRED the flag"),
+                                commit=lambda *a: ("abc1234567", ""))
     first = tasks.report(t["id"], "done", note="claim 1", reviewer=rev, fixer=fixer)
     assert first["status"] == "failed" and first["verdict"] == "send_back"
     second = tasks.report(t["id"], "done", note="claim 2", reviewer=rev, fixer=fixer)

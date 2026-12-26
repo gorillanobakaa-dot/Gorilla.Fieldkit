@@ -28,7 +28,9 @@ def refusal():
             "must exit 0 is not. Add one line to the brief, or pass --accept CMD. Example: " + EXAMPLE)
 
 
-GENERAL = re.compile(r"^\s*(?:\S*fieldkit|fk)(?:\.exe)?\s+integration\s+check\b")
+# fieldkit, fk, a full path to either, or PYTHON -m fieldkit (each may stand in quotes)
+GENERAL = re.compile(r"""^\s*(?:(?:"[^"]*"|\S+)(?:\s+-(?!m\s)\S+)*\s+-m\s+fieldkit|"[^"]*\b(?:fieldkit|fk)(?:\.\w+)?"|"""
+                     r"""(?:\S*[\\/])?(?:fieldkit|fk)(?:\.\w+)?)\s+integration\s+check\b""", re.I)
 
 
 def general_warning(cmd):

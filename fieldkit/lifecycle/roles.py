@@ -169,6 +169,8 @@ def reviewer_prompt(task, result, accept_text, data=None):
             f"ACCEPTANCE COMMAND OUTPUT:\n{accept_text}\n\n"
             "Answer with one line for each thing the task asks for: done, not done, or not shown, and where you see it. "
             f"Explain each mistake as fully as the worker needs to repair it (up to {(data or load())['report']['max_words']} words in all).\n"
+            "Begin each mistake on a line of its own with `MISTAKE 1:`, `MISTAKE 2:` and so on: whoever repairs the work "
+            "answers each number. Use that form for mistakes only.\n"
             "End with exactly one line: `VERDICT: PASS <why>`, or `VERDICT: SEND_BACK <the mistake, so the worker "
             "can fix it>`.")
 
@@ -247,98 +249,149 @@ def verdict_from_checks(checks, failures, data=None):
     return decide(False, None, "; ".join(bad), failures, data)
 
 
-POINT_ASK = ("Then end with one line for each numbered point of the review: `POINT n: REPAIRED <what you changed>` or "
+POINT_ASK = ("Change the files only: the harness commits and pushes your repair when you stop.\n"
+             "End with one line for each point of the review{which}: `POINT n: REPAIRED <what you changed>` or "
              "`POINT n: REASON <why it is not repaired>`.\n")
-POINT = re.compile(r"^\s*(\d+)[.)]\s", re.M)
-ANSWER = re.compile(r"^\s*POINT\s+(\d+)\s*:\s*(REPAIRED|REASON)\b\s*(.*)$", re.M | re.I)
+MISTAKE = re.compile(r"^[\s>#*-]*MISTAKE\s+(\d{1,2})\b", re.M | re.I)       # the form reviewer_prompt asks for
+NUMBERED = re.compile(r"^[\s>#*-]*(\d{1,2})[.)]\**\s", re.M)              # a review written without it: `1.`, `- **1.**`
+ANSWER = re.compile(r"^[ \t>#*`-]*POINT[ \t]+(\d+)\**[ \t]*:[ \t*]*(REPAIRED|REASON)\b[ \t*:.-]*(.*)$", re.M | re.I)
 
 
 def review_points(text):
-    """G19.171: the numbered points of a review -> [int]."""
-    return sorted({int(n) for n in POINT.findall(text or "")})
+    """G19.171: the points of a review -> ([int], the words that name them to the reviewer). A review with no number that
+    can be read is one point, never none: "no points found" is not "all answered"."""
+    found = sorted({int(n) for n in MISTAKE.findall(text or "") or NUMBERED.findall(text or "")})
+    return (found, f" ({', '.join(map(str, found))})") if found else ([1], ", which has no numbers: the whole review is point 1")
 
 
 def point_answers(said):
     """-> {point: (REPAIRED|REASON, text)} from the reviewer's `POINT n: REPAIRED|REASON text` lines."""
-    return {int(n): (k.upper(), t.strip()) for n, k, t in ANSWER.findall(said or "")}
+    return {int(n): (k.upper(), t.strip(" *`\t\r")) for n, k, t in ANSWER.findall(said or "")}
 
 
 def unanswered(points, answers):
-    return [n for n in points if n not in answers or not (answers[n][1] or answers[n][0] == "REPAIRED")]
+    return [n for n in points if not answers.get(n, ("", ""))[1]]
 
 
-def _git(run, cwd, *a):
-    return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
+def _git(run, cwd, *a, **kw):
+    return run(["git", "-C", str(cwd), *a], capture_output=True, text=True, timeout=1800, **kw)  # waiter: this call alone gives up
+
+
+def _said(r):
+    return (r.stderr or r.stdout or "").strip()[-200:]
+
+
+def folder_state(cwd, run=fkproc.run):
+    """G19.171: -> (HEAD, the tree id of every file as it lies in the folder, untracked ones too, why it is not known).
+    The files go into a copy of the index, so the folder's own index is not touched."""
+    import shutil
+    import tempfile
+    try:
+        at = _git(run, cwd, "rev-parse", "--absolute-git-dir", "HEAD")
+        if at.returncode:
+            return "", "", f"NOT CHECKED: git does not know this folder: {_said(at)}"
+        gitdir, head = at.stdout.split("\n")[:2]
+        with tempfile.TemporaryDirectory(prefix="fk-state-", ignore_cleanup_errors=True) as box:
+            index, env = Path(gitdir.strip()) / "index", dict(os.environ, GIT_INDEX_FILE=os.path.join(box, "index"))
+            if index.is_file():
+                shutil.copy2(index, env["GIT_INDEX_FILE"])         # with its time: git trusts a file older than its index
+            for step in (("add", "-A"), ("write-tree",)):
+                r = _git(run, cwd, *step, env=env)
+                if r.returncode:
+                    return "", "", f"NOT CHECKED: git {step[0]} failed: {_said(r)}"
+        return head.strip(), r.stdout.strip(), ""
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return "", "", f"NOT CHECKED: git could not run: {e}"
 
 
 def _push(run, cwd, sha):
     """-> '' when the repair is on the pull request, else why not."""
     r = run([sys.executable, "-m", "fieldkit", "ship", "push", "--auto", "--repo", str(cwd)],
             capture_output=True, text=True, timeout=1800)  # waiter: this call alone gives up
-    return "" if r.returncode == 0 else f"the repair {sha[:9]} is committed but not pushed: {(r.stderr or r.stdout)[-200:]}"
+    return "" if r.returncode == 0 else f"commit {sha[:9]} is committed but not pushed: {_said(r)}"
 
 
-def commit_repair(cwd, run=fkproc.run, who="reviewer"):
-    """G19.171: commit what the reviewer changed in the job's folder and push it to the job's pull request.
-    -> (sha, why): sha '' with why 'nothing was changed' (no file differs), or a reason it could not be saved."""
+def _save(run, cwd, old, message):
+    """Commit what lies in the folder and push every commit after `old`. -> (sha, why): '' and '' when there is none."""
+    st = _git(run, cwd, "status", "--porcelain")
+    if st.returncode:
+        return "", f"NOT CHECKED: git status failed: {_said(st)}"
+    if st.stdout.strip():
+        for step in (("add", "-A"), ("commit", "-m", message)):
+            r = _git(run, cwd, *step)
+            if r.returncode:
+                return "", f"the files could not be committed: git {step[0]}: {_said(r)}"
+    r = _git(run, cwd, "rev-parse", "HEAD")
+    sha = r.stdout.strip()
+    if r.returncode or sha == old:
+        return "", f"NOT CHECKED: git rev-parse failed: {_said(r)}" if r.returncode else ""
+    return sha, _push(run, cwd, sha)
+
+
+def commit_repair(cwd, before, after, run=fkproc.run):
+    """G19.171: `before` and `after` are folder_state() around the reviewer's own work. A repair is a difference between the
+    two, whether the reviewer committed it or not; it is committed and pushed to the job's pull request. Files the worker
+    left behind are saved too, never called a repair. -> (sha, ''), or ('', why it is no saved repair)."""
+    unknown = before[2] or after[2]
+    if unknown:
+        return "", unknown
+    repaired = before[1] != after[1]
     try:
-        st = _git(run, cwd, "status", "--porcelain")
-        if st.returncode or not st.stdout.strip():
-            return "", (f"NOT CHECKED: git status failed: {(st.stderr or '').strip()[:200]}" if st.returncode
-                        else "nothing was changed")
-        _git(run, cwd, "add", "-A")
-        c = _git(run, cwd, "commit", "-m", f"Repair by the {who} after the worker failed twice (G19.171)")
-        sha = _git(run, cwd, "rev-parse", "HEAD").stdout.strip()
-        bad = f"the repair could not be committed: {(c.stderr or c.stdout).strip()[:200]}" if c.returncode else _push(run, cwd, sha)
-        return ("", bad) if bad else (sha, "")
+        sha, bad = _save(run, cwd, before[0], "Repair by the reviewer after the worker failed twice (G19.171)" if repaired
+                         else "Files the worker left uncommitted (G19.171)")
     except (OSError, subprocess.SubprocessError) as e:
-        return "", f"NOT CHECKED: git could not run: {e}"
+        sha, bad = "", f"NOT CHECKED: git could not run: {e}"
+    if repaired and (sha or bad):
+        return ("", bad) if bad else (sha, "")
+    left = bad or (f"what the worker left is saved in commit {sha[:9]}" if sha else "")
+    return "", "nothing was changed" + (f" by the reviewer; {left}" if left else "")
 
 
-def _saved(base, said, points, commit, cwd):
+def _saved(base, points, commit, cwd, before, after):
     """The repair after acceptance passed: pushed, and each point answered, or not a pass. -> the verdict dict."""
-    sha, bad = (commit or commit_repair)(cwd)
-    open_pts = unanswered(points, point_answers(said)) if sha else []
+    sha, bad = (commit or commit_repair)(cwd, before, after)
+    answers = point_answers(base["repair_report"])
+    open_pts = unanswered(points, answers) if sha else []
     why = (f"the reviewer's repair is not a pass: {bad}" if not sha else
            f"repair {sha[:9]} pushed, but no answer for point(s) {', '.join(map(str, open_pts))} of the review" if open_pts
            else f"the reviewer fixed it, commit {sha[:9]} is pushed, and the acceptance command passed")
-    return dict(base, kind="pass" if sha and not open_pts else "fix_itself", commit=sha, why=why)
-
-
-def _after(base, ok, text, check, said, points, commit, cwd):
-    """What the acceptance command said after the repair. UNFINISHED is a third value, truthy."""
-    if ok is not True:
-        return dict(base, kind="not_finished" if ok == UNFINISHED else "fix_itself",
-                    why=text if ok == UNFINISHED else f"the reviewer's fix did not pass acceptance: {text}")
-    if check:                                           # the goal path: its own checks, no pull request
-        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
-    return _saved(base, said, points, commit, cwd)
+    said = "\n".join(f"POINT {n}: " + ("NO ANSWER" if n in open_pts else f"repaired in commit {sha[:9]}: {answers[n][1]}"
+                                       if answers[n][0] == "REPAIRED" else f"not repaired: {answers[n][1]}")
+                     for n in points) if sha else ""
+    return dict(base, kind="pass" if sha and not open_pts else "fix_itself", commit=sha, why=why, points=said)
 
 
 def fix_itself(task, result, why, accept=None, cwd=None, claude=None, run=_while_it_moves, data=None, check=None,
                commit=None):
     """The worker failed twice: the reviewer model repairs the work itself, then the acceptance command decides.
     `check` (a callable -> (ok, text)) replaces the acceptance command (the goal path re-runs the job's own checks).
-    G19.171: with a pull request (no `check`) a pass also needs the repair committed and pushed (`commit(cwd)` ->
-    (sha, why)), a file changed, and each numbered point of the review answered.
-    -> {kind: pass | fix_itself, why, usd, commit, repair_report}. Never passes on its own word."""
+    G19.171: with a pull request (no `check`) a pass also needs a file the reviewer changed, the repair committed and
+    pushed (`commit(cwd, before, after)` -> (sha, why)), and each point of the review answered.
+    -> {kind: pass | fix_itself, why, usd, commit, points, last_review, repair_report}. Never passes on its own word."""
     d = data or load()
     if claude is None:
         from ..autopilot.run import claude
     r = d["reviewer"]
     task, result = whole(task, result, d)
-    points = review_points(why)
-    ask = POINT_ASK * bool(points)
-    out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n{ask}\nTASK:\n"
+    points, which = review_points(why)
+    before = None if check else folder_state(cwd or ".")
+    out = claude(f"The worker failed this task twice. Fix it yourself, in the working tree, then stop.\n"
+                 f"{'' if check else POINT_ASK.format(which=which)}\nTASK:\n"
                  f"{task}\n\nLAST RESULT:\n{result}\n\n"
                  f"WHAT IS WRONG:\n{why}\n", cwd=cwd, max_turns=int(r["turns"]) * 4,
                  timeout=_wall(r["wall_minutes"]), model=r["model"], role="reviewer")
+    after = None if check else folder_state(cwd or ".")     # before the acceptance command: what that writes is no repair
     res = out.get("result") if isinstance(out.get("result"), dict) else {}
     said = str(res.get("result", "") or out.get("stdout", ""))
     ok, text = check() if check else run_acceptance(accept, cwd, run=run, timeout=d["verdict"].get("accept_timeout_s"))
-    base = {"usd": res.get("total_cost_usd"), "accept_ok": ok, "commit": "", "repair_report": said[-3000:],
-            "last_review": str(why)[-3000:]}
-    return _after(base, ok, text, check, said, points, commit, cwd)
+    base = {"usd": res.get("total_cost_usd"), "accept_ok": ok, "commit": "", "repair_report": kept(said), "last_review": kept(why)}
+    if ok == UNFINISHED:
+        return dict(base, kind="not_finished", why=text)
+    if not ok:
+        return dict(base, kind="fix_itself", why=f"the reviewer's fix did not pass acceptance: {text}")
+    if check:                                           # the goal path: its own checks, no pull request
+        return dict(base, kind="pass", why="the reviewer fixed it and the acceptance command passed")
+    return _saved(base, points, commit, cwd or ".", before, after)
 
 
 def stamp():
