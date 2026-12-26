@@ -88,3 +88,43 @@ procedures:
       - {id: C2, uses: github/commit, systems: [linux], next: C3}
       - {id: C3, uses: github/privacy, systems: [linux], next: C4}
       - {id: C4, uses: github/merge, systems: [linux], next: null}
+
+  - id: document-two-tracks
+    title: 'Write the two documents: one for everyone, one for developers'
+    steps:
+    - id: D1
+      does: 'Plan: read what each document must say, for everyone and for developers.'
+      run: fieldkit docs guide
+      check: fieldkit project check
+      systems: &id001
+      - linux
+      next: D2
+      enforced_by:
+      - none: a person or a model writes the text
+    - id: D2
+      does: 'Write: fill docs/FOR-EVERYONE.md (short plain sentences) and docs/FOR-DEVELOPERS.md; remove the line `STATUS:
+        starting text` from each when done.'
+      run: fieldkit project fix
+      check: fieldkit project check --written
+      systems: *id001
+      next: D3
+      enforced_by:
+      - gap:G19.203
+    - id: D3
+      does: 'Page: write docs/opening.md (what it is, should you get it, why it matters), then compose the page from the two
+        documents.'
+      run: fieldkit release-page compose --opening docs/opening.md --layman docs/FOR-EVERYONE.md --developer docs/FOR-DEVELOPERS.md
+        --out docs/page.md
+      check: fieldkit release-page check docs/page.md
+      systems: *id001
+      next: D4
+      enforced_by:
+      - gate:release-gate
+    - id: D4
+      does: 'Check: both documents read plainly and every number comes from the project''s own sources (README.md).'
+      run: fieldkit docs release --source README.md --layman-doc docs/FOR-EVERYONE.md --developer-doc docs/FOR-DEVELOPERS.md
+      check: fieldkit docs release --source README.md --layman-doc docs/FOR-EVERYONE.md --developer-doc docs/FOR-DEVELOPERS.md
+      systems: *id001
+      next: null
+      enforced_by:
+      - gate:release-gate

@@ -443,3 +443,44 @@ procedures:
          run: "fieldkit gh runs --since 72h", check: "fieldkit ship release-ready v{v}", systems: [linux, windows], next: H3, enforced_by: [ci:test_mutate_stops_what_a_test_started.py]}
       - {id: H3, does: "Before a time is said to anyone, read what the verdict job of the red run printed and count every reason it gives, because a lost machine and a list of weak tests can be red in the same run.", say: {es: "Antes de decir una hora a nadie, lee lo que imprimió el trabajo de veredicto de la ejecución en rojo y cuenta cada motivo, porque una máquina perdida y una lista de pruebas débiles pueden estar en rojo en la misma ejecución.", it: "Prima di dire un orario a qualcuno, leggi ciò che ha stampato il lavoro di verdetto dell'esecuzione rossa e conta ogni motivo, perché una macchina persa e una lista di test deboli possono essere rosse nella stessa esecuzione.", pt: "Antes de dizer uma hora a alguém, leia o que o trabalho de veredicto da execução vermelha imprimiu e conte cada motivo, porque uma máquina perdida e uma lista de testes fracos podem estar vermelhas na mesma execução.", ro: "Înainte să spui cuiva o oră, citește ce a tipărit lucrarea de verdict a rulării roșii și numără fiecare motiv, pentru că o mașină pierdută și o listă de teste slabe pot fi roșii în aceeași rulare."},
          run: "fieldkit gh log {run}", check: "fieldkit ship release-ready v{v}", systems: [linux, windows], next: null, enforced_by: [ci:test_redleft.py]}
+
+  - id: document-two-tracks
+    title: 'Write the two documents: one for everyone, one for developers'
+    steps:
+    - id: D1
+      does: 'Plan: read what each document must say, for everyone and for developers.'
+      run: fieldkit docs guide
+      check: fieldkit project check
+      systems: &id001
+      - linux
+      - windows
+      next: D2
+      enforced_by:
+      - none: a person or a model writes the text
+    - id: D2
+      does: 'Write: fill docs/FOR-EVERYONE.md (short plain sentences) and docs/FOR-DEVELOPERS.md; remove the line `STATUS:
+        starting text` from each when done.'
+      run: fieldkit project fix
+      check: fieldkit project check --written
+      systems: *id001
+      next: D3
+      enforced_by:
+      - gap:G19.203
+    - id: D3
+      does: 'Page: write docs/opening.md (what it is, should you get it, why it matters), then compose the page from the two
+        documents.'
+      run: fieldkit release-page compose --opening docs/opening.md --layman docs/FOR-EVERYONE.md --developer docs/FOR-DEVELOPERS.md
+        --out docs/page.md
+      check: fieldkit release-page check docs/page.md
+      systems: *id001
+      next: D4
+      enforced_by:
+      - gate:release-gate
+    - id: D4
+      does: 'Check: both documents read plainly and every number comes from the project''s own sources (README.md).'
+      run: fieldkit docs release --source README.md --layman-doc docs/FOR-EVERYONE.md --developer-doc docs/FOR-DEVELOPERS.md
+      check: fieldkit docs release --source README.md --layman-doc docs/FOR-EVERYONE.md --developer-doc docs/FOR-DEVELOPERS.md
+      systems: *id001
+      next: null
+      enforced_by:
+      - gate:release-gate
