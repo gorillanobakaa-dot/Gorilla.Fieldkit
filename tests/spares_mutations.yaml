@@ -21,3 +21,19 @@
 - file: fieldkit/lifecycle/spares.py
   swap: ['        print(f"spare {d.name}: git {how[0]} ended {rc}: {out[:300]}", file=sys.stderr)', '        pass']
   why: nobody can read why no folder was made
+# G19.155 part 4: a job for an open pull request stands on its branch from the start
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['_stand_on(main, path, branch, run, later) if branch else', '"" if branch else']
+  why: the job commits on no branch and what it sends is refused
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['*((branch,) if ahead else (', '*((branch,) if False else (']
+  why: commits that stand only on the branch here are dropped from it
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['if f"branch refs/heads/{branch}" in block.splitlines():', 'if False:']
+  why: nobody is told which folder holds the branch
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['found.pop() if len(found) == 1 else ""', 'found.pop() if found else ""']
+  why: a brief about two pull requests puts the job on one of them by chance
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ['functools.partial(fn, branch=onto) if onto else fn', 'fn']
+  why: the branch the brief names is read and then forgotten

@@ -296,6 +296,16 @@ def test_restore_with_details_asks_before_the_file_list(tmp_path, monkeypatch):
     assert seen.lines - seen.first >= 30            # every one of the 30 files, behind `list`
 
 
+def test_restore_list_names_every_file_inside_a_folder_object(tmp_path):
+    """G19.147: a folder object is listed with each file in it, so the list behind `list` is the whole restore."""
+    folder = tmp_path / "q" / "cache"
+    (folder / "sub").mkdir(parents=True)
+    (folder / "a.bin").write_text("x", encoding="utf-8")
+    (folder / "sub" / "b.bin").write_text("y", encoding="utf-8")
+    lines = P.restore_lines([(folder, tmp_path / "home" / "cache", 2)])
+    assert len(lines) == 3 and str(tmp_path / "home" / "cache" / "sub" / "b.bin") in lines[-1] + lines[-2]
+
+
 def test_a_stream_of_the_programs_own_is_never_swapped_for_the_console(monkeypatch):
     """2026-12-25: on Windows a test's typed answer and its counted screen were swapped for the real console, and
     CI stood still for 89 minutes at a keyboard nobody sat at. A missing stream is still given one."""

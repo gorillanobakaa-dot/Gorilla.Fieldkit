@@ -4,6 +4,9 @@ import time
 
 from fieldkit.lifecycle import keeper
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 
 def test_a_red_main_then_the_ordered_jobs_come_first():
     assert list(keeper.RULES)[:3] == ["main_red", "waiting_start", "batch_join"]     # the train before 13 slow rules

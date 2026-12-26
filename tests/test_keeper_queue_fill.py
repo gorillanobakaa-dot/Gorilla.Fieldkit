@@ -7,6 +7,9 @@ from test_lifecycle_keeper import NOW, Fake, ledger_row
 
 from fieldkit.lifecycle import keeper, routing
 
+import pytest as _pytest_lp  # noqa: E402
+pytestmark = _pytest_lp.mark.usefixtures("loop_parts_empty")
+
 CFG = {"every_min": 5, "hours": 24, "model_jobs_per_day": 400, "rules": {"queue_start": {"enabled": True, "file": "q"}}}
 
 

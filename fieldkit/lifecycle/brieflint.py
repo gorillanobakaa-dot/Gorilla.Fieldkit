@@ -51,7 +51,8 @@ def upstream_rows(root):
 
     from fieldkit import proc
     try:
-        out = proc.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/"],
+        out = proc.run(["git", "-C", str(root), "ls-tree", "--name-only", "origin/main", "docs/plan/rows/",
+                        "docs/plan/done/"],                                            # open and finished rows (G19.166)
                              capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.SubprocessError):
         return set()
@@ -63,7 +64,7 @@ def plan_ids(root):
     docs/plan/rows and the dotted rows of the master plans; none when none is there."""
     p = Path(root) / "docs" / "HARNESS-PLAN.md"
     # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
-    rows = {f.stem for f in (Path(root) / "docs" / "plan" / "rows").glob("*.md") if f.stem != "README"}
+    rows = {f.stem for d in ("rows", "done") for f in (Path(root) / "docs" / "plan" / d).glob("*.md") if f.stem != "README"}
     rows |= upstream_rows(root)
     live = master_ids(root) | rows
     if live:                    # G18.26: the retired plan is history; its ids no longer say a row is open

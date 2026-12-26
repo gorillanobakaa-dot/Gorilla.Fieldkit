@@ -501,6 +501,44 @@ pages:
     see:
     - fk progress
     - fk sitrep
+  plan-close:
+    folder: any
+    examples:
+    - args:
+      - plan-close
+      - --show
+      out: 'plan-close = end the master plan: review each unfinished row (carry, finished, dropped), then --apply keeps it unchanged in docs/plan/closed and starts a blank plan (full command: fieldkit plan master close)'
+    errors:
+    - when: have no answer
+      next: fk plan-close --answers FILE --apply
+    see:
+    - fk plans-closed
+    - fk plan-verify
+  plans-closed:
+    folder: any
+    examples:
+    - args:
+      - plans-closed
+      - --show
+      out: 'plans-closed = list the closed master plans with their counts, no network (full command: fieldkit plan master closed)'
+    errors:
+    - when: none yet
+      next: fk plan-close
+    see:
+    - fk plan-verify
+    - fk row ID
+  plan-verify:
+    folder: any
+    examples:
+    - args:
+      - plan-verify
+      - --show
+      out: 'plan-verify = prove every closed master plan is unchanged (exit 3 names the changed file) (full command: fieldkit plan master verify)'
+    errors:
+    - when: CHANGED
+      next: fk plans-closed
+    see:
+    - fk plans-closed
   master:
     folder: any
     examples:
