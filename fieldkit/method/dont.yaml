@@ -127,7 +127,7 @@ rules:
   - id: loop.what-starts-with-the-computer-is-read-by-a-tool
     dont: "Trust that a timer was registered the way the code wrote it, look for a logon start by hand in Task Scheduler, or list a helper program (Autoruns) without ever running it."
     cost: "2026-12-25: the weekly scorecard job kept a logon trigger and started at every logon for days, up to 1 GB; the list of what starts with the computer was never read, and Autoruns was named as present and never used."
-    do: "`fieldkit who startup` reads every logon and boot start (125 entries in 0.8 s; Autoruns adds 14 when its license is accepted), marks what is new since the accepted list, and flags a Fieldkit job for once a day or less that starts at logon. `schedule.follow_update` runs the same check right after it writes the timers again."
+    do: "`fieldkit who startup` reads every logon and boot start (125 entries in 0.8 s; Autoruns adds 14 when its license is accepted), marks what is new since the accepted list, and flags a Fieldkit job for once a day or less that starts at logon. `schedule.follow_update` runs the same check right after it writes the timers again. `fieldkit hog check` names it by itself (finding logon_pile) when a loop starts many programs within 30 minutes of the computer's start."
     proof: "tests/who_startup_mutations.yaml"
   - id: owner.a-license-is-one-labelled-line-of-the-mandate
     dont: "Leave a helper program unusable because 'only a person may accept its license', ask for one yes per program, or have a program write the acceptance with no line the person read and signed."
@@ -1640,6 +1640,11 @@ rules:
     cost: "2026-12-25: journal() overwrote the number company_wait had written with a date in words. The second look at a lone pull request crashed the whole merge train, and nothing landed for 47 minutes."
     do: "Give your own value its own name, and test reader and writer together: write with the real function into a temporary folder, then read it back."
     proof: "tests/batch_mutations.yaml"
+  - id: owner.a-window-that-opened-is-not-an-answer
+    dont: "Close an owner request because its command exited 0 when that command only opened a window (Start-Process, -Verb RunAs)."
+    cost: "2026-12-25: request 435 (accept four Sysinternals licenses) was closed as done on 2026-12-11; the registry showed one of four accepted."
+    do: "Name a check on the request (`inbox add --check CMD`, a command that reads the registry value or the service); `inbox done` closes it only when the check exits 0, else it stays open and says what is missing."
+    proof: "tests/inbox_check_mutations.yaml"
   - id: ci.a-repair-is-proved-on-a-clean-machine
     dont: "Call a Linux reader, a first-install path or a typed first-screen question done because it ran on the laptop where it was written."
     cost: "2026-12-25: `who storm`, `who startup`, `who tools install` and the first-screen questions were reported NOT verified and sat on no list."
