@@ -29,7 +29,7 @@ def fk(*args):
 rc, out = fk("--json")
 assert rc == 0 and json.loads(out)["model"] == ROLES["executor"], out
 # G19.168: the table's pick must also be allowed to a worker (the owner's grant here); else the allowed sibling or Sonnet
-(root / "ex.json").write_text(json.dumps({ROLES["orchestrator"].replace("claude-", ""): {"by": "e2e", "why": "e2e", "model": ROLES["orchestrator"],
+(root / "ex.json").write_text(json.dumps({ROLES["orchestrator"].replace("claude-", ""): {"by": "owner-at-terminal", "why": "e2e", "model": ROLES["orchestrator"],
     "at_epoch": 0, "until_epoch": 4102444800, "until": "2100-01-01 00:00:00"}}), encoding="utf-8")
 rc, out = fk("--difficulty", "hard", "--json")
 assert rc == 0 and json.loads(out)["model"] == ROLES["orchestrator"], out
