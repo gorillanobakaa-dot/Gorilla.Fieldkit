@@ -74,7 +74,7 @@ def readers(folder=".github/e2e"):
 
 VERB_LINE = re.compile(r'^\s*if args\[:1\] (?:==|in) ([^\n]*?\]\)?):[^\n]*\n((?:(?!\s*if args)[^\n]*\n){0,4})', re.M)
 VERB_HOME = re.compile(r'from \.([\w.]*) import (\w+)|import_module\("\.([\w.]+)\." \+ args\[0\]')
-VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']""")
+VERB_USE = re.compile(r"""(?:\bfieldkit|\bfk)\s+([a-z][\w-]*)|["']fieldkit["']\s*,\s*["']([a-z][\w-]*)["']|\[\*fk,\s*["']([a-z][\w-]*)["']""")
 
 
 def verb_files(cli="fieldkit/cli.py"):
@@ -104,9 +104,9 @@ def verb_readers(folder=".github/e2e"):
     """-> {a file of the package: the e2e scripts that run its command line verb}, from `fieldkit VERB` in each script."""
     files, out = verb_files(), {}
     for script in sorted(Path(folder).glob("*.py")):
-        for a, b in VERB_USE.findall(script.read_text(encoding="utf-8")):
-            if files.get(a or b):
-                out.setdefault(files[a or b], set()).add(script.as_posix())
+        for a, b, c in VERB_USE.findall(script.read_text(encoding="utf-8")):
+            if files.get(a or b or c):                        # G19.174: `[*fk, "plan", "row"]` runs the verb too
+                out.setdefault(files[a or b or c], set()).add(script.as_posix())
     return out
 
 

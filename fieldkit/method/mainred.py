@@ -224,7 +224,7 @@ def _commit_files(gh, sha):
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
-                    "status,conclusion,headSha,url,event,attempt") or []
+                    "status,conclusion,headSha,url,event,attempt,databaseId") or []
     out = judge([r for r in runs if r.get("event") != "pull_request"], failed_shas())
     out["merges"] = []
     if out["state"] == "red" and out["last_green"]:
@@ -241,12 +241,26 @@ def read(gh):
                 if r.get("event") != "pull_request" and r.get("status") == "completed"
                 and r.get("conclusion") in ("success", *RED)}
         out["bisect"] = bisect(out["merges"], seen)
+        out["failed_jobs"] = failed_jobs_of(gh, runs, out.get("newest_red", ""))
         if out["pending"] and out.get("newest_red"):
             after = gh._json("api", f"repos/{gh.slug}/compare/{out['newest_red']}...main") or {}
             out["fix_landed"] = fix_landed((c.get("commit") or {}).get("message", "") for c in after.get("commits") or [])
             # G18.47: a newer head is on main while its run is pending: its result decides, not the old red
             out["newer_head"] = bool(after.get("commits"))
     return out
+
+
+def failed_jobs_of(gh, runs, sha):
+    """-> the names of EVERY failed job of the newest red run of main (G19.174, 2026-12-26: a repair of one red test
+    merged at 04:40 and the second failed job, the fast-path e2e, stood unread until 06:55). None when GitHub cannot say."""
+    rid = next((r.get("databaseId") for r in runs if r.get("headSha") == sha and r.get("conclusion") in RED
+                and r.get("event") != "pull_request"), None)
+    if not rid:
+        return []
+    data = gh._json("run", "view", str(rid), "-R", gh.slug, "--json", "jobs")
+    if not data:
+        return None
+    return sorted(j.get("name", "") for j in data.get("jobs") or [] if j.get("conclusion") in RED)
 
 
 def later_red(r):
@@ -274,6 +288,10 @@ def describe(r):
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}, later_red(r)), r["url"],
+            *([f"failed jobs of the newest red run ({len(r['failed_jobs'])}), each one is yours to read: "
+               + "; ".join(r["failed_jobs"][:12])] if r.get("failed_jobs") else []),
+            *(["failed jobs: NOT CHECKED (GitHub did not answer); read them with `gh run view`"]
+              if r.get("failed_jobs", []) is None else []),
             *([f"read this one FIRST, the newest red ({r['newest_red'][:8]}); the first red may be repaired already and a "
                f"later merge may be the cause: {r.get('newest_url', '')}"] if later_red(r) else [])]
 

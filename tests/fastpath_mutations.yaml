@@ -72,3 +72,12 @@
 - file: .github/ci_e2e.py
   swap: ["if args\\[:1\\] (?:==|in) (", "if args\\[:1\\] (?:==) ("]
   why: a dispatch line that names several verbs ties each of them to its file (fieldkit trim, 2026-12-23)
+- file: .github/ci_e2e.py
+  swap: ["|\\[\\*fk,\\s*", "|\\[\\*zz,\\s*"]
+  why: a script that runs a verb as a list ([*fk, "plan", ...]) is selected by the verb's file (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ['if j.get("conclusion") in RED)', 'if j.get("conclusion") == "zz")']
+  why: main red names every failed job of the newest red run (G19.174)
+- file: fieldkit/method/mainred.py
+  swap: ["        return None", "        return []"]
+  why: a run GitHub could not read is NOT CHECKED, never an empty list (G19.174)

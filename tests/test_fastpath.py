@@ -380,3 +380,46 @@ def test_a_fix_job_that_still_runs_is_never_doubled_by_the_clock():
     assert mainred._again(rec, day, 24, {"T-1": {"status": "started"}}, 3) is False
     assert mainred._again(rec, day, 24, {"T-1": {"status": "done", "pr": "u"}}, 3) is False     # its fix is in the train
     assert mainred._again(rec, day, 24, {}, 3) is True                                          # a job nobody knows: the clock
+
+
+def test_g19_174_a_script_that_runs_a_verb_as_a_list_is_selected_by_the_verbs_file(tmp_path, monkeypatch):
+    """2026-12-26: fast_path.py ran `[*fk, "plan", "row"]`; a change of fieldkit/plan.py selected nothing and main turned red."""
+    (tmp_path / "fieldkit").mkdir()
+    (tmp_path / "fieldkit" / "plan.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "fieldkit" / "cli.py").write_text(
+        'def main(args):\n    if args[:1] == ["plan"]:      # a verb\n        from . import plan\n'
+        '        return plan.main(args[1:])\n', encoding="utf-8")
+    (tmp_path / ".github" / "e2e").mkdir(parents=True)
+    (tmp_path / ".github" / "e2e" / "uses_list.py").write_text('run([*fk, "plan", "rows"], clone)\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert e2e.verb_files() == {"plan": "fieldkit/plan.py"}, "the case is there: the verb has a file"
+    assert e2e.verb_readers() == {"fieldkit/plan.py": {".github/e2e/uses_list.py"}}
+
+
+def test_g19_174_the_real_fast_path_script_is_selected_by_the_plan_file(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    assert ".github/e2e/fast_path.py" in e2e.verb_readers()["fieldkit/plan.py"]
+
+
+def test_g19_174_main_red_names_every_failed_job_of_the_newest_red_run():
+    runs = [{"headSha": "a" * 40, "conclusion": "failure", "event": "push", "databaseId": 7}]
+
+    class GH:
+        slug = "o/r"
+
+        def __init__(self, data):
+            self.data = data
+
+        def _json(self, *a):
+            assert a[:2] == ("run", "view") and a[2] == "7"
+            return self.data
+
+    jobs = {"jobs": [{"name": "windows-test-history-1", "conclusion": "failure"}, {"name": "ok", "conclusion": "success"},
+                     {"name": "linux-test-history-1", "conclusion": "failure"}]}
+    assert mainred.failed_jobs_of(GH(jobs), runs, "a" * 40) == ["linux-test-history-1", "windows-test-history-1"]
+    assert mainred.failed_jobs_of(GH(None), runs, "a" * 40) is None, "GitHub did not answer: not an empty list"
+    r = {"state": "red", "pending": False, "first_red": "a" * 40, "last_green": "b" * 40, "url": "u", "merges": [],
+         "failed_jobs": ["linux-test-history-1", "windows-test-history-1"]}
+    assert "windows-test-history-1" in "\n".join(mainred.describe(r))
+    r["failed_jobs"] = None
+    assert "NOT CHECKED" in "\n".join(mainred.describe(r))
