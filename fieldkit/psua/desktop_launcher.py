@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from fieldkit import proc as fkproc
+from fieldkit import many, proc as fkproc
 
 from .icon_gen import generate_all_icons
 
@@ -459,7 +459,7 @@ def resolve_desktop_dir(user_home: Path | None = None) -> Path:
     elif sys.platform.startswith("linux"):
         if shutil.which("xdg-user-dir"):
             try:
-                proc = fkproc.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True, timeout=3)
+                proc = fkproc.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True)
                 out = proc.stdout.strip()
                 if out and Path(out).exists():
                     return Path(out)
@@ -540,6 +540,8 @@ def _create_windows_shortcut(lnk_path: Path, target_path: Path, icon_path: Path,
         "$s.Description = 'Gorilla PSUA - AI Plugin, Skill & Dollar Cost Manager'; "
         "$s.Save()"
     )
+    if sys.platform != "win32":
+        return False, "A .lnk shortcut is made only on Windows"
     proc = fkproc.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script], capture_output=True, text=True)
     if proc.returncode == 0 and lnk_path.exists():
         return True, str(lnk_path)
@@ -599,8 +601,8 @@ def install_desktop_icon(app_root: Path, user_home: Path | None = None) -> dict[
         for t in targets:
             _write_lf(t, desktop_entry, executable=True)
             desktop_shortcuts.append(str(t))
-            if shutil.which("gio"):
-                fkproc.run(["gio", "set", str(t), "metadata::trusted", "true"], capture_output=True)
+        if targets and shutil.which("gio"):           # one batched call, not one program per file
+            many.run([["gio", "set", str(t), "metadata::trusted", "true"] for t in targets])
 
     shim_installed = ""
     local_bin = home / ".local" / "bin"
