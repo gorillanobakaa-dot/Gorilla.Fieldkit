@@ -181,7 +181,7 @@ def test_a_full_answer_is_not_flagged(tmp_path):
     assert cli.main(["silence", "--asked", str(tmp_path / "nope.txt"), "--reply", str(tmp_path / "r.txt")]) == 2
 
 
-# ---- any Act by its address, the pack's address, the whole exchange, and the one harness (G19.184) ----
+# ---- any Act by its address, the pack's address, the whole exchange, and the one harness (G19.186) ----
 from fieldkit.lex import thread
 
 ME1 = ("Dear Agent. Please confirm in writing whether the holding deposit will be repaid within seven days. "

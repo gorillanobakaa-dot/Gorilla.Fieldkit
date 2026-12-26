@@ -1,4 +1,4 @@
-"""fieldkit lex thread: a whole exchange of letters as one running state (plan G19.184).
+"""fieldkit lex thread: a whole exchange of letters as one running state (plan G19.186).
 
     fieldkit lex thread --me FILE --them FILE [--me FILE --them FILE ...] [--judged FILE] [--json]
 

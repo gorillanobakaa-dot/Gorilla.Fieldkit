@@ -405,3 +405,9 @@ procedures:
          run: "fieldkit lex get --from-source", check: "fieldkit lex status", systems: [linux, windows], next: L2, enforced_by: [ci:test_lex.py]}
       - {id: L2, does: "Add any Act or statutory instrument that is missing, by the address in its legislation.gov.uk page (type/year/number).", say: {es: "Añade cualquier ley o reglamento que falte, por la dirección de su página en legislation.gov.uk (tipo/año/número).", it: "Aggiungi qualsiasi legge o regolamento mancante, con l'indirizzo della sua pagina su legislation.gov.uk (tipo/anno/numero).", pt: "Acrescente qualquer lei ou regulamento em falta, pelo endereço da sua página em legislation.gov.uk (tipo/ano/número).", ro: "Adaugă orice lege sau regulament care lipsește, după adresa paginii lui de pe legislation.gov.uk (tip/an/număr)."},
          run: "fieldkit lex get --act ukpga/2019/4", check: "fieldkit lex find holding deposit", systems: [linux, windows], next: null, enforced_by: [ci:test_lex.py]}
+
+  - id: nothing-merges
+    title: "Nothing merges while green pull requests wait"
+    steps:
+      - {id: M1, does: "Ask the keeper whether it rests and how long, then read the round's cost and the train's own state, which changes nothing.", say: {es: "Pregunta si el keeper descansa y cuánto, y lee el coste de la ronda y el estado del tren; no cambia nada.", it: "Chiedi se il keeper riposa e per quanto, poi leggi il costo del giro e lo stato del treno; nulla cambia.", pt: "Pergunte se o keeper está a descansar e por quanto tempo, e leia o custo da ronda e o estado do comboio; nada muda.", ro: "Întreabă dacă keeper-ul se odihnește și cât, apoi citește costul rundei și starea trenului; nu se schimbă nimic."},
+         run: "fieldkit keeper status", check: "fieldkit ship batch status", systems: [linux, windows], next: null, enforced_by: [ci:test_keeper_train_look.py]}
