@@ -11,3 +11,35 @@
   swap: ['    if not bad:', '    if True:']
   why: a name with a message problem passes
   tests: [tests/test_new_short_name.py::test_the_gate_names_a_new_name_with_a_problem]
+- file: tests/testmap.yaml
+  swap: ['- {glob: "fieldkit/desk/tester_skip.yaml", tests: [tests/test_command_sweep_1.py, ', '- {glob: "fieldkit/desk/tester_skip.yaml", tests: [']
+  why: a change to the list of names left out does not run the whole sweep
+  tests: [tests/test_new_short_name.py::test_a_change_to_the_alias_files_selects_the_sweep]
+- file: fieldkit/method/shortname.py
+  swap: ['[n for n in added(old, new) if n not in skip], judge)', '[n for n in added(old, new) if n not in skip][:5], judge)']
+  why: the names after the fifth pass unseen
+  tests: [tests/test_new_short_name.py::test_every_added_name_is_run_however_many_there_are]
+- file: fieldkit/method/shortname.py
+  swap: ['        if ALIASES not in _git(root, "diff", "--name-only", f"{ref}...HEAD", run=run).split():', '        if False:']
+  why: the gate runs names on a push that added none
+  tests: [tests/test_new_short_name.py::test_the_gate_passes_when_aliases_did_not_change]
+- file: fieldkit/method/preflight.yaml
+  swap: ['  when: ["fieldkit/desk/aliases.yaml", "fieldkit/ui/message_rules.yaml", "fieldkit/method/shortname.py"]', '  when: ["fieldkit/ui/message_rules.yaml", "fieldkit/method/shortname.py"]']
+  why: a new short name does not wake the push gate
+  tests: [tests/test_new_short_name.py::test_the_gate_is_a_push_gate_on_the_alias_file]
+- file: tests/testmap.yaml
+  swap: ['    - tests/test_changed_command_sweep.py   # the short names', '    # the short names']
+  why: a change to the code behind a name selects no sweep
+  tests: [tests/test_new_short_name.py::test_a_change_to_a_commands_code_selects_the_sweep_of_its_names]
+- file: fieldkit/method/shortname.py
+  swap: ['            todo += [(m, words) for m in mods]', '            todo += []']
+  why: the reader stops at cli.py and never reaches the module that prints
+  tests: [tests/test_new_short_name.py::test_the_files_behind_plan_close_are_read_from_the_code]
+- file: fieldkit/method/shortname.py
+  swap: ['        for f in files or [UNREAD]:', '        for f in files:']
+  why: a name whose command cannot be followed is passed over in silence
+  tests: [tests/test_new_short_name.py::test_only_the_names_that_run_a_changed_file_are_affected]
+- file: tests/test_changed_command_sweep.py
+  swap: ['    return tests is None or "tests/test_command_sweep_1.py" in tests', '    return True']
+  why: the names of a change are never run
+  tests: [tests/test_new_short_name.py::test_the_sweep_of_a_change_steps_aside_only_for_the_whole_sweep]
