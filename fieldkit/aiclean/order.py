@@ -1,5 +1,9 @@
 """The order of a clean start: map, harvest, clean, record. A later step refuses, with the command to type,
-while an earlier one is not done. The order is data (order.yaml); what is done is one small file."""
+while an earlier one is not done. The order is data (order.yaml); what is done is one small file.
+
+The order is for the clean slate of EVERY tool before a lesson. One tool alone (`--only`), tidy, leftovers,
+uninstall and the menu are a person's everyday cleaning and are never refused. The marks belong to one lesson:
+the lesson start clears them, so the next lesson needs its own harvest."""
 import json
 import os
 import sys
@@ -57,9 +61,23 @@ def missing(step, root=None):
     raise ValueError("unknown step %r" % step)
 
 
+def lesson_started(root=None):
+    """A lesson is being recorded: its marks are used up (a computer that never used the order gets no file)."""
+    if done(root):
+        reset(root)
+
+
+def _waits(step, root):
+    """The row `step` waits for, or None. A lesson waits only for a clean start somebody began (harvest marked,
+    slate not run): on any other computer the lesson start cleans its own leftovers, as it always did."""
+    if step == "record" and "harvest" not in done(root):
+        return None
+    return missing(step, root)
+
+
 def check(step, root=None):
     """0 when `step` may start; else 3 after one refusal line and the command to type."""
-    row = missing(step, root)
+    row = _waits(step, root)
     if row is None:
         return 0
     print("fieldkit aiclean: %s must wait: first %s (%s). Nothing was changed.\nNEXT: %s"
@@ -67,11 +85,18 @@ def check(step, root=None):
     return 3
 
 
+def _mark_in_order(step):
+    """`order done STEP`: a step is marked only when every step above it is done."""
+    if missing(step) is not None:
+        return check(step)
+    mark(step)
+    print("%s: done" % step)
+    return 0
+
+
 def cmd(rest):
     if rest[:1] == ["done"] and len(rest) == 2 and rest[1] in [r["id"] for r in steps()]:
-        mark(rest[1])
-        print("%s: done" % rest[1])
-        return 0
+        return _mark_in_order(rest[1])
     if rest[:1] == ["reset"]:
         reset()
         print("order reset: start again at map")

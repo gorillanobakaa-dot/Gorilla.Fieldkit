@@ -1,0 +1,47 @@
+# G19.199: each swap must make tests/test_aiclean_order.py fail
+#   fieldkit mutate --plan tests/aiclean_order_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_aiclean_order.py
+- file: fieldkit/aiclean/cli.py
+  swap:
+  - '    return verb == "slate" and not any(x.split("=")[0] in FREE for x in rest)'
+  - '    return verb != "menu" and not any(x.split("=")[0] in FREE[1:] for x in rest)'
+  why: one tool alone, tidy, leftovers and uninstall are never refused by the order
+- file: fieldkit/aiclean/cli.py
+  swap:
+  - '    if whole and order.check("clean"):'
+  - '    if whole and order.check("map"):'
+  why: the slate of every tool waits for the map and the harvest
+- file: fieldkit/aiclean/cli.py
+  swap:
+  - '    if whole and not code:'
+  - '    if not code:'
+  why: an everyday clean marks nothing
+- file: fieldkit/aiclean/order.py
+  swap:
+  - '    if step == "record" and "harvest" not in done(root):'
+  - '    if step == "record" and "nothing" not in done(root):'
+  why: a lesson waits while a begun clean start is not finished
+- file: fieldkit/aiclean/order.py
+  swap:
+  - '    if step == "record" and "harvest" not in done(root):'
+  - '    if step == "never":'
+  why: a lesson on a computer where no clean start was begun is never refused
+- file: fieldkit/aiclean/order.py
+  swap:
+  - '    if missing(step) is not None:'
+  - '    if missing(step) is None and not step:'
+  why: a step is marked done only when every step above it is done
+- file: fieldkit/aiclean/order.py
+  swap:
+  - '    if done(root):'
+  - '    if not done(root):'
+  why: a started lesson uses up the marks, and a computer without marks gets no file
+- file: fieldkit/capture/cleanslate.py
+  swap:
+  - "    if not code:\n        order.lesson_started()"
+  - "    order.lesson_started()"
+  why: a lesson start that failed keeps the marks
+- file: fieldkit/capture/cleanslate.py
+  swap:
+  - '    return a.action == "start" and not a.dry_run and not a.dispose'
+  - '    return a.action == "start" and not a.dispose'
+  why: a dry run of a lesson start is never held

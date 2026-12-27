@@ -1,4 +1,6 @@
 # The one order of a clean start (G19.199). Each step refuses until every step above it is done.
+# It orders the clean slate of EVERY tool and the lesson that follows; one tool alone (--only), tidy,
+# leftovers, uninstall and the menu are never refused. The lesson start clears the marks.
 steps:
   - id: map
     does: map every AI tool on this computer

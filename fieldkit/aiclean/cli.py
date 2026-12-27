@@ -7,6 +7,7 @@
     aiclean leftovers          what uninstalled AI tools left behind
     aiclean uninstall          uninstall AI tools you pick, every trace
     aiclean order              the order of a clean start: map, harvest, clean, record (`order done harvest`)
+                               orders only the slate of EVERY tool before a lesson; one tool alone is never refused
 
 Every cleaning verb takes --preview (show, move nothing), --only ID[,ID] and the options of the cleaner
 (`fieldkit aiclean slate --help`). One tool alone: `fieldkit aiclean slate --only cursor --preview`.
@@ -28,13 +29,22 @@ def _map(rest):
     return code
 
 
+FREE = ("--only", "--preview", "-h", "--help")    # with one of these a slate is not the ordered one
+
+
+def _whole(verb, rest):
+    """Only the clean slate of EVERY tool is ordered. One tool alone, tidy, leftovers, uninstall and the menu
+    are a person's everyday cleaning: never refused (owner 2026-12-26: a person can clean one tool alone)."""
+    return verb == "slate" and not any(x.split("=")[0] in FREE for x in rest)
+
+
 def _clean(verb, rest):
     from . import cleaner, order
-    real = verb != "menu" and not {"--preview", "-h", "--help"} & set(rest)
-    if real and order.check("clean"):
+    whole = _whole(verb, rest)
+    if whole and order.check("clean"):
         return 3
     code = cleaner.main(VERBS[verb] + rest)
-    if real and verb == "slate" and not code:
+    if whole and not code:
         order.mark("clean")
     return code
 
