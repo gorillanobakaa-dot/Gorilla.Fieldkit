@@ -116,3 +116,16 @@ def test_only_a_real_push_of_a_repair_branch_goes_live_and_a_fault_never_fails_t
     assert L.after_push(work, "fix/tries", False) == "" and L.after_push(work, "feat/new", True) == ""
     monkeypatch.setattr(L, "go_live", lambda *a, **k: 1 / 0)
     assert L.after_push(work, "fix/tries", True).startswith(f". {L.NOT}: ZeroDivisionError")
+
+
+def test_settle_takes_off_only_a_proven_dead_change(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    assert L.go_live(work, tree, now=1).startswith(L.LIVE)
+    for unproven in ("open", "merged", None, "unknown"):
+        assert L.settle(lambda n, u=unproven: u, tree) == []
+        assert (tree / "fieldkit/keeper.py").read_bytes().decode() == NEW
+    said = L.settle(lambda n: "closed", tree)
+    assert said and said[0].startswith("taken off: fix/tries")
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
+    assert L.entries(tree) == []

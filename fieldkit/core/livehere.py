@@ -145,6 +145,19 @@ def status(tree=None, git=installed._git):
     return out or ["nothing is live here ahead of main"]
 
 
+def settle(state_of, tree=None, git=installed._git):
+    """Take off each live change whose pull request is PROVEN dead: state_of(branch) -> 'closed' (unmerged) or 'red'
+    (its own tests ended failure). Any other answer (open, merged, unknown, None) leaves it: never time alone.
+    -> one line per change taken off; said once, because the note is gone afterwards."""
+    tree = installed.locate() if tree is None else tree
+    out = []
+    for r in entries(tree):
+        why = state_of(r["name"])
+        if why in ("closed", "red"):
+            out.append(f"{off(r['name'], tree, git)} (its pull request is {why}, not merged)")
+    return out
+
+
 def after_push(work, branch, real):
     """The line `fieldkit ship push --auto` adds for a repair branch. Any fault here never fails the push."""
     if not real or not branch.startswith("fix/"):
