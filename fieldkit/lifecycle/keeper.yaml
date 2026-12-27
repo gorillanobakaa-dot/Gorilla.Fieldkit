@@ -85,6 +85,8 @@ rules:
   job_folders:            # G18.2: the folders of finished jobs go, also in a run nobody looks at (585 of them on 2026-12-22)
     enabled: true
     every_min: 10
+  job_needs:              # G19.265: the keeper makes the GitHub reads a job asked for (needs.txt), no job waits for Zero
+    enabled: true
   settings_doctor:        # G11.45: `ship doctor --all` in the background, once a day (desk/github-settings.yaml)
     enabled: true
   gaps:                   # G11.45: once a day, what this computer has that a fresh install would not (fieldkit gaps);

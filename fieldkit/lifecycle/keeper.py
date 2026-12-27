@@ -1693,6 +1693,21 @@ def rule_job_folders(p, cfg, st, ctx):
     return []
 
 
+def rule_job_needs(p, cfg, st, ctx):
+    """G19.265: the keeper makes the GitHub reads a job wrote into its needs.txt (lifecycle/needs.py)."""
+    from . import needs
+    from ..core import settings
+    g = p.gh()
+
+    def ask(kind, n):
+        if kind == "run":
+            return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
+        return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
+    for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
+        needs.answer_folder(f.parent, ask)
+    return []
+
+
 def rule_timer_failed(p, cfg, st, ctx):
     """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
     days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
@@ -3019,6 +3034,7 @@ RULES = {
     "stale_checkout": rule_stale_checkout,
     "timer_failed": rule_timer_failed,
     "job_folders": rule_job_folders,
+    "job_needs": rule_job_needs,
     "kpi": rule_kpi,
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,

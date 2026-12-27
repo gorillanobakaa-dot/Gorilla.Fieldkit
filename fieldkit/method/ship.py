@@ -109,6 +109,43 @@ def _tree(repo, ref):
     return _rev(repo, f"{ref}^{{tree}}")
 
 
+def note_base_wait(repo, base, pr, now=None):
+    """G19.272: a pull request held because its base requires no CI check is written down with the time it was first
+    held; `ship status` says it and the settings doctor's pass reads the base again. -> the line."""
+    from . import mergeproof
+    now = time.time() if now is None else now
+    path = mergeproof.state_dir(repo) / "base-waits.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = {}
+    row = rows.setdefault(str(pr), {"base": base, "since": now})
+    path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
+    return f"PR #{pr} waits for a required check on {base} since {time.strftime('%Y-%m-%d', time.localtime(row['since']))}"
+
+
+def base_waits(repo):
+    """-> [line] for every pull request held for a missing required check (cleared by clear_base_wait)."""
+    from . import mergeproof
+    try:
+        rows = json.loads((mergeproof.state_dir(repo) / "base-waits.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [f"PR #{n} waits for a required check on {r['base']} since "
+            f"{time.strftime('%Y-%m-%d', time.localtime(r['since']))}" for n, r in sorted(rows.items())]
+
+
+def clear_base_wait(repo, pr):
+    from . import mergeproof
+    path = mergeproof.state_dir(repo) / "base-waits.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if rows.pop(str(pr), None) is not None:
+        path.write_text(json.dumps(rows), encoding="utf-8", newline="\n")
+
+
 def status(repo=".", base="main", fetch=True):
     branch = git(repo, "branch", "--show-current").stdout.strip()
     if not branch:
@@ -141,7 +178,7 @@ def status(repo=".", base="main", fetch=True):
             rep.update(ok=False, state="diverged",
                        next=f"the remote branch has work that is not on {base}: merge origin/{branch} into yours and "
                             "resolve; never force-push")
-    return rep
+    return dict(rep, waits=base_waits(repo))
 
 
 def sync(repo=".", base="main"):
@@ -588,6 +625,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         why = (f"PR #{pr['number']} ({pr['url']}): {base} does not require {', '.join(missing)}, so GitHub could merge "
                f"it before both OS checks pass. Auto-merge NOT enabled; the PR stays open."
                + (f" Bootstrap waits: {boot_why}." if boot_why else ""))
+        note_base_wait(repo, base, pr["number"])
         try:                                            # F2.4: a Board line, not an inbox item; the PR stays open
             from ..lifecycle import board
             board.note(f"No required CI check on {base}: PR #{pr['number']} left open", why)
@@ -595,6 +633,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
             pass
         return dict(rep, ok=False, state="no-required-checks", error=why,
                     next="the PR stays open; it merges once the base branch requires CI (owner: repository settings)")
+    clear_base_wait(repo, pr["number"])                 # the base requires the checks now: the PR goes its normal way
     from . import batch
     # the merge train (batch.yaml train): the PR is labelled, not auto-merged, so green PRs merge together
     by_train = (not branch.startswith("night/batch-") and batch.train_on(slug)
@@ -682,6 +721,8 @@ def refused_not_network(out):
     """A push git or a hook REFUSED (never retried: 2026-10-25, a pre-push hook's refusal was retried five times as
     "the network kept failing", its reasons cut to the last 300 characters)."""
     low = out.lower()
+    if "connection refused" in low:                    # the network's word, not a refusal (G19.321 W190)
+        return False
     return any(s in low for s in ("rejected", "non-fast-forward", "denied", "refused", "pre-push hook",
                                   "hook declined", "failed to push some refs",
                                   # no credential (an autopilot run has none, 2026-10-27): not the network either
