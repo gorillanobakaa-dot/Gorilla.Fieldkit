@@ -148,6 +148,16 @@ def _git(path, *a):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def repair_merged(trees, branch):
+    """True when the repair branch tip of every tree is contained in origin/main (read after a fetch)."""
+    for t in trees:
+        _git(t, "fetch", "origin", "main")
+        tip = _git(t, "rev-parse", branch)
+        if not tip or _git(t, "merge-base", "--is-ancestor", tip, "origin/main") is None:
+            return False
+    return bool(trees)
+
+
 def fix_repos(recipe):
     """The git repositories a fix may change: the recipe's own, every git source, and the repositories holding the
     patch set and the config files (2026-11-09: the harness checkout that a firefox-windows fix committed in was in
@@ -543,7 +553,8 @@ def fixes_by_stage(fixes):
 class Emerge:
     def __init__(self, recipe, mode="iterate", say=print, fixer=None, offloader=None, inbox_add=None,
                  clock=time.monotonic, hold=False, guard=True, allow_fix=True, local_only=False, who=None,
-                 checks=None, household=None, local_tests=False, ci_decide=None):
+                 checks=None, household=None, local_tests=False, ci_decide=None, merged=None, sleep=time.sleep,
+                 merge_wait_s=7200):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {sorted(MODES)}")
         self.recipe, self.mode, self.say = recipe, mode, say
@@ -555,6 +566,7 @@ class Emerge:
         self.allow_fix, self.local_only = allow_fix, local_only
         self.local_tests = local_tests        # owner order: run `tests: ci` stages here too
         self.ci_decide = ci_decide or trustci.gate
+        self.merged, self.sleep, self.merge_wait_s = merged or repair_merged, sleep, merge_wait_s
         self.who = who or hostname()
         self.checks = checks          # tests: the own checks given, not read from this machine
         self.store = Store(recipe.state_dir / "cache")
@@ -1020,10 +1032,27 @@ class Emerge:
             if live:                                     # the build reads the live copy: the repair gets there through main
                 self._always(report, sid)
                 report.update(ok=False, stopped_at=sid, repair=branch)
-                self.say(f"STOPPED at {sid}: the repair is on {branch}; run this again when it is merged and installed")
-                return
+                if not self._wait_merged(list(live.values()), branch):
+                    self.say(f"STOPPED at {sid}: the repair is on {branch}; run this again when it is merged and installed")
+                    return
+                report.pop("repair", None)
+                report.update(ok=True)
+                report.pop("stopped_at", None)
+                self.say(f"    the repair on {branch} is merged: the stage runs again in this call")
+                self.recipe = self.recipe.reload()
+                continue
             refresh_bytecode(before, repos)              # the re-run imports the fixed source, not a stale .pyc
             self.recipe = self.recipe.reload()
+
+    def _wait_merged(self, trees, branch):
+        """G19.293 (W140): follow the repair to its merge. -> True when the branch is on origin/main. The wait is this
+        run's own: its limit lets only this waiter give up; nothing is cancelled."""
+        t0 = self.clock()
+        while not self.merged(trees, branch):
+            if self.clock() - t0 >= self.merge_wait_s:
+                return False
+            self.sleep(60)
+        return True
 
     def _spent_rerun(self, sid, fixable, n_fix, max_fix):
         """G19.292: the fix budget is spent: the stage runs once more on a fresh read of the recipe before the owner is
