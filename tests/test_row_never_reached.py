@@ -68,7 +68,7 @@ def test_the_whole_reason_is_kept_up_to_the_next_rows_word():
 
 def test_a_long_reason_is_kept_whole_so_its_last_part_still_decides():
     # G19.288 W95: a cut at WHY_MAX lost the end of a reason, where "not started" is read
-    long = "word " * 100 + "not started"
+    long = "word " * 100 + ", not started"
     said = batchrows.whole("ROWS: F4=blocked:" + long)
     assert said["F4"][1] == long.strip()
     assert batchrows.reached(*said["F4"]) is False
