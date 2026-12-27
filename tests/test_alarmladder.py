@@ -182,3 +182,18 @@ def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     _said_filed(tmp_path, 20, say=say)
     assert L._state(tmp_path)[CAUSE]["acted"] == 21 * MIN
     assert L.chain(tmp_path)["ok"]
+
+
+def test_g19_471_an_answer_to_an_alarm_that_already_ended_is_not_called_bare(tmp_path):
+    """2026-12-27 21:08: Zero answered a note with a plan row; the alarm had ended two minutes before, and the program
+    said "ALARM STAYS OPEN: a bare ack is no action". Both halves were wrong."""
+    from fieldkit.zero import net
+    L.told(CAUSE, TEXT, "M1", 0, tmp_path)
+    assert L.tick({}, 5 * MIN, [].append, lambda *a: None, tmp_path) == []          # the cause went away
+    assert L.answered("M1", "G19.461", 7 * MIN, tmp_path) == "ended"
+    assert L.answered("M1", "ok", 8 * MIN, tmp_path) == "ended", "nothing stands open, so nothing is asked again"
+    last = json.loads(L.log_path(tmp_path).read_bytes().splitlines()[-2])
+    assert (last["event"], last["did"]) == ("answer", "G19.461"), "what was done is kept all the same"
+    said = " ".join(net.ack_lines("M1", "me", {"seq": 1, "alarm": "ended"}))
+    assert "ENDED" in said and "STAYS OPEN" not in said
+    assert "STAYS OPEN" in " ".join(net.ack_lines("M1", "me", {"seq": 1, "alarm": "bare"}))
