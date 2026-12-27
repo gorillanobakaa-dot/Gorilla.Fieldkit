@@ -279,3 +279,46 @@ def test_a_dropped_job_keeps_its_row_from_a_restart(env, tmp_path):
     led["J2"] = job(tmp_path, "15:00:00", status="started")
     assert slotfill.taken_now(env, led, "F4").startswith(slotfill.WAITS_RUNNING), "a newer job lifts the drop"
     assert slotfill.taken_now(env, {"J1": job(tmp_path, "14:09:09", status="failed")}, "F4") == ""
+
+
+# ------------------------------------------- G19.458: merged, and the row file on main still says "open"
+
+AFTER = 1e12                                    # a moment after every job of the day
+MARKS = [  # the keeper's record of the row, the last job's status, the state of its pull request -> does the row wait?
+    ({"job": "J3"}, "done", "MERGED", True),
+    ({"job": "J3", "tries": 2, "verified": 1.0}, "done", "MERGED", True),
+    ({"job": "J3"}, "done", "OPEN", False),                     # taken_now holds that one, with its own reason
+    ({"job": "J3"}, "done", "CLOSED", False),
+    ({"job": "J3"}, "done", "", False),                         # GitHub cannot be read: no row is held on a guess
+    ({"job": "J3"}, "failed", "MERGED", False),
+    ({"job": "J3"}, "blocked", "MERGED", False),
+    ({"job": "J3", "closed": 5.0}, "done", "MERGED", False),    # the marking rule has judged it
+    ({"job": "J3", "evidence_checked": 5.0}, "done", "MERGED", False),
+    ({"job": ""}, "done", "MERGED", False),                     # the rule freed the row: a part, or a request of another row
+    ({}, "done", "MERGED", False),
+    ({"job": "J3", "reset_at": AFTER}, "done", "MERGED", False),   # `fk queue retry` after that job wins
+    ({"job": "J9"}, "done", "MERGED", False),                   # a job the ledger no longer holds
+]
+
+
+@pytest.mark.parametrize("mine,status,pr_state,waits", MARKS)
+def test_g19_458_a_row_waits_for_its_mark_only_between_the_merge_and_the_pass_that_judges_it(env, tmp_path, mine, status,
+                                                                                               pr_state, waits):
+    led = {"J3": job(tmp_path, "15:10:48", status=status, pr=PR, note="ROWS: F4=done:2722")}
+    env.merged = {2722: {"merged": pr_state == "MERGED", "state": pr_state, "sha": ""}} if pr_state else {}
+    assert slotfill.waits_mark(env, led, mine) == (slotfill.WAITS_MARK if waits else "")
+
+
+def test_g19_458_a_job_with_no_pull_request_holds_no_row(env, tmp_path):
+    led = {"J3": job(tmp_path, "15:10:48", note="already on main; no pull request")}
+    assert slotfill.waits_mark(env, led, {"job": "J3"}) == ""
+
+
+def test_g19_458_the_look_for_free_places_starts_no_job_on_a_merged_row_and_says_why(env, tmp_path):
+    """2026-12-27 18:06: the look gave five jobs to rows merged minutes before; G19.294's job answered "verified done"."""
+    led = {"J3": job(tmp_path, "15:10:48", pr=PR, note="ROWS: F4=done:2722")}
+    state(env, "MERGED")
+    ctx, row, waits = {"led": led, "now": NOW}, {"row": "F4", "what": "a row"}, {}
+    assert slotfill._still_free(env, ctx, [row], {"F4": {"job": "J3"}}, waits) == []
+    assert waits == {"F4": slotfill.WAITS_MARK}
+    assert slotfill._still_free(env, ctx, [row], {"F4": {"job": ""}}, {}) == [row], "judged a part: the row starts again"
