@@ -20,3 +20,8 @@
   - '    env = dict(os.environ, FK_ALARM_TITLE=title, FK_ALARM_BODY=body[:BODY_MAX])'
   - '    env = dict(os.environ)'
   why: the words reach the notice as data, never pasted into a script
+- file: fieldkit/github/alarmscreen.py
+  swap:
+  - '    if start is None and os.environ.get("FIELDKIT_ALARM_SCREEN") == "off":'
+  - '    if False:'
+  why: G19.470 the switch is not read and a test puts a real notice on a screen
