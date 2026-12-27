@@ -2404,6 +2404,13 @@ def build_parser():
                                "(get | find WORDS | status | sources)")
     lexp.add_argument("args", nargs=argparse.REMAINDER)
     lexp.set_defaults(fn=lambda a: __import__("fieldkit.lex.cli", fromlist=["main"]).main(a.args))
+    psuap = sub.add_parser("psua", formatter_class=argparse.RawDescriptionHelpFormatter,
+                           epilog="options after the words: --json (machine-readable), --sandbox FOLDER (a practice home), "
+                                  "--user-home FOLDER, --out FOLDER, --yes, --ladder, --summary, --format md|txt|csv|json",
+                           help="list, back up, pause, remove and restore the plugins and skills of six AI coding "
+                                "programs, and what they cost (list plugins --json | backup | disable | remove | undo)")
+    psuap.add_argument("args", nargs=argparse.REMAINDER)
+    psuap.set_defaults(fn=lambda a: __import__("fieldkit.psua.cli", fromlist=["main"]).main(a.args))
     lm = sub.add_parser("lmstudio-log", add_help=False,
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
@@ -4275,6 +4282,8 @@ def cmd_thermal(a):
 
 # G9.15 (owner 2026-12-09): the tools made from the SECOND.BRAIN scripts and lessons. name -> (module, what it is).
 LESSON_TOOLS = {
+    "aiclean": ("fieldkit.aiclean.cli", "map and clean the files of 83 AI tools (map | menu | slate | tidy | leftovers | "
+                "uninstall); everything goes to the Recycle Bin (G19.197)"),
     "ff-ftl-repair": ("fieldkit.firefox.ftl_repair", "Fluent locale files damaged by a brand rename: collapse doubled "
                       "brand words, fix PLATFORM() variant keys, graft missing messages, parse gate (dry run unless --apply)"),
     "ff-manifest-verify": ("fieldkit.firefox.manifest_verify", "a source tree against the sha256 manifests of a snapshot"),

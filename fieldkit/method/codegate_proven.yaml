@@ -1,0 +1,29 @@
+# Proven tools moved into Fieldkit whole (owner 2026-12-26). Only the owner adds an entry: the push gate
+# `owner-files` refuses a change of this file without `Owner-approved: inbox N`.
+#
+# The 10-branch limit (fk dont code) exists to stop convoluted new code where a short one does the job. A tool that
+# was built, used and proven before it came here is judged by four questions instead, each answered with a fact:
+#   clean      is the code readable as it stands (measured, not felt)?
+#   sane       does it name nothing that does not exist, and compile?
+#   working    what proves it does its job?
+#   other_way  was a simpler way tried, and what did it cost?
+# An entry with one line empty is no entry. A listed folder's NEW files are not judged for length the day they
+# arrive; after that they are old code and may not grow. `shorten` names the plan row that cuts functions down
+# one at a time, each compared before and after, and only where a simpler way is shown.
+proven:
+  - folder: fieldkit/aiclean/
+    from: "the owner's AI cleaner for 83 AI tools (Gorilla.Toolbox, Ai.Cleaning.tool), built and used before the limit of 2026-12-23"
+    clean: "363 functions, 265 within the limit; the 98 long ones are checklists: median 35 lines, median nesting 4; 7 nest 7 or deeper and are first in the shorten row"
+    sane: "2026-12-26: every file compiles; a name check over 10,155 lines finds no undefined name"
+    working: "used by the owner; 2026-12-26 look-only run on a real laptop: 49,294 places, 14.5 GB, planned for the Recycle Bin; a real clean of four tools follows the merge (row G19.197)"
+    other_way: "tried 2026-12-26: two jobs split the 98 functions in under 20 minutes; about 830 working parts changed where a pure move changes none, and review found 2 faults at once"
+    approved: "inbox 702"
+    shorten: "G19.204"
+  - folder: fieldkit/psua/
+    from: "the owner's plugin and skill manager for six AI coding programs (Desktop, plugin.skills.uninstall.analytics, version 1.3.0), built and used before the limit of 2026-12-23"
+    clean: "152 functions in the original, 118 within the limit; the 34 long ones are key ladders of the screen and command ladders of the entry point"
+    sane: "2026-12-26: every file compiles; a name check finds no undefined name"
+    working: "used by the owner; 2026-12-26 self-check 14 of 14 and a practice run of 14 steps with 0 failed on the original and on this copy; 36 plugins and 99 skills listed on a real laptop; the end-to-end job runs the practice run, 18 steps"
+    other_way: "tried 2026-12-26: a job rewrote it to pass the limit: 152 functions became 370, 977 working parts were lost against the original, and GitHub's tests were red three times"
+    approved: "inbox 703"
+    shorten: "G19.204"

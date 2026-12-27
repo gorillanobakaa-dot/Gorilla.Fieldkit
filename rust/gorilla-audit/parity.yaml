@@ -3568,6 +3568,13 @@ commands:
       wave: 2
       why: 'it is part of `fk task` start / stop / report / watch: it starts, stops, tags, reports or schedules jobs (a writer of the ledger,
         a launcher or a timer), not a reader of sessions; Rust has no business starting a job'
+    - id: sessions:opt:--dropped
+      kind: option
+      what: --dropped
+      status: keep-python
+      wave: 2
+      why: it belongs to `fk task` (status --all, watch --hours, truth --since, friction jobs --since), which reads the job ledger and asks GitHub,
+        or to `sessions rule --all`, which writes the standing rule block into every agent's global file
     - id: sessions:opt:--every
       kind: option
       what: --every

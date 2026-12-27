@@ -18,7 +18,8 @@ COVERED = {"lifecycle/choice.py": "test_the_model_menu_asks_on_the_first_screen"
            "session/cli.py": "test_the_session_menu_asks_on_the_first_screen",
            "send/cli.py": "test_the_send_guide_asks_on_the_first_screen",
            "kits/scriptdir.py": "test_the_script_menu_asks_on_the_first_screen",
-           "planclose.py": "test_the_plan_close_review_asks_on_the_first_screen"}
+           "planclose.py": "test_the_plan_close_review_asks_on_the_first_screen",
+           "aiclean/cleaner.py": "test_the_cleaner_asks_on_the_first_screen"}
 UNCOVERED = {
     "academic/menu.py": "run(read=...) takes the key reader, but its menu rows come from the live academic tool registry: cover with a fake registry (next)",
     "autopilot/goal.py": "_asked(gid, reg, text, say, isatty) approves a goal in the live goal registry: needs a fake registry",
@@ -138,3 +139,17 @@ def test_the_plan_close_review_asks_on_the_first_screen():
     from fieldkit import planclose
     blocks = {"G1.1": ["G1.1: a row", "  written 2026-12-26; state: OPEN", "  proof: no commit names it"]}
     _under_the_limit(lambda: planclose.ask_each(blocks, ask=lambda p: "A", say=print))
+
+
+def test_the_cleaner_asks_on_the_first_screen(tmp_path, monkeypatch):
+    import argparse
+    import sys
+    from fieldkit.aiclean import cleaner
+
+    class Keyboard:                                     # a person at a terminal: the cleaner asks only then
+        def isatty(self):
+            return True
+    monkeypatch.setattr(sys, "stdin", Keyboard())
+    monkeypatch.setattr("builtins.input", lambda prompt="": "1")
+    a = argparse.Namespace(lang=None, yes=False)        # its first question: which language
+    _under_the_limit(lambda: cleaner.pick_language(a, str(tmp_path / "map")))
