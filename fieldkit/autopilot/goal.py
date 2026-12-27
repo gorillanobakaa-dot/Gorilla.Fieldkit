@@ -1080,7 +1080,9 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
     goal, st = load(gid)
     if not goal or not st:
         return {"status": "missing", "why": f"no goal {gid}"}
-    if st["status"] in ("done", "blocked", "stopped"):
+    if st["status"] == "blocked" and _wake_blocked(gid, st):   # G19.261: a count of failures is a wait, not an end
+        pass
+    elif st["status"] in ("done", "blocked", "stopped"):
         return {"status": st["status"], "why": st.get("why", "")}
     if (gdir(gid) / "STOP").exists() or hardlines.STOP_FILE.exists():
         event(gid, "stopped by a STOP file")
@@ -1126,8 +1128,13 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
                 save_state(gid, st)
                 return {"status": "waiting", "why": st["pause_why"], "wait_until": st["paused_until"]}
             event(gid, f"planner round {st['rounds']} failed: {why}")
-            if st["plan_failures"] >= 3:
-                return _finish(gid, st, "blocked", f"the planner failed 3 times: {why}", inbox_add)
+            if st["plan_failures"] >= 3:                  # G19.261: wait with a growing backoff, never end the goal
+                until = t + _backoff(st["plan_failures"])
+                st["wait_why"] = f"the planner failed {st['plan_failures']} times: {why[:150]}"
+                if st["plan_failures"] == 3:
+                    event(gid, st["wait_why"] + " (waiting, will plan again)")
+                save_state(gid, st)
+                return {"status": "waiting", "why": st["wait_why"], "wait_until": until}
             save_state(gid, st)
             return {"status": "active", "why": why}
         st["plan_failures"] = 0
@@ -1170,8 +1177,11 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
             until = min((st["jobs"][j].get("paused_until") or t + IDLE_POLL) for j in pending)
             save_state(gid, st)
             return {"status": "waiting", "why": f"jobs not runnable yet: {pending}", "wait_until": until}
-        if st.get("empty_plans", 0) >= 2:
-            return _finish(gid, st, "blocked", "the planner returned no work twice and the criteria are not met", inbox_add)
+        if st.get("empty_plans", 0) >= 2:                 # G19.261: an empty plan is a wait, not an end
+            st["needs_plan"] = True
+            save_state(gid, st)
+            return {"status": "waiting", "why": "the planner returned no work twice and the criteria are not met",
+                    "wait_until": t + _backoff(st["empty_plans"])}
         st["needs_plan"] = True
         save_state(gid, st)
         return {"status": "active", "why": "nothing queued: re-plan"}
@@ -1220,6 +1230,24 @@ def _actions(gid, goal, st, reg, action, say):
         ok, ev = action(gid, kind, repo, branch, spec, title=a.get("title", ""), body=a.get("body", ""))
         st["actions"][key] = {"ok": ok, "why": ev, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
         event(gid, f"action {key}: {'done' if ok else 'FAILED'} - {ev[:200]}")
+
+
+WAKE_BLOCKED = ("the planner failed", "the planner returned no work")
+
+
+def _backoff(n):
+    """Seconds to wait after the n-th failure in a row: 10 min, doubling, at most 6 h."""
+    return min(IDLE_POLL * 2 ** max(0, n - 3), 6 * 3600)
+
+
+def _wake_blocked(gid, st):
+    """A goal stored as blocked for a planner failure or an empty plan is woken once (G19.261). -> True when woken."""
+    if not str(st.get("why", "")).startswith(WAKE_BLOCKED) or st.get("woken_blocked"):
+        return False
+    st.update(status="active", woken_blocked=True, plan_failures=0, empty_plans=0, needs_plan=True)
+    save_state(gid, st)
+    event(gid, "woken: a planner failure or empty plan is a wait, not an end")
+    return True
 
 
 def _finish(gid, st, status, why, inbox_add):
