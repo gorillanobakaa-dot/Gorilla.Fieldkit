@@ -322,10 +322,13 @@ def open_pr_rows(root, run=fkproc.run, but=""):
         prs = None
     if prs is None:
         return None
+    return _rows_added([pr for pr in prs if pr.get("headRefName") != but])
+
+
+def _rows_added(prs):
+    """-> {row id: [pull request numbers]} for the row files these pull requests add."""
     found = {}
     for pr in prs:
-        if but and pr.get("headRefName") == but:
-            continue
         for f in pr.get("files") or []:
             m = re.fullmatch(rf"(?:{FOLDER}|{DONE_FOLDER})/(.+)\.md", f.get("path", ""))
             if m and f.get("additions", 1):

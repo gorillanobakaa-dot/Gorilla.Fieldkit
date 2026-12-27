@@ -32,8 +32,8 @@
   why: a row id another open pull request already adds passes the push gate (G19.219)
 - file: fieldkit/planrows.py
   swap:
-  - '        if but and pr.get("headRefName") == but:'
-  - '        if False:'
+  - '_rows_added([pr for pr in prs if pr.get("headRefName") != but])'
+  - '_rows_added(prs)'
   why: a branch is refused by its own open pull request on its second push (G19.221)
 - file: fieldkit/planrows.py
   swap:
