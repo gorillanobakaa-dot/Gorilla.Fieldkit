@@ -77,13 +77,20 @@ def list_repos(client, owner):
     return sorted(out)
 
 
+_RUN_FIELDS = {"workflow": ("name", ""), "branch": ("head_branch", ""), "sha": ("head_sha", ""),
+               "event": ("event", ""), "created": ("created_at", ""), "attempt": ("run_attempt", 1),
+               "url": ("html_url", "")}
+
+
 def _run_row(r, status_name):
-    return {"id": r["id"], "node_id": r.get("node_id", ""), "workflow": r.get("name") or "",
-            "branch": r.get("head_branch") or "", "sha": r.get("head_sha") or "",
-            "event": r.get("event") or "", "created": r.get("created_at") or "",
-            "attempt": r.get("run_attempt") or 1, "conclusion": r.get("conclusion") or status_name,
-            "pr": ((r.get("pull_requests") or [{}])[0] or {}).get("number") or "",
-            "url": r.get("html_url") or ""}
+    row = {k: r.get(src) or dflt for k, (src, dflt) in _RUN_FIELDS.items()}
+    row |= {"id": r["id"], "node_id": r.get("node_id", ""), "conclusion": r.get("conclusion") or status_name,
+            "pr": _pr_number(r)}
+    return row
+
+
+def _pr_number(r):
+    return ((r.get("pull_requests") or [{}])[0] or {}).get("number") or ""
 
 
 class Listing(list):

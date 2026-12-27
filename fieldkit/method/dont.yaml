@@ -2406,3 +2406,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.cut-short-is-not-complete
+    dont: "Let a listing that stopped at its page cap read as complete, or a crawl that used its rounds stop paused with no word."
+    cost: "2026-12-27 audit: the GitHub run listing stopped at 60 pages and the older runs were silently not collected; a paused crawl was not shown as a resume job."
+    do: "list_new_runs returns a Listing with cut=True and the collect row says CUT; cmd_collect prints PAUSED with the rounds still needed (cli._paused_lines)."
+    proof: "tests/test_analytics.py"
