@@ -71,7 +71,7 @@
   swap: ["        if not n and len(ids) <= 1 and word != \"blocked\":", "        if not n:"]
   why: a batch job's pull request is given to a row it was not for
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["        text += more                                 # the pull request", "        text += \"\"                                   # the pull request"]
+  swap: ["        text += more + second_look_text(", "        text += \"\" + second_look_text("]
   why: the next job starts over beside an open pull request (row G17.71, a second keep_work)
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["                    if state == \"OPEN\" and w[\"pr\"] not in open_prs:", "                    if False:"]
