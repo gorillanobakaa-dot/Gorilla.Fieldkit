@@ -1,6 +1,8 @@
 """`fieldkit task status ID --json` answers for ID alone (G19.227: the first task of the list came back for another job)."""
 import json
 
+import pytest
+
 from fieldkit import lifecycle
 from fieldkit.lifecycle import tasks, waiting, worktrees
 
@@ -29,5 +31,7 @@ def test_status_of_the_second_task_is_the_second_task(monkeypatch, capsys):
 
 def test_status_of_an_unknown_task_says_so(monkeypatch, capsys):
     _quiet(monkeypatch)
-    assert lifecycle.cmd_task(["status", "T-9-none", "--json"]) == 1
+    with pytest.raises(SystemExit) as stop:
+        lifecycle.cmd_task(["status", "T-9-none", "--json"])
+    assert stop.value.code == 1
     assert "no such task" in capsys.readouterr().out
