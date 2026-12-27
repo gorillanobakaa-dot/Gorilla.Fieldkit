@@ -63,24 +63,33 @@ def _tail_file(d=None):
     return _dir(d) / "alarms.tail.json"
 
 
+def _kept(d=None):
+    try:
+        return json.loads(_tail_file(d).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def record(event, cause, now, d=None, **fields):
-    """One line on the diary, chained to the line before. -> the entry. The line count and the last hash are kept in a
+    """One line on the diary, chained to the line before. -> the entry. The caller holds `_lock`. The line count and the last hash are kept in a
     second file, so a removed or changed last line, or a deleted diary, breaks `chain` (rewriting both files is not caught)."""
     p = log_path(d)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with _lock(d):
-        last = _tail(p)
-        e = {"at": now, "event": event, "cause": cause, **fields,
-             "prev": hashlib.sha256(last).hexdigest() if last else ZERO}
-        raw = json.dumps(e, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        with open(p, "ab") as f:
-            f.write(raw + b"\n")
-        try:
-            n = json.loads(_tail_file(d).read_text(encoding="utf-8")).get("lines", 0)
-        except (OSError, ValueError):
-            n = chain(d)["lines"] - 1
-        _tail_file(d).write_text(json.dumps({"lines": n + 1, "last": hashlib.sha256(raw).hexdigest()}), encoding="utf-8")
+    last = _tail(p)
+    e = {"at": now, "event": event, "cause": cause, **fields,
+         "prev": hashlib.sha256(last).hexdigest() if last else ZERO}
+    raw = json.dumps(e, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    n = _kept(d).get("lines")
+    if n is None:
+        n = chain(d)["lines"]
+    with open(p, "ab") as f:
+        f.write(raw + b"\n")
+    _tail_file(d).write_text(json.dumps({"lines": n + 1, "last": hashlib.sha256(raw).hexdigest()}), encoding="utf-8")
     return e
+
+
+def _end_cut(kept, n, last_hash):
+    return bool(kept) and (kept.get("lines") != n or (n and kept.get("last") != last_hash))
 
 
 def chain(d=None):
@@ -103,13 +112,8 @@ def chain(d=None):
                 prev = hashlib.sha256(raw).hexdigest()
     except OSError:
         pass
-    try:
-        kept = json.loads(_tail_file(d).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"ok": True, "lines": n, "bad_line": 0}
-    if kept.get("lines") != n or (n and kept.get("last") != prev):      # the end was cut or changed: name the last line
-        return {"ok": False, "lines": n, "bad_line": max(n, 1)}
-    return {"ok": True, "lines": n, "bad_line": 0}
+    cut = _end_cut(_kept(d), n, prev)                  # the end was cut or changed: name the last line
+    return {"ok": not cut, "lines": n, "bad_line": max(n, 1) if cut else 0}
 
 
 def _state(d=None):
@@ -227,8 +231,20 @@ def _tell_owner(cause, c, words, age, now, say, inbox_add, d):
             filed = True
         except Exception as e:  # noqa: BLE001 - the diary says it was tried and failed; the next pass tries again
             words += f" (inbox refused: {e})"[:120]
-    record("owner-told" if spoken or filed else "owner-not-told", cause, now, d, text=words, spoken=spoken, filed=filed)
+    with _lock(d):
+        record("owner-told" if spoken or filed else "owner-not-told", cause, now, d, text=words, spoken=spoken, filed=filed)
     return out
+
+
+def _settle(alarms, now, d, green):
+    """Close the episodes whose cause is proven gone; open one for a standing alarm that has none (and was not acted on)."""
+    for cause, c in _state(d).items():
+        if c.get("open") is not None and cause not in alarms and (green is None or cause in green):
+            cleared(cause, now, d)
+    for cause, text in alarms.items():
+        c = _state(d).get(cause) or {}
+        if c.get("open") is None and not c.get("acted"):
+            opened(cause, text, now, d)
 
 
 def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
@@ -237,13 +253,7 @@ def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
     action is said and filed; a standing alarm with no episode (installed late, a failed write) gets one.
     -> the causes the owner was told of."""
     cfg = cfg or config()
-    for cause, c in _state(d).items():
-        if c.get("open") is not None and cause not in alarms and (green is None or cause in green):
-            cleared(cause, now, d)
-    for cause, text in alarms.items():
-        c = _state(d).get(cause) or {}
-        if c.get("open") is None and not c.get("acted"):
-            opened(cause, text, now, d)
+    _settle(alarms, now, d, green)
     out = []
     for cause, text in alarms.items():
         c = _state(d).get(cause)
