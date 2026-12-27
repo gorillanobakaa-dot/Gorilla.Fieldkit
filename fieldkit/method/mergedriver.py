@@ -417,7 +417,7 @@ def _parses(text, kind):
         data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except yaml.YAMLError:
         return False
-    return _every_entry_once(data, text, kind)
+    return _parts_whole(data, text) if kind == "preflight" else _every_entry_once(data, text, kind)
 
 
 def _every_entry_once(data, text, kind):
@@ -428,8 +428,6 @@ def _every_entry_once(data, text, kind):
         return _set_whole(data, text, kind)
     if kind == "parity":
         return _parity_whole(data, text, kind)
-    if kind == "preflight":
-        return _parts_whole(data, text)
     if kind == "trace":                         # one top-level key per memory: a key YAML would drop shows as a lower count
         return isinstance(data, dict) and len(data) == len(blocks(text, STARTS[kind])[1])
     holder, field = LISTS[kind]
