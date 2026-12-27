@@ -1271,6 +1271,21 @@ pages:
     see:
     - fk ai-map
     - fk ai-clean
+  ai-order:
+    examples:
+    - args:
+      - ai-order
+      - --show
+      out: 'ai-order = the order of a clean start: map, harvest, clean, record; says which step is next (full command:
+        fieldkit aiclean order)'
+    errors:
+    - when: the slate of every tool, or a lesson start, refused because an earlier step is not done.
+      next: fk ai-order
+    - when: you want to clean one tool only.
+      next: fk ai-slate --only ID --preview
+    see:
+    - fk ai-map
+    - fk ai-slate
   ai-tidy:
     examples:
     - args:
