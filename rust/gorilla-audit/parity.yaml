@@ -6897,6 +6897,11 @@ commands:
       flag: --facts
       proof: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
       proven_by: tests/test_session_parity_w2c.py::test_the_nine_kpis_are_judged_the_same
+    - id: kpi:fn:kpi._untold_again
+      kind: routine
+      what: fieldkit/github/kpi.py::_untold_again
+      status: gap
+      wave: 2
     - id: kpi:fn:kpi.alarm_text
       kind: routine
       what: fieldkit/github/kpi.py::alarm_text
