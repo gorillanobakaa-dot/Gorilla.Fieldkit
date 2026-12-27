@@ -106,7 +106,7 @@ def load_state():
         d = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own"):
+    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own", "owner_wait"):
         d.setdefault(k, {})
     return d
 
@@ -523,6 +523,7 @@ class Ports(HookPorts):
 
     def half_written(self):
         from ..core import heldfile, settings
+        heldfile.settle_parked()                           # G19.317: a parked NAME.new goes in place once its holder is gone
         return heldfile.sweep_half_written([settings.state_root() / "state", Path.home() / ".fieldkit"])
 
     # GitHub
@@ -874,6 +875,11 @@ class Ports(HookPorts):
         env = ship.ship_env()                            # G19.234: the same login as every other gh call of the keeper
         return strikes.check(branch, fetch=lambda b: strikes.runs_from_gh(b, env),
                              logger=lambda r: strikes.run_log(r, env=env), inbox=lambda *a, **k: None)
+
+    def inbox_settled(self, n):
+        """True when owner item n exists and is no longer open (done or closed); an unknown item is still waiting."""
+        from ..autopilot import inbox
+        return any(str(it.get("n", it.get("id"))) == str(n) for it in inbox.items(None) if it.get("state") != "open")
 
     # approved inbox items (rule approved_stale)
     def approved_inbox(self):
@@ -1687,6 +1693,21 @@ def rule_job_folders(p, cfg, st, ctx):
     return []
 
 
+def rule_job_needs(p, cfg, st, ctx):
+    """G19.265: the keeper makes the GitHub reads a job wrote into its needs.txt (lifecycle/needs.py)."""
+    from . import needs
+    from ..core import settings
+    g = p.gh()
+
+    def ask(kind, n):
+        if kind == "run":
+            return g._json("run", "view", n, "-R", g.slug, "--json", "status,conclusion,name,headBranch")
+        return g._json("pr", "view", n, "-R", g.slug, "--json", "state,mergeCommit,title,headRefName")
+    for f in (Path(settings.state_root()) / "state" / "jobs").glob("*/needs.txt"):
+        needs.answer_folder(f.parent, ask)
+    return []
+
+
 def rule_timer_failed(p, cfg, st, ctx):
     """A timer of ours that ends with a fault does nothing and nobody sees it (2026-12-18 to 22: all of them, for four
     days). Every every_min the last result of each is read; a failure is told to Zero once, a repaired one is forgotten."""
@@ -2350,8 +2371,31 @@ def job_checkpoint_done(p, t):
         return False
 
 
+INBOX_NO = re.compile(r"\binbox \[?(\d+)", re.I)
+
+
+def _note_owner_wait(st, key, t):
+    """Remember which owner item a blocked job waits on, so each pass can read it again (G19.262)."""
+    for n in INBOX_NO.findall(t.get("note") or "")[:1]:
+        st.setdefault("owner_wait", {})[key] = int(n)
+
+
+def _reopen_owner_waits(p, st):
+    """G19.262 W5: a job parked on an owner item is read again every pass; when that item is no longer open the mark
+    clears and the job is restarted by the rule below. A reader that cannot tell leaves the wait as it is."""
+    settled = getattr(p, "inbox_settled", None)
+    for key, n in list((st.get("owner_wait") or {}).items()):
+        try:
+            if settled and settled(int(n)):
+                st["done"].pop(key, None)
+                del st["owner_wait"][key]
+        except Exception:  # noqa: BLE001 - unreadable: the item still counts as open
+            continue
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
+    _reopen_owner_waits(p, st)
     for t in ctx["led"].values():
         if (t.get("status") not in ("died", "blocked") and not (t.get("status") == "failed" and t.get("accept_failed"))) \
                 or t.get("on") != "here" or watch.closed(t):
@@ -2369,6 +2413,7 @@ def rule_died_restart(p, cfg, st, ctx):
             continue
         if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
             st["done"][key] = ctx["stamp"]
+            _note_owner_wait(st, key, t)
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
@@ -2989,6 +3034,7 @@ RULES = {
     "stale_checkout": rule_stale_checkout,
     "timer_failed": rule_timer_failed,
     "job_folders": rule_job_folders,
+    "job_needs": rule_job_needs,
     "kpi": rule_kpi,
     "ci_reuse": rule_ci_reuse,
     "throughput": rule_throughput,

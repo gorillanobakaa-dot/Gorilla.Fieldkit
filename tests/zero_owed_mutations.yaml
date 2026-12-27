@@ -25,3 +25,8 @@
   - '        if x["status"] == "in_progress":'
   - '        if False:'
   why: a step the session moved on from is not owed again
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - "    say = owed.refusal(tp)\n    return [say] if say else []"
+  - "    say = ''\n    return [say] if say else []"
+  why: a worker's own list is read at the stop as well as Zero's

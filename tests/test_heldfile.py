@@ -346,3 +346,14 @@ def test_the_state_files_of_jobs_and_sends_are_written_while_a_program_reads_the
         finally:
             reader.communicate()
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_g19_317_the_next_run_moves_the_new_file_in_place(tmp_path):
+    target = tmp_path / "LIST.md"
+    target.write_text("old")
+    (tmp_path / "LIST.md.new").write_text("new")
+    heldfile._note("parked", target, program="x")
+    assert (tmp_path / "LIST.md.new").exists()          # the case is there
+    assert heldfile.settle_parked() == 1
+    assert target.read_text() == "new" and not (tmp_path / "LIST.md.new").exists()
+    assert '"settled"' in (tmp_path / "log.jsonl").read_text()
