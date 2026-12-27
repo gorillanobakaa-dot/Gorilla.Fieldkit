@@ -2296,6 +2296,11 @@ rules:
     cost: "2026-12-27 audit (W121, W127, W128): one ci-wait could run about three hours past its budget; a locked ref ended a local CI run after three tries."
     do: "Pass the remaining deadline (max(0, deadline - clock())) after each re-run; retry a locked ref with back-off until a deadline; say each rate-limit back-off on stderr. A time limit lets only the waiter give up."
     proof: "tests/test_g19_299_one_deadline.py"
+  - id: loop.a-batch-that-ends-another-way-releases-its-members
+    dont: "Close a batch pull request for the runner's outage and leave its members with no row, so only a close comment says what happened."
+    cost: "2026-12-27 audit (W116, W119): after an infra red the members were ordinary waiting pull requests with no journal line of their own."
+    do: "batch.release_members writes a `released` row and a comment for each member; none is dropped, so the next pass takes it at the same head. A batch is never closed on time alone: only a red or conflicting one is closed (_open_batch)."
+    proof: "tests/test_batch.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
