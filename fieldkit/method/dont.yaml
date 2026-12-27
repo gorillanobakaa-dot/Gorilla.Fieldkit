@@ -2456,6 +2456,11 @@ rules:
     cost: "2026-12-27: the repair for 34 frozen plan rows was pushed at 21:19. The keeper ran the old code until the owner asked at 21:50 why nobody had put it into the local copy; job places stood at 52 % for two hours. Nothing had stopped Zero: no tool did it, so it depended on a model thinking of it."
     do: "`fieldkit ship push --auto` on a fix/ branch calls fieldkit.core.livehere by itself: the product files run in the installed copy at once (uncommitted, main not moved, taken off again if a file does not read or Fieldkit does not start). By hand: `fieldkit installed live WORK-FOLDER`, `--list`, `--off NAME`. Owner files, rules, tests and merged lists wait for main."
     proof: "tests/test_livehere.py"
+  - id: data.cut-short-is-not-complete
+    dont: "Let a listing that stopped at its page cap read as complete, or a crawl that used its rounds stop paused with no word."
+    cost: "2026-12-27 audit: the GitHub run listing stopped at 60 pages and the older runs were silently not collected; a paused crawl was not shown as a resume job."
+    do: "list_new_runs returns a Listing with cut=True and the collect row says CUT; cmd_collect prints PAUSED with the rounds still needed (cli._paused_lines)."
+    proof: "tests/test_analytics.py"
   - id: loop.a-refused-model-degrades-it-never-parks
     dont: "Park a job in the owner inbox because it scored as needing a model above the ladder."
     cost: "2026-12-27 audit W18: the lifecycle skill said a job that needs Fable is parked; the code (tasks.py, risk score) already degrades it, so the page misled the next reader."
