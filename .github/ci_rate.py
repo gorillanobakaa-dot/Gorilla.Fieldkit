@@ -15,7 +15,10 @@ def core():
 
 def main(argv):
     mark = Path(os.environ.get("RUNNER_TEMP", ".")) / "gh-rate-start.json"
-    now = core()
+    try:
+        now = core()
+    except (OSError, subprocess.SubprocessError, ValueError):     # G19.304: a measurement never fails the job
+        now = None
     name = os.environ.get("GITHUB_JOB", "?")
     if not now:
         print(f"RATE {name}: budget unreadable")

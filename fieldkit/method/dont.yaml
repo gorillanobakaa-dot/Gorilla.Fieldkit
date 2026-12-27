@@ -2256,3 +2256,8 @@ rules:
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
     do: "The page names the one push command where the mandate covers the repository (and says why the yes stays where it does not). An unsure item goes to a check that decides, and becomes a keeper finding."
     proof: "tests/test_skills.py"
+  - id: ci.a-measurement-step-never-fails-the-job-and-a-comment-matches-its-number
+    dont: "Say a CI reader never fails a job and let a missing gh or a timeout raise out of it; or write a comment that promises headroom the number does not hold."
+    cost: "2026-12-27 audit (W130, W133): `.github/ci_rate.py` raised on a timeout though its docstring says it never fails; ci.yaml promised 15 percent headroom beside reserve 0."
+    do: "Guard the call (OSError, SubprocessError, ValueError) and print `budget unreadable`; write in the comment where the headroom really is. Still open from the audit: W131 snapshot steps, W132 covered merge SHAs, W136 job limits with a source."
+    proof: "tests/test_g19_304_ci_files.py"
