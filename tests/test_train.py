@@ -15,6 +15,15 @@ import pytest
 from fieldkit.method import mergeproof as mp
 from fieldkit.method import ship, train
 
+
+@pytest.fixture(autouse=True)
+def _no_real_back_off(monkeypatch):
+    """No test waits out a GitHub error for real (30 s, then 90 s): a test that means to wait gives its own sleep.
+    2026-12-27: with the rate-limit condition broken, the audit's test run slept until its bound and proved nothing."""
+    def refuse(seconds):
+        raise AssertionError("a test waited %s s for GitHub for real: only a rate-limit answer is waited out" % seconds)
+    monkeypatch.setattr(train.GH, "sleep", staticmethod(refuse))
+
 ROOT = Path(__file__).resolve().parents[1]
 GEN = """import hashlib, json, pathlib
 cards = sorted(p.name for p in pathlib.Path("cards").glob("*.txt"))

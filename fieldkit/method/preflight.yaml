@@ -554,6 +554,7 @@ file_only_reasons:
   test_merge_build_harness.py: "reads tools.yaml for one finished tool merge (build-harness); the cmdtree gate sees a missing alias first"
   test_merge_gh.py: "reads tools.yaml for one finished tool merge (the gh cards); the cmdtree gate sees a missing alias first"
   test_merge_subcards.py: "reads tools.yaml for one finished tool merge (six subcommand groups); the cmdtree gate sees a missing alias first"
+  test_no_run_number_in_case.py: "reads the parametrize lists of every test file with ast (about two seconds for 300 files) for a case value that differs from process to process; the class was seen once (2026-12-27, 14 red shards), and this file adds a gate when it is seen twice"
   test_only_one_merged.py: "reads tools.yaml and only_one_baseline.txt to see that a retired card points to a live one; needs every card (over a second)"
   test_outreach_g16_10.py: "reads two outreach files (EMAIL-DRAFT.md, GROUPS.yaml); edited rarely, by one row"
   test_outreach_listings.py: "reads docs/outreach/listings.md for completeness; the privacy scan already runs at the push on every file, this test checks completeness only"
