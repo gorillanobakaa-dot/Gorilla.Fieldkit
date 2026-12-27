@@ -442,9 +442,12 @@ def push_refusal(command, cwd="", names=None):
         name = slug.group(1).rstrip("/").rsplit("/", 1)[-1] if slug else proofs.where(where)[0]
     except Exception:  # noqa: BLE001 - not a clone (or no git): nothing to say
         return None
-    if not (name and _covered(name, names)):
-        return None
-    if names is None and covered_names() is None:     # G19.303: fail closed, but say why every push reads as mandated
+    return _with_list_note(hit, names) if name and _covered(name, names) else None
+
+
+def _with_list_note(hit, names):
+    """G19.303: fail closed, but when the covered list could not be read say so (that is why every push reads as mandated)."""
+    if names is None and covered_names() is None:
         return {**hit, "use": hit["use"] + "; the covered list could not be read: fieldkit mandate doctor"}
     return hit
 

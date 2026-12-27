@@ -2226,3 +2226,8 @@ rules:
     cost: "2026-12-27 audit: a dead worker's lock blocked until its age passed; an unreadable lock let a second worker start."
     do: "The lock holds the PID and start time of its holder (mandate/jobs.write_lock, stamp_lock). Busy means that process lives; a dead holder frees the lock at once with one log line; an unreadable lock is busy."
     proof: "tests/test_orchestrate_work.py"
+  - id: message.a-refusal-names-the-way-out
+    dont: "Refuse a model without the one fact it needs next: the folder of its own job, why every push reads as mandated, where a limit is written."
+    cost: "2026-12-27 audit (W137, W138, W146): a model stopped at a wrong-checkout refusal, an unreadable covered list and a subagent limit with no path to change it."
+    do: "The wrong-checkout refusal names the job's own folder, an unreadable covered list says so and names `fieldkit mandate doctor` (it still refuses), the launch refusal names the policy file and key and says to ask Zero."
+    proof: "tests/test_g19_303_refusal_way.py"
