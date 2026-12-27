@@ -209,14 +209,35 @@ def run_jobs(gh, repo, rid, attempt=1):
 RATE_FLOOR = 100                  # fewer REST calls left than this: say so and stop, never retry in a loop
 
 
+def _say_once(key, title, command, why, base=None, now=None):
+    """G19.307: a stop only a person can lift (a login error, a missing gh) writes ONE inbox line with the exact
+    command, once a day per cause; the reader still stops, and the next read after the next sync tick tries again."""
+    f = (base or state_dir()) / f"said-{key}.txt"
+    day = time.strftime("%Y-%m-%d", time.localtime(now or time.time()))
+    try:
+        if f.is_file() and f.read_text(encoding="utf-8").strip() == day:
+            return False
+        from ..autopilot import inbox
+        inbox.add(title, why, command, kind="failed")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(day, encoding="utf-8")
+        return True
+    except Exception:  # noqa: BLE001 - telling the inbox never hides the stop itself
+        return False
+
+
 def rate(gh):
     d, why = gh.json("api", "rate_limit")
     if d is None:
         low = why.lower()
         if "not installed" in low:
+            _say_once("gh-missing", "gh (GitHub's command line tool) is not installed on this computer",
+                      "fieldkit ship doctor", "Install gh from https://cli.github.com, then log in.")
             raise Stop("gh (GitHub's command line tool) is not installed. Get it at https://cli.github.com, "
                        "then run: gh auth login")
         if any(w in low for w in ("auth login", "authentication", "401", "not logged", "gh_token")):
+            _say_once("gh-login", "GitHub is not logged in on this computer", "fieldkit ship doctor",
+                      "The next read after the next sync tick tries again.")
             raise Stop("GitHub is not logged in. Run: gh auth login")
         raise Stop("GitHub did not answer: " + (why.strip().splitlines() or ["no reason given"])[0][:140])
     core = (d.get("resources") or {}).get("core") or d.get("rate") or {}
