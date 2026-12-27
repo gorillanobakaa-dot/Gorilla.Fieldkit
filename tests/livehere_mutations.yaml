@@ -41,3 +41,13 @@
   - '["gh", "pr", "view", name, "--json", "state,statusCheckRollup"]'
   - '["gh", "pr", "list", "--head", name, "--json", "state,statusCheckRollup"]'
   why: G19.475 the list cuts the checks at 100 and a red change reads as not red
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        off(name, tree, git)'
+  - '        pass'
+  why: G19.475 a second send writes over the patch of the first and the first can never be taken out
+- file: fieldkit/core/livehere.py
+  swap:
+  - '        git(tree, "checkout", "HEAD", "--", *known)'
+  - '        pass'
+  why: G19.475 a change whose lines main moved stays in the installed copy while its note is removed

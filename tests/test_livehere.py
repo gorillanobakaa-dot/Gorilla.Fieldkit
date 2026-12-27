@@ -156,3 +156,27 @@ def test_g19_475_live_list_reaches_the_tool_with_its_own_words(monkeypatch):
     monkeypatch.setattr(L, "main", lambda a: got.append(list(a)) or 0)
     assert installed.main(["live", "--list"]) == 0 and installed.main(["live", "--off", "fix/x"]) == 0
     assert got == [["--list"], ["--off", "fix/x"]]
+
+
+def test_g19_475_a_change_sent_a_second_time_replaces_its_first_version(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    L.go_live(work, tree)
+    change(work, "fieldkit/keeper.py", text="def tries():\n    return 2\n")
+    assert L.go_live(work, tree).startswith(L.LIVE)
+    assert "return 2" in (tree / "fieldkit/keeper.py").read_bytes().decode() and len(L.entries(tree)) == 1
+    assert L.off("fix/tries", tree) == "taken off: fix/tries" and (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD
+
+
+def test_g19_475_a_change_comes_off_after_main_moved_its_lines_and_what_was_there_is_kept(two):
+    tree, work = two
+    change(work, "fieldkit/keeper.py")
+    write(work, "fieldkit/new_tool.py", "X = 1\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "a new file too")
+    L.go_live(work, tree)
+    write(tree, "fieldkit/keeper.py", "def tries():\n    return 1  # main moved this line\n")   # undoing the lines fails now
+    assert L.off("fix/tries", tree) == "taken off: fix/tries" and L.entries(tree) == []
+    assert (tree / "fieldkit/keeper.py").read_bytes().decode() == OLD and not (tree / "fieldkit/new_tool.py").exists()
+    kept = sorted(p.name for p in L.folder(tree).rglob("*") if p.name.startswith("before-") or p.name == "new_tool.py")
+    assert len(kept) == 3, kept                                    # the patch of the old lines, the folder, the new file in it
