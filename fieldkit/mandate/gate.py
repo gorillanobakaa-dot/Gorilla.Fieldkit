@@ -64,7 +64,7 @@ def check(repo_path, stdin_text, env=None, today=None, where=None):
     from . import proofs
     env = os.environ if env is None else env
     if env.get(MARKER) != "1":
-        return False, ["not pushed through fieldkit ship push (the only door a mandate opens)"], None
+        return False, ["not pushed through fieldkit ship push (the only door a mandate opens); to push, run: fieldkit ship push"], None
     lines = [ln.split() for ln in stdin_text.splitlines() if ln.strip()]
     if not lines or any(len(x) != 4 for x in lines):
         return False, ["no push lines, or a line git did not write (4 fields each)"], None
@@ -84,7 +84,7 @@ def check(repo_path, stdin_text, env=None, today=None, where=None):
             elif local_ref != remote_ref:
                 refused.append(f"{local_ref} pushed under another name ({remote_ref})")
             elif remote_sha != ZERO and not _ancestor(repo_path, remote_sha, local_sha):
-                refused.append(f"{name}: not a fast-forward of origin (history rewrite is the owner's)")
+                refused.append(f"{name}: not a fast-forward of origin (history rewrite is the owner's); fix: run fieldkit sync, then fieldkit ship push again")
             else:
                 branches.append(local_sha)
     for local_ref, local_sha, remote_ref, remote_sha in lines:

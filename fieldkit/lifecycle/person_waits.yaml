@@ -19,3 +19,12 @@ waits:
   - id: dropped-row
     what: a plan row dropped by an owner decision
     ends: nothing by itself; a newer owner decision or `fieldkit plan row ID --state OPEN`
+  - id: mandate-ends
+    what: the owner-wide mandate runs out (fieldkit ship push refuses)
+    ends: the owner renews it; `fieldkit mandate status` says whether a longer mandate already covers the repository
+  - id: auto-accept-off
+    what: the owner turned auto-accept off (fieldkit/lifecycle/autoaccept.yaml, auto_accept.enabled false)
+    ends: the owner sets auto_accept.enabled back to true; until then the owner accepts each step
+  - id: old-mac-sudo
+    what: sudo on the old MacBook Air (skills/fieldkit-old-mac/SKILL.md)
+    ends: the owner types the password at the Mac; a passwordless sudo rule is never written

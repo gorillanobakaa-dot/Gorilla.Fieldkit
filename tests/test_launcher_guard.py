@@ -35,6 +35,22 @@ def test_launcher_exists_at_every_step_and_after_a_stop(tmp_path):
     assert exe.read_text() == "old"                  # the old launcher is back and works
 
 
+def test_g19_238_a_launcher_that_cannot_come_back_is_named(tmp_path, monkeypatch, capsys):
+    exe = tmp_path / lg.LAUNCHERS[0]
+    exe.write_text("old")
+    real_replace = os.replace
+
+    def replace(src, dst):
+        if str(dst) == str(exe) and str(src).endswith(".held"):
+            raise PermissionError("locked")       # the put-back fails
+        return real_replace(src, dst)
+    monkeypatch.setattr(lg.os, "replace", replace)
+    with lg.keep_launchers(tmp_path):
+        exe.unlink()
+    err = capsys.readouterr().err
+    assert exe.name in err and "copy" in err      # the missing launcher is named with the copy to restore it
+
+
 def test_wheel_keeps_fk_while_pip_runs(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_REPAIR_LOCK", str(tmp_path / "lock"))
     exe = tmp_path / "fk.exe"

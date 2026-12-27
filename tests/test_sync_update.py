@@ -265,6 +265,17 @@ def test_a_wheel_copy_is_rebuilt_when_it_runs_another_commit():
     assert installed._wheel_level(check=lambda run: dict(row, mode=None), fix=lambda r, run: fixed.append(r)) == ""
 
 
+def test_a_wheel_whose_stamp_folder_is_gone_is_rebuilt_and_says_so(tmp_path, monkeypatch):
+    """G19.256: a stamp naming a folder that is gone was read as nothing to rebuild; the copy ran old code."""
+    from fieldkit.core import editable, installed
+    gone = str(tmp_path / "moved-away")
+    monkeypatch.setattr(editable, "read_stamp", lambda *a, **k: {"source": gone})
+    fixed = []
+    row = {"kind": "install", "mode": "wheel", "detail": "a wheel built from c32c2f05, not X's"}
+    txt = installed._wheel_level(check=lambda run: row, fix=lambda r, run: fixed.append(r) or 0, tree=tmp_path)
+    assert fixed == [row] and "moved-away" in txt and "wheel rebuilt" in txt
+
+
 def test_g17_30_dirty_main_checkout_is_a_finding_naming_the_files(pair):
     here, _ = pair
     (here / "a").write_text("edited", encoding="utf-8")

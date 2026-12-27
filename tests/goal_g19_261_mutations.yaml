@@ -1,0 +1,3 @@
+# G19.261: fieldkit mutate --plan tests/goal_g19_261_mutations.yaml -- python -m pytest -q -x tests/test_goal_g19_261.py
+- {file: fieldkit/autopilot/goal.py, swap: ['        return {"status": "waiting", "why": st["wait_why"], "wait_until": until}', '        return _finish(gid, st, "blocked", st["wait_why"], inbox_add)'], why: "three planner failures wait, they do not end the goal"}
+- {file: fieldkit/autopilot/goal.py, swap: ['    if not str(st.get("why", "")).startswith(WAKE_BLOCKED) or st.get("woken_blocked"):', '    if True:'], why: "a blocked goal is woken once"}
