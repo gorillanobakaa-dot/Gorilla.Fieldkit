@@ -141,16 +141,23 @@ def rerun(target, repo, gh=None, act=None, dry=False):
                    "next": (f"fieldkit ship ci-wait {t}" if t < 10_000_000 else "fk gh runs") if ok else f"fk gh log {t} --repo {repo}"})
 
 
+def _in_batch(base, n):
+    """G19.468: a merged member's branch is not touched while the batch that carries it is tested."""
+    from fieldkit.method import batch
+    if b := batch.in_open_batch(".", n):
+        return record({**base, "result": "refused", "why": f"#{n} is in batch #{b}, which is still being tested; a merge of "
+                       "main on its branch would only put a red head on work that is merging", "next": f"fk gh pr {b}"})
+    return None
+
+
 def update(n, repo, gh=None, act=None, dry=False):
     gh = gh or ghcore.reader()
     p = pr_facts(gh, repo, int(n))
     base = {"action": "update", "repo": repo, "target": int(n), "head": p["head"]}
     if p["state"] != "open":
         return record({**base, "result": "refused", "why": f"#{n} is {'merged' if p['merged'] else p['state']}", "next": "fk gh pr"})
-    from fieldkit.method import batch
-    if b := batch.in_open_batch(".", n):               # G19.468: a merged member's branch is not touched while its batch is tested
-        return record({**base, "result": "refused", "why": f"#{n} is in batch #{b}, which is still being tested; a merge of "
-                       "main on its branch would only put a red head on work that is merging", "next": f"fk gh pr {b}"})
+    if refused := _in_batch(base, n):
+        return refused
     ms = (p["mergeable_state"] or "").lower()
     if ms == "dirty":
         return record({**base, "result": "refused", "why": "it conflicts with main: GitHub cannot merge main in by itself",

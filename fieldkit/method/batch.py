@@ -1060,7 +1060,7 @@ def in_open_batch(repo, n):
         rows = read_journal(repo)
     except (OSError, ValueError):
         return 0
-    ended = {x.get("pr") for x in rows if x["kind"] in ("merged", "closed-batch")}
+    ended = {x.get("pr") for x in rows if x["kind"] != "opened"}
     return next((x["pr"] for x in reversed(rows) if x["kind"] == "opened" and x.get("pr") not in ended
                  and int(n) in (x.get("members") or [])), 0)
 
