@@ -78,12 +78,23 @@ def recipe(tmp, s, source="<memory>"):
     return R.Recipe(s, source=source, state_root=tmp / "state", strict=False)
 
 
+ROUNDS_MAX = 40      # no test here needs more fix attempts or log lines of one kind: past it the run never ends
+
+
+class NeverEnds(BaseException):
+    """Not an Exception on purpose: the run catches a fixer that crashed ("fixed nothing") and would go on looping."""
+
+
 class Fixer:
+    """The fake model. It ends a run that never stops: a broken retry limit must FAIL a test, not hang it (2026-12-27:
+    two proof rows took the limit away, the tests looped for 855 s and the proofs run on main ended "refused")."""
     def __init__(self, action=None):
         self.prompts, self.action = [], action
 
     def __call__(self, prompt, cwd=None):
         self.prompts.append(prompt)
+        if len(self.prompts) > ROUNDS_MAX:
+            raise NeverEnds(f"the run asked for fix {len(self.prompts)}: its retry limit is gone")
         if self.action:
             self.action()
 
@@ -102,8 +113,19 @@ HOUSE = {"me": "vaio-host", "devices": [{"name": "vaio-host", "tag": "[VAIO-LNX]
                                        {"name": "l15-host", "tag": "[L15-WIN]", "link": "cable"}]}
 
 
+class Said:
+    """What the run printed. A line about the spent fix budget said again and again is a run that never ends."""
+    def __init__(self):
+        self.reruns = 0
+
+    def __call__(self, m):
+        self.reruns += "one clean re-run" in m
+        if self.reruns > ROUNDS_MAX:
+            raise NeverEnds("the stage was re-run again and again: the once-only mark is gone")
+
+
 def emerge(r, **kw):
-    kw.setdefault("say", lambda m: None)
+    kw.setdefault("say", Said())
     kw.setdefault("guard", False)
     kw.setdefault("checks", OK_CHECKS)
     kw.setdefault("fixer", Fixer())
