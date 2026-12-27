@@ -43,9 +43,14 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["re.sub(r\"ROWS:|(?<![\\w.])[\\w.]+=\\w+\", \"\", note or \"\")", "re.sub(r\"ROWS:[^\\n]*\", \"\", note or \"\")"]
   why: "evidence written on the ROWS line must still count (G15.2)"
+# 2026-12-27: since G19.277 no limit is the default, so taking `"limit": 0` out of the comms check changed nothing and the
+# row survived on main (proofs run 52143692037). The default itself is what the two rows below break.
 - file: fieldkit/zero/schedule.py
-  swap: ["\"every\": EVERY_MIN, \"limit\": 0,", "\"every\": EVERY_MIN,"]
-  why: "the comms check is never stopped on time by the system timer"
+  swap: ['    return f"PT{m}M" if m > 0 else "PT0S"', '    return f"PT{m}M" if m > 0 else "PT5M"']
+  why: "a job that names no limit is never stopped on time by the Windows timer (comms check, keeper)"
+- file: fieldkit/zero/schedule.py
+  swap: ['    return str(m * 60) if m > 0 else "infinity"', '    return str(m * 60) if m > 0 else "300"']
+  why: "a job that names no limit is never stopped on time by the Linux timer"
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        file_rows = slotfill.main_file_rows(self.repo)", "        file_rows = None"]
   why: "the row files are read from origin/main wherever the plan table lives: a row merged DONE is never given to a new job from an old checkout"
