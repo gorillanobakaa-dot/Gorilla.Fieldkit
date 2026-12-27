@@ -81,3 +81,22 @@ def test_a_real_pr_number_is_not_refused(monkeypatch):
     monkeypatch.setattr(cw, "begin", lambda *a, **k: None)
     monkeypatch.setattr(cw, "end", lambda *a, **k: None)
     assert train.main(["ci-wait", "375"]) == 0
+
+
+def test_a_held_job_of_the_run_is_said_once_and_the_wait_goes_on(monkeypatch, capsys, tmp_path):
+    """G19.230: `--run` looks like the wait on a pull request does, at most every HELD_LOOK_S."""
+    from fieldkit.github import ghcore, why
+    clock, sleep = _clock()
+    looks = []
+
+    def verdicts(*_a):
+        looks.append(clock())
+        return [{"verdict": "HELD", "job": "prove (1)", "line": "HELD prove (1): 99 min old"}]
+    monkeypatch.setattr(ghcore, "reader", lambda: None)
+    monkeypatch.setattr(why, "read_jobs", lambda gh, slug, rid: [{"id": rid}])
+    monkeypatch.setattr(why, "_verdicts", verdicts)
+    gh = _Gh([_view("in_progress")] * 40 + [_view("completed", "success")])
+    gh.run, gh.repo = train.fkproc.run, str(tmp_path)
+    r = train.wait_run(gh, 5, 3600, sleep=sleep, clock=clock)
+    assert r["ok"] and capsys.readouterr().err.count("HELD prove (1)") == 1
+    assert len(looks) > 1 and min(b - a for a, b in zip(looks, looks[1:])) >= train.HELD_LOOK_S

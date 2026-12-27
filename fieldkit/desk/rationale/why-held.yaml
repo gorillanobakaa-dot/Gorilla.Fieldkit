@@ -13,7 +13,8 @@ how_it_works: '`fk why-held RUN-or-PR` reads the jobs of the run once and the an
   age, the sisters'' times, the bound it has passed and the clock time at which it ends by itself. `fk ci` and the merge
   train print the same line once per job when it turns HELD.'
 limits: Read-only. It never cancels or re-runs anything. The bounds are read from the checkout's .github files, so an
-  old checkout gives old bounds. A job with no finished sibling is judged only by the step budget and by its annotations.
+  old checkout gives old bounds. A job with no finished sibling is judged only by its own limits and its annotations.
+  A job that fits no entry of the workflow files has no known end time, and the command says so.
   It needs `gh` installed and logged in.
 owner_words:
 - "We do not cancel on time alone, but who checks and finds out why. (owner, 2026-12-27)"
