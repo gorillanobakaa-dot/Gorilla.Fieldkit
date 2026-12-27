@@ -667,6 +667,10 @@ def main(argv=None):
         if a.action == "start" and not a.dispose and not (a.project and a.lesson):
             print("capture start: --project NAME and --lesson WHY are required", file=sys.stderr)
             return 2
+        if a.action == "start" and not a.dispose and not a.dry_run:
+            from fieldkit.aiclean import order
+            if order.check("record"):
+                return 3
         return cleanslate.cmd(a)
     if a.action == "project":
         from . import projects

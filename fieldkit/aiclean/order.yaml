@@ -1,0 +1,14 @@
+# The one order of a clean start (G19.199). Each step refuses until every step above it is done.
+steps:
+  - id: map
+    does: map every AI tool on this computer
+    command: fieldkit aiclean map
+  - id: harvest
+    does: keep what the lesson needs from the old files (the harvest)
+    command: fieldkit aiclean order done harvest
+  - id: clean
+    does: clean slate of the AI tools
+    command: fieldkit aiclean slate
+  - id: record
+    does: start recording the lesson
+    command: fieldkit capture start --project NAME --lesson WHY

@@ -281,6 +281,7 @@ aliases:
   ai-tidy:      {run: "aiclean tidy", does: "caches and logs of AI tools only"}
   ai-leftovers: {run: "aiclean leftovers", does: "what uninstalled AI tools left behind"}
   ai-uninstall: {run: "aiclean uninstall", does: "uninstall AI tools you pick, every trace"}
+  ai-order:     {run: "aiclean order", does: "the order of a clean start: map, harvest, clean, record; says which step is next"}
   clean-cursor: {run: "aiclean slate --only cursor", does: "clean slate for Cursor only (--preview first)"}
   cursor-clean: {run: "aiclean slate --only cursor", does: "clean slate for Cursor only (--preview first)"}
   clean-antigravity-cli: {run: "aiclean slate --only antigravity-cli", does: "clean slate for the Antigravity CLI only (--preview first)"}
