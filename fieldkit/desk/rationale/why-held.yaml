@@ -1,0 +1,19 @@
+problem: A job on GitHub ran for 89 minutes while its seven sisters finished in 2 to 14, and nobody could say why. GitHub
+  gives no log of a job that still runs, so a person or a model had to piece the answer together from four calls.
+without_it: A slow job looks like a dead one. A model that cannot see the reason cancels it on time alone, or waits for
+  hours and says nothing, and the merge queue stands behind it.
+analogy: A parcel tracking page. It does not move the parcel; it says whether it is in the queue, on the road or lost,
+  and when it should arrive by itself.
+it_term: a read-only diagnosis over the Actions jobs and check annotations API, compared with the finished jobs of the
+  same matrix and the time bounds written in the workflow files
+protects_against: cancelling work that only waits, waiting in silence behind a job that is really held, and a hang that
+  nobody can name until it ends.
+how_it_works: '`fk why-held RUN-or-PR` reads the jobs of the run once and the annotations of its running jobs once. It
+  gives each unfinished job one word (WAITING, RUNNING, HELD or GONE) and, for a held job, the GitHub error text, the step, the
+  age, the sisters'' times, the bound it has passed and the clock time at which it ends by itself. `fk ci` and the merge
+  train print the same line once per job when it turns HELD.'
+limits: Read-only. It never cancels or re-runs anything. The bounds are read from the checkout's .github files, so an
+  old checkout gives old bounds. A job with no finished sibling is judged only by the step budget and by its annotations.
+  It needs `gh` installed and logged in.
+owner_words:
+- "We do not cancel on time alone, but who checks and finds out why. (owner, 2026-12-27)"

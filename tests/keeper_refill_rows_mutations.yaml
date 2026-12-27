@@ -34,3 +34,13 @@
   - '    if started > since:'
   - '    if False:'
   why: the alarm says 60 minutes empty in an hour full of starts
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if "cannot start a row" not in said:'
+  - '    if True:'
+  why: the alarm promises a start while no row can start, as on 2026-12-27
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if said.startswith("cannot start now") or said.startswith("no open row"):'
+  - '    if False:'
+  why: the alarm promises a start while the starter says it cannot start now or has no open row
