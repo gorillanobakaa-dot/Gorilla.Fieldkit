@@ -328,6 +328,12 @@ procedures:
          run: "fieldkit ship update", check: "fieldkit ship batch status",
          systems: [linux, windows, macos], next: null, enforced_by: [ci:test_newtests.py]}
 
+  - id: dropped-job
+    title: "A job an owner decision made needless is marked dropped"
+    steps:
+      - {id: D1, does: "Stop the job with `fieldkit task stop ID --dropped WHY` in the same turn as the decision, so the keeper does not read it as failed and start it again.", say: {es: "Detén el trabajo con `fieldkit task stop ID --dropped MOTIVO` en el mismo turno de la decisión; el keeper no lo reiniciará.", it: "Ferma il lavoro con `fieldkit task stop ID --dropped MOTIVO` nello stesso turno della decisione; il keeper non lo riavvierà.", pt: "Pare o trabalho com `fieldkit task stop ID --dropped MOTIVO` no mesmo turno da decisão; o keeper não o reiniciará.", ro: "Oprește lucrarea cu `fieldkit task stop ID --dropped MOTIV` în aceeași tură cu decizia; keeper-ul nu o va reporni."},
+         uses: github/preflight, check: "fieldkit task status", systems: [linux, windows, macos], next: null, enforced_by: [ci:test_row_rechecked_before_start.py]}
+
   - id: repair-round
     title: "A repair round runs the red test's body alone first"
     steps:
