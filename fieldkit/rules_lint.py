@@ -7,7 +7,7 @@ from it (`fieldkit rules build`).
 
 Checks, each a finding with the rule id and the evidence:
   drift          rules/CORE.md is not what rules.yaml generates
-  budget         a rule over RULE_BUDGET bytes; an agent's file (core + tail + its blocks) over the 8192 limit
+  budget         a rule over RULE_BUDGET bytes; an agent's file (core + tail + its blocks) over the 8320 limit
   duplicate      two rules with one subject, or naming one `fieldkit X Y` command that neither declares in `uses`
   similar        two rules saying the same thing in other words: their sentences share most content words
                  (SIMILAR_AT, Jaccard over words of 4+ letters); merge them (G14.9, owner 2026-10-31)
@@ -40,7 +40,7 @@ from fieldkit.core.settings import load_yaml
 ROOT = rules_root(Path(__file__).resolve().parents[1])
 DATA = "rules/rules.yaml"
 RULE_BUDGET = 1000                       # bytes per core rule (HARD LINES, the longest, is about 900)
-FILE_LIMIT = 8 * 1024
+FILE_LIMIT = 8 * 1024 + 128   # 8320: owner-approved inbox 699 (2026-12-26), +128 for the PURPOSE line
 LOCAL_RESERVE = 340                      # bytes kept free for a user's own local block (~/.fieldkit/rules-local.md;
                                          # the household one is 334): without it every install went over FILE_LIMIT
 CORE_HEAD = ("<!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldkit rules build` -->\n"
