@@ -97,6 +97,7 @@
     - tests/test_proc_tree.py
     - tests/test_python_floor.py
     - tests/test_readable.py
+    - tests/test_rules_readers_wheel.py   # every module that names rules/ asks the resolver
     - tests/test_releasegate.py
     - tests/test_subcommand_help.py
     - tests/test_timers.py
