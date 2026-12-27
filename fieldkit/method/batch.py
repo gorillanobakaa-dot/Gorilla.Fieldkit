@@ -974,31 +974,32 @@ def _all_merged(repo, gh, p):
     return bool(members) and all(gh.pr(n).get("state") == "MERGED" for n in members)
 
 
+def _unsettled(rows):
+    """-> [(batch PR, its built row)] for built batches with no merged, closed or stopped row after the run."""
+    done = {x.get("pr") for x in rows if x.get("kind") in ("merged", "closed-batch")}
+    ended = {x.get("branch") for x in rows if x.get("kind") in ("stopped", "closed-batch")}
+    pr_of = {x["branch"]: x["pr"] for x in rows if x.get("kind") == "ci" and x.get("pr") and x.get("branch")}
+    return [(pr_of[x["branch"]], x) for x in rows if x.get("kind") == "built" and x.get("branch") in pr_of
+            and pr_of[x["branch"]] not in done and x["branch"] not in ended]
+
+
+def _reads_merged(gh, n):
+    try:
+        return gh.pr(n).get("state") == "MERGED"
+    except Exception:                       # could not look: nothing is written, the next run asks again
+        return False
+
+
 def note_merged(repo, gh, rows=None, limit=20):
     """G19.294: a batch GitHub (auto-merge) or another command merged after its run ended got no `merged` row, so
     `batch status` showed it built for ever and a reader waiting for the row never ended. Ask GitHub about the newest
     `built` rows that have no later outcome and write the row when it reads MERGED. -> the PR numbers written."""
-    rows = read_journal(repo) if rows is None else rows
-    done = {x.get("pr") for x in rows if x.get("kind") in ("merged", "closed-batch")}
-    ended = {x.get("branch") for x in rows if x.get("kind") in ("stopped", "closed-batch") and x.get("branch")}
-    pr_of = {}
-    for x in rows:
-        if x.get("kind") == "ci" and x.get("pr") and x.get("branch"):
-            pr_of[x["branch"]] = x["pr"]
-    todo = []
-    for x in rows:
-        n = pr_of.get(x.get("branch"))
-        if x.get("kind") == "built" and n and n not in done and x.get("branch") not in ended:
-            todo.append((n, x))
+    todo = _unsettled(read_journal(repo) if rows is None else rows)[-limit:]
     wrote = []
-    for n, x in todo[-limit:]:
-        try:
-            if gh.pr(n).get("state") != "MERGED":
-                continue
-        except Exception:                       # could not look: nothing is written, the next run asks again
-            continue
-        journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], by="github")
-        wrote.append(n)
+    for n, x in todo:
+        if _reads_merged(gh, n):
+            journal(repo, "merged", pr=n, members=x.get("members") or [], dropped=[], by="github")
+            wrote.append(n)
     return wrote
 
 
