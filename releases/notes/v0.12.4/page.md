@@ -33,6 +33,8 @@ The second part of this version is about questions. When Fieldkit asks you somet
 
 The third part is the law. Fieldkit could already search UK Acts on your own computer, but the download of the law index failed for everyone, and nobody had noticed. That is repaired. And the law tools now do what they were built for: they carry a dispute with an agency or an office from the first letter to the end. Renting a home is in the same place, because dealing with a letting agency only works with the law beside you.
 
+The fourth part is cleaning. People who try AI tools end up with many of them. Each one leaves chats, caches, scratch files and pictures in hidden folders, and nobody sees the pile grow. The owner of this project had built a cleaner that knows where 83 AI tools keep their files, and a manager for plugins and skills. Both were in use, and both stood outside Fieldkit. This version brings them in as they were built. Fieldkit is there to protect people from what they cannot see.
+
 ### What you will notice
 
 **The first minutes after you switch the computer on**
@@ -110,6 +112,53 @@ The third part is the law. Fieldkit could already search UK Acts on your own com
 - After:  The proof tool stops every program a test started, at the test's time limit and after it ends. The release check that found this (no run left red since the last release) held this version until it was repaired.
 - Affects: Nobody directly; it keeps the checks behind every release honest
 
+**Cleaning up after AI tools**
+- Before: Fieldkit could clean only before a lesson recording. The cleaner that knows 83 AI tools stood outside Fieldkit.
+- After:  `fk ai-map` shows where each AI tool on your computer keeps its files, and changes nothing. `fk ai-clean` opens a menu that shows what each choice frees and asks before it moves anything. `fk ai-slate --only NAME` cleans one tool alone, and `fk ai-slate --preview` shows the list first. `fk ai-tidy` takes caches and logs only. `fk ai-leftovers` finds what removed tools left behind. `fk ai-uninstall` removes the tools you pick. Everything moves to the Recycle Bin or Trash, so you can take it back.
+- Affects: Everyone who tried more than one AI tool
+
+**Plugins and skills you no longer use**
+- Before: Plugins and skills piled up in six AI coding programs. Each one adds to the cost of every conversation, and removing one by hand loses it for good.
+- After:  `fk psua` lists them with an estimated cost and changes nothing. Backup, pause, remove and undo are separate words; each change keeps a copy and writes down where the thing came from, so undo can put it back.
+- Affects: Everyone who installed plugins or skills in an AI coding program
+
+**A rule against tangled code, and one exception**
+- Before: A new function could be as long and as tangled as the AI model that wrote it liked. Then a limit came (ten decisions in one function), and it also refused proven tools that were only being moved in.
+- After:  The limit stays for new code. A tool that is already proven and is moved in whole is not rewritten to pass it. It is listed in one file that only the owner changes, with four answers written down: is the code clean, is it sane, does it work, and was another way tried. Shortening working code is not a goal: if the code needs that length, it keeps it.
+- Affects: Everyone who lets an AI model write code in a Fieldkit project
+
+**Two texts for every project**
+- Before: Only Fieldkit's own release wrote one text for everyone and one for developers. A new project got neither.
+- After:  `fk new` writes both starting documents, and every project cookbook has the step: plan, write, render, check. It is done at the start, during the work and at publishing.
+- Affects: Everyone who starts or publishes a project with Fieldkit
+
+**Who Fieldkit is for, in every AI's rules**
+- Before: The rules every AI reads began with the goal and the limits. Who it is all for stood in another document.
+- After:  The second line of the rules says it: free ADHD, autistic, non-speaking and non-IT people in daily life first (a printer, the Wi-Fi, a form), through a harness that AI models run, unseen.
+- Affects: Everyone; it steers each decision an AI makes for you
+
+**When GitHub has a bad minute**
+- Before: GitHub refused one check for too many requests. Fieldkit's keeper read that as a broken change and proposed to take back a change that had only added four plan lines.
+- After:  A change is taken back only on proof. An outage on GitHub's side takes nothing back, a change of plan lines alone is never taken back, and the failed check is run once more first.
+- Affects: Nobody directly; unattended work no longer undoes good work
+
+### The rule against tangled code: what the research says
+
+AI models have a habit of writing ten tangled lines where a programmer writes one. That code is published, the next model learns from it, and writes worse. Fieldkit tries to break that loop in its own code. The research of 2025 and 2026 does not all point one way, and this page says so. Each paper below was opened on arxiv.org on 2026-12-26.
+
+1. Projects that adopt an AI coding tool get faster for a short time and more complex for a long time. He, Miller, Agarwal, Kästner, Vasilescu: "Speed at the Cost of Quality: How Cursor AI Increases Short-Term Velocity and Long-Term Complexity in Open-Source Projects." https://arxiv.org/abs/2511.04427
+2. The same holds for coding agents: warnings and complexity rise. Agarwal, He, Vasilescu: "AI IDEs or Autonomous Agents? Measuring the Impact of Coding Agents on Software Development." https://arxiv.org/abs/2601.13597
+3. A few written rules in the repository about halve that cost. That is what Fieldkit's rules files and checks are. Denisov-Blanch and others: "A Few Pages of Markdown: Committed AI Configuration and Lower Quality Cost after Coding-Agent Adoption." https://arxiv.org/abs/2608.25241
+4. The loop is real: a code model trained on its own output gets worse, and a model that checks itself does not stop it. Song, Cai, Zhao: "When AI Reviews Its Own Code: Recursive Self-Training Collapse in Code LLMs." https://arxiv.org/abs/2606.28438
+5. Against the simple story: function by function, AI code is often simpler, yet has more unused parts and more security faults. Cotroneo, Improta, Liguori: "Human-Written vs. AI-Generated Code: A Large-Scale Study of Defects, Vulnerabilities, and Complexity." https://arxiv.org/abs/2508.21634
+6. Against the simple story: in real repositories the measured differences are small. Mao, Zhao, Tang, Wang, Zhang: "A Large-Scale Comprehensive Measurement of AI-Generated Code in Real-World Repositories." https://arxiv.org/abs/2603.27130
+
+What Fieldkit takes from it: the harm shows in the whole project over months (1, 2), not always in one function (5, 6). So the rule looks at what a change adds, and old code only has to not grow. The check must come from outside the model that wrote the code (4), so it is a count, not an opinion.
+
+Not claimed: no paper above tested a limit of ten decisions. The number is the owner's engineering rule of 2026-12-23. Paper 4 used small models; whether the largest ones fail the same way is not shown there.
+
+Why the exception exists: on 2026-12-26 two AI jobs shortened the 98 long functions of the cleaner in under twenty minutes. About 830 working parts changed, where a pure move changes none, and a review found two faults at once. A tool that deletes files is not rewritten to satisfy a number.
+
 ### Deliberately not done
 
 - **Two Microsoft helper programs, RAMMap and VMMap, are not used** — They are windows that need a click and give no text. `fk who memory` reads Windows' own records instead.
@@ -119,6 +168,10 @@ The third part is the law. Fieldkit could already search UK Acts on your own com
 - **Court judgments (case law) are not in the law index** — They are published under another licence. Only Acts and statutory instruments under the Open Government Licence are taken.
 - **An Act you added yourself is not kept when you install the whole index again** — Installing replaces the index. Add the Act again afterwards; it takes seconds.
 - **The law tools give no legal advice and send nothing** — They find the passage, list what was not answered and name the tactic. You, or an AI that read the letters, check each flag. You decide what is sent.
+- **The cleaner and the plugin manager were not rewritten to be shorter** — Both have long functions. A shorter rewrite of the cleaner was tried and changed about 830 working parts. Both came in as built.
+- **The cleaner does not empty the Recycle Bin or Trash** — It moves files there so that you can take them back. Emptying it stays your step.
+- **The cleaner does not touch a tool that is running, or a tool it does not know** — What a running tool used today stays where it is. A tool outside the list of 83 is not cleaned.
+- **The plugin manager's costs are estimates** — They are worked out from public prices, not read from your bill.
 
 ### Privacy and security
 
@@ -224,6 +277,14 @@ This version exists because Fieldkit made its own author's laptop slow, and that
 | `fk learned` counts rules, cookbook steps, tests, checks and known failures from the history | 📄 stated in input | fieldkit lessons learned --days 2 on main, 2026-12-26: 133 rules, 102 cookbook steps, 712 tests, 11 gates, 9 signatures; the rule, gate and signature counts equal a count of the added lines in git diff |
 | The proof run was red three nights and lost one machine each night | 📄 stated in input | GitHub workflow proofs, runs of 2026-12-24, 12-25 and 12-26 (the newest: 51935215910): one prove job of 24 ended with 'The hosted runner lost communication with the server'; fieldkit ship release-ready v0.12.4: FAIL left-red |
 | The law index is one download of 6 MB with 15,293 passages, checked against a checksum | 📄 stated in input | fieldkit lex get in an empty folder, 2026-12-26 18:30: 'downloading lex-2026-12-26: 6 MB', 'installed 15293 provisions (sha256 verified)'; fieldkit lex find holding deposit answers Tenant Fees Act 2019, section 5 first |
+| The cleaner knows where 83 AI tools keep their files and moves to the Recycle Bin or Trash | 📄 stated in input | fieldkit/desk/rationale/aiclean.yaml; fieldkit/desk/aliases.yaml (ai-map, ai-clean, ai-slate, ai-tidy, ai-leftovers, ai-uninstall) |
+| The plugin and skill manager lists six programs, keeps a copy and can undo | 📄 stated in input | fieldkit/desk/rationale/psua.yaml; practice run of 14 steps, 0 failed, 2026-12-26 |
+| A proven tool moved in whole is listed with four answers; only the owner changes the list | 📄 stated in input | fieldkit/method/codegate_proven.yaml; owner decisions of 2026-12-26 22:10 and 22:55 |
+| A shorter rewrite of the cleaner changed about 830 working parts and had two faults | 📄 stated in input | fieldkit/method/codegate_proven.yaml, entry fieldkit/aiclean/, line other_way |
+| Six papers on AI-written code, 2025 and 2026 | 📄 stated in input | arxiv.org abstract pages 2511.04427, 2601.13597, 2608.25241, 2606.28438, 2508.21634, 2603.27130, opened 2026-12-26 |
+| `fk new` writes both starting documents; every cookbook has the two-track step | 📄 stated in input | The two-track documentation is a named step of every project (G19.203) |
+| The purpose line stands after the goal line in the rules | 📄 stated in input | rules/CORE.md line 6; Every agent reads who Fieldkit is for, right after the GOAL line (G19.216) |
+| A change is taken back only on proof | 📄 stated in input | A red main takes a merge back only on proof (G19.217); GitHub run 52024196564, rate limit, 2026-12-26 23:21 |
 
 
 ---
@@ -1079,6 +1140,14 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 | `fieldkit/winkb/cli.py, fieldkit/lex/sources.yaml` | modified | `release_assets` took the newest release with the pack's tag prefix among the 30 newest releases; `pack.sha256` was empty. A pinned checksum would have refused the next pack, and a pack older than 30 releases was not found. | `pack.tag` and `pack.sha256` are set together (lex-2026-12-26). `_releases` reads a pinned release by `/releases/tags/TAG` in one request; a pack with no pin is read as before. `lex get` refuses a manifest whose sha256 differs from the pin. |
 | `fieldkit/integration/gate.py` | modified | `last_tag` ran `git describe --tags --abbrev=0`. After the data tag lex-2026-12-26, `release-page compose` and `release-page budget` compared the tool cards against the pack: 0 new or changed of 400. | `last_tag` asks for `--match v[0-9]*` first and for any tag only when the project has no version tag (the same filter as redleft and shiprelease). |
 | `fieldkit/method/shortwaits.py, fieldkit/method/preflight.yaml, tests/test_slow_first_sign.py` | added | The count of waits under 10 seconds in test files ran only in CI over every file; a new short wait was red after the push (main red 2026-12-22, a pull request red 2026-12-26). | Push gate `short-waits` runs the same detector (`shortwaits.short_waits`) on the changed test files against the allowances of tests/test_slow_first_sign.py and refuses the push with the file and the count. |
+| `fieldkit/aiclean/ (cleaner, mapper, remove, pick, recipes, forensic, capture, after, screen; catalog of 83 tools)` | added | No cleaner for AI tools' files; `fieldkit capture clean|slate` covered the lesson recording only. | `fieldkit aiclean map|menu|slate|tidy|leftovers|uninstall [--preview] [--only ID]`, short names `fk ai-map` to `fk ai-uninstall` and `fk clean-NAME`. Moved in as built: 363 functions, 98 over the 10-branch limit. Deletes go to the Recycle Bin or Trash. Administrator rights are asked only with `--elevate`. pip runs through `nowindow.pip`; YAML is read with `settings.load_yaml`. |
+| `fieldkit/psua/ (cli, actions, discovery, analytics, pricing, managed_plugins, practice, ui)` | added | The plugin and skill manager stood on the owner's Desktop. | `fieldkit psua list plugins|list skills|analytics 24h|backup NAME|disable NAME|remove NAME --yes|undo`, short name `fk psua` (read-only list). Moved in as built: 152 functions, 34 over the limit. `--help` at any depth runs nothing (in the original `psua undo --help` ran the undo). The journal, preferences and practice folder live in FIELDKIT_HOME/psua (default ~/.fieldkit/psua), never beside the code. |
+| `fieldkit/method/codegate.py, fieldkit/method/codegate_proven.yaml` | modified | The 10-branch gate judged every new file, also a proven tool moved in whole (98 refusals for the cleaner). | A folder listed in `codegate_proven.yaml` (fields folder, from, clean, sane, working, other_way, approved, shorten; an entry with one empty field is no entry) is not judged for length the day it arrives; after that it is old code and may not grow. The file is owner-only: push gate `owner-files` wants `Owner-approved: inbox N`. |
+| `fieldkit/method/mainred.py` | modified | `revert_target` returned the one merge in the red range whatever it changed; no outage check before a revert; the revert ran before the one re-run. | A plan-only merge is never the revert target; `outage()` reads the failed log through `strikes.infra` and a recognized outage opens no revert; `rerun_due` comes first. |
+| `fieldkit/cookbook/twotracks.py, fieldkit/project/starter.py, fieldkit/project/templates/` | added | Only Fieldkit's release gate ran the two-track documents. | `fk new` writes docs/FOR-EVERYONE.md and docs/FOR-DEVELOPERS.md; each project cookbook has the procedure document-two-tracks. |
+| `rules/rules.yaml, rules/CORE.md, fieldkit/rules_lint.py` | modified | The rules began with GOAL and VISION; FILE_LIMIT 8192. | A PURPOSE line after GOAL (owner inbox 695); FILE_LIMIT 8320 (owner inbox 699). No rule was shortened or removed. |
+| `fieldkit/lifecycle/slotfill.py, fieldkit/lifecycle/taskstop.py` | modified | A job stopped because an owner decision made it needless read as failed, and the keeper started it again. | `fieldkit task stop ID --dropped WHY`; the newest job of a row that says dropped keeps the row taken. |
+| `tests/test_hub_server.py` | modified | The room fixture waited a fixed time for its server thread; a test that ended at once left the thread running. | The fixture waits on an event set at hand-over or thread end and always shuts the server down; no fixed wait. |
 
 ### Subsystem changes
 
@@ -1091,6 +1160,10 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 **OTHER:** Push gates added: cookbook-audit, license-line, new-tests (a change's own new tests, 12 tests and 60 s at most), plan-closed.
 
 **OTHER:** Harness `lawyer`: cards lex-thread (new), lex-get (input --act), rental-inventory-photos (moved from harness fieldkit); short names law-thread, law-add; cookbook procedure law-pack-missing; rule data.a-download-address-names-the-repository-as-it-is-called.
+
+**OTHER:** Harness `clean-slate` (new group): cards aiclean, capture-clean, capture-slate, clean-slate-audit. Card psua (harness fieldkit, skill page fieldkit-skills).
+
+**OTHER:** Push gates added: `skill-room` (warn only: says how much room a skill page has left), `short-waits`. Don't-list rules added, among them `ci.a-merge-goes-back-only-on-proof-never-for-an-outage`, `ci.a-change-red-twice-on-different-tests-gets-one-whole-run`, `ci.a-thread-a-test-starts-is-ended-by-the-test-not-waited-on-for-a-fixed-time`, `loop.a-dropped-job-is-never-restarted`. Cookbook procedures added: red-twice-on-different-tests, test-left-a-thread-running, dropped-job, document-two-tracks, and step G4 of green-before-merge-red-after.
 
 ### Test coverage
 
@@ -1151,6 +1224,14 @@ fk undo
 - Cause: No network, or api.github.com refuses the request. The pack lex-2026-12-26 is published and pinned.
 - Remedy: `fieldkit lex get --from-source` builds the same index (about 2 minutes, one request a second).
 
+**[medium]** The cleaner's deep mode was not compared with the original on a real computer (deferred to 0.12.5)
+- Cause: The comparison runs one tool at a time on a cool laptop; the look-only comparison of the normal mode was done.
+- Remedy: `fk ai-slate --preview` before any clean; the open plan row for the deep-mode comparison.
+
+**[low]** A Windows test run can hang in tests/test_slotfill.py without the stall guard ending it (deferred to 0.12.5)
+- Cause: Seen once, 2026-12-26, 36 minutes in one test; the 20-minute wall limit printed nothing.
+- Remedy: Cancel and re-run the job; an open plan row names it.
+
 ### Claim sources
 
 | Claim | Basis | Evidence |
@@ -1170,6 +1251,10 @@ fk undo
 | ci-wait --merge merged a set-aside pull request | 📄 stated in input | pull request 3444: labels removed 15:56, merged 16:30 (GitHub events); state/keeper/keeper.jsonl rule job_truth 16:29:49 |
 | The release page compared the tools against the pack tag: 0 new or changed of 400 | 📄 stated in input | fieldkit release-page compose on 2026-12-26 18:20 without --since: 'new or changed since lex-2026-12-26 (0)', 'Unchanged since lex-2026-12-26 (400)'; with the repair, fieldkit release-page budget says 'tool list since v0.12.3' |
 | The pack lex-2026-12-26 is published and its sha256 is the pinned one | 📄 stated in input | GitHub release lex-2026-12-26, published 2026-12-26T17:42:26Z, asset lex.sqlite.xz 6189800 bytes, digest sha256:bd4f6e1c9f0a7d729789d9be73e9c4031493e7e4e3a011d212c05362d7a32534; fieldkit lex get: sha256 verified |
+| The cleaner has 363 functions, 98 over the limit; a rewrite changed about 830 working parts | 📄 stated in input | fieldkit/method/codegate_proven.yaml, entry fieldkit/aiclean/ (clean, other_way) |
+| The plugin manager has 152 functions, 34 over the limit; `undo --help` ran the undo in the original | 📄 stated in input | function count of the Desktop original and the copy, 2026-12-26; tests/test_psua.py |
+| A plan-only merge was proposed for revert after a rate-limit red | 📄 stated in input | pull request 3470 (closed unmerged); GitHub run 52024196564; tests/test_mainred_revert_guards.py |
+| The hub room fixture left a thread running | 📄 stated in input | tests/test_hub_server.py::test_a_room_whose_test_ends_at_once_is_still_stopped; tests/hub_mutations.yaml |
 
 
 ---

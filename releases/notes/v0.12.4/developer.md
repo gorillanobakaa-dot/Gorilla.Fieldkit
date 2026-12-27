@@ -50,6 +50,14 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 | `fieldkit/winkb/cli.py, fieldkit/lex/sources.yaml` | modified | `release_assets` took the newest release with the pack's tag prefix among the 30 newest releases; `pack.sha256` was empty. A pinned checksum would have refused the next pack, and a pack older than 30 releases was not found. | `pack.tag` and `pack.sha256` are set together (lex-2026-12-26). `_releases` reads a pinned release by `/releases/tags/TAG` in one request; a pack with no pin is read as before. `lex get` refuses a manifest whose sha256 differs from the pin. |
 | `fieldkit/integration/gate.py` | modified | `last_tag` ran `git describe --tags --abbrev=0`. After the data tag lex-2026-12-26, `release-page compose` and `release-page budget` compared the tool cards against the pack: 0 new or changed of 400. | `last_tag` asks for `--match v[0-9]*` first and for any tag only when the project has no version tag (the same filter as redleft and shiprelease). |
 | `fieldkit/method/shortwaits.py, fieldkit/method/preflight.yaml, tests/test_slow_first_sign.py` | added | The count of waits under 10 seconds in test files ran only in CI over every file; a new short wait was red after the push (main red 2026-12-22, a pull request red 2026-12-26). | Push gate `short-waits` runs the same detector (`shortwaits.short_waits`) on the changed test files against the allowances of tests/test_slow_first_sign.py and refuses the push with the file and the count. |
+| `fieldkit/aiclean/ (cleaner, mapper, remove, pick, recipes, forensic, capture, after, screen; catalog of 83 tools)` | added | No cleaner for AI tools' files; `fieldkit capture clean|slate` covered the lesson recording only. | `fieldkit aiclean map|menu|slate|tidy|leftovers|uninstall [--preview] [--only ID]`, short names `fk ai-map` to `fk ai-uninstall` and `fk clean-NAME`. Moved in as built: 363 functions, 98 over the 10-branch limit. Deletes go to the Recycle Bin or Trash. Administrator rights are asked only with `--elevate`. pip runs through `nowindow.pip`; YAML is read with `settings.load_yaml`. |
+| `fieldkit/psua/ (cli, actions, discovery, analytics, pricing, managed_plugins, practice, ui)` | added | The plugin and skill manager stood on the owner's Desktop. | `fieldkit psua list plugins|list skills|analytics 24h|backup NAME|disable NAME|remove NAME --yes|undo`, short name `fk psua` (read-only list). Moved in as built: 152 functions, 34 over the limit. `--help` at any depth runs nothing (in the original `psua undo --help` ran the undo). The journal, preferences and practice folder live in FIELDKIT_HOME/psua (default ~/.fieldkit/psua), never beside the code. |
+| `fieldkit/method/codegate.py, fieldkit/method/codegate_proven.yaml` | modified | The 10-branch gate judged every new file, also a proven tool moved in whole (98 refusals for the cleaner). | A folder listed in `codegate_proven.yaml` (fields folder, from, clean, sane, working, other_way, approved, shorten; an entry with one empty field is no entry) is not judged for length the day it arrives; after that it is old code and may not grow. The file is owner-only: push gate `owner-files` wants `Owner-approved: inbox N`. |
+| `fieldkit/method/mainred.py` | modified | `revert_target` returned the one merge in the red range whatever it changed; no outage check before a revert; the revert ran before the one re-run. | A plan-only merge is never the revert target; `outage()` reads the failed log through `strikes.infra` and a recognized outage opens no revert; `rerun_due` comes first. |
+| `fieldkit/cookbook/twotracks.py, fieldkit/project/starter.py, fieldkit/project/templates/` | added | Only Fieldkit's release gate ran the two-track documents. | `fk new` writes docs/FOR-EVERYONE.md and docs/FOR-DEVELOPERS.md; each project cookbook has the procedure document-two-tracks. |
+| `rules/rules.yaml, rules/CORE.md, fieldkit/rules_lint.py` | modified | The rules began with GOAL and VISION; FILE_LIMIT 8192. | A PURPOSE line after GOAL (owner inbox 695); FILE_LIMIT 8320 (owner inbox 699). No rule was shortened or removed. |
+| `fieldkit/lifecycle/slotfill.py, fieldkit/lifecycle/taskstop.py` | modified | A job stopped because an owner decision made it needless read as failed, and the keeper started it again. | `fieldkit task stop ID --dropped WHY`; the newest job of a row that says dropped keeps the row taken. |
+| `tests/test_hub_server.py` | modified | The room fixture waited a fixed time for its server thread; a test that ended at once left the thread running. | The fixture waits on an event set at hand-over or thread end and always shuts the server down; no fixed wait. |
 
 ## Subsystem changes
 
@@ -62,6 +70,10 @@ Keeper round on the reference laptop, measured 2026-12-26 from state/hog/loops.j
 **OTHER:** Push gates added: cookbook-audit, license-line, new-tests (a change's own new tests, 12 tests and 60 s at most), plan-closed.
 
 **OTHER:** Harness `lawyer`: cards lex-thread (new), lex-get (input --act), rental-inventory-photos (moved from harness fieldkit); short names law-thread, law-add; cookbook procedure law-pack-missing; rule data.a-download-address-names-the-repository-as-it-is-called.
+
+**OTHER:** Harness `clean-slate` (new group): cards aiclean, capture-clean, capture-slate, clean-slate-audit. Card psua (harness fieldkit, skill page fieldkit-skills).
+
+**OTHER:** Push gates added: `skill-room` (warn only: says how much room a skill page has left), `short-waits`. Don't-list rules added, among them `ci.a-merge-goes-back-only-on-proof-never-for-an-outage`, `ci.a-change-red-twice-on-different-tests-gets-one-whole-run`, `ci.a-thread-a-test-starts-is-ended-by-the-test-not-waited-on-for-a-fixed-time`, `loop.a-dropped-job-is-never-restarted`. Cookbook procedures added: red-twice-on-different-tests, test-left-a-thread-running, dropped-job, document-two-tracks, and step G4 of green-before-merge-red-after.
 
 ## Test coverage
 
@@ -122,6 +134,14 @@ fk undo
 - Cause: No network, or api.github.com refuses the request. The pack lex-2026-12-26 is published and pinned.
 - Remedy: `fieldkit lex get --from-source` builds the same index (about 2 minutes, one request a second).
 
+**[medium]** The cleaner's deep mode was not compared with the original on a real computer (deferred to 0.12.5)
+- Cause: The comparison runs one tool at a time on a cool laptop; the look-only comparison of the normal mode was done.
+- Remedy: `fk ai-slate --preview` before any clean; the open plan row for the deep-mode comparison.
+
+**[low]** A Windows test run can hang in tests/test_slotfill.py without the stall guard ending it (deferred to 0.12.5)
+- Cause: Seen once, 2026-12-26, 36 minutes in one test; the 20-minute wall limit printed nothing.
+- Remedy: Cancel and re-run the job; an open plan row names it.
+
 ## Claim sources
 
 | Claim | Basis | Evidence |
@@ -141,6 +161,10 @@ fk undo
 | ci-wait --merge merged a set-aside pull request | 📄 stated in input | pull request 3444: labels removed 15:56, merged 16:30 (GitHub events); state/keeper/keeper.jsonl rule job_truth 16:29:49 |
 | The release page compared the tools against the pack tag: 0 new or changed of 400 | 📄 stated in input | fieldkit release-page compose on 2026-12-26 18:20 without --since: 'new or changed since lex-2026-12-26 (0)', 'Unchanged since lex-2026-12-26 (400)'; with the repair, fieldkit release-page budget says 'tool list since v0.12.3' |
 | The pack lex-2026-12-26 is published and its sha256 is the pinned one | 📄 stated in input | GitHub release lex-2026-12-26, published 2026-12-26T17:42:26Z, asset lex.sqlite.xz 6189800 bytes, digest sha256:bd4f6e1c9f0a7d729789d9be73e9c4031493e7e4e3a011d212c05362d7a32534; fieldkit lex get: sha256 verified |
+| The cleaner has 363 functions, 98 over the limit; a rewrite changed about 830 working parts | 📄 stated in input | fieldkit/method/codegate_proven.yaml, entry fieldkit/aiclean/ (clean, other_way) |
+| The plugin manager has 152 functions, 34 over the limit; `undo --help` ran the undo in the original | 📄 stated in input | function count of the Desktop original and the copy, 2026-12-26; tests/test_psua.py |
+| A plan-only merge was proposed for revert after a rate-limit red | 📄 stated in input | pull request 3470 (closed unmerged); GitHub run 52024196564; tests/test_mainred_revert_guards.py |
+| The hub room fixture left a thread running | 📄 stated in input | tests/test_hub_server.py::test_a_room_whose_test_ends_at_once_is_still_stopped; tests/hub_mutations.yaml |
 
 
 ---
