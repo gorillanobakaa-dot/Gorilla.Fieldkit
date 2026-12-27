@@ -197,12 +197,14 @@ def needs_fresh_run(moved, pol=None):
     return any(str(f).startswith(FRESH_AREAS) for f in files)
 
 def company_wait(repo, pr, pol=None, now=None):
-    """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 10) for others. -> minutes left (0 =
+    """Item 2: a lone PR that needs a fresh run waits `company_min` minutes (default 0: none, G19.297) for others. -> minutes left (0 =
     go now). The first sight is journaled; a slow CI is never cancelled, only this waiter gives up."""
     import time as _t
     now = now or _t.time()
-    need = float((pol or {}).get("company_min", 10)) * 60
+    need = float((pol or {}).get("company_min", 0)) * 60
     # "seen", not "at": journal() writes its own `at`, a date in words, and the sum below stopped the whole train (G12.1)
+    if need <= 0:
+        return 0
     first = [x["seen"] for x in read_journal(repo)
              if x.get("kind") == "company-wait" and x.get("pr") == pr and "seen" in x]
     if not first:

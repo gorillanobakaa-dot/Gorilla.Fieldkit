@@ -1253,7 +1253,7 @@ def _batch_pause(cfg, d):
     that it goes. 2026-12-24: 3214 was told 10 minutes and nobody asked again for 30."""
     from ..method import batch
     pause = float(cfg.get("again_after_min", 30))
-    return min(pause, float(batch.policy().get("company_min", 10))) if len(d["waiting"]) == 1 else pause
+    return min(pause, float(batch.policy().get("company_min", 0))) if len(d["waiting"]) == 1 else pause
 
 
 def rule_batch_join(p, cfg, st, ctx):
