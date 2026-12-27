@@ -1896,6 +1896,11 @@ rules:
     cost: "2026-12-26: two branches each wrote row G19.184, one finished (the resting keeper) and one open (the law pack). The files lay in two folders, so git saw no conflict; every reader would have shown one row and hidden the other. It was seen by eye while repairing another conflict, and cost a renamed row and one more CI run."
     do: "`fieldkit plan rows --dups` fails on a number that lies in docs/plan/rows and in docs/plan/done (planrows.twice). The push gate plan-rows-place refuses the branch, and the same check runs in the merge train's test run, so two green branches that clash are stopped there. Give the newer row the next free number with git mv."
     proof: "tests/test_planrows_duplicates.py"
+  - id: data.a-row-number-is-free-on-open-pull-requests-too
+    dont: "Take a plan row number that main does not hold and call it free: another open pull request may add the same one, and each branch alone passes."
+    do: "The push gate plan-rows-place reads the row files open pull requests add (planrows.open_pr_rows, one `gh pr list`) and refuses a new row id one of them adds, naming the next free id; `fieldkit plan rows --dups` names such a pair too. An unreadable GitHub list skips the check."
+    cost: "2026-12-26 23:18: two open pull requests added G19.205 with different subjects; Zero found it by reading both."
+    proof: "tests/test_planrows_duplicates.py"
   - id: data.a-count-the-owner-asks-for-is-one-command
     dont: "Answer 'what did the harness learn' by counting git by hand in a session, or build a second counter beside `fieldkit lessons`."
     cost: "2026-12-26: the owner asked whether experience reaches the harness and could not see it; Zero counted 88 rules and 57 cookbook steps by hand from git."

@@ -303,6 +303,47 @@ def tidy(root=None):
     return moved
 
 
+def open_pr_rows(root, run=fkproc.run):
+    """-> {row id: [open pull request numbers]} for the row files open pull requests add (one `gh pr list`), or None
+    when GitHub cannot be read (G19.219: two branches took one number and only the second merge showed it)."""
+    import json
+    try:
+        r = run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "number,files"], cwd=str(root),
+                capture_output=True, text=True, encoding="utf-8", timeout=60)
+        prs = json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, ValueError, fkproc.subprocess.SubprocessError):
+        prs = None
+    if prs is None:
+        return None
+    found = {}
+    for pr in prs:
+        for f in pr.get("files") or []:
+            m = re.fullmatch(rf"(?:{FOLDER}|{DONE_FOLDER})/(.+)\.md", f.get("path", ""))
+            if m and f.get("additions", 1):
+                found.setdefault(m.group(1), []).append(pr["number"])
+    return found
+
+
+def next_free(root, taken=()):
+    """-> the next free id after the highest G<n>.<m> id in every folder and in `taken`."""
+    ids = [i for _p, i, *_ in files(root, private=False, done=True)] + list(taken)
+    top = max((natural(i) for i in ids if re.fullmatch(r"G\d+\.\d+", i)), default=None)
+    return f"G{top[1]}.{top[3] + 1}" if top else "G19.1"
+
+
+def clash_gate(root, mine, prs, own=None):
+    """-> a refusal when a NEW row id of this branch is also added by another open pull request, else None."""
+    mine_new = {Path(f).stem for f in mine}
+    clash = {i: [n for n in nums if n != own] for i, nums in (prs or {}).items() if i in mine_new}
+    clash = {i: n for i, n in clash.items() if n}
+    if not clash:
+        return None
+    free = next_free(root, taken=(prs or {}))
+    return ("plan rows: " + "; ".join(f"{i} is also added by open pull request {', '.join('#%d' % n for n in ns)}"
+                                      for i, ns in sorted(clash.items()))
+            + f". Give your row the next free id ({free}): git mv the file, change nothing else, then commit")
+
+
 def place_gate(root, base="main", run=fkproc.run):
     """Preflight gate plan-rows-place: a row file this branch writes lies in the folder its state names (G19.166)."""
     rc, out = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=AM", f"origin/{base}...HEAD", "--",
@@ -312,6 +353,12 @@ def place_gate(root, base="main", run=fkproc.run):
     both = twice(root)
     if both:
         return TWICE.format(ids=" ".join(both))
+    rc, added = _git(Path(root), "diff", "--name-only", "--no-renames", "--diff-filter=A", f"origin/{base}...HEAD", "--",
+                     FOLDER, DONE_FOLDER, run=run)
+    if not rc and added.split():
+        refusal = clash_gate(root, added.split(), open_pr_rows(root, run))
+        if refusal:
+            return refusal
     bad = misplaced(out.split(), root)
     if not bad:
         return None
@@ -499,6 +546,13 @@ def cli(verb, rest, a):
             return _read_row(rest, root)
         if getattr(a, "dups", False):
             rc, lines = check_plans(root)
+            seen = {}
+            for i, nums in (open_pr_rows(root) or {}).items():
+                if len(nums) > 1:
+                    seen[i] = nums
+            for i, nums in sorted(seen.items()):
+                lines.append(f"plan rows: {i} is added by open pull requests {', '.join('#%d' % n for n in nums)}")
+                rc = 3
             print("\n".join(lines))
             return rc
         if a.check:
