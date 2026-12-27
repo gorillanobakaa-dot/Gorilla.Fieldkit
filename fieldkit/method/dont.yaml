@@ -2066,6 +2066,11 @@ rules:
     cost: "2026-12-27 whole-code audit (W72, W73, W90, W101, W102): a failed snapshot, a failed durations fetch and an unreadable config each changed what the run did, and nothing said so."
     do: "Write one `::warning title=fallback::WHY` line where the fallback is taken (and a job-summary line when a step is the cause)."
     proof: "tests/test_g19_279_fallbacks.py"
+  - id: loop.a-time-limit-ends-only-the-waiter
+    dont: "Give a scheduled job a default execution limit (5 minutes) that the system enforces by killing it."
+    cost: "2026-12-27 whole-code audit W60: a job with no limit key was stopped by Windows or systemd on time alone."
+    do: "The default is no limit (schedule._limit_xml, _limit_systemd); a job that needs one writes it with its reason."
+    proof: "tests/test_g19_277_no_default_limit.py"
   - id: ci.no-number-of-this-run-in-a-test-name
     dont: "Put a value that differs from process to process (os.getpid(), a time, a random number, a temp path) into a parametrized test case: it becomes part of the test's name."
     cost: "2026-12-27 03:28: tests/test_stopguard.py had the case (os.getpid(), ...). CI runs four workers; each collected a different test name, pytest ended with 'Different tests were collected' before any test ran, and 14 shards of the audit repair went red. The push gate that runs new tests once uses one worker and saw nothing."
