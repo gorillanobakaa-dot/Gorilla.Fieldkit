@@ -2323,6 +2323,21 @@ def claude_app_roots():
     return out
 
 
+def _split_kept(kept, keep_ids):
+    """-> (kept entries that stay locked, (pid, path) of the sessions the app still lists)."""
+    rest, held_paths = [], []
+    for pid, text in kept:
+        why, _, port = text.rpartition(": ")
+        path = _real(port)
+        if CAP.keep_hit(path, keep_ids):
+            rest.append((pid, LIVE_WHY + ": " + path))
+        elif why == HELD_WHY[1]:
+            held_paths.append((pid, path))
+        else:
+            rest.append((pid, text))
+    return rest, held_paths
+
+
 def plan_capture(data, a, only, protected, running, browsers, keep_ids=None):
     """Everything the clean slate takes (chats old and archived, scratch, tool output, logs, caches) with only the
     last 15 minutes in use, plus Fieldkit's old raw events. -> (items, held, kept):
@@ -2334,18 +2349,8 @@ def plan_capture(data, a, only, protected, running, browsers, keep_ids=None):
     if keep_ids is None:
         keep_ids = CAP.live_keep_ids(getattr(a, "keep_session", None) or (), fieldkit=shutil.which("fieldkit"))
     if getattr(keep_ids, "unreadable", False):       # G19.314: Zero's session may be missing from the list: offer nothing
-        why = "who Zero is could not be read, so nothing is offered"
-        return [], [], list(kept) + [(i["pid"], why + ": " + i["path"]) for i in items]
-    rest, held_paths = [], []
-    for pid, text in kept:
-        why, _, port = text.rpartition(": ")
-        path = _real(port)
-        if CAP.keep_hit(path, keep_ids):
-            rest.append((pid, LIVE_WHY + ": " + path))
-        elif why == HELD_WHY[1]:
-            held_paths.append((pid, path))
-        else:
-            rest.append((pid, text))
+        return [], [], list(kept) + [(i["pid"], "who Zero is could not be read, so nothing is offered: " + i["path"]) for i in items]
+    rest, held_paths = _split_kept(kept, keep_ids)
     for i in [i for i in items if CAP.keep_hit(i["path"], keep_ids)]:
         items.remove(i)
         rest.append((i["pid"], LIVE_WHY + ": " + i["path"]))
