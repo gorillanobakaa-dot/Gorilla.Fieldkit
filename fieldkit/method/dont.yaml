@@ -2406,3 +2406,8 @@ rules:
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
     do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
     proof: "tests/test_planrows_duplicates.py"
+  - id: loop.a-refused-model-degrades-it-never-parks
+    dont: "Park a job in the owner inbox because it scored as needing a model above the ladder."
+    cost: "2026-12-27 audit W18: the lifecycle skill said a job that needs Fable is parked; the code (tasks.py, risk score) already degrades it, so the page misled the next reader."
+    do: "The job runs on the highest allowed model and the router log names why; the skill says the same. Only a missing model or a floor above the owner's ceiling parks."
+    proof: "tests/test_g19_267_degrade_not_park.py"
