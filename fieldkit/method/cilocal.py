@@ -335,18 +335,23 @@ def this_os():
     return "windows" if sys.platform == "win32" else "linux" if sys.platform.startswith("linux") else sys.platform
 
 
+FETCH_WAIT_S = 120
+
+
 def _fetch(repo, n, head, base):
     """origin/BASE and the PR head from GitHub; -> the local ref of the head. The PR moved: RuntimeError."""
     ref = f"refs/fieldkit/ci-local/{n}"
-    for k in range(3):                                    # another session's fetch holds the ref lock: a moment later
+    end, wait = time.monotonic() + FETCH_WAIT_S, 5        # another session's fetch holds the ref lock: wait for it
+    while True:
         try:
             _git(repo, "fetch", "-q", "origin", f"+refs/heads/{base}:refs/remotes/origin/{base}",
                  f"+refs/pull/{n}/head:{ref}")
             break
         except RuntimeError as e:
-            if "cannot lock ref" not in str(e) or k == 2:
+            if "cannot lock ref" not in str(e) or time.monotonic() >= end:
                 raise
-            time.sleep(5)
+            time.sleep(wait)                              # G19.299: back off until the deadline, not three fixed tries
+            wait = min(wait * 2, 30)
     if _git(repo, "rev-parse", ref) != head:
         raise RuntimeError(f"origin's pull/{n}/head is not {head[:10]}: the PR moved; run ci-local again")
     return ref
