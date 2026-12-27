@@ -41,7 +41,8 @@ p.parent.mkdir(parents=True, exist_ok=True)
 p.write_text(json.dumps({"project": "owner-wide", "goal": "g", "expires": "2099-01-01", "never": [],
                          "repos": {"Gorilla.Fieldkit": {}},
                          "inbox": {"covers": ["add-protection", "parked-row"], "rows": ["G11.*"]}}), encoding="utf-8")
-LABELS = dict(project="Fieldkit", plain="A step needs your yes.", approve_effect="It goes ahead.", leave_effect="It waits.")
+LABELS = dict(project="Fieldkit", plain="A step needs your yes.", approve_effect="It goes ahead.", leave_effect="It waits.",
+              refuses="0 of the owner's tools: a test home holds none.")
 hard = inbox.add("Disable the pre-push hook", "it is slow", kind="hardline", covers="add-protection", explain=LABELS)
 assert hard["n"] > 0, hard                       # filed: a refused item (n 0) would pass the checks below unseen
 approved, kept = A.sweep()
