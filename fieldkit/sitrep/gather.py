@@ -614,6 +614,23 @@ def numbers():
     return 0
 
 
+def alarm_line(hours, now=None):
+    """The keeper's alarm ladder in one line, from its diary (no network); '' when it cannot be read."""
+    try:
+        from ..github import alarmladder
+        return alarmladder.line((time.time() if now is None else now) - float(hours or 24) * 3600)
+    except Exception:  # noqa: BLE001 - a report is never lost to its first line
+        return ""
+
+
+def first_line(a):
+    """G19.229: the first line of the report: alarms raised, acted on, ignored. Printed unless --json; -> the line."""
+    line = alarm_line(getattr(a, "hours", 24))
+    if line and not getattr(a, "json", False):
+        print(line)
+    return line
+
+
 def main(a):
     """cmd_sitrep's gather action: a is the argparse namespace."""
     global SAY_STEPS
@@ -621,6 +638,7 @@ def main(a):
     if getattr(a, "action", "") == "numbers":
         return numbers()
     f = collect(hours=getattr(a, "hours", 24), github=True)
+    alarms = first_line(a)
     if getattr(a, "words", False):
         text = build_text(f, a.lang, a.order)
         from ..lifecycle import counsel
@@ -644,5 +662,5 @@ def main(a):
             show(f, text, a)
             print("NEXT: none, the report passed its check")
         return 0 if chk.get("ok") else 3
-    print(json.dumps(f, indent=1, ensure_ascii=False))
+    print(json.dumps(dict(f, alarms=alarms), indent=1, ensure_ascii=False))
     return 0

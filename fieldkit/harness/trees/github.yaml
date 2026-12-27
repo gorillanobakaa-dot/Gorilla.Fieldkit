@@ -20,6 +20,8 @@ parts:
   - {verb: round, run: "kpi batch", does: "one round of the merge train, step by step, with the tests that failed"}
   - {verb: seconds, run: "kpi seconds", does: "what the keeper's last rounds cost, and which rules made them slow"}
   - {verb: rows, run: "kpi rows", does: "plan rows that say DONE and name no proof"}
+  - alarms
+  - alarm-chain
   - gh-speed
   - gh-since
   - gh-findings

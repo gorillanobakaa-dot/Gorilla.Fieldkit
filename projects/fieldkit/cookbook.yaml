@@ -6,6 +6,7 @@ project: fieldkit
 params:
   name: "a short branch name for the change, e.g. cookbook-steps"
   v: "the version being released, e.g. 0.1.174 (no leading v)"
+  id: "the id of a message on the agent net, e.g. M20261227-0001"
   picture: "the picture of the icon (a plain solid background), from the image model or the user"
   out: "the folder the icon set goes to"
   pictures: "a folder or one file with your own pictures (logo, drawing, photo, old icon), e.g. C:/Users/you/Pictures/mylogo.png"
@@ -518,6 +519,13 @@ procedures:
       - {id: H9, does: "When a job on GitHub does not end, ask `fieldkit gh why RUN-or-PR` before anyone waits or cancels: it says WAITING, RUNNING, HELD or GONE, shows the GitHub error and the step of a held job, and gives the clock time at which the job ends by itself.", say: {es: "Cuando un trabajo en GitHub no termina, pregunta con `fieldkit gh why RUN-o-PR` antes de esperar o cancelar: dice WAITING, RUNNING, HELD o GONE, muestra el error de GitHub y el paso del trabajo retenido, y da la hora a la que termina solo.", it: "Quando un lavoro su GitHub non finisce, chiedi con `fieldkit gh why RUN-o-PR` prima di aspettare o annullare: dice WAITING, RUNNING, HELD o GONE, mostra l'errore di GitHub e il passo del lavoro trattenuto, e dà l'ora in cui finisce da solo.", pt: "Quando um trabalho no GitHub não termina, pergunte com `fieldkit gh why RUN-ou-PR` antes de esperar ou cancelar: diz WAITING, RUNNING, HELD ou GONE, mostra o erro do GitHub e o passo do trabalho retido, e dá a hora a que termina sozinho.", ro: "Când o lucrare pe GitHub nu se termină, întreabă cu `fieldkit gh why RUN-sau-PR` înainte să aștepți sau să anulezi: spune WAITING, RUNNING, HELD sau GONE, arată eroarea GitHub și pasul lucrării ținute și dă ora la care se termină singură."},
          run: "fieldkit gh why {run} --repo .", check: "fieldkit gh why {run} --repo . --json", systems: [linux, windows], next: null, enforced_by: [ci:test_gh_why.py]}
 
+  - id: an-alarm-left-alone
+    title: "The keeper raised an alarm, the AI answered 'acknowledged' and nothing changed"
+    steps:
+      - {id: L1, does: "Read what the alarm diary says: alarms raised, acted on and ignored, and whether its chain still holds.", say: {es: "Lee lo que dice el diario de alarmas: alarmas lanzadas, atendidas e ignoradas, y si su cadena sigue intacta.", it: "Leggi cosa dice il diario degli allarmi: allarmi lanciati, trattati e ignorati, e se la sua catena regge ancora.", pt: "Leia o que diz o diário de alarmes: alarmes lançados, tratados e ignorados, e se a sua cadeia continua intacta.", ro: "Citește ce spune jurnalul alarmelor: alarme ridicate, tratate și ignorate, și dacă lanțul lui ține."},
+         run: "fieldkit kpi alarms", check: "fieldkit kpi chain", systems: [linux, windows], next: L2, enforced_by: [ci:test_alarmladder.py]}
+      - {id: L2, does: "Close the alarm with an action, never with a bare ack: do the work, then ack with the plan row or the commit that did it.", say: {es: "Cierra la alarma con una acción, nunca con un simple acuse: haz el trabajo y luego acusa con la fila del plan o el commit que lo hizo.", it: "Chiudi l'allarme con un'azione, mai con una semplice conferma: fai il lavoro, poi conferma con la riga del piano o il commit che l'ha fatto.", pt: "Feche o alarme com uma ação, nunca com um simples aviso de receção: faça o trabalho e depois confirme com a linha do plano ou o commit que o fez.", ro: "Închide alarma cu o acțiune, niciodată cu o simplă confirmare: fă lucrul, apoi confirmă cu rândul din plan sau commitul care l-a făcut."},
+         run: "fieldkit zero ack {id} --did {row}", check: "fieldkit kpi alarms", systems: [linux, windows], next: null, enforced_by: [ci:test_alarmladder.py]}
   - id: plugins-and-skills
     title: "Too many plugins or skills in an AI coding program: list first, back up, pause before remove, undo"
     steps:
