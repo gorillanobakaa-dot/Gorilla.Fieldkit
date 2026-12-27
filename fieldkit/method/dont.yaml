@@ -393,6 +393,11 @@ rules:
     cost: "A reader of three refusals had to guess the step to take (audit W192-W194, 2026-12-27)."
     do: "Every refusal of a push says the exact command to type next."
     proof: tests/test_mandate_owner_wide.py
+  - id: message.a-release-refusal-names-the-fix
+    dont: "Refuse or block a call, a release or a tool use and name only what is missing or broken."
+    cost: "A broken hook, a timed-out guard and two release refusals stopped work with no next step (audit W210, W214, W217, W218, 2026-12-27)."
+    do: "Keep the refusal and add the fix sentence: what to run or restore, then retry."
+    proof: tests/test_releasecandidate.py
   - id: message.a-line-states-only-what-was-measured
     dont: "State a cause as fact in a status line when the check only sees its effect."
     cost: "The STALL line said GitHub holds the jobs back; a runner or label fault gives the same numbers (audit W182, 2026-12-27)."
