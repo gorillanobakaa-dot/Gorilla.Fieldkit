@@ -1411,6 +1411,7 @@ command:install app|Installs your own program so the desktop can find it.|Instal
 command:install purge|Removes a program and its leftovers, moving the files to the trash.|Scoate un program și resturile lui, mutând fișierele la gunoi.
 command:install self-test|Checks that the install checker works.|Verifică dacă verificatorul de instalări merge.
 command:install verify|Checks that a program is installed the way its release says.|Verifică dacă un program e instalat cum spune versiunea publicată.
+command:installed live|Runs a repair on this computer now, before GitHub has merged it.|Rulează o reparație pe acest calculator acum, înainte ca GitHub să o fi unit.
 command:installed check|Says whether the installed Fieldkit is up to date.|Spune dacă Fieldkit instalat e la zi.
 command:installed sync|Brings the installed Fieldkit up to date.|Aduce la zi Fieldkit instalat.
 command:installed where|Shows where Fieldkit is installed.|Arată unde e instalat Fieldkit.

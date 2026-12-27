@@ -897,6 +897,10 @@ def set_name(session_id, name):
 LAUNCH = str(Path(__file__).resolve().parent / "hook_launch.py")   # G17.86: guards start from this copy
 HOOK_CMD = '"{py}" "{launch}" fieldkit.autopilot.room --hook'
 STOP_CMD = '"{py}" "{launch}" fieldkit.tokens.rotate --stop-hook'
+#: G19.335 (W213): the router hook's limit. Measured 2026-12-27 on the L15: one cold router call (fresh Python, Read call)
+#: 0.55 s, three runs 0.53-0.56 s. An old 2-core laptop is taken at ten times that (5.5 s); 15 s is nearly three times
+#: that, so a slow start is never cut. The resident server (G15.18, hookd) answers in milliseconds; this is the cold path.
+ROUTER_TIMEOUT_S = 15
 ROUTER_CMD = '"{py}" "{launch}" fieldkit.autopilot.toolrouter --hook'
 #: the Zero anchor is put back around every compaction (fieldkit/zero/anchor.py; silent for any other session)
 ANCHOR_CMD = '"{py}" "{launch}" fieldkit.zero.anchor --hook'
@@ -959,7 +963,7 @@ def doctor(settings=None, python=None):
         if _console_hooks(hooks.get(ev, [])):
             stale.append("console:" + ev)
     snippet = {"PreToolUse": [{"matcher": TOOL_MATCH, "hooks": [{"type": "command", "command": ROUTER_CMD.format(py=py, launch=LAUNCH),
-                                                                 "timeout": 15}]}],
+                                                                 "timeout": ROUTER_TIMEOUT_S}]}],
                "UserPromptSubmit": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_CMD.format(py=py, launch=LAUNCH),
                                                                 "timeout": 10}]}],
                "Stop": [{"hooks": [{"type": "command", "command": STOP_CMD.format(py=py, launch=LAUNCH), "timeout": 30}]}]}

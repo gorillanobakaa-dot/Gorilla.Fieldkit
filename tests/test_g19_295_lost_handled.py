@@ -14,7 +14,7 @@ def test_g19_295_a_lost_pull_request_starts_one_job_and_is_journaled(tmp_path, m
     journal = []
     monkeypatch.setattr(batch, "_status_gh", lambda repo: object())
     monkeypatch.setattr(batch, "_lost_or_why", lambda gh, repo: {"lost": [{"pr": 3470, "head": "a" * 40, "ahead": 2}], "not_checked": []})
-    monkeypatch.setattr(batch, "read_journal", lambda repo: list(journal))
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: list(journal))
     monkeypatch.setattr(batch, "journal", lambda repo, kind, **kw: journal.append({"kind": kind, **kw}))
     st = {}
     out = keeper.rule_lost_prs(P(), {}, st, {"now": NOW})
