@@ -1,0 +1,14 @@
+#   fieldkit mutate --plan tests/mainred_revert_guards_mutations.yaml -- python -m pytest -q -x tests/test_mainred_revert_guards.py
+# A red main takes a merge back only on proof (2026-12-26): each guard must be able to fail
+- file: fieldkit/method/mainred.py
+  swap: ['        return None if t and t.get("plan_only") else t', "        return t"]
+  why: "a merge that changed only plan files is taken back for a red it could not cause"
+- file: fieldkit/method/mainred.py
+  swap: ["    if outage(p, r):", "    if False:"]
+  why: "a merge is taken back because GitHub refused a request"
+- file: fieldkit/method/mainred.py
+  swap: ['        return strikes.infra(p.failed_log(r["newest_red"]))', '        return ""']
+  why: "an outage is never recognized, so every outage takes a merge back"
+- file: fieldkit/method/mainred.py
+  swap: ['    rid = rerun_due(r, seen) if cfg.get("rerun_once", True) else ""', '    rid = ""']
+  why: "the revert opens before the failed jobs were run once more"
