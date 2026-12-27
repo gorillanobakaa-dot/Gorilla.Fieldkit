@@ -48,6 +48,11 @@ def save_woken(ids):
     heldfile.replace_quiet(tmp, p)
 
 
+def _ripe(waited, age, max_age):
+    """A note is ripe when it has waited `age` s and is not older than `max_age` (None: no limit)."""
+    return waited >= age and (max_age is None or waited <= max_age)
+
+
 def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_S, traffic=("msg",), max_age=MAX_AGE_S):
     """Pure. -> [{station, host_session, id, at}] for every note addressed to ONE station (not a broadcast) that the
     station's ear has not read, older than `age` s, not yet woken. `stations`: {sid: rec} (net-stations.json);
@@ -68,7 +73,7 @@ def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_
         if heard is not None and off <= int(heard):
             continue
         waited = now - float(e.get("ts") or now)
-        if waited < age or (max_age is not None and waited > max_age) or e.get("id") in seen:
+        if not _ripe(waited, age, max_age) or e.get("id") in seen:
             continue
         pending.setdefault(sid, {}).setdefault(e.get("id"), e.get("at", ""))
 
