@@ -363,6 +363,11 @@ rules:
     cost: "3 extra commands per refused push to find the one line that mattered; a job note cut at 300 characters lost its done-rows line and finished rows were started again (2026-12-21, 2026-12-22)."
     do: "The output trimmer always keeps FAIL, FIX, NEXT, error and refusal lines. State goes in a state file with fields, never in the tail of a note."
     proof: tests/test_output_budget.py
+  - id: message.a-reason-is-never-cut-in-mid-sentence
+    dont: "Cut the reason a status line gives with a slice (why[:110]) so the reader cannot see why nothing starts."
+    cost: "Zero read 'cannot start now: ... the pro' and could not tell what to do (2026-12-27)."
+    do: "Print the whole reason; where a line must be short, break at a word, never in the middle."
+    proof: tests/test_slotfill.py
   - id: loop.a-stop-only-a-person-can-lift-is-one-inbox-line-and-a-retry
     dont: "Let a login error or a missing gh program stop every GitHub verb with a message and no record anyone reads."
     cost: "A 401 stopped the reads with text only the person at the keyboard saw (audit W144, W147, 2026-12-27)."
