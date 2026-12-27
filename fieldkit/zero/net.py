@@ -1318,6 +1318,16 @@ def _roadblock_row(text, me, asked):
     return f"PLAN ROW {ident}" + (" written: it is worked on whether Zero reads this or not" if new else ": it is on the plan already")
 
 
+def _send_lines(r, a):
+    if r.get("queued"):
+        return [r["line"]]
+    fw = (r["entry"].get("data") or {}).get("forwarded_from")
+    return ([f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
+             + (", wants an ack" if not a.no_ack else "")
+             + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
+            + [r[k] for k in ("plan_row", "zero_silence") if r.get(k)] + pushed_lines(r["pushed"]))
+
+
 def send_note(me, text, to, flash=False, want_ack=True, roadblock=False, **kw):
     """What `fieldkit zero send` does: the note, and for a roadblock its plan row. Not inside send(): a hook reaches
     that, and a hook writes no row."""
@@ -1325,7 +1335,83 @@ def send_note(me, text, to, flash=False, want_ack=True, roadblock=False, **kw):
     return dict(r, plan_row=_roadblock_row(text, me, roadblock))
 
 
-def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
+def outbox_path():
+    return coord() / "net-outbox.jsonl"
+
+
+def _outbox_rows():
+    try:
+        lines = outbox_path().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    rows = []
+    for ln in lines:
+        try:
+            rows.append(json.loads(ln))
+        except ValueError:
+            continue                                       # one odd line ends no read
+    return rows
+
+
+def _outbox_write(rows):
+    from ..core import generated
+    generated.put(outbox_path(), "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+
+
+def _recent_sends(me, now):
+    return [e for _, e in entries(max(0, log_size() - 262144))
+            if e.get("kind") == "msg" and e.get("from") == me and now - float(e.get("ts") or 0) < 60]
+
+
+def drain_outbox(me, now=None):
+    """Send the queued notes of `me`, oldest first, while the minute has room (G19.274). A note that fails stays
+    in the file with its count of tries: nothing is dropped. Returns how many were sent."""
+    now = time.time() if now is None else now
+    rows = _outbox_rows()
+    mine = [r for r in rows if r.get("from") == me]
+    if not mine:
+        return 0
+    room = max(0, int(cfg(load_net(), "per_minute")) - len(_recent_sends(me, now)))
+    sent = 0
+    for r in mine:
+        if sent >= room:
+            break
+        try:
+            send(me, r["text"], r.get("to", "*"), r.get("flash", False), r.get("want_ack", True), now=now, _drain=True)
+        except Exception as e:  # noqa: BLE001 - the note stays queued and counted
+            r["tries"] = int(r.get("tries") or 0) + 1
+            r["last_error"] = f"{type(e).__name__}: {e}"
+            break
+        r["sent"] = True
+        sent += 1
+    _outbox_write([r for r in rows if not r.get("sent")])
+    return sent
+
+
+def stuck_outbox(min_tries=3):
+    """Queued notes that failed `min_tries` times: one finding for the reader, never a drop."""
+    return [r for r in _outbox_rows() if int(r.get("tries") or 0) >= min_tries]
+
+
+def _queue_over_cap(me, to, text, want_ack, net, now, skip=False):
+    """G19.274: first send what waits (if the minute has room), then queue this note when the cap is reached or older
+    notes still wait: it goes at the next free place, in order; never refused, never dropped. None = send it now."""
+    if skip:
+        return None                                        # a flash, or the drain's own send
+    drain_outbox(me, now)
+    recent = _recent_sends(me, now)
+    queued = [r for r in _outbox_rows() if r.get("from") == me]
+    if len(recent) >= int(cfg(net, "per_minute")) or queued:
+        _outbox_write(_outbox_rows() + [{"from": me, "to": to, "text": text, "flash": False,
+                                         "want_ack": want_ack, "ts": now, "tries": 0}])
+        place = len(queued) + 1
+        return {"entry": {"id": f"queued-{place}", "to": to, "data": {}}, "pushed": [], "wake": None,
+                "zero_silence": None, "queued": place,
+                "line": f"QUEUED, place {place}: sent in order when the minute has room"}
+    return None
+
+
+def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None, _drain=False):
     now = time.time() if now is None else now
     net = load_net()
     if not is_open(net):
@@ -1333,11 +1419,9 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     to, forwarded, fwhy = resolve_to(me, to, net, now)
     if forwarded:                                          # logged: the entry says who it was for and why it moved
         text = f"[for {forwarded}, forwarded to Zero: {fwhy}] {text}"
-    recent = [e for _, e in entries(max(0, log_size() - 262144))
-              if e.get("kind") == "msg" and e.get("from") == me and now - float(e.get("ts") or 0) < 60]
-    if len(recent) >= int(cfg(net, "per_minute")) and not flash:
-        raise Refused(f"net discipline: {len(recent)} messages from you in the last minute (at most "
-                      f"{cfg(net, 'per_minute')}); wait, or --flash if it cannot wait")
+    held = _queue_over_cap(me, to, text, want_ack, net, now, skip=_drain or flash)
+    if held:
+        return held
     to = to if to == "*" or "@" in to else f"{to}@{machine()}"
     st = load_stations()["stations"]
     expect = [to] if to != "*" else [s for s, r in st.items() if s != me and state_of(r, now) != "OFF"]
@@ -2583,6 +2667,8 @@ def main(argv=None, prog="fieldkit zero"):
                 ap.error("send needs the text")
             to = a.to or ("*" if me == zero_of(load_net()) else "zero")    # I-59: a station's note goes to Zero
             r = send_note(me, " ".join(a.rest), to, a.flash, not a.no_ack, roadblock=a.roadblock)
+            _emit(a, r, _send_lines(r, a))
+            return OK
             fw = (r["entry"].get("data") or {}).get("forwarded_from")
             _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
                          + (", wants an ack" if not a.no_ack else "")

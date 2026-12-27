@@ -2411,6 +2411,11 @@ rules:
     cost: "2026-12-27 audit W156: a file held open got its new text parked in NAME.new with that promise, and nothing ever moved it; the change stayed unsaved."
     do: "Every promised later step has a caller: heldfile.settle_parked runs in the keeper's daily pass, puts each parked NAME.new in place once its holder is gone and journals 'settled'."
     proof: "tests/test_heldfile.py"
+  - id: loop.a-send-over-the-cap-is-queued
+    dont: "Refuse a net note because the sender passed 6 sends a minute, and leave the sender to try again."
+    cost: "2026-12-27 audit W58/W59: net.send raised 'wait' over the cap; a burst of notes waited or was never delivered. The cap itself (6 a minute) was never measured."
+    do: "A note over the cap goes into the outbox file (net-outbox.jsonl) and is sent in order at the next free place (net.drain_outbox); the sender reads 'QUEUED, place N'. A note that fails stays queued with its tries."
+    proof: "tests/test_zero_net.py"
   - id: gate.a-batch-is-not-a-second-user-of-a-row-id
     dont: "Count the merge train's own batch pull request as a second user of a plan row id."
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
