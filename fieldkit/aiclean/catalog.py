@@ -36,6 +36,7 @@ Status words written in the maps:
   LEFTOVER  data was found but the program itself is gone (uninstalled, traces left behind)
   NOT FOUND nothing on this computer; the map lists where it WOULD be
 """
+import re
 
 # ---------------------------------------------------------------------------
 # Helpers that expand to the usual triples, so the table below stays short.
@@ -49,6 +50,11 @@ def home(role, rel, os_mask=ALL):
     return (os_mask, role, "{HOME}/" + rel)
 
 
+def at(name, entries):
+    """Give a place a name. The cleaners ask for it as PROVIDER/NAME (see place), so the folder is written only here."""
+    return [(*e[:3], name) for e in (entries if isinstance(entries, list) else [entries])]
+
+
 def electron(name, role="S"):
     """Electron / VS Code style app data folder: %APPDATA%\\Name, ~/.config/Name, ~/Library/Application Support/Name."""
     return [("w", role, "{APPDATA}/" + name), ("l", role, "{XCFG}/" + name), ("m", role, "{LIB}/Application Support/" + name)]
@@ -57,13 +63,13 @@ def electron(name, role="S"):
 def xdg(name, cfg=True, data=True, cache=True, state=False):
     out = []
     if cfg:
-        out.append((ALL, "C", "{XCFG}/" + name))
+        out += at("config", (ALL, "C", "{XCFG}/" + name))
     if data:
-        out.append((ALL, "S", "{XDATA}/" + name))
+        out += at("data", (ALL, "S", "{XDATA}/" + name))
     if cache:
-        out.append((ALL, "X", "{XCACHE}/" + name))
+        out += at("cache", (ALL, "X", "{XCACHE}/" + name))
     if state:
-        out.append((ALL, "L", "{XSTATE}/" + name))
+        out += at("state", (ALL, "L", "{XSTATE}/" + name))
     return out
 
 
@@ -199,7 +205,9 @@ PROJECT_ROOTS = ["{HOME}/Documents", "{HOME}/Desktop", "{HOME}/src", "{HOME}/sou
 
 
 def P(pid, name, kind, words, paths=(), exe=(), ext=(), origins=(), env=(), npm=(), pip=(), note="", speculative=False):
-    return dict(id=pid, name=name, kind=kind, words=list(words), paths=[p for p in _flat(paths)], exe=list(exe),
+    flat = list(_flat(paths))
+    return dict(id=pid, name=name, kind=kind, words=list(words), paths=[p[:3] for p in flat],
+                places=[(p[3], p[0], p[2]) for p in flat if len(p) > 3], exe=list(exe),
                 ext=list(ext), origins=list(origins), env=list(env), npm=list(npm), pip=list(pip), note=note,
                 speculative=speculative)
 
@@ -213,22 +221,38 @@ def _flat(items):
             yield it
 
 
+PLACE_RX = re.compile(r"\{[A-Z]+\}(?:/(?!\.{1,2}(?:/|$))[^/*?{}]+)+")
+
+
+def place(ref, osk):
+    """The one template named PROVIDER/NAME on system osk (w, l or m). The cleaners select files below it, so an unknown,
+    doubled, wildcard or too wide place is an error, never a guess."""
+    pid, _, name = ref.partition("/")
+    hits = [tpl for p in PROVIDERS if p["id"] == pid for n, mask, tpl in p["places"] if n == name and osk in mask]
+    if len(hits) != 1:
+        raise ValueError(f"AI catalog: {ref!r} names {len(hits)} places on system {osk!r}, exactly 1 is needed "
+                         "(fieldkit/aiclean/catalog.py)")
+    if not PLACE_RX.fullmatch(hits[0]):
+        raise ValueError(f"AI catalog: {ref!r} is {hits[0]!r}, not one folder below a known place; nothing is selected")
+    return hits[0]
+
+
 PROVIDERS = [
     # ------------------------------------------------------------ Anthropic
     P("claude-code", "Claude Code (CLI, desktop Code tab, IDE extension)", "agent",
       ["claude", "anthropic", "<claude-code>"],
-      [home("S", ".claude"), home("C", ".claude.json"), home("C", ".claude.json.backup*"),
+      [at("home", home("S", ".claude")), home("C", ".claude.json"), home("C", ".claude.json.backup*"),
        home("S", ".claude/projects"), home("S", ".claude/sessions"), home("S", ".claude/todos"),
        home("S", ".claude/file-history"), home("S", ".claude/plans"), home("S", ".claude/shell-snapshots"),
        home("S", ".claude/history.jsonl"), home("C", ".claude/settings.json"), home("K", ".claude/.credentials.json"),
        home("X", ".claude/statsig"), home("E", ".claude/plugins"), home("C", ".claude/agents"), home("C", ".claude/skills"),
        home("X", ".claude/ide"), home("B", ".claude/local"), home("B", ".local/bin/claude*"), home("B", ".local/share/claude"),
-       (ALL, "X", "{XCACHE}/claude"), (ALL, "X", "{XCACHE}/claude-cli-nodejs"), ("w", "X", "{LOCAL}/claude-cli-nodejs"),
+       at("cache", (ALL, "X", "{XCACHE}/claude")), (ALL, "X", "{XCACHE}/claude-cli-nodejs"), at("cli-cache", ("w", "X", "{LOCAL}/claude-cli-nodejs")),
        (ALL, "X", "{TEMP}/claude"), (ALL, "X", "{TEMP}/claude-*"),
-       electron("Claude"), ("w", "S", "{APPDATA}/Claude/claude-code-sessions"), ("w", "S", "{APPDATA}/Claude/local-agent-mode-sessions"),
+       at("desktop", electron("Claude")), ("w", "S", "{APPDATA}/Claude/claude-code-sessions"), ("w", "S", "{APPDATA}/Claude/local-agent-mode-sessions"),
        ("w", "C", "{APPDATA}/Claude/claude_desktop_config.json"), ("w", "L", "{APPDATA}/Claude/logs"),
        ("w", "W", "{APPDATA}/Claude/IndexedDB"), ("w", "B", "{LOCAL}/AnthropicClaude"), ("w", "B", "{LOCAL}/Programs/Claude"),
-       ("w", "X", "{LOCAL}/Claude"), ("w", "S", "{LOCAL}/Claude-Data"), electron("Claude-3p"), electron("com.anthropic.claudefordesktop"), ("w", "X", "{LOCAL}/claude-updater"), ("w", "B", "{PF}/WindowsApps/Claude_*"), ("w", "B", "{LOCAL}/Microsoft/WindowsApps/claude-desktop.exe"), ("w", "C", "{LOCAL}/Claude-Data/claude_*/rpm"), msix("Claude_*"), msix("*Anthropic*"),
+       at("desktop-logs", ("w", "X", "{LOCAL}/Claude")), at("desktop-data", ("w", "S", "{LOCAL}/Claude-Data")), at("desktop-3p", electron("Claude-3p")), at("desktop-id", electron("com.anthropic.claudefordesktop")), ("w", "X", "{LOCAL}/claude-updater"), ("w", "B", "{PF}/WindowsApps/Claude_*"), ("w", "B", "{LOCAL}/Microsoft/WindowsApps/claude-desktop.exe"), ("w", "C", "{LOCAL}/Claude-Data/claude_*/rpm"), msix("Claude_*"), msix("*Anthropic*"),
        ("m", "L", "{LIB}/Logs/Claude"), ("m", "X", "{LIB}/Caches/com.anthropic.claudefordesktop"),
        ("m", "C", "{LIB}/Preferences/com.anthropic.claudefordesktop.plist"), mac_app("Claude"),
        ("l", "S", "{XCFG}/Claude"), ("l", "B", "/usr/lib/claude-desktop"), (ALL, "S", "{XCFG}/claude")],
@@ -245,7 +269,7 @@ PROVIDERS = [
     # ------------------------------------------------------------ OpenAI
     P("openai-codex", "OpenAI Codex (CLI, IDE extension, desktop app)", "agent",
       ["<codex", "openai\\.codex", "openai\\.chatgpt", "^openai$"],
-      [home("S", ".codex"), home("S", ".codex/sessions"), home("S", ".codex/archived_sessions"),
+      [at("home", home("S", ".codex")), home("S", ".codex/sessions"), home("S", ".codex/archived_sessions"),
        home("S", ".codex/history.jsonl"), home("K", ".codex/auth.json"), home("C", ".codex/config.toml"),
        home("D", ".codex/state_*.sqlite"), home("D", ".codex/sqlite"), home("L", ".codex/log"),
        home("C", ".codex/AGENTS.md"), home("C", ".codex/prompts"), home("E", ".codex/skills"), home("X", ".codex/.tmp"),
@@ -270,18 +294,18 @@ PROVIDERS = [
 
     # ------------------------------------------------------------ Google
     P("google-antigravity", "Google Antigravity (IDE)", "ide", ["antigravity"],
-      [home("S", ".gemini/antigravity"), home("S", ".gemini/antigravity/conversations"), home("S", ".gemini/antigravity/brain"),
+      [at("home", home("S", ".gemini/antigravity")), home("S", ".gemini/antigravity/conversations"), home("S", ".gemini/antigravity/brain"),
        home("D", ".gemini/antigravity/conversation_summaries.db"), home("C", ".gemini/antigravity/antigravity_state.pbtxt"),
        home("S", ".gemini/antigravity/knowledge"), home("S", ".gemini/antigravity/annotations"),
-       home("S", ".gemini/antigravity/voice_chats"), home("S", ".gemini/antigravity-ide"), home("S", ".gemini/antigravity-backup"),
-       home("C", ".gemini/antigravity-backups"), electron("Antigravity IDE"), ("w", "X", "{LOCAL}/antigravity/staging"), home("X", ".gemini/antigravity/scratch"), home("L", ".gemini/antigravity/crashes"),
+       home("S", ".gemini/antigravity/voice_chats"), at("ide-home", home("S", ".gemini/antigravity-ide")), at("backup", home("S", ".gemini/antigravity-backup")),
+       home("C", ".gemini/antigravity-backups"), at("desktop-ide", electron("Antigravity IDE")), ("w", "X", "{LOCAL}/antigravity/staging"), home("X", ".gemini/antigravity/scratch"), home("L", ".gemini/antigravity/crashes"),
        home("E", ".antigravity"), home("E", ".antigravity/extensions"),
-       electron("Antigravity"), ("w", "X", "{LOCAL}/antigravity"), ("w", "B", "{LOCAL}/antigravity-updater"),
+       at("desktop", electron("Antigravity")), ("w", "X", "{LOCAL}/antigravity"), ("w", "B", "{LOCAL}/antigravity-updater"),
        ("w", "B", "{LOCAL}/Programs/Antigravity"), mac_app("Antigravity"), linux_app("antigravity"),
        ("m", "X", "{LIB}/Caches/com.google.antigravity*")],
       exe=["antigravity"], origins=["antigravity.google"]),
     P("antigravity-cli", "Antigravity CLI (agy)", "agent", ["antigravity-cli", "<agy>", "jetski"],
-      [home("S", ".gemini/antigravity-cli"), home("S", ".gemini/antigravity-cli/conversations"),
+      [at("home", home("S", ".gemini/antigravity-cli")), home("S", ".gemini/antigravity-cli/conversations"),
        home("S", ".gemini/antigravity-cli/history.jsonl"), home("D", ".gemini/antigravity-cli/conversation_summaries.db"),
        home("C", ".gemini/antigravity-cli/settings.json"), home("L", ".gemini/antigravity-cli/cli.log"),
        home("L", ".gemini/antigravity-cli/log"), home("S", ".gemini/antigravity-cli/persistent_terminals"),
@@ -289,7 +313,7 @@ PROVIDERS = [
        home("X", ".gemini/antigravity-cli/scratch"), home("X", ".gemini/antigravity-cli/cache"), home("S", ".gemini/antigravity-cli/brain")],
       exe=["agy"]),
     P("gemini-cli", "Gemini CLI / Gemini Code Assist", "agent", ["gemini", "geminicodeassist", "cloudcode"],
-      [home("S", ".gemini"), home("S", ".gemini/tmp"), home("S", ".gemini/history"), home("C", ".gemini/settings.json"),
+      [at("home", home("S", ".gemini")), home("S", ".gemini/tmp"), home("S", ".gemini/history"), home("C", ".gemini/settings.json"),
        home("K", ".gemini/oauth_creds.json"), home("K", ".gemini/google_accounts.json"), home("C", ".gemini/GEMINI.md"),
        home("E", ".gemini/extensions"), home("C", ".gemini/commands"), home("L", ".gemini/logs.json"),
        home("C", ".gemini/installation_id"), (ALL, "C", "{XCFG}/gemini")],
@@ -319,11 +343,11 @@ PROVIDERS = [
       exe=["windsurf"], ext=["codeium.codeium", "codeium.windsurf"], origins=["windsurf.com", "codeium.com"],
       note="Cascade conversations: ~/.codeium/windsurf/cascade/*.pb (protobuf)."),
     P("kiro", "Kiro (IDE and kiro-cli, incl. Kiro crews / Amazon Q Developer)", "ide", ["kiro", "kiro.?crews?", "amazonq", "amazon-q"],
-      [electron("Kiro"), ("w", "S", "{APPDATA}/Kiro/User/globalStorage/kiro.kiroagent"), home("E", ".kiro"),
-       home("E", ".kiro/extensions"), home("S", ".kiro/crew"), electron("Kiro Crew"), electron("kirocrew-desktop"), home("C", ".kiro/settings"), home("C", ".kiro/steering"),
+      [at("desktop", electron("Kiro")), ("w", "S", "{APPDATA}/Kiro/User/globalStorage/kiro.kiroagent"), at("home", home("E", ".kiro")),
+       home("E", ".kiro/extensions"), at("crew", home("S", ".kiro/crew")), at("desktop-crew", electron("Kiro Crew")), at("desktop-crew-id", electron("kirocrew-desktop")), home("C", ".kiro/settings"), home("C", ".kiro/steering"),
        win_program("Kiro"), (ALL, "S", "{XDATA}/kiro-cli"), ("w", "S", "{LOCAL}/kiro-cli"), (ALL, "S", "{XDATA}/amazon-q"),
        home("S", ".aws/amazonq"), mac_app("Kiro"), linux_app("kiro"), home("D", ".kiro-shared"), home("S", ".kiro/sessions"),
-       home("S", ".kiro/session-index"), (ALL, "L", "{TEMP}/kiro-log")],
+       home("S", ".kiro/session-index"), at("temp-logs", (ALL, "L", "{TEMP}/kiro-log"))],
       exe=["kiro", "kiro-cli", "q"], ext=["amazonwebservices.amazon-q-vscode", "kiro.kiroagent"], origins=["kiro.dev", "app.kiro.dev"]),
     P("trae", "Trae (ByteDance IDE, Trae CN)", "ide", ["<trae>", "trae.?cn", "bytedance"],
       [electron("Trae"), electron("Trae CN"), home("E", ".trae"), home("E", ".trae-cn"), win_program("Trae"),
@@ -345,12 +369,12 @@ PROVIDERS = [
     # ------------------------------------------------------------ VS Code extensions
     P("github-copilot", "GitHub Copilot (Copilot Fusion, Copilot CLI, chat, Visual Studio, JetBrains)", "ext",
       ["copilot", "github-copilot", "qwen.?copilot"],
-      [home("S", ".copilot"), home("S", ".copilot/session-state"), home("C", ".copilot/config.json"),
-       home("S", ".copilot/history-session-state"), home("S", ".github-copilot-cli"), ("w", "S", "{LOCAL}/copilot"), ("w", "C", "{LOCAL}/github-copilot"), (ALL, "C", "{XCFG}/github-copilot"),
+      [at("home", home("S", ".copilot")), home("S", ".copilot/session-state"), home("C", ".copilot/config.json"),
+       home("S", ".copilot/history-session-state"), at("old-home", home("S", ".github-copilot-cli")), at("local", ("w", "S", "{LOCAL}/copilot")), ("w", "C", "{LOCAL}/github-copilot"), (ALL, "C", "{XCFG}/github-copilot"),
        ("w", "S", "{APPDATA}/Code/User/workspaceStorage/*/chatSessions"), ("w", "S", "{APPDATA}/Code/User/globalStorage/emptyWindowChatSessions"),
        ("l", "S", "{XCFG}/Code/User/workspaceStorage/*/chatSessions"), ("m", "S", "{LIB}/Application Support/Code/User/workspaceStorage/*/chatSessions"),
        ("w", "S", "{LOCAL}/Microsoft/VisualStudio/*/Copilot*"), ("w", "E", "{APPDATA}/JetBrains/*/plugins/github-copilot*"),
-       electron("GitHub Copilot"), electron("Copilot"), ("w", "B", "{LOCAL}/github-copilot-sdk"), home("D", ".copilot/session-store.db"),
+       at("desktop", electron("GitHub Copilot")), at("desktop-short", electron("Copilot")), ("w", "B", "{LOCAL}/github-copilot-sdk"), home("D", ".copilot/session-store.db"),
        home("S", ".copilot/chats"), home("L", ".copilot/logs"), ("w", "X", "{TEMP}/GitHub Copilot-*-updater-*")],
       exe=["copilot", "github-copilot-cli"], ext=["github.copilot", "github.copilot-chat", "github.copilot-labs"],
       origins=["copilot.github.com", "githubcopilot.com"], npm=["@github/copilot", "@githubnext/github-copilot-cli"],
@@ -361,7 +385,7 @@ PROVIDERS = [
       origins=["copilot.microsoft.com", "copilot.cloud.microsoft"], speculative=True,
       note="MAI Code 2 has no published local layout; listed places follow Microsoft's app conventions."),
     P("ibm-bob", "IBM Bob (IDE and CLI)", "ide", ["<bob>", "bobide", "ibm.?bob"],
-      [home("S", ".bob"), electron("IBM Bob"), electron("BobIDE"), electron("IBM Bob IDE"), home("E", ".bobide"), home("D", ".bobide-shared"),
+      [at("home", home("S", ".bob")), at("desktop", electron("IBM Bob")), at("desktop-short", electron("BobIDE")), at("desktop-ide", electron("IBM Bob IDE")), home("E", ".bobide"), home("D", ".bobide-shared"),
        home("D", ".bob/db"), win_program("IBM Bob"), win_program("IBM Bob IDE"), mac_app("IBM Bob")], exe=["bob"]),
     P("cline", "Cline", "ext", ["<cline>", "claude-dev"],
       [home("S", ".cline"), home("S", ".cline/data"), home("C", "Documents/Cline"), (ALL, "C", "{XCFG}/cline")],
@@ -401,13 +425,13 @@ PROVIDERS = [
     P("opencode", "OpenCode (sst/opencode)", "agent", ["<opencode>"],
       xdg("opencode") + [(ALL, "S", "{XDATA}/opencode/storage"), (ALL, "K", "{XDATA}/opencode/auth.json"),
                           (ALL, "L", "{XDATA}/opencode/log"), (ALL, "D", "{XDATA}/opencode/*.db"),
-                          home("C", ".opencode"), home("B", ".opencode/bin"), electron("ai.opencode.desktop"), electron("ai.opencode.desktop.beta"),
-                          electron("OpenCode"), (ALL, "L", "{XSTATE}/opencode"), ("w", "X", "{TEMP}/opencode")],
+                          home("C", ".opencode"), home("B", ".opencode/bin"), at("desktop", electron("ai.opencode.desktop")), at("desktop-beta", electron("ai.opencode.desktop.beta")),
+                          at("desktop-name", electron("OpenCode")), at("state", (ALL, "L", "{XSTATE}/opencode")), at("temp", ("w", "X", "{TEMP}/opencode"))],
       exe=["opencode"], npm=["opencode-ai"], origins=["opencode.ai"],
       note="Sessions: ~/.local/share/opencode/storage/session/<project>/*.json + message/ + part/ (same path on Windows)."),
     P("gorilla-opencode", "Gorilla OpenCode (owner's OpenCode fork)", "agent", ["gorilla.?opencode", "gorilla-oc"],
-      xdg("gorilla-opencode", state=True) + [home("C", ".gorilla-opencode"), ("w", "B", "{LOCAL}/Programs/gorilla-opencode"),
-                                    ("w", "B", "{LOCAL}/Programs/Gorilla OpenCode"), ("w", "S", "{LOCAL}/gorilla-opencode"),
+      xdg("gorilla-opencode", state=True) + [at("old-home", home("C", ".gorilla-opencode")), ("w", "B", "{LOCAL}/Programs/gorilla-opencode"),
+                                    ("w", "B", "{LOCAL}/Programs/Gorilla OpenCode"), at("local", ("w", "S", "{LOCAL}/gorilla-opencode")),
                                     (ALL, "D", "{XDATA}/gorilla-opencode/gorilla-opencode.db"), (ALL, "B", "{XDATA}/gorilla-opencode/code-review-toolkit"),
                                     (ALL, "E", "{XDATA}/gorilla-opencode/worktree")],
       exe=["gorilla-opencode", "gopencode"], env=["FIELDKIT_OPENCODE_DATA_DIR"],
@@ -451,9 +475,10 @@ PROVIDERS = [
       [electron("qwen-code-desktop"), electron("Qwen Code Desktop"), win_program("qwen-code-desktop"),
        win_program("Qwen-Code-Desktop"), mac_app("Qwen Code Desktop")], exe=["qwen-code-desktop"]),
     P("qwen-code", "Qwen Code (CLI)", "agent", ["qwen-?code", "^\\.qwen$"],
-      [home("S", ".qwen"), home("S", ".qwen/tmp"), home("S", ".qwen/projects"), home("C", ".qwen/settings.json"),
+      [at("home", home("S", ".qwen")), home("S", ".qwen/tmp"), home("S", ".qwen/projects"), home("C", ".qwen/settings.json"),
        home("K", ".qwen/oauth_creds.json"), home("C", ".qwen/QWEN.md"), home("E", ".qwen/skills"),
-       electron("Qwen Code"), electron("qwen-code-desktop"), electron("Qwen Code Desktop"), ("w", "B", "{LOCAL}/qwen-code-desktop-updater"),
+       at("desktop", electron("Qwen Code")), at("desktop-id", electron("qwen-code-desktop")),
+       at("desktop-long", electron("Qwen Code Desktop")), ("w", "B", "{LOCAL}/qwen-code-desktop-updater"),
        win_program("Qwen Code"), (ALL, "C", "{DOCS}/Qwen Code/Conversations")],
       exe=["qwen"], npm=["@qwen-code/qwen-code"], origins=["chat.qwen.ai"], env=["DASHSCOPE_API_KEY", "QWEN_API_KEY"],
       note="Fork of Gemini CLI: chats under ~/.qwen/tmp/<project-hash>/chats/."),
