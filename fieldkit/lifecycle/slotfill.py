@@ -1985,9 +1985,11 @@ _ADMIT_FREE = re.compile(r"(\d+) of (\d+) running")
 
 def next_words(ok, why, ready, n_open):
     """-> the plain words for a free slot, kept by rule slot_fill in its state (the hook only reads them: it starts
-    no program): what slot_fill starts next, or why it cannot (hot, capped, no open row)."""
+    no program): what slot_fill starts next, or why it cannot (hot, capped, no open row). The reason is said whole, on
+    one line: its end names the command to run, and a cut at 110 characters dropped it."""
     if not ok:
-        return f"cannot start now: {why[:110]}"
+        whole = " ".join(str(why or "").split())
+        return f"cannot start now: {whole}"
     if not n_open:
         return "no open row in the plan: nothing to start"
     if ready:
