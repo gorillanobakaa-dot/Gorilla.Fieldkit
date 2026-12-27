@@ -2131,3 +2131,8 @@ rules:
     cost: "2026-12-27 11:31 to 14:48: three merge batches left out seven pull requests (3544, 3547, 3549, 3551, 3556, 3561, 3565) for 'a real conflict in projects/fieldkit/cookbook.yaml'. Each had only added its own procedure. A session had to update every branch by hand, and the next merge broke the rest again."
     do: "Name the file in fieldkit/method/mergedriver.py FILES and in .gitattributes: entries merge by their id, both sides' new entries are kept, one entry changed two ways still conflicts. projects/*/cookbook.yaml merges procedure by procedure. Measure first: `fieldkit ship batch status` lists the left-out pull requests with the file."
     proof: "tests/test_mergedriver.py"
+  - id: message.a-brake-says-when-it-ends
+    dont: "Refuse a job on cost or model grounds with a text that names neither the time it ends nor the next step."
+    cost: "2026-12-27 audit: five refusals of the cost and model guards read to a model as a full stop."
+    do: "Every refusal of costguard, models and subslots names when new jobs start again or the step that helps."
+    proof: "tests/test_g19_329_cost_refusals.py"
