@@ -66,3 +66,6 @@
 - file: .github/ci_proofs.py
   swap: ['json.dumps([rules_of(plan, root)[at]])', 'json.dumps(rules_of(plan, root))']
   why: "a single-rule row runs the whole plan"
+- file: .github/ci_proofs.py
+  swap: ['        for line in r["lines"]:                      # one line a row: a joined, cut text hid the third survivor (G19.466)', '        for line in r["lines"][:1]:']
+  why: a list with several surviving rows names only the first, so a repair is found one red run at a time

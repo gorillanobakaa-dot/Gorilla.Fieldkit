@@ -87,7 +87,7 @@ def human(entry, net, now=None):
         return (head + f" Run: fieldkit net checkin --ref {ref} --job \"...\" --state WORKING|BLOCKED|WAITING|DONE|IDLE "
                 "--branch \"...\" --waiting \"...\" --not-verified \"...\" --shared \"...\" (use - for none)")
     if entry.get("want_ack"):
-        return head + f" Ack: fieldkit net ack {ref}"
+        return head + f" Ack: fieldkit zero ack {ref} --did WHAT"
     return head
 
 

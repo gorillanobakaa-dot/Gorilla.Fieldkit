@@ -1157,7 +1157,7 @@ class Ports(HookPorts):
         return remove()
 
 
-JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
+JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper", "loop": "keeper tick",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
        "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
