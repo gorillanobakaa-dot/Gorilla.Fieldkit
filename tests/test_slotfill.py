@@ -1555,3 +1555,9 @@ def test_a_master_plan_file_that_is_gone_is_said_even_when_rows_were_read(tmp_pa
     here.write_text("x", encoding="utf-8")
     assert slotfill.plan_problem(str(here), rows) == ""
     assert slotfill.plan_problem(str(here), []).startswith("no plan row could be read")
+
+
+def test_g19_310_the_reason_no_job_can_start_is_shown_whole():
+    why = " ".join(["word"] * 70) + " lastword"
+    assert len(why) > 300
+    assert slotfill.next_words(False, why, [], 3).endswith("lastword")

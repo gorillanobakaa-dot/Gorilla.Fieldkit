@@ -1971,7 +1971,7 @@ def next_words(ok, why, ready, n_open):
     """-> the plain words for a free slot, kept by rule slot_fill in its state (the hook only reads them: it starts
     no program): what slot_fill starts next, or why it cannot (hot, capped, no open row)."""
     if not ok:
-        return f"cannot start now: {why[:110]}"
+        return f"cannot start now: {why}"
     if not n_open:
         return "no open row in the plan: nothing to start"
     if ready:
