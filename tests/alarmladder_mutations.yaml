@@ -42,6 +42,6 @@
   why: the inbox item counts as filed only when it was filed
 - file: fieldkit/github/alarmladder.py
   swap:
-  - '            notice(words)'
-  - '            pass'
+  - '        notice and notice(words)'
+  - '        pass'
   why: G19.470 a spoken alarm is also shown on the screen

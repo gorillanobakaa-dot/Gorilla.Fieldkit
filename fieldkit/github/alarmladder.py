@@ -211,6 +211,14 @@ def _due(c, now, cfg):
     return int((now - c["open"]) // 60)
 
 
+def _on_screen(notice, words):
+    """The same words on the screen: a person who cannot hear sees it. A failure never stops the voice or the inbox."""
+    try:
+        notice and notice(words)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _tell_owner(cause, c, words, age, now, say, inbox_add, d, notice=None):
     """Say it, file it once per episode (until it is filed), write what really happened on the diary line. -> the changes
     to the episode (`escalated`, `spoke`), applied by the caller under the lock; this function never holds it."""
@@ -220,11 +228,7 @@ def _tell_owner(cause, c, words, age, now, say, inbox_add, d, notice=None):
     except Exception as e:  # noqa: BLE001
         spoken = False
         words += f" (not spoken: {e})"[:80]
-    if notice:                                           # the same words on the screen: a person who cannot hear sees it
-        try:
-            notice(words)
-        except Exception:  # noqa: BLE001 - the voice and the inbox still go
-            pass
+    _on_screen(notice, words)
     filed = bool(c.get("escalated"))
     if not filed:
         try:

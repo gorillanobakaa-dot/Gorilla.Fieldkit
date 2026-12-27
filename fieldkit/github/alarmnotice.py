@@ -38,8 +38,8 @@ def show(cause_text, run=None, platform=None):
     cmd = command(text(cause_text), platform)
     try:
         if run is None:
-            import subprocess
-            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            from .. import proc as fkproc
+            fkproc.Popen(cmd, stdin=fkproc.subprocess.DEVNULL, stdout=fkproc.subprocess.DEVNULL, stderr=fkproc.subprocess.DEVNULL)
         else:
             run(cmd)
         return True
