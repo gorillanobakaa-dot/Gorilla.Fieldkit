@@ -1,0 +1,7 @@
+# fieldkit mutate --plan tests/g19_299_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g19_299_one_deadline.py
+- file: fieldkit/method/train.py
+  swap: ['max(0, deadline - clock()), sleep, clock)   # G19.299', 'max_wait_s, sleep, clock)   # G19.299']
+  why: the wait after a re-run is the rest of the deadline
+- file: fieldkit/method/cilocal.py
+  swap: ['if "cannot lock ref" not in str(e) or time.monotonic() >= end:', 'if "cannot lock ref" not in str(e) or time.monotonic() >= end or wait > 10:']
+  why: a locked ref is retried until the deadline

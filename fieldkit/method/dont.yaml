@@ -2291,6 +2291,11 @@ rules:
     cost: "2026-12-27 audit W114, W151: 51 company-wait rows for 50 pull requests since 6 Dec; each waited up to ten minutes on the clock alone."
     do: "company_min defaults to 0: a lone green pull request goes at once. A wait comes back only as a number the owner or a measurement puts in batch.yaml."
     proof: "tests/test_g19_297_company_fact.py"
+  - id: ci.one-deadline-no-second-typed-count
+    dont: "Start a CI wait again with the full time after a re-run, or retry a locked ref a typed three times, or back off on a rate limit where nobody sees it."
+    cost: "2026-12-27 audit (W121, W127, W128): one ci-wait could run about three hours past its budget; a locked ref ended a local CI run after three tries."
+    do: "Pass the remaining deadline (max(0, deadline - clock())) after each re-run; retry a locked ref with back-off until a deadline; say each rate-limit back-off on stderr. A time limit lets only the waiter give up."
+    proof: "tests/test_g19_299_one_deadline.py"
   - id: message.a-skill-never-asks-what-the-mandate-answers
     dont: "Write in a skill page a yes per push the owner-wide mandate already gives, or an item left to a report nobody reads."
     cost: "2026-12-27 audit: the fan control test skill stopped after each PASS for a yes; the autopilot skill left unsure items in a report, so leftovers piled up."
