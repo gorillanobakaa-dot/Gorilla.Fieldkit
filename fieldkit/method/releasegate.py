@@ -81,7 +81,10 @@ def min_hours():
 
 def hotfix_limit():
     limit = _cfg().get("hotfix_limit")
-    return limit if type(limit) is int and limit > 0 else 1
+    if type(limit) is not int or limit <= 0:
+        raise ConfigUnreadable("hotfix_limit in releasegate.yaml is not a positive whole number: "
+                               "fix the hotfix_limit value in releasegate.yaml, then retry")
+    return limit
 
 
 def system_of(tag, systems=None):
@@ -228,7 +231,7 @@ def _reserve_hotfix(slug, tag, why, systems, now, hours, *, candidate_platforms=
         try:
             window = now - hours * 3600
             history = [h for h in _hotfixes() if h["repo"].casefold() == slug.casefold() and h["t"] > window]
-            limit = hotfix_limit()
+            limit = hotfix_cap
             aliases = _cfg().get("systems") or {}
             known_systems = set(aliases.values()) | set(candidate_platforms)
             reserve = set()
@@ -264,13 +267,14 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     them, or None for tests; otherwise gh is asked. Only a release for the SAME system counts. A gh failure fails
     closed."""
     now = time.time() if now is None else now
+    hotfix = hotfix or os.environ.get("FIELDKIT_HOTFIX", "")
     try:
         hours = min_hours() if hours is None else hours
         aliases = _cfg().get("systems") or {}
+        hotfix_cap = hotfix_limit() if hotfix else 0          # W221: a broken limit fails closed, never becomes 1
     except ConfigUnreadable as exc:
         return {"ok": False, "state": "gate-config-unreadable", "tag": tag, "error": str(exc),
                 "next": "fail closed: restore fieldkit/method/releasegate.yaml, then retry"}
-    hotfix = hotfix or os.environ.get("FIELDKIT_HOTFIX", "")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug or ""):      # a local or non-GitHub remote has no GitHub releases to count
         return {"ok": True, "state": "gate-not-github", "tag": tag}
     if last is None:
@@ -303,7 +307,7 @@ def guard(slug, tag="", hotfix="", last=None, now=None, hours=None, *, platforms
     if hotfix:
         if published_only:
             counts = _published_hotfix_quota(rows, blocked, aliases, requested, now, hours)
-            limit = hotfix_limit()
+            limit = hotfix_cap
             for system, count in sorted(counts.items()):
                 if count >= limit:
                     return {"ok": False, "state": "hotfix-used", "tag": tag,
