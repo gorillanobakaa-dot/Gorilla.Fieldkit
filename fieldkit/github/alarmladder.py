@@ -211,7 +211,7 @@ def _due(c, now, cfg):
     return int((now - c["open"]) // 60)
 
 
-def _tell_owner(cause, c, words, age, now, say, inbox_add, d):
+def _tell_owner(cause, c, words, age, now, say, inbox_add, d, notice=None):
     """Say it, file it once per episode (until it is filed), write what really happened on the diary line. -> the changes
     to the episode (`escalated`, `spoke`), applied by the caller under the lock; this function never holds it."""
     out = {"spoke": now}
@@ -220,6 +220,11 @@ def _tell_owner(cause, c, words, age, now, say, inbox_add, d):
     except Exception as e:  # noqa: BLE001
         spoken = False
         words += f" (not spoken: {e})"[:80]
+    if notice:                                           # the same words on the screen: a person who cannot hear sees it
+        try:
+            notice(words)
+        except Exception:  # noqa: BLE001 - the voice and the inbox still go
+            pass
     filed = bool(c.get("escalated"))
     if not filed:
         try:
@@ -247,7 +252,7 @@ def _settle(alarms, now, d, green):
             opened(cause, text, now, d)
 
 
-def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
+def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None, notice=None):
     """One keeper pass. `alarms` = {cause: text with the numbers} of the alarms standing now. `green` = the causes proven
     gone (None: every cause not in `alarms`); an unreadable measurement ends nothing. An open one past escalate_min with no
     action is said and filed; a standing alarm with no episode (installed late, a failed write) gets one.
@@ -259,7 +264,7 @@ def tick(alarms, now, say, inbox_add, d=None, cfg=None, green=None):
         c = _state(d).get(cause)
         age = _due(c, now, cfg)
         if age is not None:
-            done = _tell_owner(cause, c, sentence(text, age, c.get("told", 0), bool(c.get("acted"))), age, now, say, inbox_add, d)
+            done = _tell_owner(cause, c, sentence(text, age, c.get("told", 0), bool(c.get("acted"))), age, now, say, inbox_add, d, notice)
             with _lock(d):                               # reread: an action named while we spoke must survive
                 st = _state(d)
                 st[cause].update(done)

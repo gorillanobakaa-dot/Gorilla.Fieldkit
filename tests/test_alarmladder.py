@@ -182,3 +182,26 @@ def test_an_action_named_while_the_owner_is_told_survives(tmp_path):
     _said_filed(tmp_path, 20, say=say)
     assert L._state(tmp_path)[CAUSE]["acted"] == 21 * MIN
     assert L.chain(tmp_path)["ok"]
+
+
+def test_a_silent_alarm_is_shown_on_the_screen_g19_470(tmp_path):
+    from fieldkit.github import alarmnotice as N
+    _open(tmp_path)
+    shown = []
+    _said_filed(tmp_path, 20, say=lambda w: "not-spoken", notice=shown.append)
+    assert len(shown) == 1 and "Work is slowing down" in shown[0]
+    body = N.text("2 of 8 job places busy")
+    assert len(body.splitlines()) == 3 and "Say to the model" in body
+    assert all(len(x.split()) <= N.MAX_WORDS for x in N.lines("x " * 80))
+
+
+def test_the_notice_asks_each_system_for_its_own_g19_470():
+    from fieldkit.github import alarmnotice as N
+    assert N.command("a b", "linux")[0] == "notify-send"
+    assert N.command("a b", "darwin")[0] == "osascript"
+    assert N.command("it's", "win32")[0] == "powershell" and "it''s" in N.command("it's", "win32")[-1]
+    asked = []
+    assert N.show("c", run=asked.append, platform="linux") and asked[0][-1].count("\n") == 2
+    def missing(cmd):
+        raise FileNotFoundError(cmd)
+    assert N.show("c", run=missing, platform="linux") is False
