@@ -781,6 +781,7 @@ VERIFY_TEXT = """
 An earlier job for {rows} ended with no PR and the keeper closed the row as "already on main". Check that this is true:
 find a commit on main that names the row. If there is one, flip the row DONE in the plan with that commit as evidence.
 If there is none, reopen the row with a note and do the work.
+End with one line: ROWS: ID=done verified: merge commit HASH on main, or ROWS: ID=open:<what is missing>.
 """
 
 
@@ -1156,7 +1157,7 @@ def _last_job_says(p, led, r, rows, live, done_no_pr, ended, now=0):
     _forget_block(rows, r, ended, live)
     mine = rows.get(r["row"]) or {}
     checked = mine.get("verify") and not mine.get("verify_pending")
-    if done_no_pr and checked and not live and _answered(p, led, r, rows, ended):
+    if done_no_pr and checked and not live and _answered(p, led, r, rows, ended, now):
         return WAITS_ANSWERED, done_no_pr
     return "", done_no_pr
 
@@ -1168,7 +1169,7 @@ def _unmerged_request(p, led, row):
     return bool(n) and pr_state(p, n) != "MERGED"
 
 
-def _answered(p, led, r, rows, ended):
+def _answered(p, led, r, rows, ended, now=0):
     """True when the verify job of this row ended with nothing to do and the row says the same as then: the next job would
     be paid for the same answer (2026-12-24: five times in a row for one row). Zero is told once: close the row, or
     write into it what is missing. Changed text is new work. A job that says the row is still open answered nothing."""
@@ -1178,11 +1179,10 @@ def _answered(p, led, r, rows, ended):
         return False
     mine, mark = rows.get(r["row"]) or {}, row_mark(p, r)
     if mine.get("answered_job") != ended[0]:
-        mine = rows[r["row"]] = {**mine, "answered_job": ended[0], "answered_mark": mark}
-        _tell(p, f"slot_fill: row {r['row']} gets no new job. Two jobs found nothing left to do; {ended[0]} says: "
-                 f"{(ended[1].get('note') or 'no note')[:160]}. Close the row with that evidence, or write into it "
-                 "what is missing.")
-    return mine.get("answered_mark") == mark
+        mine = rows[r["row"]] = {**mine, "answered_job": ended[0], "answered_mark": mark, "answered_at": now}
+    # G19.232: never left to a reader. A proof on main closes the row (rule plan_flip); without one the row gets
+    # one job a day, with the verify sentence in its order. No note to Zero is the release.
+    return mine.get("answered_mark") == mark and now - mine.get("answered_at", now) < AGAIN_AFTER_TRIES_S
 
 
 def _gaps_still_there(p, ready, waits):

@@ -119,3 +119,7 @@
   - "or _unmerged_request(p, led, r[\"row\"]):"
   - "or False:"
   why: a row whose pull request is still open or was closed would be read as finished work
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    return mine.get(\"answered_mark\") == mark and now - mine.get(\"answered_at\", now) < AGAIN_AFTER_TRIES_S", "    return mine.get(\"answered_mark\") == mark"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["ROWS: ID=done verified: merge commit HASH on main, or ROWS: ID=open:<what is missing>.", "Say what you found."]
