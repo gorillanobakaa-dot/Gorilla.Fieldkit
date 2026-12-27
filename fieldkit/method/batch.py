@@ -1329,6 +1329,24 @@ def _first_prepared(pre, builder):
     return lambda *a, **k: once.pop() if once else (builder or build)(*a, **k)
 
 
+def _lone_wait(repo, gh, rep, take, pol, base):
+    """-> (fresh, answer): a lone PR whose CI ran before main moved waits for company (answer), or runs fresh."""
+    fresh = False
+    if len(take) == 1:
+        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
+        fresh = needs_fresh_run(moved, pol)
+        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
+            return fresh, dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
+                               "moved since its CI ran, one joined run on the newest main is cheaper than one each")
+    return fresh, None
+
+
+def _solo(gh, rep, take, base):
+    ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
+    return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
+                next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
+
+
 def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
     """The answers that end a run before anything is built: the same refusal again, a lone PR (company wait, solo),
     fewer than two PRs. -> the run's answer, or None when the group is built."""
@@ -1337,17 +1355,11 @@ def _early_stop(repo, gh, rep, take, rows, pol, base, sig):
         return dict(rep, ok=False, state="refused-unchanged", next="the push gates refused these same PR heads on this same "
                     "main and no PR is refused alone: nothing is built until one of them or main changes "
                     "(`fieldkit ship batch status` shows the refusal)")
-    fresh = False
-    if len(take) == 1:
-        moved = gh.main_moved(take[0]["head"], base) if hasattr(gh, "main_moved") else (0, [])
-        fresh = needs_fresh_run(moved, pol)
-        if fresh and (left := company_wait(repo, take[0]["pr"], pol)):
-            return dict(rep, ok=True, state="company-wait", next=f"#{take[0]['pr']} waits {left} min for company: main "
-                        "moved since its CI ran, one joined run on the newest main is cheaper than one each")
+    fresh, early = _lone_wait(repo, gh, rep, take, pol, base)
+    if early:
+        return early
     if len(take) == 1 and not fresh and not take[0].get("auto", True):   # alone, main unchanged where it matters: goes now
-        ok, said = gh.auto_merge(take[0]["pr"], take[0]["head"], base)
-        return dict(rep, ok=ok, state="solo" if ok else "solo-refused", error="" if ok else said,
-                    next=f"#{take[0]['pr']} goes alone: GitHub merges it" if ok else said)
+        return _solo(gh, rep, take, base)
     if len(take) < 2 and not fresh:
         return dict(rep, ok=False, state="nothing-to-batch",
                     next="fewer than 2 PRs are ready: push each with --auto and ci-wait one by one is the way")
