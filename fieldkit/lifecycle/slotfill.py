@@ -48,6 +48,14 @@ REFUSED_AGAIN_S = 3600       # a refused row waits an hour and is tried again: q
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
 
+PASS_ENDS = ("no free slot", "starts when it cools")   # a start not made for the computer's state (full room, heat): the pass ends, no row is marked
+
+
+def ends_pass(what):
+    """True when a start was not made because of the whole computer, not the row (2026-12-27: thirteen rows slept one hour for 86 °C)."""
+    return any(w in what for w in PASS_ENDS)
+
+
 def norm_queue(items):
     """The queue file is a list; an entry is a path (one per line) or {brief, on, title}. -> list of dicts."""
     out = []
@@ -1275,7 +1283,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             out.append(a)
             keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
             continue
-        if "no free slot" in a["what"] or "starts when it cools" in a["what"]:
+        if ends_pass(a["what"]):
             return out + [a]                         # the computer's state, not the row's: no row is marked, the next pass tries again
         if "AlreadyDone" in a["what"]:
             for i in ids:
