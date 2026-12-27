@@ -1027,6 +1027,14 @@ def _end_finished(gid, goal, st, claude, run):
             for jid, w in list(_WORKERS.get(gid, {}).items()) if w["future"].done()]
 
 
+def stall_state(goal, st):
+    """-> ("stall", why), ("no-stall", "") or ("unknown", why): a goal state too bare to judge is never read as fine."""
+    if not isinstance(st, dict) or not all(k in st for k in ("criteria", "jobs", "rounds")):
+        return "unknown", "the goal state has no criteria, jobs or rounds to judge a stall from"
+    why = stall_check(goal, st)
+    return ("stall", why) if why else ("no-stall", "")
+
+
 def stall_check(goal, st):
     """Called before each planner round. -> why the goal stalls, or ''. A goal stalls when STALL_ROUNDS planner rounds
     in a row (goal.json "stall_rounds") met no criterion that was not already met (2026-10-28: one goal ran 16
@@ -1112,8 +1120,8 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
         _actions(gid, goal, st, reg, action, say)
         return _finish(gid, st, "done", "every criterion PASSed (verifier)", inbox_add)
     if st.get("needs_plan"):
-        stalled = stall_check(goal, st)
-        if stalled:
+        kind, stalled = stall_state(goal, st)
+        if kind == "stall":
             return _finish(gid, st, "blocked", stalled, inbox_add)
         if st["rounds"] >= int(goal.get("max_rounds", MAX_ROUNDS)):
             return _finish(gid, st, "blocked", f"{st['rounds']} planner rounds without reaching the criteria", inbox_add)
@@ -1379,6 +1387,11 @@ def unfinished():
                   and (_rj(d / "state.json") or {}).get("status") in ("active", "waiting")) if GOALS.is_dir() else []
 
 
+def governor_wait_s(n):
+    """Wake gap while the machine governor is down: 60 s, doubling, at most 10 min."""
+    return min(60 * 2 ** max(0, n), 600)
+
+
 def _thermal_refusal():
     from ..thermal import keeper
     return keeper.refusal()
@@ -1417,6 +1430,7 @@ def supervise(ids=None, once=False, sleep=time.sleep, now=time.time, say=print, 
     goal_peer.beat("start", now)
     born = set(unfinished())           # a goal created after the start joins even when the supervisor was given ids
     last_line = {}
+    hot_said, hot_n = None, 0
     try:
         while True:
             goals = [g for g in (ids or unfinished())]
@@ -1425,12 +1439,16 @@ def supervise(ids=None, once=False, sleep=time.sleep, now=time.time, say=print, 
                 return 0
             hot = _thermal_refusal()
             if hot:                            # 2026-11-02: no worker starts while the machine governor is down
-                say(f"SUPERVISOR: no job starts: {hot}")
+                if hot != hot_said:            # one line per change, not per wake
+                    say(f"SUPERVISOR: no job starts: {hot}")
+                    hot_said = hot
                 heartbeat(now, "governor down")
                 if once:
                     return 0
-                sleep(60)
+                sleep(governor_wait_s(hot_n))
+                hot_n += 1
                 continue
+            hot_said, hot_n = None, 0
             waits, progressed = [], False
             round_t0 = now()
             idle0 = {g: _goal_idle(g) for g in goals}
