@@ -143,7 +143,7 @@ gates:
   fn: fieldkit.who.license:gate
   when: ["fieldkit/who/who.yaml", "fieldkit/mandate/owner-wide.prereqs.yaml", "fieldkit/who/license.py"]
   reads: ["fieldkit/who/who.yaml", "fieldkit/mandate/owner-wide.prereqs.yaml"]
-  fix: "take the program the finding names out of fieldkit/who/who.yaml, or name it in the `what` of the line sysinternals-license in fieldkit/mandate/owner-wide.prereqs.yaml in the same change; that line is the owner's: ask with `fieldkit inbox add` first"
+  fix: "take the program the finding names out of fieldkit/who/who.yaml, or name it in the `what` of the line sysinternals-license in fieldkit/mandate/owner-wide.prereqs.yaml in the same change; a program the line already names passes with no inbox item; naming a new one changes the owner's line: ask with `fieldkit inbox add` first"
   source: "PR 3328 (2026-12-25): five programs with a license were added to who.yaml alone; tests/test_who_license.py said so in CI, behind two other red tests, hours after the push"
   timeout: 20
 
