@@ -48,7 +48,12 @@ def save_woken(ids):
     heldfile.replace_quiet(tmp, p)
 
 
-def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_S, traffic=("msg",)):
+def _ripe(waited, age, max_age):
+    """A note is ripe when it has waited `age` s and is not older than `max_age` (None: no limit)."""
+    return waited >= age and (max_age is None or waited <= max_age)
+
+
+def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_S, traffic=("msg",), max_age=MAX_AGE_S):
     """Pure. -> [{station, host_session, id, at}] for every note addressed to ONE station (not a broadcast) that the
     station's ear has not read, older than `age` s, not yet woken. `stations`: {sid: rec} (net-stations.json);
     `ears`: {sid: {"state": running|stopped|never, "heard": offset}}; `entries`: [(offset_after_line, entry)].
@@ -68,7 +73,7 @@ def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_
         if heard is not None and off <= int(heard):
             continue
         waited = now - float(e.get("ts") or now)
-        if waited < age or waited > MAX_AGE_S or e.get("id") in seen:
+        if not _ripe(waited, age, max_age) or e.get("id") in seen:
             continue
         pending.setdefault(sid, {}).setdefault(e.get("id"), e.get("at", ""))
 
@@ -115,11 +120,31 @@ def scan(now=None):
         st = {s: r for s, r in st.items() if s in ears}
         since = min([int(e["heard"]) for e in ears.values() if e.get("heard") is not None] or [0])
         # notes older than MAX_AGE_S never wake: skip them by byte offset instead of parsing the whole history
-        since = max(since, net.offset_since(now - MAX_AGE_S))
+        # G19.313: only the first run (no woken file yet) skips history; later an unread old note still wakes once
+        first = not woken_path().exists()
+        if first:
+            since = max(since, net.offset_since(now - MAX_AGE_S))
         rows = net.iter_entries(min(since, net.log_size()), max_bytes=TAIL_BYTES)
-        return zero, waiting(st, ears, rows, zero, now, load_woken())
-    except Exception:  # noqa: BLE001
+        return zero, waiting(st, ears, rows, zero, now, load_woken(), max_age=MAX_AGE_S if first else None)
+    except Exception as e:  # noqa: BLE001
+        _say_scan_failed(e)
         return None, []
+
+
+def _say_scan_failed(exc):
+    """G19.313 W165: a failed scan is written to the ear log, so `nothing waiting` is never a silent guess."""
+    global last_scan_error
+    last_scan_error = f"{type(exc).__name__}: {exc}"
+    try:
+        p = woken_path().parent / "scan.log"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} ear scan FAILED: {last_scan_error}\n")
+    except OSError:
+        pass
+
+
+last_scan_error = None
 
 
 def rate_path():
@@ -170,7 +195,7 @@ def group(items):
 
 def run(now=None, send=None):
     """Find the waiting notes and write ONE WAKE note to Zero per session per WAKE_WINDOW_S, at most MAX_WAKES_PER_RUN
-    per pass (I-58). Every note found is marked woken, sent or folded. -> the wakes sent (the first note of each
+    per pass (I-58). A note is marked woken only once its wake is sent; one held by the cap, the rate limit or the cost guard waits for the next pass. -> the wakes sent (the first note of each
     session, with "more" = the other notes it covers)."""
     from ..zero import net
     now = time.time() if now is None else now
@@ -181,7 +206,7 @@ def run(now=None, send=None):
     from ..lifecycle import costguard
     done, rate, sent = load_woken(), load_rate(), []
     for target, ws in group(items):
-        done.update(w["id"] for w in ws)
+        # G19.313: a note is marked woken only when its wake was sent; held ones wait for the next pass
         if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate):
             if len(sent) >= MAX_WAKES_PER_RUN:
                 r = rate.setdefault(target, {"last": 0, "sent": 0, "suppressed": 0})
@@ -192,6 +217,7 @@ def run(now=None, send=None):
             continue                                  # G11.40: a cold or oversized session is not woken
         send(wake_text(w))
         sent.append(w)
+        done.update(x["id"] for x in ws)
     save_woken(done)
     save_rate(rate)
     return sent

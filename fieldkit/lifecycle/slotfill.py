@@ -517,6 +517,20 @@ def died_before_model(t):
         t.get("model_ran") is False or bool(NEVER_RAN.search(str(t.get("note") or ""))))
 
 
+def real_tries(led, row, mine, ltries):
+    """The tries a row really used. The keeper counts a try at every START; a job that never reached the row, or that
+    died before a model ran, used none. 2026-12-27: 27 open rows stood for a day as "all tries used" with one to three
+    real tries each, because jobs of several rows were counted for every row they named."""
+    kept = mine.get("tries", 0)
+    if kept <= ltries or kept < MAX_TRIES:           # the rare case only: one more pass over the ledger per stuck row
+        return max(kept, ltries)
+    from . import batchrows
+    since = mine.get("reset_at", 0)
+    spared = sum(1 for t in led.values() if row in _row_ids_cached(str(t.get("brief") or "")) and _epoch(t.get("at")) > since
+                 and (died_before_model(t) or batchrows.passed_over(t.get("note") or "", row)))
+    return max(ltries, kept - spared)
+
+
 def pr_waits(p, n):
     """True while the job's PR is open or merged (rule plan_flip flips the row). A PR CLOSED unmerged waits for
     nothing: the row starts again as a new try. 2026-12-15: 8 rows sat for days behind closed PRs
@@ -1258,9 +1272,10 @@ def rule_slot_fill(p, cfg, st, ctx):
     for r in open_rows_now:
         mine = rows.get(r["row"]) or {}
         live, ltries, done_no_pr, ended = ledger_look(ctx["led"], r["row"], mine.get("reset_at", 0), mine.get("job") or "")
-        if ltries > mine.get("tries", 0):
-            mine = rows[r["row"]] = {**mine, "tries": ltries, "at": mine.get("at") or ctx["now"]}   # the ledger
-                                                     # remembers starts the keeper state lost
+        tries = real_tries(ctx["led"], r["row"], mine, ltries)
+        if tries != mine.get("tries", 0):
+            mine = rows[r["row"]] = {**mine, "tries": tries, "at": mine.get("at") or ctx["now"]}   # the ledger remembers
+                                                     # starts the keeper state lost, and starts that used no try
         waits_for, done_no_pr = _last_job_says(p, ctx["led"], r, rows, live, done_no_pr, ended, ctx["now"])
         mine = rows.get(r["row"]) or {}
         if waits_for:
