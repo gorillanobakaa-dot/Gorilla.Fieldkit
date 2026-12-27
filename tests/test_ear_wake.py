@@ -102,3 +102,32 @@ def test_stream_preserves_byte_offsets_and_list_api(tmp_path, monkeypatch):
     rows = [(len(first), {"text": "café"}), (len(first + tail), {"id": "b"})]
     assert net.entries() == rows
     assert list(net.iter_entries(len(first))) == rows[1:]
+
+
+def test_g19_313_a_note_skipped_by_the_cap_is_woken_on_the_next_pass(monkeypatch, tmp_path):
+    monkeypatch.setattr(ew, "woken_path", lambda: tmp_path / "woken.json")
+    n = ew.MAX_WAKES_PER_RUN + 2
+    items = [{"station": f"s{i}", "host_session": f"h{i}", "id": f"M{i}", "at": "t"} for i in range(n)]
+    monkeypatch.setattr(ew, "scan", lambda now=None: ("z", [w for w in items if w["id"] not in ew.load_woken()]))
+    sent = []
+    assert len(ew.run(now=NOW, send=sent.append)) == ew.MAX_WAKES_PER_RUN
+    assert len(ew.load_woken()) == ew.MAX_WAKES_PER_RUN          # the two held notes are NOT marked
+    assert len(ew.run(now=NOW, send=sent.append)) == 2           # and are woken on the next pass
+    assert len(sent) == n
+
+
+def test_g19_313_an_unread_note_older_than_a_day_wakes_after_the_first_run():
+    es = [(20, entry("claude:a@H", NOW - ew.MAX_AGE_S - 5, "OLD"))]
+    stations = {"claude:a@H": {"host_session": "local_a"}, "claude:z@H": {}}
+    ears = {"claude:a@H": {"state": "stopped", "heard": 10}}
+    assert ew.waiting(stations, ears, es, "claude:z@H", NOW) == []
+    assert [w["id"] for w in ew.waiting(stations, ears, es, "claude:z@H", NOW, max_age=None)] == ["OLD"]
+
+
+def test_g19_313_a_failed_scan_leaves_a_line(monkeypatch, tmp_path):
+    from fieldkit.zero import net
+    monkeypatch.setattr(ew, "woken_path", lambda: tmp_path / "ears" / "woken.json")
+    monkeypatch.setattr(net, "load_net", lambda: (_ for _ in ()).throw(ValueError("torn")))
+    assert ew.scan(NOW) == (None, [])
+    assert "ValueError: torn" in (tmp_path / "ears" / "scan.log").read_text(encoding="utf-8")
+    assert "torn" in ew.last_scan_error

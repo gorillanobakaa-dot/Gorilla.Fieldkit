@@ -4896,7 +4896,7 @@ tools:
   effects: [network]
   safety: safe
   output: own
-  exits: {0: "nothing is held", 1: "NOT CHECKED: GitHub could not be read", 2: "bad usage", 3: "a job is HELD"}
+  exits: {0: "nothing is held", 1: "NOT CHECKED: GitHub, or only the annotations of a running job, could not be read", 2: "bad usage", 3: "a job is HELD"}
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   person:

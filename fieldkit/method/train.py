@@ -226,6 +226,7 @@ class GH:
                 if rc and wait is None and RATE_LIMITED.search(err):
                     self.rate_spent = True
                 return rc, out, err
+            print(f"gh rate limit: backing off {wait} s before asking again (RATE_WAITS)", file=sys.stderr)   # G19.299: seen, not silent
             self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
 
     def _json(self, *args):
@@ -1117,20 +1118,21 @@ NO_CI_GRACE_S = 600
 HELD_LOOK_S = 300           # a wait looks for a held job at most this often (two reads of GitHub)
 
 
-def _held_look(gh, head, said, look_at, state, clock):
+def _held_look(say, look_at, live, clock):
     """-> when to look next; at most every HELD_LOOK_S, and only on the real gh once the wait has begun."""
-    shared, waited = state
-    if shared is None or not waited or clock() < look_at:
+    if not live or clock() < look_at:
         return look_at
-    _say_held(gh, head, said)
+    say()
     return clock() + HELD_LOOK_S
 
 
-def _say_held(gh, head, said):
-    """G19.230: print the line of each job that turned HELD, once (fieldkit gh why); a look never ends the wait."""
+def _say_held(gh, said, head="", run_id=None):
+    """G19.230: print the line of each job that turned HELD, once (fieldkit gh why), for a commit or for one run; a
+    look never ends the wait."""
     try:
         from ..github import ghcore, why
-        for line in why.held_lines(ghcore.reader(), gh.slug, head, said, root=gh.repo):
+        ask, what = (why.held_in_run, run_id) if run_id else (why.held_lines, head)
+        for line in ask(ghcore.reader(), gh.slug, what, said, root=gh.repo):
             print(line, file=sys.stderr)
     except Exception:  # noqa: BLE001
         pass
@@ -1147,8 +1149,8 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
     said, look_at = set(), start + HELD_LOOK_S
     while True:
-        look_at = _held_look(gh, head, said, look_at, (shared, waited), clock)     # G19.230
         if shared is not None and waited:
+            look_at = _held_look(lambda: _say_held(gh, said, head=head), look_at, True, clock)     # G19.230
             from . import ciwatch
             if ciwatch.pr_hint(shared(), n, head) == "pending":
                 if end - clock() <= 0:
@@ -1235,7 +1237,23 @@ def _base_and_job(gh, head, base):
 
 
 REQUIRED_POLL_S = 15
-RERUN_POLLS, RERUN_POLL_S = 20, 15                     # P9: up to 5 min for a re-run to leave the red state
+RERUN_SETTLE_S = 300                                   # longest wait for a re-run to leave red (a time, never a count)
+RERUN_POLL_S = 15                                      # first look after a re-run; doubles to 120 s, then until the deadline
+
+
+def rerun_started(gh, head, sleep, clock, deadline, n=None):
+    """G19.299 W120: wait until the re-run has put the head's run back to queued (red left), with a growing pause
+    and no typed count: only the caller's deadline ends the wait. -> False when the PR changed (n given)."""
+    pause = RERUN_POLL_S
+    while True:
+        if n is not None:
+            cur = gh.pr(n)
+            if cur.get("state") != "OPEN" or cur["headRefOid"] != head:
+                return False
+        if gh.ci_state(head)[0] != "red" or clock() >= deadline:
+            return True
+        sleep(pause)
+        pause = min(120, pause * 2)
 NOT_REGISTERED = re.compile(r"required status check|are expected|expected\b.*\bcheck", re.I)
 
 
@@ -1417,11 +1435,11 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
         if not inf or not hasattr(gh, "rerun_failed"):
             break
         k = strikes.infra_reruns(r["branch"], head) + 1
-        if k > strikes.INFRA_RERUNS:
+        if clock() + strikes.infra_backoff(k) >= deadline:   # G19.299 W126: only the budget ends the re-runs, never a count
             strikes.record_infra(r["branch"], head, f"gave up: {inf}", pr=n, gave_up=True)
             return dict(r, ok=False, state="infra", log=log, reruns=reruns,
-                        why=f"runner infrastructure, not counted: {inf} ({strikes.INFRA_RERUNS} automatic re-runs "
-                            f"used on this head)",
+                        why=f"runner infrastructure, not counted: {inf} ({k - 1} automatic re-runs used; the wait "
+                            f"budget ends before the next one)",
                         next=f"the runner is still down: the same CI locally counts (owner 2026-11-11): "
                              f"fieldkit ship ci-local {n}")
         sleep(strikes.infra_backoff(k))
@@ -1435,14 +1453,9 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
             return dict(r, ok=False, state="infra", log=log, reruns=reruns,
                         why=f"runner infrastructure, not counted: {inf}; the re-run was refused: {msg}",
                         next=f"re-run the failed jobs by hand, then ci-wait {n} again")
-        for _ in range(RERUN_POLLS):                    # the re-run puts the workflow run back to queued
-            sleep(RERUN_POLL_S)
-            current = gh.pr(n)
-            if current.get("state") != "OPEN" or current["headRefOid"] != head:
-                return dict(r, ok=False, state="pr-changed", why="the PR changed during the runner retry")
-            if gh.ci_state(head)[0] != "red":
-                break
-        state, why = wait_green(gh, n, head, max_wait_s, sleep, clock)
+        if not rerun_started(gh, head, sleep, clock, min(deadline, clock() + RERUN_SETTLE_S), n=n):
+            return dict(r, ok=False, state="pr-changed", why="the PR changed during the runner retry")
+        state, why = wait_green(gh, n, head, max(0, deadline - clock()), sleep, clock)   # G19.299: the rest, not the whole
     r.update(state=state, why=why)
     if reruns:
         r["reruns"] = reruns
@@ -1635,12 +1648,14 @@ def latest_run_id(gh, workflow):
 def wait_run(gh, run_id, max_wait_s=3600, sleep=time.sleep, clock=time.monotonic):
     """`ship ci-wait --run ID`: wait until the workflow run has completed (any ref, dispatched or pushed). ok only on
     conclusion success; on failure the failed job is named. Long horizon: only the waiter gives up (max_wait_s,
-    state pending); the run is never cancelled or re-run."""
+    state pending); the run is never cancelled or re-run. A job that turns HELD is said once (G19.230)."""
     end = clock() + max_wait_s
+    said, look_at, live = set(), clock() + HELD_LOOK_S, getattr(gh, "run", None) is fkproc.run
     while True:
         d = gh._json("run", "view", str(run_id), "-R", gh.slug, "--json", "status,conclusion,url,workflowName,headSha,jobs") or {}
         if d.get("status") == "completed" or clock() >= end:
             break
+        look_at = _held_look(lambda: _say_held(gh, said, run_id=run_id), look_at, live, clock)
         sleep(max(0, min(RUN_POLL_S, end - clock())))
     out = {"ok": False, "state": "pending", "pr": f"run {run_id}", "branch": d.get("workflowName", ""),
            "head": d.get("headSha", ""), "run": run_id, "url": d.get("url", ""), "log": []}

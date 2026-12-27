@@ -1079,7 +1079,7 @@ def test_a_started_run_leaves_what_it_said_and_status_shows_the_end_of_it(monkey
     run = batchwatch.last_run(alive=lambda pid: False)
     assert run["pid"] == 77 and run["alive"] is False and run["tail"][-1] == "Traceback: the reason"
     assert sum(len(x) for x in run["tail"]) <= 2000, "the end of the file, never all of it"
-    monkeypatch.setattr(batch, "read_journal", lambda repo: [])
+    monkeypatch.setattr(batch, "read_journal", lambda repo, last=0: [])
     said = batch.status_lines(dict(batch.status("."), run=run))
     assert said[0] == "no batch yet" and "pid 77, ended" in said[1] and said[-1] == "  Traceback: the reason"
     assert batch.status_lines({"last": [], "run": None}) == ["no batch yet"]
@@ -1495,6 +1495,36 @@ def test_status_says_how_old_the_run_words_are_and_the_minutes_left_now(monkeypa
     assert any("last written 5 min ago" in x for x in out) and "#7 waits 6 min more for company" in " ".join(out)
 
 
+def test_g19_459_a_closed_batch_of_real_merges_is_not_lost_while_its_members_are_open_or_merged(world):
+    """2026-12-27 18:36: batch #3648 was closed after one member was dropped; its ten other members were open and merged
+    20 minutes later in the next batch. The daily rule called it lost ("lacks 39 commits") and wrote a repair row. The
+    test before this one built a batch of one plain commit; a real one merges each member's own commits in."""
+    bare = world["bare"]
+    main = git(bare, "rev-parse", "main")
+
+    def tree(parents, msg):
+        return git(bare, "commit-tree", "main^{tree}", *[x for p in parents for x in ("-p", p)], "-m", msg)
+    tip = main
+    for n in (50, 51):
+        work = tree([tree([main], f"work of {n}, first commit")], f"work of {n}, second commit")
+        tip = tree([tip, work], f"Merge PR #{n} (a-{n}) into the batch")
+    git(bare, "update-ref", "refs/pull/1/head", tip)
+    gh = ClosedGH([(1, tip, "night/batch-1")])
+    gh.states = {50: "MERGED", 51: "OPEN"}
+    assert _found(world["repo"], gh) == []
+    gh.states = {50: "MERGED", 51: "CLOSED"}                      # a member nobody carries: the loss is still named
+    assert [x.split(":")[0] for x in _found(world["repo"], gh)] == ["LOST #1"]
+
+
+def test_g19_298_members_of_a_stuck_or_infra_red_batch_get_a_row_and_go_on(world):
+    repo, gh = world["repo"], world["gh"]
+    batch.release_members(repo, gh, [{"pr": 7, "head": "h7"}, {"pr": 8, "head": "h8"}], 99, "ci-runner-dns")
+    rows = [r for r in batch.read_journal(repo) if r["kind"] == "released"]
+    assert [(r["pr"], r["batch"]) for r in rows] == [(7, 99), (8, 99)]          # each member has its own row
+    assert sorted(n for n, _ in gh.comments) == [7, 8]
+    assert not batch._dropped_heads(batch.read_journal(repo), batch.gates_sig(repo))   # released is not dropped
+
+
 def test_a_batch_merged_by_github_gets_its_merged_row(world):
     """G19.294: auto-merge merged batch #7 after its run ended; no row said so, and an open one stays unwritten."""
     repo = world["repo"]
@@ -1511,3 +1541,19 @@ def test_a_batch_merged_by_github_gets_its_merged_row(world):
     rows = [r for r in batch.read_journal(repo) if r["kind"] == "merged"]
     assert [(r["pr"], r["members"]) for r in rows] == [(7, [1, 2])]
     assert batch.note_merged(repo, GH()) == []          # written once
+
+
+def test_g19_301_a_not_collected_row_is_written_once_per_reason(world, monkeypatch):
+    repo = world["repo"]
+    left = [{"pr": 5, "why": "its own CI is red"}]
+    for _ in range(3):                                           # three passes, the same reason
+        batch.journal_left(repo, batch.read_journal(repo), left)
+    assert [r["pr"] for r in batch.read_journal(repo) if r["kind"] == "not-collected"] == [5]
+    batch.journal_left(repo, batch.read_journal(repo), [{"pr": 5, "why": "draft"}])      # a changed reason is written
+    assert len([r for r in batch.read_journal(repo) if r["kind"] == "not-collected"]) == 2
+    # the company wait finds a first sight that lies beyond the tail by reading the whole journal
+    monkeypatch.setattr(batch, "TAIL_ROWS", 2)
+    batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0)
+    for i in range(5):
+        batch.journal(repo, "x", i=i)
+    assert batch.company_wait(repo, 9, {"company_min": 10}, now=1000.0 + 300) == 5          # 10 min wait, 5 min gone

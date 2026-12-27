@@ -196,8 +196,9 @@ def test_the_workflow_runs_the_packs_and_both_required_statuses_wait_for_them():
     pack, gate = wf["e2e-pack"], wf["test"]
     assert pack["strategy"]["fail-fast"] is False and "fromJSON(needs.selection.outputs.e2e_pack)" in pack["strategy"]["matrix"]["include"]
     assert pack["runs-on"] == "${{ matrix.os }}" and pack["steps"][0]["with"] == {"fetch-depth": "${{ matrix.depth }}"}
-    assert pack["steps"][2]["run"] == 'python -m pip install -e "${{ matrix.install }}"'
-    assert pack["steps"][3]["run"] == 'python .github/ci_e2e_run.py "${{ matrix.jobs }}"'
+    assert pack["steps"][2] == {"uses": "./.github/actions/pip-cache"}       # the cache step comes before the install
+    assert pack["steps"][3]["run"] == 'python -m pip install -e "${{ matrix.install }}"'
+    assert pack["steps"][4]["run"] == 'python .github/ci_e2e_run.py "${{ matrix.jobs }}"'
     assert "needs.selection.outputs.e2e_pack != '[]'" in pack["if"]
     assert wf["selection"]["outputs"]["e2e_pack"] == "${{ steps.plan.outputs.e2e_pack }}"
     assert "e2e-pack" in gate["needs"]
