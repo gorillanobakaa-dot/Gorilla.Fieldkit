@@ -27,8 +27,8 @@
   why: the push gate lets a branch push a row whose number main already holds (G19.187)
 - file: fieldkit/planrows.py
   swap:
-  - '    clash = {i: n for i, n in clash.items() if n}'
-  - '    clash = {}'
+  - '    return {i: n for i, n in out.items() if n}'
+  - '    return {}'
   why: a row id another open pull request already adds passes the push gate (G19.219)
 - file: fieldkit/planrows.py
   swap:
