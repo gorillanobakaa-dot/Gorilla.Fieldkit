@@ -140,14 +140,16 @@ def _line(r, sib, b):
         head += f"; finished siblings took {_min(min(sib))}" + (f" to {_min(max(sib))}" if _min(max(sib)) != _min(min(sib)) else "")
     if r["verdict"] == "RUNNING":
         return head + (f"; ends by itself by {_clock(r['ends_at'])}" if r["ends_at"] else "")
-    if r["annotation"]:
-        head += f"; GitHub shows: {r['annotation']}"
-    if r["passed"]:
-        head += "; passed " + " and ".join(r["passed"])
-    if r["ends_at"]:
-        late = "ended by now if its own programs obey" if r["ends_at"] < time.time() else "ends by itself"
-        head += f"; {late} at {_clock(r['ends_at'])} (step budget {_min(b['step_s'])}; no test runs over {_min(b['test_s'] or 0)})"
-    return head
+    head += (f"; GitHub shows: {r['annotation']}" if r["annotation"] else "")
+    head += ("; passed " + " and ".join(r["passed"]) if r["passed"] else "")
+    return head + _ends(r["ends_at"], b)
+
+
+def _ends(ends_at, b):
+    if not ends_at:
+        return ""
+    late = "ended by now if its own programs obey" if ends_at < time.time() else "ends by itself"
+    return f"; {late} at {_clock(ends_at)} (step budget {_min(b['step_s'])}; no test runs over {_min(b['test_s'] or 0)})"
 
 
 # ---- reading GitHub ------------------------------------------------------------------------------------------------
@@ -256,6 +258,12 @@ def next_step(res):
     return "nothing is held: wait (fk ci), or look elsewhere with fk gh"
 
 
+def _usage(asked):
+    print(__doc__.split("\n\n")[0] + "\nUsage: fieldkit gh why RUN-or-PR [--repo FOLDER] [--json]")
+    print("NEXT: fk why-held 12345 --repo .")
+    return 0 if asked else 2
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit gh why", add_help=False)
@@ -265,9 +273,7 @@ def main(argv=None):
     ap.add_argument("-h", "--help", action="store_true")
     a, rest = ap.parse_known_args(argv if argv is not None else sys.argv[1:])
     if a.help or rest or not (a.target or "").isdigit():
-        print(__doc__.split("\n\n")[0] + "\nUsage: fieldkit gh why RUN-or-PR [--repo FOLDER] [--json]")
-        print("NEXT: fk why-held 12345 --repo .")
-        return 0 if a.help else 2
+        return _usage(a.help)
     try:
         res = why(a.target, a.repo)
     except Stop as e:
