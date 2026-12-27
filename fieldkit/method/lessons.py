@@ -453,6 +453,14 @@ def _cmd_learned(a):
     return 3 if res["not_checked"] else 0
 
 
+def _cmd_brakes(a):
+    from . import brakes
+    rows, known = brakes.scan(), brakes.baseline()
+    fresh = brakes.new_bare(rows, known)
+    print(json.dumps({"brakes": rows, "new_without_reason": fresh}) if a.json else "\n".join(brakes.lines(rows, known)))
+    return 3 if fresh else 0
+
+
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
@@ -503,15 +511,9 @@ def main(argv=None, prog="fieldkit lessons"):
             from fieldkit.ui import layout
             layout.say(mistakes.dont_lines(words, rules))
         return 0
-    if a.action == "learned":
-        return _cmd_learned(a)
-    if a.action == "brakes":
-        from . import brakes
-        rows = brakes.scan()
-        known = brakes.baseline()
-        fresh = brakes.new_bare(rows, known)
-        print(json.dumps({"brakes": rows, "new_without_reason": fresh}) if a.json else "\n".join(brakes.lines(rows, known)))
-        return 3 if fresh else 0
+    own = {"learned": _cmd_learned, "brakes": _cmd_brakes}.get(a.action)
+    if own:
+        return own(a)
     if a.action == "mistake":
         from . import mistakes
         if len(a.text) != 1:
