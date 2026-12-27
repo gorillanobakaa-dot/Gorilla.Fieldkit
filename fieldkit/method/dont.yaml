@@ -2086,3 +2086,8 @@ rules:
     cost: "2026-12-27: a test mandate from October ended in a day; every session got the renew command once a day for a week and one handed it to the owner as a chore, while the owner-wide mandate covered the repository for six more weeks."
     do: "A warning that sends someone to the owner first checks that the step changes something. `fieldkit mandate status` is silent for a covered mandate, or says NOT an owner step and names the doors that close with it. Cookbook: a-mandate-ends-soon."
     proof: "tests/test_mandate_upkeep.py"
+  - id: ci.a-merged-batch-has-its-merged-line
+    dont: "Write the journal line for a merge only on the path where this process saw the merge happen."
+    cost: "2026-12-27: batch pull request 3527 merged on GitHub and .git/fieldkit/batch.jsonl held no line with its number; a wait on the merged line ran 90 minutes. batch.run wrote the line only after its own wait saw green; a wait that gave up left the batch open with auto-merge on, GitHub merged it later, and a process that ended left not even the number."
+    do: "Note what was opened before waiting (journal kind opened, with the members). At its next run the train asks GitHub once about each opened batch that has no end and writes the merged or closed line then, marked late (batch.settle_merged). Bounded by the open batches, never by a clock. Cookbook: batch-merged-no-line."
+    proof: "tests/test_train_merged_line.py"

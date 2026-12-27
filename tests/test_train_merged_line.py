@@ -6,6 +6,8 @@ import pytest
 
 from fieldkit.method import batch
 
+from tests.test_batch import POL, world  # noqa: F401 - the fixture: a real small repository and a fake GitHub
+
 
 class GH:
     """GitHub's word on each pull request; `asked` counts the questions."""
@@ -59,3 +61,20 @@ def test_a_batch_the_train_merged_itself_is_not_asked_about(rows):
 def test_no_answer_from_github_writes_nothing(rows):
     batch.journal(".", "opened", pr=5, branch="night/batch-5", members=[1])
     assert batch.settle_merged(".", GH({})) == [] and [x["kind"] for x in rows()] == ["opened"]
+
+
+def test_the_train_notes_the_batch_it_opened_and_its_next_run_writes_the_merge(world):  # noqa: F811
+    """Through batch.run: the wait gives up, GitHub merges the batch afterwards, the next run writes the line."""
+    w, gh = world, world["gh"]
+    w["pr"](1, "feat/a", card="a.txt")
+    w["pr"](2, "feat/b", card="b.txt")
+    r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": False, "state": "timeout"})
+    assert r["state"] == "timeout", r
+    opened = [x for x in batch.read_journal(w["repo"]) if x["kind"] == "opened"]
+    assert len(opened) == 1 and sorted(opened[0]["members"]) == [1, 2] and opened[0]["pr"] in gh.auto
+    assert not [x for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"]
+    for n in (1, 2, opened[0]["pr"]):
+        gh.prs_[n]["state"] = "MERGED"                   # GitHub's auto-merge did it while nobody waited
+    batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
+    merged = [x for x in batch.read_journal(w["repo"]) if x["kind"] == "merged"]
+    assert [(x["pr"], sorted(x["members"]), x.get("late")) for x in merged] == [(opened[0]["pr"], [1, 2], True)]
