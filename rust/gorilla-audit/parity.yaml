@@ -6900,8 +6900,10 @@ commands:
     - id: kpi:fn:kpi._untold_again
       kind: routine
       what: fieldkit/github/kpi.py::_untold_again
-      status: gap
+      status: keep-python
       wave: 2
+      why: it is the computing pass (reads GitHub, the keeper's ports, the cost guard and sessions); the Rust verb reads what that pass saved
+        and judges facts it is given
     - id: kpi:fn:kpi.alarm_text
       kind: routine
       what: fieldkit/github/kpi.py::alarm_text
