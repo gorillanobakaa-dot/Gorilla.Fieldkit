@@ -184,6 +184,16 @@ rules:
     cost: "24 of 87 open rows held until somebody edited their text, 2 of 4 job places empty (2026-12-23, 12:20)."
     do: "Read the job's own reason: not reached means the row goes to the next job with no try lost; the brief names the word (blocked:not-reached)."
     proof: tests/test_row_never_reached.py
+  - id: loop.a-wait-has-someone-who-ends-it
+    dont: "Let a brief wait under a limit with no count of how many wait, or swallow the error of a start that failed and try it again at every sweep."
+    cost: "costguard.start_pending (audit G19.231, W78 W96): 6 fresh jobs a day, the rest waited, and a failing start left no line."
+    do: "The keeper's rule start_pending runs the sweep; a changed count of waiting briefs and the first failed start of a brief each day are written to the cost ledger (kinds waiting, start_failed)."
+    proof: tests/test_costguard.py
+  - id: loop.a-mark-is-read-again
+    dont: "Mark a job done for the keeper because its note names an owner item, and never read that item again."
+    cost: "keeper.rule_died_restart (audit G19.231, W5): a blocked job naming an inbox item stayed marked for ever, whatever the owner answered."
+    do: "The mark records the item number (st owner_wait); each pass reads the item again, and when it is no longer open the mark clears and the job restarts (keeper._reopen_owner_waits)."
+    proof: tests/test_no_double_jobs.py
   - id: loop.a-sent-back-job-is-followed
     dont: "Leave a job the reviewer sent back with nobody to do the second round."
     cost: "2026-12-23, the ledger: 12 jobs ended failed with the reviewer's send-back in 21 hours and no rule followed them; three had no later job at all, one for 17 hours. The restart rule took only a failed acceptance command, and only with work left in a job folder that was already gone."
@@ -2401,6 +2411,21 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: message.the-woken-mark-comes-after-the-send
+    dont: "Mark a note woken before the cap, the rate limit or the cost guard decide, skip every note older than a day for ever, or read a failed scan as nothing waiting."
+    cost: "2026-12-27 whole-code audit W159, W163, W164, W165: a note held back in one pass was never offered again; a failed scan wrote no line."
+    do: "Mark a note woken only when its wake was sent; a held note waits for the next pass. Only the first run skips history. A failed scan writes a line to ears/scan.log."
+    proof: "tests/test_ear_wake.py"
+  - id: code.a-promise-of-the-next-run-has-code-behind-it
+    dont: "Print 'it is put in place at the next run' (or 'tried again later') when no code of a next run does it."
+    cost: "2026-12-27 audit W156: a file held open got its new text parked in NAME.new with that promise, and nothing ever moved it; the change stayed unsaved."
+    do: "Every promised later step has a caller: heldfile.settle_parked runs in the keeper's daily pass, puts each parked NAME.new in place once its holder is gone and journals 'settled'."
+    proof: "tests/test_heldfile.py"
+  - id: loop.a-send-over-the-cap-is-queued
+    dont: "Refuse a net note because the sender passed 6 sends a minute, and leave the sender to try again."
+    cost: "2026-12-27 audit W58/W59: net.send raised 'wait' over the cap; a burst of notes waited or was never delivered. The cap itself (6 a minute) was never measured."
+    do: "A note over the cap goes into the outbox file (net-outbox.jsonl) and is sent in order at the next free place (net.drain_outbox); the sender reads 'QUEUED, place N'. A note that fails stays queued with its tries."
+    proof: "tests/test_zero_net.py"
   - id: gate.a-batch-is-not-a-second-user-of-a-row-id
     dont: "Count the merge train's own batch pull request as a second user of a plan row id."
     cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
@@ -2411,3 +2436,38 @@ rules:
     cost: "2026-12-27: the repair for 34 frozen plan rows was pushed at 21:19. The keeper ran the old code until the owner asked at 21:50 why nobody had put it into the local copy; job places stood at 52 % for two hours. Nothing had stopped Zero: no tool did it, so it depended on a model thinking of it."
     do: "`fieldkit ship push --auto` on a fix/ branch calls fieldkit.core.livehere by itself: the product files run in the installed copy at once (uncommitted, main not moved, taken off again if a file does not read or Fieldkit does not start). By hand: `fieldkit installed live WORK-FOLDER`, `--list`, `--off NAME`. Owner files, rules, tests and merged lists wait for main."
     proof: "tests/test_livehere.py"
+  - id: loop.a-refused-model-degrades-it-never-parks
+    dont: "Park a job in the owner inbox because it scored as needing a model above the ladder."
+    cost: "2026-12-27 audit W18: the lifecycle skill said a job that needs Fable is parked; the code (tasks.py, risk score) already degrades it, so the page misled the next reader."
+    do: "The job runs on the highest allowed model and the router log names why; the skill says the same. Only a missing model or a floor above the owner's ceiling parks."
+    proof: "tests/test_g19_267_degrade_not_park.py"
+  - id: gate.a-proof-that-cannot-fail-is-no-proof
+    dont: "Write a proof step that is meant to fail (continue-on-error on a dirty fixture) and leave the job green whatever the step does."
+    cost: "2026-12-27 whole-code audit W81: action-proof.yml step `dirty` cannot fail the job by itself; only the step after it makes the proof real."
+    do: "Give the step an id and add a later step that fails unless its outcome is failure; a test reads the workflow and fails when that step is missing."
+    proof: "tests/test_g19_280_proof_asserts.py"
+  - id: loop.a-start-is-not-a-try
+    dont: "Count every start of a job as a used try for every row the job names."
+    cost: "2026-12-27 21:13: the keeper said a job place was free and nothing could be started, 34 rows 'all tries used'. 27 of today's open rows had one to three real tries: jobs of several rows did one row, said not-reached for the others, and each of those lost a try all the same. Four such starts froze a row for a day."
+    do: "slotfill.real_tries(ledger, row, kept, counted): a job that never reached the row (batchrows.passed_over) or died before a model ran gives its try back; the ledger's count is the floor. Before telling a person 'nothing can be started', compare the kept number with the ledger."
+    proof: "tests/test_row_rechecked_before_start.py"
+  - id: owner.a-refusal-never-names-a-fault-the-caller-did-not-make
+    dont: "Answer 'a bare ack is no action' to an answer that named its action, because the alarm is no longer open."
+    cost: "2026-12-27 21:08: Zero answered a keeper alarm with a plan row. The alarm had ended by itself two minutes earlier, and the program said 'ALARM STAYS OPEN: a bare ack is no action'. Zero typed the same answer twice more and read the state file to find out."
+    do: "alarmladder.answered tells three cases apart: action, bare, ended. An ended alarm says that it ended and asks nothing; the diary keeps what was done in every case."
+    proof: "tests/test_alarmladder.py"
+  - id: loop.run-now-says-no-while-the-loop-rests
+    dont: "Answer yes to 'start this loop now' while the loop's own rest (hog rest_left) has minutes left."
+    cost: "2026-12-27: schedule.run_now answered True for a resting loop; the round the scheduler started was skipped by the rest rule and nobody was told."
+    do: "schedule.run_now asks registry.rest_line first and returns False with that line on stderr; every caller gets the one answer."
+    proof: "tests/test_timers_without_a_screen.py"
+  - id: guard.a-pass-covers-the-order-not-one-call
+    dont: "Give a pass that covers one refused call when the owner's order names many (ten workers = ten passes and ten round trips), or refuse every worker because the session mode file cannot be read."
+    cost: "2026-12-27: 7 of 10 workers of one order were refused; about 4 of 15 minutes went on passes. An unreadable mode file refused every worker."
+    do: "`fieldkit override mode-spawn --why WORDS --uses N` covers N calls; an unreadable mode gives the default mode; a standing `models allow` worker model passes the Agent check; the refusal names one fall-back model."
+    proof: "tests/test_autopilot_toolrouter.py"
+  - id: loop.try-again-later-names-who-and-when
+    dont: "End a push or tag push the network refused with 'try again later' and no time, and leave the pull request to a person."
+    cost: "2026-12-27 audit W56/W57: after 4 tries (2, 4, 8, 16 s) ship.push and push_tag gave up with no time and no record; nothing tried again."
+    do: "ship.note_retry writes kind, ref, head and the time of the next try to the ship state and the line says 'tried again at HH:MM by the keeper'; clear_retry removes it when the send succeeds; due_retries is what the keeper's pass runs again through the same gates."
+    proof: "tests/test_g19_273_network_retry.py"
