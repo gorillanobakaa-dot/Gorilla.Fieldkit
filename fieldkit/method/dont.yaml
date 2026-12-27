@@ -2391,3 +2391,8 @@ rules:
     cost: "2026-12-27: a job got seven rows, did one and said blocked:not-reached for six. All seven stood behind its pull request 3634 as 'waits for the merge'. At 19:30, 48 of 117 open rows waited on a pull request that was not theirs; 1 to 2 of 8 job places worked for hours."
     do: "slotfill.own_request(job, row): the job's word about THAT row counts first (done or partly with a number waits on that number; blocked waits on nothing); the job's one pr field counts only when the job said nothing about the row."
     proof: "tests/test_row_rechecked_before_start.py"
+  - id: gate.a-batch-is-not-a-second-user-of-a-row-id
+    dont: "Count the merge train's own batch pull request as a second user of a plan row id."
+    cost: "2026-12-27: a batch holds the same commits as its members, so every member clashed with its own batch and Zero's push was refused."
+    do: "planrows.open_pr_rows leaves out pull requests whose branch starts with night/batch-; a real second request on the same id still counts."
+    proof: "tests/test_planrows_duplicates.py"
