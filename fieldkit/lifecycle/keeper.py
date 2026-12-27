@@ -3177,6 +3177,7 @@ def refill(p, cfg, st, ctx):
         return
     newest = max((ctx.get("own") or {}).values(), key=lambda r: r.get("at", 0), default={})
     for_repair = bool(st.get("repair_waits")) and newest.get("rule") not in TURN_WITH
+    for_repair = for_repair and p.free_slots(ctx["led"]) <= 1      # the repair keeps ONE place, never all of them
     names = [n for n in turn_order(REFILL_WITH, ctx.get("own"), queue_waits(p, cfg, st)) if n == "waiting_start" or not for_repair]
     for name in names:
         rc = cfg["rules"].get(name) or {}

@@ -91,6 +91,18 @@ def test_g17_93_a_repair_that_found_no_place_keeps_its_turn_until_one_started(tm
     assert keeper.load_state()["repair_waits"] is False, "no repair was refused in this pass: nobody is waited for"
 
 
+def test_g19_456_a_waiting_repair_keeps_one_place_and_the_plan_gets_the_others(tmp_path, monkeypatch):
+    refused = [keeper._act("red_fix", "red-unproven:1:abc", "woke a headless sonnet job for red-unproven:1:abc: no free slot (4 run)", False)]
+    cfg, ran = _setup(tmp_path, monkeypatch, wake=lambda: list(refused))
+    keeper.tick(_Ports(tmp_path, free=1), cfg, now=1000.0)             # this pass: the repair is told "no free slot"
+    st = keeper.load_state()
+    st["own"] = {"T1": {"rule": "slot_fill", "key": "row:G1:1", "at": 1000.0}}   # the newest start was a plan row
+    keeper.save_state(st)
+    ran.clear()
+    keeper.tick(_Ports(tmp_path, free=7), cfg, now=2000.0)             # 2026-12-27 17:00: seven of eight places stood free
+    assert ran == STARTERS + ["slow"] + STARTERS + STARTERS, "seven free places: the plan and the queue start jobs at every look"
+
+
 class _Pool:
     """Two free places and one red pull request: work exists."""
 
