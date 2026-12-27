@@ -277,7 +277,8 @@ def _pick(a):
     print(f"PROOFS {len(rows)} plan(s) to run; the others were proven with the same text", file=sys.stderr)
     rows = rows[:a.most or None]
     _write(a.out, rows)
-    of = min(len(rows), MACHINES_MOST) if a.only else (a.shards or machines())      # a part for every machine
+    a.shards = a.shards or machines()      # a whole run: a part for every machine of the working limit
+    of = min(len(rows), MACHINES_MOST) if a.only else a.shards
     print("shards=" + json.dumps(list(range(1, min(of, len(rows)) + 1))))         # the two lines GitHub reads
     print(f"of={max(of, 1)}")
     print(f"machines={machines()}")
