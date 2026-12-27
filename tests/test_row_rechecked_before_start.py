@@ -270,3 +270,12 @@ def test_the_daily_look_moves_away_the_row_of_a_gap_that_is_gone(tmp_path, monke
     assert (d / "rows" / f"{here['id']}.md").is_file(), "a gap that is still there keeps its row"
     found.append(gone)                                       # it came back: a new row, a day later
     assert gaps.daily(d, now=1000.0 + 50 * 3600) == [gone["id"]] and (d / "rows" / f"{gone['id']}.md").is_file()
+
+
+def test_a_dropped_job_keeps_its_row_from_a_restart(env, tmp_path):
+    """G19.214: the owner's decision dropped the job; the newest job of the row says so, so the row is taken."""
+    led = {"J1": job(tmp_path, "14:09:09", status="failed", dropped="owner decided: built as is")}
+    assert slotfill.taken_now(env, led, "F4") == f"{slotfill.WAITS_DROPPED}: owner decided: built as is"
+    led["J2"] = job(tmp_path, "15:00:00", status="started")
+    assert slotfill.taken_now(env, led, "F4").startswith(slotfill.WAITS_RUNNING), "a newer job lifts the drop"
+    assert slotfill.taken_now(env, {"J1": job(tmp_path, "14:09:09", status="failed")}, "F4") == ""

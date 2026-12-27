@@ -75,7 +75,9 @@ def test_a_gate_that_only_warns_never_refuses_when_its_time_runs_out(tmp_path):
     told = sp.preflight(tmp_path, gates=[dict(gate, advisory=True)], files=["a"], run=slow)
     judged = sp.preflight(tmp_path, gates=[gate], files=["a"], run=slow)
     assert told["ok"] and not judged["ok"]
-    assert [g["id"] for g in sp.load() if g.get("advisory")] == ["main-red"]
+    # the whole list of gates that only warn; a new one is added here by name, with its reason:
+    # skill-room (G19.213) says a skill page is nearly full; the limit itself is refused by tests/test_skills.py
+    assert [g["id"] for g in sp.load() if g.get("advisory")] == ["main-red", "skill-room"]
 
 
 def test_a_repository_without_gates_runs_only_the_one_for_every_repository(tmp_path):
